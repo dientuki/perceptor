@@ -128,6 +128,9 @@ model User {
   torrentGroups UserTorrentGroup[]
   tmdbLists     UserTmdbList[]
 
+  musicArtists UserMusicArtist[]
+  musicAlbums  UserMusicAlbum[]
+
   @@map("users")
 }
 
@@ -803,4 +806,124 @@ model LibraryTagMigrationItem {
   @@index([movieId])
   @@index([episodeId])
   @@map("library_tag_migration_items")
+}
+
+// Spec 125, REQ-11
+model MusicArtist {
+  id                  Int       @id @default(autoincrement())
+  mbid                String    @unique @db.VarChar(36)
+  name                String    @db.VarChar(512)
+  sortName            String    @db.VarChar(512)
+  disambiguation      String?   @db.VarChar(512)
+  artistType          String?   @db.VarChar(50)
+  country             String?   @db.VarChar(10)
+  discographySyncedAt DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  albums MusicAlbum[]
+  genres MusicArtistGenre[]
+  users  UserMusicArtist[]
+
+  @@map("music_artists")
+}
+
+// Spec 125, REQ-8 REQ-9
+model MusicAlbum {
+  id               Int         @id @default(autoincrement())
+  mbid             String      @unique @db.VarChar(36)
+  artistId         Int
+  artist           MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title            String      @db.VarChar(512)
+  primaryType      String?     @db.VarChar(50)
+  secondaryTypes   Json
+  firstReleaseDate String?     @db.VarChar(10)
+  coverUrl         String?     @db.VarChar(255)
+  editionMbid      String      @db.VarChar(36)
+  barcode          String?     @db.VarChar(64)
+  tracksSyncedAt   DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  tracks MusicTrack[]
+  genres MusicAlbumGenre[]
+  users  UserMusicAlbum[]
+
+  @@index([artistId])
+  @@map("music_albums")
+}
+
+// Spec 125, REQ-9
+model MusicTrack {
+  id            Int        @id @default(autoincrement())
+  albumId       Int
+  album         MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  recordingMbid String     @db.VarChar(36)
+  discNumber    Int
+  position      Int
+  title         String     @db.VarChar(1024)
+  durationMs    Int?
+  isrcs         Json
+
+  @@unique([albumId, discNumber, position])
+  @@map("music_tracks")
+}
+
+// Spec 125, REQ-10
+model MusicGenre {
+  id   Int    @id @default(autoincrement())
+  name String @unique @db.VarChar(191)
+
+  albums  MusicAlbumGenre[]
+  artists MusicArtistGenre[]
+
+  @@map("music_genres")
+}
+
+model MusicAlbumGenre {
+  albumId Int
+  album   MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  genreId Int
+  genre   MusicGenre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([albumId, genreId])
+  @@index([genreId])
+  @@map("music_album_genres")
+}
+
+model MusicArtistGenre {
+  artistId Int
+  artist   MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  genreId  Int
+  genre    MusicGenre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([artistId, genreId])
+  @@index([genreId])
+  @@map("music_artist_genres")
+}
+
+// Spec 125, REQ-6 REQ-11
+model UserMusicArtist {
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistId  Int
+  artist    MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@id([userId, artistId])
+  @@index([artistId])
+  @@map("user_music_artists")
+}
+
+// Spec 125, REQ-7 REQ-11
+model UserMusicAlbum {
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albumId   Int
+  album     MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@id([userId, albumId])
+  @@index([albumId])
+  @@map("user_music_albums")
 }

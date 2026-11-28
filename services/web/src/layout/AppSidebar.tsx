@@ -6,6 +6,7 @@ import {
   CloudDownload,
   Film,
   ListVideo,
+  Music,
   Popcorn,
   Rocket,
   Settings,
@@ -77,6 +78,15 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             icon: <Tv />,
             name: t("shows"),
             path: "/shows",
+          },
+        ]
+      : []),
+    ...(capabilities.musicEnabled
+      ? [
+          {
+            icon: <Music />,
+            name: t("music"),
+            path: "/music",
           },
         ]
       : []),

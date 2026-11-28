@@ -57,6 +57,12 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MEDIA_SEARCH_UNAVAILABLE]: 'Search is disabled on this system',
   [ERROR_KEYS.MEDIA_SHORTS_DISABLED]: 'Shorts are disabled on this system',
   [ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS]: 'This title is already being refreshed, try again in a moment',
+  [ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE]:
+    'Could not reach MusicBrainz. Try again in a while.',
+  [ERROR_KEYS.MUSIC_NOT_FOUND]: 'MusicBrainz has no such artist or album.',
+  [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
+    'That edition does not belong to this album.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',

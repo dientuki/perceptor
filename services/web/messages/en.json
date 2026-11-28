@@ -35,7 +35,7 @@
       "catalog_unavailable": "Could not query the catalog. Check the TMDB API key.",
       "unsupported_type": "Unsupported media type: {type}",
       "refresh_in_progress": "This title is already being refreshed, try again in a moment",
-      "type_disabled": "{type, select, movie {Movies are disabled on this system} show {Series are disabled on this system} other {This media type is disabled on this system}}",
+      "type_disabled": "{type, select, movie {Movies are disabled on this system} show {Series are disabled on this system} music {Music is disabled on this installation.} other {This media type is disabled on this system}}",
       "search_unavailable": "Search is disabled on this system",
       "shorts_disabled": "Shorts are disabled on this system",
       "catalog_unauthorized": "TMDB rejected the configured API key."
@@ -251,6 +251,12 @@
       "file_missing": "The file was not found.",
       "write_failed": "The file could not be written.",
       "verify_failed": "The rewritten file does not match the original; it was left unchanged."
+    },
+    "music": {
+      "catalog_unavailable": "Could not query MusicBrainz. Try again in a while.",
+      "not_found": "MusicBrainz has no such artist or album.",
+      "not_available": "Resource not available for this user",
+      "edition_not_in_album": "That edition does not belong to this album."
     }
   },
   "landing": {
@@ -275,7 +281,8 @@
     "downloadsBadge": "{count} active downloads",
     "settings": "Settings",
     "users": "Users",
-    "firstStep": "First step"
+    "firstStep": "First step",
+    "music": "My music"
   },
   "userMenu": {
     "editProfile": "Edit profile",
@@ -302,7 +309,8 @@
     "searchPlaceholderMovies": "Search Movies",
     "searchPlaceholderShows": "Search Series",
     "searchUnavailable": "Search is unavailable",
-    "toggleSidebar": "Toggle Sidebar"
+    "toggleSidebar": "Toggle Sidebar",
+    "searchPlaceholderMusic": "Search Music"
   },
   "pages": {
     "billboard": {
@@ -386,6 +394,11 @@
       "title": "First step",
       "metadataTitle": "First step | Perceptor",
       "metadataDescription": "Connect Perceptor to TMDB and add an indexer so searches return results"
+    },
+    "music": {
+      "title": "Music",
+      "metadataTitle": "Music | Perceptor",
+      "metadataDescription": "Artists, albums and genres in your library"
     }
   },
   "notFound": {
@@ -394,7 +407,8 @@
     "message": "Resource not available for this user",
     "backToMovies": "Back to movies",
     "backToShows": "Back to series",
-    "backToLists": "Back to lists"
+    "backToLists": "Back to lists",
+    "backToMusic": "Back to music"
   },
   "import": {
     "replace": {
@@ -887,7 +901,9 @@
     },
     "general": {
       "uiLocaleLabel": "App language",
-      "dateFormatLabel": "Date format"
+      "dateFormatLabel": "Date format",
+      "musicbrainzContactLabel": "MusicBrainz contact",
+      "musicbrainzContactHint": "Optional. Sent to MusicBrainz with every request so they can reach you (an email or a URL). Left empty, the project's address is sent instead."
     },
     "download": {
       "defaultLanguagesLabel": "Default download languages"
@@ -961,7 +977,8 @@
       "mediaServerSection": "Media server",
       "saved": "Settings saved.",
       "saving": "Saving...",
-      "save": "Save"
+      "save": "Save",
+      "musicEnabledLabel": "Enable music"
     }
   },
   "preferences": {
@@ -1235,6 +1252,111 @@
     "name": {
       "OPENSUBTITLES": "OpenSubtitles",
       "SUBDIVX": "Subdivx"
+    }
+  },
+  "music": {
+    "action": {
+      "go": "Go",
+      "add": "Add",
+      "adding": "Adding..."
+    },
+    "search": {
+      "title": "Music",
+      "artists": "Artists",
+      "albums": "Albums",
+      "emptyArtists": "No artists found",
+      "emptyAlbums": "No albums found",
+      "errorAdd": "Could not add it. Try again.",
+      "errorSearch": "Could not search music. Try again.",
+      "prompt": "Search for an artist or an album to get started"
+    },
+    "type": {
+      "album": "Album",
+      "single": "Single",
+      "ep": "EP",
+      "broadcast": "Broadcast",
+      "other": "Other",
+      "compilation": "Compilation",
+      "soundtrack": "Soundtrack",
+      "spokenword": "Spoken word",
+      "interview": "Interview",
+      "audiobook": "Audiobook",
+      "audiodrama": "Audio drama",
+      "live": "Live",
+      "remix": "Remix",
+      "djmix": "DJ mix",
+      "mixtapestreet": "Mixtape",
+      "demo": "Demo",
+      "fieldrecording": "Field recording"
+    },
+    "library": {
+      "viewLabel": "View",
+      "view": {
+        "ARTISTS": "Artists",
+        "ALBUMS": "Albums",
+        "GENRES": "Genres"
+      },
+      "sortLabel": "Sort by",
+      "sort": {
+        "ARTIST": "Artist",
+        "TITLE": "Title",
+        "YEAR": "Year"
+      },
+      "genreFilter": "Genre: {genre}",
+      "clearGenre": "Clear genre filter",
+      "albumCount": "{count, plural, one {# album} other {# albums}}",
+      "emptyGenre": "No album in your library has this genre",
+      "empty": {
+        "ARTISTS": "No artists in your library yet",
+        "ALBUMS": "No albums in your library yet",
+        "GENRES": "No genres in your library yet"
+      }
+    },
+    "artist": {
+      "followed": "You follow the whole discography",
+      "follow": "Follow the whole discography",
+      "following": "Following...",
+      "pending": "The discography is still being fetched from MusicBrainz. It can take a few minutes; meanwhile you see what has arrived.",
+      "refresh": "Refresh",
+      "owned": "In your library",
+      "empty": "No albums of this artist yet",
+      "groups": {
+        "album": "Albums",
+        "ep": "EPs",
+        "single": "Singles",
+        "other": "Other"
+      }
+    },
+    "album": {
+      "tracks": "Tracks",
+      "disc": "Disc {number}",
+      "tracksPending": "The track list has not arrived from MusicBrainz yet.",
+      "edition": "Edition",
+      "position": "No.",
+      "title": "Title",
+      "duration": "Duration"
+    },
+    "edition": {
+      "button": "Change edition",
+      "title": "Choose edition",
+      "body": "The edition sets the album's track list for every user who has it.",
+      "loading": "Loading editions...",
+      "empty": "MusicBrainz has no other editions of this album.",
+      "current": "Current",
+      "trackCount": "{count, plural, one {# track} other {# tracks}}",
+      "confirm": "Change",
+      "saving": "Changing...",
+      "cancel": "Cancel"
+    },
+    "remove": {
+      "artistButton": "Remove artist",
+      "albumButton": "Remove album",
+      "title": "Remove from your library",
+      "messageArtist": "Every album of <b>{target}</b> is removed from your library and you stop following its discography. If no other user has this artist, it is deleted from Perceptor; otherwise it stays for them.",
+      "messageAlbum": "<b>{target}</b> is removed from your library. If no other user has it, it is deleted from Perceptor; otherwise it stays for them. If it was your last album of this artist, you also stop following its discography.",
+      "confirm": "Remove",
+      "cancel": "Cancel",
+      "removing": "Removing..."
     }
   }
 }

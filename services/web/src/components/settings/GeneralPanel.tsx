@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
+import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
 import {
@@ -13,12 +14,14 @@ import {
 interface GeneralPanelProps {
   uiLocale: string;
   dateMonthFirst: string;
+  musicbrainzContact: string;
 }
 
-// Spec 029, REQ-2
+// Spec 029, REQ-2; Spec 125, REQ-3
 export default function GeneralPanel({
   uiLocale,
   dateMonthFirst,
+  musicbrainzContact,
 }: GeneralPanelProps) {
   const t = useTranslations("settings.general");
   const activeLocale = useLocale();
@@ -64,6 +67,19 @@ export default function GeneralPanel({
           name="date_month_first"
           defaultValue={dateDefault}
           options={dateOptions}
+        />
+      </div>
+      <div>
+        <Label htmlFor="musicbrainz_contact">
+          {t("musicbrainzContactLabel")}
+        </Label>
+        <Input
+          id="musicbrainz_contact"
+          name="musicbrainz_contact"
+          type="text"
+          autoComplete="off"
+          defaultValue={musicbrainzContact}
+          hint={t("musicbrainzContactHint")}
         />
       </div>
     </div>

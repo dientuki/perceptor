@@ -32,7 +32,7 @@ function byName(a: { name: string }, b: { name: string }): number {
 
 const INDEXER_SEARCH_TTL_SECONDS = 60 * 10;
 
-function normalizeQuery(query: string): string {
+export function normalizeQuery(query: string): string {
   return query.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 

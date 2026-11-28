@@ -177,6 +177,7 @@ export default function SettingsForm({
             <GeneralPanel
               uiLocale={getSettingValue("ui_locale")}
               dateMonthFirst={getSettingValue("date_month_first")}
+              musicbrainzContact={getSettingValue("musicbrainz_contact")}
             />
           </div>
 
@@ -188,6 +189,7 @@ export default function SettingsForm({
               showsEnabled={getSettingValue("shows_enabled") === "true"}
               shortsFolder={getSettingValue("path_shorts")}
               shortsEnabled={getSettingValue("shorts_enabled") === "true"}
+              musicEnabled={getSettingValue("music_enabled") === "true"}
               libraryRoot={rootOf("library")}
               movieDbApiKey={getSettingValue("movie_db_api_key")}
             />

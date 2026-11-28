@@ -830,6 +830,7 @@ type MediaCapabilities {
   True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.
   """
   listImportEnabled: Boolean!
+  musicEnabled: Boolean!
 }
 
 type FfprobeLog {
@@ -999,6 +1000,135 @@ enum MovieReleaseType {
   PHYSICAL
 }
 
+type MusicArtistSearchResult {
+  mbid: String!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+
+  """Perceptor's MusicArtist.id when anyone registered it, else null."""
+  artistId: Int
+
+  """True when the caller holds at least one album of this artist."""
+  inLibrary: Boolean!
+}
+
+type MusicAlbumSearchResult {
+  """MusicBrainz release-group id."""
+  mbid: String!
+  title: String!
+  artistName: String!
+  artistMbid: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+  year: Int
+  coverUrl: String
+
+  """Perceptor's MusicAlbum.id when anyone registered it, else null."""
+  albumId: Int
+  inLibrary: Boolean!
+}
+
+type MusicSearchResults {
+  artists: [MusicArtistSearchResult!]!
+  albums: [MusicAlbumSearchResult!]!
+}
+
+type MusicTrack {
+  id: Int!
+  recordingMbid: String!
+  discNumber: Int!
+  position: Int!
+  title: String!
+
+  """Milliseconds."""
+  durationMs: Int
+  isrcs: [String!]!
+}
+
+type MusicAlbum {
+  id: Int!
+  mbid: String!
+  title: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+
+  """
+  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
+  """
+  firstReleaseDate: String
+  year: Int
+  coverUrl: String
+  genres: [String!]!
+  editionMbid: String!
+  barcode: String
+  inLibrary: Boolean!
+
+  """Empty until the album's own fetch has finished."""
+  tracks: [MusicTrack!]!
+  artist: MusicArtist!
+}
+
+type MusicArtist {
+  id: Int!
+  mbid: String!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+  genres: [String!]!
+
+  """True when the caller follows this artist's whole discography (REQ-6)."""
+  followed: Boolean!
+
+  """True while the background discography fetch has not finished (REQ-13)."""
+  discographyPending: Boolean!
+
+  """Every registered album of this artist, owned by the caller or not."""
+  albums: [MusicAlbum!]!
+}
+
+type MusicGenreCount {
+  name: String!
+  albumCount: Int!
+}
+
+type MusicLibraryPage {
+  view: MusicLibraryView!
+
+  """Filled for view ARTISTS."""
+  artists: [MusicArtist!]!
+
+  """Filled for view ALBUMS."""
+  albums: [MusicAlbum!]!
+
+  """Filled for view GENRES."""
+  genres: [MusicGenreCount!]!
+  totalCount: Int!
+  page: Int!
+  pageSize: Int!
+  totalPages: Int!
+}
+
+enum MusicLibraryView {
+  ARTISTS
+  ALBUMS
+  GENRES
+}
+
+type MusicEdition {
+  """MusicBrainz release id."""
+  mbid: String!
+  title: String!
+  date: String
+  country: String
+  format: String
+  trackCount: Int!
+  disambiguation: String
+  selected: Boolean!
+}
+
 type Query {
   ping: String!
   items: [Item!]!
@@ -1131,6 +1261,11 @@ type Query {
 
   """Service-only (worker). Exactly one of movieId/episodeId is set."""
   libraryProbeDetails(target: LibraryProbeTarget!): LibraryProbeDetails!
+  searchMusic(query: String!): MusicSearchResults!
+  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
+  musicArtist(id: Int!): MusicArtist
+  musicAlbum(id: Int!): MusicAlbum
+  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
 }
 
 enum LibraryPossession {
@@ -1147,6 +1282,12 @@ enum LibraryPossession {
 input LibraryProbeTarget {
   movieId: Int
   episodeId: Int
+}
+
+enum MusicAlbumSort {
+  ARTIST
+  TITLE
+  YEAR
 }
 
 type Mutation {
@@ -1493,6 +1634,19 @@ type Mutation {
     """
     sidecarLanguageTags: [String!]!
   ): Boolean!
+
+  """
+  Registers the artist and follows its whole discography. Returns before the discography arrives.
+  """
+  addMusicArtist(mbid: String!): MusicArtist!
+
+  """
+  Registers one album (release group) and its artist; adds only that album to the caller's library.
+  """
+  addMusicAlbum(mbid: String!): MusicAlbum!
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+  removeMusicArtist(id: Int!): TitleRemoval!
+  removeMusicAlbum(id: Int!): TitleRemoval!
 }
 
 input LoginInput {

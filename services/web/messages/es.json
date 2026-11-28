@@ -35,7 +35,7 @@
       "catalog_unavailable": "No se pudo consultar el catálogo. Revisá la API key de TMDB.",
       "unsupported_type": "Tipo de medio no soportado: {type}",
       "refresh_in_progress": "Ya se está actualizando este título, probá de nuevo en un momento",
-      "type_disabled": "{type, select, movie {Las películas están deshabilitadas en este sistema} show {Las series están deshabilitadas en este sistema} other {Este tipo de medio está deshabilitado en este sistema}}",
+      "type_disabled": "{type, select, movie {Las películas están deshabilitadas en este sistema} show {Las series están deshabilitadas en este sistema} music {La música está deshabilitada en esta instalación.} other {Este tipo de medio está deshabilitado en este sistema}}",
       "search_unavailable": "La búsqueda está deshabilitada en este sistema",
       "shorts_disabled": "Los cortos están deshabilitados en este sistema",
       "catalog_unauthorized": "TMDB rechazó la clave de API configurada."
@@ -251,6 +251,12 @@
       "file_missing": "No se encontró el archivo.",
       "write_failed": "No se pudo escribir el archivo.",
       "verify_failed": "El archivo reescrito no coincide con el original; se dejó sin cambios."
+    },
+    "music": {
+      "catalog_unavailable": "No se pudo consultar MusicBrainz. Probá de nuevo en un rato.",
+      "not_found": "MusicBrainz no tiene ese artista o álbum.",
+      "not_available": "Recurso no disponible para este usuario",
+      "edition_not_in_album": "Esa edición no pertenece a este álbum."
     }
   },
   "landing": {
@@ -275,7 +281,8 @@
     "downloadsBadge": "{count} descargas activas",
     "settings": "Configuración",
     "users": "Usuarios",
-    "firstStep": "Primer paso"
+    "firstStep": "Primer paso",
+    "music": "Mi música"
   },
   "userMenu": {
     "editProfile": "Editar perfil",
@@ -302,7 +309,8 @@
     "searchPlaceholderMovies": "Buscar Películas",
     "searchPlaceholderShows": "Buscar Series",
     "searchUnavailable": "Búsqueda no disponible",
-    "toggleSidebar": "Alternar barra lateral"
+    "toggleSidebar": "Alternar barra lateral",
+    "searchPlaceholderMusic": "Buscar Música"
   },
   "pages": {
     "billboard": {
@@ -386,6 +394,11 @@
       "title": "Primer paso",
       "metadataTitle": "Primer paso | Perceptor",
       "metadataDescription": "Conectá Perceptor a TMDB y agregá un indexer para que las búsquedas devuelvan resultados"
+    },
+    "music": {
+      "title": "Música",
+      "metadataTitle": "Música | Perceptor",
+      "metadataDescription": "Artistas, álbumes y géneros de tu biblioteca"
     }
   },
   "notFound": {
@@ -394,7 +407,8 @@
     "message": "Recurso no disponible para este usuario",
     "backToMovies": "Volver a películas",
     "backToShows": "Volver a series",
-    "backToLists": "Volver a las listas"
+    "backToLists": "Volver a las listas",
+    "backToMusic": "Volver a la música"
   },
   "import": {
     "replace": {
@@ -843,7 +857,9 @@
     },
     "general": {
       "uiLocaleLabel": "Idioma de la aplicación",
-      "dateFormatLabel": "Formato de fecha"
+      "dateFormatLabel": "Formato de fecha",
+      "musicbrainzContactLabel": "Contacto para MusicBrainz",
+      "musicbrainzContactHint": "Opcional. Se envía a MusicBrainz en cada consulta para que puedan contactarte (un email o una URL). Si lo dejás vacío se envía la dirección del proyecto."
     },
     "scheduling": {
       "timezoneNote": "Los horarios se evalúan en la zona horaria del contenedor de la API (UTC salvo que el host configure TZ). \"03:00\" se refiere a esa zona, no a la tuya.",
@@ -961,7 +977,8 @@
       "mediaServerSection": "Media server",
       "saved": "Configuración guardada.",
       "saving": "Guardando...",
-      "save": "Guardar"
+      "save": "Guardar",
+      "musicEnabledLabel": "Habilitar música"
     }
   },
   "preferences": {
@@ -1235,6 +1252,111 @@
     "name": {
       "OPENSUBTITLES": "OpenSubtitles",
       "SUBDIVX": "Subdivx"
+    }
+  },
+  "music": {
+    "action": {
+      "go": "Ir",
+      "add": "Agregar",
+      "adding": "Agregando..."
+    },
+    "search": {
+      "title": "Música",
+      "artists": "Artistas",
+      "albums": "Álbumes",
+      "emptyArtists": "No se encontraron artistas",
+      "emptyAlbums": "No se encontraron álbumes",
+      "errorAdd": "No se pudo agregar. Intentá de nuevo.",
+      "errorSearch": "No se pudo buscar música. Intentá de nuevo.",
+      "prompt": "Buscá un artista o un álbum para empezar"
+    },
+    "type": {
+      "album": "Álbum",
+      "single": "Single",
+      "ep": "EP",
+      "broadcast": "Transmisión",
+      "other": "Otro",
+      "compilation": "Compilado",
+      "soundtrack": "Banda sonora",
+      "spokenword": "Palabra hablada",
+      "interview": "Entrevista",
+      "audiobook": "Audiolibro",
+      "audiodrama": "Radioteatro",
+      "live": "En vivo",
+      "remix": "Remix",
+      "djmix": "DJ mix",
+      "mixtapestreet": "Mixtape",
+      "demo": "Demo",
+      "fieldrecording": "Grabación de campo"
+    },
+    "library": {
+      "viewLabel": "Vista",
+      "view": {
+        "ARTISTS": "Artistas",
+        "ALBUMS": "Álbumes",
+        "GENRES": "Géneros"
+      },
+      "sortLabel": "Ordenar por",
+      "sort": {
+        "ARTIST": "Artista",
+        "TITLE": "Título",
+        "YEAR": "Año"
+      },
+      "genreFilter": "Género: {genre}",
+      "clearGenre": "Quitar el filtro de género",
+      "albumCount": "{count, plural, one {# álbum} other {# álbumes}}",
+      "emptyGenre": "Ningún álbum de tu biblioteca tiene este género",
+      "empty": {
+        "ARTISTS": "Todavía no tenés artistas en tu biblioteca",
+        "ALBUMS": "Todavía no tenés álbumes en tu biblioteca",
+        "GENRES": "Todavía no hay géneros en tu biblioteca"
+      }
+    },
+    "artist": {
+      "followed": "Seguís toda la discografía",
+      "follow": "Seguir toda la discografía",
+      "following": "Siguiendo...",
+      "pending": "Todavía estamos trayendo la discografía desde MusicBrainz. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
+      "refresh": "Actualizar",
+      "owned": "En tu biblioteca",
+      "empty": "Todavía no hay álbumes de este artista",
+      "groups": {
+        "album": "Álbumes",
+        "ep": "EPs",
+        "single": "Singles",
+        "other": "Otros"
+      }
+    },
+    "album": {
+      "tracks": "Temas",
+      "disc": "Disco {number}",
+      "tracksPending": "La lista de temas todavía no llegó desde MusicBrainz.",
+      "edition": "Edición",
+      "position": "N.º",
+      "title": "Título",
+      "duration": "Duración"
+    },
+    "edition": {
+      "button": "Cambiar edición",
+      "title": "Elegir edición",
+      "body": "La edición define la lista de temas del álbum para todos los usuarios que lo tienen.",
+      "loading": "Cargando ediciones...",
+      "empty": "MusicBrainz no tiene otras ediciones de este álbum.",
+      "current": "Actual",
+      "trackCount": "{count, plural, one {# tema} other {# temas}}",
+      "confirm": "Cambiar",
+      "saving": "Cambiando...",
+      "cancel": "Cancelar"
+    },
+    "remove": {
+      "artistButton": "Quitar artista",
+      "albumButton": "Quitar álbum",
+      "title": "Quitar de tu biblioteca",
+      "messageArtist": "Se quitan de tu biblioteca todos los álbumes de <b>{target}</b> y dejás de seguir su discografía. Si ningún otro usuario tiene este artista, se elimina de Perceptor; si no, sigue ahí para ellos.",
+      "messageAlbum": "<b>{target}</b> se quita de tu biblioteca. Si ningún otro usuario lo tiene, se elimina de Perceptor; si no, sigue ahí para ellos. Si era el último álbum que tenías de este artista, también dejás de seguir su discografía.",
+      "confirm": "Quitar",
+      "cancel": "Cancelar",
+      "removing": "Quitando..."
     }
   }
 }

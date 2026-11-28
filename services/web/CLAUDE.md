@@ -756,6 +756,44 @@ an uncaught throw would surface Next's default error screen instead of the share
 `Movie` nor `Show` has ever carried a `type` field; do not add one to solve a routing decision that is
 already solved, and do not resolve `href` off `item.type`.
 
+## Music (`/music`, `125-music-catalog`)
+
+Music is a sibling area, not a third `mediaType`. Everything in it is hidden while
+`mediaCapabilities.musicEnabled` is false:
+- the "Mi música" sidebar entry;
+- the Artistas/Álbumes sections on `/search`;
+- the `/music`, `/music/artists/[id]` and `/music/albums/[id]` routes, which all call `notFound()`.
+  Unlike `/movies/[id]`, the detail pages are gated too.
+
+The removals still work while music is off, but only through the API, since the pages are gone.
+
+**Actions and URL state.**
+- **Actions.** Calls go through `src/actions/music.ts`. Render-time reads use
+  `redirectToClearSession`. Client-called actions use `redirectIfUnauthenticated` and return a result
+  union.
+- **Search.** `/search` runs `searchMusicForPage` in parallel with the films/series call, each in its
+  own `try`/`catch`. A music failure shows only inside the music area, and `type_disabled` drops the
+  sections silently.
+- **Library URL.** `/music` keeps `view`/`sort`/`genre`/`page`/`pageSize` in the URL, parsed by
+  `src/lib/music-params.ts`. A bad value redirects to the canonical URL. `sort` and `genre` live only
+  with `view=ALBUMS`.
+- **Cookie.** View, sort and size are remembered in a sibling cookie, `perceptor_music_display`
+  (`VIEW:SORT:pageSize`), written only by the `setMusicDisplay` action. It is never shared with
+  `117`'s `perceptor_library_display`, which has a different `view` vocabulary.
+
+**No `MediaCard`/`MediaList`/`MediaResultAction` for music.** They route by `mediaType`, and music
+has none. Music has its own components in `src/components/music/`:
+- `ArtistCard`/`AlbumCard`, with flat props plus an optional `href`/`action`;
+- `MusicCover`, which falls back to a placeholder when there is no cover or it fails to load;
+- `MusicLibraryPager`, a copy of `LibraryPager`'s markup, because its props are tied to
+  `LibraryState`;
+- `RemoveMusicButton`, with its own confirmation. `RemoveTitleModal` needs `otherOwners`, and music
+  has no owner count.
+
+Covers come from `coverartarchive.org`, which redirects to `*.archive.org`. Both hosts are in
+`next.config.ts` `images.remotePatterns`. The album page swaps `front-250` for `front-500` through
+`src/lib/music-cover.ts`.
+
 ## UI origin: TailAdmin template
 
 `src/layout/`, `src/components/common|form|ui`, and `src/context/` come from the TailAdmin Next.js

@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { RedisModule } from '@/redis/redis.module';
+import { SettingsModule } from '@/settings/settings.module';
+import { MediaCapabilitiesModule } from '@/media/media-capabilities.module';
+import { MusicBrainzClient } from '@/clients/musicbrainz/client';
+import { MusicResolver } from './music.resolver';
+import { MusicArtistResolver } from './music-artist.resolver';
+import { MusicAlbumResolver } from './music-album.resolver';
+import { MusicSearchService } from './music-search.service';
+import { MusicRegistrationService } from './music-registration.service';
+import { MusicLibraryService } from './music-library.service';
+
+// Spec 125, T006
+@Module({
+  imports: [RedisModule, SettingsModule, MediaCapabilitiesModule],
+  providers: [
+    MusicBrainzClient,
+    MusicResolver,
+    MusicArtistResolver,
+    MusicAlbumResolver,
+    MusicSearchService,
+    MusicRegistrationService,
+    MusicLibraryService,
+  ],
+})
+export class MusicModule {}

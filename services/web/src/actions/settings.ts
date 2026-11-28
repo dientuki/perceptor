@@ -117,6 +117,7 @@ const BOOLEAN_KEYS = [
   "movies_enabled",
   "shows_enabled",
   "shorts_enabled",
+  "music_enabled",
   "compression_enabled",
   "grain_auto_enabled",
   "dub_trim_enabled",
@@ -136,6 +137,9 @@ const LIST_KEYS = [
   "subtitles_text_formats",
   "subtitles_image_formats",
 ] as const;
+
+// Spec 125, REQ-3 AC-15
+const CLEARABLE_KEYS = ["musicbrainz_contact"] as const;
 
 export async function updateSettingsAction(
   prevState: any,
@@ -159,6 +163,13 @@ export async function updateSettingsAction(
     const value = formData.get(key);
     if (typeof value === "string") {
       entries.push({ key, value });
+    }
+  }
+
+  for (const key of CLEARABLE_KEYS) {
+    const value = formData.get(key);
+    if (typeof value === "string") {
+      entries.push({ key, value: value.trim() });
     }
   }
 

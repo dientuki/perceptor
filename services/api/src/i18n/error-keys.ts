@@ -45,6 +45,10 @@ export const ERROR_KEYS = {
   MEDIA_SEARCH_UNAVAILABLE: 'error.media.search_unavailable',
   MEDIA_SHORTS_DISABLED: 'error.media.shorts_disabled',
   MEDIA_REFRESH_IN_PROGRESS: 'error.media.refresh_in_progress',
+  MUSIC_CATALOG_UNAVAILABLE: 'error.music.catalog_unavailable',
+  MUSIC_NOT_FOUND: 'error.music.not_found',
+  MUSIC_NOT_AVAILABLE: 'error.music.not_available',
+  MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',

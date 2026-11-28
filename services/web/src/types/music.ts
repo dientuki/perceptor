@@ -1,0 +1,134 @@
+import type { TitleRemovalResult } from "@/types/media";
+
+export type MusicLibraryView = "ARTISTS" | "ALBUMS" | "GENRES";
+
+export type MusicAlbumSort = "ARTIST" | "TITLE" | "YEAR";
+
+export const MUSIC_LIBRARY_VIEWS: readonly MusicLibraryView[] = [
+  "ARTISTS",
+  "ALBUMS",
+  "GENRES",
+] as const;
+
+export const MUSIC_ALBUM_SORTS: readonly MusicAlbumSort[] = [
+  "ARTIST",
+  "TITLE",
+  "YEAR",
+] as const;
+
+export interface MusicArtistSearchResult {
+  mbid: string;
+  name: string;
+  disambiguation: string | null;
+  artistType: string | null;
+  country: string | null;
+  artistId: number | null;
+  inLibrary: boolean;
+}
+
+export interface MusicAlbumSearchResult {
+  mbid: string;
+  title: string;
+  artistName: string;
+  artistMbid: string;
+  primaryType: string | null;
+  secondaryTypes: string[];
+  year: number | null;
+  coverUrl: string | null;
+  albumId: number | null;
+  inLibrary: boolean;
+}
+
+export interface MusicSearchResults {
+  artists: MusicArtistSearchResult[];
+  albums: MusicAlbumSearchResult[];
+}
+
+export interface MusicTrack {
+  id: string;
+  recordingMbid: string;
+  discNumber: number;
+  position: number;
+  title: string;
+  durationMs: number | null;
+  isrcs: string[];
+}
+
+export interface MusicAlbumSummary {
+  id: string;
+  mbid: string;
+  title: string;
+  primaryType: string | null;
+  secondaryTypes: string[];
+  year: number | null;
+  coverUrl: string | null;
+  inLibrary: boolean;
+  artist: { id: string; name: string };
+}
+
+export interface MusicArtistSummary {
+  id: string;
+  mbid: string;
+  name: string;
+  disambiguation: string | null;
+  artistType: string | null;
+  country: string | null;
+}
+
+export interface MusicArtist extends MusicArtistSummary {
+  genres: string[];
+  followed: boolean;
+  discographyPending: boolean;
+  albums: MusicAlbumSummary[];
+}
+
+export interface MusicAlbum extends MusicAlbumSummary {
+  firstReleaseDate: string | null;
+  genres: string[];
+  editionMbid: string;
+  barcode: string | null;
+  tracks: MusicTrack[];
+}
+
+export interface MusicEdition {
+  mbid: string;
+  title: string;
+  date: string | null;
+  country: string | null;
+  format: string | null;
+  trackCount: number;
+  disambiguation: string | null;
+  selected: boolean;
+}
+
+export interface MusicGenreCount {
+  name: string;
+  albumCount: number;
+}
+
+export interface MusicLibraryPage {
+  view: MusicLibraryView;
+  artists: MusicArtistSummary[];
+  albums: MusicAlbumSummary[];
+  genres: MusicGenreCount[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export type MusicActionError = { error: string; errorKey?: string };
+
+export type MusicSearchOutcome =
+  | { results: MusicSearchResults }
+  | MusicActionError;
+
+export type MusicAddResult = { success: true; id: string } | MusicActionError;
+
+export type MusicEditionsResult =
+  | { editions: MusicEdition[] }
+  | MusicActionError;
+
+export type MusicEditionSwitchResult = { success: true } | MusicActionError;
+
+export type MusicRemovalResult = TitleRemovalResult;

@@ -35,6 +35,7 @@ describe('MediaCapabilitiesService', () => {
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
       listImportEnabled: false,
+      musicEnabled: false,
     });
   });
 
@@ -47,6 +48,7 @@ describe('MediaCapabilitiesService', () => {
       catalogKeyConfigured: true,
       subtitleSearchAvailable: false,
       listImportEnabled: false,
+      musicEnabled: false,
     });
   });
 
@@ -59,6 +61,7 @@ describe('MediaCapabilitiesService', () => {
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
       listImportEnabled: false,
+      musicEnabled: false,
     });
   });
 
@@ -71,6 +74,7 @@ describe('MediaCapabilitiesService', () => {
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
       listImportEnabled: false,
+      musicEnabled: false,
     });
   });
 
@@ -83,6 +87,7 @@ describe('MediaCapabilitiesService', () => {
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
       listImportEnabled: false,
+      musicEnabled: false,
     });
   });
 
@@ -95,6 +100,7 @@ describe('MediaCapabilitiesService', () => {
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
       listImportEnabled: false,
+      musicEnabled: false,
     });
   });
 
@@ -113,6 +119,39 @@ describe('MediaCapabilitiesService', () => {
       await expect(service.read()).resolves.toMatchObject({
         listImportEnabled: expected,
       });
+    });
+  });
+
+  describe('musicEnabled, off unless the row reads the literal "true", so an older install grows no music area', () => {
+    it.each([
+      ['true', true],
+      ['false', false],
+      ['TRUE', false],
+      ['', false],
+      [undefined, false],
+    ])('reads %p as %p', async (value, expected) => {
+      await build(value === undefined ? {} : { music_enabled: value });
+      await expect(service.read()).resolves.toMatchObject({ musicEnabled: expected });
+    });
+
+    it('throws MEDIA_TYPE_DISABLED with type "music" when the row is absent', async () => {
+      await build({});
+      await expect(service.assertMusicEnabled()).rejects.toMatchObject({
+        status: 403,
+        response: {
+          i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'music' } },
+        },
+      });
+    });
+
+    it('resolves silently when music_enabled is "true"', async () => {
+      await build({ music_enabled: 'true' });
+      await expect(service.assertMusicEnabled()).resolves.toBeUndefined();
+    });
+
+    it('leaves enabledTypes to films and series', async () => {
+      await build({ music_enabled: 'true' });
+      await expect(service.enabledTypes()).resolves.toEqual([MEDIA_TYPE.MOVIE, MEDIA_TYPE.SHOW]);
     });
   });
 

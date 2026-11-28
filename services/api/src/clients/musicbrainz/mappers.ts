@@ -1,0 +1,107 @@
+import {
+  MbArtist,
+  MbEdition,
+  MbRawArtist,
+  MbRawGenre,
+  MbRawMedium,
+  MbRawRelease,
+  MbRawReleaseGroup,
+  MbReleaseDetail,
+  MbReleaseGroup,
+  MbTrack,
+} from './types';
+
+const PARTIAL_DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
+function text(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? null : trimmed;
+}
+
+function partialDate(value: string | null | undefined): string | null {
+  const trimmed = text(value);
+  return trimmed !== null && PARTIAL_DATE.test(trimmed) ? trimmed : null;
+}
+
+function genreNames(genres: MbRawGenre[] | undefined): string[] {
+  return [...new Set((genres ?? []).map((g) => g.name.trim()).filter((n) => n !== ''))];
+}
+
+export function mapArtist(raw: MbRawArtist): MbArtist {
+  return {
+    mbid: raw.id,
+    name: raw.name,
+    sortName: text(raw['sort-name']) ?? raw.name,
+    disambiguation: text(raw.disambiguation),
+    artistType: text(raw.type),
+    country: text(raw.country),
+    genres: genreNames(raw.genres),
+  };
+}
+
+export function mapReleaseGroup(raw: MbRawReleaseGroup): MbReleaseGroup {
+  const credits = raw['artist-credit'] ?? [];
+  const firstReleaseDate = partialDate(raw['first-release-date']);
+  return {
+    mbid: raw.id,
+    title: raw.title,
+    primaryType: text(raw['primary-type']),
+    secondaryTypes: raw['secondary-types'] ?? [],
+    firstReleaseDate,
+    year: firstReleaseDate === null ? null : Number(firstReleaseDate.slice(0, 4)),
+    artistMbid: credits[0]?.artist.id ?? null,
+    artistName: credits.map((c) => `${c.name}${c.joinphrase ?? ''}`).join(''),
+    genres: genreNames(raw.genres),
+  };
+}
+
+function formatOf(media: MbRawMedium[]): string | null {
+  const counts = new Map<string, number>();
+  for (const medium of media) {
+    const format = text(medium.format) ?? '(unknown)';
+    counts.set(format, (counts.get(format) ?? 0) + 1);
+  }
+  if (counts.size === 0) return null;
+  return [...counts.entries()]
+    .map(([format, count]) => (count > 1 ? `${count}×${format}` : format))
+    .join(' + ');
+}
+
+export function mapEdition(raw: MbRawRelease): MbEdition {
+  const media = raw.media ?? [];
+  return {
+    mbid: raw.id,
+    title: raw.title,
+    status: text(raw.status),
+    date: partialDate(raw.date),
+    country: text(raw.country),
+    format: formatOf(media),
+    trackCount: media.reduce((sum, medium) => sum + (medium['track-count'] ?? 0), 0),
+    disambiguation: text(raw.disambiguation),
+  };
+}
+
+export function mapReleaseDetail(raw: MbRawRelease): MbReleaseDetail {
+  const tracks: MbTrack[] = [];
+  (raw.media ?? []).forEach((medium, index) => {
+    const discNumber = medium.position ?? index + 1;
+    for (const track of medium.tracks ?? []) {
+      const length = track.length ?? track.recording.length ?? null;
+      tracks.push({
+        recordingMbid: track.recording.id,
+        discNumber,
+        position: track.position,
+        title: track.title,
+        durationMs: typeof length === 'number' && length > 0 ? Math.round(length) : null,
+        isrcs: track.recording.isrcs ?? [],
+      });
+    }
+  });
+  return {
+    mbid: raw.id,
+    title: raw.title,
+    releaseGroupMbid: raw['release-group']?.id ?? null,
+    barcode: text(raw.barcode),
+    tracks,
+  };
+}

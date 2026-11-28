@@ -23,6 +23,29 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-11-28: `125-music-catalog` (implemented, live pass complete)
+
+**Scope.**
+- Touches `api` and `web`; nothing in `worker` or `infra`.
+- One Prisma migration, `20261125175816_music_catalog`, adds eight tables: `music_artists`, `music_albums`, `music_tracks`, `music_genres`, the two genre link tables, `user_music_artists` and `user_music_albums`. There are now 63 migrations and the database is up to date.
+- GraphQL contract: `schema.gql` gained 154 lines and removed none. They are exactly the spec's delta: `MediaCapabilities.musicEnabled`, two enums, ten types, five queries and five mutations. `docs/spec/graphql-contract.md` gained the `125` section.
+
+**Measurements.**
+- `api`: typecheck has 0 errors, and the full suite passes 126 suites and 2072 tests. Comments gate: PASS (1689 locators).
+  - The gate-spacing, cache-before-enrich, stale-claim and Retry-After cases were each fault-injected and fail without their guard.
+- `web`: typecheck has 0 errors, catalog parity is `OK (1020 keys)`, and the comments gate passes (263 locators). Biome on the touched files adds no new errors; the 3 errors in `AppSidebar.tsx` and 2 in `settings.ts` were already at HEAD.
+- `worker`: not measured, because it was not touched.
+
+**Live pass on this checkout's dev stack (2026-11-27 to 11-28).** It used an admin and a second local test user (`musicb`, on `b.localhost:3000`), and all 17 acceptance criteria were observed holding.
+- The first pass found two defects in `api`, both fixed and re-observed:
+  - **AC-14.** A claim left by a dead process blocked the resume for up to 10 minutes. `api` now releases `music:discography:*` claims at boot. A restart mid-fetch then resumed at once, and the 植松伸夫 discography ended with all 232 music release groups of 236, with no duplicate.
+  - **AC-13.** One search during a large fetch returned `catalog_unavailable` after four 503s. The gate is now 1 100 ms, a 503 pauses the whole gate with exponential backoff, and every request is logged at debug level. In the re-run, 299 requests had a minimum gap of 1 100 ms, 90 MusicBrainz 503s were absorbed, and every concurrent search answered.
+- Environment note: on this host, Node's `fetch` cannot reach musicbrainz.org from containers unless IPv4 is preferred. `api` was started with `NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection` through a throwaway compose override; the repository is unchanged.
+- Minor findings, not fixed:
+  - The album page's 500 px cover is requested at `w=3840`, because `MusicCover` passes no `sizes`.
+  - The header search placeholder still reads "Search Movies & Series" with music on.
+  - The `api` image does not receive `PERCEPTOR_VERSION`, so the User-Agent version is always `dev`.
+
 ## 2026-11-20 — `123-grouped-provenance-tags` (implementation measured; live pass pending)
 
 `api`, `web`, `worker` and `infra`; one Prisma migration (`20261120120000_123_library_tag_migration`: `library_tag_migrations`, `library_tag_migration_items`). Constitution 1.8.0 (Article XII exception 3). GraphQL contract: `SubtitleEmbedTrack` gains `provider`, `syncScore`, `framerateRatio`; new `LibraryTagMigration*` types, two queries and two mutations. `spec.md` was amended 0.3.0 to 0.3.1 during implementation (`LibraryTagMigrationItemDetails` gained `grainApplied` and `deinterlaced`, which REQ-15 needed and the frozen SDL could not carry).

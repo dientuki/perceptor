@@ -863,6 +863,27 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   stored `schedule_<id>_enabled` value is never rewritten by any of this — only its *effective*
   availability changes.
 
+- **`music/`** (`125-music-catalog`). The music catalog is a sibling of `media/`, not a third
+  `MediaType`. It never goes through `MediaDispatchService`, `CatalogSearchService` or `MEDIA_TYPE`,
+  because its ids are MusicBrainz UUIDs. The module has three services and three resolvers:
+  - `music-search.service.ts` caches raw rows for 600 s under `music:search:<normalizeQuery>`, using
+    `indexer/`'s exported `normalizeQuery`, and enriches each result for the caller after the
+    cache.
+  - `music-registration.service.ts` handles `addMusicArtist`/`addMusicAlbum` (P2002 re-read) and the
+    detached discography fetch:
+    - the fetch takes a `music:discography:<mbid>` `SET NX` claim, refreshed after each album;
+    - it skips non-music secondary types through `release-group-filter.ts`, links every album to
+      every current follower, and stamps `discographySyncedAt` only after a full success;
+    - `onApplicationBootstrap` releases every leftover claim. That is sound only because exactly one
+      `api` runs, and it is what lets a restart resume at once (AC-14).
+  - `music-library.service.ts` serves the library page (`media/library-page.ts` clamps), the scoped
+    reads, the editions, the edition switch and the removals. The removals return `TitleRemoval`
+    and are not gated by `music_enabled`.
+
+  `edition.ts`'s `pickEdition` is pure: `Official` first, then most tracks, then earliest date, then
+  lowest mbid. Every read and mutation except the removals starts with
+  `MediaCapabilitiesService.assertMusicEnabled()`.
+
 **Infrastructure**: `prisma/` (`PrismaModule` + `PrismaService`, effectively global), `redis/`,
 `queue/` (BullMQ producers; `queue/types.ts` is the job payload contract with the worker).
 
@@ -885,6 +906,18 @@ of `info()` read the same way, throwing `TorrentClientError` on any non-2xx incl
 unknown hash — lowercasing is load-bearing, since an indexer-sourced `infoHash` is stored uppercase
 and qBittorrent 404s on the mismatch), `clients/media-server/`
 (with a `registry.ts`; since `072` each entry also declares `layout` (`jellyfin`|`plex`), `defaultPort`, `credentialLabel` and `credentialHelpUrl`, and `plex.ts` is the second client), plus the shared `clients/types.ts`.
+`clients/musicbrainz/` (`125`):
+- **Gate.** One in-process FIFO gate leaves ≥ 1 100 ms between request starts. Every MusicBrainz
+  call goes through it, which is sound because exactly one `api` runs.
+- **503 handling.** A 503 pauses the whole gate, using `Retry-After` or an exponential 1/2/4/8/16 s
+  backoff, and is retried up to 5 times. After that it surfaces as `error.music.catalog_unavailable`,
+  never as an empty list. A lookup answering 400 or 404 is `not_found`.
+- **Logging.** Each request logs `MusicBrainz <path> <status>, +<ms>ms since previous start` at
+  debug level.
+- **User-Agent.** It is `Perceptor/<PERCEPTOR_VERSION|dev> ( <musicbrainz_contact> or the project
+  URL )`, with the contact re-read on every request. The `api` image does not receive
+  `PERCEPTOR_VERSION` yet, so it reads `dev`.
+
 `clients/tmdb/multi.ts` is the pure mapper for `search/multi` rows (film/series discriminated by
 `media_type`, everything else dropped), used by `TmdbClient.searchMulti()`.
 

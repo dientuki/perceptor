@@ -15,11 +15,12 @@ interface MediaManagerPanelProps {
   showsEnabled: boolean;
   shortsFolder: string;
   shortsEnabled: boolean;
+  musicEnabled: boolean;
   libraryRoot: MediaRoot;
   movieDbApiKey: string;
 }
 
-// Spec 029, REQ-2; Spec 044, REQ-3 REQ-4
+// Spec 029, REQ-2; Spec 044, REQ-3 REQ-4; Spec 125, REQ-1
 export default function MediaManagerPanel({
   moviesFolder,
   showsFolder,
@@ -27,6 +28,7 @@ export default function MediaManagerPanel({
   showsEnabled,
   shortsFolder,
   shortsEnabled,
+  musicEnabled,
   libraryRoot,
   movieDbApiKey,
 }: MediaManagerPanelProps) {
@@ -34,6 +36,7 @@ export default function MediaManagerPanel({
   const [moviesOn, setMoviesOn] = useState(moviesEnabled);
   const [showsOn, setShowsOn] = useState(showsEnabled);
   const [shortsOn, setShortsOn] = useState(shortsEnabled);
+  const [musicOn, setMusicOn] = useState(musicEnabled);
 
   return (
     <div className="space-y-6">
@@ -110,6 +113,19 @@ export default function MediaManagerPanel({
         value={shortsFolder}
         disabled={!moviesOn || !shortsOn}
       />
+
+      <div>
+        <Switch
+          label={t("musicEnabledLabel")}
+          defaultChecked={musicEnabled}
+          onChange={setMusicOn}
+        />
+        <input
+          type="hidden"
+          name="music_enabled"
+          value={musicOn ? "true" : "false"}
+        />
+      </div>
     </div>
   );
 }

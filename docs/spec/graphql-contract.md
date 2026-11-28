@@ -3312,6 +3312,51 @@ uploadEpisodeSubtitles(episodeId: Int!, subtitles: [SubtitleUploadInput!]!): Sub
 - The worker surface is unchanged: no new field on `SubtitleEmbedDetails`, `SubtitleEmbedTrack` or
   `SubtitleEmbedSyncDetails`.
 
+## 125 — Music catalog and registration
+
+Music is a sibling of films and series, not a third `MediaType`: its ids are MusicBrainz UUIDs
+(`mbid`) and it has its own types and operations. The full SDL is
+`features/125-music-catalog/spec.md` § GraphQL Contract Delta.
+
+```graphql
+enum MusicLibraryView { ARTISTS ALBUMS GENRES }
+enum MusicAlbumSort { ARTIST TITLE YEAR }
+type MediaCapabilities { musicEnabled: Boolean! }   # added field
+searchMusic(query: String!): MusicSearchResults!
+musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
+musicArtist(id: Int!): MusicArtist
+musicAlbum(id: Int!): MusicAlbum
+musicAlbumEditions(albumId: Int!): [MusicEdition!]!
+addMusicArtist(mbid: String!): MusicArtist!
+addMusicAlbum(mbid: String!): MusicAlbum!
+setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+removeMusicArtist(id: Int!): TitleRemoval!
+removeMusicAlbum(id: Int!): TitleRemoval!
+```
+
+- **Ids.** `add…` takes a MusicBrainz `mbid`. `remove…`, `setMusicAlbumEdition` and the reads take
+  Perceptor ids. `web` sends ids as `Number(...)` for `Int!` and never mixes the two.
+- **Gate.** Every operation except the two removals refuses with `error.media.type_disabled`
+  `{ type: "music" }` while `music_enabled` is off.
+- **Scope.** `musicArtist`/`musicAlbum` return `null` for an id the caller does not hold. A caller
+  holds an artist they follow or one of whose albums they own. Mutations on such an id answer
+  `error.music.not_available`.
+- **Search.** Raw MusicBrainz rows are cached for 600 s under `music:search:<normalized query>`, and
+  `inLibrary`/`artistId`/`albumId` are computed per caller after the cache. An empty query returns
+  empty lists without a request. A release group with no artist credit is dropped, because
+  `artistMbid` is non-null.
+- **Discography.** `addMusicArtist` returns at once with `discographyPending: true`. A detached fetch
+  registers every release group except those with a `Spokenword`/`Interview`/`Audiobook`/
+  `Audio drama` secondary type, and links each album to every current follower.
+  `discographyPending` is true while `discographySyncedAt` is null and someone follows the artist.
+- **Edition.** One per album, shared by every owner: `Official` first, then most tracks, then
+  earliest date, then lowest mbid. `MusicAlbum.tracks` is a plain list grouped by `discNumber`, not
+  paginated.
+- **No status.** Music has no acquisition status, and `M2` adds one only through its own spec.
+- **New keys:** `error.music.catalog_unavailable` (`ServiceUnavailable`), `error.music.not_found`,
+  `error.music.not_available`, `error.music.edition_not_in_album` (`BadRequest`). An empty query
+  is not an error.
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding

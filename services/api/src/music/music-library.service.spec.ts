@@ -1,0 +1,326 @@
+import { MusicLibraryService } from './music-library.service';
+import { MusicRegistrationService } from './music-registration.service';
+import { MusicLibraryView } from './entities/music-library-view.enum';
+import { MusicAlbumSort } from './entities/music-album-sort.enum';
+import { PrismaService } from '@/prisma/prisma.service';
+import { MusicBrainzClient } from '@/clients/musicbrainz/client';
+import { musicBrainzError } from '@/clients/musicbrainz/errors';
+import { ERROR_KEYS } from '@/i18n/error-keys';
+
+const ALBUM_GROUP = 'aaaaaaaa-0000-0000-0000-000000000001';
+const FOREIGN_GROUP = 'bbbbbbbb-0000-0000-0000-000000000001';
+const USER = 'user-a';
+
+// This suite exists because the music library's scoping and removal rules fail
+// as successful responses (Spec 125, REQ-8 REQ-15 REQ-16 AC-9 AC-11 AC-16):
+// an ownership filter that goes missing hands one user's album to another; a
+// removal that keeps the follow lets the next discography resume re-add
+// everything the user just removed; one that deletes the artist while
+// someone still owns an album of it takes that album from them; one that
+// keeps everything after the last owner leaves rows nobody can reach; and an
+// edition switch that deletes the tracks before checking the release belongs
+// to the album leaves it with a stranger's tracklist.
+describe('MusicLibraryService', () => {
+  let service: MusicLibraryService;
+  let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
+  let musicBrainz: { release: jest.Mock; editionsOfReleaseGroup: jest.Mock };
+  let registration: { resumeIfPending: jest.Mock };
+
+  beforeEach(() => {
+    prisma = {
+      musicAlbum: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        findUniqueOrThrow: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        update: jest.fn(),
+      },
+      musicArtist: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        delete: jest.fn(),
+      },
+      musicTrack: { deleteMany: jest.fn(), createMany: jest.fn() },
+      userMusicAlbum: {
+        delete: jest.fn(),
+        deleteMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      userMusicArtist: {
+        deleteMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      $transaction: jest.fn(),
+    } as never;
+    prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+    musicBrainz = { release: jest.fn(), editionsOfReleaseGroup: jest.fn() };
+    registration = { resumeIfPending: jest.fn() };
+    service = new MusicLibraryService(
+      prisma as unknown as PrismaService,
+      musicBrainz as unknown as MusicBrainzClient,
+      registration as unknown as MusicRegistrationService,
+    );
+  });
+
+  describe('removeMusicAlbum', () => {
+    beforeEach(() => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, artistId: 7 });
+    });
+
+    it('stops following the artist when the caller removes their last album of it', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+
+      await service.removeAlbum(10, USER);
+
+      expect(prisma.userMusicAlbum.count).toHaveBeenNthCalledWith(1, {
+        where: { userId: USER, album: { artistId: 7 } },
+      });
+      expect(prisma.userMusicArtist.deleteMany).toHaveBeenCalledWith({
+        where: { userId: USER, artistId: 7 },
+      });
+    });
+
+    it('keeps following while the caller still holds another album of the artist', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValueOnce(2).mockResolvedValueOnce(0);
+      prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: USER }]);
+
+      await service.removeAlbum(10, USER);
+
+      expect(prisma.userMusicArtist.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('keeps the album for its other owner and reports it', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+
+      await expect(service.removeAlbum(10, USER)).resolves.toEqual({
+        deleted: false,
+        remainingOwners: 1,
+      });
+      expect(prisma.musicAlbum.delete).not.toHaveBeenCalled();
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes the album but keeps the artist while anyone still owns another album of it', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+      prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: 'user-b' }]);
+
+      await expect(service.removeAlbum(10, USER)).resolves.toEqual({
+        deleted: true,
+        remainingOwners: 0,
+      });
+      expect(prisma.musicAlbum.delete).toHaveBeenCalledWith({ where: { id: 10 } });
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes the artist too when the last owner removes its last held album', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValue(0);
+
+      await service.removeAlbum(10, USER);
+
+      expect(prisma.musicAlbum.delete).toHaveBeenCalledWith({ where: { id: 10 } });
+      expect(prisma.musicArtist.delete).toHaveBeenCalledWith({ where: { id: 7 } });
+    });
+
+    it('refuses an album the caller does not own, and removes nothing', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue(null);
+
+      await expect(service.removeAlbum(10, USER)).rejects.toMatchObject({
+        status: 404,
+        response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_AVAILABLE } },
+      });
+      expect(prisma.musicAlbum.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 10, users: { some: { userId: USER } } } }),
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('removeMusicArtist', () => {
+    beforeEach(() => {
+      prisma.musicArtist.findFirst.mockResolvedValue({ id: 7 });
+    });
+
+    it('deletes the artist, and with it every album and track, when the caller was the last holder', async () => {
+      await expect(service.removeArtist(7, USER)).resolves.toEqual({ deleted: true, remainingOwners: 0 });
+
+      expect(prisma.userMusicAlbum.deleteMany).toHaveBeenCalledWith({
+        where: { userId: USER, album: { artistId: 7 } },
+      });
+      expect(prisma.userMusicArtist.deleteMany).toHaveBeenCalledWith({
+        where: { userId: USER, artistId: 7 },
+      });
+      expect(prisma.musicArtist.delete).toHaveBeenCalledWith({ where: { id: 7 } });
+    });
+
+    it('keeps the artist for another holder and drops only the albums nobody owns any more', async () => {
+      prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: 'user-b' }]);
+      prisma.userMusicArtist.findMany.mockResolvedValue([{ userId: 'user-b' }, { userId: 'user-c' }]);
+
+      await expect(service.removeArtist(7, USER)).resolves.toEqual({ deleted: false, remainingOwners: 2 });
+
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.deleteMany).toHaveBeenCalledWith({
+        where: { artistId: 7, users: { none: {} } },
+      });
+    });
+  });
+
+  describe('scoped reads', () => {
+    it('answers null for an album the caller does not own, asking with the caller in the filter', async () => {
+      await expect(service.findAlbum(10, USER)).resolves.toBeNull();
+
+      expect(prisma.musicAlbum.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 10, users: { some: { userId: USER } } } }),
+      );
+    });
+
+    it('answers null for an artist the caller neither follows nor holds an album of', async () => {
+      await expect(service.findArtist(7, USER)).resolves.toBeNull();
+
+      expect(prisma.musicArtist.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 7,
+            OR: [
+              { users: { some: { userId: USER } } },
+              { albums: { some: { users: { some: { userId: USER } } } } },
+            ],
+          },
+        }),
+      );
+      expect(registration.resumeIfPending).not.toHaveBeenCalled();
+    });
+
+    it('asks to resume the discography when the caller opens a held artist', async () => {
+      const row = {
+        id: 7,
+        mbid: 'm',
+        name: 'n',
+        sortName: 'n',
+        disambiguation: null,
+        artistType: null,
+        country: null,
+        discographySyncedAt: null,
+        genres: [],
+      };
+      prisma.musicArtist.findFirst.mockResolvedValue(row);
+
+      await service.findArtist(7, USER);
+
+      expect(registration.resumeIfPending).toHaveBeenCalledWith(row);
+    });
+
+    it('narrows the library page to the caller, and the genre filter to their albums', async () => {
+      await service.page(USER, MusicLibraryView.ALBUMS, MusicAlbumSort.YEAR, 'rock', 1, 24);
+
+      const where = {
+        users: { some: { userId: USER } },
+        genres: { some: { genre: { name: 'rock' } } },
+      };
+      expect(prisma.musicAlbum.count).toHaveBeenCalledWith({ where });
+      expect(prisma.musicAlbum.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where,
+          orderBy: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
+          skip: 0,
+          take: 24,
+        }),
+      );
+    });
+  });
+
+  describe('setMusicAlbumEdition', () => {
+    beforeEach(() => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, mbid: ALBUM_GROUP, editionMbid: 'old' });
+    });
+
+    it('refuses a release of another release group and leaves the tracks untouched', async () => {
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'r',
+        title: 't',
+        releaseGroupMbid: FOREIGN_GROUP,
+        barcode: null,
+        tracks: [],
+      });
+
+      await expect(service.setEdition(10, 'r', USER)).rejects.toMatchObject({
+        status: 400,
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses a release MusicBrainz does not know as not in the album', async () => {
+      musicBrainz.release.mockRejectedValue(musicBrainzError(404));
+
+      await expect(service.setEdition(10, 'nope', USER)).rejects.toMatchObject({
+        status: 400,
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
+      });
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('leaves the tracks untouched when MusicBrainz is unreachable', async () => {
+      musicBrainz.release.mockRejectedValue(musicBrainzError(503));
+
+      await expect(service.setEdition(10, 'r', USER)).rejects.toMatchObject({ status: 503 });
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('replaces the tracklist and the edition in one transaction for a release of the same group', async () => {
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'new-edition',
+        title: 't',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: '123',
+        tracks: [{ recordingMbid: 'r1', discNumber: 2, position: 1, title: 'x', durationMs: null, isrcs: [] }],
+      });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        id: 10,
+        mbid: ALBUM_GROUP,
+        artistId: 7,
+        title: 't',
+        primaryType: null,
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        editionMbid: 'new-edition',
+        barcode: '123',
+        genres: [],
+      });
+
+      const album = await service.setEdition(10, 'new-edition', USER);
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.musicTrack.deleteMany).toHaveBeenCalledWith({ where: { albumId: 10 } });
+      expect(prisma.musicTrack.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            albumId: 10,
+            recordingMbid: 'r1',
+            discNumber: 2,
+            position: 1,
+            title: 'x',
+            durationMs: null,
+            isrcs: [],
+          },
+        ],
+        skipDuplicates: true,
+      });
+      expect(album.editionMbid).toBe('new-edition');
+    });
+
+    it('refuses an album the caller does not own before asking MusicBrainz', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue(null);
+
+      await expect(service.setEdition(10, 'r', USER)).rejects.toMatchObject({
+        status: 404,
+        response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_AVAILABLE } },
+      });
+      expect(musicBrainz.release).not.toHaveBeenCalled();
+    });
+  });
+});

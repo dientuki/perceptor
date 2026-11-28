@@ -21,7 +21,7 @@ in the library.
 
 | Sketch | What | Depends on |
 | :-- | :-- | :-- |
-| [M1](M1-music-catalog.md) | Catalog (Spotify + MusicBrainz), global search, registration, pages, `music_enabled` | — |
+| [M1](M1-music-catalog.md) → [`125-music-catalog`](../features/125-music-catalog/spec.md) | Catalog (MusicBrainz; Spotify moved to M5), global search, registration, pages, `music_enabled` | — |
 | [M2](M2-youtube-music-acquisition.md) | Download from YouTube Music (ytmusicapi + yt-dlp, own container), matching, manual correction | M1 |
 | [M3](M3-audio-format.md) | FLAC / Opus / MP3, max bitrate, downward-only conversion | M2 |
 | [M4](M4-music-library-filing.md) | Tags, cover resize and embed, layout, media server | M2, M3 |

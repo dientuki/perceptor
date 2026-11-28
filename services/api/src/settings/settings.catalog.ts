@@ -41,6 +41,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   movies_enabled: { kind: 'boolean' },
   shows_enabled: { kind: 'boolean' },
   shorts_enabled: { kind: 'boolean' },
+  // Spec 125, REQ-1 REQ-3
+  music_enabled: { kind: 'boolean' },
+  musicbrainz_contact: { kind: 'string' },
   compression_enabled: { kind: 'boolean' },
   compression_resolution: { kind: 'enum', options: [...COMPRESSION_RESOLUTIONS] },
   // Spec 092, REQ-1

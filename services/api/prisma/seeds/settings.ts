@@ -54,6 +54,9 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'movies_enabled', value: 'true' },
     { key: 'shows_enabled', value: 'false' },
     { key: 'shorts_enabled', value: 'false' },
+    // Spec 125, REQ-1 REQ-3 NFR-7
+    { key: 'music_enabled', value: 'false' },
+    { key: 'musicbrainz_contact', value: '' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not
