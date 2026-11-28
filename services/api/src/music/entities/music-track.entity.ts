@@ -1,4 +1,5 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { DownloadError } from '@/downloads/entities/download-error.entity';
 
 // Spec 125, REQ-9
 @ObjectType()
@@ -23,4 +24,32 @@ export class MusicTrack {
 
   @Field(() => [String])
   isrcs: string[];
+
+  // Spec 126, REQ-1 REQ-5 REQ-6
+  @Field(() => String)
+  status: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'YouTube video id of the current match or the hand-picked one; null before matching.',
+  })
+  youtubeVideoId: string | null;
+
+  @Field({ description: 'True when the current video was picked or pasted by a user (REQ-6).' })
+  youtubeChosenByUser: boolean;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Filled while the track has a file in the downloads root.',
+  })
+  audioContainer?: string | null;
+
+  @Field(() => String, { nullable: true })
+  audioCodec?: string | null;
+
+  @Field(() => Int, { nullable: true })
+  audioBitrateKbps?: number | null;
+
+  @Field(() => DownloadError, { nullable: true })
+  lastError?: DownloadError | null;
 }

@@ -9,6 +9,9 @@ import { QbittorrentClient, mapTorrentState } from '@/clients/torrent/client';
 import { SettingsService } from '@/settings/settings.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
+import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
+import { MusicPrismaFake } from '@/music-acquisition/testing/music-prisma.fake';
+import { createMusicServices, OWNER, seedMusicAlbum, STRANGER } from '@/music-acquisition/testing/music-harness';
 
 jest.mock('node:fs/promises', () => ({
   rm: jest.fn().mockResolvedValue(undefined),
@@ -37,6 +40,11 @@ jest.mock('node:fs/promises', () => ({
 // entry points call the exact same method (api/plan.md § Existing code to
 // reuse), so a bug in the shared logic shows up regardless of which
 // caller's test exercises it.
+//
+// A music source (Spec 126, REQ-7 REQ-8) is a MediaSource with no movie, episode or season:
+// an unfiltered reader projects it as an empty, unowned row and findOwnedSource answers
+// source.not_found to its owner, so the album shows blank in /downloads and Stop/Delete silently
+// fail. Those cases run against the real MusicAcquisitionService over its in-memory Prisma fake.
 describe('DownloadsService', () => {
   let service: DownloadsService;
   let prisma: {
@@ -59,6 +67,7 @@ describe('DownloadsService', () => {
   let qbittorrent: { stop: jest.Mock; start: jest.Mock; info: jest.Mock; remove: jest.Mock };
   let settings: { getMap: jest.Mock };
   let mediaRoots: { resolveFromRoot: jest.Mock; isInsideRoot: jest.Mock };
+  let music: { isMusicSource: jest.Mock; downloadsForMusic: jest.Mock };
   let titleStatus: {
     recomputeMovie: jest.Mock;
     recomputeEpisode: jest.Mock;
@@ -107,6 +116,11 @@ describe('DownloadsService', () => {
       recomputeShow: jest.fn().mockResolvedValue(undefined),
     };
 
+    music = {
+      isMusicSource: jest.fn().mockResolvedValue(false),
+      downloadsForMusic: jest.fn().mockResolvedValue([]),
+    };
+
     (rm as jest.Mock).mockClear().mockResolvedValue(undefined);
     (rmdir as jest.Mock).mockClear().mockResolvedValue(undefined);
 
@@ -120,10 +134,85 @@ describe('DownloadsService', () => {
         { provide: SettingsService, useValue: settings },
         { provide: MediaRootsService, useValue: mediaRoots },
         { provide: TitleStatusService, useValue: titleStatus },
+        { provide: MusicAcquisitionService, useValue: music },
       ],
     }).compile();
 
     service = module.get<DownloadsService>(DownloadsService);
+  });
+
+  describe('music sources (Spec 126, REQ-7 REQ-8)', () => {
+    let fake: MusicPrismaFake;
+    let musicService: DownloadsService;
+    let albumId: number;
+    let sourceId: number;
+
+    beforeEach(async () => {
+      fake = new MusicPrismaFake();
+      const roots = {
+        resolveFromRoot: jest.fn(async (_root: string, relative: string) => `/media/downloads/${relative}`.replace(/\/\.$/, '')),
+        isInsideRoot: jest.fn().mockResolvedValue(true),
+      } as unknown as MediaRootsService;
+      const services = createMusicServices(fake, roots);
+      const { album } = seedMusicAlbum(fake);
+      albumId = album.id;
+      await services.acquisition.acquireAlbum(albumId, OWNER);
+      sourceId = fake.rows('mediaSource')[0].id;
+      musicService = new DownloadsService(
+        prisma as unknown as PrismaService,
+        queue as unknown as ProcessQueueService,
+        encodeQueue as unknown as EncodeQueueService,
+        qbittorrent as unknown as QbittorrentClient,
+        settings as unknown as SettingsService,
+        mediaRoots as unknown as MediaRootsService,
+        titleStatus as unknown as TitleStatusService,
+        services.acquisition,
+      );
+    });
+
+    it('excludes music rows from the video query and appends them labelled and owned per caller', async () => {
+      const [mine] = await musicService.downloads(OWNER);
+      const [theirs] = await musicService.downloads(STRANGER);
+
+      expect(prisma.mediaSource.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { kind: { not: 'YOUTUBE_MUSIC' } } }),
+      );
+      expect(mine).toMatchObject({ mediaSourceId: sourceId, label: 'Soda Stereo — Canción animal', owned: true, jobs: [] });
+      expect(mine.musicTracks).toHaveLength(3);
+      expect(theirs).toMatchObject({ label: 'Soda Stereo — Canción animal', owned: false });
+    });
+
+    it('counts an album with an active music source as one title', async () => {
+      expect(await musicService.activeDownloadCount(OWNER)).toBe(1);
+    });
+
+    it('deletes a music source for its owner without touching the torrent path', async () => {
+      await expect(musicService.downloadDelete(sourceId, OWNER)).resolves.toBe(true);
+
+      expect(fake.rows('mediaSource')).toHaveLength(0);
+      expect(rm).toHaveBeenCalledWith(`/media/downloads/music/${albumId}`, { recursive: true, force: true });
+      expect(prisma.mediaSource.findUnique).not.toHaveBeenCalled();
+      expect(qbittorrent.remove).not.toHaveBeenCalled();
+    });
+
+    it('refuses a music Delete or Stop from a caller who does not hold the album with source.not_found', async () => {
+      await expect(musicService.downloadDelete(sourceId, STRANGER)).rejects.toMatchObject({
+        response: { i18n: { key: 'error.source.not_found' } },
+      });
+      await expect(musicService.downloadStop(sourceId, STRANGER)).rejects.toMatchObject({
+        response: { i18n: { key: 'error.source.not_found' } },
+      });
+      expect(fake.rows('mediaSource')).toHaveLength(1);
+    });
+
+    it('routes Stop and Start of a music source to the music rows', async () => {
+      const stopped = await musicService.downloadStop(sourceId, OWNER);
+      expect(stopped.status).toBe('PAUSED');
+      const started = await musicService.downloadStart(sourceId, OWNER);
+      expect(started.status).toBe('QUEUED');
+      expect(qbittorrent.stop).not.toHaveBeenCalled();
+      expect(qbittorrent.start).not.toHaveBeenCalled();
+    });
   });
 
   describe('resolveRace', () => {
@@ -826,7 +915,9 @@ describe('DownloadsService', () => {
 
       expect(foreign.owned).toBe(false);
       expect(own.owned).toBe(true);
-      expect(prisma.mediaSource.findMany).toHaveBeenCalledWith(expect.not.objectContaining({ where: expect.anything() }));
+      expect(prisma.mediaSource.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { kind: { not: 'YOUTUBE_MUSIC' } } }),
+      );
     });
 
     it('carries showId and showTitle on a season-pack row', async () => {

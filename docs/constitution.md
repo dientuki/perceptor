@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.9.0
+version: 1.10.0
 ratified_at: 2026-08-09
-last_amended: 2026-11-24
+last_amended: 2026-11-28
 ---
 
 # Perceptor Constitution
@@ -30,17 +30,27 @@ is not a plain `git`/`docker compose` invocation violates this article.
 
 ## Article II — GraphQL is the only contract
 
-`web` and `worker` reach `api` exclusively through GraphQL. `web` uses `fetchGraphQL`
-(`services/web/src/lib/graphql-client.ts`); `worker` uses its own
-(`services/worker/src/api/graphql-client.ts`). Neither ever touches the database.
+`web`, `worker` and `music` reach `api` exclusively through GraphQL:
+
+- `web` uses `fetchGraphQL` (`services/web/src/lib/graphql-client.ts`);
+- `worker` uses its own client (`services/worker/src/api/graphql-client.ts`);
+- `music` uses its own client (`services/music/src/api/graphql-client.ts`), a deliberate copy of
+  `worker`'s (`126-youtube-music-acquisition`).
+
+None of the three ever touches the database. `api` reaches `worker` and `music` only through the
+Redis queues it produces. Neither of them exposes an HTTP endpoint for `api` to call.
 
 **One exception, and it is closed**: `POST/PATCH/HEAD /uploads` on `api`
 (`services/api/src/uploads/`) is REST because a resumable multi-gigabyte tus upload fits neither a
 GraphQL mutation nor a Next Server Action. It closes its own loop inside the request that receives
 the last chunk. No second REST route may be added without amending this article.
 
-**Check** — `grep -rn "@prisma/client" services/web/src services/worker/src` returns nothing.
-Any hit is either a pre-GraphQL leftover to delete or a violation to reject.
+**Check** — two checks:
+
+- `grep -rn "@prisma/client" services/web/src services/worker/src services/music/src` returns
+  nothing. Any hit is either a pre-GraphQL leftover to delete or a violation to reject.
+- In `docker-compose.yaml`, neither `worker` nor `music` declares `ports:` or a `traefik.enable`
+  label.
 
 ## Article III — The database belongs to `api`
 
@@ -120,8 +130,13 @@ finds the contract wrong stops and reports; it does not adjust the contract to f
 Changing it means going back to `spec.md`, re-approving, and telling the other services.
 
 This is the article that makes parallel per-service work safe. There is no codegen between `api`
-and its two consumers — `web` and `worker` retype the schema by hand — so an unannounced contract
-change fails silently at runtime, not at compile time. See `docs/spec/graphql-contract.md`.
+and its three consumers. `web`, `worker` and `music` each retype the slice of the schema they use
+by hand, so an unannounced contract change fails silently at runtime, not at compile time. See
+`docs/spec/graphql-contract.md`.
+
+The same freeze covers the queue payload. `services/worker/src/queue/types.ts` and
+`services/music/src/queue/types.ts` are hand copies of the matching part of
+`services/api/src/queue/types.ts`, with no compiler across them either.
 
 **Check** — the final `schema.gql` diff matches the `## GraphQL Contract Delta` in `spec.md`. Any
 difference is either an unreported contract change or a stale spec; both must be resolved before
@@ -313,3 +328,4 @@ The third exception has two checks:
 | 1.7.0 | 2026-10-26 | Article XII's first exception (replacing a library `.mkv` with its verified remux) now also applies when a `103` search that an owner requested by hand through `106-manual-subtitle-search` embeds what it validated, even with that owner's `subtitleSearch` preference off: the press is consent for that one film or episode. The second exception (deleting embedded sidecars) stays administrator-only, since such a search stages in the downloads root like any `103` search. The article gains a Check that the staged-track embed and search creation have no callers beyond a delivery and `106`'s mutations. |
 | 1.8.0 | 2026-11-20 | Article XII gains a third exception, ratified alongside `123-grouped-provenance-tags`: an administrator-started library tag migration may edit only the Matroska `Tags` element of a library `.mkv` in place (`mkvpropedit`), with no copy, no `.part`, no `rename` and nothing deleted. Unlike the first exception, this write is not atomic. The article states that risk and what bounds it: the worker checks the file before writing, re-probes it after, and never retries a mismatch with a further write. The Check gains two lines: `mkvpropedit` is spawned only from the migration job, and `startLibraryTagMigration` is admin-guarded. Articles I–XI and the article's core (nothing in the library is ever deleted) are unchanged. |
 | 1.9.0 | 2026-11-24 | Article XII's first exception (replacing a library `.mkv` with its verified remux) gains a third case, ratified alongside `124-subtitle-upload`: one of a title's owners uploads subtitle files for that one film or episode. The upload is the consent, and administrator rights are not required. The second exception (deleting embedded sidecars) stays administrator-only, because `api` stages an upload in the downloads root. The caller Check now admits the service behind `124`'s two mutations as a caller of `embedStaged`, and requires both mutations to refuse a non-owner. The third exception and the article's core are unchanged. |
+| 1.10.0 | 2026-11-28 | Articles II and VIII name `music` as a third GraphQL consumer, ratified alongside `126-youtube-music-acquisition` (its NFR-8). `music` is a new service, a queue consumer like `worker` that downloads from YouTube Music. It holds the same rules: GraphQL only, never the database, its slice of the schema and of the queue payload retyped by hand. Article II also states that `api` reaches `worker` and `music` only through the queues it produces, never over HTTP. Its Check gains `services/music/src` and a compose check that neither service is exposed. Article VIII states that its freeze also covers the queue payload copies. No other article changes. |

@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -49,7 +50,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -109,6 +110,12 @@ export default async function MusicAlbumPage({ params }: PageProps) {
             </div>
             {album.inLibrary && (
               <div className="flex flex-col items-start gap-3 md:items-end">
+                <AcquireAlbumButton
+                  albumId={album.id}
+                  status={album.status}
+                  downloadedTrackCount={album.downloadedTrackCount}
+                  trackCount={album.tracks.length}
+                />
                 <EditionButton albumId={album.id} />
                 <RemoveMusicButton
                   kind="album"
@@ -123,7 +130,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               {t("album.tracks")}
             </h2>
-            <TrackList tracks={album.tracks} />
+            <TrackList tracks={album.tracks} owned={album.inLibrary} />
           </section>
         </div>
       </div>

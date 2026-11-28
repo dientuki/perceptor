@@ -9,6 +9,7 @@ import {
   FileVideoCamera,
   Globe,
   Library,
+  Music,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -20,6 +21,7 @@ import EnvironmentPanel from "@/components/settings/EnvironmentPanel";
 import GeneralPanel from "@/components/settings/GeneralPanel";
 import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
+import MusicPanel from "@/components/settings/MusicPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
 import SubtitleProvidersPanel from "@/components/subtitle-providers/SubtitleProvidersPanel";
@@ -37,6 +39,7 @@ import type { TorrentGroup } from "@/types/preferences";
 import type { ScheduledTask } from "@/types/scheduler";
 import type { Setting } from "@/types/settings";
 import type { SubtitleProviderSettings } from "@/types/subtitle-providers";
+import type { YoutubeCookiesStatus } from "@/types/youtube-cookies";
 
 interface SettingsFormProps {
   settings: Setting[];
@@ -51,6 +54,7 @@ interface SettingsFormProps {
   uploadEndpoint: string | null;
   webDomain: string | null;
   libraryTagMigration: LibraryTagMigration | null;
+  youtubeCookies: YoutubeCookiesStatus;
 }
 
 const TABS = [
@@ -59,6 +63,7 @@ const TABS = [
   "mediaServer",
   "torrentManager",
   "subtitles",
+  "music",
   "compression",
   "scheduling",
   "environment",
@@ -79,6 +84,7 @@ export default function SettingsForm({
   uploadEndpoint,
   webDomain,
   libraryTagMigration,
+  youtubeCookies,
 }: SettingsFormProps) {
   const t = useTranslations("settings.form");
   const tTabs = useTranslations("settings.tabs");
@@ -126,6 +132,7 @@ export default function SettingsForm({
     { key: "mediaServer", label: tTabs("mediaServer"), icon: Cast },
     { key: "torrentManager", label: tTabs("torrentManager"), icon: Cloud },
     { key: "subtitles", label: tTabs("subtitles"), icon: Captions },
+    { key: "music", label: tTabs("music"), icon: Music },
     {
       key: "compression",
       label: tTabs("compression"),
@@ -164,10 +171,17 @@ export default function SettingsForm({
         />
       </div>
 
+      {/* Spec 126, REQ-14 */}
+      <div className={activeTab === "music" ? "mt-6" : "hidden"}>
+        <MusicPanel initial={youtubeCookies} />
+      </div>
+
       <StatefulForm
         action={formAction}
         className={
-          activeTab === "environment" || activeTab === "subtitles"
+          activeTab === "environment" ||
+          activeTab === "subtitles" ||
+          activeTab === "music"
             ? "hidden"
             : ""
         }

@@ -63,6 +63,23 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
     'That edition does not belong to this album.',
+  [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',
+  [ERROR_KEYS.MUSIC_NOT_MATCHED_YET]:
+    'This track has not been searched on YouTube Music yet.',
+  [ERROR_KEYS.MUSIC_EDITION_LOCKED]:
+    'Delete the album download before changing the edition.',
+  [ERROR_KEYS.MUSIC_DOWNLOAD_GONE]:
+    'This track download was discarded, deleted or replaced.',
+  [ERROR_KEYS.MUSIC_INVALID_COOKIES]: 'The file is not a valid YouTube cookies.txt.',
+  [ERROR_KEYS.MUSIC_NO_MATCH]:
+    'This track was not found on YouTube Music. Pick a candidate or paste a link.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED]:
+    'YouTube is blocking downloads from this installation. Try again later.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES]:
+    'YouTube is blocking downloads even with cookies uploaded. They may have expired: upload new ones in Settings → Music.',
+  [ERROR_KEYS.MUSIC_VIDEO_UNAVAILABLE]: 'The chosen video is no longer available.',
+  [ERROR_KEYS.MUSIC_DOWNLOAD_FAILED]: 'The track download failed.',
+  [ERROR_KEYS.MUSIC_INTERRUPTED]: 'The download was interrupted twice in a row.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',

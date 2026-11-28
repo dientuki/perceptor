@@ -6,6 +6,7 @@ import { SubtitleSyncQueueService } from '@/queue/subtitle-sync-queue.service';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { LibraryTagsQueueService } from '@/queue/library-tags-queue.service';
+import { MusicQueueService } from '@/queue/music-queue.service';
 import { RedisModule } from '@/redis/redis.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { RedisModule } from '@/redis/redis.module';
     SubtitleProbeQueueService,
     LibraryProbeQueueService,
     LibraryTagsQueueService,
+    MusicQueueService,
   ],
   exports: [
     ProcessQueueService,
@@ -27,6 +29,7 @@ import { RedisModule } from '@/redis/redis.module';
     SubtitleProbeQueueService,
     LibraryProbeQueueService,
     LibraryTagsQueueService,
+    MusicQueueService,
   ],
 })
 export class QueueModule {}

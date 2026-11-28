@@ -1,0 +1,298 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { ERROR_KEYS } from '@/i18n/error-keys';
+import type { AuthPrincipal } from '@/auth/auth.types';
+import { MusicServiceResolver } from './music-service.resolver';
+import { MusicReportsService } from './music-reports.service';
+import { MusicCandidateKind } from './entities/music-candidate-kind.enum';
+import { createMusicHarness, errorKeyOf, MusicHarness, OWNER, rejectionKey } from './testing/music-harness';
+
+const VIDEO = 'dQw4w9WgXcQ';
+const OTHER_VIDEO = 'oHg5SJYRHA0';
+const COOKIES = '.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsecret-value\n';
+
+const candidate = (videoId: string, score: number, passed = true) => ({
+  videoId,
+  title: `title ${videoId}`,
+  channel: 'channel',
+  durationMs: 200_000,
+  kind: MusicCandidateKind.SONG,
+  score,
+  passed,
+  thumbnailUrl: null,
+});
+
+// This suite exists because every report from the music service lands on live state with no user
+// watching (Spec 126, REQ-4 REQ-6 REQ-11 REQ-13 REQ-14 NFR-3 NFR-4 NFR-6 AC-8 AC-9 AC-10 AC-16):
+// a late `musicTrackDownloaded` about a row a correction superseded records the old video over the
+// user's choice; a boot announcement that requeues an orphan forever loops on a track that crashes
+// the service every time; a bot check that pauses only the reporting track lets the next twenty
+// fail one by one; a `relativePath` that climbs out of the album folder is recorded and later
+// deleted by Discard; and a user calling these operations would requeue a live download. Every one
+// of those answers `true`, so nothing surfaces. Rows live in an in-memory Prisma fake and files in
+// a real mkdtemp downloads root.
+describe('MusicReportsService', () => {
+  let h: MusicHarness;
+  let folder: string;
+
+  beforeEach(async () => {
+    h = await createMusicHarness();
+    folder = join('music', String(h.album.id));
+    await h.acquisition.acquireAlbum(h.album.id, OWNER);
+    h.queue.enqueue.mockClear();
+  });
+
+  afterEach(() => h.cleanup());
+
+  const row = (index = 0) => h.liveOf(h.tracks[index].id);
+  const startAndMatch = async (index = 0, video = VIDEO) => {
+    await h.reports.started(row(index).id);
+    await h.reports.matched(row(index).id, [candidate(video, 0.9)], video);
+  };
+  const finish = async (id: number, name: string) => {
+    await h.writeDownloaded(join(folder, name));
+    return h.reports.downloaded(id, name, 'webm', 'opus', 160, 200_000);
+  };
+
+  describe('details', () => {
+    it('serves the catalog facts, a container folder inside the downloads root and the cookies', async () => {
+      await h.cookies.set(COOKIES);
+
+      const details = await h.reports.details(row().id);
+
+      expect(details).toMatchObject({
+        artistName: 'Soda Stereo',
+        albumTitle: 'Canción animal',
+        trackTitle: 'Track 1',
+        isrcs: ['ARF1'],
+        youtubeVideoId: null,
+        outputDir: join(h.downloadsRoot, folder),
+        youtubeCookies: COOKIES,
+      });
+    });
+
+    it('pauses a queued row and answers download_gone while music is off', async () => {
+      h.settings.music_enabled = 'false';
+
+      expect(await rejectionKey(h.reports.details(row().id))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      expect(row().status).toBe('PAUSED');
+      expect(h.track(h.tracks[0].id).status).toBe('PAUSED');
+    });
+
+    it('answers download_gone for a paused or deleted row', async () => {
+      row(0).status = 'PAUSED';
+      const id = row(1).id;
+      h.prisma.tables.musicTrackDownload = h.prisma.tables.musicTrackDownload.filter((r) => r.id !== id);
+
+      expect(await rejectionKey(h.reports.details(row(0).id))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      expect(await rejectionKey(h.reports.details(id))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+    });
+  });
+
+  describe('match and download', () => {
+    it('records a no-match as a non-retryable error, keeps at most five candidates, and accepts the repeat', async () => {
+      await h.reports.started(row().id);
+      const many = ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee', 'fffffffffff'];
+
+      await h.reports.matched(row().id, many.map((id, i) => candidate(id, i / 10, false)), null);
+      await expect(h.reports.matched(row().id, [], null)).resolves.toBe(true);
+
+      expect(row()).toMatchObject({ status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_NO_MATCH, retryable: false });
+      expect(h.prisma.rows('musicTrackCandidate', { trackId: h.tracks[0].id })).toHaveLength(5);
+      expect(h.track(h.tracks[0].id).status).toBe('ERROR');
+    });
+
+    it('records the file relative to the downloads root and is idempotent', async () => {
+      await startAndMatch();
+
+      await finish(row().id, '1-1.webm');
+      await expect(h.reports.downloaded(row().id, '1-1.webm', 'webm', 'opus', 160, 200_000)).resolves.toBe(true);
+
+      expect(row()).toMatchObject({ status: 'READY', relativePath: join(folder, '1-1.webm'), audioCodec: 'opus', videoId: VIDEO });
+      expect(h.track(h.tracks[0].id)).toMatchObject({ status: 'DOWNLOADED', youtubeVideoId: VIDEO });
+    });
+
+    it.each([
+      ['a sibling album folder', `../${9999}/1-1.webm`],
+      ['the downloads root itself', '../../escape.webm'],
+      ['an absolute path', '/etc/passwd'],
+      ['the folder itself', '.'],
+    ])('refuses a relativePath resolving to %s and fails the row instead of recording it', async (_label, path) => {
+      await startAndMatch();
+
+      await expect(h.reports.downloaded(row().id, path, 'webm', 'opus', 160, 1)).rejects.toBeDefined();
+
+      expect(row()).toMatchObject({ status: 'ERROR', relativePath: null, errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED });
+    });
+  });
+
+  describe('after a correction', () => {
+    it('answers download_gone to every late report about the superseded row and keeps the new file', async () => {
+      await startAndMatch(0, OTHER_VIDEO);
+      const old = row();
+      h.track(h.tracks[0].id).status = 'DOWNLOADING';
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+      const fresh = row();
+
+      for (const late of [
+        h.reports.downloaded(old.id, '1-1.webm', 'webm', 'opus', 160, 1),
+        h.reports.progress(old.id, 0.5),
+        h.reports.failed(old.id, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true),
+        h.reports.started(old.id),
+        h.reports.details(old.id),
+      ]) {
+        expect(await rejectionKey(late)).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      }
+      expect(old.relativePath).toBeNull();
+      expect(fresh.status).toBe('QUEUED');
+    });
+
+    it('deletes the replaced file only once the replacement is recorded, and forgets its path', async () => {
+      await startAndMatch(0, OTHER_VIDEO);
+      await finish(row().id, '1-1.m4a');
+      const old = row();
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+      const fresh = row();
+      await h.reports.started(fresh.id);
+
+      expect(existsSync(join(h.downloadsRoot, folder, '1-1.m4a'))).toBe(true);
+      await finish(fresh.id, '1-1.webm');
+
+      expect(existsSync(join(h.downloadsRoot, folder, '1-1.m4a'))).toBe(false);
+      expect(existsSync(join(h.downloadsRoot, folder, '1-1.webm'))).toBe(true);
+      expect(old.relativePath).toBeNull();
+      expect(h.track(h.tracks[0].id).status).toBe('DOWNLOADED');
+    });
+
+    it('keeps the file when the replacement was written under the same name', async () => {
+      await startAndMatch(0, OTHER_VIDEO);
+      await finish(row().id, '1-1.webm');
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+      const fresh = row();
+      await h.reports.started(fresh.id);
+
+      await finish(fresh.id, '1-1.webm');
+
+      expect(existsSync(join(h.downloadsRoot, folder, '1-1.webm'))).toBe(true);
+    });
+  });
+
+  describe('blocked', () => {
+    it('pauses every queued row of every album with the hold key and withdraws their jobs', async () => {
+      const other = h.prisma.seed('musicAlbum', { artistId: h.artist.id, title: 'Signos' });
+      const otherTrack = h.prisma.seed('musicTrack', { albumId: other.id, discNumber: 1, position: 1, title: 'Signos' });
+      h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: other.id });
+      await h.acquisition.acquireAlbum(other.id, OWNER);
+      await h.reports.started(row(0).id);
+
+      await h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED);
+
+      const paused = [row(0), row(1), row(2), h.liveOf(otherTrack.id)];
+      expect(paused.map((r) => [r.status, r.errorKey])).toEqual(
+        paused.map(() => ['PAUSED', ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED]),
+      );
+      expect(h.queue.withdraw).toHaveBeenCalledWith(row(1).id);
+      expect(h.queue.withdraw).toHaveBeenCalledWith(h.liveOf(otherTrack.id).id);
+      expect(h.prisma.rows('mediaSource').map((source) => source.errorKey)).toEqual([
+        ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
+        ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
+      ]);
+      expect(h.album.status).toBe('PAUSED');
+      await expect(h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED)).resolves.toBe(true);
+    });
+
+    it('names the cookies as the likely cause when cookies are configured', async () => {
+      await h.cookies.set(COOKIES);
+      await h.reports.started(row(0).id);
+
+      await h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED);
+
+      expect(row(1).errorKey).toBe(ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES);
+    });
+  });
+
+  describe('musicServiceStarted', () => {
+    it('requeues an orphan once, clearing scratch but not finished files, then fails it as interrupted', async () => {
+      await startAndMatch(0);
+      await finish(row(0).id, '1-1.webm');
+      await startAndMatch(1);
+      const orphan = row(1);
+      await h.writeDownloaded(join(folder, '1-2.webm.part'));
+      await h.writeDownloaded(join(folder, '1-2.webm.ytdl'));
+
+      await expect(h.reports.serviceStarted('2025.11.12')).resolves.toBe(1);
+
+      expect(orphan).toMatchObject({ status: 'QUEUED', orphanCount: 1 });
+      expect(existsSync(join(h.downloadsRoot, folder, '1-2.webm.part'))).toBe(false);
+      expect(existsSync(join(h.downloadsRoot, folder, '1-2.webm.ytdl'))).toBe(false);
+      expect(existsSync(join(h.downloadsRoot, folder, '1-1.webm'))).toBe(true);
+      expect(h.queue.enqueue).toHaveBeenCalledWith(orphan.id);
+      expect(h.queue.enqueue).toHaveBeenCalledWith(row(2).id);
+      expect(h.prisma.rows('setting', { key: 'yt_dlp_version' })[0].value).toBe('2025.11.12');
+
+      await h.reports.started(orphan.id);
+      await expect(h.reports.serviceStarted('2025.11.12')).resolves.toBe(0);
+
+      expect(orphan).toMatchObject({ status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_INTERRUPTED, retryable: true });
+      expect(h.track(h.tracks[1].id).status).toBe('ERROR');
+    });
+
+    it('holds queued rows as paused instead of enqueueing them while music is off', async () => {
+      h.settings.music_enabled = 'false';
+
+      await h.reports.serviceStarted('2025.11.12');
+
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+      expect([row(0), row(1), row(2)].map((r) => r.status)).toEqual(['PAUSED', 'PAUSED', 'PAUSED']);
+    });
+  });
+
+  describe('youtube cookies', () => {
+    it('refuses a file with no youtube.com cookie and leaves the stored cookies as they were', async () => {
+      await h.cookies.set(COOKIES);
+      const before = h.prisma.rows('setting').map((setting) => ({ ...setting }));
+
+      expect(await rejectionKey(h.cookies.set('.google.com\tTRUE\t/\tTRUE\t0\tSID\tx\n'))).toBe(
+        ERROR_KEYS.MUSIC_INVALID_COOKIES,
+      );
+
+      expect(h.prisma.rows('setting')).toEqual(before);
+      await expect(h.cookies.status()).resolves.toMatchObject({ configured: true });
+      await expect(h.cookies.clear()).resolves.toEqual({ configured: false, uploadedAt: null });
+      await expect(h.cookies.read()).resolves.toBeNull();
+    });
+  });
+
+  describe('MusicServiceResolver', () => {
+    const user: AuthPrincipal = { type: 'user', id: OWNER, username: 'owner', jti: 'j' };
+
+    it('rejects a signed-in user on all eight service-only operations before touching anything', async () => {
+      const reports = new Proxy({}, {
+        get: () => () => {
+          throw new Error('reached the service');
+        },
+      }) as MusicReportsService;
+      const resolver = new MusicServiceResolver(reports);
+
+      const calls: (() => Promise<unknown>)[] = [
+        () => resolver.musicTrackDownloadDetails(user, 1),
+        () => resolver.musicServiceStarted(user, 'v'),
+        () => resolver.musicTrackMatched(user, 1, [], null),
+        () => resolver.musicTrackDownloadStarted(user, 1),
+        () => resolver.musicTrackDownloadProgress(user, 1, 0.5),
+        () => resolver.musicTrackDownloaded(user, 1, 'a.webm', 'webm', 'opus', 160, 1),
+        () => resolver.musicTrackDownloadFailed(user, 1, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true),
+        () => resolver.musicServiceBlocked(user, 1, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED),
+      ];
+      for (const call of calls) {
+        let key: string | undefined;
+        try {
+          await call();
+        } catch (error) {
+          key = errorKeyOf(error);
+        }
+        expect(key).toBe(ERROR_KEYS.AUTH_UNAUTHENTICATED);
+      }
+    });
+  });
+});

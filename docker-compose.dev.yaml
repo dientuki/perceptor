@@ -36,3 +36,11 @@ services:
       - ./services/worker:/app
     environment:
       - NODE_ENV=${NODE_ENV}
+
+  music:
+    volumes:
+      - ./services/music:/app
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      # Spec 126, AC-9: dev only. Points the music service at a stub that answers like YouTube.
+      - MUSIC_YOUTUBE_STUB=${MUSIC_YOUTUBE_STUB:-}

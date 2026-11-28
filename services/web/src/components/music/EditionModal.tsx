@@ -28,7 +28,7 @@ function formatPartialDate(date: string, monthFirst: boolean): string {
   return date;
 }
 
-// Spec 125, REQ-8 AC-8 AC-9
+// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12
 export default function EditionModal({ albumId, onClose }: Props) {
   const t = useTranslations("music.edition");
   const tErrors = useTranslations("errors");

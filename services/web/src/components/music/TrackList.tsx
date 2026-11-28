@@ -1,22 +1,35 @@
 import { useTranslations } from "next-intl";
+import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
+import AcquireTrackButton from "@/components/music/AcquireTrackButton";
+import TrackCorrectionButton from "@/components/music/TrackCorrectionButton";
+import StatusBadge from "@/components/status/StatusBadge";
+import { formatTrackDuration } from "@/lib/music-duration";
 import type { MusicTrack } from "@/types/music";
 
 type Props = {
   tracks: MusicTrack[];
+  owned: boolean;
 };
 
 const TH_CLASS =
   "px-3 py-2 text-left text-theme-sm font-medium text-gray-500 dark:text-gray-400";
 
-function formatDuration(ms: number | null): string {
-  if (ms === null) return "—";
-  const totalSeconds = Math.round(ms / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = String(totalSeconds % 60).padStart(2, "0");
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
-    : `${minutes}:${seconds}`;
+// Spec 126, REQ-2
+function canAcquire(track: MusicTrack): boolean {
+  return track.status === "MISSING" || track.status === "ERROR";
+}
+
+// Spec 126, REQ-6
+function canCorrect(track: MusicTrack): boolean {
+  switch (track.status) {
+    case "DOWNLOADING":
+    case "DOWNLOADED":
+      return track.youtubeVideoId !== null;
+    case "ERROR":
+      return true;
+    default:
+      return false;
+  }
 }
 
 function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
@@ -34,9 +47,10 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14
-export default function TrackList({ tracks }: Props) {
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6
+export default function TrackList({ tracks, owned }: Props) {
   const t = useTranslations("music.album");
+  const tAcquisition = useTranslations("music.acquisition");
 
   if (tracks.length === 0) {
     return (
@@ -64,9 +78,13 @@ export default function TrackList({ tracks }: Props) {
                 <tr>
                   <th className={`${TH_CLASS} w-12`}>{t("position")}</th>
                   <th className={TH_CLASS}>{t("title")}</th>
+                  <th className={`${TH_CLASS} w-36`}>
+                    {tAcquisition("statusHeader")}
+                  </th>
                   <th className={`${TH_CLASS} w-24 text-right`}>
                     {t("duration")}
                   </th>
+                  {owned && <th className={`${TH_CLASS} w-px`} />}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -77,10 +95,31 @@ export default function TrackList({ tracks }: Props) {
                     </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       {track.title}
+                      {track.lastError && (
+                        <DownloadErrorLine error={track.lastError} />
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <StatusBadge status={track.status} />
                     </td>
                     <td className="px-3 py-2 text-right text-gray-500 tabular-nums dark:text-gray-400">
-                      {formatDuration(track.durationMs)}
+                      {formatTrackDuration(track.durationMs)}
                     </td>
+                    {owned && (
+                      <td className="px-3 py-2">
+                        <div className="flex flex-wrap items-start justify-end gap-2">
+                          {canCorrect(track) && (
+                            <TrackCorrectionButton
+                              trackId={track.id}
+                              trackTitle={track.title}
+                            />
+                          )}
+                          {canAcquire(track) && (
+                            <AcquireTrackButton trackId={track.id} />
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

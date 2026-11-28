@@ -12,6 +12,7 @@ import { TorrentClientInfo } from '@/clients/torrent/types';
 import { SettingsService } from '@/settings/settings.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
+import { MUSIC_SOURCE_KIND, MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MESSAGES_EN } from '@/i18n/messages.en';
 import { i18nError } from '@/i18n/i18n-error';
@@ -205,6 +206,7 @@ export class DownloadsService {
     private readonly settings: SettingsService,
     private readonly mediaRoots: MediaRootsService,
     private readonly titleStatus: TitleStatusService,
+    private readonly music: MusicAcquisitionService,
   ) {}
 
   // Spec 022, REQ-9 REQ-10; Spec 089, REQ-7
@@ -467,6 +469,7 @@ export class DownloadsService {
       readAt: new Date(),
       retiredAt: source.retiredAt,
       jobs: jobs.map((job) => this.toDownloadJob(job, source, siblings)),
+      musicTracks: [],
     };
   }
 
@@ -520,17 +523,20 @@ export class DownloadsService {
   }
 
   async downloads(userId: string): Promise<Download[]> {
+    // Spec 126, REQ-7
     const sources = await this.prisma.mediaSource.findMany({
+      where: { kind: { not: MUSIC_SOURCE_KIND } },
       include: targetInclude(userId),
     });
 
-    const [live, jobsBySourceId, compressionEnabled] = await Promise.all([
+    const [live, jobsBySourceId, compressionEnabled, music] = await Promise.all([
       this.liveInfoByHash(),
       this.jobsBySourceId(sources.map((source) => source.id)),
       this.compressionEnabled(),
+      this.music.downloadsForMusic(userId),
     ]);
 
-    return byLastActivity(sources, jobsBySourceId).map((source) =>
+    const video = byLastActivity(sources, jobsBySourceId).map((source) =>
       this.toDownload(
         source,
         projectTarget(source),
@@ -540,6 +546,7 @@ export class DownloadsService {
         siblingsIn(source, sources, jobsBySourceId),
       ),
     );
+    return [...video, ...music];
   }
 
   async activeDownloadCount(userId: string): Promise<number> {
@@ -547,7 +554,9 @@ export class DownloadsService {
     const titles = new Set<string>();
     for (const row of rows) {
       if (!ACTIVE_STATUSES.has(row.status)) continue;
-      titles.add(row.showId != null ? `show:${row.showId}` : `movie:${row.movieId}`);
+      // Spec 126, REQ-7
+      if (row.musicAlbumId != null) titles.add(`music:${row.musicAlbumId}`);
+      else titles.add(row.showId != null ? `show:${row.showId}` : `movie:${row.movieId}`);
     }
     return titles.size;
   }
@@ -641,6 +650,8 @@ export class DownloadsService {
   }
 
   async downloadStart(mediaSourceId: number, userId: string): Promise<Download> {
+    // Spec 126, REQ-8
+    if (await this.music.isMusicSource(mediaSourceId)) return this.music.start(mediaSourceId, userId);
     const source = await this.findOwnedSource(mediaSourceId, userId);
 
     // Spec 090, REQ-5
@@ -1013,6 +1024,8 @@ export class DownloadsService {
   }
 
   async downloadStop(mediaSourceId: number, userId: string): Promise<Download> {
+    // Spec 126, REQ-8
+    if (await this.music.isMusicSource(mediaSourceId)) return this.music.stop(mediaSourceId, userId);
     const source = await this.findOwnedSource(mediaSourceId, userId);
 
     // Spec 097, REQ-1 REQ-2 REQ-3 REQ-9
@@ -1053,6 +1066,8 @@ export class DownloadsService {
 
   // Spec 047, NFR-2; Spec 047, REQ-1
   async downloadDelete(mediaSourceId: number, userId: string): Promise<boolean> {
+    // Spec 126, REQ-8
+    if (await this.music.isMusicSource(mediaSourceId)) return this.music.delete(mediaSourceId, userId);
     const source = await this.findOwnedSource(mediaSourceId, userId);
 
     await this.unwindSource(source, { removeTorrent: true });

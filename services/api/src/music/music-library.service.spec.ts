@@ -6,6 +6,8 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
 import { ERROR_KEYS } from '@/i18n/error-keys';
+import { i18nError } from '@/i18n/i18n-error';
+import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 
 const ALBUM_GROUP = 'aaaaaaaa-0000-0000-0000-000000000001';
 const FOREIGN_GROUP = 'bbbbbbbb-0000-0000-0000-000000000001';
@@ -19,12 +21,16 @@ const USER = 'user-a';
 // someone still owns an album of it takes that album from them; one that
 // keeps everything after the last owner leaves rows nobody can reach; and an
 // edition switch that deletes the tracks before checking the release belongs
-// to the album leaves it with a stranger's tracklist.
+// to the album leaves it with a stranger's tracklist. Then (Spec 126, REQ-9 REQ-10 AC-12 AC-15)
+// an edition switch that replaces the tracks under a download orphans its files in the downloads
+// root, and a last-owner removal that deletes the rows before the unwind succeeds leaves a running
+// download and a folder nothing points at any more.
 describe('MusicLibraryService', () => {
   let service: MusicLibraryService;
   let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
   let musicBrainz: { release: jest.Mock; editionsOfReleaseGroup: jest.Mock };
   let registration: { resumeIfPending: jest.Mock };
+  let acquisition: { assertEditionUnlocked: jest.Mock; lockEdition: jest.Mock; unwindForAlbums: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -43,6 +49,7 @@ describe('MusicLibraryService', () => {
       },
       musicTrack: { deleteMany: jest.fn(), createMany: jest.fn() },
       userMusicAlbum: {
+        findFirst: jest.fn().mockResolvedValue(null),
         delete: jest.fn(),
         deleteMany: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
@@ -57,10 +64,16 @@ describe('MusicLibraryService', () => {
     prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
     musicBrainz = { release: jest.fn(), editionsOfReleaseGroup: jest.fn() };
     registration = { resumeIfPending: jest.fn() };
+    acquisition = {
+      assertEditionUnlocked: jest.fn().mockResolvedValue(undefined),
+      lockEdition: jest.fn().mockResolvedValue(undefined),
+      unwindForAlbums: jest.fn().mockResolvedValue(undefined),
+    };
     service = new MusicLibraryService(
       prisma as unknown as PrismaService,
       musicBrainz as unknown as MusicBrainzClient,
       registration as unknown as MusicRegistrationService,
+      acquisition as unknown as MusicAcquisitionService,
     );
   });
 
@@ -92,6 +105,7 @@ describe('MusicLibraryService', () => {
     });
 
     it('keeps the album for its other owner and reports it', async () => {
+      prisma.userMusicAlbum.findFirst.mockResolvedValue({ userId: 'user-b' });
       prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
 
       await expect(service.removeAlbum(10, USER)).resolves.toEqual({
@@ -100,6 +114,31 @@ describe('MusicLibraryService', () => {
       });
       expect(prisma.musicAlbum.delete).not.toHaveBeenCalled();
       expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+    });
+
+    it('unwinds the album downloads before deleting anything when the caller is the last owner', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValue(0);
+
+      await service.removeAlbum(10, USER);
+
+      expect(prisma.userMusicAlbum.findFirst).toHaveBeenCalledWith({
+        where: { albumId: 10, userId: { not: USER } },
+        select: { userId: true },
+      });
+      expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
+      expect(acquisition.unwindForAlbums.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.$transaction.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('removes nothing when the unwind fails', async () => {
+      acquisition.unwindForAlbums.mockRejectedValue(new Error('redis down'));
+
+      await expect(service.removeAlbum(10, USER)).rejects.toThrow('redis down');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.userMusicAlbum.delete).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.delete).not.toHaveBeenCalled();
     });
 
     it('deletes the album but keeps the artist while anyone still owns another album of it', async () => {
@@ -164,6 +203,21 @@ describe('MusicLibraryService', () => {
       expect(prisma.musicAlbum.deleteMany).toHaveBeenCalledWith({
         where: { artistId: 7, users: { none: {} } },
       });
+    });
+
+    it('unwinds the downloads of every album only the caller owns, and removes nothing when that fails', async () => {
+      prisma.musicAlbum.findMany.mockResolvedValue([{ id: 10 }, { id: 11 }]);
+      acquisition.unwindForAlbums.mockRejectedValue(new Error('redis down'));
+
+      await expect(service.removeArtist(7, USER)).rejects.toThrow('redis down');
+
+      expect(prisma.musicAlbum.findMany).toHaveBeenCalledWith({
+        where: { artistId: 7, users: { none: { userId: { not: USER } } } },
+        select: { id: true },
+      });
+      expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10, 11]);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
     });
   });
 
@@ -311,6 +365,35 @@ describe('MusicLibraryService', () => {
         skipDuplicates: true,
       });
       expect(album.editionMbid).toBe('new-edition');
+    });
+
+    it('refuses with edition_locked before asking MusicBrainz while the album has a download', async () => {
+      acquisition.assertEditionUnlocked.mockRejectedValue(i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED));
+
+      await expect(service.setEdition(10, 'r', USER)).rejects.toMatchObject({
+        status: 409,
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_LOCKED } },
+      });
+      expect(musicBrainz.release).not.toHaveBeenCalled();
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses inside the transaction, before replacing a track, when a download appeared meanwhile', async () => {
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'new-edition',
+        title: 't',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: null,
+        tracks: [],
+      });
+      acquisition.lockEdition.mockRejectedValue(i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED));
+
+      await expect(service.setEdition(10, 'new-edition', USER)).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_LOCKED } },
+      });
+      expect(acquisition.lockEdition).toHaveBeenCalledWith(prisma, 10);
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.update).not.toHaveBeenCalled();
     });
 
     it('refuses an album the caller does not own before asking MusicBrainz', async () => {

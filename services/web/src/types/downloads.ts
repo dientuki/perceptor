@@ -24,6 +24,19 @@ export interface DownloadJob {
   retryable: boolean;
 }
 
+// Spec 126, REQ-7
+export interface MusicTrackDownload {
+  id: number;
+  trackId: number;
+  discNumber: number;
+  position: number;
+  title: string;
+  status: string;
+  progress: number;
+  lastError: DownloadError | null;
+  retryable: boolean;
+}
+
 export interface Download {
   mediaSourceId: number;
   // Spec 022, REQ-18
@@ -66,4 +79,9 @@ export interface Download {
   retiredAt: string | null;
   // Spec 095, REQ-4
   jobs: DownloadJob[];
+  // Spec 126, REQ-7
+  musicAlbumId: number | null;
+  musicAlbumTitle: string | null;
+  musicArtistName: string | null;
+  musicTracks: MusicTrackDownload[];
 }

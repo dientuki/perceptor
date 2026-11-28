@@ -1,0 +1,1007 @@
+{
+  "artist": "Pink Floyd",
+  "album": "The Dark Side of the Moon",
+  "musicbrainzReleaseId": "e92282b9-8963-4362-87b3-bbc990d40360",
+  "recordedAt": "2026-11-28",
+  "note": "Segued album: edition track boundaries differ from YouTube's by up to 17 s.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Speak to Me / Breathe in the Air",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 240506
+      },
+      "candidates": [
+        {
+          "videoId": "_396y7Vk9NA",
+          "title": "Breathe (In the Air)",
+          "channel": "Pink Floyd",
+          "durationMs": 170000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "q9NtWkikVAE",
+          "title": "Money",
+          "channel": "Pink Floyd",
+          "durationMs": 383000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "e3n4fRYTc94",
+          "title": "Any Colour You Like",
+          "channel": "Pink Floyd",
+          "durationMs": 207000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Q1oV8mGPNBQ",
+          "title": "Breathe",
+          "channel": "Roger Waters, Ron Geesin",
+          "durationMs": 171000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5J8-wNHrHg-_yV4CMEP2Cy5p58TU0u312mXoyPcdzqt1mwxf-tLDl-VLyPDHfg0Jjr7VaPijaa8AXJ7F=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ljmw5EZsjM8",
+          "title": "Money (Live from the Los Angeles Sports Arena, 1975)",
+          "channel": "Pink Floyd",
+          "durationMs": 488000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7dPHIQiSdnWRy1Ny8TNBbRaGFMg92lWsAZZIfYMO2p0gTbp7r1X8XnJhugkwrvUMjiPGVODd_lRcDQs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "0JbRyQACWss",
+          "title": "Breathe",
+          "channel": "Studio Sound Group",
+          "durationMs": 209000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/CEdEQAKr9AyeFLCr88DkL8ijD0T5PrNJtHCFEn4pL2S1AKYZte210unfCk1vFXoHea9jwR83Jk61_CLBKg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "bcvhJdCFhdI",
+          "title": "Pink Floyd ⥈ Speak to Me/Breathe (In the Air) «Subtitulado Español»",
+          "channel": "Dustin Creepy",
+          "durationMs": 237000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bcvhJdCFhdI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l-Q-EIX0Vu3H2C-QOpscT3-u4HUQ"
+        },
+        {
+          "videoId": "6DVu9vF5J3Y",
+          "title": "Pink Floyd - Breathe in the Air (Long Version) / The Great Gig in the Sky",
+          "channel": "efy hecks",
+          "durationMs": 600000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6DVu9vF5J3Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nCNJFdYInK-mzJpgmPgLDp92XQFw"
+        },
+        {
+          "videoId": "DLOth-BuCNY",
+          "title": "Pink Floyd - Dark Side Of The Moon",
+          "channel": "Marc-André Ranger",
+          "durationMs": 447000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/DLOth-BuCNY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kiVptHLdWf2M-VjevW0kKc3hTkqQ"
+        },
+        {
+          "videoId": "vbQ9QEvMVb4",
+          "title": "Pink Floyd - Speak To Me/Breathe/On The Run",
+          "channel": "GordonYYZ",
+          "durationMs": 496000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vbQ9QEvMVb4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3migN2b6C1bKBsi4rBPGjH_wWKOCw"
+        },
+        {
+          "videoId": "96fnJ8R2utA",
+          "title": "Pink Floyd - Speak To Me/Breathe/On The Run/Time/The Great Gig In The Sky",
+          "channel": "Gunmi Wormz",
+          "durationMs": 1158000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/96fnJ8R2utA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lM3tixfEU8MdwMPOW4eeOcmUCWtQ"
+        },
+        {
+          "videoId": "MPQJ556Eohk",
+          "title": "Pink Floyd - Speak To Me/Breathe In The Air  (1080p)",
+          "channel": "Simeon Mihov",
+          "durationMs": 239000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MPQJ556Eohk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nsMz4-cg5aFlSLsGpn4zXyR-sgXw"
+        }
+      ],
+      "acceptable": [],
+      "note": "No combined \"Speak to Me / Breathe\" upload exists; only Breathe alone. A true no-match."
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "On the Run",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 213000
+      },
+      "candidates": [
+        {
+          "videoId": "0Qhjiz_Ceu4",
+          "title": "On the Run",
+          "channel": "Pink Floyd",
+          "durationMs": 226000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fEovHMqxgJE",
+          "title": "Run Like Hell (Live)",
+          "channel": "Pink Floyd",
+          "durationMs": 522000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ERn8zo8QjbY7hJpQ3XTB6z3YlF78scm5H36lm74tIQoaF_21MtxLs5guPdr_1n_LxcJyNO1_qtuXjJA2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ZUEGeWYWbuU",
+          "title": "Pigs (Three Different Ones)",
+          "channel": "Pink Floyd",
+          "durationMs": 686000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/npcjZoV-lzd9tnescQlTiIqPrBcGhiAwv7h-0ure9AKnve-7h8EztYnRtHxy7Qsqs2Oy6Q4bHKwZE8ht=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ogk9HdF13AQ",
+          "title": "On the Run (George Sarah Mix)",
+          "channel": "George Sarah",
+          "durationMs": 326000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3UVNNKyoY9JZkzNINrRwMUAILXZtnoCLkZlc54VArLSgyVz4uo7wNKCLALG_fUAuxfQEkfis5OpmHEA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "_quLYsPbD-I",
+          "title": "On the Run",
+          "channel": "8-Bit Arcade",
+          "durationMs": 173000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8EsSheAuxYP8SIOzCPK0zQxbt4uMmHI3ShpJHrD3KwMsv8uiS83La8CoPhWwp1tm7GOYgn-1MdVqA3UU=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "k73VIG3p8uQ",
+          "title": "On the Run",
+          "channel": "Vitamin String Quartet",
+          "durationMs": 204000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/egFpcM1pI6kCNbjVZofSMHAg9A2nyMHQYQOLaaTJqS3YHQYpMJmHpTAlsPF-zp8lTrz3rpzDNDVF0t6t=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "G0wOOlwXLgA",
+          "title": "On the Run",
+          "channel": "PINK FLOYD",
+          "durationMs": 214000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/G0wOOlwXLgA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nGqGVhR1yLwehUSzjuoL-btYOJ9g"
+        },
+        {
+          "videoId": "H_HwIn2DPv0",
+          "title": "Pink Floyd - On the Run [Sequence on the Moog Mother 32]",
+          "channel": "Rishabh Rajan",
+          "durationMs": 421000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/H_HwIn2DPv0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nC3gS8FFmrE1o_31V3aqHrUav8bw"
+        },
+        {
+          "videoId": "vVooyS4mG4w",
+          "title": "Pink Floyd - On The Run",
+          "channel": "Rare N’ Old Classic Rock",
+          "durationMs": 226000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vVooyS4mG4w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l_ajMQlgNgzEQng6rEtGYdXy9-Xw"
+        },
+        {
+          "videoId": "POKIpg6NGzQ",
+          "title": "On the Run Live",
+          "channel": "PINK FLOYD",
+          "durationMs": 223000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/POKIpg6NGzQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n2VfiJgv4qprNM97AUy5Inf3sVEg"
+        },
+        {
+          "videoId": "ynd7TLJXl0E",
+          "title": "Pink Floyd · On The Run · Concert Screen Film 1987",
+          "channel": "Pink Floyd Ilustrado",
+          "durationMs": 217000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ynd7TLJXl0E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nP3bg6RcFDyIuW9pgIjmvFkmK7Rw"
+        },
+        {
+          "videoId": "J1lOVDectAM",
+          "title": "Pink Floyd - On the Run (HQ) Lyrics",
+          "channel": "CasTV Music",
+          "durationMs": 225000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/J1lOVDectAM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mCmGRQcQKh73_cFYcesH_QrQ735g"
+        }
+      ],
+      "acceptable": [
+        "G0wOOlwXLgA",
+        "0Qhjiz_Ceu4"
+      ],
+      "note": "Official recordings run longer than this 1993 CD because the album segues; track boundaries differ by edition."
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Time",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 426493
+      },
+      "candidates": [
+        {
+          "videoId": "80LhtHY_fHw",
+          "title": "Time",
+          "channel": "Pink Floyd",
+          "durationMs": 414000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "4JTkZ0zXEZY",
+          "title": "Time",
+          "channel": "Pink Floyd",
+          "durationMs": 409000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g3JBXoHKd3ewGexPlXK2x6mWIIFGvPL2Ejo_EfOirCLpdyQo4CKoiweICxlUPgpFgATH2_2eQn4BGyc2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "gMkIM08prEg",
+          "title": "Time (edit - 2023 Master)",
+          "channel": "Pink Floyd",
+          "durationMs": 214000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NF4fi6_pDpVFAiXD7mTDABMuBVN1olixJQ_6_VxI5HQ2osqiEuwXOC1Hr8TUxOX6HeXOfOOLmXoZZ4s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "o9xxB92PnWM",
+          "title": "Time",
+          "channel": "Pink Fraud",
+          "durationMs": 428000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/GnGtcJ24S6eJpd9yz9B3Q-XykZJHlK8xQs1ew05AwhwvTLAPVOXfH62CKuJI1CigR8mt92WiWjuhJiA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "m6ciV9htXkI",
+          "title": "Time / Breathe (In The Air) (reprise) (Live At Pompeii 2016)",
+          "channel": "David Gilmour",
+          "durationMs": 406000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LIpYkznJ5_8hERTAqKAWFV0LOJefh57UIYk7wfIx1yWb4Lj_oRMhX-_ausPv1nAd7n9dkqfVf5_Yh33FHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "IA9zad7diVE",
+          "title": "Time",
+          "channel": "Pink Fraud",
+          "durationMs": 431000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/X9io350x8rtXluT5kaAA3AU9Dy2PhgFP3L5Y84ufR8DxMLscCSDcWyE9W60JUbzT9AkmyplCLqpfsdI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Qr0-7Ds79zo",
+          "title": "Time",
+          "channel": "PINK FLOYD",
+          "durationMs": 417000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Qr0-7Ds79zo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lodHvKTaJSUpTV9F5BZJm7a0mqkQ"
+        },
+        {
+          "videoId": "UXBf58AuwyE",
+          "title": "Time (2023 Remaster) [No Alarm Clocks] | Pink Floyd",
+          "channel": "Xander",
+          "durationMs": 390000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UXBf58AuwyE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZoRJR3TyP67tkFRQ73hxF8Klcvw"
+        },
+        {
+          "videoId": "ORXLCyb9fBU",
+          "title": "Pink Floyd - Time (Subtitulado) [Live] [HD]",
+          "channel": "Maximiliano",
+          "durationMs": 402000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ORXLCyb9fBU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3laK9DP4VbJ4V4yYBOfQqH0SAlW_g"
+        },
+        {
+          "videoId": "exM-G-ttNdU",
+          "title": "Pink Floyd - Time (Screen Film By Ian Emes from 1987-89 Tour) HD",
+          "channel": "NothingToHide",
+          "durationMs": 153000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/exM-G-ttNdU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lUVDvFDKkNyuD_ys7j5VY8nT14UA"
+        },
+        {
+          "videoId": "vHv_jGTUWYQ",
+          "title": "Pink Floyd - Time",
+          "channel": "quchen",
+          "durationMs": 422000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vHv_jGTUWYQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mt21ScdxdH1PQHEpalRi5spC0EVw"
+        },
+        {
+          "videoId": "A6Us0RFGEDA",
+          "title": "Pink Floyd - Time - Mesmerising Keyboard Performance",
+          "channel": "AWL Synthcraft",
+          "durationMs": 318000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/A6Us0RFGEDA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mMKh6W46qlsn6kQ7f8qzoWaP0SYg"
+        }
+      ],
+      "acceptable": [
+        "80LhtHY_fHw",
+        "4JTkZ0zXEZY",
+        "Qr0-7Ds79zo"
+      ],
+      "note": "The 1993 CD folds Breathe (Reprise) into Time; every official upload is 9 to 17 s shorter."
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "The Great Gig in the Sky",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 284040
+      },
+      "candidates": [
+        {
+          "videoId": "hOhTDRdcx4o",
+          "title": "The Great Gig in the Sky",
+          "channel": "Pink Floyd",
+          "durationMs": 284000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2sHZ4ny_SxU",
+          "title": "Coming Back to Life",
+          "channel": "Pink Floyd",
+          "durationMs": 380000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YZgJ8R9YXzECv3QtGh9YKeXQ02mBnaDbmTPNAw3VAl4pwmPogHh3SD89SMHD3aaJMdVsbX58hGK-fI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ehTyQdFdhqA",
+          "title": "The Great Gig in the Sky (Live)",
+          "channel": "Pink Floyd",
+          "durationMs": 354000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ERn8zo8QjbY7hJpQ3XTB6z3YlF78scm5H36lm74tIQoaF_21MtxLs5guPdr_1n_LxcJyNO1_qtuXjJA2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "AJmYCgb7r0I",
+          "title": "The Great Gig in the Sky",
+          "channel": null,
+          "durationMs": 280000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cMNDjgcwqmveb_-b8nHhy6hYs3FR10wPBxgMAnxnpmkrttY6ploSuiazAiVzml54W7HWiKL4solDvrI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OF4rw3LOfqY",
+          "title": "Echoes",
+          "channel": "Pink Floyd",
+          "durationMs": 1413000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wAdzID8nk6dQdfLdIVSbtqjJVlD0y39w-KIwEcVbWWymWW5auVmC054MLTJkGhOrE3V2REofDUZDNwg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "abAJf_WdxKE",
+          "title": "The Great Gig In The Sky",
+          "channel": null,
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/2jlxbbL-uBbApaxaJ-DX4lbTN2Oh3gXGbvGkfi0x0R8lFOOca1Jbvf1dUDmMqLrSCeEzBQqi6UeVw9U8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Jyd34tvQGYc",
+          "title": "The Great Gig In The Sky - Pink Floyd HQ (with lyrics)",
+          "channel": "Black Dog",
+          "durationMs": 278000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Jyd34tvQGYc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m5eS6hjmilLKqashGXoTe_lQatzw"
+        },
+        {
+          "videoId": "2PMnJ_Luk_o",
+          "title": "The Great Gig in the Sky",
+          "channel": "PINK FLOYD",
+          "durationMs": 285000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2PMnJ_Luk_o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k03qTC-SHW5XrGvipPo3gCg8uFZA"
+        },
+        {
+          "videoId": "vWZ6hmHj2MA",
+          "title": "Pink Floyd - The Great Gig In The Sky (PULSE Restored & Re-Edited)",
+          "channel": "PINK FLOYD",
+          "durationMs": 318000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vWZ6hmHj2MA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nX_bRH4eDx3OF30T2uHN26QTsUhg"
+        },
+        {
+          "videoId": "CEaSaXwRhZk",
+          "title": "Pink Floyd - The Great Gig In The Sky (SHORTENED)",
+          "channel": "Easy Nights Day",
+          "durationMs": 135000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/CEaSaXwRhZk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kuyw7yAsD6PhU6tUnfuzHrWqRyXQ"
+        },
+        {
+          "videoId": "8uQ11mlmtiI",
+          "title": "Pink Floyd - The Great Gig in the Sky (Early Mix)",
+          "channel": "Eddy Crimson",
+          "durationMs": 253000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8uQ11mlmtiI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kpQkBq1Xum2tCir3a5Od7KwlsbYw"
+        },
+        {
+          "videoId": "jgq6AKdLAYk",
+          "title": "The Great Gig in the Sky",
+          "channel": "Pink Floyd",
+          "durationMs": 294000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jgq6AKdLAYk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nItIcJp4ugdpAHPpqQSGStdAzg8Q"
+        }
+      ],
+      "acceptable": [
+        "hOhTDRdcx4o",
+        "2PMnJ_Luk_o"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Money",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 392000
+      },
+      "candidates": [
+        {
+          "videoId": "q9NtWkikVAE",
+          "title": "Money",
+          "channel": "Pink Floyd",
+          "durationMs": 383000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TNmnm-37vf0",
+          "title": "Money",
+          "channel": "Midnite String Quartet",
+          "durationMs": 149000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Q7jng0cuUC6COKHptvL4-pajGjI1FR_aSP2Q-VJqj7mDFTj1SK0KjfuZG3XW0kf5w2j8gxUHmZZABiVZ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6Z6Je2QM6lE",
+          "title": "In the Flesh",
+          "channel": "Pink Floyd",
+          "durationMs": 256000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ghryivwB6kZQnSKXVbpM50OoTIZn7kBm4526S3sAb4FK6gHCD-IDWLOXktQh2b-daknR8KHCjC1F2VcR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EbtaQ29a_yc",
+          "title": "Money",
+          "channel": "Edgar Winter, Bill Bruford (Yes), Tony Levin (King Crimson)",
+          "durationMs": 382000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Yt4O0PjZCoavo--ocmM0p3N3AQ3c04gxDd1ZtywuTiAPWv6XzXugEaZ3FX23nWKKI4Nq-Qj5VjuVX0DS=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "5uYSyI_1nQk",
+          "title": "Money (Best of Remix)",
+          "channel": "Factory",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/oDAf5o6uM_XiNEeVnblyZWtUcYZ_dJyQFRlmNOJqHO_R4IUZKk2JrRcvqL03tczjg2dCWNCSnwcSWvVn=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "D6tO17-2PTY",
+          "title": "Money (Made Popular By Pink Floyd) [Instrumental Version]",
+          "channel": null,
+          "durationMs": 308000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/pwZLePR7Kd0iVWRltuO4R51EHZGJYyB7K8NPCkCE9nSR6gabvx1q69B3yWgeTi3Jfn3QyMA9Y6Kj5qLa=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-0kcet4aPpQ",
+          "title": "Money (Early Mix)",
+          "channel": "PINK FLOYD",
+          "durationMs": 284000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-0kcet4aPpQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lLZg0kDtC_aAwVZGWjh5ePG6N1rw"
+        },
+        {
+          "videoId": "2aW7HweAf3o",
+          "title": "Pink Floyd - Money (2023 Remaster)",
+          "channel": "PINK FLOYD",
+          "durationMs": 383000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2aW7HweAf3o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kY-lLu9Mkia9-dejLtqVwUiSgTOQ"
+        },
+        {
+          "videoId": "bGgFUs9KqKU",
+          "title": "PINK FLOYD - MONEY (Remastered Audio) [4K Video With Lyrics]",
+          "channel": "myka asgari",
+          "durationMs": 383000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bGgFUs9KqKU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kO7oZ_MF0ax9Ipy0K6aRZlDnHflw"
+        },
+        {
+          "videoId": "M62ohTtaEv0",
+          "title": "Pink Floyd - Money - Subtitulada En Español",
+          "channel": "BaumeSongsYt",
+          "durationMs": 383000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/M62ohTtaEv0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3krLKOzRb2z3pWmoez5bVBAunCWXQ"
+        },
+        {
+          "videoId": "Ux2G5XE7m3I",
+          "title": "Pink Floyd – Money | The Dark Side of the Moon | Infinite Loop Experience | (E)",
+          "channel": "Infinite Loop Experience",
+          "durationMs": 401000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ux2G5XE7m3I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k0qhFdBmnFGRKUSNW5ksevLoB0Pw"
+        },
+        {
+          "videoId": "kWKhzOjO-84",
+          "title": "PINK FLOYD - MONEY 1973 HQ",
+          "channel": "LAU DEKKERS",
+          "durationMs": 390000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kWKhzOjO-84/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nADxUOyS5sN_WwALrsFfIlwCKCiQ"
+        }
+      ],
+      "acceptable": [
+        "q9NtWkikVAE",
+        "2aW7HweAf3o"
+      ],
+      "note": "Official recordings 9 s shorter than this edition: a segue boundary, not another take."
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Us and Them",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 460800
+      },
+      "candidates": [
+        {
+          "videoId": "5wth9BScmGY",
+          "title": "Us and Them",
+          "channel": "Pink Floyd",
+          "durationMs": 470000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "X3eNMXfPKMA",
+          "title": "Us and Them (2019 remix [Live])",
+          "channel": "Pink Floyd",
+          "durationMs": 460000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/xFR9OehiE-xbRhDxNHBdIc5oD_xmE8clLkwUSoXCK1Y9rToJaCo387Wo_DNvY9vxIQz8YEV56mLeB-4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "X9NlCjcgYEY",
+          "title": "Us and Them (Live)",
+          "channel": "Pink Floyd",
+          "durationMs": 438000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ERn8zo8QjbY7hJpQ3XTB6z3YlF78scm5H36lm74tIQoaF_21MtxLs5guPdr_1n_LxcJyNO1_qtuXjJA2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "G6BZXPrLwcU",
+          "title": "Us And Them",
+          "channel": "London Philharmonic Orchestra, Peter Scholes",
+          "durationMs": 698000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KMEKnWV4m-it-vaq0z7ED7U4-FxIh7mQA2KIxRrpBBPYUepUFcrv6-pPTChZZknT2e0DeW1bZDwKCd9W=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "hU4ONYaZEIM",
+          "title": "Us and Them (Live)",
+          "channel": "Pink Floyd",
+          "durationMs": 443000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BgeC4fRT7nZJLlDurb2iRB_sjcXTSwBly__o5G97m15yVSzcMlizhf0Itf4hgI6kwYS56JXABcONppQg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "80LhtHY_fHw",
+          "title": "Time",
+          "channel": "Pink Floyd",
+          "durationMs": 414000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HoLhKJuGhK0",
+          "title": "Us and Them",
+          "channel": "PINK FLOYD",
+          "durationMs": 471000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HoLhKJuGhK0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kq-g7SsmgXiEs6KVW4C8ixmSCyUw"
+        },
+        {
+          "videoId": "SncNypR2eXE",
+          "title": "Pink Floyd - Us and Them (Dark Side of the Moon: Early Mixes - 1972)",
+          "channel": "Hanekawa enjoyer",
+          "durationMs": 436000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SncNypR2eXE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3naQOvzI2Mqtil5niMoM4SwWxE_AA"
+        },
+        {
+          "videoId": "AcqR7Vh34Gw",
+          "title": "Pink Floyd - Us And Them (Subtitulado)",
+          "channel": "Tren Rojo Cruzando",
+          "durationMs": 499000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AcqR7Vh34Gw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k9jO_k2xWVozrYerbiSzpNZbu7pg"
+        },
+        {
+          "videoId": "bX_aTD5F7q0",
+          "title": "US AND THEM - Pink Floyd (lyrics) 【和訳】ピンクフロイド「アス・アンド・ゼム」　1973年",
+          "channel": "KTstiletto 洋楽和訳",
+          "durationMs": 472000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bX_aTD5F7q0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXhdZrVDoEgEw_QcWbBwdQItqkPA"
+        },
+        {
+          "videoId": "3yijor4NxGA",
+          "title": "Pink Floyd - Us and Them. Hi Res Audio played in 4k. Highest audio quality possible on YouTube",
+          "channel": "Dec's Hi-Res Music Hall of Fame",
+          "durationMs": 473000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3yijor4NxGA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l2HKhuV-BDnaFPhWxewMkgyAt0iA"
+        },
+        {
+          "videoId": "O0teDsL87kU",
+          "title": "Pink Floyd      -      Us And Them - Any Colour You Like - Brain Dammage - Eclipse",
+          "channel": "rosario dioguardi",
+          "durationMs": 941000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/O0teDsL87kU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nSkE2TeFfVkp581HJQL3HLZwpcoA"
+        }
+      ],
+      "acceptable": [
+        "5wth9BScmGY",
+        "HoLhKJuGhK0"
+      ],
+      "note": "Official recordings 9 to 10 s longer than this edition: a segue boundary, not another take."
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Any Colour You Like",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 205600
+      },
+      "candidates": [
+        {
+          "videoId": "e3n4fRYTc94",
+          "title": "Any Colour You Like",
+          "channel": "Pink Floyd",
+          "durationMs": 207000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "B9NekHMbQr8",
+          "title": "Any Colour You Like (Live At The Empire Pool, Wembley, London 1974 (2011 Remastered Version))",
+          "channel": "Pink Floyd",
+          "durationMs": 491000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/UeLlcQC0KGZrlfZy630Rl2DVpsE2jbfgS4uTdeQup3oqHVHcV0sBrZN6xKmj1Aa8z9jea8Rku14aeCDB=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NMnqjVfYCWA",
+          "title": "Any Colour You Like",
+          "channel": null,
+          "durationMs": 214000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LjH_4FrcN75bbmIhBMfaxN-mayQHVQpHYM4DF-d1ahFMzoq3oAdi5Ps2FdNZDSpbZijgqqPNNHgLCr1R=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "80LhtHY_fHw",
+          "title": "Time",
+          "channel": "Pink Floyd",
+          "durationMs": 414000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "cEVyInxByGM",
+          "title": "Any Colour You Like",
+          "channel": null,
+          "durationMs": 252000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wp8ftP4fiePF4ezL4AoXIVzv9NVuLSNnXl5JlG8pL04PvCMw5890jAg3R_JkOSOqnaq-KX5bwMWAJ33q=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "nBmvxE3coMg",
+          "title": "Us and Them",
+          "channel": "Pink Floyd",
+          "durationMs": 472000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g3JBXoHKd3ewGexPlXK2x6mWIIFGvPL2Ejo_EfOirCLpdyQo4CKoiweICxlUPgpFgATH2_2eQn4BGyc2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "l8pEjmZVx3k",
+          "title": "Any Colour You Like",
+          "channel": "PINK FLOYD",
+          "durationMs": 206000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/l8pEjmZVx3k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lyIi_320aNXZyLTsBR1Z1MPkfXwQ"
+        },
+        {
+          "videoId": "y-mGcfWXe0Y",
+          "title": "Pink Floyd - Any Colour You Like - Live at Brighton",
+          "channel": "Pink Floyd Remastered Songs",
+          "durationMs": 281000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/y-mGcfWXe0Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mPPbTpO3L_4Qr_fZdof1e4XvobvQ"
+        },
+        {
+          "videoId": "bK7HJvmgFnM",
+          "title": "Any Colour You Like - Pink Floyd HD (Studio Quality)",
+          "channel": "Arturo",
+          "durationMs": 207000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bK7HJvmgFnM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m1LPVItM7xOOSjyGL3QsCay_y-1g"
+        },
+        {
+          "videoId": "7L9FdcV3qPI",
+          "title": "Pink Floyd - Any Colour You Like (Live Wembley 1974)",
+          "channel": "    The Floyd Library",
+          "durationMs": 492000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7L9FdcV3qPI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lo9GtWhfjN0W7V_Icr1LGQ1PDS1A"
+        },
+        {
+          "videoId": "KW2UwELSE3M",
+          "title": "Pink Floyd - Any Colour You Like (PULSE Restored & Re-Edited)",
+          "channel": "Pink Floyd",
+          "durationMs": 196000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KW2UwELSE3M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lj2eN3Im8I0VCLr3oFDXeP_J5xVw"
+        },
+        {
+          "videoId": "vWSWv5ENPrY",
+          "title": "Any Colour You Like",
+          "channel": "PINK FLOYD",
+          "durationMs": 206000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vWSWv5ENPrY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-u_M2Z13fEy6Z1crmH2kame9Wbg"
+        }
+      ],
+      "acceptable": [
+        "e3n4fRYTc94",
+        "l8pEjmZVx3k",
+        "vWSWv5ENPrY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Brain Damage",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 230493
+      },
+      "candidates": [
+        {
+          "videoId": "Rly0qaXeSPg",
+          "title": "Brain Damage",
+          "channel": "Pink Floyd",
+          "durationMs": 227000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "5K1KOuvYDhI",
+          "title": "Brain Damage",
+          "channel": "Morocco's Band",
+          "durationMs": 235000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wk6hat3sLyeUz_dO8mDCHuU6HR3OUxbgTCDB_f0axo5vg0qu3L3OvwDC2dxRUKeUgL9iV7EROCKYYwHF=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "pM2w4M-pobA",
+          "title": "Brain Damage",
+          "channel": "Studio Sound Group",
+          "durationMs": 204000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/CEdEQAKr9AyeFLCr88DkL8ijD0T5PrNJtHCFEn4pL2S1AKYZte210unfCk1vFXoHea9jwR83Jk61_CLBKg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "nQmGRSH98KA",
+          "title": "Brain Damage",
+          "channel": "Walt Wagner",
+          "durationMs": 369000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lo3aSuJbDMx0H3mMk1HWLZqwVy_mMCyq7Thl0izljfJaqkKgavlCLozQEiDvT3hNY-g5njVVk6EdJIw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "k5VNz7aVsMI",
+          "title": "Brain Damage",
+          "channel": "The Tibbs",
+          "durationMs": 111000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/S5fCCOJMLbi_o_6wRJFg0xRbqZKwWpNkbqZoLtLBn1V3Oo42i6L1AN7MW6jEw_3W-ghmDZPQYn2hsoc=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Tu7oq3VNgpY",
+          "title": "Shine On You Crazy Diamond (Pts. 1-5)",
+          "channel": "Pink Floyd",
+          "durationMs": 812000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/k1P0nFYMJ4yLC3yUumEY021eI7zDr67r2DWOVvUVFowraXukUHHhf4TUOfVgGtnKx6YlJpnpEaskcmLE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "yyP8tew0OUQ",
+          "title": "Brain Damage/Eclipse by Pink Floyd [HQ]",
+          "channel": "ridleyeater",
+          "durationMs": 360000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yyP8tew0OUQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kGDX99MDYY68Hv49hUAQ_vtlslYw"
+        },
+        {
+          "videoId": "QFdkM40KOhE",
+          "title": "Brain Damage (2023 Remaster)",
+          "channel": "Pink Floyd",
+          "durationMs": 231000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QFdkM40KOhE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lWUJFlFRHi9Q7jdp39PhAjCgzGNQ"
+        },
+        {
+          "videoId": "3fKMVzVa82Y",
+          "title": "Pink Floyd -  \"Brain Damage\"  / Eclipse\"",
+          "channel": "HDPinkFloyd",
+          "durationMs": 331000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3fKMVzVa82Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nQzXjW_cYlyg13neU33458kRWNhQ"
+        },
+        {
+          "videoId": "7Gt3L9hMo50",
+          "title": "Dream Theater - Brain Damage/Eclipse [Pink Floyd Cover]",
+          "channel": "walkingdeathkiller07",
+          "durationMs": 383000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7Gt3L9hMo50/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nCPQCGEpPYsWA8q8ow9rt1BnZa5w"
+        },
+        {
+          "videoId": "8o0dIQkaJvA",
+          "title": "НА РУССКОМ: Pink Floyd - Brain Damage",
+          "channel": "The Draft",
+          "durationMs": 240000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8o0dIQkaJvA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lCUMR-RlxDqdcNB0vzqVNm4RiK4Q"
+        },
+        {
+          "videoId": "v0It9to2Zxw",
+          "title": "Pink Floyd - Brain Damage (Karaoke)",
+          "channel": "matslelander",
+          "durationMs": 197000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/v0It9to2Zxw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kM3dIT7ihm5OF7GdWaAdhgGgWORw"
+        }
+      ],
+      "acceptable": [
+        "Rly0qaXeSPg",
+        "QFdkM40KOhE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Pink Floyd",
+        "trackTitle": "Eclipse",
+        "albumTitle": "The Dark Side of the Moon",
+        "durationMs": 124333
+      },
+      "candidates": [
+        {
+          "videoId": "4wYd-sqzY-k",
+          "title": "Eclipse",
+          "channel": "Pink Floyd",
+          "durationMs": 131000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lfiVQfNhs8F77ZOE_OyAftPDGXNY8WfkIVg67gNVxaJHLef7QIXsm7CAcaT4o3AyyLTaQeqWguKel0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "hj1JoFj4cng",
+          "title": "Eclipse",
+          "channel": "Mary Magdelena and the Crimes of Passion",
+          "durationMs": 106000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-C9oSx-x6bpav2wOArav4VI--s3k7-WbibNFZDVLP13Twe5WoQMTNSfisAYDVcRbOeShrht8CIHcH0c=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "geconLnfdqE",
+          "title": "Eclipse In the Style Of Pink Floyd",
+          "channel": "Sunfly Karaoke",
+          "durationMs": 109000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/oSe1LlCmleD7xwcH0a_WZnAm55YVfwx2Phr5xykLlqtQ4hpBsLlRr_zXB40CMc39KqJvuU7i_kOg-0dyfA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DO5UumhcazM",
+          "title": "Eclipse (In the Style of Pink Floyd) [Karaoke Version]",
+          "channel": "Ameritz Audio Karaoke",
+          "durationMs": 99000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/jhg_FJAc8dUsuCUvC5iQsUj5CkDyQRu1eSgUFE6UXTTHjg3_7nFrmz_B6WGJD8g6bxAqO5YdCknDYZ6T=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LhI0EjdDpD0",
+          "title": "Brain Damage/Eclipse",
+          "channel": "Vitamin Piano Series",
+          "durationMs": 303000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/PSLm5cW6vUK1h8ta9_acn4Sy0A1-uX_A7LQ0vMN94HAiUJeY7nmDzDrYhNgOxhrPqioXRoU4cLB9oGU1=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6QiP7ePAm_s",
+          "title": "Eclipse (Karaoke Version Originally Performed By Pink Floyd)",
+          "channel": null,
+          "durationMs": 91000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yUopr4XFcqc49wUIlS5V7COprA3DiKz2FhwCZaP_YFyCQILqhP97CoKTbhp31Kl89XI-K1GF2cSay7U=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7-mFsGm1uvQ",
+          "title": "Eclipse",
+          "channel": "Pink Floyd",
+          "durationMs": 127000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7-mFsGm1uvQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nl8vj_ViLKrMqydEGdOFlxHDYWYA"
+        },
+        {
+          "videoId": "yyP8tew0OUQ",
+          "title": "Brain Damage/Eclipse by Pink Floyd [HQ]",
+          "channel": "ridleyeater",
+          "durationMs": 360000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yyP8tew0OUQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kGDX99MDYY68Hv49hUAQ_vtlslYw"
+        },
+        {
+          "videoId": "EHTXDD8N_ag",
+          "title": "Pink floyd- Eclipse //Sub Español//",
+          "channel": "-ByLittleSubs-",
+          "durationMs": 101000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EHTXDD8N_ag/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n_xZ14gf_JC1ooWr0Nfqz5KWP3lA"
+        },
+        {
+          "videoId": "xFib7I7PcC8",
+          "title": "Pink Floyd - Eclipse | 8D Immersive Audio 🎧",
+          "channel": "waveforms",
+          "durationMs": 133000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xFib7I7PcC8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kfose-9mwe6_1OEOzWS4URQL9YfA"
+        },
+        {
+          "videoId": "mJwFFxiPnJQ",
+          "title": "PINK FLOYD - ECLIPSE + στίχοι(Αγγλικοί & Ελληνικοί)",
+          "channel": "Mr. Lonely",
+          "durationMs": 111000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mJwFFxiPnJQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lDyR4rJof7LhOKYQ9MJdsdJqmE5Q"
+        },
+        {
+          "videoId": "9ojfP_GYm2U",
+          "title": "Pink Floyd (Pulse, Live) Brain Damage\\Eclipse Subtitulada al español",
+          "channel": "Gilberto Gomes",
+          "durationMs": 343000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9ojfP_GYm2U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSwTgdpbq6SShSXfIkoE-3BmpSkg"
+        }
+      ],
+      "acceptable": [
+        "7-mFsGm1uvQ",
+        "4wYd-sqzY-k"
+      ],
+      "note": "Karaoke \"in the style of\" versions sit beside the official one."
+    }
+  ]
+}

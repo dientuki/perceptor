@@ -454,6 +454,17 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   before `addSourceReady`, and `resumeErroredSource` skips its trailing `recomputeStatus` only when
   that returned `true`; the ENCODE and DOWNLOAD stages keep the trailing recompute. A recompute that
   throws there rolls the source back to `ERROR` with `retry_enqueue_failed`, like an enqueue failure.
+- **`downloads/` music delegation (`126-youtube-music-acquisition`)** — a `YOUTUBE_MUSIC` source
+  (`MediaSource.musicAlbumId`, no movie/episode/season) never enters the torrent path.
+  `downloadStart`/`downloadStop`/`downloadDelete` ask `MusicAcquisitionService.isMusicSource` first and
+  delegate to its `start`/`stop`/`delete` before `findOwnedSource` runs, which would answer
+  `source.not_found` to the owner. `downloads()` reads video sources with
+  `where: { kind: { not: 'YOUTUBE_MUSIC' } }` and appends `downloadsForMusic(userId)`, and
+  `activeDownloadCount` keys a music row as `music:<albumId>`. The dependency points one way:
+  `downloads/` imports `music-acquisition/`, never the reverse. Every other `mediaSource` reader in
+  `downloads/`, `process-jobs/`, `title-status/`, `uploads/`, `subtitle-embed/` and `scheduler/` is
+  scoped by `movieId`/`episodeId`/`seasonId`/`infoHash` or by id and needs no filter. A new
+  unscoped reader must exclude music rows or it projects an empty, unowned row.
 - **`downloads/`** — `torrentCompleted`, called by qBittorrent's AutoRun hook. Matches **exclusively
   by infoHash** and silently ignores unknown hashes by design. An episode-owned source moves its
   `Episode` to `ENCODING` just as a movie-owned one does; a source already `ERROR` (superseded by a
@@ -883,6 +894,45 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   `edition.ts`'s `pickEdition` is pure: `Official` first, then most tracks, then earliest date, then
   lowest mbid. Every read and mutation except the removals starts with
   `MediaCapabilitiesService.assertMusicEnabled()`.
+
+  Since `126`, `music/` imports `music-acquisition/` (never the reverse; the ownership clauses live
+  in `music/ownership.ts` so `music-acquisition/` can reuse them without importing the service).
+  `setEdition` refuses with `error.music.edition_locked` while the album has a music source, once
+  before the MusicBrainz call and again inside the transaction that replaces the tracks, after
+  locking the album row (`lockEdition`). A last-owner removal calls `unwindForAlbums` before its
+  transaction, and a throw there deletes nothing. `MusicTrackResolver` serves `audioContainer`,
+  `audioCodec`, `audioBitrateKbps` and `lastError` from `musicTrackFileFacts`: the file facts of the
+  live row when it holds the file, else of the superseded row still holding one, and the live row's
+  error. `tracksOf` preloads them, so an album page costs no extra query per track.
+
+- **`music-acquisition/`** (`126-youtube-music-acquisition`). YouTube Music acquisition, ending in
+  the downloads root. One `YOUTUBE_MUSIC` `MediaSource` per album (`downloadPath` `music/<albumId>`),
+  one `MusicTrackDownload` per acquired track, `MusicTrackCandidate` rows per track.
+  - `music-acquisition.service.ts`: the three triggers, `candidates`, `setYoutube` (the correction),
+    `releaseHold`, the row controls (`stop`/`start`/`delete`, reached through `downloads/`),
+    `retry`/`discard` per track, `unwindForAlbums`, the edition lock and the `/downloads`
+    projection (`downloadsForMusic`, batched). Every trigger and correction locks the album row
+    (`SELECT … FOR UPDATE`) and enforces one live (non-discarded) row per track under that lock.
+    A re-acquire, a Retry or a correction creates a fresh row and stamps the old one `discardedAt`;
+    reports keyed by a discarded id answer `error.music.download_gone`. The unwind (Delete and
+    REQ-10) cancels and withdraws every unfinished row **strictly** before touching disk or rows, so
+    an unreachable Redis aborts it with nothing deleted. Stop and Discard write the rows first and
+    stop the queue best-effort, which is safe because a report about a paused or discarded row is
+    refused. Start while `music_enabled` is off leaves the rows `PAUSED`.
+  - `music-reports.service.ts`: the eight service-only operations (`@AllowService()` plus the
+    `principal.type !== 'service'` check in `music-service.resolver.ts`).
+  - `music-files.service.ts`: every delete goes through `MediaRootsService.resolveFromRoot` +
+    `isInsideRoot`, refuses the downloads root itself, and never touches the destinations root.
+    Whatever deletes a superseded or discarded file also nulls that row's `relativePath` and file
+    fields, or the track keeps reading `DOWNLOADED`.
+  - `youtube-cookies.service.ts`: the cookies are a Setting outside the catalog, read only by
+    `musicTrackDownloadDetails`, never logged.
+  - `music-download.projection.ts` is pure. `Download.jobs` stays empty for music and the children
+    go in `musicTracks`.
+  - Status is written only by `TitleStatusService.recomputeMusicTrack`/`recomputeMusicAlbum` from
+    `pipeline-status/music-status.ts`.
+  - Tests run over `testing/music-prisma.fake.ts` (in-memory, returns copies like Prisma, cascades
+    `MediaSource` → `MusicTrackDownload`) and `testing/music-harness.ts` (a real `mkdtemp` root).
 
 **Infrastructure**: `prisma/` (`PrismaModule` + `PrismaService`, effectively global), `redis/`,
 `queue/` (BullMQ producers; `queue/types.ts` is the job payload contract with the worker).

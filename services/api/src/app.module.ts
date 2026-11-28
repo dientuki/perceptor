@@ -37,6 +37,7 @@ import { CalendarModule } from './calendar/calendar.module';
 import { TmdbListsModule } from './tmdb-lists/tmdb-lists.module';
 import { AcquisitionModule } from './acquisition/acquisition.module';
 import { MusicModule } from './music/music.module';
+import { MusicAcquisitionModule } from './music-acquisition/music-acquisition.module';
 import { formatGraphQLError } from './i18n/graphql-error.formatter';
 
 @Module({
@@ -83,6 +84,7 @@ import { formatGraphQLError } from './i18n/graphql-error.formatter';
     LibraryTagsModule,
     ShowTrackLanguagesModule,
     MusicModule,
+    MusicAcquisitionModule,
   ],
   providers: [AppResolver, { provide: APP_GUARD, useClass: JwtAuthGuard }],
 })

@@ -38,6 +38,7 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     genres: genreNames(row),
     editionMbid: row.editionMbid,
     barcode: row.barcode,
+    status: row.status,
   };
 }
 
@@ -63,6 +64,9 @@ export function toMusicTrack(row: MusicTrackRow): MusicTrack {
     title: row.title,
     durationMs: row.durationMs,
     isrcs: jsonStrings(row.isrcs),
+    status: row.status,
+    youtubeVideoId: row.youtubeVideoId,
+    youtubeChosenByUser: row.youtubeChosenByUser,
   };
 }
 

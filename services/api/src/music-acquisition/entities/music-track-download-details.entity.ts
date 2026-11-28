@@ -1,0 +1,41 @@
+import { ObjectType, Field, Int } from '@nestjs/graphql';
+
+// Spec 126, REQ-12 REQ-14 NFR-6
+@ObjectType({
+  description: 'Read by the music service when it starts a job (REQ-12). Service principal only.',
+})
+export class MusicTrackDownloadDetails {
+  @Field(() => Int)
+  id: number;
+
+  @Field()
+  artistName: string;
+
+  @Field()
+  albumTitle: string;
+
+  @Field()
+  trackTitle: string;
+
+  @Field(() => Int, { nullable: true })
+  durationMs: number | null;
+
+  @Field(() => [String])
+  isrcs: string[];
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Set when a candidate was chosen by hand or a previous match is reused; the service then skips searching.',
+  })
+  youtubeVideoId: string | null;
+
+  @Field({ description: 'Resolved container directory inside the downloads root.' })
+  outputDir: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.',
+  })
+  youtubeCookies: string | null;
+}

@@ -47,4 +47,11 @@ export class MusicAlbum {
 
   @Field(() => [MusicTrack], { description: "Empty until the album's own fetch has finished." })
   tracks?: MusicTrack[];
+
+  // Spec 126, REQ-1
+  @Field(() => String)
+  status: string;
+
+  @Field(() => Int)
+  downloadedTrackCount?: number;
 }

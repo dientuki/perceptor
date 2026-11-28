@@ -49,6 +49,18 @@ export const ERROR_KEYS = {
   MUSIC_NOT_FOUND: 'error.music.not_found',
   MUSIC_NOT_AVAILABLE: 'error.music.not_available',
   MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
+  // Spec 126
+  MUSIC_INVALID_YOUTUBE_LINK: 'error.music.invalid_youtube_link',
+  MUSIC_NOT_MATCHED_YET: 'error.music.not_matched_yet',
+  MUSIC_EDITION_LOCKED: 'error.music.edition_locked',
+  MUSIC_DOWNLOAD_GONE: 'error.music.download_gone',
+  MUSIC_INVALID_COOKIES: 'error.music.invalid_cookies',
+  MUSIC_NO_MATCH: 'error.music.no_match',
+  MUSIC_YOUTUBE_BLOCKED: 'error.music.youtube_blocked',
+  MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES: 'error.music.youtube_blocked_with_cookies',
+  MUSIC_VIDEO_UNAVAILABLE: 'error.music.video_unavailable',
+  MUSIC_DOWNLOAD_FAILED: 'error.music.download_failed',
+  MUSIC_INTERRUPTED: 'error.music.interrupted',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',

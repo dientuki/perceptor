@@ -32,6 +32,12 @@ services:
       target: ${BUILD_TARGET:-dev}
     image: perceptor-worker:local-${BUILD_TARGET:-dev}
 
+  music:
+    build:
+      context: ./services/music
+      target: ${BUILD_TARGET:-dev}
+    image: perceptor-music:local-${BUILD_TARGET:-dev}
+
   torrent:
     build:
       context: ./services/torrent

@@ -1,17 +1,22 @@
-import { Resolver, Query } from '@nestjs/graphql';
+import { Resolver, Query, ResolveField } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { EnvironmentService } from './environment.service';
 import { EnvironmentInfo } from './entities/environment-info.entity';
 import { AdminGuard } from '@/auth/guards/admin.guard';
+import { SettingsService } from '@/settings/settings.service';
+import { YT_DLP_VERSION_KEY } from '@/music-acquisition/music-reports.service';
 
 // @UseGuards(AdminGuard) per method, not at class level — the
 // ffprobe-logs.resolver.ts split (055-environment-panel api/plan.md § Files).
 // There is only one method here, so the distinction looks academic; it stays
 // consistent with the house convention rather than reintroducing the
 // class-level habit `settings.resolver.ts` already warns against.
-@Resolver()
+@Resolver(() => EnvironmentInfo)
 export class EnvironmentResolver {
-  constructor(private readonly environmentService: EnvironmentService) {}
+  constructor(
+    private readonly environmentService: EnvironmentService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @UseGuards(AdminGuard)
   @Query(() => EnvironmentInfo, {
@@ -21,5 +26,12 @@ export class EnvironmentResolver {
   })
   environmentInfo(): EnvironmentInfo {
     return this.environmentService.getInfo();
+  }
+
+  // Spec 126, NFR-5
+  @ResolveField(() => String, { nullable: true })
+  async ytDlpVersion(): Promise<string | null> {
+    const value = (await this.settings.getMap())[YT_DLP_VERSION_KEY];
+    return value ? value : null;
   }
 }

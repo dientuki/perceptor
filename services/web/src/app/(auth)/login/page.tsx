@@ -32,10 +32,22 @@ export default async function Login() {
             {t("description")}
           </p>
           <div className="mt-8 flex w-full max-w-lg flex-wrap gap-3">
-            <Feature icon={<Search className="size-5" />} label={t("features.search")} />
-            <Feature icon={<Download className="size-5" />} label={t("features.download")} />
-            <Feature icon={<Film className="size-5" />} label={t("features.transcode")} />
-            <Feature icon={<Server className="size-5" />} label={t("features.organize")} />
+            <Feature
+              icon={<Search className="size-5" />}
+              label={t("features.search")}
+            />
+            <Feature
+              icon={<Download className="size-5" />}
+              label={t("features.download")}
+            />
+            <Feature
+              icon={<Film className="size-5" />}
+              label={t("features.transcode")}
+            />
+            <Feature
+              icon={<Server className="size-5" />}
+              label={t("features.organize")}
+            />
           </div>
         </div>
         <Image

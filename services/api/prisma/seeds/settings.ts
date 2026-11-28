@@ -101,6 +101,11 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'media_server_index_state', value: 'never' },
     { key: 'media_server_index_synced_at', value: '' },
     { key: 'media_server_index_count', value: '0' },
+
+    // Spec 126, REQ-14 NFR-5
+    { key: 'youtube_cookies', value: '' },
+    { key: 'youtube_cookies_uploaded_at', value: '' },
+    { key: 'yt_dlp_version', value: '' },
   ];
 
   // Create-only: unlike an upsert, this never overwrites a real value already

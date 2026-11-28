@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { deriveTitleStatus, deriveEpisodeStatus, deriveShowStatus } from '@/pipeline-status/pipeline-status';
+import { deriveMusicAlbumStatus, deriveMusicTrackStatus } from '@/pipeline-status/music-status';
 
 // Spec 089, REQ-1 REQ-2 REQ-3 REQ-4 REQ-11 REQ-13
 @Injectable()
@@ -67,6 +68,60 @@ export class TitleStatusService {
     await this.prisma.show.updateMany({
       where: { id: showId, status: show.status },
       data: { status: derived },
+    });
+  }
+
+  // Spec 126, REQ-1
+  async recomputeMusicTrack(trackId: number): Promise<void> {
+    const albumId = await this.writeMusicTrackStatus(trackId);
+    if (albumId !== null) {
+      await this.writeMusicAlbumStatus(albumId);
+    }
+  }
+
+  // Spec 126, REQ-1
+  async recomputeMusicAlbum(albumId: number): Promise<void> {
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId },
+      select: { id: true },
+    });
+    for (const track of tracks) {
+      await this.writeMusicTrackStatus(track.id);
+    }
+    await this.writeMusicAlbumStatus(albumId);
+  }
+
+  private async writeMusicTrackStatus(trackId: number): Promise<number | null> {
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: trackId },
+      select: {
+        albumId: true,
+        status: true,
+        downloads: {
+          select: { id: true, status: true, discardedAt: true, relativePath: true },
+        },
+      },
+    });
+    if (!track) return null;
+
+    await this.prisma.musicTrack.updateMany({
+      where: { id: trackId, status: track.status },
+      data: { status: deriveMusicTrackStatus(track.downloads) },
+    });
+
+    return track.albumId;
+  }
+
+  private async writeMusicAlbumStatus(albumId: number): Promise<void> {
+    const album = await this.prisma.musicAlbum.findUnique({
+      where: { id: albumId },
+      select: { status: true, tracks: { select: { status: true } } },
+    });
+    if (!album) return;
+
+    await this.prisma.musicAlbum.updateMany({
+      where: { id: albumId, status: album.status },
+      data: { status: deriveMusicAlbumStatus(album.tracks.map((track) => track.status)) },
     });
   }
 

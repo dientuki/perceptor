@@ -256,7 +256,18 @@
       "catalog_unavailable": "No se pudo consultar MusicBrainz. Probá de nuevo en un rato.",
       "not_found": "MusicBrainz no tiene ese artista o álbum.",
       "not_available": "Recurso no disponible para este usuario",
-      "edition_not_in_album": "Esa edición no pertenece a este álbum."
+      "edition_not_in_album": "Esa edición no pertenece a este álbum.",
+      "invalid_youtube_link": "Ese no es un enlace de YouTube válido.",
+      "not_matched_yet": "Este tema todavía no se buscó en YouTube Music.",
+      "edition_locked": "Borrá la descarga del álbum antes de cambiar la edición.",
+      "download_gone": "La descarga de este tema ya no existe.",
+      "invalid_cookies": "El archivo no es un cookies.txt válido de YouTube.",
+      "no_match": "No se encontró este tema en YouTube Music. Elegí un candidato o pegá un enlace.",
+      "youtube_blocked": "YouTube está bloqueando las descargas de esta instalación. Probá de nuevo más tarde.",
+      "youtube_blocked_with_cookies": "YouTube está bloqueando las descargas aunque hay cookies cargadas. Puede que hayan vencido: subí unas nuevas en Configuración → Música.",
+      "video_unavailable": "El video elegido ya no está disponible.",
+      "download_failed": "Falló la descarga del tema.",
+      "interrupted": "La descarga se interrumpió dos veces seguidas."
     }
   },
   "landing": {
@@ -774,11 +785,31 @@
       "encodingWarning": "La compresión en curso se va a detener.",
       "confirm": "Eliminar",
       "cancel": "Cancelar",
-      "deleting": "Eliminando..."
+      "deleting": "Eliminando...",
+      "messageMusic": "¿Estás seguro de que querés eliminar la descarga de <b>{target}</b>? Los temas descargados se van a eliminar y van a volver a figurar como faltantes."
     },
     "discardModal": {
       "title": "Descartar archivo",
       "message": "¿Descartar <b>{target}</b>? Se va a eliminar el archivo descargado, no se va a comprimir y el episodio va a volver a figurar como faltante. El resto de la fuente no se ve afectado.",
+      "confirm": "Descartar",
+      "cancel": "Cancelar",
+      "discarding": "Descartando..."
+    },
+    "music": {
+      "label": "{artist} — {album}",
+      "tracksProgress": "{done} de {total}",
+      "expand": "Ver temas",
+      "collapse": "Ocultar temas",
+      "trackLabel": "{disc}-{position}. {title}",
+      "retryTitle": "Reintentar",
+      "discardTitle": "Descartar",
+      "retryErrorDefault": "No se pudo reintentar el tema.",
+      "discardErrorDefault": "No se pudo descartar el tema.",
+      "heldReason": "Cola en pausa"
+    },
+    "musicDiscardModal": {
+      "title": "Descartar tema",
+      "message": "¿Descartar <b>{target}</b>? Se va a eliminar el archivo descargado, si lo hay, y el tema va a volver a figurar como faltante. El resto del álbum no se ve afectado.",
       "confirm": "Descartar",
       "cancel": "Cancelar",
       "discarding": "Descartando..."
@@ -794,7 +825,8 @@
       "compression": "Compresión",
       "scheduling": "Programación",
       "subtitles": "Subtítulos",
-      "environment": "Entorno"
+      "environment": "Entorno",
+      "music": "Música"
     },
     "environment": {
       "routingModeLabel": "Modo de enrutamiento",
@@ -853,7 +885,9 @@
         },
         "failuresTitle": "Archivos con problemas",
         "failureGeneric": "No se pudo migrar el archivo."
-      }
+      },
+      "ytDlpLabel": "yt-dlp",
+      "ytDlpUnknown": "—"
     },
     "general": {
       "uiLocaleLabel": "Idioma de la aplicación",
@@ -979,6 +1013,25 @@
       "saving": "Guardando...",
       "save": "Guardar",
       "musicEnabledLabel": "Habilitar música"
+    },
+    "music": {
+      "cookiesLabel": "Cookies de YouTube",
+      "description": "Un cookies.txt en formato Netscape, exportado desde el navegador con una extensión, deja que el servicio de música pase el control anti-bots de YouTube. Sin cookies, YouTube se consulta de forma anónima.",
+      "configuredAt": "Configuradas el {date}",
+      "configured": "Configuradas",
+      "notConfigured": "Sin cookies",
+      "upload": "Subir cookies.txt",
+      "replace": "Reemplazar",
+      "uploading": "Subiendo…",
+      "remove": "Quitar",
+      "removing": "Quitando…",
+      "removeConfirmTitle": "Quitar las cookies",
+      "removeConfirmMessage": "Las descargas siguientes van a consultar YouTube de forma anónima.",
+      "removeConfirm": "Quitar",
+      "cancel": "Cancelar",
+      "accountWarning": "Las cookies pertenecen a una cuenta real de Google, y YouTube puede suspender una cuenta que se usa de esta manera. Usá una cuenta secundaria.",
+      "termsNotice": "Descargar desde YouTube va en contra de las condiciones de servicio de YouTube.",
+      "errorDefault": "No se pudieron guardar las cookies."
     }
   },
   "preferences": {
@@ -1357,6 +1410,53 @@
       "confirm": "Quitar",
       "cancel": "Cancelar",
       "removing": "Quitando..."
+    },
+    "acquisition": {
+      "acquireAlbum": "Descargar álbum",
+      "acquireTrack": "Descargar tema",
+      "acquireArtist": "Descargar todo lo que falta",
+      "acquiring": "Iniciando…",
+      "notThisOne": "No es este",
+      "nothingMissing": "No falta nada",
+      "artistStarted": "{count, plural, one {Se empezó a descargar # álbum} other {Se empezaron a descargar # álbumes}}",
+      "tracksProgress": "{done} de {total}",
+      "statusHeader": "Estado",
+      "errorDefault": "No se pudo iniciar la descarga."
+    },
+    "notice": {
+      "title": "Descargas desde YouTube",
+      "body": "Descargar desde YouTube va en contra de las condiciones de servicio de YouTube. Perceptor busca cada tema en YouTube Music y baja el audio tal como lo sirve YouTube. Si seguís, lo hacés bajo tu propia responsabilidad. Este aviso no se vuelve a mostrar en este navegador.",
+      "accept": "Entendido, descargar",
+      "cancel": "Cancelar"
+    },
+    "correction": {
+      "title": "Elegir otro video",
+      "subtitle": "Tema: {track}",
+      "loading": "Cargando candidatos…",
+      "empty": "No hay candidatos guardados para este tema. Pegá un enlace de YouTube.",
+      "kindHeader": "Tipo",
+      "titleHeader": "Título",
+      "channelHeader": "Canal",
+      "durationHeader": "Duración",
+      "scoreHeader": "Puntaje",
+      "watchHeader": "Ver",
+      "kind": {
+        "SONG": "Tema",
+        "VIDEO": "Video",
+        "UPLOAD": "Subido por otro canal"
+      },
+      "watch": "Ver en YouTube",
+      "selected": "Elegido",
+      "passed": "Coincide",
+      "notPassed": "No coincide",
+      "pick": "Elegir este",
+      "picking": "Eligiendo…",
+      "pasteLabel": "O pegá un enlace de YouTube o YouTube Music",
+      "pastePlaceholder": "https://music.youtube.com/watch?v=…",
+      "submit": "Usar este enlace",
+      "submitting": "Guardando…",
+      "cancel": "Cancelar",
+      "errorDefault": "No se pudo cambiar el video del tema."
     }
   }
 }

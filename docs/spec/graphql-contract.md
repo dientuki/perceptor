@@ -12,12 +12,12 @@ target_service: api, web, worker
 
 ## Context & Goal
 
-GraphQL is the only way `web` and `worker` reach `api` (Constitution, Article II). It is also the
-only thing the three services share: they have separate `package.json` files, separate toolchains,
+GraphQL is the only way `web`, `worker` and `music` reach `api` (Constitution, Article II). It is
+also the only thing the four services share: they have separate `package.json` files, separate toolchains,
 separate containers, and no common package.
 
 That makes the schema the single seam of the whole system — and it is a seam **without a
-compiler across it**. `api` generates its schema from decorators; `web` and `worker` retype the
+compiler across it**. `api` generates its schema from decorators; `web`, `worker` and `music` retype the
 parts they use, by hand, in TypeScript. Nothing checks that the two halves agree.
 
 This document is what an implementer or agent reads before touching that seam. It exists because
@@ -3352,10 +3352,83 @@ removeMusicAlbum(id: Int!): TitleRemoval!
 - **Edition.** One per album, shared by every owner: `Official` first, then most tracks, then
   earliest date, then lowest mbid. `MusicAlbum.tracks` is a plain list grouped by `discNumber`, not
   paginated.
-- **No status.** Music has no acquisition status, and `M2` adds one only through its own spec.
+- **No status.** `125` itself adds no acquisition status. `126` (below) does.
 - **New keys:** `error.music.catalog_unavailable` (`ServiceUnavailable`), `error.music.not_found`,
   `error.music.not_available`, `error.music.edition_not_in_album` (`BadRequest`). An empty query
   is not an error.
+
+## 126 — Music acquisition from YouTube Music
+
+This is an additive change. The full SDL and error table are in
+`features/126-youtube-music-acquisition/spec.md` § GraphQL Contract Delta.
+
+The `music` service is a third GraphQL consumer, beside `web` and `worker` (constitution
+Articles II and VIII, v1.10.0). It retypes its own slice of the schema by hand.
+
+```graphql
+type MusicTrack    { status: String!  youtubeVideoId: String  youtubeChosenByUser: Boolean!  audioContainer/audioCodec: String  audioBitrateKbps: Int  lastError: DownloadError }   # added fields
+type MusicAlbum    { status: String! }                                                       # derived from its tracks
+enum MusicCandidateKind { SONG VIDEO UPLOAD }
+type Download      { musicAlbumId: Int  musicTracks: [MusicTrackDownload!]! … }             # film/series fields null, jobs []
+type EnvironmentInfo { ytDlpVersion: String }
+musicTrackCandidates(trackId: Int!): [MusicTrackCandidate!]!
+youtubeCookiesStatus: YoutubeCookiesStatus!                       # admin
+acquireMusicAlbum(albumId: Int!): Download!
+acquireMusicTrack(trackId: Int!): Download!
+acquireMusicArtist(artistId: Int!): [Download!]!
+setMusicTrackYoutube(trackId: Int!, youtube: String!): MusicTrack!
+musicTrackDownloadRetry(id: Int!): Download!
+musicTrackDownloadDiscard(id: Int!): Download!
+setYoutubeCookies(content: String!): YoutubeCookiesStatus!        # admin
+clearYoutubeCookies: YoutubeCookiesStatus!                        # admin
+```
+
+**Status as a string.** Every status field is `String!`, never a `MediaStatus` enum, the same as
+`Movie`, `Show`, `Episode` and `Download` (spec Amendments 0.1.1). A track uses `MISSING`, `QUEUED`,
+`DOWNLOADING`, `PAUSED`, `DOWNLOADED` and `ERROR`; `COMPLETED` waits for M4.
+
+**One source per album.** An album has one `MediaSource`, with one `MusicTrackDownload` per track.
+`downloadStart`, `downloadStop` and `downloadDelete` keep their signatures and accept that source.
+`downloads` and `activeDownloadCount` now include music sources.
+
+**Service-only operations.** There are eight. Each one rejects a signed-in user with
+`error.auth.unauthenticated`:
+
+- `musicTrackDownloadDetails(id)`. It carries the artist, album, title and duration, the
+  `youtubeVideoId`, the `outputDir` (a resolved container path inside the downloads root) and
+  `youtubeCookies`.
+- `musicServiceStarted(ytDlpVersion): Int!`. It requeues every track still `DOWNLOADING` and
+  returns how many it requeued.
+- `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice means no match, and `api`
+  writes `error.music.no_match` itself.
+- `musicTrackDownloadStarted` and `musicTrackDownloadProgress`.
+- `musicTrackDownloaded(id, relativePath, container, codec, bitrateKbps, durationMs)`.
+- `musicTrackDownloadFailed(id, errorKey, retryable)`.
+- `musicServiceBlocked(id, errorKey)`. It holds the whole queue at `PAUSED`.
+
+Every report is idempotent. A report about a row that was discarded, deleted or superseded is
+answered `error.music.download_gone` (`Gone`), and `music` abandons that job silently.
+
+**The second contract: the queue.** It runs between `api` and `music`. It is hand-copied on both
+sides (`services/api/src/queue/types.ts` and `services/music/src/queue/types.ts`), and it changes
+only through a spec:
+
+| Queue / channel | Job | Payload |
+| :-- | :-- | :-- |
+| `music` | `music-track` (`jobId` `music-track-<id>`, one attempt) | `{ trackDownloadId: number }` |
+| Redis pub/sub `music:cancel` | — | `{ trackDownloadId: number }`, published on Stop, Delete and Discard |
+
+**New keys.**
+
+- Thrown: `error.music.invalid_youtube_link`, `error.music.not_matched_yet`,
+  `error.music.edition_locked` (thrown by `125`'s `setMusicAlbumEdition` while the album has a
+  source), `error.music.invalid_cookies` and `error.music.download_gone`.
+- Stored on a track: `error.music.no_match`, `error.music.youtube_blocked`,
+  `error.music.youtube_blocked_with_cookies`, `error.music.video_unavailable`,
+  `error.music.download_failed` and `error.music.interrupted`.
+
+`error.media.type_disabled` (`type: "music"`) also covers the acquisition operations. It does not
+cover Stop, Delete or Discard.
 
 ## Known debt
 

@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **73** de 125 |
-| ACs pendientes | **596** |
-| ACs totales del proyecto | 1532 |
-| ACs verificados | 936 (61%) |
+| Specs con ACs pendientes | **74** de 126 |
+| ACs pendientes | **603** |
+| ACs totales del proyecto | 1554 |
+| ACs verificados | 951 (61%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 126 | youtube-music-acquisition | Implemented | 7/22 | 10, 13, 15, 16, 17, 19, 20 | **Un segundo usuario.** Las 15 restantes se vieron en vivo como admin (T031). Esperan cosas distintas. La 13 y la mitad no-admin de la 20 necesitan una sesion de un usuario que no tenga el album. La mitad de la 20 con archivo invalido ya se vio en vivo. La 16 necesita un JWT de usuario: la segunda instancia ya se vio salir con exit 1, y la llamada anonima respondio `unauthenticated`. La 15 necesita el visto bueno del duenio para borrar un album de prueba como ultimo duenio, y Redis detenido. La 19 necesita un `cookies.txt` real de YouTube. En la 10 el Delete siempre le gano a la carrera del reporte tardio: un reporte enviado a mano devolvio `download_gone`, y el abandono en `music` esta cubierto solo por `music-track.job.spec.ts`. La 17 espera la proxima RC (T033). |
 | 124 | subtitle-upload | Approved | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 123 | grouped-provenance-tags | Implemented | 15/15 | 1, 2, 3, 4, 5, 6, 7, 7b, 7c, 7d, 8, 9, 10, 11, 12 | **Una corrida de pipeline.** Los tests unitarios de `api` (1928), `worker` (1003) y el parser, el constructor y el merge cubren la logica de AC-1, 2, 4, 5, 7, 7b, 8, 9, 11 y 12, pero ninguna se observo en un archivo real de la biblioteca: no hubo encode, embed ni `ProcessJob` con `ffmpegCommand` en un stack de desarrollo. Observado con herramientas reales (ffmpeg, mkvextract, mkvpropedit en la imagen del worker, sin `api`): la mitad global de AC-7 (flat a grupo, otro tag intacto) y la mitad de archivo de AC-8 (segunda pasada = `unchanged`). Faltan ademas: **una release candidata** para AC-3 (`VERSION` en una imagen publicada), **sesion admin en un browser** para AC-6 y AC-10 (el bloque de Settings no se abrio, `web` no tiene runner de tests) y Jellyfin configurado para AC-7c. |
 | 122 | audio-language-detection | Implemented | 5/9 | 1, 2, 4, 6, 8 | **Un stack corriendo este checkout.** AC-3, AC-5, AC-7 y AC-9 se observaron en un pase a nivel de driver (`encodeFfmpeg` desde el `dist` de la imagen `local-prod`, Redis descartable, fixtures de audio real). Los cinco abiertos esperan un `ptor` con un release que lleve este cambio, porque `ptor` es una instalacion de imagenes publicadas y estaba detenida en este host: AC-1 y AC-2 son el job 653 real (Play, luego Retry, `redis-cli --scan`), AC-4 el texto en espanol en `/downloads`, AC-6 un archivo real de la biblioteca (a nivel de driver solo con fixtures), AC-8 el movimiento sin recomprimir, que es del job handler y no se ejercito. |
@@ -106,7 +107,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 596 ACs pendientes no son 596 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 54%:
+Los 603 ACs pendientes no son 603 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 53%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -122,6 +123,7 @@ Los 596 ACs pendientes no son 596 problemas distintos. Se reducen a 30 destrabes
 | Plex (descartado) | 12 | 072 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
+| Un segundo usuario | 9 | 042, 071, 126 |
 | Un browser que registre service workers | 9 | 080 |
 | Un stack corriendo este checkout | 9 | 116, 122 |
 | Fuentes en vuelo | 8 | 063 |
@@ -134,7 +136,6 @@ Los 596 ACs pendientes no son 596 problemas distintos. Se reducen a 30 destrabes
 | Un segundo usuario, y decisiones del duenio | 4 | 078 |
 | Sujetos que el indexer no devuelve | 3 | 036 |
 | La UI de GitHub | 3 | 085 |
-| Un segundo usuario | 2 | 042, 071 |
 | Dos peliculas que esta biblioteca no tiene | 2 | 075 |
 | Pasada en vivo con un archivo real | 2 | 115 |
 | Una biblioteca vacia | 1 | 007 |
@@ -144,9 +145,9 @@ Los 596 ACs pendientes no son 596 problemas distintos. Se reducen a 30 destrabes
 
 ## El grupo barato
 
-Cinco criterios no necesitan ni browser ni pipeline — solo el bearer de **un usuario logueado**,
+Seis criterios no necesitan ni browser ni pipeline — solo el bearer de **un usuario logueado**,
 porque las operaciones que tocan no llevan `@AllowService()` y el `SERVICE_TOKEN` de la instalacion
-es rechazado en `JwtAuthGuard` con `error.auth.unauthenticated` (las cinco fueron intentadas con el
+es rechazado en `JwtAuthGuard` con `error.auth.unauthenticated` (las cinco primeras fueron intentadas con el
 token de maquina en la pasada del 2026-10-09 y correctamente refutadas):
 
 | AC | Que mide |
@@ -156,19 +157,21 @@ token de maquina en la pasada del 2026-10-09 y correctamente refutadas):
 | 039 AC-6 | `setShowPreferredTrackLanguages`, idem |
 | 062 AC-9 | `calendar(from, to)` con un rango invertido devuelve el error esperado |
 | 065 AC-11 | un usuario no puede fingir un `sourceScanFailed` |
+| 126 AC-16 | un usuario no puede llamar `musicServiceStarted` (la mitad de la segunda instancia ya se vio) |
 
-Cinco ACs, cinco curls, cero setup mas alla del login.
+Seis ACs, seis curls, cero setup mas alla del login.
 
 ## Orden sugerido
 
 1. **Una sesion admin** — destraba ~60 ACs por si sola y es precondicion de casi todo lo demas.
 2. **074 + 075** (20 ACs) — fixture de DB mas el boton "Ejecutar ahora". Lo mas barato por AC de
    todo el backlog una vez que hay sesion.
-3. **El grupo barato de arriba** (5 ACs, cinco curls).
+3. **El grupo barato de arriba** (6 ACs, seis curls).
 4. **Una corrida de pipeline completa** — el item de mayor palanca: 102 ACs en 15 specs esperan
    que exista *un* encode terminado en esta instalacion.
 5. **077 + 080 + 007** (21 ACs) — browser puro, sin pipeline, sin segundo usuario.
-6. **Un segundo usuario** — 042, y las mitades de 023, 064, 067, 071.
+6. **Un segundo usuario** — 042, 126 AC-13, y las mitades de 023, 064, 067, 071 y 126 AC-20 (el
+   usuario de prueba `musicb` de 125 ya existe en el dev DB).
 7. **Una instalacion fresca** (`install.sh` / `bin/prod`) — 015, 049, 061, 066.
 8. Lo que no se puede cerrar aca: **072** (no hay Plex, y el dueno pidio no probarlo), **085** (UI de
    GitHub), **079 AC-6** (un telefono real), **083** (un host arm64), **081** (no implementada).

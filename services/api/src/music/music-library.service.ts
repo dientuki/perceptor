@@ -7,7 +7,14 @@ import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { clampPage, clampPageSize, totalPages } from '@/media/library-page';
 import { TitleRemoval } from '@/media/entities/title-removal.entity';
+import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
+import {
+  MUSIC_TRACK_FILE_SELECT,
+  MusicTrackFileFacts,
+  musicTrackFileFacts,
+} from '@/music-acquisition/music-download.projection';
 import { MusicRegistrationService } from './music-registration.service';
+import { heldArtistWhere, ownedAlbumWhere } from './ownership';
 import { GENRE_INCLUDE, toMusicAlbum, toMusicArtist, toMusicTrack, trackData } from './rows';
 import { MusicLibraryView } from './entities/music-library-view.enum';
 import { MusicAlbumSort } from './entities/music-album-sort.enum';
@@ -27,17 +34,6 @@ const ALBUM_ORDER: Record<MusicAlbumSort, Prisma.MusicAlbumOrderByWithRelationIn
   [MusicAlbumSort.TITLE]: [{ title: 'asc' }, { id: 'asc' }],
   [MusicAlbumSort.YEAR]: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
 };
-
-function ownedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
-  return { users: { some: { userId } } };
-}
-
-// Spec 125, REQ-15
-function heldArtistWhere(userId: string): Prisma.MusicArtistWhereInput {
-  return {
-    OR: [{ users: { some: { userId } } }, { albums: { some: ownedAlbumWhere(userId) } }],
-  };
-}
 
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
@@ -65,6 +61,7 @@ export class MusicLibraryService {
     private readonly prisma: PrismaService,
     private readonly musicBrainz: MusicBrainzClient,
     private readonly registration: MusicRegistrationService,
+    private readonly acquisition: MusicAcquisitionService,
   ) {}
 
   async page(
@@ -164,6 +161,8 @@ export class MusicLibraryService {
   // Spec 125, REQ-8
   async setEdition(albumId: number, editionMbid: string, userId: string): Promise<MusicAlbum> {
     const album = await this.ownedAlbum(albumId, userId);
+    // Spec 126, REQ-9
+    await this.acquisition.assertEditionUnlocked(albumId);
 
     let detail: MbReleaseDetail;
     try {
@@ -179,6 +178,8 @@ export class MusicLibraryService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      // Spec 126, REQ-9
+      await this.acquisition.lockEdition(tx, albumId);
       await tx.musicTrack.deleteMany({ where: { albumId } });
       await tx.musicTrack.createMany({
         data: trackData(detail.tracks).map((track) => ({ ...track, albumId })),
@@ -202,6 +203,13 @@ export class MusicLibraryService {
       select: { id: true, artistId: true },
     });
     if (!album) throw notAvailable();
+
+    // Spec 126, REQ-10
+    const otherOwner = await this.prisma.userMusicAlbum.findFirst({
+      where: { albumId: id, userId: { not: userId } },
+      select: { userId: true },
+    });
+    if (!otherOwner) await this.acquisition.unwindForAlbums([id]);
 
     return this.prisma.$transaction(async (tx) => {
       await tx.userMusicAlbum.delete({ where: { userId_albumId: { userId, albumId: id } } });
@@ -229,6 +237,13 @@ export class MusicLibraryService {
       select: { id: true },
     });
     if (!artist) throw notAvailable();
+
+    // Spec 126, REQ-10
+    const doomed = await this.prisma.musicAlbum.findMany({
+      where: { artistId: id, users: { none: { userId: { not: userId } } } },
+      select: { id: true },
+    });
+    await this.acquisition.unwindForAlbums(doomed.map((album) => album.id));
 
     return this.prisma.$transaction(async (tx) => {
       await tx.userMusicAlbum.deleteMany({ where: { userId, album: { artistId: id } } });
@@ -263,8 +278,23 @@ export class MusicLibraryService {
     const rows = await this.prisma.musicTrack.findMany({
       where: { albumId },
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+      include: { downloads: { select: MUSIC_TRACK_FILE_SELECT } },
     });
-    return rows.map(toMusicTrack);
+    return rows.map(({ downloads, ...row }) => ({ ...toMusicTrack(row), ...musicTrackFileFacts(downloads) }));
+  }
+
+  // Spec 126, REQ-5 REQ-6
+  async trackFileFacts(trackId: number): Promise<MusicTrackFileFacts> {
+    const downloads = await this.prisma.musicTrackDownload.findMany({
+      where: { trackId },
+      select: MUSIC_TRACK_FILE_SELECT,
+    });
+    return musicTrackFileFacts(downloads);
+  }
+
+  // Spec 126, REQ-1
+  async downloadedTrackCount(albumId: number): Promise<number> {
+    return this.prisma.musicTrack.count({ where: { albumId, status: 'DOWNLOADED' } });
   }
 
   async isFollowed(artistId: number, userId: string): Promise<boolean> {

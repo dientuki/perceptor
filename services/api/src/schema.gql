@@ -261,6 +261,20 @@ type DownloadJob {
   retryable: Boolean!
 }
 
+type MusicTrackDownload {
+  id: Int!
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  status: String!
+
+  """0..1."""
+  progress: Float!
+  lastError: DownloadError
+  retryable: Boolean!
+}
+
 type Download {
   mediaSourceId: Int!
   infoHash: String
@@ -287,6 +301,90 @@ type Download {
   readAt: DateTime!
   retiredAt: DateTime
   jobs: [DownloadJob!]!
+  musicAlbumId: Int
+  musicAlbumTitle: String
+  musicArtistName: String
+
+  """Empty for film/series sources."""
+  musicTracks: [MusicTrackDownload!]!
+}
+
+type MusicTrack {
+  id: Int!
+  recordingMbid: String!
+  discNumber: Int!
+  position: Int!
+  title: String!
+
+  """Milliseconds."""
+  durationMs: Int
+  isrcs: [String!]!
+  status: String!
+
+  """
+  YouTube video id of the current match or the hand-picked one; null before matching.
+  """
+  youtubeVideoId: String
+
+  """True when the current video was picked or pasted by a user (REQ-6)."""
+  youtubeChosenByUser: Boolean!
+
+  """Filled while the track has a file in the downloads root."""
+  audioContainer: String
+  audioCodec: String
+  audioBitrateKbps: Int
+  lastError: DownloadError
+}
+
+type MusicTrackCandidate {
+  videoId: String!
+  title: String!
+  channel: String
+  durationMs: Int
+  kind: MusicCandidateKind!
+
+  """0..1, as scored by the music service."""
+  score: Float!
+  passed: Boolean!
+  thumbnailUrl: String
+  watchUrl: String!
+  selected: Boolean!
+}
+
+enum MusicCandidateKind {
+  SONG
+  VIDEO
+  UPLOAD
+}
+
+"""
+Read by the music service when it starts a job (REQ-12). Service principal only.
+"""
+type MusicTrackDownloadDetails {
+  id: Int!
+  artistName: String!
+  albumTitle: String!
+  trackTitle: String!
+  durationMs: Int
+  isrcs: [String!]!
+
+  """
+  Set when a candidate was chosen by hand or a previous match is reused; the service then skips searching.
+  """
+  youtubeVideoId: String
+
+  """Resolved container directory inside the downloads root."""
+  outputDir: String!
+
+  """
+  Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.
+  """
+  youtubeCookies: String
+}
+
+type YoutubeCookiesStatus {
+  configured: Boolean!
+  uploadedAt: DateTime
 }
 
 type TorrentLink {
@@ -934,6 +1032,9 @@ type EnvironmentInfo {
   domain: String
   endpoints: [EnvironmentEndpoint!]!
   expectedUploadEndpoint: String
+
+  """Reported by the music service at boot; null until it has started once."""
+  ytDlpVersion: String
 }
 
 type CalendarEntry {
@@ -1035,18 +1136,6 @@ type MusicSearchResults {
   albums: [MusicAlbumSearchResult!]!
 }
 
-type MusicTrack {
-  id: Int!
-  recordingMbid: String!
-  discNumber: Int!
-  position: Int!
-  title: String!
-
-  """Milliseconds."""
-  durationMs: Int
-  isrcs: [String!]!
-}
-
 type MusicAlbum {
   id: Int!
   mbid: String!
@@ -1067,6 +1156,8 @@ type MusicAlbum {
 
   """Empty until the album's own fetch has finished."""
   tracks: [MusicTrack!]!
+  status: String!
+  downloadedTrackCount: Int!
   artist: MusicArtist!
 }
 
@@ -1175,6 +1266,11 @@ type Query {
   showDownloads(showId: Int!): [Download!]!
   downloads: [Download!]!
   activeDownloadCount: Int!
+  musicTrackCandidates(trackId: Int!): [MusicTrackCandidate!]!
+  musicTrackDownloadDetails(id: Int!): MusicTrackDownloadDetails!
+
+  """Admin only."""
+  youtubeCookiesStatus: YoutubeCookiesStatus!
 
   """Busca releases en el indexer (Prowlarr)"""
   searchTorrents(query: String!, movieId: Int, seasonId: Int, episodeId: Int): [TorrentResult!]!
@@ -1378,6 +1474,54 @@ type Mutation {
   Descarta un archivo de una fuente: cancela su codificación y borra su entrada
   """
   encodeJobDiscard(processJobId: Int!): Download!
+  acquireMusicAlbum(albumId: Int!): Download!
+  acquireMusicTrack(trackId: Int!): Download!
+
+  """
+  One Download per album that had something to acquire; empty when nothing was missing.
+  """
+  acquireMusicArtist(artistId: Int!): [Download!]!
+
+  """
+  `youtube` is a video id, a youtube.com/watch, youtu.be or music.youtube.com link.
+  """
+  setMusicTrackYoutube(trackId: Int!, youtube: String!): MusicTrack!
+  musicTrackDownloadRetry(id: Int!): Download!
+  musicTrackDownloadDiscard(id: Int!): Download!
+
+  """Service principal only. Returns how many tracks were requeued (NFR-3)."""
+  musicServiceStarted(ytDlpVersion: String!): Int!
+  musicTrackMatched(id: Int!, candidates: [MusicCandidateInput!]!, chosenVideoId: String): Boolean!
+  musicTrackDownloadStarted(id: Int!): Boolean!
+  musicTrackDownloadProgress(id: Int!, progress: Float!): Boolean!
+  musicTrackDownloaded(
+    id: Int!
+
+    """
+    Relative to `outputDir` from the job details (normally just the file name); api stores it relative to the downloads root.
+    """
+    relativePath: String!
+
+    """As yt-dlp reports the downloaded format: `ext` (e.g. webm, m4a)."""
+    container: String!
+
+    """yt-dlp's `acodec` (e.g. opus, mp4a.40.2)."""
+    codec: String!
+
+    """yt-dlp's `abr`, rounded."""
+    bitrateKbps: Int
+    durationMs: Int!
+  ): Boolean!
+  musicTrackDownloadFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
+  """Holds the whole queue (REQ-13)."""
+  musicServiceBlocked(id: Int!, errorKey: String!): Boolean!
+
+  """Admin only. `content` is the whole cookies.txt."""
+  setYoutubeCookies(content: String!): YoutubeCookiesStatus!
+
+  """Admin only. Idempotent."""
+  clearYoutubeCookies: YoutubeCookiesStatus!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""
@@ -1684,6 +1828,17 @@ enum LanguageTrackKind {
 input SettingInput {
   key: String!
   value: String!
+}
+
+input MusicCandidateInput {
+  videoId: String!
+  title: String!
+  channel: String
+  durationMs: Int
+  kind: MusicCandidateKind!
+  score: Float!
+  passed: Boolean!
+  thumbnailUrl: String
 }
 
 enum TorrentGroupScope {

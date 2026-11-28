@@ -256,7 +256,18 @@
       "catalog_unavailable": "Could not query MusicBrainz. Try again in a while.",
       "not_found": "MusicBrainz has no such artist or album.",
       "not_available": "Resource not available for this user",
-      "edition_not_in_album": "That edition does not belong to this album."
+      "edition_not_in_album": "That edition does not belong to this album.",
+      "invalid_youtube_link": "That is not a valid YouTube link.",
+      "not_matched_yet": "This track has not been searched on YouTube Music yet.",
+      "edition_locked": "Delete the album's download before changing the edition.",
+      "download_gone": "This track's download no longer exists.",
+      "invalid_cookies": "The file is not a valid YouTube cookies.txt.",
+      "no_match": "This track was not found on YouTube Music. Pick a candidate or paste a link.",
+      "youtube_blocked": "YouTube is blocking downloads from this installation. Try again later.",
+      "youtube_blocked_with_cookies": "YouTube is blocking downloads even though cookies are loaded. They may have expired: upload new ones in Settings → Music.",
+      "video_unavailable": "The chosen video is no longer available.",
+      "download_failed": "The track download failed.",
+      "interrupted": "The download was interrupted twice in a row."
     }
   },
   "landing": {
@@ -774,11 +785,31 @@
       "encodingWarning": "The encode in progress will be stopped.",
       "confirm": "Delete",
       "cancel": "Cancel",
-      "deleting": "Deleting..."
+      "deleting": "Deleting...",
+      "messageMusic": "Are you sure you want to delete the download of <b>{target}</b>? The downloaded tracks will be deleted and go back to missing."
     },
     "discardModal": {
       "title": "Discard file",
       "message": "Discard <b>{target}</b>? Its downloaded file will be deleted, it will not be encoded, and the episode will go back to missing. The rest of the source is unaffected.",
+      "confirm": "Discard",
+      "cancel": "Cancel",
+      "discarding": "Discarding..."
+    },
+    "music": {
+      "label": "{artist} — {album}",
+      "tracksProgress": "{done} of {total}",
+      "expand": "Show tracks",
+      "collapse": "Hide tracks",
+      "trackLabel": "{disc}-{position}. {title}",
+      "retryTitle": "Retry",
+      "discardTitle": "Discard",
+      "retryErrorDefault": "Could not retry the track.",
+      "discardErrorDefault": "Could not discard the track.",
+      "heldReason": "Queue on hold"
+    },
+    "musicDiscardModal": {
+      "title": "Discard track",
+      "message": "Discard <b>{target}</b>? Its downloaded file, if any, will be deleted and the track will go back to missing. The rest of the album is unaffected.",
       "confirm": "Discard",
       "cancel": "Cancel",
       "discarding": "Discarding..."
@@ -794,7 +825,8 @@
       "compression": "Compression",
       "scheduling": "Scheduling",
       "subtitles": "Subtitles",
-      "environment": "Environment"
+      "environment": "Environment",
+      "music": "Music"
     },
     "environment": {
       "routingModeLabel": "Routing mode",
@@ -853,7 +885,9 @@
         },
         "failuresTitle": "Files with problems",
         "failureGeneric": "The file could not be migrated."
-      }
+      },
+      "ytDlpLabel": "yt-dlp",
+      "ytDlpUnknown": "—"
     },
     "scheduling": {
       "timezoneNote": "Schedules are evaluated in the API container's timezone (UTC unless the host sets TZ). \"03:00\" refers to that timezone, not yours.",
@@ -979,6 +1013,25 @@
       "saving": "Saving...",
       "save": "Save",
       "musicEnabledLabel": "Enable music"
+    },
+    "music": {
+      "cookiesLabel": "YouTube cookies",
+      "description": "A Netscape-format cookies.txt, exported from a browser with an extension, lets the music service get past YouTube's bot check. Without cookies, YouTube is reached anonymously.",
+      "configuredAt": "Configured on {date}",
+      "configured": "Configured",
+      "notConfigured": "No cookies",
+      "upload": "Upload cookies.txt",
+      "replace": "Replace",
+      "uploading": "Uploading…",
+      "remove": "Remove",
+      "removing": "Removing…",
+      "removeConfirmTitle": "Remove the cookies",
+      "removeConfirmMessage": "The following downloads will reach YouTube anonymously.",
+      "removeConfirm": "Remove",
+      "cancel": "Cancel",
+      "accountWarning": "The cookies belong to a real Google account, and YouTube can suspend an account used this way. Use a secondary account.",
+      "termsNotice": "Downloading from YouTube is against YouTube's terms of service.",
+      "errorDefault": "Could not save the cookies."
     }
   },
   "preferences": {
@@ -1357,6 +1410,53 @@
       "confirm": "Remove",
       "cancel": "Cancel",
       "removing": "Removing..."
+    },
+    "acquisition": {
+      "acquireAlbum": "Download album",
+      "acquireTrack": "Download track",
+      "acquireArtist": "Download everything missing",
+      "acquiring": "Starting…",
+      "notThisOne": "Not this one",
+      "nothingMissing": "Nothing is missing",
+      "artistStarted": "{count, plural, one {Started downloading # album} other {Started downloading # albums}}",
+      "tracksProgress": "{done} of {total}",
+      "statusHeader": "Status",
+      "errorDefault": "Could not start the download."
+    },
+    "notice": {
+      "title": "Downloading from YouTube",
+      "body": "Downloading from YouTube is against YouTube's terms of service. Perceptor looks up each track on YouTube Music and downloads the audio exactly as YouTube serves it. If you go ahead, you do so at your own risk. This notice is not shown again in this browser.",
+      "accept": "I understand, download",
+      "cancel": "Cancel"
+    },
+    "correction": {
+      "title": "Choose another video",
+      "subtitle": "Track: {track}",
+      "loading": "Loading candidates…",
+      "empty": "There are no stored candidates for this track. Paste a YouTube link.",
+      "kindHeader": "Kind",
+      "titleHeader": "Title",
+      "channelHeader": "Channel",
+      "durationHeader": "Duration",
+      "scoreHeader": "Score",
+      "watchHeader": "Watch",
+      "kind": {
+        "SONG": "Song",
+        "VIDEO": "Video",
+        "UPLOAD": "Upload by another channel"
+      },
+      "watch": "Watch on YouTube",
+      "selected": "Chosen",
+      "passed": "Matches",
+      "notPassed": "No match",
+      "pick": "Pick this one",
+      "picking": "Picking…",
+      "pasteLabel": "Or paste a YouTube or YouTube Music link",
+      "pastePlaceholder": "https://music.youtube.com/watch?v=…",
+      "submit": "Use this link",
+      "submitting": "Saving…",
+      "cancel": "Cancel",
+      "errorDefault": "Could not change the track's video."
     }
   }
 }

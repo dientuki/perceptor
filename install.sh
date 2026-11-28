@@ -372,17 +372,17 @@ if env_var_is_empty SERVICE_TOKEN; then
   # AutoRun hook, que nadie mira). Mejor abortar fuerte, con la salida cruda para diagnosticar.
   if [ -z "$service_token" ]; then
     echo "ERROR: minting SERVICE_TOKEN returned nothing. The installation is left without that token:" >&2
-    echo "torrent and worker will not be able to authenticate against the api (download-complete notices" >&2
+    echo "torrent, worker and music will not be able to authenticate against the api (download-complete notices" >&2
     echo "and encode reports will fail silently)." >&2
     echo "Retry manually with:" >&2
     echo "  docker compose exec api node dist/scripts/mint-service-token.js" >&2
     echo "and paste the result into SERVICE_TOKEN in .env, then run:" >&2
-    echo "  docker compose up -d torrent worker" >&2
+    echo "  docker compose up -d torrent worker music" >&2
     exit 1
   fi
   ensure_env_var SERVICE_TOKEN "$service_token"
-  echo "Restarting torrent/worker so they pick up the new SERVICE_TOKEN..."
-  docker compose up -d torrent worker
+  echo "Restarting torrent/worker/music so they pick up the new SERVICE_TOKEN..."
+  docker compose up -d torrent worker music
 fi
 
 if [ "$fresh_install" = true ]; then

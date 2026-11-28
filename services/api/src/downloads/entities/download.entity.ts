@@ -1,6 +1,7 @@
 import { ObjectType, Field, Int, Float } from '@nestjs/graphql';
 import { DownloadError } from './download-error.entity';
 import { DownloadJob } from './download-job.entity';
+import { MusicTrackDownload } from '@/music-acquisition/entities/music-track-download.entity';
 
 // Spec 022, REQ-9 REQ-10 REQ-18 REQ-19
 @ObjectType()
@@ -79,4 +80,17 @@ export class Download {
 
   @Field(() => [DownloadJob])
   jobs: DownloadJob[];
+
+  // Spec 126, REQ-7
+  @Field(() => Int, { nullable: true })
+  musicAlbumId?: number;
+
+  @Field({ nullable: true })
+  musicAlbumTitle?: string;
+
+  @Field({ nullable: true })
+  musicArtistName?: string;
+
+  @Field(() => [MusicTrackDownload], { description: 'Empty for film/series sources.' })
+  musicTracks: MusicTrackDownload[];
 }

@@ -18,6 +18,7 @@ enum SourceKind {
   TORRENT_FILE // El usuario pegó un magnet o subió un .torrent
   LOCAL_FILE // El usuario pasó la ruta de un archivo
   LOCAL_FOLDER // El usuario pasó la ruta de una carpeta
+  YOUTUBE_MUSIC // Spec 126, REQ-2
 }
 
 enum SourceStatus {
@@ -292,8 +293,12 @@ model MediaSource {
   season    Season?  @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   episodeId Int?
   episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  // Spec 126, REQ-2
+  musicAlbumId Int?
+  musicAlbum   MusicAlbum? @relation(fields: [musicAlbumId], references: [id], onDelete: Cascade)
 
-  sourceFiles SourceFile[]
+  sourceFiles         SourceFile[]
+  musicTrackDownloads MusicTrackDownload[]
 
   errorMessage String?  @db.Text
   // Translation key for the failure, e.g. "error.source.scan_no_video". Null on rows written before 018.
@@ -315,6 +320,7 @@ model MediaSource {
 
   @@index([status])
   @@index([movieId])
+  @@index([musicAlbumId])
   @@map("media_sources")
 }
 
@@ -842,12 +848,15 @@ model MusicAlbum {
   editionMbid      String      @db.VarChar(36)
   barcode          String?     @db.VarChar(64)
   tracksSyncedAt   DateTime?
+  // Spec 126, REQ-1
+  status           MediaStatus @default(MISSING)
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
-  tracks MusicTrack[]
-  genres MusicAlbumGenre[]
-  users  UserMusicAlbum[]
+  tracks       MusicTrack[]
+  genres       MusicAlbumGenre[]
+  users        UserMusicAlbum[]
+  mediaSources MediaSource[]
 
   @@index([artistId])
   @@map("music_albums")
@@ -864,6 +873,13 @@ model MusicTrack {
   title         String     @db.VarChar(1024)
   durationMs    Int?
   isrcs         Json
+  // Spec 126, REQ-1 REQ-6
+  status              MediaStatus @default(MISSING)
+  youtubeVideoId      String?     @db.VarChar(16)
+  youtubeChosenByUser Boolean     @default(false)
+
+  downloads  MusicTrackDownload[]
+  candidates MusicTrackCandidate[]
 
   @@unique([albumId, discNumber, position])
   @@map("music_tracks")
@@ -926,4 +942,58 @@ model UserMusicAlbum {
   @@id([userId, albumId])
   @@index([albumId])
   @@map("user_music_albums")
+}
+
+// Spec 126, REQ-3
+enum MusicCandidateKind {
+  SONG
+  VIDEO
+  UPLOAD
+}
+
+// Spec 126, REQ-5 REQ-7 NFR-3 NFR-4
+model MusicTrackDownload {
+  id               Int          @id @default(autoincrement())
+  mediaSourceId    Int
+  mediaSource      MediaSource  @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
+  trackId          Int
+  track            MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status           SourceStatus @default(QUEUED)
+  progress         Float        @default(0)
+  relativePath     String?      @db.VarChar(1000)
+  audioContainer   String?      @db.VarChar(16)
+  audioCodec       String?      @db.VarChar(64)
+  audioBitrateKbps Int?
+  durationMs       Int?
+  videoId          String?      @db.VarChar(16)
+  errorKey         String?      @db.VarChar(100)
+  retryable        Boolean      @default(false)
+  orphanCount      Int          @default(0)
+  discardedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([mediaSourceId, trackId])
+  @@index([trackId])
+  @@index([status])
+  @@map("music_track_downloads")
+}
+
+// Spec 126, REQ-3 REQ-6
+model MusicTrackCandidate {
+  id           Int                @id @default(autoincrement())
+  trackId      Int
+  track        MusicTrack         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  videoId      String             @db.VarChar(16)
+  title        String             @db.VarChar(1024)
+  channel      String?            @db.VarChar(512)
+  durationMs   Int?
+  kind         MusicCandidateKind
+  score        Float
+  passed       Boolean
+  thumbnailUrl String?            @db.VarChar(1000)
+  createdAt    DateTime           @default(now())
+
+  @@index([trackId])
+  @@map("music_track_candidates")
 }

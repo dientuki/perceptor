@@ -1,3 +1,4 @@
+import type { Download, DownloadError } from "@/types/downloads";
 import type { TitleRemovalResult } from "@/types/media";
 
 export type MusicLibraryView = "ARTISTS" | "ALBUMS" | "GENRES";
@@ -52,6 +53,16 @@ export interface MusicTrack {
   title: string;
   durationMs: number | null;
   isrcs: string[];
+  // Spec 126, REQ-1
+  status: string;
+  // Spec 126, REQ-6
+  youtubeVideoId: string | null;
+  youtubeChosenByUser: boolean;
+  // Spec 126, REQ-5
+  audioContainer: string | null;
+  audioCodec: string | null;
+  audioBitrateKbps: number | null;
+  lastError: DownloadError | null;
 }
 
 export interface MusicAlbumSummary {
@@ -88,6 +99,9 @@ export interface MusicAlbum extends MusicAlbumSummary {
   editionMbid: string;
   barcode: string | null;
   tracks: MusicTrack[];
+  // Spec 126, REQ-1
+  status: string;
+  downloadedTrackCount: number;
 }
 
 export interface MusicEdition {
@@ -132,3 +146,37 @@ export type MusicEditionsResult =
 export type MusicEditionSwitchResult = { success: true } | MusicActionError;
 
 export type MusicRemovalResult = TitleRemovalResult;
+
+// Spec 126, REQ-3 REQ-6
+export type MusicCandidateKind = "SONG" | "VIDEO" | "UPLOAD";
+
+export interface MusicTrackCandidate {
+  videoId: string;
+  title: string;
+  channel: string | null;
+  durationMs: number | null;
+  kind: MusicCandidateKind;
+  score: number;
+  passed: boolean;
+  thumbnailUrl: string | null;
+  watchUrl: string;
+  selected: boolean;
+}
+
+// Spec 126, REQ-2
+export type MusicAcquireResult =
+  | { success: true; download: Download }
+  | MusicActionError;
+
+export type MusicAcquireArtistResult =
+  | { success: true; downloads: Download[] }
+  | MusicActionError;
+
+// Spec 126, REQ-6
+export type MusicCandidatesResult =
+  | { candidates: MusicTrackCandidate[] }
+  | MusicActionError;
+
+export type MusicTrackCorrectionResult =
+  | { success: true; track: MusicTrack }
+  | MusicActionError;

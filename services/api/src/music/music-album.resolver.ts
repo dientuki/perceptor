@@ -1,4 +1,4 @@
-import { Resolver, ResolveField, Parent } from '@nestjs/graphql';
+import { Resolver, ResolveField, Parent, Int } from '@nestjs/graphql';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicLibraryService } from './music-library.service';
@@ -23,5 +23,10 @@ export class MusicAlbumResolver {
   @ResolveField(() => [MusicTrack])
   async tracks(@Parent() album: MusicAlbum) {
     return this.library.tracksOf(album.id);
+  }
+
+  @ResolveField(() => Int)
+  async downloadedTrackCount(@Parent() album: MusicAlbum) {
+    return this.library.downloadedTrackCount(album.id);
   }
 }

@@ -1,0 +1,131 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { MediaRootsService } from '@/media-roots/media-roots.service';
+import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
+import { SettingsService } from '@/settings/settings.service';
+import { PrismaService } from '@/prisma/prisma.service';
+import { MusicQueueService } from '@/queue/music-queue.service';
+import { TitleStatusService } from '@/title-status/title-status.service';
+import { deriveMusicAlbumStatus, deriveMusicTrackStatus } from '@/pipeline-status/music-status';
+import { MusicAcquisitionService } from '../music-acquisition.service';
+import { MusicReportsService } from '../music-reports.service';
+import { MusicFilesService } from '../music-files.service';
+import { YoutubeCookiesService } from '../youtube-cookies.service';
+import { MusicPrismaFake } from './music-prisma.fake';
+
+export const OWNER = 'user-owner';
+export const STRANGER = 'user-stranger';
+
+export type MusicHarness = Awaited<ReturnType<typeof createMusicHarness>>;
+
+export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsService) {
+  const settings: Record<string, string> = { music_enabled: 'true' };
+  const settingsService = { getMap: async () => ({ ...settings }) } as unknown as SettingsService;
+  const capabilities = new MediaCapabilitiesService(settingsService);
+  const queue = {
+    enqueue: jest.fn().mockResolvedValue(true),
+    withdraw: jest.fn().mockResolvedValue(true),
+    publishCancel: jest.fn().mockResolvedValue(undefined),
+  };
+
+  const recomputeTrack = async (trackId: number) => {
+    const track = prisma.rows('musicTrack', { id: trackId })[0];
+    if (!track) return;
+    track.status = deriveMusicTrackStatus(prisma.rows('musicTrackDownload', { trackId }) as never);
+    const album = prisma.rows('musicAlbum', { id: track.albumId })[0];
+    album.status = deriveMusicAlbumStatus(
+      prisma.rows('musicTrack', { albumId: album.id }).map((row) => row.status),
+    );
+  };
+  const titleStatus = {
+    recomputeMusicTrack: jest.fn(recomputeTrack),
+    recomputeMusicAlbum: jest.fn(async (albumId: number) => {
+      for (const track of prisma.rows('musicTrack', { albumId })) await recomputeTrack(track.id);
+    }),
+  };
+
+  const asPrisma = prisma as unknown as PrismaService;
+  const files = new MusicFilesService(roots);
+  const cookies = new YoutubeCookiesService(asPrisma);
+  const acquisition = new MusicAcquisitionService(
+    asPrisma,
+    capabilities,
+    settingsService,
+    queue as unknown as MusicQueueService,
+    titleStatus as unknown as TitleStatusService,
+    files,
+  );
+  const reports = new MusicReportsService(
+    asPrisma,
+    capabilities,
+    queue as unknown as MusicQueueService,
+    titleStatus as unknown as TitleStatusService,
+    files,
+    cookies,
+  );
+  return { settings, queue, titleStatus, files, cookies, acquisition, reports };
+}
+
+export function seedMusicAlbum(prisma: MusicPrismaFake) {
+  const artist = prisma.seed('musicArtist', { name: 'Soda Stereo' });
+  const album = prisma.seed('musicAlbum', { artistId: artist.id, title: 'Canción animal' });
+  const tracks = [1, 2, 3].map((position) =>
+    prisma.seed('musicTrack', {
+      albumId: album.id,
+      discNumber: 1,
+      position,
+      title: `Track ${position}`,
+      durationMs: 200_000,
+      isrcs: [`ARF${position}`],
+    }),
+  );
+  prisma.seed('userMusicAlbum', { userId: OWNER, albumId: album.id });
+  return { artist, album, tracks };
+}
+
+export async function createMusicHarness() {
+  const base = await mkdtemp(join(tmpdir(), 'music-acquisition-spec-'));
+  const downloadsRoot = join(base, 'downloads');
+  const libraryRoot = join(base, 'library');
+  await mkdir(downloadsRoot, { recursive: true });
+  await mkdir(libraryRoot, { recursive: true });
+
+  const prisma = new MusicPrismaFake();
+  const roots = new MediaRootsService([
+    { id: 'downloads', label: 'Descargas', hostPath: '/host/downloads', containerPath: downloadsRoot },
+    { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: libraryRoot },
+  ]);
+  const services = createMusicServices(prisma, roots);
+
+  return {
+    base,
+    downloadsRoot,
+    prisma,
+    ...services,
+    ...seedMusicAlbum(prisma),
+    downloadsOf: (trackId: number) => prisma.rows('musicTrackDownload', { trackId }),
+    liveOf: (trackId: number) => prisma.rows('musicTrackDownload', { trackId, discardedAt: null })[0],
+    track: (trackId: number) => prisma.rows('musicTrack', { id: trackId })[0],
+    writeDownloaded: async (rootRelative: string, content = 'audio') => {
+      const path = join(downloadsRoot, rootRelative);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, content);
+      return path;
+    },
+    cleanup: () => rm(base, { recursive: true, force: true }),
+  };
+}
+
+export function errorKeyOf(error: unknown): string | undefined {
+  return (error as { response?: { i18n?: { key?: string } } }).response?.i18n?.key;
+}
+
+export async function rejectionKey(promise: Promise<unknown>): Promise<string | undefined> {
+  try {
+    await promise;
+  } catch (error) {
+    return errorKeyOf(error);
+  }
+  throw new Error('expected a rejection');
+}

@@ -23,6 +23,47 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-11-28: `126-youtube-music-acquisition` (implemented, live pass partial)
+
+**Scope.**
+- The feature touches `api`, `web`, the new sixth service `music`, and `infra`. `worker` is untouched.
+- **Migration.** One Prisma migration, `20261128151700_music_acquisition`. There are now 64 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 167 insertions and 12 deletions. The deletions are only `type MusicTrack`, which was moved and widened. The diff matches the spec's delta, including Amendments 0.1.1, where status is `String!`. `docs/spec/graphql-contract.md` gained the `126` section, which also covers the `music` queue payload.
+- **Constitution.** v1.10.0 names `music` as a third GraphQL consumer.
+
+**Measurements.**
+- **`api`.** 133 suites and 2183 tests passed. Typecheck: 0 errors (no output).
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1106 keys)`.
+- **`music`.** 10 test files and 107 tests passed. Typecheck 0 errors.
+- **Gates.**
+  - `bin/comments`: PASS with 2828 locators (`api` 1852, `web` 336, `worker` 572, `music` 68).
+  - `bin/audit`: PASS across all four services.
+- **Not run.** `worker` was not re-measured, since it was not touched. `bin/npm web run build` was not run, because the dev stack is up.
+
+**Matching (AC-18, spec Amendments 0.1.2).** The corpus is 6 albums and 69 tracks, measured at threshold 0.85.
+
+| Tolerance | As searched (precision / recall) | Song results removed (precision / recall) |
+| :-- | :-- | :-- |
+| `max(3 s, 2 %)` | 100 % / 94.1 % | 100 % / 87.5 % |
+| `max(3 s, 3 %)` | 100 % / 98.5 % | 94.1 % / 100 % |
+
+The tolerance stays at 2 %. At 3 %, two official music videos of a different cut were picked as matches. The pacing stays at 3 s, provisional.
+
+**Live pass on this checkout's dev stack.** It ran as an admin, with `music` running without the stub except for AC-9.
+- 15 of 22 acceptance criteria were observed: AC-1 to AC-9, AC-11, AC-12, AC-14, AC-18, AC-21 and AC-22.
+- **AC-10:** the late-report race was not reproduced, because the Delete always won.
+- **AC-13** and the non-admin half of **AC-20:** need a second user session.
+- **AC-15:** needs a go-ahead to remove a test album as its last owner, and Redis stopped.
+- **AC-16:** needs a user JWT.
+- **AC-19:** needs a real YouTube `cookies.txt`.
+- **AC-17:** waits for the next RC.
+- Every pending criterion has a row in the spec's `tasks.md` § Blocked.
+- **No-match albums.** Two of them, THE BLACK MAGES and "feel / Go dream", are genuine no-matches: there is no official upload, and MusicBrainz credits the composer.
+
+**Found out of scope.**
+- `npx --no tsc --noEmit`, as documented, is parsed by npm as `--no=tsc` and does not run the typecheck. `npx --no -- tsc --noEmit` does.
+- Eight `web` files carry Biome reformatting unrelated to this feature. `services/web/CLAUDE.md` is one of them.
+
 ## 2026-11-28: `125-music-catalog` (implemented, live pass complete)
 
 **Scope.**
