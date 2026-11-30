@@ -934,6 +934,34 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   - Tests run over `testing/music-prisma.fake.ts` (in-memory, returns copies like Prisma, cascades
     `MediaSource` → `MusicTrackDownload`) and `testing/music-harness.ts` (a real `mkdtemp` root).
 
+- **`music-playlists/`** (`129-spotify-playlist-import`). A user pastes a public Spotify playlist
+  link; `api` reads Spotify's public embed page once (no OAuth, no Web API, at most 100 entries)
+  and stores the list as `UserMusicPlaylist` + `UserMusicPlaylistEntry` (keyed by `playlistId` +
+  `position`).
+  - `music-playlists.service.ts`: import, sync, remove, list, get (which restarts a sync left
+    `SYNCING` with its claim free) and the two entry mutations. Nothing is written before Spotify was
+    read successfully; a Sync that fails keeps the stored entries and reads `FAILED`. Both entry
+    mutations name the entry by `position` **and** `spotifyTrackId` and refuse a mismatch with
+    `playlist_entry_not_found`, because a correction (`SpotifyTrackMatch.chosenByUser`) applies to
+    every user. `match` is derived in `projectEntry`, never stored.
+  - `playlist-run.service.ts`: the in-process background run (no BullMQ queue), one at a time per
+    playlist under the Redis claim `music:playlist:<id>`, refreshed after each entry and released at
+    boot. Per entry: the caller's removal mark (REQ-10b) skips it; else the shared `SpotifyTrackMatch`
+    is reused, or MusicBrainz is searched (`searchRecordings` with the base title and the first
+    artist), the album is registered and owned (`MusicRegistrationService.addAlbum`), the track is
+    matched inside the current edition, the match is created (`P2002`-tolerant, never over a
+    hand-picked one) and only that track is acquired (`MusicAcquisitionService.acquireTrack`).
+    `catalog_unavailable` leaves the entry `PENDING` and the run continues.
+  - `recording-match.ts`: REQ-4's scoring, a copy of `services/music/src/match/score.ts`'s
+    normalizer (Article X), plus the release-group choice order and `matchInEdition`. Spotify joins
+    artists with `,` + U+00A0, so the artist line splits on `/,\s/u`.
+    `recording-match.corpus.spec.ts` replays recorded MusicBrainz answers for 11 real playlists
+    (`testing/recording-corpus/`) and never hits the network.
+  - Removal marks (`UserMusicPlaylistRemoval`) are written by `music/playlist-removal-marks.ts` as
+    the first statement of `removeAlbum`'s and `removeArtist`'s transactions, before the cascade
+    deletes the matches.
+  - `music/music.module.ts` exports `MusicBrainzClient` so the module shares the one MusicBrainz gate.
+
 **Infrastructure**: `prisma/` (`PrismaModule` + `PrismaService`, effectively global), `redis/`,
 `queue/` (BullMQ producers; `queue/types.ts` is the job payload contract with the worker).
 
@@ -967,6 +995,16 @@ and qBittorrent 404s on the mismatch), `clients/media-server/`
 - **User-Agent.** It is `Perceptor/<PERCEPTOR_VERSION|dev> ( <musicbrainz_contact> or the project
   URL )`, with the contact re-read on every request. The `api` image does not receive
   `PERCEPTOR_VERSION` yet, so it reads `dev`.
+- **Recording search** (`129`). `searchRecordings(title, artist)` sends
+  `recording:"<t>" AND artist:"<a>"` with `limit=100` through the same gate; a 400 reads as no
+  recordings.
+
+`clients/spotify-embed/` (`129`): `SpotifyEmbedClient.playlist(id)` sends one `GET` to
+`open.spotify.com/embed/playlist/<id>` with no cookie, no `Authorization` and a fixed generic
+User-Agent, and `parse.ts` reads `__NEXT_DATA__` (`props.pageProps.state.data.entity`). A missing or
+private playlist answers **HTTP 200** with `pageProps.status: 404`, mapped to `playlist_not_found`;
+any other failure or shape change is `playlist_unavailable`, logged with the missing field path and
+never the page body.
 
 `clients/tmdb/multi.ts` is the pure mapper for `search/multi` rows (film/series discriminated by
 `media_type`, everything else dropped), used by `TmdbClient.searchMulti()`.

@@ -185,3 +185,100 @@ export type MusicCandidatesResult =
 export type MusicTrackCorrectionResult =
   | { success: true; track: MusicTrack }
   | MusicActionError;
+
+// Spec 129, GraphQL Contract Delta
+export type MusicPlaylistSyncState = "SYNCING" | "READY" | "FAILED";
+
+export type MusicPlaylistEntryMatch = "PENDING" | "MATCHED" | "UNMATCHED";
+
+export interface MusicPlaylistEntry {
+  position: number;
+  spotifyTrackId: string;
+  title: string;
+  artistLine: string;
+  durationMs: number | null;
+  match: MusicPlaylistEntryMatch;
+  track: Pick<
+    MusicTrack,
+    "id" | "title" | "status" | "discNumber" | "position"
+  > | null;
+  album: Pick<MusicAlbumSummary, "id" | "title" | "coverUrl" | "year"> | null;
+  lastError: DownloadError | null;
+  matchChosenByUser: boolean;
+  removedFromLibrary: boolean;
+}
+
+export interface MusicPlaylistSummary {
+  id: string;
+  spotifyId: string;
+  spotifyUrl: string;
+  name: string;
+  ownerName: string | null;
+  coverUrl: string | null;
+  syncState: MusicPlaylistSyncState;
+  possiblyTruncated: boolean;
+  entryCount: number;
+  matchedCount: number;
+  completedCount: number;
+  lastSyncedAt: string | null;
+  lastError: DownloadError | null;
+}
+
+export interface MusicPlaylist extends MusicPlaylistSummary {
+  entries: MusicPlaylistEntry[];
+}
+
+// Spec 129, GraphQL Contract Delta (error table)
+export const MUSIC_PLAYLIST_ERROR_KEYS = {
+  typeDisabled: "error.media.type_disabled",
+  urlInvalid: "error.music.playlist_url_invalid",
+  notFound: "error.music.playlist_not_found",
+  unavailable: "error.music.playlist_unavailable",
+  notAvailable: "error.music.not_available",
+  entryNotFound: "error.music.playlist_entry_not_found",
+  noMatch: "error.music.playlist_no_match",
+  trackNotInAlbum: "error.music.playlist_track_not_in_album",
+  catalogUnavailable: "error.music.catalog_unavailable",
+} as const;
+
+type PlaylistKeys = typeof MUSIC_PLAYLIST_ERROR_KEYS;
+
+export type MusicPlaylistImportErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["urlInvalid"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"];
+
+export type MusicPlaylistSyncErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"]
+  | PlaylistKeys["notAvailable"];
+
+export type MusicPlaylistRemoveErrorKey = PlaylistKeys["notAvailable"];
+
+export type MusicPlaylistEntryErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["notAvailable"]
+  | PlaylistKeys["entryNotFound"];
+
+export type MusicPlaylistActionError<K extends string> = {
+  error: string;
+  errorKey: K | null;
+};
+
+export type MusicPlaylistImportResult =
+  | { success: true; id: string }
+  | MusicPlaylistActionError<MusicPlaylistImportErrorKey>;
+
+export type MusicPlaylistSyncResult =
+  | { success: true; syncState: MusicPlaylistSyncState }
+  | MusicPlaylistActionError<MusicPlaylistSyncErrorKey>;
+
+export type MusicPlaylistRemoveResult =
+  | { success: true }
+  | MusicPlaylistActionError<MusicPlaylistRemoveErrorKey>;
+
+export type MusicPlaylistEntryResult =
+  | { success: true; match: MusicPlaylistEntryMatch }
+  | MusicPlaylistActionError<MusicPlaylistEntryErrorKey>;

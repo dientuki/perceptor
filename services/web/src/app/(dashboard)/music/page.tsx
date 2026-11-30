@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getMediaCapabilities } from "@/actions/media";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import MusicLibrary from "@/components/music/MusicLibrary";
+import PlaylistImportBar from "@/components/music/PlaylistImportBar";
 import type { RawSearchParams } from "@/lib/library-params";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Spec 125, REQ-2 REQ-12
+// Spec 125, REQ-2 REQ-12; Spec 129, REQ-1 REQ-13
 export default async function MusicPage({
   searchParams,
 }: {
@@ -31,8 +32,13 @@ export default async function MusicPage({
   return (
     <div>
       <PageBreadcrumb pageTitle={t("title")} />
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
-        <MusicLibrary searchParams={await searchParams} />
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
+          <PlaylistImportBar />
+        </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
+          <MusicLibrary searchParams={await searchParams} />
+        </div>
       </div>
     </div>
   );

@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **76** de 128 |
-| ACs pendientes | **619** |
-| ACs totales del proyecto | 1585 |
-| ACs verificados | 966 (61%) |
+| Specs con ACs pendientes | **77** de 129 |
+| ACs pendientes | **630** |
+| ACs totales del proyecto | 1606 |
+| ACs verificados | 976 (61%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 129 | spotify-playlist-import | Implemented | 11/21 | 4, 4b, 7, 9, 10, 10b, 11, 14, 15, 16, 18 | **Un segundo usuario.** El 2026-11-30 se importo en vivo Peaceful Piano (100 entradas) como admin: `READY` con 24 `MATCHED` y 76 `playlist_no_match`, 248 pedidos a MusicBrainz sin ninguno a menos de 1 100 ms, una descarga por tema de la playlist y ninguna para el resto del album, doble Sync = una corrida, re-import = la misma fila, reinicio de `api` a mitad = reanuda sin duplicar (AC-1, 2, 3, 5, 6, 12, 13 tildadas; 4c, 8 y 17 por los specs de `api`). Sin un segundo usuario faltan 4, 4b y 14 (el reuso del match compartido si se vio: el segundo Sync no busco las 24 ya resueltas). El resto no se ejercito: 7 pide bloquear `open.spotify.com` desde el contenedor `api`; 10 una playlist propia en Spotify para sacarle un tema; 10b y 11 sacar un album o la playlist (la marca de remocion tiene 3 casos en `music-library.service.spec`); 15 apagar `music_enabled`; 16 una busqueda de musica durante la corrida (el espaciado si se midio); 18 un perfil de browser nuevo (la cookie ya estaba aceptada); 9 se vio a medias (fila sin match con su link a `/search` bien codificado), falta agregar el album a mano y sincronizar. Unidades en verde: `music-playlists` 13, `recording-match` 29 con el corpus de 11 playlists, `spotify-embed` 44. |
 | 128 | music-library-filing | Implemented | 14/16 | 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **Sesion admin en un browser.** El 2026-11-30 se archivaron en vivo 22 temas ya convertidos por `127` (Nirvana, *The Black Mages*): `Music/<Artista>/<Album>/NN Tema.opus`, todos `COMPLETED`, sin `.part`, sin residuos en descargas, una notificacion por album; ffprobe con todos los tags y tapa de 500 px (AC-4, AC-16 tildadas). El browser no tenia sesion, asi que falta lo de UI (1, 10) y todo lo que pide registrar y bajar un album puntual: S&M doble disco (2, 3, 14), *Burlesque* (6), AC/DC (7), Daft Punk contra una copia de `~/Music` (8), `disc_folders` (5), un album sin tapa (13: los 7 archivados tenian tapa) y el MP3 en VLC/Rhythmbox (15). La 9 se vio casi entera sin querer: con `/mnt/perceptor` sin permiso para el worker (1000:1000 sin el grupo 1001) los 22 quedaron `ERROR`/`file_failed`, sin `.part` y con la entrada intacta, y al crear `Music` se archivaron sin pedido nuevo a YouTube; falta ver el texto en castellano y el boton Retry (el reintento se hizo por SQL). La 11 necesita matar el worker durante un archivado (dura ~1 s por tema); la 12 una biblioteca de musica en Jellyfin. Las unidades estan en verde: `library-path` 67, `music-library-paths` 14, `music-filing` 38, `write-tags` 23 contra mutagen real, `music-file` 24, `place-without-replace`/`held-file` 25. |
 | 127 | music-audio-format | Implemented | 2/15 | 4, 12 | **Una corrida de pipeline.** Las 13 restantes se vieron en vivo el 2026-11-28. La 12 necesita un encode de video corriendo a la vez que una conversion: en este stack no habia ninguna fuente de pelicula o episodio para encodear. La conversion ya corre en su propia cola `music-convert` con su propio `Worker`. La 4 necesita un video de YouTube cuyo mejor audio sea AAC: todos los candidatos vistos venian en Opus. La regla (AAC con destino `opus` da `CONVERTED`, `.m4a` AAC con conversion apagada da `KEPT`) esta cubierta por `decide-conversion.spec.ts`. |
 | 126 | youtube-music-acquisition | Implemented | 7/22 | 10, 13, 15, 16, 17, 19, 20 | **Un segundo usuario.** Las 15 restantes se vieron en vivo como admin (T031). Esperan cosas distintas. La 13 y la mitad no-admin de la 20 necesitan una sesion de un usuario que no tenga el album. La mitad de la 20 con archivo invalido ya se vio en vivo. La 16 necesita un JWT de usuario: la segunda instancia ya se vio salir con exit 1, y la llamada anonima respondio `unauthenticated`. La 15 necesita el visto bueno del duenio para borrar un album de prueba como ultimo duenio, y Redis detenido. La 19 necesita un `cookies.txt` real de YouTube. En la 10 el Delete siempre le gano a la carrera del reporte tardio: un reporte enviado a mano devolvio `download_gone`, y el abandono en `music` esta cubierto solo por `music-track.job.spec.ts`. La 17 espera la proxima RC (T033). |
@@ -109,7 +110,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 619 ACs pendientes no son 619 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 52%:
+Los 630 ACs pendientes no son 630 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 51%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -118,6 +119,7 @@ Los 619 ACs pendientes no son 619 problemas distintos. Se reducen a 30 destrabes
 | Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 33 | 015, 049, 061, 066, 104 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
+| Un segundo usuario | 20 | 042, 071, 126, 129 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Nada: no esta implementada | 17 | 081 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |
@@ -125,7 +127,6 @@ Los 619 ACs pendientes no son 619 problemas distintos. Se reducen a 30 destrabes
 | Plex (descartado) | 12 | 072 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
-| Un segundo usuario | 9 | 042, 071, 126 |
 | Un browser que registre service workers | 9 | 080 |
 | Un stack corriendo este checkout | 9 | 116, 122 |
 | Fuentes en vuelo | 8 | 063 |
@@ -179,7 +180,7 @@ duenio o que se corran desde su propia sesion.
    que exista *un* encode terminado en esta instalacion. 127 AC-12 suma uno: necesita un encode de video corriendo a la par de
    una conversion de musica.
 5. **077 + 080 + 007** (21 ACs) — browser puro, sin pipeline, sin segundo usuario.
-6. **Un segundo usuario** — 042, 126 AC-13, y las mitades de 023, 064, 067, 071 y 126 AC-20 (el
+6. **Un segundo usuario** — 042, 126 AC-13, 129 AC-4/4b/14, y las mitades de 023, 064, 067, 071 y 126 AC-20 (el
    usuario de prueba `musicb` de 125 ya existe en el dev DB).
 7. **Una instalacion fresca** (`install.sh` / `bin/prod`) — 015, 049, 061, 066.
 8. Lo que no se puede cerrar aca: **072** (no hay Plex, y el dueno pidio no probarlo), **085** (UI de

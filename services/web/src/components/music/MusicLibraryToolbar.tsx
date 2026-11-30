@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ListMusic, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -24,9 +24,10 @@ type Props = {
   defaults: MusicDisplay;
 };
 
-// Spec 125, REQ-12
+// Spec 125, REQ-12; Spec 129, REQ-11
 export default function MusicLibraryToolbar({ state, defaults }: Props) {
   const t = useTranslations("music.library");
+  const tPlaylists = useTranslations("music.playlists");
   const tLibrary = useTranslations("media.library");
   const router = useRouter();
 
@@ -69,6 +70,13 @@ export default function MusicLibraryToolbar({ state, defaults }: Props) {
             </button>
           ))}
         </fieldset>
+        <Link
+          href="/music/playlists"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.05]"
+        >
+          <ListMusic size={18} />
+          {tPlaylists("link")}
+        </Link>
         {state.view === "ALBUMS" && state.genre !== null && (
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-theme-sm font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
             {t("genreFilter", { genre: state.genre })}

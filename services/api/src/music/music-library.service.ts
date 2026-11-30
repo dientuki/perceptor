@@ -15,6 +15,7 @@ import {
 } from '@/music-acquisition/music-download.projection';
 import { MusicRegistrationService } from './music-registration.service';
 import { heldArtistWhere, ownedAlbumWhere } from './ownership';
+import { markRemovedForCaller } from './playlist-removal-marks';
 import { GENRE_INCLUDE, toMusicAlbum, toMusicArtist, toMusicTrack, trackData } from './rows';
 import { MusicLibraryView } from './entities/music-library-view.enum';
 import { MusicAlbumSort } from './entities/music-album-sort.enum';
@@ -212,6 +213,8 @@ export class MusicLibraryService {
     if (!otherOwner) await this.acquisition.unwindForAlbums([id]);
 
     return this.prisma.$transaction(async (tx) => {
+      // Spec 129, REQ-10b
+      await markRemovedForCaller(tx, userId, [id]);
       await tx.userMusicAlbum.delete({ where: { userId_albumId: { userId, albumId: id } } });
       const stillHolds = await tx.userMusicAlbum.count({
         where: { userId, album: { artistId: album.artistId } },
@@ -246,6 +249,16 @@ export class MusicLibraryService {
     await this.acquisition.unwindForAlbums(doomed.map((album) => album.id));
 
     return this.prisma.$transaction(async (tx) => {
+      // Spec 129, REQ-10b
+      const held = await tx.musicAlbum.findMany({
+        where: { artistId: id, ...ownedAlbumWhere(userId) },
+        select: { id: true },
+      });
+      await markRemovedForCaller(
+        tx,
+        userId,
+        held.map((album) => album.id),
+      );
       await tx.userMusicAlbum.deleteMany({ where: { userId, album: { artistId: id } } });
       await tx.userMusicArtist.deleteMany({ where: { userId, artistId: id } });
 

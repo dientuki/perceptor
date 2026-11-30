@@ -38,6 +38,7 @@ import { TmdbListsModule } from './tmdb-lists/tmdb-lists.module';
 import { AcquisitionModule } from './acquisition/acquisition.module';
 import { MusicModule } from './music/music.module';
 import { MusicAcquisitionModule } from './music-acquisition/music-acquisition.module';
+import { MusicPlaylistsModule } from './music-playlists/music-playlists.module';
 import { formatGraphQLError } from './i18n/graphql-error.formatter';
 
 @Module({
@@ -85,6 +86,7 @@ import { formatGraphQLError } from './i18n/graphql-error.formatter';
     ShowTrackLanguagesModule,
     MusicModule,
     MusicAcquisitionModule,
+    MusicPlaylistsModule,
   ],
   providers: [AppResolver, { provide: APP_GUARD, useClass: JwtAuthGuard }],
 })

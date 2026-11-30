@@ -69,6 +69,13 @@ export const ERROR_KEYS = {
   MUSIC_FILE_FAILED: 'error.music.file_failed',
   MUSIC_FILE_INPUT_MISSING: 'error.music.file_input_missing',
   MUSIC_FILE_INTERRUPTED: 'error.music.file_interrupted',
+  // Spec 129
+  MUSIC_PLAYLIST_URL_INVALID: 'error.music.playlist_url_invalid',
+  MUSIC_PLAYLIST_NOT_FOUND: 'error.music.playlist_not_found',
+  MUSIC_PLAYLIST_UNAVAILABLE: 'error.music.playlist_unavailable',
+  MUSIC_PLAYLIST_ENTRY_NOT_FOUND: 'error.music.playlist_entry_not_found',
+  MUSIC_PLAYLIST_NO_MATCH: 'error.music.playlist_no_match',
+  MUSIC_PLAYLIST_TRACK_NOT_IN_ALBUM: 'error.music.playlist_track_not_in_album',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',

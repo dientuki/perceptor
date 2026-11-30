@@ -3558,6 +3558,64 @@ Cross-service rules not in the SDL:
 
 `api`, not `web`, decides from the key whether Retry files or downloads again.
 
+## 129 — Spotify playlist import
+
+This is an additive change. The full SDL and error table are in
+`features/129-spotify-playlist-import/spec.md` § GraphQL Contract Delta.
+
+A user pastes a public Spotify playlist link. `api` reads Spotify's public embed page once (no
+OAuth, no Web API, at most 100 entries), stores the list, and in the background matches each entry
+to a MusicBrainz recording, registers and owns its album (`125`) and acquires only that track
+(`126`). `web` is the only consumer; `worker` and `music` consume nothing here.
+
+```graphql
+enum MusicPlaylistSyncState { SYNCING  READY  FAILED }
+enum MusicPlaylistEntryMatch { PENDING  MATCHED  UNMATCHED }
+type MusicPlaylistEntry { position: Int!  spotifyTrackId: String!  title: String!  artistLine: String!  durationMs: Int  match: MusicPlaylistEntryMatch!  track: MusicTrack  album: MusicAlbum  lastError: DownloadError  matchChosenByUser: Boolean!  removedFromLibrary: Boolean! }
+type MusicPlaylist { id: Int!  spotifyId: String!  spotifyUrl: String!  name: String!  ownerName: String  coverUrl: String  syncState: MusicPlaylistSyncState!  possiblyTruncated: Boolean!  entryCount: Int!  matchedCount: Int!  completedCount: Int!  lastSyncedAt: DateTime  lastError: DownloadError  entries: [MusicPlaylistEntry!]! }
+musicPlaylists: [MusicPlaylist!]!
+musicPlaylist(id: Int!): MusicPlaylist
+importMusicPlaylist(url: String!): MusicPlaylist!
+syncMusicPlaylist(id: Int!): MusicPlaylist!
+removeMusicPlaylist(id: Int!): Boolean!
+setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
+restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
+```
+
+Cross-service rules not in the SDL:
+
+- **An entry is named by `position` and `spotifyTrackId` together.** A Sync between page load and
+  click can shift positions, and a correction (`setMusicPlaylistEntryTrack`) replaces the shared
+  match for **every** user, so a pair that no longer agrees is refused with
+  `error.music.playlist_entry_not_found`, never applied to whatever entry now sits there. `web`
+  always sends the `spotifyTrackId` of the row the user clicked.
+- **`match` is derived**, never stored: `MATCHED` when a shared match exists for the entry's
+  Spotify track, `UNMATCHED` when none exists and the entry's key is `playlist_no_match` or
+  `playlist_track_not_in_album`, `PENDING` otherwise (including `catalog_unavailable`). A
+  `MATCHED` entry whose `track`/`album` resolves `null` (a removal race) is rendered as `PENDING`.
+- **`musicPlaylists` returns `entries: []`**; `web` reads entries only from `musicPlaylist(id)`.
+- `track` and `album` resolve while the album row exists even after the caller removed it;
+  `removedFromLibrary` is then true and `web` shows the album with no link.
+- `matchChosenByUser` is true when the shared match was set by hand; an automatic match never
+  overwrites it.
+- `syncState` is `SYNCING` while the background run holds the playlist; nothing pushes — `web`
+  offers a manual refresh.
+
+**New keys** (`api` English + `web` catalogs):
+
+| Key | Raised by | `web` does |
+| :-- | :-- | :-- |
+| `error.music.playlist_url_invalid` | `importMusicPlaylist` | inline under the paste bar, text kept |
+| `error.music.playlist_not_found` | import / sync, or `MusicPlaylist.lastError` | inline under the bar or the Sync button |
+| `error.music.playlist_unavailable` | import / sync, or `MusicPlaylist.lastError` | inline; stored entries stay on screen |
+| `error.music.playlist_entry_not_found` | both entry mutations | inside the correction dialog, which offers Sync |
+| `error.music.playlist_no_match` | entry `lastError` | on the row, with a `/search` prefill link |
+| `error.music.playlist_track_not_in_album` | entry `lastError` | on the row, plain text |
+
+Reused: `error.music.not_available` (a playlist or track the caller does not hold; the query answers
+`null`), `error.music.catalog_unavailable` (an entry stays `PENDING`), and
+`error.media.type_disabled` (`type: "music"`, every operation except `removeMusicPlaylist`).
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding

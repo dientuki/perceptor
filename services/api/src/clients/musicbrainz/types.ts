@@ -35,8 +35,29 @@ export interface MbRawRecording {
   id: string;
   title: string;
   length?: number | null;
+  disambiguation?: string;
   isrcs?: string[];
   'artist-credit'?: MbRawArtistCredit[];
+}
+
+export interface MbRawRecordingRelease {
+  id: string;
+  status?: string | null;
+  date?: string;
+  'release-group'?: {
+    id: string;
+    'primary-type'?: string | null;
+    'secondary-types'?: string[];
+    'first-release-date'?: string;
+  };
+}
+
+export interface MbRawSearchRecording extends MbRawRecording {
+  releases?: MbRawRecordingRelease[];
+}
+
+export interface MbRawRecordingSearch {
+  recordings: MbRawSearchRecording[];
 }
 
 export interface MbRawTrack {
@@ -133,6 +154,27 @@ export interface MbTrack {
   isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
+}
+
+// Spec 129, REQ-4
+export interface MbRecordingRelease {
+  mbid: string;
+  status: string | null;
+  date: string | null;
+  releaseGroupMbid: string;
+  primaryType: string | null;
+  secondaryTypes: string[];
+  firstReleaseDate: string | null;
+}
+
+export interface MbRecording {
+  mbid: string;
+  title: string;
+  disambiguation: string | null;
+  durationMs: number | null;
+  artistCredit: string;
+  firstArtistName: string | null;
+  releases: MbRecordingRelease[];
 }
 
 export interface MbReleaseDetail {

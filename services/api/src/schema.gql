@@ -1318,6 +1318,73 @@ type MusicEdition {
   selected: Boolean!
 }
 
+type MusicPlaylistEntry {
+  """1-based, Spotify's order at the last successful read."""
+  position: Int!
+  spotifyTrackId: String!
+  title: String!
+
+  """Spotify's comma-joined artist line, verbatim."""
+  artistLine: String!
+  durationMs: Int
+  match: MusicPlaylistEntryMatch!
+
+  """Filled when match is MATCHED."""
+  track: MusicTrack
+
+  """Filled when match is MATCHED."""
+  album: MusicAlbum
+
+  """
+  Filled when match is UNMATCHED, or PENDING after a catalog failure (NFR-5).
+  """
+  lastError: DownloadError
+  matchChosenByUser: Boolean!
+  removedFromLibrary: Boolean!
+}
+
+enum MusicPlaylistEntryMatch {
+  PENDING
+  MATCHED
+  UNMATCHED
+}
+
+type MusicPlaylist {
+  id: Int!
+  spotifyId: String!
+  spotifyUrl: String!
+  name: String!
+  ownerName: String
+  coverUrl: String
+  syncState: MusicPlaylistSyncState!
+
+  """True when the embed page listed exactly 100 entries (REQ-3)."""
+  possiblyTruncated: Boolean!
+  entryCount: Int!
+  matchedCount: Int!
+
+  """Matched entries whose track reads COMPLETED."""
+  completedCount: Int!
+  lastSyncedAt: DateTime
+  lastError: DownloadError
+  entries: [MusicPlaylistEntry!]!
+}
+
+enum MusicPlaylistSyncState {
+  """
+  Matching or acquiring is still running, or entries are pending after a restart.
+  """
+  SYNCING
+
+  """The last sync finished; individual entries may still be unmatched."""
+  READY
+
+  """
+  The last sync failed as a whole; lastError says why. Stored entries are unchanged.
+  """
+  FAILED
+}
+
 type Query {
   ping: String!
   items: [Item!]!
@@ -1466,6 +1533,14 @@ type Query {
   musicArtist(id: Int!): MusicArtist
   musicAlbum(id: Int!): MusicAlbum
   musicAlbumEditions(albumId: Int!): [MusicEdition!]!
+
+  """
+  The caller's playlists, newest first. Entries are not resolved by the list view.
+  """
+  musicPlaylists: [MusicPlaylist!]!
+
+  """Null for an id the caller does not hold."""
+  musicPlaylist(id: Int!): MusicPlaylist
 }
 
 enum LibraryPossession {
@@ -1946,6 +2021,23 @@ type Mutation {
   setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
   removeMusicArtist(id: Int!): TitleRemoval!
   removeMusicAlbum(id: Int!): TitleRemoval!
+
+  """
+  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
+  """
+  importMusicPlaylist(url: String!): MusicPlaylist!
+  syncMusicPlaylist(id: Int!): MusicPlaylist!
+  removeMusicPlaylist(id: Int!): Boolean!
+
+  """
+  REQ-8b. trackId is a MusicTrack of an album the caller holds. Replaces the shared match for every user.
+  """
+  setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
+
+  """
+  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
+  """
+  restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
 }
 
 input LoginInput {

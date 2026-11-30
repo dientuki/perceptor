@@ -1,4 +1,8 @@
-import { MusicBrainzClient, MAX_RETRIES, MIN_START_INTERVAL_MS } from './client';
+import {
+  MusicBrainzClient,
+  MAX_RETRIES,
+  MIN_START_INTERVAL_MS,
+} from './client';
 import { SettingsService } from '@/settings/settings.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 
@@ -12,7 +16,13 @@ const BURLESQUE_RELEASE = {
   id: RELEASE_MBID,
   title: 'Burlesque',
   barcode: '886977965429',
-  'artist-credit': [{ name: 'Various Artists', joinphrase: '', artist: { id: VARIOUS_ARTISTS, name: 'Various Artists' } }],
+  'artist-credit': [
+    {
+      name: 'Various Artists',
+      joinphrase: '',
+      artist: { id: VARIOUS_ARTISTS, name: 'Various Artists' },
+    },
+  ],
   'release-group': { id: 'c3a1f0b4-5d4e-4f6a-8b7c-9d0e1f2a3b4c' },
   media: [
     {
@@ -25,17 +35,33 @@ const BURLESQUE_RELEASE = {
           title: 'Something’s Got a Hold on Me',
           length: 186000,
           'artist-credit': [
-            { name: 'Christina Aguilera', joinphrase: '', artist: { id: AGUILERA, name: 'Christina Aguilera' } },
+            {
+              name: 'Christina Aguilera',
+              joinphrase: '',
+              artist: { id: AGUILERA, name: 'Christina Aguilera' },
+            },
           ],
-          recording: { id: 'rec-1', title: 'Something’s Got a Hold on Me', isrcs: ['USRC11001234'] },
+          recording: {
+            id: 'rec-1',
+            title: 'Something’s Got a Hold on Me',
+            isrcs: ['USRC11001234'],
+          },
         },
         {
           position: 2,
           title: 'Welcome to Burlesque',
           length: 160000,
           'artist-credit': [
-            { name: 'Cher', joinphrase: ' feat. ', artist: { id: CHER, name: 'Cher' } },
-            { name: 'Christina Aguilera', joinphrase: '', artist: { id: AGUILERA, name: 'Christina Aguilera' } },
+            {
+              name: 'Cher',
+              joinphrase: ' feat. ',
+              artist: { id: CHER, name: 'Cher' },
+            },
+            {
+              name: 'Christina Aguilera',
+              joinphrase: '',
+              artist: { id: AGUILERA, name: 'Christina Aguilera' },
+            },
           ],
           recording: { id: 'rec-2', title: 'Welcome to Burlesque', isrcs: [] },
         },
@@ -50,13 +76,21 @@ const BURLESQUE_RELEASE = {
   ],
 };
 
-function settingsStub(map: Record<string, string> = {}): SettingsService & { getMap: jest.Mock } {
-  return { getMap: jest.fn().mockResolvedValue(map) } as unknown as SettingsService & {
+function settingsStub(
+  map: Record<string, string> = {},
+): SettingsService & { getMap: jest.Mock } {
+  return {
+    getMap: jest.fn().mockResolvedValue(map),
+  } as unknown as SettingsService & {
     getMap: jest.Mock;
   };
 }
 
-function response(status: number, body: unknown = {}, headers: Record<string, string> = {}) {
+function response(
+  status: number,
+  body: unknown = {},
+  headers: Record<string, string> = {},
+) {
   return {
     ok: status >= 200 && status < 300,
     status,
@@ -78,7 +112,10 @@ function response(status: number, body: unknown = {}, headers: Record<string, st
 // `artist-credits` include and the mapping of track credits and genre `count`:
 // without them every track is written with no credit and every genre with 0
 // votes, and the files are tagged with the album artist and an arbitrary genre
-// with nothing in the log (Spec 128, REQ-12).
+// with nothing in the log (Spec 128, REQ-12). A playlist's recording searches
+// go through the same gate, and their 400 (a query MusicBrainz cannot parse)
+// reads as no recordings, an unmatched entry, instead of an outage that would
+// mark the whole playlist `catalog_unavailable` (Spec 129, REQ-4).
 describe('MusicBrainzClient', () => {
   let fetchMock: jest.Mock;
   let starts: number[];
@@ -88,7 +125,9 @@ describe('MusicBrainzClient', () => {
     starts = [];
     fetchMock = jest.fn().mockImplementation(() => {
       starts.push(Date.now());
-      return Promise.resolve(response(200, { artists: [], 'release-groups': [] }));
+      return Promise.resolve(
+        response(200, { artists: [], 'release-groups': [] }),
+      );
     });
     global.fetch = fetchMock;
   });
@@ -124,7 +163,9 @@ describe('MusicBrainzClient', () => {
       expect(MIN_START_INTERVAL_MS).toBeGreaterThan(1_000);
       expect(starts).toHaveLength(4);
       for (let i = 1; i < starts.length; i++) {
-        expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(MIN_START_INTERVAL_MS);
+        expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(
+          MIN_START_INTERVAL_MS,
+        );
       }
       const urls = fetchMock.mock.calls.map(([url]) => String(url));
       expect(urls[0]).toContain('/artist?query=queen');
@@ -137,10 +178,13 @@ describe('MusicBrainzClient', () => {
       fetchMock.mockImplementation((url: string) => {
         starts.push(Date.now());
         const offset = Number(new URL(url).searchParams.get('offset'));
-        const page = Array.from({ length: offset < 200 ? 100 : 50 }, (_, i) => ({
-          id: `rg-${offset + i}`,
-          title: `Album ${offset + i}`,
-        }));
+        const page = Array.from(
+          { length: offset < 200 ? 100 : 50 },
+          (_, i) => ({
+            id: `rg-${offset + i}`,
+            title: `Album ${offset + i}`,
+          }),
+        );
         return Promise.resolve(
           response(200, {
             'release-group-count': 250,
@@ -155,8 +199,44 @@ describe('MusicBrainzClient', () => {
 
       expect(groups).toHaveLength(250);
       expect(starts).toHaveLength(3);
-      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(MIN_START_INTERVAL_MS);
-      expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(MIN_START_INTERVAL_MS);
+      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(
+        MIN_START_INTERVAL_MS,
+      );
+      expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(
+        MIN_START_INTERVAL_MS,
+      );
+    });
+
+    it('spaces a recording search through the same gate and reads its 400 as no recordings', async () => {
+      fetchMock
+        .mockImplementationOnce(() => {
+          starts.push(Date.now());
+          return Promise.resolve(response(200, { artists: [] }));
+        })
+        .mockImplementationOnce(() => {
+          starts.push(Date.now());
+          return Promise.resolve(response(400, { error: 'Invalid query.' }));
+        });
+      const client = new MusicBrainzClient(settingsStub());
+
+      const [, recordings] = await settle(
+        Promise.all([
+          client.searchArtists('queen'),
+          client.searchRecordings('Bohemian Rhapsody', 'Queen'),
+        ]),
+      );
+
+      expect(recordings).toEqual([]);
+      expect(starts).toHaveLength(2);
+      expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(
+        MIN_START_INTERVAL_MS,
+      );
+      const url = new URL(String((fetchMock.mock.calls[1] as [string])[0]));
+      expect(url.pathname).toBe('/ws/2/recording');
+      expect(url.searchParams.get('query')).toBe(
+        'recording:"Bohemian Rhapsody" AND artist:"Queen"',
+      );
+      expect(url.searchParams.get('limit')).toBe('100');
     });
   });
 
@@ -168,10 +248,12 @@ describe('MusicBrainzClient', () => {
       });
       const client = new MusicBrainzClient(settingsStub());
 
-      await expect(settle(client.searchArtists('queen'))).rejects.toMatchObject({
-        status: 503,
-        response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE } },
-      });
+      await expect(settle(client.searchArtists('queen'))).rejects.toMatchObject(
+        {
+          status: 503,
+          response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE } },
+        },
+      );
       expect(fetchMock).toHaveBeenCalledTimes(MAX_RETRIES + 1);
     });
 
@@ -194,7 +276,8 @@ describe('MusicBrainzClient', () => {
       expect(fetchMock).toHaveBeenCalledTimes(5);
       const gaps = starts.slice(1).map((start, i) => start - starts[i]);
       expect(gaps[0]).toBeGreaterThanOrEqual(MIN_START_INTERVAL_MS);
-      for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThan(gaps[i - 1]);
+      for (let i = 1; i < gaps.length; i++)
+        expect(gaps[i]).toBeGreaterThan(gaps[i - 1]);
       expect(gaps[3]).toBeGreaterThanOrEqual(8_000);
     });
 
@@ -206,7 +289,9 @@ describe('MusicBrainzClient', () => {
         })
         .mockImplementation(() => {
           starts.push(Date.now());
-          return Promise.resolve(response(200, { artists: [], 'release-groups': [] }));
+          return Promise.resolve(
+            response(200, { artists: [], 'release-groups': [] }),
+          );
         });
       const client = new MusicBrainzClient(settingsStub());
 
@@ -216,7 +301,9 @@ describe('MusicBrainzClient', () => {
 
       expect(starts).toHaveLength(3);
       expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(5_000);
-      expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(MIN_START_INTERVAL_MS);
+      expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(
+        MIN_START_INTERVAL_MS,
+      );
     });
 
     it('maps a 404 to not_found without retrying', async () => {
@@ -246,10 +333,12 @@ describe('MusicBrainzClient', () => {
       fetchMock.mockResolvedValue(response(400));
       const client = new MusicBrainzClient(settingsStub());
 
-      await expect(settle(client.searchArtists('Queen'))).rejects.toMatchObject({
-        status: 503,
-        response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE } },
-      });
+      await expect(settle(client.searchArtists('Queen'))).rejects.toMatchObject(
+        {
+          status: 503,
+          response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE } },
+        },
+      );
     });
 
     it('answers not_found for a malformed mbid before any request', async () => {
@@ -269,7 +358,9 @@ describe('MusicBrainzClient', () => {
       fetchMock.mockImplementation(impl);
       const client = new MusicBrainzClient(settingsStub());
 
-      await expect(settle(client.searchReleaseGroups('queen'))).rejects.toMatchObject({
+      await expect(
+        settle(client.searchReleaseGroups('queen')),
+      ).rejects.toMatchObject({
         status: 503,
         response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE } },
       });
@@ -284,16 +375,25 @@ describe('MusicBrainzClient', () => {
 
       const detail = await settle(client.release(RELEASE_MBID));
 
-      const inc = new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('inc') ?? '';
+      const inc =
+        new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('inc') ??
+        '';
       expect(inc.split(' ')).toEqual(
-        expect.arrayContaining(['recordings', 'isrcs', 'release-groups', 'artist-credits']),
+        expect.arrayContaining([
+          'recordings',
+          'isrcs',
+          'release-groups',
+          'artist-credits',
+        ]),
       );
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(detail.tracks.map((t) => [t.artistCredit, t.artistMbids])).toEqual([
-        ['Christina Aguilera', [AGUILERA]],
-        ['Cher feat. Christina Aguilera', [CHER, AGUILERA]],
-        [null, []],
-      ]);
+      expect(detail.tracks.map((t) => [t.artistCredit, t.artistMbids])).toEqual(
+        [
+          ['Christina Aguilera', [AGUILERA]],
+          ['Cher feat. Christina Aguilera', [CHER, AGUILERA]],
+          [null, []],
+        ],
+      );
     });
 
     it('keeps MusicBrainz vote counts on release-group and artist genres', async () => {
@@ -311,7 +411,11 @@ describe('MusicBrainzClient', () => {
           }),
         )
         .mockResolvedValueOnce(
-          response(200, { id: CHER, name: 'Cher', genres: [{ name: 'pop', count: 12 }, { name: 'dance-pop' }] }),
+          response(200, {
+            id: CHER,
+            name: 'Cher',
+            genres: [{ name: 'pop', count: 12 }, { name: 'dance-pop' }],
+          }),
         );
       const client = new MusicBrainzClient(settingsStub());
 
@@ -336,13 +440,18 @@ describe('MusicBrainzClient', () => {
       const client = new MusicBrainzClient(settings);
 
       await settle(client.searchArtists('queen'));
-      settings.getMap.mockResolvedValue({ musicbrainz_contact: 'admin@example.org' });
+      settings.getMap.mockResolvedValue({
+        musicbrainz_contact: 'admin@example.org',
+      });
       await settle(client.searchArtists('queen'));
 
       const agents = fetchMock.mock.calls.map(
-        ([, init]) => (init as { headers: Record<string, string> }).headers['User-Agent'],
+        ([, init]) =>
+          (init as { headers: Record<string, string> }).headers['User-Agent'],
       );
-      expect(agents[0]).toMatch(/^Perceptor\/\S+ \( https:\/\/github\.com\/dientuki\/perceptor \)$/);
+      expect(agents[0]).toMatch(
+        /^Perceptor\/\S+ \( https:\/\/github\.com\/dientuki\/perceptor \)$/,
+      );
       expect(agents[1]).toMatch(/^Perceptor\/\S+ \( admin@example\.org \)$/);
     });
 
@@ -351,7 +460,9 @@ describe('MusicBrainzClient', () => {
 
       await settle(client.searchArtists('queen'));
 
-      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('fmt')).toBe('json');
+      expect(
+        new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('fmt'),
+      ).toBe('json');
     });
   });
 });

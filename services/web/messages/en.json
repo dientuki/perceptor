@@ -274,7 +274,13 @@
       "convert_interrupted": "The conversion was interrupted twice in a row.",
       "file_failed": "The track could not be saved to the library. Try again.",
       "file_input_missing": "The downloaded file was not found. Retry to download it again.",
-      "file_interrupted": "Saving to the library was interrupted twice in a row."
+      "file_interrupted": "Saving to the library was interrupted twice in a row.",
+      "playlist_url_invalid": "Paste a Spotify playlist link (open.spotify.com/playlist/…).",
+      "playlist_not_found": "Spotify does not show that playlist. It has to be public.",
+      "playlist_unavailable": "The playlist could not be read from Spotify. Try again later.",
+      "playlist_entry_not_found": "That track is no longer in the playlist. Sync and try again.",
+      "playlist_no_match": "This track was not found on MusicBrainz.",
+      "playlist_track_not_in_album": "The album does not have this track in the chosen edition."
     }
   },
   "landing": {
@@ -426,7 +432,8 @@
     "backToMovies": "Back to movies",
     "backToShows": "Back to series",
     "backToLists": "Back to lists",
-    "backToMusic": "Back to music"
+    "backToMusic": "Back to music",
+    "backToPlaylists": "Back to playlists"
   },
   "import": {
     "replace": {
@@ -1487,6 +1494,84 @@
       "submitting": "Saving…",
       "cancel": "Cancel",
       "errorDefault": "Could not change the track's video."
+    },
+    "playlists": {
+      "link": "Playlists",
+      "title": "Playlists",
+      "metadataTitle": "Playlists | Perceptor",
+      "metadataDescription": "Your imported Spotify playlists",
+      "empty": "You have not imported any playlist yet. Paste a Spotify playlist link on Music.",
+      "import": {
+        "label": "Import a Spotify playlist",
+        "placeholder": "https://open.spotify.com/playlist/…",
+        "submit": "Import",
+        "submitting": "Importing…",
+        "hint": "Perceptor reads the playlist from Spotify's public embed page: only public playlists can be read, and only the first 100 tracks are visible.",
+        "errorDefault": "The playlist could not be imported."
+      },
+      "card": {
+        "by": "by {owner}",
+        "entries": "{count, plural, one {# track} other {# tracks}}",
+        "matched": "{count} found",
+        "completed": "{count} downloaded"
+      },
+      "syncState": {
+        "SYNCING": "Syncing",
+        "READY": "Ready",
+        "FAILED": "Failed"
+      },
+      "detail": {
+        "openOnSpotify": "View on Spotify",
+        "truncated": "Spotify shows only the first 100 tracks of a playlist, so later tracks may be missing.",
+        "syncing": "We are still finding and adding this playlist's tracks. It can take a few minutes; meanwhile you see what has arrived.",
+        "empty": "This playlist has no tracks."
+      },
+      "sync": {
+        "button": "Sync",
+        "syncing": "Syncing…",
+        "errorDefault": "The playlist could not be synced."
+      },
+      "remove": {
+        "button": "Remove playlist",
+        "title": "Remove playlist",
+        "message": "<b>{target}</b> is removed from your playlists. The albums it brought in stay in your library and the downloads it started are not touched.",
+        "confirm": "Remove",
+        "cancel": "Cancel",
+        "removing": "Removing…",
+        "errorDefault": "The playlist could not be removed."
+      },
+      "entry": {
+        "pending": "Pending",
+        "chosenByHand": "Chosen by hand",
+        "removedFromLibrary": "You removed it from your library",
+        "restore": "Add back",
+        "restoring": "Adding…",
+        "searchByHand": "Search by hand",
+        "notThisOne": "Not this one",
+        "pick": "Pick the track",
+        "errorDefault": "The track could not be added back."
+      },
+      "correction": {
+        "title": "Pick the right track",
+        "subtitle": "{title} — {artist}",
+        "searchLabel": "Search for the album that has this track",
+        "search": "Search",
+        "searching": "Searching…",
+        "noAlbums": "No albums found.",
+        "pickAlbum": "Show tracks",
+        "addAlbum": "Add and show tracks",
+        "addingAlbum": "Opening…",
+        "inLibrary": "In your library",
+        "back": "Back to results",
+        "tracksPending": "This album's track list has not arrived from MusicBrainz yet. Try again in a moment.",
+        "reloadTracks": "Reload tracks",
+        "albumUnavailable": "The album could not be opened.",
+        "shared": "The track you pick replaces the match for every user who has this track in a playlist, and is downloaded for you.",
+        "submit": "Use this track",
+        "submitting": "Saving…",
+        "cancel": "Cancel",
+        "errorDefault": "The track could not be changed."
+      }
     }
   }
 }

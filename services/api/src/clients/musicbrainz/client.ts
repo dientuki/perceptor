@@ -3,7 +3,13 @@ import { SettingsService } from '@/settings/settings.service';
 import { HTTP_METHOD } from '@/types/http';
 import { boundedRetryAfterMs } from '../retry-after';
 import { musicBrainzError } from './errors';
-import { mapArtist, mapEdition, mapReleaseDetail, mapReleaseGroup } from './mappers';
+import {
+  mapArtist,
+  mapEdition,
+  mapRecording,
+  mapReleaseDetail,
+  mapReleaseGroup,
+} from './mappers';
 import {
   MbArtist,
   MbEdition,
@@ -14,6 +20,8 @@ import {
   MbRawReleaseGroup,
   MbRawReleaseGroupBrowse,
   MbRawReleaseGroupSearch,
+  MbRawRecordingSearch,
+  MbRecording,
   MbReleaseDetail,
   MbReleaseGroup,
 } from './types';
@@ -27,6 +35,7 @@ export const MAX_RETRIES = 5;
 const FIRST_BACKOFF_MS = 1_000;
 export const MAX_BACKOFF_MS = 16_000;
 const SEARCH_LIMIT = 10;
+const RECORDING_SEARCH_LIMIT = 100;
 const PAGE_LIMIT = 100;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // https://lucene.apache.org/core/4_3_0/queryparser/org/apache/lucene/queryparser/classic/package-summary.html#Escaping_Special_Characters
@@ -71,9 +80,25 @@ export class MusicBrainzClient {
     return (body['release-groups'] ?? []).map(mapReleaseGroup);
   }
 
+  // Spec 129, REQ-4
+  async searchRecordings(
+    title: string,
+    artist: string,
+  ): Promise<MbRecording[]> {
+    const query = `recording:"${escapeLucene(title)}" AND artist:"${escapeLucene(artist)}"`;
+    const body = await this.request<MbRawRecordingSearch>(
+      '/recording',
+      { query, limit: String(RECORDING_SEARCH_LIMIT) },
+      'empty',
+    );
+    return (body?.recordings ?? []).map(mapRecording);
+  }
+
   async artist(mbid: string): Promise<MbArtist> {
     this.assertMbid(mbid);
-    return mapArtist(await this.lookup<MbRawArtist>(`/artist/${mbid}`, { inc: 'genres' }));
+    return mapArtist(
+      await this.lookup<MbRawArtist>(`/artist/${mbid}`, { inc: 'genres' }),
+    );
   }
 
   async releaseGroup(mbid: string): Promise<MbReleaseGroup> {
@@ -87,10 +112,16 @@ export class MusicBrainzClient {
 
   async releaseGroupsOfArtist(artistMbid: string): Promise<MbReleaseGroup[]> {
     this.assertMbid(artistMbid);
-    const raw = await this.browseAll<MbRawReleaseGroupBrowse, MbRawReleaseGroup>(
+    const raw = await this.browseAll<
+      MbRawReleaseGroupBrowse,
+      MbRawReleaseGroup
+    >(
       '/release-group',
       { artist: artistMbid, inc: 'genres artist-credits' },
-      (body) => [body['release-groups'] ?? [], body['release-group-count'] ?? 0],
+      (body) => [
+        body['release-groups'] ?? [],
+        body['release-group-count'] ?? 0,
+      ],
     );
     return raw.map(mapReleaseGroup);
   }
@@ -157,7 +188,11 @@ export class MusicBrainzClient {
 
   // Spec 125, NFR-1 AC-13
   private pauseGate(res: Response, retry: number): void {
-    const backoff = boundedRetryAfterMs(res, MAX_BACKOFF_MS, FIRST_BACKOFF_MS * 2 ** retry);
+    const backoff = boundedRetryAfterMs(
+      res,
+      MAX_BACKOFF_MS,
+      FIRST_BACKOFF_MS * 2 ** retry,
+    );
     this.nextStartAt = Math.max(this.nextStartAt, Date.now() + backoff);
   }
 
@@ -171,15 +206,33 @@ export class MusicBrainzClient {
     return value;
   }
 
-  private async lookup<T>(path: string, params: Record<string, string>): Promise<T> {
-    return this.get<T>(path, params, true);
+  private async lookup<T>(
+    path: string,
+    params: Record<string, string>,
+  ): Promise<T> {
+    return (await this.request<T>(path, params, 'not_found')) as T;
   }
 
-  private async get<T>(path: string, params: Record<string, string>, byId = false): Promise<T> {
+  private async get<T>(
+    path: string,
+    params: Record<string, string>,
+  ): Promise<T> {
+    return (await this.request<T>(path, params, 'unavailable')) as T;
+  }
+
+  private async request<T>(
+    path: string,
+    params: Record<string, string>,
+    onBadRequest: 'not_found' | 'empty' | 'unavailable',
+  ): Promise<T | null> {
     const url = new URL(`${BASE_URL}${path}`);
-    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    for (const [key, value] of Object.entries(params))
+      url.searchParams.set(key, value);
     url.searchParams.set('fmt', 'json');
-    const headers = { 'User-Agent': await this.currentUserAgent(), Accept: 'application/json' };
+    const headers = {
+      'User-Agent': await this.currentUserAgent(),
+      Accept: 'application/json',
+    };
 
     for (let retry = 0; ; retry++) {
       const gap = await this.slot();
@@ -188,7 +241,9 @@ export class MusicBrainzClient {
         res = await fetch(url.toString(), { method: HTTP_METHOD.GET, headers });
       } catch (error) {
         this.logger.debug(`MusicBrainz ${path} failed, ${gap}`);
-        this.logger.warn(`MusicBrainz ${path} unreachable: ${(error as Error).message}`);
+        this.logger.warn(
+          `MusicBrainz ${path} unreachable: ${(error as Error).message}`,
+        );
         throw musicBrainzError(0);
       }
       this.logger.debug(`MusicBrainz ${path} ${res.status}, ${gap}`);
@@ -196,10 +251,14 @@ export class MusicBrainzClient {
         this.pauseGate(res, retry);
         continue;
       }
+      // Spec 129, REQ-4
+      if (res.status === 400 && onBadRequest === 'empty') return null;
       if (!res.ok) {
         // Spec 125, AC-10
-        const status = byId && res.status === 400 ? 404 : res.status;
-        if (status !== 404) this.logger.warn(`MusicBrainz ${path} answered ${res.status}`);
+        const status =
+          onBadRequest === 'not_found' && res.status === 400 ? 404 : res.status;
+        if (status !== 404)
+          this.logger.warn(`MusicBrainz ${path} answered ${res.status}`);
         throw musicBrainzError(status);
       }
       try {

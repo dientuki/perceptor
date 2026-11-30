@@ -34,6 +34,16 @@ const DEFAULTS: Record<string, Row> = {
   },
   musicAlbum: { status: 'MISSING', firstReleaseDate: null, libraryFolder: null },
   musicTrackCandidate: { channel: null, durationMs: null, thumbnailUrl: null },
+  userMusicPlaylist: {
+    ownerName: null,
+    coverUrl: null,
+    syncState: 'SYNCING',
+    possiblyTruncated: false,
+    lastSyncedAt: null,
+    lastErrorKey: null,
+  },
+  userMusicPlaylistEntry: { durationMs: null, errorKey: null },
+  spotifyTrackMatch: { chosenByUser: false },
 };
 
 const MODELS = [
@@ -48,6 +58,10 @@ const MODELS = [
   'musicTrackCandidate',
   'setting',
   'userMusicAlbum',
+  'userMusicPlaylist',
+  'userMusicPlaylistEntry',
+  'spotifyTrackMatch',
+  'userMusicPlaylistRemoval',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>
@@ -135,6 +149,28 @@ export class MusicPrismaFake {
     if (model === 'mediaSource' && rows.length > 0) {
       const ids = rows.map((row) => row.id);
       this.remove('musicTrackDownload', this.rows('musicTrackDownload', { mediaSourceId: { in: ids } }));
+    }
+    // Spec 129, Data Model Changes
+    if (model === 'musicAlbum' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      this.remove(
+        'musicTrack',
+        this.rows('musicTrack', { albumId: { in: ids } }),
+      );
+    }
+    if (model === 'musicTrack' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      this.remove(
+        'spotifyTrackMatch',
+        this.rows('spotifyTrackMatch', { trackId: { in: ids } }),
+      );
+    }
+    if (model === 'userMusicPlaylist' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      this.remove(
+        'userMusicPlaylistEntry',
+        this.rows('userMusicPlaylistEntry', { playlistId: { in: ids } }),
+      );
     }
   }
 

@@ -852,6 +852,41 @@ Downloading music from YouTube Music. Every call goes through `src/actions/music
   The format and conversion switch live in `MusicFormatPanel`, inside the Settings form on the
   Música tab.
 
+## Spotify playlists (`129-spotify-playlist-import`)
+
+Importing a public Spotify playlist into music. Every call goes through
+`src/actions/music-playlists.ts`: `getMusicPlaylists`/`getMusicPlaylist` are render-time reads
+(`redirectToClearSession`; `null` on `type_disabled`/`not_available`, which the pages turn into
+`notFound()`), and the five client actions (`importMusicPlaylistAction`, `syncMusicPlaylistAction`,
+`removeMusicPlaylistAction`, `setMusicPlaylistEntryTrackAction`, `restoreMusicPlaylistEntryAction`)
+return `{ success: true, … } | { error, errorKey }`, where `errorKey` is narrowed to the keys
+spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` in
+`src/types/music.ts`) and `null` for anything else.
+
+- **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
+  first (the import acquires), keeps the pasted text on any error, and navigates to
+  `/music/playlists/<id>` on success. `MusicLibraryToolbar` carries the "Playlists" link.
+- **List and page.** `/music/playlists` renders `PlaylistCard`s from `musicPlaylists`, which never
+  selects `entries`. `/music/playlists/[id]` validates the param like `/lists/[id]` and has its own
+  segment `not-found.tsx`. Its header has the sync-state badge (`PlaylistSyncStateBadge`), the stored
+  `lastError` through `DownloadErrorLine`, "Ver en Spotify", `PlaylistSyncButton` (YouTube notice
+  first, errors inline, the entries stay on screen) and `RemovePlaylistButton` (its confirmation says
+  albums and downloads stay). `DiscographyPendingNotice` takes an optional `message` and doubles as
+  the "still syncing" notice. Refresh is manual, never polled.
+- **Covers.** Spotify covers come from several CDN hosts, so `MusicCover` takes `unoptimized` for
+  them instead of listing hosts in `images.remotePatterns`.
+- **Entry rows.** `PlaylistEntryRow` picks one variant: removed from library (the album without a
+  link, "Lo sacaste de tu biblioteca", `PlaylistEntryRestoreButton` behind the YouTube notice), matched
+  (album link, `StatusBadge`, "Elegido a mano"), unmatched (`DownloadErrorLine`, plus a `/search`
+  link for `playlist_no_match`), or pending. A `MATCHED` entry whose `track` or `album` is `null`
+  renders as pending. The `/search` prefill comes from `src/lib/music-playlist.ts`, which collapses
+  Spotify's no-break spaces and URL-encodes the text.
+- **Correction.** `PlaylistEntryCorrectionModal` searches with `searchMusicForPage`, adds an album the
+  caller does not hold with `addMusicAlbumAction`, lists its tracks with `getMusicAlbum` and submits
+  the row's own `position` and `spotifyTrackId`. The YouTube notice is shown inline inside the dialog,
+  not as a second modal. `not_available` and `playlist_entry_not_found` stay inside the dialog, and
+  the latter also shows `PlaylistSyncButton`.
+
 ## UI origin: TailAdmin template
 
 `src/layout/`, `src/components/common|form|ui`, and `src/context/` come from the TailAdmin Next.js

@@ -48,7 +48,11 @@ describe('MusicLibraryService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         delete: jest.fn(),
       },
-      musicTrack: { deleteMany: jest.fn(), createMany: jest.fn() },
+      musicTrack: {
+        deleteMany: jest.fn(),
+        createMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       userMusicAlbum: {
         findFirst: jest.fn().mockResolvedValue(null),
         delete: jest.fn(),
@@ -219,6 +223,146 @@ describe('MusicLibraryService', () => {
       expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10, 11]);
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  // Spec 129, REQ-10b: a mark written for the wrong user, or after the last owner's delete has
+  // cascaded the shared match away, means the next playlist Sync silently re-adds and re-acquires
+  // the album the user just removed (or hides it from someone who never removed it).
+  describe('playlist removal marks', () => {
+    const OTHER = 'user-b';
+
+    function libraryOver(fake: MusicPrismaFake): MusicLibraryService {
+      const flatten = (where: Record<string, any> = {}) => {
+        if (!where.album) return where;
+        const { album, ...rest } = where;
+        return {
+          ...rest,
+          albumId: { in: fake.rows('musicAlbum', album).map((row) => row.id) },
+        };
+      };
+      const albums = fake.userMusicAlbum;
+      fake.userMusicAlbum = {
+        ...albums,
+        count: (args: Record<string, any> = {}) =>
+          albums.count({ ...args, where: flatten(args.where) }),
+        findMany: (args: Record<string, any> = {}) =>
+          albums.findMany({ ...args, where: flatten(args.where) }),
+        deleteMany: (args: Record<string, any> = {}) =>
+          albums.deleteMany({ ...args, where: flatten(args.where) }),
+      };
+      fake.userMusicArtist = {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      return new MusicLibraryService(
+        fake as unknown as PrismaService,
+        musicBrainz as unknown as MusicBrainzClient,
+        registration as unknown as MusicRegistrationService,
+        acquisition as unknown as MusicAcquisitionService,
+      );
+    }
+
+    function albumWithMatchedTrack(
+      fake: MusicPrismaFake,
+      artistId: number,
+      spotifyTrackId: string,
+      owners: string[],
+    ) {
+      const album = fake.seed('musicAlbum', {
+        artistId,
+        title: spotifyTrackId,
+      });
+      const track = fake.seed('musicTrack', { albumId: album.id });
+      fake.seed('spotifyTrackMatch', { spotifyTrackId, trackId: track.id });
+      for (const userId of owners)
+        fake.seed('userMusicAlbum', { userId, albumId: album.id });
+      return album;
+    }
+
+    function playlistOf(
+      fake: MusicPrismaFake,
+      userId: string,
+      spotifyTrackIds: string[],
+    ) {
+      const playlist = fake.seed('userMusicPlaylist', {
+        userId,
+        spotifyId: `pl-${userId}`,
+        name: userId,
+      });
+      spotifyTrackIds.forEach((spotifyTrackId, position) =>
+        fake.seed('userMusicPlaylistEntry', {
+          playlistId: playlist.id,
+          position,
+          spotifyTrackId,
+          title: 't',
+          artistLine: 'a',
+        }),
+      );
+    }
+
+    const marksOf = (fake: MusicPrismaFake, userId: string) =>
+      fake
+        .rows('userMusicPlaylistRemoval', { userId })
+        .map((row) => row.spotifyTrackId)
+        .sort();
+
+    it("marks only the caller's playlist entries matched to the removed album", async () => {
+      const fake = new MusicPrismaFake();
+      const artist = fake.seed('musicArtist', { name: 'Daft Punk' });
+      const removed = albumWithMatchedTrack(fake, artist.id, 'sp-removed', [
+        USER,
+        OTHER,
+      ]);
+      const track = fake.seed('musicTrack', { albumId: removed.id });
+      fake.seed('spotifyTrackMatch', {
+        spotifyTrackId: 'sp-only-other',
+        trackId: track.id,
+      });
+      albumWithMatchedTrack(fake, artist.id, 'sp-kept', [USER]);
+      playlistOf(fake, USER, ['sp-removed', 'sp-kept', 'sp-removed']);
+      playlistOf(fake, OTHER, ['sp-removed', 'sp-only-other']);
+
+      await expect(
+        libraryOver(fake).removeAlbum(removed.id, USER),
+      ).resolves.toEqual({
+        deleted: false,
+        remainingOwners: 1,
+      });
+
+      expect(marksOf(fake, USER)).toEqual(['sp-removed']);
+      expect(marksOf(fake, OTHER)).toEqual([]);
+    });
+
+    it("writes the marks before the last owner's delete cascades the shared match away", async () => {
+      const fake = new MusicPrismaFake();
+      const artist = fake.seed('musicArtist', { name: 'Daft Punk' });
+      const album = albumWithMatchedTrack(fake, artist.id, 'sp-1', [USER]);
+      playlistOf(fake, USER, ['sp-1']);
+
+      await expect(
+        libraryOver(fake).removeAlbum(album.id, USER),
+      ).resolves.toEqual({
+        deleted: true,
+        remainingOwners: 0,
+      });
+
+      expect(fake.rows('spotifyTrackMatch')).toEqual([]);
+      expect(marksOf(fake, USER)).toEqual(['sp-1']);
+    });
+
+    it('marks the entries of every album of a removed artist, and of no other artist', async () => {
+      const fake = new MusicPrismaFake();
+      const artist = fake.seed('musicArtist', { name: 'Daft Punk' });
+      const stranger = fake.seed('musicArtist', { name: 'Air' });
+      albumWithMatchedTrack(fake, artist.id, 'sp-homework', [USER]);
+      albumWithMatchedTrack(fake, artist.id, 'sp-discovery', [USER, OTHER]);
+      albumWithMatchedTrack(fake, stranger.id, 'sp-moon-safari', [USER]);
+      playlistOf(fake, USER, ['sp-homework', 'sp-discovery', 'sp-moon-safari']);
+
+      await libraryOver(fake).removeArtist(artist.id, USER);
+
+      expect(marksOf(fake, USER)).toEqual(['sp-discovery', 'sp-homework']);
     });
   });
 

@@ -23,6 +23,32 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-11-30: `129-spotify-playlist-import` (implemented, live pass 10 of 21)
+
+**Scope.**
+- The feature touches `api` and `web`. `worker`, `music` and `infra` are untouched.
+- **Migration.** One, `20261130151456_music_playlists`: four new tables (`user_music_playlists`, `user_music_playlist_entries`, `spotify_track_matches`, `user_music_playlist_removals`), nothing changed on an existing table. There are now 68 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 92 insertions and no deletions: the two enums, `MusicPlaylistEntry`, `MusicPlaylist`, two queries and five mutations. It matches the spec's delta. `docs/spec/graphql-contract.md` gained the `129` section. The spec's prose about `DownloadError` (`{ key, retryable }`) was wrong and was corrected to the existing `{ stage, key, params, message }`; the SDL did not change.
+- **REQ-4 measured** (spec Amendments 0.1.1): a corpus of 11 real playlists, 174 entries, replayed offline. Thresholds kept at 0.85; the query changed to the base title with `limit=100`, taking precision/recall from 0.754/0.589 to 0.857/0.863.
+
+**Measurements.**
+- **`api`.** 146 suites and 2470 tests passed. Typecheck: 0 errors.
+- **`worker`.** 78 test files and 1300 tests passed (unchanged; not touched).
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1197 keys)`. `bin/npm web run lint` fails with the same pre-existing 133 errors; Biome is clean on every file this feature touched.
+- **Gates.** `bin/comments`: PASS with 3347 locators.
+- **Not run.** `bin/npm web run build`, because the dev stack is up. `bin/npm api run lint` is a tree-wide `--fix` and was not used as a gate (one agent ran it by accident and reverted the 299 files it rewrote); eslint without `--fix` on the new `api` files is clean apart from unsafe-`any` errors in the spec files built on the shared music test fake, the existing convention there.
+
+**Live.**
+- Importing Spotify's Peaceful Piano (100 entries) returned at once and opened `/music/playlists/1` as `SYNCING` with the 100-track notice. The run ended `READY`: 24 entries matched, 76 `playlist_no_match` (production music MusicBrainz does not hold), each with a `/search?q=<artist>%20<title>` link.
+- 248 MusicBrainz recording requests, none closer than 1 100 ms, absorbing a stretch of 503s.
+- Each of the 24 albums joined the caller's library, with exactly one download per playlist track and none for the albums' other tracks (`MISSING`).
+- Pressing Sync twice started one run (about 76 searches, one per unmatched entry; the 24 shared matches were reused with no search). Importing the same playlist again as a `spotify:playlist:` URI opened the same row.
+- Restarting `api` mid-sync, then opening the page, resumed the run, which ended `READY` with 100 entries and one live download per track. A track whose YouTube search had failed (`error.music.no_match`) was re-attempted by each Sync, discarding the previous attempt.
+- An album link showed `playlist_url_invalid` under the bar with the text kept; a missing playlist (`0000000000000000000000`) showed `playlist_not_found` (Spotify answers it with HTTP 200 and `pageProps.status: 404`); neither wrote a row.
+- Fixed during the pass: entry and playlist errors showed a "Download:" stage label; they now show only the message.
+- The correction dialog opened prefilled and returned albums; nothing was submitted.
+- Not observed: anything needing a second user (AC-4, AC-4b, AC-14), blocking `open.spotify.com` (AC-7), editing a playlist on Spotify (AC-10), removing an album or a playlist (AC-10b, AC-11), music turned off (AC-15), a concurrent music search during a sync (AC-16), a fresh browser profile (AC-18), and an unmatched entry fixed by hand (AC-9).
+
 ## 2026-11-30: `128-music-library-filing` (implemented, live pass 2 of 16)
 
 **Scope.**

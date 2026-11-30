@@ -13,7 +13,7 @@ import { MusicRegistrationService } from './music-registration.service';
 import { MusicLibraryService } from './music-library.service';
 import { MusicMetadataBackfillService } from './music-metadata-backfill.service';
 
-// Spec 125, T006; Spec 126, T010; Spec 128, T010
+// Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007
 @Module({
   imports: [RedisModule, SettingsModule, MediaCapabilitiesModule, MusicAcquisitionModule],
   providers: [
@@ -27,5 +27,6 @@ import { MusicMetadataBackfillService } from './music-metadata-backfill.service'
     MusicLibraryService,
     MusicMetadataBackfillService,
   ],
+  exports: [MusicBrainzClient, MusicRegistrationService],
 })
 export class MusicModule {}

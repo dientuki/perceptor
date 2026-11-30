@@ -274,7 +274,13 @@
       "convert_interrupted": "La conversión se interrumpió dos veces seguidas.",
       "file_failed": "No se pudo guardar el tema en la biblioteca. Probá de nuevo.",
       "file_input_missing": "No se encontró el archivo descargado. Reintentá para descargarlo de nuevo.",
-      "file_interrupted": "El guardado en la biblioteca se interrumpió dos veces seguidas."
+      "file_interrupted": "El guardado en la biblioteca se interrumpió dos veces seguidas.",
+      "playlist_url_invalid": "Pegá el link de una playlist de Spotify (open.spotify.com/playlist/…).",
+      "playlist_not_found": "Spotify no muestra esa playlist. Tiene que ser pública.",
+      "playlist_unavailable": "No se pudo leer la playlist desde Spotify. Probá de nuevo más tarde.",
+      "playlist_entry_not_found": "Ese tema ya no está en la playlist. Sincronizá y probá de nuevo.",
+      "playlist_no_match": "No se encontró este tema en MusicBrainz.",
+      "playlist_track_not_in_album": "El álbum no tiene este tema en la edición elegida."
     }
   },
   "landing": {
@@ -426,7 +432,8 @@
     "backToMovies": "Volver a películas",
     "backToShows": "Volver a series",
     "backToLists": "Volver a las listas",
-    "backToMusic": "Volver a la música"
+    "backToMusic": "Volver a la música",
+    "backToPlaylists": "Volver a las playlists"
   },
   "import": {
     "replace": {
@@ -1487,6 +1494,84 @@
       "submitting": "Guardando…",
       "cancel": "Cancelar",
       "errorDefault": "No se pudo cambiar el video del tema."
+    },
+    "playlists": {
+      "link": "Playlists",
+      "title": "Playlists",
+      "metadataTitle": "Playlists | Perceptor",
+      "metadataDescription": "Tus playlists de Spotify importadas",
+      "empty": "Todavía no importaste ninguna playlist. Pegá el link de una playlist de Spotify en Música.",
+      "import": {
+        "label": "Importar una playlist de Spotify",
+        "placeholder": "https://open.spotify.com/playlist/…",
+        "submit": "Importar",
+        "submitting": "Importando…",
+        "hint": "Perceptor lee la playlist desde la página pública de inserción (embed) de Spotify: solo se pueden leer playlists públicas y solo se ven los primeros 100 temas.",
+        "errorDefault": "No se pudo importar la playlist."
+      },
+      "card": {
+        "by": "de {owner}",
+        "entries": "{count, plural, one {# tema} other {# temas}}",
+        "matched": "{count} encontrados",
+        "completed": "{count} descargados"
+      },
+      "syncState": {
+        "SYNCING": "Sincronizando",
+        "READY": "Lista",
+        "FAILED": "Falló"
+      },
+      "detail": {
+        "openOnSpotify": "Ver en Spotify",
+        "truncated": "Spotify muestra solo los primeros 100 temas de una playlist, así que puede que falten los siguientes.",
+        "syncing": "Todavía estamos buscando y agregando los temas de esta playlist. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
+        "empty": "Esta playlist no tiene temas."
+      },
+      "sync": {
+        "button": "Sincronizar",
+        "syncing": "Sincronizando…",
+        "errorDefault": "No se pudo sincronizar la playlist."
+      },
+      "remove": {
+        "button": "Quitar playlist",
+        "title": "Quitar playlist",
+        "message": "Se quita <b>{target}</b> de tus playlists. Los álbumes que trajo siguen en tu biblioteca y las descargas que empezó no se tocan.",
+        "confirm": "Quitar",
+        "cancel": "Cancelar",
+        "removing": "Quitando…",
+        "errorDefault": "No se pudo quitar la playlist."
+      },
+      "entry": {
+        "pending": "Pendiente",
+        "chosenByHand": "Elegido a mano",
+        "removedFromLibrary": "Lo sacaste de tu biblioteca",
+        "restore": "Volver a agregar",
+        "restoring": "Agregando…",
+        "searchByHand": "Buscarlo a mano",
+        "notThisOne": "No es este",
+        "pick": "Elegir el tema",
+        "errorDefault": "No se pudo volver a agregar el tema."
+      },
+      "correction": {
+        "title": "Elegir el tema correcto",
+        "subtitle": "{title} — {artist}",
+        "searchLabel": "Buscá el álbum que tiene este tema",
+        "search": "Buscar",
+        "searching": "Buscando…",
+        "noAlbums": "No se encontraron álbumes.",
+        "pickAlbum": "Ver temas",
+        "addAlbum": "Agregar y ver temas",
+        "addingAlbum": "Abriendo…",
+        "inLibrary": "En tu biblioteca",
+        "back": "Volver a los resultados",
+        "tracksPending": "La lista de temas de este álbum todavía no llegó desde MusicBrainz. Probá de nuevo en un momento.",
+        "reloadTracks": "Recargar temas",
+        "albumUnavailable": "No se pudo abrir el álbum.",
+        "shared": "El tema que elijas reemplaza la coincidencia para todos los usuarios que tengan este tema en una playlist, y se descarga para vos.",
+        "submit": "Usar este tema",
+        "submitting": "Guardando…",
+        "cancel": "Cancelar",
+        "errorDefault": "No se pudo cambiar el tema."
+      }
     }
   }
 }

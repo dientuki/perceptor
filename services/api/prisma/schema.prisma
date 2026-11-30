@@ -132,6 +132,10 @@ model User {
   musicArtists UserMusicArtist[]
   musicAlbums  UserMusicAlbum[]
 
+  // Spec 129, Data Model Changes
+  musicPlaylists        UserMusicPlaylist[]
+  musicPlaylistRemovals UserMusicPlaylistRemoval[]
+
   @@map("users")
 }
 
@@ -887,6 +891,8 @@ model MusicTrack {
 
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]
+  // Spec 129, REQ-8
+  spotifyMatches SpotifyTrackMatch[]
 
   @@unique([albumId, discNumber, position])
   @@map("music_tracks")
@@ -1016,4 +1022,72 @@ model MusicTrackCandidate {
 
   @@index([trackId])
   @@map("music_track_candidates")
+}
+
+// Spec 129, Data Model Changes
+enum MusicPlaylistSyncState {
+  SYNCING
+  READY
+  FAILED
+}
+
+// Spec 129, REQ-2 REQ-3 REQ-12
+model UserMusicPlaylist {
+  id                Int                    @id @default(autoincrement())
+  userId            String
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spotifyId         String                 @db.VarChar(22)
+  name              String                 @db.VarChar(512)
+  ownerName         String?                @db.VarChar(512)
+  coverUrl          String?                @db.VarChar(1000)
+  syncState         MusicPlaylistSyncState @default(SYNCING)
+  possiblyTruncated Boolean                @default(false)
+  lastSyncedAt      DateTime?
+  lastErrorKey      String?                @db.VarChar(100)
+  createdAt         DateTime               @default(now())
+
+  entries UserMusicPlaylistEntry[]
+
+  @@unique([userId, spotifyId])
+  @@map("user_music_playlists")
+}
+
+// Spec 129, REQ-3 REQ-7
+model UserMusicPlaylistEntry {
+  playlistId     Int
+  playlist       UserMusicPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  position       Int
+  spotifyTrackId String            @db.VarChar(22)
+  title          String            @db.VarChar(1024)
+  artistLine     String            @db.VarChar(1024)
+  durationMs     Int?
+  errorKey       String?           @db.VarChar(100)
+
+  @@id([playlistId, position])
+  @@index([spotifyTrackId])
+  @@map("user_music_playlist_entries")
+}
+
+// Spec 129, REQ-8 REQ-8b
+model SpotifyTrackMatch {
+  id             Int        @id @default(autoincrement())
+  spotifyTrackId String     @unique @db.VarChar(22)
+  trackId        Int
+  track          MusicTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  chosenByUser   Boolean    @default(false)
+  matchedAt      DateTime   @default(now())
+
+  @@index([trackId])
+  @@map("spotify_track_matches")
+}
+
+// Spec 129, REQ-10b
+model UserMusicPlaylistRemoval {
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spotifyTrackId String   @db.VarChar(22)
+  createdAt      DateTime @default(now())
+
+  @@id([userId, spotifyTrackId])
+  @@map("user_music_playlist_removals")
 }

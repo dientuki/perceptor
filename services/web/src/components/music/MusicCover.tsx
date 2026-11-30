@@ -8,10 +8,16 @@ type Props = {
   src: string | null;
   alt: string;
   sizes: string;
+  unoptimized?: boolean;
 };
 
 // Spec 125, NFR-6
-export default function MusicCover({ src, alt, sizes }: Props) {
+export default function MusicCover({
+  src,
+  alt,
+  sizes,
+  unoptimized = false,
+}: Props) {
   const [failed, setFailed] = useState<string | null>(null);
 
   if (!src || failed === src) {
@@ -32,6 +38,7 @@ export default function MusicCover({ src, alt, sizes }: Props) {
       alt={alt}
       fill
       sizes={sizes}
+      unoptimized={unoptimized}
       onError={() => setFailed(src)}
       className="object-cover transition-transform duration-300 group-hover:scale-105"
     />
