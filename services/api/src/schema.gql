@@ -334,6 +334,12 @@ type MusicTrack {
   audioCodec: String
   audioBitrateKbps: Int
   lastError: DownloadError
+
+  """
+  How the current file reached its final format: CONVERTED, REMUXED or KEPT. Null while no final
+  file exists. Admin-only; null for other callers.
+  """
+  audioConversion: String
 }
 
 type MusicTrackCandidate {
@@ -380,6 +386,25 @@ type MusicTrackDownloadDetails {
   Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.
   """
   youtubeCookies: String
+}
+
+"""
+Service-only (SERVICE_TOKEN). Read by the worker when it starts a conversion.
+"""
+type MusicConvertDetails {
+  """MusicTrackDownload id."""
+  id: Int!
+
+  """
+  Resolved container path of the downloaded file inside the downloads root.
+  """
+  inputPath: String!
+
+  """`music_format` as stored: flac, opus or mp3."""
+  targetFormat: String!
+
+  """`music_conversion_enabled`."""
+  conversionEnabled: Boolean!
 }
 
 type YoutubeCookiesStatus {
@@ -1269,6 +1294,9 @@ type Query {
   musicTrackCandidates(trackId: Int!): [MusicTrackCandidate!]!
   musicTrackDownloadDetails(id: Int!): MusicTrackDownloadDetails!
 
+  """Service-only."""
+  musicConvertDetails(id: Int!): MusicConvertDetails!
+
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
 
@@ -1516,6 +1544,35 @@ type Mutation {
 
   """Holds the whole queue (REQ-13)."""
   musicServiceBlocked(id: Int!, errorKey: String!): Boolean!
+
+  """Service-only. The worker took the job; the row reads as running."""
+  musicConvertStarted(id: Int!): Boolean!
+
+  """
+  Service-only. The final file is in place and the downloaded one deleted (REQ-9).
+  """
+  musicTrackConverted(
+    id: Int!
+
+    """
+    Relative to the directory of `inputPath` (normally just the file name).
+    """
+    relativePath: String!
+
+    """CONVERTED, REMUXED or KEPT."""
+    conversion: String!
+
+    """ffprobe's format name of the final file, e.g. ogg, flac, mp3, mov."""
+    container: String!
+
+    """ffprobe's codec_name, e.g. opus, flac, mp3, aac."""
+    codec: String!
+    bitrateKbps: Int
+    durationMs: Int
+  ): Boolean!
+
+  """Service-only. The downloaded file is left untouched (REQ-10)."""
+  musicConvertFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
 
   """Admin only. `content` is the whole cookies.txt."""
   setYoutubeCookies(content: String!): YoutubeCookiesStatus!

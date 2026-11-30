@@ -68,3 +68,17 @@ export const LIBRARY_TAGS_JOB = 'library-tags';
 export type LibraryTagsJob = {
   itemId: number;
 };
+
+// Spec 127, REQ-7 NFR-2
+export const MUSIC_CONVERT_QUEUE = 'music-convert';
+export const MUSIC_CONVERT_JOB = 'music-convert';
+
+export type MusicConvertJob = {
+  trackDownloadId: number;
+};
+
+export const MUSIC_CONVERT_CANCEL_CHANNEL = 'music-convert:cancel';
+
+export type MusicConvertCancelMessage = {
+  trackDownloadId: number;
+};

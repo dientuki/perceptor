@@ -14,7 +14,7 @@ services: [api, web]
 
 Perceptor knows two kinds of title today, films and series, both from TMDB. This spec adds a third,
 music. It is the first of the music sketches on the `music` branch (`docs/spec/music/M1-music-catalog.md`,
-deleted when this spec is approved), and every later one depends on it: YouTube Music acquisition
+kept beside it as reference), and every later one depends on it: YouTube Music acquisition
 (M2), audio format (M3), filing and tags (M4), Spotify playlists (M5), torrent fallback (M6) and
 new-release watching (M8). This spec **acquires nothing**. It lets a user find an artist or an
 album, register it in their library, and browse what they registered. A registered artist is

@@ -14,6 +14,7 @@ const row = (
   status,
   discardedAt: null,
   relativePath: status === 'READY' ? `music/1/${id}.webm` : null,
+  convertedAt: status === 'READY' ? new Date() : null,
   ...extra,
 });
 
@@ -25,6 +26,9 @@ const row = (
 // DOWNLOADED nor in flight reads MISSING, never DOWNLOADED. On the track side, a discarded row
 // never decides the status, and a correction that failed leaves the superseded file's DOWNLOADED
 // in place (Spec 126, REQ-6) instead of reading ERROR over a file that is still on disk.
+// Since Spec 127, REQ-7, a downloaded row is DOWNLOADED only once its conversion recorded the final
+// file: a READY row with no convertedAt reads ENCODING, or the UI calls a .webm still waiting for
+// its conversion DOWNLOADED with nothing anywhere saying otherwise.
 describe('deriveMusicTrackStatus', () => {
   it('reads MISSING with no download row', () => {
     expect(deriveMusicTrackStatus([])).toBe('MISSING');
@@ -39,6 +43,35 @@ describe('deriveMusicTrackStatus', () => {
     ['ERROR', 'ERROR'],
   ] as const)('maps a live %s row to %s', (source, expected) => {
     expect(deriveMusicTrackStatus([row(1, source)])).toBe(expected);
+  });
+
+  it('reads a READY or SCANNED row that is not converted yet as ENCODING', () => {
+    expect(deriveMusicTrackStatus([row(1, 'READY', { convertedAt: null })])).toBe('ENCODING');
+    expect(
+      deriveMusicTrackStatus([row(1, 'SCANNED', { relativePath: 'music/1/1.webm', convertedAt: null })]),
+    ).toBe('ENCODING');
+  });
+
+  it('reads the same row DOWNLOADED once it is converted', () => {
+    expect(deriveMusicTrackStatus([row(1, 'READY', { convertedAt: new Date() })])).toBe('DOWNLOADED');
+  });
+
+  it('reads the replacement ENCODING over a superseded file', () => {
+    expect(
+      deriveMusicTrackStatus([
+        row(1, 'READY', { discardedAt: new Date() }),
+        row(2, 'READY', { convertedAt: null }),
+      ]),
+    ).toBe('ENCODING');
+  });
+
+  it('counts a superseded file that was never converted as a file when the replacement failed', () => {
+    expect(
+      deriveMusicTrackStatus([
+        row(1, 'READY', { discardedAt: new Date(), convertedAt: null }),
+        row(2, 'ERROR'),
+      ]),
+    ).toBe('DOWNLOADED');
   });
 
   it('ignores a discarded row, so a discarded track reads MISSING', () => {
@@ -104,6 +137,13 @@ describe('deriveMusicAlbumStatus', () => {
   it('ranks DOWNLOADING above QUEUED above PAUSED', () => {
     expect(album('PAUSED', 'QUEUED', 'DOWNLOADING')).toBe('DOWNLOADING');
     expect(album('PAUSED', 'QUEUED')).toBe('QUEUED');
+  });
+
+  it('ranks ENCODING below DOWNLOADING and above QUEUED and PAUSED', () => {
+    expect(album('ENCODING', 'DOWNLOADING')).toBe('DOWNLOADING');
+    expect(album('PAUSED', 'QUEUED', 'ENCODING')).toBe('ENCODING');
+    expect(album('DOWNLOADED', 'ENCODING')).toBe('ENCODING');
+    expect(album('ERROR', 'ENCODING')).toBe('ENCODING');
   });
 
   it('reads ERROR only when nothing is in flight', () => {

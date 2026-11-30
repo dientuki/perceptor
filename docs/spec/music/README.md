@@ -5,8 +5,9 @@ on its own. They live on the `music` branch, kept off `dev` so `dev` can keep sh
 
 They are **not** specs yet and carry no `NNN` number: a number is taken only when a sketch goes
 through `/specify`, at that moment, so this long-lived branch never collides with a number `dev`
-assigns in the meantime. When a sketch becomes `docs/spec/features/NNN-slug/spec.md`, delete it
-here.
+assigns in the meantime. When a sketch becomes `docs/spec/features/NNN-slug/spec.md`, keep it
+here and link it to the spec in the table below: the sketches are the reference the music tests
+are written against later.
 
 ## The flow in one paragraph
 
@@ -21,9 +22,9 @@ in the library.
 
 | Sketch | What | Depends on |
 | :-- | :-- | :-- |
-| M1 → [`125-music-catalog`](../features/125-music-catalog/spec.md) | Catalog (MusicBrainz; Spotify moved to M5), global search, registration, pages, `music_enabled` | — |
-| M2 → [`126-youtube-music-acquisition`](../features/126-youtube-music-acquisition/spec.md) | Download from YouTube Music (youtubei.js + yt-dlp, own `music` container), matching, manual correction | M1 |
-| [M3](M3-audio-format.md) | FLAC / Opus / MP3, max bitrate, downward-only conversion | M2 |
+| [M1](M1-music-catalog.md) → [`125-music-catalog`](../features/125-music-catalog/spec.md) | Catalog (MusicBrainz; Spotify moved to M5), global search, registration, pages, `music_enabled` | — |
+| [M2](M2-youtube-music-acquisition.md) → [`126-youtube-music-acquisition`](../features/126-youtube-music-acquisition/spec.md) | Download from YouTube Music (ytmusicapi + yt-dlp, own container), matching, manual correction | M1 |
+| [M3](M3-audio-format.md) → [`127-music-audio-format`](../features/127-music-audio-format/spec.md) | FLAC / Opus / MP3, max bitrate, downward-only conversion | M2 |
 | [M4](M4-music-library-filing.md) | Tags, cover resize and embed, layout, media server | M2, M3 |
 | [M5](M5-spotify-playlist-import.md) | Paste a Spotify playlist on the music page | M1, M2, M4 |
 | [M6](M6-music-torrent-fallback.md) | Torrent fallback, album-level, the FLAC path | M1, M4 |

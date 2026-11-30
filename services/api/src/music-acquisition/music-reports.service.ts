@@ -3,6 +3,7 @@ import { SourceStatus } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
+import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -51,6 +52,7 @@ export class MusicReportsService {
     private readonly titleStatus: TitleStatusService,
     private readonly files: MusicFilesService,
     private readonly cookies: YoutubeCookiesService,
+    private readonly convertQueue: MusicConvertQueueService,
   ) {}
 
   // Spec 126, REQ-11 REQ-12 REQ-14
@@ -164,7 +166,7 @@ export class MusicReportsService {
     throw gone();
   }
 
-  // Spec 126, REQ-5 REQ-6 NFR-6
+  // Spec 126, REQ-5 REQ-6 NFR-6; Spec 127, REQ-7 REQ-12
   async downloaded(
     id: number,
     relativePath: string,
@@ -211,7 +213,7 @@ export class MusicReportsService {
       throw gone();
     }
 
-    await this.dropSupersededFiles(row.trackId, id, stored);
+    await this.convertQueue.enqueue(id);
     await this.titleStatus.recomputeMusicTrack(row.trackId);
     return true;
   }
@@ -351,34 +353,6 @@ export class MusicReportsService {
     if (count > 0) return;
     if (alreadyDone.includes((await this.liveRow(id)).status)) return;
     throw gone();
-  }
-
-  // Spec 126, REQ-6
-  private async dropSupersededFiles(trackId: number, keepId: number, keptPath: string): Promise<void> {
-    const superseded = await this.prisma.musicTrackDownload.findMany({
-      where: { trackId, id: { not: keepId }, discardedAt: { not: null }, relativePath: { not: null } },
-      select: { id: true, relativePath: true },
-    });
-    const cleared: number[] = [];
-    for (const old of superseded) {
-      try {
-        if (old.relativePath === keptPath || (await this.files.deleteFile(old.relativePath!))) {
-          cleared.push(old.id);
-        }
-      } catch (err) {
-        this.logger.error(
-          `could not delete superseded music file of download ${old.id}: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
-      }
-    }
-    if (cleared.length > 0) {
-      await this.prisma.musicTrackDownload.updateMany({
-        where: { id: { in: cleared } },
-        data: { relativePath: null, audioContainer: null, audioCodec: null, audioBitrateKbps: null },
-      });
-    }
   }
 
   private async withdraw(id: number): Promise<void> {

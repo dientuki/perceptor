@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-11-28**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-11-29**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 52 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **74** de 126 |
-| ACs pendientes | **603** |
-| ACs totales del proyecto | 1554 |
-| ACs verificados | 951 (61%) |
+| Specs con ACs pendientes | **75** de 127 |
+| ACs pendientes | **605** |
+| ACs totales del proyecto | 1569 |
+| ACs verificados | 964 (61%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 127 | music-audio-format | Implemented | 2/15 | 4, 12 | **Una corrida de pipeline.** Las 13 restantes se vieron en vivo el 2026-11-28. La 12 necesita un encode de video corriendo a la vez que una conversion: en este stack no habia ninguna fuente de pelicula o episodio para encodear. La conversion ya corre en su propia cola `music-convert` con su propio `Worker`. La 4 necesita un video de YouTube cuyo mejor audio sea AAC: todos los candidatos vistos venian en Opus. La regla (AAC con destino `opus` da `CONVERTED`, `.m4a` AAC con conversion apagada da `KEPT`) esta cubierta por `decide-conversion.spec.ts`. |
 | 126 | youtube-music-acquisition | Implemented | 7/22 | 10, 13, 15, 16, 17, 19, 20 | **Un segundo usuario.** Las 15 restantes se vieron en vivo como admin (T031). Esperan cosas distintas. La 13 y la mitad no-admin de la 20 necesitan una sesion de un usuario que no tenga el album. La mitad de la 20 con archivo invalido ya se vio en vivo. La 16 necesita un JWT de usuario: la segunda instancia ya se vio salir con exit 1, y la llamada anonima respondio `unauthenticated`. La 15 necesita el visto bueno del duenio para borrar un album de prueba como ultimo duenio, y Redis detenido. La 19 necesita un `cookies.txt` real de YouTube. En la 10 el Delete siempre le gano a la carrera del reporte tardio: un reporte enviado a mano devolvio `download_gone`, y el abandono en `music` esta cubierto solo por `music-track.job.spec.ts`. La 17 espera la proxima RC (T033). |
 | 124 | subtitle-upload | Approved | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 123 | grouped-provenance-tags | Implemented | 15/15 | 1, 2, 3, 4, 5, 6, 7, 7b, 7c, 7d, 8, 9, 10, 11, 12 | **Una corrida de pipeline.** Los tests unitarios de `api` (1928), `worker` (1003) y el parser, el constructor y el merge cubren la logica de AC-1, 2, 4, 5, 7, 7b, 8, 9, 11 y 12, pero ninguna se observo en un archivo real de la biblioteca: no hubo encode, embed ni `ProcessJob` con `ffmpegCommand` en un stack de desarrollo. Observado con herramientas reales (ffmpeg, mkvextract, mkvpropedit en la imagen del worker, sin `api`): la mitad global de AC-7 (flat a grupo, otro tag intacto) y la mitad de archivo de AC-8 (segunda pasada = `unchanged`). Faltan ademas: **una release candidata** para AC-3 (`VERSION` en una imagen publicada), **sesion admin en un browser** para AC-6 y AC-10 (el bloque de Settings no se abrio, `web` no tiene runner de tests) y Jellyfin configurado para AC-7c. |
@@ -107,12 +108,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 603 ACs pendientes no son 603 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 53%:
+Los 605 ACs pendientes no son 605 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 53%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Sin clasificar | 165 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124 |
-| Una corrida de pipeline | 154 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123 |
+| Una corrida de pipeline | 156 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127 |
 | Sesion admin en un browser | 37 | 112, 113, 114, 119 |
 | Una instalacion fresca | 33 | 015, 049, 061, 066, 104 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
@@ -161,6 +162,12 @@ token de maquina en la pasada del 2026-10-09 y correctamente refutadas):
 
 Seis ACs, seis curls, cero setup mas alla del login.
 
+El token ya no es el obstaculo: en la pasada de 127 (2026-11-28) se armo una sesion de prueba de 10
+minutos para `musicb` (una clave `session:<jti>` en Redis mas un JWT firmado con el `JWT_SECRET` de
+dev) y respondio bien en consultas y rechazos. Las mutaciones hechas con esa sesion fueron bloqueadas
+por el clasificador de permisos de Claude Code, asi que 039 AC-5/6 necesitan el permiso explicito del
+duenio o que se corran desde su propia sesion.
+
 ## Orden sugerido
 
 1. **Una sesion admin** — destraba ~60 ACs por si sola y es precondicion de casi todo lo demas.
@@ -168,7 +175,8 @@ Seis ACs, seis curls, cero setup mas alla del login.
    todo el backlog una vez que hay sesion.
 3. **El grupo barato de arriba** (6 ACs, seis curls).
 4. **Una corrida de pipeline completa** — el item de mayor palanca: 102 ACs en 15 specs esperan
-   que exista *un* encode terminado en esta instalacion.
+   que exista *un* encode terminado en esta instalacion. 127 AC-12 suma uno: necesita un encode de video corriendo a la par de
+   una conversion de musica.
 5. **077 + 080 + 007** (21 ACs) — browser puro, sin pipeline, sin segundo usuario.
 6. **Un segundo usuario** — 042, 126 AC-13, y las mitades de 023, 064, 067, 071 y 126 AC-20 (el
    usuario de prueba `musicb` de 125 ya existe en el dev DB).

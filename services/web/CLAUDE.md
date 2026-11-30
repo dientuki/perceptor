@@ -841,6 +841,14 @@ Downloading music from YouTube Music. Every call goes through `src/actions/music
   version, as reported by `music`.
 - **Status.** Track and album status arrive as `String!`, the same as `Movie`/`Episode`
   (spec `126` Amendments 0.1.1). `StatusBadge` renders them unchanged.
+- **Conversion (`127-music-audio-format`).** A downloaded track reads `ENCODING` until the worker's
+  conversion finishes. It falls to the safe default everywhere: `TrackList` offers no acquire and no
+  correction, `DownloadRow`'s `MUSIC_STOPPABLE` leaves it out (Stop never interrupts a conversion),
+  and `MusicTrackDownloadRow` shows the badge with no progress bar. `TrackList` shows
+  `MusicTrack.audioConversion` under the badge (Convertido / Reempaquetado / Original, an unknown
+  value raw) whenever it is non-null. `api` returns it only to an admin, so `web` does not gate it.
+  The format and conversion switch live in `MusicFormatPanel`, inside the Settings form on the
+  Música tab.
 
 ## UI origin: TailAdmin template
 

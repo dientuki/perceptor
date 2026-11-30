@@ -7,6 +7,8 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicTrackDownloadDetails } from './entities/music-track-download-details.entity';
 import { MusicCandidateInput } from './dto/music-candidate.input';
 import { MusicReportsService } from './music-reports.service';
+import { MusicConversionService } from './music-conversion.service';
+import { MusicConvertDetails } from './entities/music-convert-details.entity';
 
 function assertService(principal: AuthPrincipal): void {
   if (principal.type !== 'service') {
@@ -17,7 +19,10 @@ function assertService(principal: AuthPrincipal): void {
 // Spec 126, REQ-12 NFR-3 NFR-4
 @Resolver()
 export class MusicServiceResolver {
-  constructor(private readonly reports: MusicReportsService) {}
+  constructor(
+    private readonly reports: MusicReportsService,
+    private readonly conversion: MusicConversionService,
+  ) {}
 
   @AllowService()
   @Query(() => MusicTrackDownloadDetails, { name: 'musicTrackDownloadDetails' })
@@ -129,5 +134,82 @@ export class MusicServiceResolver {
   ): Promise<boolean> {
     assertService(principal);
     return this.reports.blocked(id, errorKey);
+  }
+
+  // Spec 127, REQ-8 REQ-13 AC-13
+  @AllowService()
+  @Query(() => MusicConvertDetails, { name: 'musicConvertDetails', description: 'Service-only.' })
+  musicConvertDetails(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<MusicConvertDetails> {
+    assertService(principal);
+    return this.conversion.details(id);
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicConvertStarted',
+    description: 'Service-only. The worker took the job; the row reads as running.',
+  })
+  musicConvertStarted(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.conversion.started(id);
+  }
+
+  // Spec 127, REQ-9 NFR-3
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicTrackConverted',
+    description: 'Service-only. The final file is in place and the downloaded one deleted (REQ-9).',
+  })
+  musicTrackConverted(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('relativePath', {
+      type: () => String,
+      description: 'Relative to the directory of `inputPath` (normally just the file name).',
+    })
+    relativePath: string,
+    @Args('conversion', { type: () => String, description: 'CONVERTED, REMUXED or KEPT.' })
+    conversion: string,
+    @Args('container', {
+      type: () => String,
+      description: "ffprobe's format name of the final file, e.g. ogg, flac, mp3, mov.",
+    })
+    container: string,
+    @Args('codec', { type: () => String, description: "ffprobe's codec_name, e.g. opus, flac, mp3, aac." })
+    codec: string,
+    @Args('bitrateKbps', { type: () => Int, nullable: true }) bitrateKbps: number | null,
+    @Args('durationMs', { type: () => Int, nullable: true }) durationMs: number | null,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.conversion.converted(
+      id,
+      relativePath,
+      conversion,
+      container,
+      codec,
+      bitrateKbps ?? null,
+      durationMs ?? null,
+    );
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicConvertFailed',
+    description: 'Service-only. The downloaded file is left untouched (REQ-10).',
+  })
+  musicConvertFailed(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('errorKey', { type: () => String }) errorKey: string,
+    @Args('retryable', { type: () => Boolean }) retryable: boolean,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.conversion.failed(id, errorKey, retryable);
   }
 }

@@ -4,6 +4,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SettingsService } from '@/settings/settings.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
+import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { deriveMusicTrackStatus } from '@/pipeline-status/music-status';
 import { i18nError } from '@/i18n/i18n-error';
@@ -29,7 +30,27 @@ export const WAITING_STATUSES: SourceStatus[] = ['PENDING', 'QUEUED'];
 const ACQUIRABLE: MediaStatus[] = ['MISSING', 'ERROR'];
 const STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
 const UNFINISHED: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING', 'PAUSED'];
-const MATCHED_STATUSES: MediaStatus[] = ['DOWNLOADING', 'DOWNLOADED', 'ERROR'];
+const MATCHED_STATUSES: MediaStatus[] = ['DOWNLOADING', 'ENCODING', 'DOWNLOADED', 'ERROR'];
+const CONVERT_IN_PLACE: string[] = [ERROR_KEYS.MUSIC_CONVERT_FAILED, ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED];
+
+type ConversionRow = {
+  id: number;
+  status: SourceStatus;
+  relativePath: string | null;
+  convertedAt: Date | null;
+  convertStartedAt: Date | null;
+};
+
+const CONVERSION_SELECT = {
+  id: true,
+  status: true,
+  relativePath: true,
+  convertedAt: true,
+  convertStartedAt: true,
+} as const;
+
+const pendingConversion = (row: ConversionRow) =>
+  row.status === 'READY' && row.convertedAt === null && row.relativePath !== null;
 
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
@@ -55,6 +76,7 @@ export class MusicAcquisitionService {
     private readonly queue: MusicQueueService,
     private readonly titleStatus: TitleStatusService,
     private readonly files: MusicFilesService,
+    private readonly convertQueue: MusicConvertQueueService,
   ) {}
 
   async acquireAlbum(albumId: number, userId: string): Promise<Download> {
@@ -132,7 +154,7 @@ export class MusicAcquisitionService {
       const sourceId = await this.findOrCreateSource(tx, track.albumId);
       const live = await tx.musicTrackDownload.findMany({
         where: { trackId, discardedAt: null },
-        select: { id: true, status: true },
+        select: CONVERSION_SELECT,
       });
       if (live.length > 0) {
         await tx.musicTrackDownload.updateMany({
@@ -153,6 +175,7 @@ export class MusicAcquisitionService {
 
     for (const old of superseded) {
       await this.stopRow(old.id, old.status);
+      await this.stopConversion(old);
     }
     await this.queue.enqueue(rowId);
     await this.titleStatus.recomputeMusicTrack(trackId);
@@ -287,10 +310,11 @@ export class MusicAcquisitionService {
     await this.unwind(sources as MusicSource[]);
   }
 
-  // Spec 126, REQ-4 REQ-8
+  // Spec 126, REQ-4 REQ-8; Spec 127, REQ-10 REQ-13
   async retry(id: number, userId: string): Promise<Download> {
-    await this.capabilities.assertMusicEnabled();
     const { source } = await this.ownedRow(id, userId);
+    if (await this.retryConversion(id, source)) return this.download(source.id, userId);
+    await this.capabilities.assertMusicEnabled();
 
     const created = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
@@ -337,7 +361,7 @@ export class MusicAcquisitionService {
       await this.lockAlbum(tx, source.musicAlbumId);
       const row = await tx.musicTrackDownload.findUnique({
         where: { id },
-        select: { id: true, trackId: true, status: true, discardedAt: true },
+        select: { ...CONVERSION_SELECT, trackId: true, discardedAt: true },
       });
       if (!row || row.discardedAt !== null) throw sourceNotFound(id);
       await tx.musicTrackDownload.updateMany({
@@ -348,6 +372,7 @@ export class MusicAcquisitionService {
     });
 
     await this.stopRow(discarded.id, discarded.status);
+    await this.stopConversion(discarded);
     await this.deleteTrackFiles(discarded.trackId);
     await this.titleStatus.recomputeMusicTrack(discarded.trackId);
     return this.download(source.id, userId);
@@ -376,15 +401,19 @@ export class MusicAcquisitionService {
     return source !== null;
   }
 
-  // Spec 126, REQ-8 REQ-10 NFR-6
+  // Spec 126, REQ-8 REQ-10 NFR-6; Spec 127, REQ-11 AC-7
   private async unwind(sources: MusicSource[]): Promise<void> {
     if (sources.length === 0) return;
     const rows = await this.prisma.musicTrackDownload.findMany({
-      where: { mediaSourceId: { in: sources.map((source) => source.id) }, status: { in: UNFINISHED } },
-      select: { id: true, status: true },
+      where: {
+        mediaSourceId: { in: sources.map((source) => source.id) },
+        OR: [{ status: { in: UNFINISHED } }, { status: 'READY', convertedAt: null }],
+      },
+      select: CONVERSION_SELECT,
     });
     for (const row of rows) {
-      if (row.status === 'DOWNLOADING') await this.queue.publishCancel(row.id);
+      if (row.status === 'READY') await this.cancelConversion(row);
+      else if (row.status === 'DOWNLOADING') await this.queue.publishCancel(row.id);
       else await this.queue.withdraw(row.id);
     }
 
@@ -448,6 +477,7 @@ export class MusicAcquisitionService {
           errorKey: true,
           retryable: true,
           discardedAt: true,
+          convertedAt: true,
         },
       }),
       this.prisma.userMusicAlbum.findMany({
@@ -496,7 +526,7 @@ export class MusicAcquisitionService {
       });
       const rows = await tx.musicTrackDownload.findMany({
         where: { trackId: { in: tracks.map((track) => track.id) } },
-        select: { id: true, trackId: true, status: true, discardedAt: true, relativePath: true },
+        select: { id: true, trackId: true, status: true, discardedAt: true, relativePath: true, convertedAt: true },
       });
       const wanted = tracks.filter((track) =>
         ACQUIRABLE.includes(deriveMusicTrackStatus(rows.filter((row) => row.trackId === track.id))),
@@ -589,6 +619,63 @@ export class MusicAcquisitionService {
         `could not stop music track download ${id}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+  }
+
+  // Spec 127, REQ-11
+  private async cancelConversion(row: ConversionRow): Promise<void> {
+    if (row.convertStartedAt !== null) await this.convertQueue.publishCancel(row.id);
+    else await this.convertQueue.withdraw(row.id);
+  }
+
+  // Spec 127, REQ-11 REQ-12
+  private async stopConversion(row: ConversionRow): Promise<void> {
+    if (!pendingConversion(row)) return;
+    try {
+      await this.cancelConversion(row);
+    } catch (err) {
+      this.logger.warn(
+        `could not stop the conversion of music track download ${row.id}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+    await this.files.deleteConvertScratch(row.relativePath!);
+  }
+
+  // Spec 127, REQ-10 REQ-13
+  private async retryConversion(id: number, source: MusicSource): Promise<boolean> {
+    const trackId = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, source.musicAlbumId);
+      const row = await tx.musicTrackDownload.findUnique({ where: { id } });
+      if (!row || row.discardedAt !== null) throw sourceNotFound(id);
+      const inPlace =
+        row.status === 'ERROR' &&
+        row.retryable &&
+        row.relativePath !== null &&
+        row.errorKey !== null &&
+        CONVERT_IN_PLACE.includes(row.errorKey);
+      if (!inPlace) return null;
+
+      await tx.musicTrackDownload.updateMany({
+        where: { id, status: 'ERROR', discardedAt: null },
+        data: {
+          status: 'READY',
+          errorKey: null,
+          retryable: false,
+          convertedAt: null,
+          convertStartedAt: null,
+          convertOrphanCount: 0,
+        },
+      });
+      return row.trackId;
+    });
+    if (trackId === null) return false;
+
+    if (!(await this.convertQueue.enqueue(id))) {
+      this.logger.warn(`music track download ${id}: conversion not enqueued, the next api boot retries it`);
+    }
+    await this.titleStatus.recomputeMusicTrack(trackId);
+    return true;
   }
 
   // Spec 126, REQ-8

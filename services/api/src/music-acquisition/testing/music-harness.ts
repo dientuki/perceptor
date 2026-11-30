@@ -6,10 +6,12 @@ import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SettingsService } from '@/settings/settings.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
+import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { deriveMusicAlbumStatus, deriveMusicTrackStatus } from '@/pipeline-status/music-status';
 import { MusicAcquisitionService } from '../music-acquisition.service';
 import { MusicReportsService } from '../music-reports.service';
+import { MusicConversionService } from '../music-conversion.service';
 import { MusicFilesService } from '../music-files.service';
 import { YoutubeCookiesService } from '../youtube-cookies.service';
 import { MusicPrismaFake } from './music-prisma.fake';
@@ -24,6 +26,11 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
   const settingsService = { getMap: async () => ({ ...settings }) } as unknown as SettingsService;
   const capabilities = new MediaCapabilitiesService(settingsService);
   const queue = {
+    enqueue: jest.fn().mockResolvedValue(true),
+    withdraw: jest.fn().mockResolvedValue(true),
+    publishCancel: jest.fn().mockResolvedValue(undefined),
+  };
+  const convertQueue = {
     enqueue: jest.fn().mockResolvedValue(true),
     withdraw: jest.fn().mockResolvedValue(true),
     publishCancel: jest.fn().mockResolvedValue(undefined),
@@ -55,6 +62,7 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     queue as unknown as MusicQueueService,
     titleStatus as unknown as TitleStatusService,
     files,
+    convertQueue as unknown as MusicConvertQueueService,
   );
   const reports = new MusicReportsService(
     asPrisma,
@@ -63,8 +71,16 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     titleStatus as unknown as TitleStatusService,
     files,
     cookies,
+    convertQueue as unknown as MusicConvertQueueService,
   );
-  return { settings, queue, titleStatus, files, cookies, acquisition, reports };
+  const conversion = new MusicConversionService(
+    asPrisma,
+    settingsService,
+    titleStatus as unknown as TitleStatusService,
+    files,
+    convertQueue as unknown as MusicConvertQueueService,
+  );
+  return { settings, queue, convertQueue, titleStatus, files, cookies, acquisition, reports, conversion };
 }
 
 export function seedMusicAlbum(prisma: MusicPrismaFake) {

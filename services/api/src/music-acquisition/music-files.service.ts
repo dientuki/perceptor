@@ -12,6 +12,11 @@ export function musicSourceFolder(albumId: number): string {
   return join('music', String(albumId));
 }
 
+// Spec 127, NFR-2 REQ-11
+export function convertScratchPath(rootRelative: string): string {
+  return `${rootRelative}.convert.part`;
+}
+
 // Spec 126, NFR-6
 @Injectable()
 export class MusicFilesService {
@@ -21,6 +26,11 @@ export class MusicFilesService {
 
   sourceDir(downloadPath: string): Promise<string> {
     return this.roots.resolveFromRoot(DOWNLOADS, downloadPath);
+  }
+
+  // Spec 127, NFR-5
+  containerPath(rootRelative: string): Promise<string> {
+    return this.roots.resolveFromRoot(DOWNLOADS, rootRelative);
   }
 
   // Spec 126, NFR-6
@@ -42,6 +52,19 @@ export class MusicFilesService {
     if (absolute === null) return false;
     await rm(absolute, { force: true });
     return true;
+  }
+
+  // Spec 127, NFR-2 REQ-11
+  async deleteConvertScratch(rootRelative: string): Promise<void> {
+    try {
+      await this.deleteFile(convertScratchPath(rootRelative));
+    } catch (err) {
+      this.logger.error(
+        `could not delete the conversion scratch of ${rootRelative}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
   }
 
   async deleteFolder(downloadPath: string): Promise<boolean> {

@@ -19,7 +19,7 @@ interface MusicTrackDownloadRowProps {
   canAct: boolean;
 }
 
-// Spec 126, REQ-7 REQ-8
+// Spec 126, REQ-7 REQ-8; Spec 127, REQ-7
 export default function MusicTrackDownloadRow({
   track,
   canAct,
@@ -65,7 +65,9 @@ export default function MusicTrackDownloadRow({
         <StatusBadge status={track.status} />
       </td>
       <td className="px-4 py-2 text-gray-700 dark:text-gray-300">
-        <DownloadProgressBar progress={track.progress * 100} />
+        {track.status !== "ENCODING" && (
+          <DownloadProgressBar progress={track.progress * 100} />
+        )}
       </td>
       <td className="whitespace-nowrap px-4 py-2 text-gray-700 dark:text-gray-300" />
       <td className="px-4 py-2">

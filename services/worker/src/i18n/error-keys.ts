@@ -5,16 +5,18 @@
 // (./services/worker) physically cannot see ../api, same reasoning as
 // src/queue/types.ts's hand-sync rule.
 //
-// Five keys below are NOT owned by this service — they are api's, spelled
+// Six keys below are NOT owned by this service — they are api's, spelled
 // identically on purpose, because they are the same key, not a worker-local
 // variant: ERROR_PROCESS_JOB_NOT_FOUND, ERROR_SOURCE_NO_TARGET,
-// ERROR_SOURCE_NO_DOWNLOAD_PATH, ERROR_ENCODE_DISCARDED, ERROR_ENCODE_STOPPED. Confirmed against
+// ERROR_SOURCE_NO_DOWNLOAD_PATH, ERROR_ENCODE_DISCARDED, ERROR_ENCODE_STOPPED,
+// ERROR_MUSIC_DOWNLOAD_GONE. Confirmed against
 // services/api/src/i18n/error-keys.ts:
 //   error.processJob.not_found
 //   error.source.no_target
 //   error.source.no_download_path
 //   error.encode.discarded
 //   error.encode.stopped
+//   error.music.download_gone
 
 export const ERROR_ENCODE_NO_VIDEO_STREAM = 'error.encode.no_video_stream';
 export const ERROR_ENCODE_NO_ORIGINAL_AUDIO = 'error.encode.no_original_audio';
@@ -74,3 +76,8 @@ export const ERROR_LIBRARY_TAGS_WRITE_FAILED = 'error.libraryTags.write_failed';
 export const ERROR_LIBRARY_TAGS_VERIFY_FAILED = 'error.libraryTags.verify_failed';
 export const ERROR_LIBRARY_TAGS_ITEM_NOT_FOUND = 'error.libraryTags.item_not_found';
 export const ERROR_LIBRARY_TAGS_ITEM_SETTLED = 'error.libraryTags.item_settled';
+
+// Spec 127, REQ-10 NFR-3
+export const ERROR_MUSIC_CONVERT_FAILED = 'error.music.convert_failed';
+export const ERROR_MUSIC_CONVERT_UNREADABLE = 'error.music.convert_unreadable';
+export const ERROR_MUSIC_DOWNLOAD_GONE = 'error.music.download_gone';

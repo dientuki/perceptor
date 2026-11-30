@@ -28,6 +28,9 @@ export const COMPRESSION_RESOLUTIONS = ['4k', '1080p', '720p', '480p', '360p'] a
 // Spec 058, REQ-4
 export const DEFAULT_COMPRESSION_RESOLUTION: (typeof COMPRESSION_RESOLUTIONS)[number] = '1080p';
 
+// Spec 127, REQ-1
+export const MUSIC_FORMATS = ['flac', 'opus', 'mp3'] as const;
+
 export const SUBTITLE_TEXT_FORMATS = ['srt', 'ass', 'webvtt', 'mov_text'] as const;
 export const SUBTITLE_IMAGE_FORMATS = ['pgs', 'vobsub', 'dvb'] as const;
 
@@ -44,6 +47,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 125, REQ-1 REQ-3
   music_enabled: { kind: 'boolean' },
   musicbrainz_contact: { kind: 'string' },
+  // Spec 127, REQ-1
+  music_format: { kind: 'enum', options: [...MUSIC_FORMATS] },
+  music_conversion_enabled: { kind: 'boolean' },
   compression_enabled: { kind: 'boolean' },
   compression_resolution: { kind: 'enum', options: [...COMPRESSION_RESOLUTIONS] },
   // Spec 092, REQ-1

@@ -52,4 +52,6 @@ export class MusicTrack {
 
   @Field(() => DownloadError, { nullable: true })
   lastError?: DownloadError | null;
+
+  conversion?: string | null;
 }

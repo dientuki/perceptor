@@ -13,6 +13,7 @@ export type MusicDownloadRow = {
   errorKey: string | null;
   retryable: boolean;
   discardedAt: Date | null;
+  convertedAt: Date | null;
 };
 
 export type MusicTrackRow = { id: number; discNumber: number; position: number; title: string };
@@ -35,7 +36,7 @@ export function musicLastError(key: string | null): DownloadError | null {
 
 // Spec 126, REQ-7 REQ-8
 export function toMusicTrackDownload(row: MusicDownloadRow, track: MusicTrackRow): MusicTrackDownload {
-  const status = musicDownloadRowStatus(row.status);
+  const status = musicDownloadRowStatus(row);
   return {
     id: row.id,
     trackId: track.id,
@@ -90,12 +91,15 @@ export type MusicTrackFileRow = {
   audioContainer: string | null;
   audioCodec: string | null;
   audioBitrateKbps: number | null;
+  conversion: string | null;
+  convertedAt: Date | null;
 };
 
 export type MusicTrackFileFacts = {
   audioContainer: string | null;
   audioCodec: string | null;
   audioBitrateKbps: number | null;
+  conversion: string | null;
   lastError: DownloadError | null;
 };
 
@@ -108,6 +112,8 @@ export const MUSIC_TRACK_FILE_SELECT = {
   audioContainer: true,
   audioCodec: true,
   audioBitrateKbps: true,
+  conversion: true,
+  convertedAt: true,
 } as const;
 
 const holdsFile = (row: MusicTrackFileRow) =>
@@ -121,11 +127,13 @@ export function musicTrackFileFacts(rows: MusicTrackFileRow[]): MusicTrackFileFa
   const live = newest(rows.filter((row) => row.discardedAt === null));
   const file =
     live !== null && holdsFile(live) ? live : newest(rows.filter((row) => row.discardedAt !== null && holdsFile(row)));
-  const status = live === null ? null : musicDownloadRowStatus(live.status);
+  const status = live === null ? null : musicDownloadRowStatus(live);
   return {
     audioContainer: file?.audioContainer ?? null,
     audioCodec: file?.audioCodec ?? null,
     audioBitrateKbps: file?.audioBitrateKbps ?? null,
+    // Spec 127, REQ-3 REQ-9
+    conversion: file !== null && file.convertedAt !== null ? file.conversion : null,
     lastError: status === 'ERROR' || status === 'PAUSED' ? musicLastError(live!.errorKey) : null,
   };
 }

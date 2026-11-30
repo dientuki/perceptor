@@ -267,7 +267,10 @@
       "youtube_blocked_with_cookies": "YouTube está bloqueando las descargas aunque hay cookies cargadas. Puede que hayan vencido: subí unas nuevas en Configuración → Música.",
       "video_unavailable": "El video elegido ya no está disponible.",
       "download_failed": "Falló la descarga del tema.",
-      "interrupted": "La descarga se interrumpió dos veces seguidas."
+      "interrupted": "La descarga se interrumpió dos veces seguidas.",
+      "convert_failed": "No se pudo convertir el tema. Probá de nuevo.",
+      "convert_unreadable": "El archivo descargado no tiene audio legible. Reintentá para descargarlo de nuevo.",
+      "convert_interrupted": "La conversión se interrumpió dos veces seguidas."
     }
   },
   "landing": {
@@ -1031,7 +1034,16 @@
       "cancel": "Cancelar",
       "accountWarning": "Las cookies pertenecen a una cuenta real de Google, y YouTube puede suspender una cuenta que se usa de esta manera. Usá una cuenta secundaria.",
       "termsNotice": "Descargar desde YouTube va en contra de las condiciones de servicio de YouTube.",
-      "errorDefault": "No se pudieron guardar las cookies."
+      "errorDefault": "No se pudieron guardar las cookies.",
+      "formatLabel": "Formato de audio",
+      "formats": {
+        "flac": "FLAC",
+        "opus": "Opus",
+        "mp3": "MP3"
+      },
+      "mp3Hint": "Convertir una fuente con pérdida (Opus, AAC) a MP3 pierde calidad.",
+      "conversionLabel": "Convertir la música al formato elegido",
+      "conversionHint": "Apagado: el audio descargado nunca se recodifica. Encendido: una fuente de mayor calidad que el formato elegido se convierte a ese formato, nunca al revés. Solo afecta a los temas que se descarguen de acá en adelante."
     }
   },
   "preferences": {
@@ -1421,6 +1433,11 @@
       "artistStarted": "{count, plural, one {Se empezó a descargar # álbum} other {Se empezaron a descargar # álbumes}}",
       "tracksProgress": "{done} de {total}",
       "statusHeader": "Estado",
+      "audioConversion": {
+        "CONVERTED": "Convertido",
+        "REMUXED": "Reempaquetado",
+        "KEPT": "Original"
+      },
       "errorDefault": "No se pudo iniciar la descarga."
     },
     "notice": {

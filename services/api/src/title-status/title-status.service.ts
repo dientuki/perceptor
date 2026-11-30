@@ -98,7 +98,7 @@ export class TitleStatusService {
         albumId: true,
         status: true,
         downloads: {
-          select: { id: true, status: true, discardedAt: true, relativePath: true },
+          select: { id: true, status: true, discardedAt: true, relativePath: true, convertedAt: true },
         },
       },
     });

@@ -61,6 +61,10 @@ export const ERROR_KEYS = {
   MUSIC_VIDEO_UNAVAILABLE: 'error.music.video_unavailable',
   MUSIC_DOWNLOAD_FAILED: 'error.music.download_failed',
   MUSIC_INTERRUPTED: 'error.music.interrupted',
+  // Spec 127
+  MUSIC_CONVERT_FAILED: 'error.music.convert_failed',
+  MUSIC_CONVERT_UNREADABLE: 'error.music.convert_unreadable',
+  MUSIC_CONVERT_INTERRUPTED: 'error.music.convert_interrupted',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',

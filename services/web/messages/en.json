@@ -267,7 +267,10 @@
       "youtube_blocked_with_cookies": "YouTube is blocking downloads even though cookies are loaded. They may have expired: upload new ones in Settings → Music.",
       "video_unavailable": "The chosen video is no longer available.",
       "download_failed": "The track download failed.",
-      "interrupted": "The download was interrupted twice in a row."
+      "interrupted": "The download was interrupted twice in a row.",
+      "convert_failed": "The track could not be converted. Try again.",
+      "convert_unreadable": "The downloaded file has no readable audio. Retry to download it again.",
+      "convert_interrupted": "The conversion was interrupted twice in a row."
     }
   },
   "landing": {
@@ -1031,7 +1034,16 @@
       "cancel": "Cancel",
       "accountWarning": "The cookies belong to a real Google account, and YouTube can suspend an account used this way. Use a secondary account.",
       "termsNotice": "Downloading from YouTube is against YouTube's terms of service.",
-      "errorDefault": "Could not save the cookies."
+      "errorDefault": "Could not save the cookies.",
+      "formatLabel": "Audio format",
+      "formats": {
+        "flac": "FLAC",
+        "opus": "Opus",
+        "mp3": "MP3"
+      },
+      "mp3Hint": "Converting a lossy source (Opus, AAC) to MP3 loses quality.",
+      "conversionLabel": "Convert music to the chosen format",
+      "conversionHint": "Off: the downloaded audio is never re-encoded. On: a source of higher quality than the chosen format is converted down to it, never up. Applies only to tracks downloaded from now on."
     }
   },
   "preferences": {
@@ -1421,6 +1433,11 @@
       "artistStarted": "{count, plural, one {Started downloading # album} other {Started downloading # albums}}",
       "tracksProgress": "{done} of {total}",
       "statusHeader": "Status",
+      "audioConversion": {
+        "CONVERTED": "Converted",
+        "REMUXED": "Remuxed",
+        "KEPT": "Original"
+      },
       "errorDefault": "Could not start the download."
     },
     "notice": {

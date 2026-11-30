@@ -338,14 +338,13 @@ Everything here depends on T011. The resolvers must exist, not just their shapes
       - `services/web/CLAUDE.md` gets the music acquisition UI;
       - `docs/spec/graphql-contract.md` gets a `126` section, with the eight service-only
         operations and the queue payload as a second contract;
-      - delete `docs/spec/music/M1-music-catalog.md` and `M2-youtube-music-acquisition.md`, and
-        update `docs/spec/music/README.md`'s table;
+      - keep `docs/spec/music/M1-music-catalog.md` and `M2-youtube-music-acquisition.md` (the owner
+        keeps the sketches as test references), and link M2 to this spec in `docs/spec/music/README.md`;
       - append a `docs/spec/history.md` entry.
 
       → T031
 
-      *Done when:* `grep -n "comes in \`M2\`" CLAUDE.md` is empty, and `ls docs/spec/music/` no
-      longer lists M1 or M2.
+      *Done when:* `grep -n "comes in \`M2\`" CLAUDE.md` is empty, and `docs/spec/music/README.md` links M2 to this spec.
 - [ ] **T035** `[docs]` Tick the remaining acceptance criteria, run `/pending-acs`, and set
       `status: Implemented` on `spec.md`, `plan.md` and the four `<svc>/plan.md` files, and
       `status: Done` here. → T032, T034

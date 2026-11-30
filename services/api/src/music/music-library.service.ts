@@ -283,6 +283,12 @@ export class MusicLibraryService {
     return rows.map(({ downloads, ...row }) => ({ ...toMusicTrack(row), ...musicTrackFileFacts(downloads) }));
   }
 
+  // Spec 127, REQ-9
+  async isAdmin(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } });
+    return user?.isAdmin === true;
+  }
+
   // Spec 126, REQ-5 REQ-6
   async trackFileFacts(trackId: number): Promise<MusicTrackFileFacts> {
     const downloads = await this.prisma.musicTrackDownload.findMany({

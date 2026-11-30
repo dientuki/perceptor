@@ -103,6 +103,7 @@ const EDITABLE_KEYS = [
   "media_server_api_key",
   "ui_locale",
   "compression_resolution",
+  "music_format",
 ] as const;
 
 // Rendered through Checkbox.tsx + a hidden input carrying an explicit
@@ -118,6 +119,7 @@ const BOOLEAN_KEYS = [
   "shows_enabled",
   "shorts_enabled",
   "music_enabled",
+  "music_conversion_enabled",
   "compression_enabled",
   "grain_auto_enabled",
   "dub_trim_enabled",

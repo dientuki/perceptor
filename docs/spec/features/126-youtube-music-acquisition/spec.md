@@ -14,8 +14,7 @@ services: [api, web, music, infra]
 
 `125-music-catalog` lets a user find an artist or an album on MusicBrainz, register it and browse
 it, and it deliberately acquires nothing: no music type carries a status (`125` REQ-17). This spec
-is the sketch `docs/spec/music/M2-youtube-music-acquisition.md` (deleted when this spec is
-approved), and it is the main acquisition path for music. A registered track is looked up on
+is the sketch `docs/spec/music/M2-youtube-music-acquisition.md` (kept beside it as reference), and it is the main acquisition path for music. A registered track is looked up on
 YouTube Music, the best match is picked automatically, and its audio stream is downloaded as it is,
 never re-encoded. The tracklist always comes from Perceptor's own catalog rows (`MusicTrack`), so
 the same path will serve a MusicBrainz album now and a Spotify playlist later (M5).

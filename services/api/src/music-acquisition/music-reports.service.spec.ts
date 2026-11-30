@@ -109,7 +109,7 @@ describe('MusicReportsService', () => {
       await expect(h.reports.downloaded(row().id, '1-1.webm', 'webm', 'opus', 160, 200_000)).resolves.toBe(true);
 
       expect(row()).toMatchObject({ status: 'READY', relativePath: join(folder, '1-1.webm'), audioCodec: 'opus', videoId: VIDEO });
-      expect(h.track(h.tracks[0].id)).toMatchObject({ status: 'DOWNLOADED', youtubeVideoId: VIDEO });
+      expect(h.track(h.tracks[0].id)).toMatchObject({ status: 'ENCODING', youtubeVideoId: VIDEO });
     });
 
     it.each([
@@ -147,33 +147,21 @@ describe('MusicReportsService', () => {
       expect(fresh.status).toBe('QUEUED');
     });
 
-    it('deletes the replaced file only once the replacement is recorded, and forgets its path', async () => {
+    it('leaves the replaced file in place when the replacement is downloaded and enqueues its conversion', async () => {
       await startAndMatch(0, OTHER_VIDEO);
       await finish(row().id, '1-1.m4a');
       const old = row();
       await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
       const fresh = row();
       await h.reports.started(fresh.id);
+      h.convertQueue.enqueue.mockClear();
+
+      await finish(fresh.id, '1-1.webm');
 
       expect(existsSync(join(h.downloadsRoot, folder, '1-1.m4a'))).toBe(true);
-      await finish(fresh.id, '1-1.webm');
-
-      expect(existsSync(join(h.downloadsRoot, folder, '1-1.m4a'))).toBe(false);
-      expect(existsSync(join(h.downloadsRoot, folder, '1-1.webm'))).toBe(true);
-      expect(old.relativePath).toBeNull();
-      expect(h.track(h.tracks[0].id).status).toBe('DOWNLOADED');
-    });
-
-    it('keeps the file when the replacement was written under the same name', async () => {
-      await startAndMatch(0, OTHER_VIDEO);
-      await finish(row().id, '1-1.webm');
-      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
-      const fresh = row();
-      await h.reports.started(fresh.id);
-
-      await finish(fresh.id, '1-1.webm');
-
-      expect(existsSync(join(h.downloadsRoot, folder, '1-1.webm'))).toBe(true);
+      expect(old.relativePath).toBe(join(folder, '1-1.m4a'));
+      expect(h.convertQueue.enqueue).toHaveBeenCalledWith(fresh.id);
+      expect(h.track(h.tracks[0].id).status).toBe('ENCODING');
     });
   });
 
@@ -272,7 +260,7 @@ describe('MusicReportsService', () => {
           throw new Error('reached the service');
         },
       }) as MusicReportsService;
-      const resolver = new MusicServiceResolver(reports);
+      const resolver = new MusicServiceResolver(reports, reports as never);
 
       const calls: (() => Promise<unknown>)[] = [
         () => resolver.musicTrackDownloadDetails(user, 1),

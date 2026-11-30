@@ -68,6 +68,7 @@ const TRACK_FIELDS = `
   audioContainer
   audioCodec
   audioBitrateKbps
+  audioConversion
   lastError {
     stage
     key

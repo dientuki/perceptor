@@ -3430,6 +3430,62 @@ only through a spec:
 `error.media.type_disabled` (`type: "music"`) also covers the acquisition operations. It does not
 cover Stop, Delete or Discard.
 
+## 127 — Music audio format
+
+This is an additive change. The full SDL and error table are in
+`features/127-music-audio-format/spec.md` § GraphQL Contract Delta.
+
+A downloaded music track is no longer final. The `worker` converts it downward-only, in the
+downloads root, to the installation's chosen format, and the track reads `ENCODING` until the final
+file is in place. `music` is unchanged.
+
+```graphql
+type MusicTrack { audioConversion: String }   # CONVERTED | REMUXED | KEPT; null while no final file; admin-only, null for other callers
+type MusicConvertDetails { id: Int!  inputPath: String!  targetFormat: String!  conversionEnabled: Boolean! }   # service-only
+musicConvertDetails(id: Int!): MusicConvertDetails!
+musicConvertStarted(id: Int!): Boolean!
+musicTrackConverted(id: Int!, relativePath: String!, conversion: String!, container: String!, codec: String!, bitrateKbps: Int, durationMs: Int): Boolean!
+musicConvertFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+```
+
+**Settings.** Two catalog keys, read and written through the existing `settings`/`updateSettings`
+(admin-only): `music_format` (enum `flac`/`opus`/`mp3`, default `opus`, `error.setting.expected_enum`
+otherwise) and `music_conversion_enabled` (boolean, default `"false"`,
+`error.setting.expected_boolean` otherwise). `web` sends both on every save of the Música tab.
+
+**Status.** `MusicTrack.status`, `MusicAlbum.status` and `MusicTrackDownload.status` stay `String!`
+and may now read `ENCODING`, shown with the same label films use. `DOWNLOADED` now means "in its
+final format". `audioContainer`/`audioCodec`/`audioBitrateKbps` describe the final file.
+
+**Service-only operations.** The four above reject a signed-in user with
+`error.auth.unauthenticated`. `musicConvertDetails` does not check `music_enabled`, so a track never
+stays in `ENCODING` because music was turned off. `inputPath` is a resolved container path inside the
+downloads root. `relativePath` is relative to the directory of `inputPath`. Every report is
+idempotent, and a report about a row discarded, deleted or superseded is answered
+`error.music.download_gone`, which the worker takes as "abandon and delete what it wrote".
+
+Two cross-service rules are not in the SDL:
+
+- the worker writes to `<input file name>.convert.part` beside the input and renames it into place;
+  `api` deletes that name on requeue, Discard and Delete;
+- the worker never deletes the downloaded input: `api` does, inside `musicTrackConverted`, after
+  recording the final file.
+
+**The queue.** Hand-copied in `services/api/src/queue/types.ts` and `services/worker/src/queue/types.ts`:
+
+| Queue / channel | Job | Payload |
+| :-- | :-- | :-- |
+| `music-convert` | `music-convert` (`jobId` `music-convert-<id>`) | `{ trackDownloadId: number }` |
+| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, published on Delete, Discard and correction |
+
+**New keys**, stored on a track as `lastError`, all `retryable: true`:
+
+- `error.music.convert_failed`: FFmpeg failed. Retry converts again.
+- `error.music.convert_unreadable`: the downloaded file has no readable audio. Retry downloads again.
+- `error.music.convert_interrupted`: orphaned by a worker crash twice in a row. Retry converts again.
+
+`api`, not `web`, decides from the key whether Retry converts or downloads again.
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding

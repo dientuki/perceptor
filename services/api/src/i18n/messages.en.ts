@@ -80,6 +80,10 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_VIDEO_UNAVAILABLE]: 'The chosen video is no longer available.',
   [ERROR_KEYS.MUSIC_DOWNLOAD_FAILED]: 'The track download failed.',
   [ERROR_KEYS.MUSIC_INTERRUPTED]: 'The download was interrupted twice in a row.',
+  [ERROR_KEYS.MUSIC_CONVERT_FAILED]: 'The track could not be converted. Try again.',
+  [ERROR_KEYS.MUSIC_CONVERT_UNREADABLE]:
+    'The downloaded file has no readable audio. Retry to download it again.',
+  [ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED]: 'The conversion was interrupted twice in a row.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',

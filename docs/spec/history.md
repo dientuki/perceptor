@@ -23,6 +23,27 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-11-28: `127-music-audio-format` (implemented, live pass 13 of 15)
+
+**Scope.**
+- The feature touches `api`, `worker` and `web`. `music` and `infra` are untouched.
+- **Migration.** One Prisma migration, `20261128225542_music_audio_conversion` (four nullable or defaulted columns on `music_track_downloads`). There are now 65 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 57 insertions and no deletions: `MusicTrack.audioConversion`, `MusicConvertDetails`, `musicConvertDetails` and the three report mutations. The diff matches the spec's delta. `docs/spec/graphql-contract.md` gained the `127` section, which also covers the `music-convert` queue and its cancel channel.
+
+**Measurements.**
+- **`api`.** 136 suites and 2230 tests passed. Typecheck: 0 errors.
+- **`worker`.** 74 test files and 1228 tests passed (the decision table alone is 167 tests). Typecheck: 0 errors. `ffmpeg -encoders` in the image lists `flac`, `libmp3lame` and `libopus`.
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1119 keys)`.
+- **Gates.** `bin/comments`: PASS with 2961 locators. `bin/audit`: PASS.
+- **Not run.** `bin/npm web run build`, because the dev stack is up.
+
+**Live pass on this checkout's dev stack,** as an admin plus a 10-minute test session for a non-admin user.
+- 13 of 15 acceptance criteria were observed: AC-1 to AC-3 and AC-5 to AC-11, AC-13 to AC-15. AC-1 was observed on a 4-track album; a 15-track one lost 5 tracks to `126` matching (`no_match`), not to conversion.
+- The `126`-era downloads (11 tracks) were converted by the boot backfill, all `REMUXED` to `.opus`.
+- AC-7 and AC-8 used a one-hour synthetic FLAC pointed at a row by hand, to get a conversion long enough to delete or kill.
+- **AC-4:** YouTube served Opus for every candidate seen; no AAC source was found to paste.
+- **AC-12:** no film or episode source was available to encode alongside a conversion.
+
 ## 2026-11-28: `126-youtube-music-acquisition` (implemented, live pass partial)
 
 **Scope.**

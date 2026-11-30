@@ -47,7 +47,7 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 127, REQ-7 REQ-9
 export default function TrackList({ tracks, owned }: Props) {
   const t = useTranslations("music.album");
   const tAcquisition = useTranslations("music.acquisition");
@@ -101,6 +101,17 @@ export default function TrackList({ tracks, owned }: Props) {
                     </td>
                     <td className="px-3 py-2">
                       <StatusBadge status={track.status} />
+                      {track.audioConversion !== null && (
+                        <div className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
+                          {tAcquisition.has(
+                            `audioConversion.${track.audioConversion}`,
+                          )
+                            ? tAcquisition(
+                                `audioConversion.${track.audioConversion}`,
+                              )
+                            : track.audioConversion}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2 text-right text-gray-500 tabular-nums dark:text-gray-400">
                       {formatTrackDuration(track.durationMs)}

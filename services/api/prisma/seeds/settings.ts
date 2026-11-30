@@ -57,6 +57,9 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 125, REQ-1 REQ-3 NFR-7
     { key: 'music_enabled', value: 'false' },
     { key: 'musicbrainz_contact', value: '' },
+    // Spec 127, REQ-1
+    { key: 'music_format', value: 'opus' },
+    { key: 'music_conversion_enabled', value: 'false' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not

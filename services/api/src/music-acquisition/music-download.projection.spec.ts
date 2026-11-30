@@ -10,6 +10,7 @@ const row = (id: number, status: MusicDownloadRow['status'], progress: number): 
   errorKey: null,
   retryable: false,
   discardedAt: null,
+  convertedAt: status === 'READY' ? new Date() : null,
 });
 
 const view = (rows: MusicDownloadRow[]): MusicSourceView => ({

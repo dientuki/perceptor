@@ -65,6 +65,9 @@ const KNOWN_PARAMS: Record<string, Record<string, string | number>> = {
   [errorKeys.ERROR_SUBTITLE_SEARCH_SYNC_FAILED]: {},
   [errorKeys.ERROR_SUBTITLE_SEARCH_INTERRUPTED]: {},
   [errorKeys.ERROR_SUBTITLE_SEARCH_PROBE_FAILED]: {},
+  [errorKeys.ERROR_MUSIC_CONVERT_FAILED]: {},
+  [errorKeys.ERROR_MUSIC_CONVERT_UNREADABLE]: {},
+  [errorKeys.ERROR_MUSIC_DOWNLOAD_GONE]: {},
 };
 
 describe('messagesEn — every {placeholder} is satisfiable by the params a throw site passes', () => {

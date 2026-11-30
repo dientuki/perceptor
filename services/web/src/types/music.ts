@@ -63,6 +63,8 @@ export interface MusicTrack {
   audioCodec: string | null;
   audioBitrateKbps: number | null;
   lastError: DownloadError | null;
+  // Spec 127, REQ-9
+  audioConversion: string | null;
 }
 
 export interface MusicAlbumSummary {

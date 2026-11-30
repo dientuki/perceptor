@@ -21,6 +21,7 @@ import EnvironmentPanel from "@/components/settings/EnvironmentPanel";
 import GeneralPanel from "@/components/settings/GeneralPanel";
 import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
+import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
@@ -179,9 +180,7 @@ export default function SettingsForm({
       <StatefulForm
         action={formAction}
         className={
-          activeTab === "environment" ||
-          activeTab === "subtitles" ||
-          activeTab === "music"
+          activeTab === "environment" || activeTab === "subtitles"
             ? "hidden"
             : ""
         }
@@ -226,6 +225,16 @@ export default function SettingsForm({
               trackerApiKey={getSettingValue("tracker_api_key")}
               downloadsRoot={rootOf("downloads")}
               torrentGroups={torrentGroups}
+            />
+          </div>
+
+          {/* Spec 127, REQ-1 */}
+          <div className={panelClass("music")}>
+            <MusicFormatPanel
+              musicFormat={getSettingValue("music_format")}
+              conversionEnabled={
+                getSettingValue("music_conversion_enabled") === "true"
+              }
             />
           </div>
 

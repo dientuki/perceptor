@@ -331,3 +331,60 @@ describe('SettingsService — OpenSubtitles application key', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 });
+
+// This suite exists because otherwise a `music_format` the worker has no
+// encoder for (an `aac` typed into the catalog options, or the entry
+// downgraded to a free string) would be stored with no error anywhere and
+// only surface later as every music conversion failing. It also pins the
+// two keys as editable: a missing catalog entry would refuse every save of
+// the music settings tab.
+describe('SettingsService — music audio format', () => {
+  let service: SettingsService;
+  let upsert: jest.Mock;
+
+  beforeEach(async () => {
+    upsert = jest.fn().mockResolvedValue({});
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SettingsService,
+        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
+        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
+        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+      ],
+    }).compile();
+    service = module.get<SettingsService>(SettingsService);
+  });
+
+  // Spec 127, AC-10
+  it('refuses music_format = aac with expected_enum and writes nothing', async () => {
+    let caught: unknown;
+    try {
+      await service.updateMany([
+        { key: 'music_conversion_enabled', value: 'true' },
+        { key: 'music_format', value: 'aac' },
+      ]);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(BadRequestException);
+    expect((caught as BadRequestException).getResponse()).toMatchObject({
+      i18n: {
+        key: 'error.setting.expected_enum',
+        params: { key: 'music_format', options: 'flac, opus, mp3' },
+      },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  // Spec 127, REQ-1
+  it.each(['flac', 'opus', 'mp3'])('accepts music_format = %s', async (value) => {
+    await service.updateMany([
+      { key: 'music_format', value },
+      { key: 'music_conversion_enabled', value: 'false' },
+    ]);
+
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'music_format' } }));
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'music_conversion_enabled' } }));
+  });
+});

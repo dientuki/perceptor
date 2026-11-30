@@ -301,7 +301,7 @@ describe('MusicAcquisitionService', () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
       const [running, queued, done] = h.tracks.map((track) => h.liveOf(track.id));
       running.status = 'DOWNLOADING';
-      Object.assign(done, { status: 'READY', relativePath: join(albumDir(), 'd.webm') });
+      Object.assign(done, { status: 'READY', relativePath: join(albumDir(), 'd.webm'), convertedAt: new Date() });
 
       const stopped = await h.acquisition.stop(sourceId(), OWNER);
 
@@ -336,7 +336,7 @@ describe('MusicAcquisitionService', () => {
       const oldPath = await h.writeDownloaded(join(albumDir(), `${old.id}.webm`));
       const otherPath = await h.writeDownloaded(join(albumDir(), `${other.id}.webm`));
       Object.assign(old, { status: 'READY', relativePath: join(albumDir(), `${old.id}.webm`), discardedAt: new Date(), audioCodec: 'opus' });
-      Object.assign(other, { status: 'READY', relativePath: join(albumDir(), `${other.id}.webm`) });
+      Object.assign(other, { status: 'READY', relativePath: join(albumDir(), `${other.id}.webm`), convertedAt: new Date() });
       const replacement = h.prisma.seed('musicTrackDownload', { mediaSourceId: sourceId(), trackId: h.tracks[0].id, status: 'READY' });
       const replacementPath = await h.writeDownloaded(join(albumDir(), `${replacement.id}.m4a`));
       replacement.relativePath = join(albumDir(), `${replacement.id}.m4a`);
@@ -410,6 +410,160 @@ describe('MusicAcquisitionService', () => {
       expect(await rejectionKey(h.acquisition.retry(9999, OWNER))).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
       h.settings.music_enabled = 'false';
       expect(await rejectionKey(h.acquisition.retry(row.id, OWNER))).toBe(ERROR_KEYS.MEDIA_TYPE_DISABLED);
+    });
+  });
+
+  // Spec 127, REQ-10 REQ-11 REQ-12 AC-6 AC-7: a Retry that re-downloads a convert_failed track spends a
+  // YouTube request the user never asked for; a Discard, Delete or correction that only stops
+  // downloads leaves a conversion running that writes an .opus into a folder just cleaned, which
+  // nothing ever deletes; a Stop that withdraws a conversion leaves a track in ENCODING forever.
+  describe('conversion controls', () => {
+    const albumDir = () => join('music', String(h.album.id));
+    const sourceId = () => sources()[0].id;
+
+    const downloaded = async (trackIndex: number, started: boolean) => {
+      const row = h.liveOf(h.tracks[trackIndex].id);
+      const relativePath = join(albumDir(), `${row.id}.webm`);
+      const input = await h.writeDownloaded(relativePath);
+      const scratch = await h.writeDownloaded(`${relativePath}.convert.part`, 'partial');
+      Object.assign(row, { status: 'READY', relativePath, convertStartedAt: started ? new Date() : null });
+      await h.titleStatus.recomputeMusicAlbum(h.album.id);
+      return { row, input, scratch };
+    };
+
+    it('Retry on convert_failed converts again in place, on the convert queue, with no download', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row, input } = await downloaded(0, false);
+      Object.assign(row, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_CONVERT_FAILED, retryable: true, convertOrphanCount: 1 });
+      h.settings.music_enabled = 'false';
+      h.queue.enqueue.mockClear();
+
+      await h.acquisition.retry(row.id, OWNER);
+
+      expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
+      expect(row).toMatchObject({
+        status: 'READY',
+        errorKey: null,
+        convertedAt: null,
+        convertStartedAt: null,
+        convertOrphanCount: 0,
+        discardedAt: null,
+        relativePath: join(albumDir(), `${row.id}.webm`),
+      });
+      expect(existsSync(input)).toBe(true);
+      expect(h.convertQueue.enqueue).toHaveBeenCalledWith(row.id);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+      expect(h.track(h.tracks[0].id).status).toBe('ENCODING');
+    });
+
+    it('Retry on convert_interrupted converts again, and on convert_unreadable downloads again', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await downloaded(0, false);
+      Object.assign(row, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED, retryable: true });
+
+      await h.acquisition.retry(row.id, OWNER);
+      expect(h.convertQueue.enqueue).toHaveBeenCalledWith(row.id);
+
+      Object.assign(row, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_CONVERT_UNREADABLE, retryable: true });
+      h.convertQueue.enqueue.mockClear();
+      h.queue.enqueue.mockClear();
+
+      await h.acquisition.retry(row.id, OWNER);
+
+      const fresh = h.liveOf(h.tracks[0].id);
+      expect(row.discardedAt).toBeInstanceOf(Date);
+      expect(fresh).toMatchObject({ status: 'QUEUED', relativePath: null });
+      expect(h.queue.enqueue).toHaveBeenCalledWith(fresh.id);
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('Discard cancels a running conversion and deletes its scratch with the downloaded file', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row, input, scratch } = await downloaded(0, true);
+
+      await h.acquisition.discard(row.id, OWNER);
+
+      expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(row.id);
+      expect(h.convertQueue.withdraw).not.toHaveBeenCalled();
+      expect(existsSync(scratch)).toBe(false);
+      expect(existsSync(input)).toBe(false);
+      expect(h.track(h.tracks[0].id).status).toBe('MISSING');
+    });
+
+    it('Discard withdraws a conversion still waiting in the queue', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row, scratch } = await downloaded(0, false);
+
+      await h.acquisition.discard(row.id, OWNER);
+
+      expect(h.convertQueue.withdraw).toHaveBeenCalledWith(row.id);
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalled();
+      expect(existsSync(scratch)).toBe(false);
+    });
+
+    it('Delete cancels the running conversion and withdraws the waiting one before removing the folder', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const running = await downloaded(0, true);
+      const waiting = await downloaded(1, false);
+
+      await h.acquisition.delete(sourceId(), OWNER);
+
+      expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(running.row.id);
+      expect(h.convertQueue.withdraw).toHaveBeenCalledWith(waiting.row.id);
+      expect(existsSync(join(h.downloadsRoot, albumDir()))).toBe(false);
+      expect(h.tracks.map((track) => h.track(track.id).status)).toEqual(['MISSING', 'MISSING', 'MISSING']);
+    });
+
+    it('an unwind whose conversion cancel cannot reach Redis deletes no row and no file', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { input } = await downloaded(0, true);
+      h.convertQueue.publishCancel.mockRejectedValue(new Error('redis down'));
+
+      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow('redis down');
+      expect(existsSync(input)).toBe(true);
+      expect(sources()).toHaveLength(1);
+    });
+
+    it('a correction stops the pending conversion of the row it supersedes and keeps its file', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row, input, scratch } = await downloaded(0, true);
+      h.track(h.tracks[0].id).youtubeVideoId = OTHER_VIDEO;
+
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+
+      expect(row.discardedAt).toBeInstanceOf(Date);
+      expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(row.id);
+      expect(existsSync(scratch)).toBe(false);
+      expect(existsSync(input)).toBe(true);
+    });
+
+    it('a correction leaves a converted row alone', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row, scratch } = await downloaded(0, false);
+      row.convertedAt = new Date();
+      h.track(h.tracks[0].id).youtubeVideoId = OTHER_VIDEO;
+
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalled();
+      expect(h.convertQueue.withdraw).not.toHaveBeenCalled();
+      expect(existsSync(scratch)).toBe(true);
+    });
+
+    it('Stop and Play leave a downloaded track that waits for its conversion untouched', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const { row, scratch } = await downloaded(0, true);
+
+      await h.acquisition.stop(sourceId(), OWNER);
+      await h.acquisition.start(sourceId(), OWNER);
+
+      expect(row).toMatchObject({ status: 'READY', convertedAt: null });
+      expect(row.convertStartedAt).toBeInstanceOf(Date);
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalled();
+      expect(h.convertQueue.withdraw).not.toHaveBeenCalled();
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+      expect(existsSync(scratch)).toBe(true);
+      expect(h.track(h.tracks[0].id).status).toBe('ENCODING');
     });
   });
 
