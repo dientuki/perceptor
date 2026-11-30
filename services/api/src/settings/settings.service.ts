@@ -8,6 +8,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { SettingInput } from './dto/setting.input';
 import { getSettingCatalogEntry } from './settings.catalog';
+import { isFolderName } from './folder-name';
 
 @Injectable()
 export class SettingsService {
@@ -93,6 +94,10 @@ export class SettingsService {
           value: options.filter((option) => ids.includes(option)).join(','),
         });
         continue;
+      }
+
+      if (catalogEntry.kind === 'folder_name' && !isFolderName(entry.value)) {
+        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME, { key: entry.key });
       }
 
       if (catalogEntry.kind === 'cron') {

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { MediaStatus, Prisma, SourceStatus } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
@@ -17,6 +17,7 @@ import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
 import { parseYoutubeVideoId, youtubeWatchUrl } from './youtube-link';
 import { toMusicDownload } from './music-download.projection';
 import { MusicFilesService, musicSourceFolder } from './music-files.service';
+import { MusicLibraryPathsService } from './music-library-paths.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -32,6 +33,7 @@ const STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
 const UNFINISHED: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING', 'PAUSED'];
 const MATCHED_STATUSES: MediaStatus[] = ['DOWNLOADING', 'ENCODING', 'DOWNLOADED', 'ERROR'];
 const CONVERT_IN_PLACE: string[] = [ERROR_KEYS.MUSIC_CONVERT_FAILED, ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED];
+const FILE_IN_PLACE: string[] = [ERROR_KEYS.MUSIC_FILE_FAILED, ERROR_KEYS.MUSIC_FILE_INTERRUPTED];
 
 type ConversionRow = {
   id: number;
@@ -39,6 +41,8 @@ type ConversionRow = {
   relativePath: string | null;
   convertedAt: Date | null;
   convertStartedAt: Date | null;
+  fileStartedAt: Date | null;
+  filedAt: Date | null;
 };
 
 const CONVERSION_SELECT = {
@@ -47,10 +51,15 @@ const CONVERSION_SELECT = {
   relativePath: true,
   convertedAt: true,
   convertStartedAt: true,
+  fileStartedAt: true,
+  filedAt: true,
 } as const;
 
 const pendingConversion = (row: ConversionRow) =>
   row.status === 'READY' && row.convertedAt === null && row.relativePath !== null;
+
+const pendingFiling = (row: ConversionRow) =>
+  row.status === 'READY' && row.convertedAt !== null && row.filedAt === null;
 
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
@@ -77,11 +86,13 @@ export class MusicAcquisitionService {
     private readonly titleStatus: TitleStatusService,
     private readonly files: MusicFilesService,
     private readonly convertQueue: MusicConvertQueueService,
+    private readonly libraryPaths: MusicLibraryPathsService,
   ) {}
 
   async acquireAlbum(albumId: number, userId: string): Promise<Download> {
     await this.capabilities.assertMusicEnabled();
     await this.assertOwnedAlbum(albumId, userId);
+    await this.adoptHeld(albumId, null);
     const { sourceId } = await this.acquire(albumId, null, true);
     return this.download(sourceId!, userId);
   }
@@ -89,6 +100,7 @@ export class MusicAcquisitionService {
   async acquireTrack(trackId: number, userId: string): Promise<Download> {
     await this.capabilities.assertMusicEnabled();
     const track = await this.ownedTrack(trackId, userId);
+    await this.adoptHeld(track.albumId, [trackId]);
     const { sourceId } = await this.acquire(track.albumId, [trackId], true);
     return this.download(sourceId!, userId);
   }
@@ -108,6 +120,7 @@ export class MusicAcquisitionService {
     });
     const downloads: Download[] = [];
     for (const album of albums) {
+      await this.adoptHeld(album.id, null);
       const { sourceId, created } = await this.acquire(album.id, null, false);
       if (sourceId !== null && created.length > 0) {
         downloads.push(await this.download(sourceId, userId));
@@ -176,6 +189,7 @@ export class MusicAcquisitionService {
     for (const old of superseded) {
       await this.stopRow(old.id, old.status);
       await this.stopConversion(old);
+      await this.stopFiling(old);
     }
     await this.queue.enqueue(rowId);
     await this.titleStatus.recomputeMusicTrack(trackId);
@@ -310,9 +324,10 @@ export class MusicAcquisitionService {
     await this.unwind(sources as MusicSource[]);
   }
 
-  // Spec 126, REQ-4 REQ-8; Spec 127, REQ-10 REQ-13
+  // Spec 126, REQ-4 REQ-8; Spec 127, REQ-10 REQ-13; Spec 128, REQ-13 AC-9
   async retry(id: number, userId: string): Promise<Download> {
     const { source } = await this.ownedRow(id, userId);
+    if (await this.retryFiling(id, source)) return this.download(source.id, userId);
     if (await this.retryConversion(id, source)) return this.download(source.id, userId);
     await this.capabilities.assertMusicEnabled();
 
@@ -373,6 +388,7 @@ export class MusicAcquisitionService {
 
     await this.stopRow(discarded.id, discarded.status);
     await this.stopConversion(discarded);
+    await this.stopFiling(discarded);
     await this.deleteTrackFiles(discarded.trackId);
     await this.titleStatus.recomputeMusicTrack(discarded.trackId);
     return this.download(source.id, userId);
@@ -401,18 +417,23 @@ export class MusicAcquisitionService {
     return source !== null;
   }
 
-  // Spec 126, REQ-8 REQ-10 NFR-6; Spec 127, REQ-11 AC-7
+  // Spec 126, REQ-8 REQ-10 NFR-6; Spec 127, REQ-11 AC-7; Spec 128, REQ-14 AC-14
   private async unwind(sources: MusicSource[]): Promise<void> {
     if (sources.length === 0) return;
     const rows = await this.prisma.musicTrackDownload.findMany({
       where: {
         mediaSourceId: { in: sources.map((source) => source.id) },
-        OR: [{ status: { in: UNFINISHED } }, { status: 'READY', convertedAt: null }],
+        OR: [
+          { status: { in: UNFINISHED } },
+          { status: 'READY', convertedAt: null },
+          { status: 'READY', convertedAt: { not: null }, filedAt: null },
+        ],
       },
       select: CONVERSION_SELECT,
     });
     for (const row of rows) {
-      if (row.status === 'READY') await this.cancelConversion(row);
+      if (pendingFiling(row)) await this.cancelFiling(row);
+      else if (row.status === 'READY') await this.cancelConversion(row);
       else if (row.status === 'DOWNLOADING') await this.queue.publishCancel(row.id);
       else await this.queue.withdraw(row.id);
     }
@@ -478,6 +499,7 @@ export class MusicAcquisitionService {
           retryable: true,
           discardedAt: true,
           convertedAt: true,
+          filedAt: true,
         },
       }),
       this.prisma.userMusicAlbum.findMany({
@@ -521,15 +543,28 @@ export class MusicAcquisitionService {
       await this.lockAlbum(tx, albumId);
       const tracks = await tx.musicTrack.findMany({
         where: trackIds === null ? { albumId } : { albumId, id: { in: trackIds } },
-        select: { id: true, youtubeChosenByUser: true, youtubeVideoId: true },
+        select: { id: true, youtubeChosenByUser: true, youtubeVideoId: true, filePath: true },
         orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
       });
       const rows = await tx.musicTrackDownload.findMany({
         where: { trackId: { in: tracks.map((track) => track.id) } },
-        select: { id: true, trackId: true, status: true, discardedAt: true, relativePath: true, convertedAt: true },
+        select: {
+          id: true,
+          trackId: true,
+          status: true,
+          discardedAt: true,
+          relativePath: true,
+          convertedAt: true,
+          filedAt: true,
+        },
       });
       const wanted = tracks.filter((track) =>
-        ACQUIRABLE.includes(deriveMusicTrackStatus(rows.filter((row) => row.trackId === track.id))),
+        ACQUIRABLE.includes(
+          deriveMusicTrackStatus({
+            filePath: track.filePath,
+            downloads: rows.filter((row) => row.trackId === track.id),
+          }),
+        ),
       );
 
       const existing = await tx.mediaSource.findFirst({
@@ -640,6 +675,110 @@ export class MusicAcquisitionService {
       );
     }
     await this.files.deleteConvertScratch(row.relativePath!);
+  }
+
+  // Spec 128, REQ-14
+  private async cancelFiling(row: ConversionRow): Promise<void> {
+    if (row.fileStartedAt !== null) await this.convertQueue.publishCancel(row.id);
+    else await this.convertQueue.withdrawFiling(row.id);
+  }
+
+  // Spec 128, REQ-14
+  private async stopFiling(row: ConversionRow): Promise<void> {
+    if (!pendingFiling(row)) return;
+    try {
+      await this.cancelFiling(row);
+    } catch (err) {
+      this.logger.warn(
+        `could not stop the filing of music track download ${row.id}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+  }
+
+  // Spec 128, REQ-13 AC-9
+  private async retryFiling(id: number, source: MusicSource): Promise<boolean> {
+    const trackId = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, source.musicAlbumId);
+      const row = await tx.musicTrackDownload.findUnique({ where: { id } });
+      if (!row || row.discardedAt !== null) throw sourceNotFound(id);
+      const inPlace =
+        row.status === 'ERROR' &&
+        row.retryable &&
+        row.relativePath !== null &&
+        row.convertedAt !== null &&
+        row.filedAt === null &&
+        row.errorKey !== null &&
+        FILE_IN_PLACE.includes(row.errorKey);
+      if (!inPlace) return null;
+
+      await tx.musicTrackDownload.updateMany({
+        where: { id, status: 'ERROR', discardedAt: null, filedAt: null },
+        data: { status: 'READY', errorKey: null, retryable: false, fileStartedAt: null, fileOrphanCount: 0 },
+      });
+      return row.trackId;
+    });
+    if (trackId === null) return false;
+
+    if (!(await this.convertQueue.enqueueFiling(id))) {
+      this.logger.warn(`music track download ${id}: filing not enqueued, the next api boot retries it`);
+    }
+    await this.titleStatus.recomputeMusicTrack(trackId);
+    return true;
+  }
+
+  // Spec 128, REQ-10 AC-8
+  private async adoptHeld(albumId: number, trackIds: number[] | null): Promise<void> {
+    const candidates = await this.prisma.musicTrack.findMany({
+      where: {
+        albumId,
+        filePath: null,
+        status: { in: ACQUIRABLE },
+        ...(trackIds === null ? {} : { id: { in: trackIds } }),
+      },
+      select: { id: true, albumId: true, discNumber: true, position: true, title: true },
+      orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+    });
+    if (candidates.length === 0) return;
+
+    const held = new Map<number, string>();
+    let folder: string;
+    try {
+      folder = await this.libraryPaths.folderFor(albumId);
+      for (const track of candidates) {
+        const file = await this.libraryPaths.heldFile(track, folder);
+        if (file !== null) held.set(track.id, file);
+      }
+    } catch (err) {
+      if (err instanceof ForbiddenException) throw err;
+      this.logger.warn(
+        `album ${albumId}: library not readable, nothing adopted: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return;
+    }
+    if (held.size === 0) return;
+
+    await this.libraryPaths.fixFolder(albumId, folder);
+    const adopted = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, albumId);
+      const written: number[] = [];
+      for (const [trackId, filePath] of held) {
+        const { count } = await tx.musicTrack.updateMany({ where: { id: trackId, filePath: null }, data: { filePath } });
+        if (count === 0) continue;
+        written.push(trackId);
+        await tx.musicTrackDownload.updateMany({
+          where: { trackId, discardedAt: null, status: 'ERROR' },
+          data: { discardedAt: new Date() },
+        });
+      }
+      return written;
+    });
+    for (const trackId of adopted) {
+      await this.deleteTrackFiles(trackId);
+      await this.titleStatus.recomputeMusicTrack(trackId);
+    }
+    if (adopted.length > 0) this.logger.log(`album ${albumId}: adopted ${adopted.length} track(s) already in the library`);
   }
 
   // Spec 127, REQ-10 REQ-13

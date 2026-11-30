@@ -24,6 +24,7 @@ import { wantsVariantDetection } from '@/languages/variant-opt-in';
 import { LanguagesService } from '@/languages/languages.service';
 import { LibraryTagsService } from '@/library-tags/library-tags.service';
 import { MusicConversionService } from '@/music-acquisition/music-conversion.service';
+import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { SubtitleSearchRequestService } from '@/subtitle-search/subtitle-search-request.service';
 
 // Spec 054, REQ-4
@@ -67,6 +68,8 @@ export class ProcessJobsService {
     private readonly libraryTags: LibraryTagsService,
     // Spec 127, NFR-2
     private readonly musicConversion: MusicConversionService,
+    // Spec 128, NFR-4
+    private readonly musicFiling: MusicFilingService,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -552,6 +555,13 @@ export class ProcessJobsService {
       await this.musicConversion.reconcileOrphans();
     } catch (err) {
       console.error('[reconcileOrphanedEncodes] failed to reconcile music conversions:', err);
+    }
+
+    // Spec 128, NFR-4
+    try {
+      await this.musicFiling.reconcileOrphans();
+    } catch (err) {
+      console.error('[reconcileOrphanedEncodes] failed to reconcile music filings:', err);
     }
 
     const orphaned = await this.prisma.processJob.findMany({

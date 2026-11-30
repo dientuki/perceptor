@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
-import { MbArtist, MbReleaseGroup, MbTrack } from '@/clients/musicbrainz/types';
+import { MbArtist, MbGenre, MbReleaseGroup, MbTrack } from '@/clients/musicbrainz/types';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { pickEdition } from './edition';
@@ -180,7 +180,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
   }
 
   private async ensureArtist(artist: MbArtist): Promise<number> {
-    const genreIds = await this.ensureGenres(artist.genres);
+    const genreLinks = await this.ensureGenres(artist.genres);
     try {
       const created = await this.prisma.musicArtist.create({
         data: {
@@ -190,7 +190,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           disambiguation: artist.disambiguation,
           artistType: artist.artistType,
           country: artist.country,
-          genres: { createMany: { data: genreIds.map((genreId) => ({ genreId })) } },
+          genres: { createMany: { data: genreLinks } },
         },
         select: { id: true },
       });
@@ -212,7 +212,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     content: AlbumContent,
     owners: { ownerIds: string[] } | { followersOf: number },
   ): Promise<number> {
-    const genreIds = await this.ensureGenres(group.genres);
+    const genreLinks = await this.ensureGenres(group.genres);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const album = await tx.musicAlbum.create({
@@ -227,8 +227,10 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
             editionMbid: content.editionMbid,
             barcode: content.barcode,
             tracksSyncedAt: new Date(),
+            // Spec 128, NFR-6
+            metadataBackfilledAt: new Date(),
             tracks: { createMany: { data: trackData(content.tracks), skipDuplicates: true } },
-            genres: { createMany: { data: genreIds.map((genreId) => ({ genreId })) } },
+            genres: { createMany: { data: genreLinks } },
           },
           select: { id: true },
         });
@@ -262,17 +264,26 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     }
   }
 
-  private async ensureGenres(names: string[]): Promise<number[]> {
-    if (!names.length) return [];
+  // Spec 128, REQ-12 NFR-6
+  async ensureGenres(genres: MbGenre[]): Promise<{ genreId: number; votes: number }[]> {
+    if (!genres.length) return [];
+    const names = genres.map((genre) => genre.name);
     await this.prisma.musicGenre.createMany({
       data: names.map((name) => ({ name })),
       skipDuplicates: true,
     });
     const rows = await this.prisma.musicGenre.findMany({
       where: { name: { in: names } },
-      select: { id: true },
+      select: { id: true, name: true },
     });
-    return rows.map((row) => row.id);
+    const votesById = new Map<number, number>();
+    for (const row of rows) {
+      const votes = genres
+        .filter((genre) => genre.name.localeCompare(row.name, 'und', { sensitivity: 'base' }) === 0)
+        .reduce((max, genre) => Math.max(max, genre.votes), 0);
+      votesById.set(row.id, Math.max(votesById.get(row.id) ?? 0, votes));
+    }
+    return [...votesById.entries()].map(([genreId, votes]) => ({ genreId, votes }));
   }
 
   private async linkOwners(albumId: number, userIds: string[]): Promise<void> {

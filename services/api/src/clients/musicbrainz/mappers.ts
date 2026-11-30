@@ -1,7 +1,9 @@
 import {
   MbArtist,
   MbEdition,
+  MbGenre,
   MbRawArtist,
+  MbRawArtistCredit,
   MbRawGenre,
   MbRawMedium,
   MbRawRelease,
@@ -23,8 +25,32 @@ function partialDate(value: string | null | undefined): string | null {
   return trimmed !== null && PARTIAL_DATE.test(trimmed) ? trimmed : null;
 }
 
-function genreNames(genres: MbRawGenre[] | undefined): string[] {
-  return [...new Set((genres ?? []).map((g) => g.name.trim()).filter((n) => n !== ''))];
+// Spec 128, REQ-12
+function genres(raw: MbRawGenre[] | undefined): MbGenre[] {
+  const votes = new Map<string, number>();
+  for (const genre of raw ?? []) {
+    const name = genre.name.trim();
+    if (name === '') continue;
+    const count = typeof genre.count === 'number' && genre.count > 0 ? Math.round(genre.count) : 0;
+    votes.set(name, Math.max(votes.get(name) ?? 0, count));
+  }
+  return [...votes.entries()].map(([name, count]) => ({ name, votes: count }));
+}
+
+function creditText(credits: MbRawArtistCredit[]): string {
+  return credits.map((c) => `${c.name}${c.joinphrase ?? ''}`).join('');
+}
+
+// Spec 128, REQ-12
+function trackCredit(credits: MbRawArtistCredit[] | undefined): {
+  artistCredit: string | null;
+  artistMbids: string[];
+} {
+  const list = credits ?? [];
+  return {
+    artistCredit: text(creditText(list)),
+    artistMbids: [...new Set(list.map((c) => c.artist?.id).filter((id): id is string => !!id))],
+  };
 }
 
 export function mapArtist(raw: MbRawArtist): MbArtist {
@@ -35,7 +61,7 @@ export function mapArtist(raw: MbRawArtist): MbArtist {
     disambiguation: text(raw.disambiguation),
     artistType: text(raw.type),
     country: text(raw.country),
-    genres: genreNames(raw.genres),
+    genres: genres(raw.genres),
   };
 }
 
@@ -50,8 +76,8 @@ export function mapReleaseGroup(raw: MbRawReleaseGroup): MbReleaseGroup {
     firstReleaseDate,
     year: firstReleaseDate === null ? null : Number(firstReleaseDate.slice(0, 4)),
     artistMbid: credits[0]?.artist.id ?? null,
-    artistName: credits.map((c) => `${c.name}${c.joinphrase ?? ''}`).join(''),
-    genres: genreNames(raw.genres),
+    artistName: creditText(credits),
+    genres: genres(raw.genres),
   };
 }
 
@@ -94,6 +120,7 @@ export function mapReleaseDetail(raw: MbRawRelease): MbReleaseDetail {
         title: track.title,
         durationMs: typeof length === 'number' && length > 0 ? Math.round(length) : null,
         isrcs: track.recording.isrcs ?? [],
+        ...trackCredit(track['artist-credit'] ?? track.recording['artist-credit']),
       });
     }
   });

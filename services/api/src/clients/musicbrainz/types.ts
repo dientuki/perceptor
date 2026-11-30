@@ -36,12 +36,14 @@ export interface MbRawRecording {
   title: string;
   length?: number | null;
   isrcs?: string[];
+  'artist-credit'?: MbRawArtistCredit[];
 }
 
 export interface MbRawTrack {
   position: number;
   title: string;
   length?: number | null;
+  'artist-credit'?: MbRawArtistCredit[];
   recording: MbRawRecording;
 }
 
@@ -84,6 +86,11 @@ export interface MbRawReleaseBrowse {
   releases: MbRawRelease[];
 }
 
+export interface MbGenre {
+  name: string;
+  votes: number;
+}
+
 export interface MbArtist {
   mbid: string;
   name: string;
@@ -91,7 +98,7 @@ export interface MbArtist {
   disambiguation: string | null;
   artistType: string | null;
   country: string | null;
-  genres: string[];
+  genres: MbGenre[];
 }
 
 export interface MbReleaseGroup {
@@ -103,7 +110,7 @@ export interface MbReleaseGroup {
   year: number | null;
   artistMbid: string | null;
   artistName: string;
-  genres: string[];
+  genres: MbGenre[];
 }
 
 export interface MbEdition {
@@ -124,6 +131,8 @@ export interface MbTrack {
   title: string;
   durationMs: number | null;
   isrcs: string[];
+  artistCredit: string | null;
+  artistMbids: string[];
 }
 
 export interface MbReleaseDetail {

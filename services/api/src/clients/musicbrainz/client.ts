@@ -109,7 +109,7 @@ export class MusicBrainzClient {
     this.assertMbid(mbid);
     return mapReleaseDetail(
       await this.lookup<MbRawRelease>(`/release/${mbid}`, {
-        inc: 'recordings isrcs release-groups',
+        inc: 'recordings isrcs release-groups artist-credits',
       }),
     );
   }

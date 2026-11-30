@@ -1,3 +1,10 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { MediaRootsService } from '@/media-roots/media-roots.service';
+import { MusicLibraryPathsService } from '@/music-acquisition/music-library-paths.service';
+import type { PrismaService } from '@/prisma/prisma.service';
+import type { SettingsService } from '@/settings/settings.service';
 import { MusicTrackResolver } from './music-track.resolver';
 import { MusicLibraryService } from './music-library.service';
 import { MusicTrack } from './entities/music-track.entity';
@@ -18,6 +25,7 @@ const fileRow = (overrides: Partial<MusicTrackFileRow>): MusicTrackFileRow => ({
   audioBitrateKbps: 160,
   conversion: null,
   convertedAt: null,
+  filedAt: null,
   ...overrides,
 });
 
@@ -38,7 +46,7 @@ describe('MusicTrackResolver.audioConversion', () => {
       isAdmin: jest.fn(async (userId: string) => userId === 'admin'),
       trackFileFacts: jest.fn(),
     };
-    resolver = new MusicTrackResolver(library as unknown as MusicLibraryService);
+    resolver = new MusicTrackResolver(library as unknown as MusicLibraryService, {} as MusicLibraryPathsService);
   });
 
   it.each(['CONVERTED', 'REMUXED', 'KEPT'])('returns %s to an admin and null to a non-admin', async (outcome) => {
@@ -67,5 +75,61 @@ describe('MusicTrackResolver.audioConversion', () => {
     );
 
     await expect(resolver.audioConversion({ id: 9 } as MusicTrack, ADMIN, {})).resolves.toBe('REMUXED');
+  });
+});
+
+// This suite exists because `libraryPath` leaks or lies with no error anywhere (Spec 128, REQ-13):
+// it exposes a host path, so a resolver that skips the admin check hands the host layout to every
+// member, and a parent projected without `filePath` would read null for a filed track unless the
+// resolver falls back to the row. It goes through the real MusicLibraryPathsService and
+// MediaRootsService over a mkdtemp root, since the container-to-host translation is the point.
+describe('MusicTrackResolver.libraryPath', () => {
+  let baseDir: string;
+  let resolver: MusicTrackResolver;
+  let library: { isAdmin: jest.Mock; trackFilePath: jest.Mock };
+
+  beforeEach(async () => {
+    baseDir = await mkdtemp(join(tmpdir(), 'music-track-resolver-'));
+    library = {
+      isAdmin: jest.fn(async (userId: string) => userId === 'admin'),
+      trackFilePath: jest.fn(),
+    };
+    const paths = new MusicLibraryPathsService(
+      {} as PrismaService,
+      {} as SettingsService,
+      new MediaRootsService([
+        { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: baseDir },
+      ]),
+    );
+    resolver = new MusicTrackResolver(library as unknown as MusicLibraryService, paths);
+  });
+
+  afterEach(async () => {
+    await rm(baseDir, { recursive: true, force: true });
+  });
+
+  const filed = { id: 9, filePath: 'Music/Metallica/S&M/2-09 Enter Sandman.flac' } as MusicTrack;
+
+  it('returns the host path of a filed track to an admin', async () => {
+    await expect(resolver.libraryPath(filed, ADMIN, {})).resolves.toBe(
+      '/host/library/Music/Metallica/S&M/2-09 Enter Sandman.flac',
+    );
+  });
+
+  it('returns null to a regular user for the same track', async () => {
+    await expect(resolver.libraryPath(filed, MEMBER, {})).resolves.toBeNull();
+  });
+
+  it('returns null to an admin while the track has no file in the library', async () => {
+    await expect(resolver.libraryPath({ id: 9, filePath: null } as MusicTrack, ADMIN, {})).resolves.toBeNull();
+  });
+
+  it('reads filePath from the row when the parent was not projected with it', async () => {
+    library.trackFilePath.mockResolvedValue('Music/Daft Punk/Discovery/01 One More Time.opus');
+
+    await expect(resolver.libraryPath({ id: 9 } as MusicTrack, ADMIN, {})).resolves.toBe(
+      '/host/library/Music/Daft Punk/Discovery/01 One More Time.opus',
+    );
+    expect(library.trackFilePath).toHaveBeenCalledWith(9);
   });
 });

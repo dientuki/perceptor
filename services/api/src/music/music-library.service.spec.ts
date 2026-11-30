@@ -8,6 +8,7 @@ import { musicBrainzError } from '@/clients/musicbrainz/errors';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
+import { MusicPrismaFake } from '@/music-acquisition/testing/music-prisma.fake';
 
 const ALBUM_GROUP = 'aaaaaaaa-0000-0000-0000-000000000001';
 const FOREIGN_GROUP = 'bbbbbbbb-0000-0000-0000-000000000001';
@@ -285,6 +286,28 @@ describe('MusicLibraryService', () => {
     });
   });
 
+  // Spec 128, REQ-13: a count of DOWNLOADED alone reads a fully filed album as 0 of M, the album
+  // page then looks like nothing was ever downloaded, and nothing reports an error.
+  describe('downloadedTrackCount', () => {
+    it('counts a filed track as well as one waiting to be filed, and nothing else', async () => {
+      const fake = new MusicPrismaFake();
+      const album = fake.seed('musicAlbum', { title: 'Discovery' });
+      const other = fake.seed('musicAlbum', { title: 'Homework' });
+      for (const status of ['COMPLETED', 'COMPLETED', 'DOWNLOADED', 'ENCODING', 'QUEUED', 'MISSING', 'ERROR']) {
+        fake.seed('musicTrack', { albumId: album.id, status });
+      }
+      fake.seed('musicTrack', { albumId: other.id, status: 'COMPLETED' });
+      const counting = new MusicLibraryService(
+        fake as unknown as PrismaService,
+        musicBrainz as unknown as MusicBrainzClient,
+        registration as unknown as MusicRegistrationService,
+        acquisition as unknown as MusicAcquisitionService,
+      );
+
+      await expect(counting.downloadedTrackCount(album.id)).resolves.toBe(3);
+    });
+  });
+
   describe('setMusicAlbumEdition', () => {
     beforeEach(() => {
       prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, mbid: ALBUM_GROUP, editionMbid: 'old' });
@@ -330,7 +353,18 @@ describe('MusicLibraryService', () => {
         title: 't',
         releaseGroupMbid: ALBUM_GROUP,
         barcode: '123',
-        tracks: [{ recordingMbid: 'r1', discNumber: 2, position: 1, title: 'x', durationMs: null, isrcs: [] }],
+        tracks: [
+          {
+            recordingMbid: 'r1',
+            discNumber: 2,
+            position: 1,
+            title: 'x',
+            durationMs: null,
+            isrcs: [],
+            artistCredit: 'Cher feat. Christina Aguilera',
+            artistMbids: ['a1', 'a2'],
+          },
+        ],
       });
       prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
         id: 10,
@@ -360,6 +394,8 @@ describe('MusicLibraryService', () => {
             title: 'x',
             durationMs: null,
             isrcs: [],
+            artistCredit: 'Cher feat. Christina Aguilera',
+            artistMbids: ['a1', 'a2'],
           },
         ],
         skipDuplicates: true,

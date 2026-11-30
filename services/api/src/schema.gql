@@ -336,10 +336,21 @@ type MusicTrack {
   lastError: DownloadError
 
   """
+  The track's artist credit as MusicBrainz writes it; null when the catalog has none.
+  """
+  artistCredit: String
+
+  """
   How the current file reached its final format: CONVERTED, REMUXED or KEPT. Null while no final
   file exists. Admin-only; null for other callers.
   """
   audioConversion: String
+
+  """
+  Host path of the filed or adopted file. Admin-only; null for other callers and while the track
+  has no file in the library.
+  """
+  libraryPath: String
 }
 
 type MusicTrackCandidate {
@@ -405,6 +416,68 @@ type MusicConvertDetails {
 
   """`music_conversion_enabled`."""
   conversionEnabled: Boolean!
+}
+
+"""
+Service-only. Every field the worker writes (REQ-7); null or empty means omit.
+"""
+type MusicFileTags {
+  title: String!
+  artist: String!
+  albumArtist: String!
+  album: String!
+  trackNumber: Int!
+  trackTotal: Int!
+  discNumber: Int!
+  discTotal: Int!
+  year: Int
+
+  """Most-voted first, at most three."""
+  genres: [String!]!
+  isrc: String
+  compilation: Boolean!
+  recordingMbid: String!
+  releaseMbid: String!
+  releaseGroupMbid: String!
+  artistMbids: [String!]!
+  albumArtistMbid: String!
+}
+
+"""
+Service-only (SERVICE_TOKEN). Read by the worker when it starts filing a track.
+"""
+type MusicFileDetails {
+  """MusicTrackDownload id."""
+  id: Int!
+
+  """
+  Resolved container path of the converted file inside the downloads root.
+  """
+  inputPath: String!
+
+  """
+  Resolved container path of the destinations root. Not `path_music` itself: an album keeps the
+  folder it was first filed under even after `path_music` changes (REQ-6, NFR-7).
+  """
+  outputRoot: String!
+
+  """
+  Destination relative to `outputRoot`, without extension, already made safe (REQ-5) and starting
+  with the album's library folder, e.g. `Music/Metallica/S&M/2-09 Enter Sandman`.
+  """
+  relativeStem: String!
+
+  """
+  File-name prefixes that mean "this track is already held" in the destination folder
+  (REQ-10), e.g. ["2-09 "]. Compared case-insensitively.
+  """
+  heldPrefixes: [String!]!
+
+  """
+  Resolved container path of the staged cover in the downloads root; null when there is none.
+  """
+  coverPath: String
+  tags: MusicFileTags!
 }
 
 type YoutubeCookiesStatus {
@@ -1297,6 +1370,9 @@ type Query {
   """Service-only."""
   musicConvertDetails(id: Int!): MusicConvertDetails!
 
+  """Service-only."""
+  musicFileDetails(id: Int!): MusicFileDetails!
+
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
 
@@ -1573,6 +1649,28 @@ type Mutation {
 
   """Service-only. The downloaded file is left untouched (REQ-10)."""
   musicConvertFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
+  """
+  Service-only. The worker took the filing job; the row reads as running.
+  """
+  musicFileStarted(id: Int!): Boolean!
+
+  """
+  Service-only. The file is in the library (or an existing one was kept: `adopted`, REQ-10).
+  `api` then deletes the converted input from the downloads root; the worker never does.
+  """
+  musicTrackFiled(
+    id: Int!
+
+    """Relative to `outputRoot`, extension included."""
+    relativePath: String!
+    adopted: Boolean!
+  ): Boolean!
+
+  """
+  Service-only. Nothing was written to the library; the converted input is untouched.
+  """
+  musicFileFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
 
   """Admin only. `content` is the whole cookies.txt."""
   setYoutubeCookies(content: String!): YoutubeCookiesStatus!

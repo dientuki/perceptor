@@ -65,6 +65,10 @@ export const ERROR_KEYS = {
   MUSIC_CONVERT_FAILED: 'error.music.convert_failed',
   MUSIC_CONVERT_UNREADABLE: 'error.music.convert_unreadable',
   MUSIC_CONVERT_INTERRUPTED: 'error.music.convert_interrupted',
+  // Spec 128
+  MUSIC_FILE_FAILED: 'error.music.file_failed',
+  MUSIC_FILE_INPUT_MISSING: 'error.music.file_input_missing',
+  MUSIC_FILE_INTERRUPTED: 'error.music.file_interrupted',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',
@@ -94,6 +98,8 @@ export const ERROR_KEYS = {
   SETTING_EXPECTED_ENUM_LIST: 'error.setting.expected_enum_list',
   SETTING_MISSING: 'error.setting.missing',
   SETTING_EXPECTED_CRON: 'error.setting.expected_cron',
+  // Spec 128, REQ-1
+  SETTING_EXPECTED_FOLDER_NAME: 'error.setting.expected_folder_name',
   LANGUAGE_DUPLICATE: 'error.language.duplicate',
   LANGUAGE_UNAVAILABLE: 'error.language.unavailable',
   TORRENT_GROUP_NOT_FOUND: 'error.torrent_group.not_found',

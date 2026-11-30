@@ -850,6 +850,9 @@ model MusicAlbum {
   tracksSyncedAt   DateTime?
   // Spec 126, REQ-1
   status           MediaStatus @default(MISSING)
+  // Spec 128, REQ-6 NFR-6
+  libraryFolder        String?   @db.VarChar(1000)
+  metadataBackfilledAt DateTime?
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
@@ -877,6 +880,10 @@ model MusicTrack {
   status              MediaStatus @default(MISSING)
   youtubeVideoId      String?     @db.VarChar(16)
   youtubeChosenByUser Boolean     @default(false)
+  // Spec 128, REQ-2 REQ-12
+  artistCredit        String?     @db.VarChar(1024)
+  artistMbids         Json        @default("[]")
+  filePath            String?     @db.VarChar(1000)
 
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]
@@ -901,6 +908,8 @@ model MusicAlbumGenre {
   album   MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
   genreId Int
   genre   MusicGenre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  // Spec 128, REQ-12
+  votes   Int        @default(0)
 
   @@id([albumId, genreId])
   @@index([genreId])
@@ -912,6 +921,8 @@ model MusicArtistGenre {
   artist   MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
   genreId  Int
   genre    MusicGenre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  // Spec 128, REQ-12
+  votes    Int         @default(0)
 
   @@id([artistId, genreId])
   @@index([genreId])
@@ -974,6 +985,10 @@ model MusicTrackDownload {
   convertedAt        DateTime?
   convertStartedAt   DateTime?
   convertOrphanCount Int       @default(0)
+  // Spec 128, REQ-2 NFR-4
+  fileStartedAt   DateTime?
+  fileOrphanCount Int       @default(0)
+  filedAt         DateTime?
   discardedAt      DateTime?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt

@@ -130,7 +130,11 @@ export default async function MusicAlbumPage({ params }: PageProps) {
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
               {t("album.tracks")}
             </h2>
-            <TrackList tracks={album.tracks} owned={album.inLibrary} />
+            <TrackList
+              tracks={album.tracks}
+              owned={album.inLibrary}
+              albumArtist={album.artist.name}
+            />
           </section>
         </div>
       </div>

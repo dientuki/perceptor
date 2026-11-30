@@ -4,8 +4,10 @@ import {
   MUSIC_CONVERT_CANCEL_CHANNEL,
   MUSIC_CONVERT_JOB,
   MUSIC_CONVERT_QUEUE,
+  MUSIC_FILE_JOB,
   MusicConvertCancelMessage,
   MusicConvertJob,
+  MusicFileJob,
 } from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
 import { RedisService } from '@/redis/redis.service';
@@ -13,41 +15,36 @@ import { RedisService } from '@/redis/redis.service';
 export const musicConvertJobId = (trackDownloadId: number) =>
   `music-convert-${trackDownloadId}`;
 
+// Spec 128, REQ-2 NFR-4
+export const musicFileJobId = (trackDownloadId: number) =>
+  `music-file-${trackDownloadId}`;
+
 // Spec 127, REQ-11 NFR-1 NFR-2
 @Injectable()
 export class MusicConvertQueueService implements OnModuleDestroy {
   private readonly logger = new Logger(MusicConvertQueueService.name);
-  private readonly queue = new Queue<MusicConvertJob>(MUSIC_CONVERT_QUEUE, {
+  private readonly queue = new Queue<MusicConvertJob | MusicFileJob>(MUSIC_CONVERT_QUEUE, {
     connection: redisConnection(),
   });
 
   constructor(private readonly redis: RedisService) {}
 
-  async enqueue(trackDownloadId: number): Promise<boolean> {
-    const jobId = musicConvertJobId(trackDownloadId);
-    try {
-      const existing = await this.queue.getJob(jobId);
-      if (existing) await existing.remove().catch(() => undefined);
-      await this.queue.add(
-        MUSIC_CONVERT_JOB,
-        { trackDownloadId },
-        { jobId, removeOnComplete: true, removeOnFail: true },
-      );
-      return true;
-    } catch (err) {
-      this.logger.warn(
-        `music conversion enqueue failed for ${jobId}: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      );
-      return false;
-    }
+  enqueue(trackDownloadId: number): Promise<boolean> {
+    return this.add(MUSIC_CONVERT_JOB, musicConvertJobId(trackDownloadId), trackDownloadId);
   }
 
-  async withdraw(trackDownloadId: number): Promise<boolean> {
-    const jobId = musicConvertJobId(trackDownloadId);
-    await this.queue.remove(jobId);
-    return (await this.queue.getJob(jobId)) == null;
+  withdraw(trackDownloadId: number): Promise<boolean> {
+    return this.remove(musicConvertJobId(trackDownloadId));
+  }
+
+  // Spec 128, REQ-2 NFR-4
+  enqueueFiling(trackDownloadId: number): Promise<boolean> {
+    return this.add(MUSIC_FILE_JOB, musicFileJobId(trackDownloadId), trackDownloadId);
+  }
+
+  // Spec 128, REQ-14 NFR-4
+  withdrawFiling(trackDownloadId: number): Promise<boolean> {
+    return this.remove(musicFileJobId(trackDownloadId));
   }
 
   async publishCancel(trackDownloadId: number): Promise<void> {
@@ -56,6 +53,31 @@ export class MusicConvertQueueService implements OnModuleDestroy {
       MUSIC_CONVERT_CANCEL_CHANNEL,
       JSON.stringify(message),
     );
+  }
+
+  private async add(name: string, jobId: string, trackDownloadId: number): Promise<boolean> {
+    try {
+      const existing = await this.queue.getJob(jobId);
+      if (existing) await existing.remove().catch(() => undefined);
+      await this.queue.add(
+        name,
+        { trackDownloadId },
+        { jobId, removeOnComplete: true, removeOnFail: true },
+      );
+      return true;
+    } catch (err) {
+      this.logger.warn(
+        `music ${name} enqueue failed for ${jobId}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async remove(jobId: string): Promise<boolean> {
+    await this.queue.remove(jobId);
+    return (await this.queue.getJob(jobId)) == null;
   }
 
   async onModuleDestroy() {

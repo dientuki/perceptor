@@ -82,3 +82,7 @@ export const MUSIC_CONVERT_JOB = 'music-convert';
 export type MusicConvertJob = { trackDownloadId: number };
 export const MUSIC_CONVERT_CANCEL_CHANNEL = 'music-convert:cancel';
 export type MusicConvertCancelMessage = { trackDownloadId: number };
+
+// Spec 128, REQ-2 NFR-4
+export const MUSIC_FILE_JOB = 'music-file';
+export type MusicFileJob = { trackDownloadId: number };

@@ -9,6 +9,7 @@ import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { EncodeQueueService } from '@/queue/encode-queue.service';
 import { LibraryTagsService } from '@/library-tags/library-tags.service';
 import { MusicConversionService } from '@/music-acquisition/music-conversion.service';
+import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
@@ -112,6 +113,7 @@ describe('ProcessJobsService', () => {
         { provide: LibraryProbeQueueService, useValue: libraryProbeQueue },
         { provide: LibraryTagsService, useValue: libraryTags },
         { provide: MusicConversionService, useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) } },
+        { provide: MusicFilingService, useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) } },
       ],
     }).compile();
 

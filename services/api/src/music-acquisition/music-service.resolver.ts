@@ -9,6 +9,8 @@ import { MusicCandidateInput } from './dto/music-candidate.input';
 import { MusicReportsService } from './music-reports.service';
 import { MusicConversionService } from './music-conversion.service';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
+import { MusicFilingService } from './music-filing.service';
+import { MusicFileDetails } from './entities/music-file-details.entity';
 
 function assertService(principal: AuthPrincipal): void {
   if (principal.type !== 'service') {
@@ -22,6 +24,7 @@ export class MusicServiceResolver {
   constructor(
     private readonly reports: MusicReportsService,
     private readonly conversion: MusicConversionService,
+    private readonly filing: MusicFilingService,
   ) {}
 
   @AllowService()
@@ -211,5 +214,64 @@ export class MusicServiceResolver {
   ): Promise<boolean> {
     assertService(principal);
     return this.conversion.failed(id, errorKey, retryable);
+  }
+
+  // Spec 128, REQ-3 REQ-7 REQ-9 REQ-10 NFR-1
+  @AllowService()
+  @Query(() => MusicFileDetails, { name: 'musicFileDetails', description: 'Service-only.' })
+  musicFileDetails(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<MusicFileDetails> {
+    assertService(principal);
+    return this.filing.details(id);
+  }
+
+  // Spec 128, NFR-4 NFR-5
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicFileStarted',
+    description: 'Service-only. The worker took the filing job; the row reads as running.',
+  })
+  musicFileStarted(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.filing.started(id);
+  }
+
+  // Spec 128, REQ-2 REQ-10 REQ-11 NFR-5
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicTrackFiled',
+    description:
+      'Service-only. The file is in the library (or an existing one was kept: `adopted`, REQ-10).\n`api` then deletes the converted input from the downloads root; the worker never does.',
+  })
+  musicTrackFiled(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('relativePath', { type: () => String, description: 'Relative to `outputRoot`, extension included.' })
+    relativePath: string,
+    @Args('adopted', { type: () => Boolean }) adopted: boolean,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.filing.filed(id, relativePath, adopted);
+  }
+
+  // Spec 128, REQ-2 NFR-5
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicFileFailed',
+    description: 'Service-only. Nothing was written to the library; the converted input is untouched.',
+  })
+  musicFileFailed(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('errorKey', { type: () => String }) errorKey: string,
+    @Args('retryable', { type: () => Boolean }) retryable: boolean,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.filing.failed(id, errorKey, retryable);
   }
 }

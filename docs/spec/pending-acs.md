@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-11-29**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-11-30**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 52 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **75** de 127 |
-| ACs pendientes | **605** |
-| ACs totales del proyecto | 1569 |
-| ACs verificados | 964 (61%) |
+| Specs con ACs pendientes | **76** de 128 |
+| ACs pendientes | **619** |
+| ACs totales del proyecto | 1585 |
+| ACs verificados | 966 (61%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 128 | music-library-filing | Implemented | 14/16 | 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **Sesion admin en un browser.** El 2026-11-30 se archivaron en vivo 22 temas ya convertidos por `127` (Nirvana, *The Black Mages*): `Music/<Artista>/<Album>/NN Tema.opus`, todos `COMPLETED`, sin `.part`, sin residuos en descargas, una notificacion por album; ffprobe con todos los tags y tapa de 500 px (AC-4, AC-16 tildadas). El browser no tenia sesion, asi que falta lo de UI (1, 10) y todo lo que pide registrar y bajar un album puntual: S&M doble disco (2, 3, 14), *Burlesque* (6), AC/DC (7), Daft Punk contra una copia de `~/Music` (8), `disc_folders` (5), un album sin tapa (13: los 7 archivados tenian tapa) y el MP3 en VLC/Rhythmbox (15). La 9 se vio casi entera sin querer: con `/mnt/perceptor` sin permiso para el worker (1000:1000 sin el grupo 1001) los 22 quedaron `ERROR`/`file_failed`, sin `.part` y con la entrada intacta, y al crear `Music` se archivaron sin pedido nuevo a YouTube; falta ver el texto en castellano y el boton Retry (el reintento se hizo por SQL). La 11 necesita matar el worker durante un archivado (dura ~1 s por tema); la 12 una biblioteca de musica en Jellyfin. Las unidades estan en verde: `library-path` 67, `music-library-paths` 14, `music-filing` 38, `write-tags` 23 contra mutagen real, `music-file` 24, `place-without-replace`/`held-file` 25. |
 | 127 | music-audio-format | Implemented | 2/15 | 4, 12 | **Una corrida de pipeline.** Las 13 restantes se vieron en vivo el 2026-11-28. La 12 necesita un encode de video corriendo a la vez que una conversion: en este stack no habia ninguna fuente de pelicula o episodio para encodear. La conversion ya corre en su propia cola `music-convert` con su propio `Worker`. La 4 necesita un video de YouTube cuyo mejor audio sea AAC: todos los candidatos vistos venian en Opus. La regla (AAC con destino `opus` da `CONVERTED`, `.m4a` AAC con conversion apagada da `KEPT`) esta cubierta por `decide-conversion.spec.ts`. |
 | 126 | youtube-music-acquisition | Implemented | 7/22 | 10, 13, 15, 16, 17, 19, 20 | **Un segundo usuario.** Las 15 restantes se vieron en vivo como admin (T031). Esperan cosas distintas. La 13 y la mitad no-admin de la 20 necesitan una sesion de un usuario que no tenga el album. La mitad de la 20 con archivo invalido ya se vio en vivo. La 16 necesita un JWT de usuario: la segunda instancia ya se vio salir con exit 1, y la llamada anonima respondio `unauthenticated`. La 15 necesita el visto bueno del duenio para borrar un album de prueba como ultimo duenio, y Redis detenido. La 19 necesita un `cookies.txt` real de YouTube. En la 10 el Delete siempre le gano a la carrera del reporte tardio: un reporte enviado a mano devolvio `download_gone`, y el abandono en `music` esta cubierto solo por `music-track.job.spec.ts`. La 17 espera la proxima RC (T033). |
 | 124 | subtitle-upload | Approved | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
@@ -108,13 +109,13 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 605 ACs pendientes no son 605 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 53%:
+Los 619 ACs pendientes no son 619 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 52%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Sin clasificar | 165 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124 |
 | Una corrida de pipeline | 156 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127 |
-| Sesion admin en un browser | 37 | 112, 113, 114, 119 |
+| Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 33 | 015, 049, 061, 066, 104 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
 | Adquisiciones reales | 18 | 073, 076 |

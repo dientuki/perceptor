@@ -3,6 +3,52 @@ import { SettingsService } from '@/settings/settings.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 
 const ARTIST_MBID = '5b11f4ce-a62d-471e-81fc-a69a8278c7da';
+const RELEASE_MBID = 'b1f9e3a2-6b2c-4d0e-9a51-0c3f2e7d8a11';
+const VARIOUS_ARTISTS = '89ad4ac3-39f7-470e-963a-56509c546377';
+const CHER = 'bfcc6d75-a6a5-4bc6-8282-47aec8531818';
+const AGUILERA = 'b202beb7-99bd-47e7-8b72-195c8d72ebdd';
+
+const BURLESQUE_RELEASE = {
+  id: RELEASE_MBID,
+  title: 'Burlesque',
+  barcode: '886977965429',
+  'artist-credit': [{ name: 'Various Artists', joinphrase: '', artist: { id: VARIOUS_ARTISTS, name: 'Various Artists' } }],
+  'release-group': { id: 'c3a1f0b4-5d4e-4f6a-8b7c-9d0e1f2a3b4c' },
+  media: [
+    {
+      position: 1,
+      format: 'CD',
+      'track-count': 3,
+      tracks: [
+        {
+          position: 1,
+          title: 'Something’s Got a Hold on Me',
+          length: 186000,
+          'artist-credit': [
+            { name: 'Christina Aguilera', joinphrase: '', artist: { id: AGUILERA, name: 'Christina Aguilera' } },
+          ],
+          recording: { id: 'rec-1', title: 'Something’s Got a Hold on Me', isrcs: ['USRC11001234'] },
+        },
+        {
+          position: 2,
+          title: 'Welcome to Burlesque',
+          length: 160000,
+          'artist-credit': [
+            { name: 'Cher', joinphrase: ' feat. ', artist: { id: CHER, name: 'Cher' } },
+            { name: 'Christina Aguilera', joinphrase: '', artist: { id: AGUILERA, name: 'Christina Aguilera' } },
+          ],
+          recording: { id: 'rec-2', title: 'Welcome to Burlesque', isrcs: [] },
+        },
+        {
+          position: 3,
+          title: 'Instrumental',
+          length: 90000,
+          recording: { id: 'rec-3', title: 'Instrumental' },
+        },
+      ],
+    },
+  ],
+};
 
 function settingsStub(map: Record<string, string> = {}): SettingsService & { getMap: jest.Mock } {
   return { getMap: jest.fn().mockResolvedValue(map) } as unknown as SettingsService & {
@@ -28,7 +74,11 @@ function response(status: number, body: unknown = {}, headers: Record<string, st
 // pauses the whole gate, so a background fetch stops hammering while a search
 // backs off; a run of 503s inside the retry budget still answers, and one
 // beyond it surfaces as `catalog_unavailable`, never as an empty list; and a
-// 404 is `not_found`, never an outage.
+// 404 is `not_found`, never an outage. It also pins the release lookup's
+// `artist-credits` include and the mapping of track credits and genre `count`:
+// without them every track is written with no credit and every genre with 0
+// votes, and the files are tagged with the album artist and an arbitrary genre
+// with nothing in the log (Spec 128, REQ-12).
 describe('MusicBrainzClient', () => {
   let fetchMock: jest.Mock;
   let starts: number[];
@@ -224,6 +274,59 @@ describe('MusicBrainzClient', () => {
         response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE } },
       });
       expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('credits and genre votes', () => {
+    it('asks the release lookup for artist credits and maps each track credit with its join phrase', async () => {
+      fetchMock.mockResolvedValue(response(200, BURLESQUE_RELEASE));
+      const client = new MusicBrainzClient(settingsStub());
+
+      const detail = await settle(client.release(RELEASE_MBID));
+
+      const inc = new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('inc') ?? '';
+      expect(inc.split(' ')).toEqual(
+        expect.arrayContaining(['recordings', 'isrcs', 'release-groups', 'artist-credits']),
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(detail.tracks.map((t) => [t.artistCredit, t.artistMbids])).toEqual([
+        ['Christina Aguilera', [AGUILERA]],
+        ['Cher feat. Christina Aguilera', [CHER, AGUILERA]],
+        [null, []],
+      ]);
+    });
+
+    it('keeps MusicBrainz vote counts on release-group and artist genres', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          response(200, {
+            id: ARTIST_MBID,
+            title: 'Burlesque',
+            'artist-credit': BURLESQUE_RELEASE['artist-credit'],
+            genres: [
+              { name: 'soundtrack', count: 5 },
+              { name: 'pop', count: 2 },
+              { name: ' ', count: 9 },
+            ],
+          }),
+        )
+        .mockResolvedValueOnce(
+          response(200, { id: CHER, name: 'Cher', genres: [{ name: 'pop', count: 12 }, { name: 'dance-pop' }] }),
+        );
+      const client = new MusicBrainzClient(settingsStub());
+
+      const group = await settle(client.releaseGroup(ARTIST_MBID));
+      const artist = await settle(client.artist(CHER));
+
+      expect(group.genres).toEqual([
+        { name: 'soundtrack', votes: 5 },
+        { name: 'pop', votes: 2 },
+      ]);
+      expect(group.artistName).toBe('Various Artists');
+      expect(artist.genres).toEqual([
+        { name: 'pop', votes: 12 },
+        { name: 'dance-pop', votes: 0 },
+      ]);
     });
   });
 

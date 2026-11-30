@@ -20,6 +20,7 @@ import {
   MUSIC_CONVERT_QUEUE,
   MUSIC_CONVERT_JOB,
   MUSIC_CONVERT_CANCEL_CHANNEL,
+  MUSIC_FILE_JOB,
 } from './queue/types';
 import type {
   SourceReadyJob,
@@ -33,6 +34,7 @@ import type {
   LibraryTagsJob,
   MusicConvertJob,
   MusicConvertCancelMessage,
+  MusicFileJob,
 } from './queue/types';
 import { handleSourceReady } from './jobs/source-ready.job';
 import { handleEncode } from './jobs/encode.job';
@@ -43,6 +45,7 @@ import { handleSubtitleProbe } from './jobs/subtitle-probe.job';
 import { handleLibraryProbe } from './jobs/library-probe.job';
 import { handleLibraryTags } from './jobs/library-tags.job';
 import { handleMusicConvert } from './jobs/music-convert.job';
+import { handleMusicFile } from './jobs/music-file.job';
 import { cancelEncode, musicConvertCancellation } from './encode/cancellation';
 import { VERDICT_CALL_TIMEOUT_MS, installVerdictStore } from './encode/verdict-store';
 import {
@@ -274,16 +277,19 @@ async function main() {
     },
   );
 
-  // Spec 127, REQ-11 NFR-4 T011
-  const musicConvertWorker = new Worker<MusicConvertJob>(
+  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015
+  const musicConvertWorker = new Worker<MusicConvertJob | MusicFileJob>(
     MUSIC_CONVERT_QUEUE,
     async (job) => {
-      if (job.name !== MUSIC_CONVERT_JOB) {
-        console.log(`[worker] unknown job ${job.name}, ignoring`);
+      if (job.name === MUSIC_CONVERT_JOB) {
+        await handleMusicConvert(job as Job<MusicConvertJob>);
         return;
       }
-
-      await handleMusicConvert(job);
+      if (job.name === MUSIC_FILE_JOB) {
+        await handleMusicFile(job as Job<MusicFileJob>);
+        return;
+      }
+      console.log(`[worker] unknown job ${job.name}, ignoring`);
     },
     {
       connection,

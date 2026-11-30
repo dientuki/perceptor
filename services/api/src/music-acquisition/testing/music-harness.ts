@@ -13,6 +13,7 @@ import { MusicAcquisitionService } from '../music-acquisition.service';
 import { MusicReportsService } from '../music-reports.service';
 import { MusicConversionService } from '../music-conversion.service';
 import { MusicFilesService } from '../music-files.service';
+import { MusicLibraryPathsService } from '../music-library-paths.service';
 import { YoutubeCookiesService } from '../youtube-cookies.service';
 import { MusicPrismaFake } from './music-prisma.fake';
 
@@ -33,13 +34,18 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
   const convertQueue = {
     enqueue: jest.fn().mockResolvedValue(true),
     withdraw: jest.fn().mockResolvedValue(true),
+    enqueueFiling: jest.fn().mockResolvedValue(true),
+    withdrawFiling: jest.fn().mockResolvedValue(true),
     publishCancel: jest.fn().mockResolvedValue(undefined),
   };
 
   const recomputeTrack = async (trackId: number) => {
     const track = prisma.rows('musicTrack', { id: trackId })[0];
     if (!track) return;
-    track.status = deriveMusicTrackStatus(prisma.rows('musicTrackDownload', { trackId }) as never);
+    track.status = deriveMusicTrackStatus({
+      filePath: track.filePath,
+      downloads: prisma.rows('musicTrackDownload', { trackId }) as never,
+    });
     const album = prisma.rows('musicAlbum', { id: track.albumId })[0];
     album.status = deriveMusicAlbumStatus(
       prisma.rows('musicTrack', { albumId: album.id }).map((row) => row.status),
@@ -54,6 +60,7 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
 
   const asPrisma = prisma as unknown as PrismaService;
   const files = new MusicFilesService(roots);
+  const libraryPaths = new MusicLibraryPathsService(asPrisma, settingsService, roots);
   const cookies = new YoutubeCookiesService(asPrisma);
   const acquisition = new MusicAcquisitionService(
     asPrisma,
@@ -63,6 +70,7 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     titleStatus as unknown as TitleStatusService,
     files,
     convertQueue as unknown as MusicConvertQueueService,
+    libraryPaths,
   );
   const reports = new MusicReportsService(
     asPrisma,
@@ -80,7 +88,7 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     files,
     convertQueue as unknown as MusicConvertQueueService,
   );
-  return { settings, queue, convertQueue, titleStatus, files, cookies, acquisition, reports, conversion };
+  return { settings, queue, convertQueue, titleStatus, files, libraryPaths, cookies, acquisition, reports, conversion };
 }
 
 export function seedMusicAlbum(prisma: MusicPrismaFake) {
@@ -117,6 +125,7 @@ export async function createMusicHarness() {
   return {
     base,
     downloadsRoot,
+    libraryRoot,
     prisma,
     ...services,
     ...seedMusicAlbum(prisma),
@@ -125,6 +134,12 @@ export async function createMusicHarness() {
     track: (trackId: number) => prisma.rows('musicTrack', { id: trackId })[0],
     writeDownloaded: async (rootRelative: string, content = 'audio') => {
       const path = join(downloadsRoot, rootRelative);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, content);
+      return path;
+    },
+    writeLibrary: async (rootRelative: string, content = 'held') => {
+      const path = join(libraryRoot, rootRelative);
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, content);
       return path;

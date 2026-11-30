@@ -18,7 +18,7 @@ const ARTIST: MbArtist = {
   disambiguation: 'Japanese band',
   artistType: 'Group',
   country: 'JP',
-  genres: ['rock'],
+  genres: [{ name: 'rock', votes: 3 }],
 };
 
 function group(mbid: string, overrides: Partial<MbReleaseGroup> = {}): MbReleaseGroup {
@@ -31,7 +31,7 @@ function group(mbid: string, overrides: Partial<MbReleaseGroup> = {}): MbRelease
     year: 2003,
     artistMbid: ARTIST_MBID,
     artistName: 'The Black Mages',
-    genres: ['rock'],
+    genres: [{ name: 'rock', votes: 3 }],
     ...overrides,
   };
 }

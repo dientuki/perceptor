@@ -38,6 +38,9 @@ RUN apk add --no-cache python3 py3-pip py3-numpy && \
     apk add --no-cache --virtual .ffsubsync-build build-base python3-dev && \
     pip install --no-cache-dir --break-system-packages ffsubsync==0.5.1 && \
     apk del .ffsubsync-build
+# Spec 128: mutagen writes music tags and covers (python/music_tag.py); pure Python.
+RUN pip install --no-cache-dir --break-system-packages mutagen==1.47.0
+COPY python/ /opt/perceptor/python/
 # whisper-cli, its shared libraries and the model (see the whisper stage).
 RUN apk add --no-cache libstdc++ libgomp
 COPY --from=whisper /out/ /opt/whisper/

@@ -3486,6 +3486,78 @@ Two cross-service rules are not in the SDL:
 
 `api`, not `web`, decides from the key whether Retry converts or downloads again.
 
+## 128 — Music library filing
+
+This is an additive change. The full SDL and error table are in
+`features/128-music-library-filing/spec.md` § GraphQL Contract Delta.
+
+After `127`'s conversion, the `worker` tags the final file, embeds the album cover and places it in
+the music library under the destinations root. The track reads `COMPLETED` once filed. `api`
+computes every path; the worker knows no layout. `music` is unchanged.
+
+```graphql
+type MusicTrack {
+  libraryPath: String    # host path of the filed or adopted file; admin-only, null for other callers
+  artistCredit: String   # MusicBrainz artist credit; null when the catalog has none
+}
+type MusicFileDetails { id: Int!  inputPath: String!  outputRoot: String!  relativeStem: String!  heldPrefixes: [String!]!  coverPath: String  tags: MusicFileTags! }   # service-only
+type MusicFileTags { title: String!  artist: String!  albumArtist: String!  album: String!  trackNumber: Int!  trackTotal: Int!  discNumber: Int!  discTotal: Int!  year: Int  genres: [String!]!  isrc: String  compilation: Boolean!  recordingMbid: String!  releaseMbid: String!  releaseGroupMbid: String!  artistMbids: [String!]!  albumArtistMbid: String! }   # service-only
+musicFileDetails(id: Int!): MusicFileDetails!
+musicFileStarted(id: Int!): Boolean!
+musicTrackFiled(id: Int!, relativePath: String!, adopted: Boolean!): Boolean!
+musicFileFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+```
+
+**Settings.** Three catalog keys, read and written through the existing `settings`/`updateSettings`
+(admin-only):
+
+- `path_music`: a path segment relative to the library root, default `Music`, with the existing
+  path-setting errors;
+- `music_library_layout`: enum `perceptor`/`album_year`/`disc_folders`, default `perceptor`,
+  `error.setting.expected_enum` otherwise;
+- `music_compilations_folder`: a new `folder_name` kind, default `Recopilaciones`. It must be one
+  segment with no `/` or `\`, not `.`/`..`, with no leading or trailing spaces and at most 255 bytes,
+  else `error.setting.expected_folder_name` (`{ key }`).
+
+`web` sends the layout and the compilations folder on every save of the Música tab, and `path_music`
+with the other folder paths. A changed layout or folder applies only to albums with nothing filed
+yet.
+
+**Status.** `MusicTrack.status` and `MusicAlbum.status` stay `String!` and may now read `COMPLETED`,
+shown with the label films use. A track whose file is already in the library (filed or adopted)
+reads `COMPLETED` whatever its download rows say.
+
+**Service-only operations.** The four above reject a signed-in user with
+`error.auth.unauthenticated`. `inputPath`, `outputRoot` and `coverPath` are resolved container
+paths; `relativeStem` is relative to `outputRoot`, already safe, with no extension, and starts with
+the album's library folder. `relativePath` in `musicTrackFiled` is relative to `outputRoot`, with the
+extension. `adopted: true` means a held file was kept and nothing was written. Every report is
+idempotent, and a report about a row discarded, deleted or superseded is answered
+`error.music.download_gone`, which the worker takes as "abandon and remove its `.part`".
+
+Cross-service rules not in the SDL:
+
+- the worker writes `<final>.part.<ext>` beside the destination and places it with a rename that
+  never replaces an existing file (constitution Article XII);
+- the worker never deletes the converted input or the staged cover: `api` does, inside
+  `musicTrackFiled`;
+- the worker never computes a path or a folder name.
+
+**The queue.** Hand-copied in `services/api/src/queue/types.ts` and `services/worker/src/queue/types.ts`:
+
+| Queue / channel | Job | Payload |
+| :-- | :-- | :-- |
+| `music-convert` | `music-file` (`jobId` `music-file-<id>`) | `{ trackDownloadId: number }` |
+| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, also cancels a running `music-file` |
+
+**New keys**, stored on a track as `lastError`, all `retryable: true`:
+
+- `error.music.file_failed`: writing, tagging or renaming failed. Retry files again.
+- `error.music.file_input_missing`: the converted input is gone. Retry downloads again.
+- `error.music.file_interrupted`: orphaned by a worker crash twice in a row. Retry files again.
+
+`api`, not `web`, decides from the key whether Retry files or downloads again.
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding

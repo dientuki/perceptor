@@ -19,10 +19,20 @@ const DEFAULTS: Record<string, Row> = {
     convertedAt: null,
     convertStartedAt: null,
     convertOrphanCount: 0,
+    fileStartedAt: null,
+    fileOrphanCount: 0,
+    filedAt: null,
     discardedAt: null,
   },
-  musicTrack: { status: 'MISSING', youtubeVideoId: null, youtubeChosenByUser: false, durationMs: null, isrcs: [] },
-  musicAlbum: { status: 'MISSING', firstReleaseDate: null },
+  musicTrack: {
+    status: 'MISSING',
+    youtubeVideoId: null,
+    youtubeChosenByUser: false,
+    durationMs: null,
+    isrcs: [],
+    filePath: null,
+  },
+  musicAlbum: { status: 'MISSING', firstReleaseDate: null, libraryFolder: null },
   musicTrackCandidate: { channel: null, durationMs: null, thumbnailUrl: null },
 };
 
@@ -32,6 +42,9 @@ const MODELS = [
   'musicTrack',
   'musicAlbum',
   'musicArtist',
+  'musicGenre',
+  'musicAlbumGenre',
+  'musicArtistGenre',
   'musicTrackCandidate',
   'setting',
   'userMusicAlbum',
@@ -126,13 +139,19 @@ export class MusicPrismaFake {
   }
 
   private delegate(model: string) {
-    const copy = (row: Row | undefined) => (row ? { ...row } : null);
-    const findFirst = async ({ where = {}, orderBy }: Row = {}) => copy(this.order(this.rows(model, where), orderBy)[0]);
+    const copy = (row: Row | undefined, select?: Row) => {
+      if (!row) return null;
+      const out: Row = { ...row };
+      if (model === 'musicAlbum' && select?.artist) out.artist = copy(this.rows('musicArtist', { id: row.artistId })[0]);
+      return out;
+    };
+    const findFirst = async ({ where = {}, orderBy, select }: Row = {}) =>
+      copy(this.order(this.rows(model, where), orderBy)[0], select);
     const update = (row: Row, data: Row) => Object.assign(row, data, { updatedAt: new Date() });
     return {
-      findUnique: async ({ where }: Row) => (await findFirst({ where })) ?? null,
-      findUniqueOrThrow: async ({ where }: Row) => {
-        const row = await findFirst({ where });
+      findUnique: async ({ where, select }: Row) => (await findFirst({ where, select })) ?? null,
+      findUniqueOrThrow: async ({ where, select }: Row) => {
+        const row = await findFirst({ where, select });
         if (!row) throw new Error(`fake prisma: ${model} not found`);
         return row;
       },

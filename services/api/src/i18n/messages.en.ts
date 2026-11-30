@@ -84,6 +84,10 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_CONVERT_UNREADABLE]:
     'The downloaded file has no readable audio. Retry to download it again.',
   [ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED]: 'The conversion was interrupted twice in a row.',
+  [ERROR_KEYS.MUSIC_FILE_FAILED]: 'The track could not be saved to the library. Try again.',
+  [ERROR_KEYS.MUSIC_FILE_INPUT_MISSING]:
+    'The downloaded file was not found. Retry to download it again.',
+  [ERROR_KEYS.MUSIC_FILE_INTERRUPTED]: 'Saving to the library was interrupted twice in a row.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',
@@ -119,6 +123,8 @@ export const MESSAGES_EN: Record<string, string> = {
     'Setting "{key}" is missing — configure it in Settings before encoding',
   [ERROR_KEYS.SETTING_EXPECTED_CRON]:
     '"{key}" must be a valid cron expression',
+  [ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME]:
+    '"{key}" must be a valid folder name, with no slashes',
   [ERROR_KEYS.LANGUAGE_DUPLICATE]: 'Language {tag} is repeated',
   [ERROR_KEYS.LANGUAGE_UNAVAILABLE]: 'Language {tag} is not available',
   [ERROR_KEYS.TORRENT_GROUP_NOT_FOUND]: 'Torrent group {id} does not exist',

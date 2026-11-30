@@ -2,6 +2,7 @@ import { Resolver, ResolveField, Parent, Int, Context } from '@nestjs/graphql';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
+import { MusicLibraryPathsService } from '@/music-acquisition/music-library-paths.service';
 import { MusicLibraryService } from './music-library.service';
 import { MusicTrack } from './entities/music-track.entity';
 
@@ -10,7 +11,10 @@ const ADMIN_MEMO_KEY = 'musicTrackAdminMemo';
 // Spec 126, REQ-5 REQ-6
 @Resolver(() => MusicTrack)
 export class MusicTrackResolver {
-  constructor(private readonly library: MusicLibraryService) {}
+  constructor(
+    private readonly library: MusicLibraryService,
+    private readonly libraryPaths: MusicLibraryPathsService,
+  ) {}
 
   @ResolveField(() => String, { nullable: true })
   async audioContainer(@Parent() track: MusicTrack) {
@@ -50,6 +54,22 @@ export class MusicTrackResolver {
     if (!(await this.callerIsAdmin(principal, context))) return null;
     if (track.conversion !== undefined) return track.conversion;
     return (await this.library.trackFileFacts(track.id)).conversion;
+  }
+
+  // Spec 128, REQ-13
+  @ResolveField(() => String, {
+    nullable: true,
+    description:
+      'Host path of the filed or adopted file. Admin-only; null for other callers and while the track\nhas no file in the library.',
+  })
+  async libraryPath(
+    @Parent() track: MusicTrack,
+    @CurrentUser() principal: AuthPrincipal,
+    @Context() context: Record<string, unknown>,
+  ): Promise<string | null> {
+    if (!(await this.callerIsAdmin(principal, context))) return null;
+    const filePath = track.filePath !== undefined ? track.filePath : await this.library.trackFilePath(track.id);
+    return this.libraryPaths.hostPath(filePath);
   }
 
   private callerIsAdmin(principal: AuthPrincipal, context: Record<string, unknown>): Promise<boolean> {

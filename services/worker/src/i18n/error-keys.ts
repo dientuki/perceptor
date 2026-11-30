@@ -81,3 +81,7 @@ export const ERROR_LIBRARY_TAGS_ITEM_SETTLED = 'error.libraryTags.item_settled';
 export const ERROR_MUSIC_CONVERT_FAILED = 'error.music.convert_failed';
 export const ERROR_MUSIC_CONVERT_UNREADABLE = 'error.music.convert_unreadable';
 export const ERROR_MUSIC_DOWNLOAD_GONE = 'error.music.download_gone';
+
+// Spec 128, REQ-2 NFR-2
+export const ERROR_MUSIC_FILE_FAILED = 'error.music.file_failed';
+export const ERROR_MUSIC_FILE_INPUT_MISSING = 'error.music.file_input_missing';

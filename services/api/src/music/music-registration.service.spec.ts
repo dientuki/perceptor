@@ -69,7 +69,16 @@ function release(mbid: string, groupMbid: string): MbReleaseDetail {
     releaseGroupMbid: groupMbid,
     barcode: null,
     tracks: [
-      { recordingMbid: 'r1', discNumber: 1, position: 1, title: 'One', durationMs: 1000, isrcs: [] },
+      {
+        recordingMbid: 'r1',
+        discNumber: 1,
+        position: 1,
+        title: 'One',
+        durationMs: 1000,
+        isrcs: [],
+        artistCredit: 'Cher feat. Christina Aguilera',
+        artistMbids: ['a1', 'a2'],
+      },
     ],
   };
 }
@@ -92,9 +101,12 @@ async function flush(): Promise<void> {
 // only, never appears in a co-follower's library; a fetch that stamps
 // `discographySyncedAt` after one album failed is never resumed, so that album
 // is missing forever; a fetch that ignores a held claim doubles the
-// MusicBrainz request rate and races its own upserts; and a claim the previous
+// MusicBrainz request rate and races its own upserts; a claim the previous
 // process held when `api` restarted blocks the resume until it expires, so the
-// artist page sits half-filled with nothing in the log.
+// artist page sits half-filled with nothing in the log; and an album written
+// without its track credits or genre votes but stamped `metadataBackfilledAt`
+// is never re-read, so its files are tagged with the album artist and an
+// arbitrary genre forever (Spec 128, REQ-12 NFR-6).
 describe('MusicRegistrationService', () => {
   let service: MusicRegistrationService;
   let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
@@ -198,6 +210,50 @@ describe('MusicRegistrationService', () => {
 
       expect(prisma.musicArtist.create).not.toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('track credits and genre votes', () => {
+    it('writes each track credit, its MBIDs and every genre vote, and stamps the album as backfilled', async () => {
+      musicBrainz.releaseGroup.mockResolvedValue({
+        ...group(GROUP_NEW),
+        genres: [
+          { name: 'soundtrack', votes: 4 },
+          { name: 'Pop', votes: 2 },
+        ],
+      });
+      prisma.musicGenre.findMany.mockResolvedValue([
+        { id: 30, name: 'pop' },
+        { id: 31, name: 'soundtrack' },
+      ]);
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        id: 101,
+        mbid: GROUP_NEW,
+        artistId: 7,
+        title: 'x',
+        primaryType: 'Album',
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        editionMbid: 'e',
+        barcode: null,
+        genres: [],
+      });
+
+      await service.addAlbum(GROUP_NEW, 'user-a');
+
+      const data = prisma.musicAlbum.create.mock.calls[0][0].data;
+      expect(data.metadataBackfilledAt).toEqual(expect.any(Date));
+      expect(data.tracks.createMany.data).toEqual([
+        expect.objectContaining({
+          artistCredit: 'Cher feat. Christina Aguilera',
+          artistMbids: ['a1', 'a2'],
+        }),
+      ]);
+      expect(data.genres.createMany.data).toEqual([
+        { genreId: 30, votes: 2 },
+        { genreId: 31, votes: 4 },
+      ]);
     });
   });
 

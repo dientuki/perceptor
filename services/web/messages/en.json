@@ -128,7 +128,8 @@
     },
     "setting": {
       "expected_cron": "The value of {key} must be a valid cron expression",
-      "expected_enum_list": "{key} may only contain: {options}"
+      "expected_enum_list": "{key} may only contain: {options}",
+      "expected_folder_name": "{key} must be a valid folder name, with no slashes"
     },
     "calendar": {
       "invalid_date": "Invalid date: {value}",
@@ -270,7 +271,10 @@
       "interrupted": "The download was interrupted twice in a row.",
       "convert_failed": "The track could not be converted. Try again.",
       "convert_unreadable": "The downloaded file has no readable audio. Retry to download it again.",
-      "convert_interrupted": "The conversion was interrupted twice in a row."
+      "convert_interrupted": "The conversion was interrupted twice in a row.",
+      "file_failed": "The track could not be saved to the library. Try again.",
+      "file_input_missing": "The downloaded file was not found. Retry to download it again.",
+      "file_interrupted": "Saving to the library was interrupted twice in a row."
     }
   },
   "landing": {
@@ -1015,7 +1019,8 @@
       "saved": "Settings saved.",
       "saving": "Saving...",
       "save": "Save",
-      "musicEnabledLabel": "Enable music"
+      "musicEnabledLabel": "Enable music",
+      "musicFolderLabel": "Music folder"
     },
     "music": {
       "cookiesLabel": "YouTube cookies",
@@ -1043,7 +1048,15 @@
       },
       "mp3Hint": "Converting a lossy source (Opus, AAC) to MP3 loses quality.",
       "conversionLabel": "Convert music to the chosen format",
-      "conversionHint": "Off: the downloaded audio is never re-encoded. On: a source of higher quality than the chosen format is converted down to it, never up. Applies only to tracks downloaded from now on."
+      "conversionHint": "Off: the downloaded audio is never re-encoded. On: a source of higher quality than the chosen format is converted down to it, never up. Applies only to tracks downloaded from now on.",
+      "layoutLabel": "Library layout",
+      "layouts": {
+        "perceptor": "Artist/Album/01 Track",
+        "album_year": "Artist/Album (Year)/01 - Track",
+        "disc_folders": "Artist/Album (Year)/Disc 1/01 - Track"
+      },
+      "compilationsFolderLabel": "Compilations folder",
+      "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved."
     }
   },
   "preferences": {

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { createMusicHarness, MusicHarness, OWNER, rejectionKey, STRANGER } from './testing/music-harness';
@@ -564,6 +564,173 @@ describe('MusicAcquisitionService', () => {
       expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
       expect(existsSync(scratch)).toBe(true);
       expect(h.track(h.tracks[0].id).status).toBe('ENCODING');
+    });
+  });
+
+  // Spec 128, REQ-10 REQ-13 REQ-14 AC-8 AC-9 AC-14: a trigger that downloads a track the hand-kept
+  // library already holds spends a YouTube request and later files a second copy beside it; a symlink
+  // that leads the held check outside the library would be read as "not held" and downloaded; a Retry
+  // of file_failed that re-downloads spends a request the user never asked for; a Discard, Delete or
+  // correction that leaves a filing running writes a file into the library after the user dropped
+  // it; and a Delete that touches a filed file removes music the user kept. None of these raises.
+  describe('library filing', () => {
+    const FOLDER = 'Music/Soda Stereo/Canción animal';
+    const albumDir = () => join('music', String(h.album.id));
+    const sourceId = () => sources()[0].id;
+
+    const converted = async (trackIndex: number, extra: Record<string, unknown> = {}) => {
+      const row = h.liveOf(h.tracks[trackIndex].id);
+      const relativePath = join(albumDir(), `${row.id}.opus`);
+      const input = await h.writeDownloaded(relativePath);
+      Object.assign(row, { status: 'READY', relativePath, convertedAt: new Date(), ...extra });
+      await h.titleStatus.recomputeMusicAlbum(h.album.id);
+      return { row, input };
+    };
+
+    it('adopts the held tracks before a download, queueing only the one the library lacks', async () => {
+      const first = await h.writeLibrary(`${FOLDER}/01 Hand kept.mp3`, 'first bytes');
+      const third = await h.writeLibrary(`${FOLDER}/03 Other title.flac`, 'third bytes');
+
+      const download = await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+      expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(0);
+      expect(h.downloadsOf(h.tracks[2].id)).toHaveLength(0);
+      expect(h.liveOf(h.tracks[1].id)).toMatchObject({ status: 'QUEUED' });
+      expect(h.queue.enqueue).toHaveBeenCalledTimes(1);
+      expect(h.track(h.tracks[0].id)).toMatchObject({ filePath: `${FOLDER}/01 Hand kept.mp3`, status: 'COMPLETED' });
+      expect(h.track(h.tracks[2].id)).toMatchObject({ filePath: `${FOLDER}/03 Other title.flac`, status: 'COMPLETED' });
+      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder).toBe(FOLDER);
+      expect(await readFile(first, 'utf8')).toBe('first bytes');
+      expect(await readFile(third, 'utf8')).toBe('third bytes');
+      expect(download.musicTracks.map((child) => child.trackId)).toEqual([h.tracks[1].id]);
+    });
+
+    it('adopts a held track whose download failed, retiring the failed row instead of queueing one', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const failed = h.liveOf(h.tracks[0].id);
+      Object.assign(failed, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, retryable: true });
+      await h.titleStatus.recomputeMusicTrack(h.tracks[0].id);
+      await h.writeLibrary(`${FOLDER}/01 Track 1.opus`);
+      h.queue.enqueue.mockClear();
+
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+
+      expect(failed.discardedAt).toBeInstanceOf(Date);
+      expect(h.liveOf(h.tracks[0].id)).toBeUndefined();
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+      expect(h.track(h.tracks[0].id).status).toBe('COMPLETED');
+    });
+
+    it('refuses the trigger, writing nothing, when the album folder leads outside the library root', async () => {
+      const outside = join(h.base, 'outside');
+      await mkdir(join(outside, 'Soda Stereo', 'Canción animal'), { recursive: true });
+      await writeFile(join(outside, 'Soda Stereo', 'Canción animal', '01 Stolen.mp3'), 'x');
+      await symlink(outside, join(h.libraryRoot, 'Music'));
+
+      expect(await rejectionKey(h.acquisition.acquireAlbum(h.album.id, OWNER))).toBe(ERROR_KEYS.MEDIA_ROOT_ESCAPES_ROOT);
+      expect(sources()).toHaveLength(0);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
+      expect(h.tracks.map((track) => h.track(track.id).filePath)).toEqual([null, null, null]);
+    });
+
+    it('Retry on file_failed or file_interrupted files the same row again, with no download', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      for (const key of [ERROR_KEYS.MUSIC_FILE_FAILED, ERROR_KEYS.MUSIC_FILE_INTERRUPTED]) {
+        const { row, input } = await converted(0, {
+          status: 'ERROR',
+          errorKey: key,
+          retryable: true,
+          fileStartedAt: new Date(),
+          fileOrphanCount: 2,
+        });
+        h.queue.enqueue.mockClear();
+        h.convertQueue.enqueueFiling.mockClear();
+
+        await h.acquisition.retry(row.id, OWNER);
+
+        expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
+        expect(row).toMatchObject({ status: 'READY', errorKey: null, fileStartedAt: null, fileOrphanCount: 0, discardedAt: null });
+        expect(row.convertedAt).toBeInstanceOf(Date);
+        expect(existsSync(input)).toBe(true);
+        expect(h.convertQueue.enqueueFiling).toHaveBeenCalledWith(row.id);
+        expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+        expect(h.queue.enqueue).not.toHaveBeenCalled();
+        expect(h.track(h.tracks[0].id).status).toBe('DOWNLOADED');
+      }
+    });
+
+    it('Retry on file_input_missing downloads again on a fresh row', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await converted(0, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_FILE_INPUT_MISSING, retryable: true });
+      h.queue.enqueue.mockClear();
+
+      await h.acquisition.retry(row.id, OWNER);
+
+      const fresh = h.liveOf(h.tracks[0].id);
+      expect(row.discardedAt).toBeInstanceOf(Date);
+      expect(fresh).toMatchObject({ status: 'QUEUED', relativePath: null });
+      expect(h.queue.enqueue).toHaveBeenCalledWith(fresh.id);
+      expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
+    });
+
+    it('Discard during a filing publishes the cancel, and of a waiting filing withdraws it', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const running = await converted(0, { fileStartedAt: new Date() });
+      const waiting = await converted(1);
+
+      await h.acquisition.discard(running.row.id, OWNER);
+      await h.acquisition.discard(waiting.row.id, OWNER);
+
+      expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(running.row.id);
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalledWith(waiting.row.id);
+      expect(h.convertQueue.withdrawFiling).toHaveBeenCalledWith(waiting.row.id);
+      expect(h.convertQueue.publishCancel.mock.invocationCallOrder[0]).toBeLessThan(
+        h.convertQueue.withdrawFiling.mock.invocationCallOrder[0],
+      );
+      expect(existsSync(running.input)).toBe(false);
+    });
+
+    it('Delete stops every pending filing first and leaves a filed track and its library file alone', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const filedFile = await h.writeLibrary(`${FOLDER}/01 Track 1.opus`, 'filed bytes');
+      const filed = h.liveOf(h.tracks[0].id);
+      Object.assign(filed, { status: 'READY', relativePath: join(albumDir(), 'gone.opus'), convertedAt: new Date(), filedAt: new Date() });
+      h.track(h.tracks[0].id).filePath = `${FOLDER}/01 Track 1.opus`;
+      h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder = FOLDER;
+      const running = await converted(1, { fileStartedAt: new Date() });
+      const waiting = await converted(2);
+
+      await h.acquisition.delete(sourceId(), OWNER);
+
+      expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(running.row.id);
+      expect(h.convertQueue.withdrawFiling).toHaveBeenCalledWith(waiting.row.id);
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalledWith(filed.id);
+      expect(h.convertQueue.withdrawFiling).not.toHaveBeenCalledWith(filed.id);
+      expect(await readFile(filedFile, 'utf8')).toBe('filed bytes');
+      expect(h.track(h.tracks[0].id)).toMatchObject({ filePath: `${FOLDER}/01 Track 1.opus`, status: 'COMPLETED' });
+      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder).toBe(FOLDER);
+      expect(existsSync(join(h.downloadsRoot, albumDir()))).toBe(false);
+    });
+
+    it('an unwind whose filing cancel cannot reach Redis deletes no row and no file', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { input } = await converted(0, { fileStartedAt: new Date() });
+      h.convertQueue.publishCancel.mockRejectedValue(new Error('redis down'));
+
+      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow('redis down');
+      expect(existsSync(input)).toBe(true);
+      expect(sources()).toHaveLength(1);
+    });
+
+    it('a correction cancels the running filing of the row it supersedes', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await converted(0, { fileStartedAt: new Date() });
+      h.track(h.tracks[0].id).youtubeVideoId = OTHER_VIDEO;
+
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+
+      expect(row.discardedAt).toBeInstanceOf(Date);
+      expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(row.id);
     });
   });
 

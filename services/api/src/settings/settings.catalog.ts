@@ -10,7 +10,8 @@ export type SettingKind =
   | 'enum'
   | 'languages'
   | 'enum_list'
-  | 'cron';
+  | 'cron'
+  | 'folder_name';
 
 export type SettingCatalogEntry = {
   kind: SettingKind;
@@ -31,6 +32,9 @@ export const DEFAULT_COMPRESSION_RESOLUTION: (typeof COMPRESSION_RESOLUTIONS)[nu
 // Spec 127, REQ-1
 export const MUSIC_FORMATS = ['flac', 'opus', 'mp3'] as const;
 
+// Spec 128, REQ-3
+export const MUSIC_LIBRARY_LAYOUTS = ['perceptor', 'album_year', 'disc_folders'] as const;
+
 export const SUBTITLE_TEXT_FORMATS = ['srt', 'ass', 'webvtt', 'mov_text'] as const;
 export const SUBTITLE_IMAGE_FORMATS = ['pgs', 'vobsub', 'dvb'] as const;
 
@@ -39,6 +43,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   path_movies: { kind: 'path', rootId: 'library' },
   path_shows: { kind: 'path', rootId: 'library' },
   path_shorts: { kind: 'path', rootId: 'library' },
+  // Spec 128, REQ-1
+  path_music: { kind: 'path', rootId: 'library' },
   tracker_api_key: { kind: 'secret' },
   movie_db_api_key: { kind: 'secret' },
   movies_enabled: { kind: 'boolean' },
@@ -50,6 +56,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 127, REQ-1
   music_format: { kind: 'enum', options: [...MUSIC_FORMATS] },
   music_conversion_enabled: { kind: 'boolean' },
+  // Spec 128, REQ-1
+  music_library_layout: { kind: 'enum', options: [...MUSIC_LIBRARY_LAYOUTS] },
+  music_compilations_folder: { kind: 'folder_name' },
   compression_enabled: { kind: 'boolean' },
   compression_resolution: { kind: 'enum', options: [...COMPRESSION_RESOLUTIONS] },
   // Spec 092, REQ-1

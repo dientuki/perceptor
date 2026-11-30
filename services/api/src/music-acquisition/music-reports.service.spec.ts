@@ -260,7 +260,7 @@ describe('MusicReportsService', () => {
           throw new Error('reached the service');
         },
       }) as MusicReportsService;
-      const resolver = new MusicServiceResolver(reports, reports as never);
+      const resolver = new MusicServiceResolver(reports, reports as never, reports as never);
 
       const calls: (() => Promise<unknown>)[] = [
         () => resolver.musicTrackDownloadDetails(user, 1),

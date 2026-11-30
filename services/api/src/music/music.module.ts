@@ -11,8 +11,9 @@ import { MusicTrackResolver } from './music-track.resolver';
 import { MusicSearchService } from './music-search.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { MusicLibraryService } from './music-library.service';
+import { MusicMetadataBackfillService } from './music-metadata-backfill.service';
 
-// Spec 125, T006; Spec 126, T010
+// Spec 125, T006; Spec 126, T010; Spec 128, T010
 @Module({
   imports: [RedisModule, SettingsModule, MediaCapabilitiesModule, MusicAcquisitionModule],
   providers: [
@@ -24,6 +25,7 @@ import { MusicLibraryService } from './music-library.service';
     MusicSearchService,
     MusicRegistrationService,
     MusicLibraryService,
+    MusicMetadataBackfillService,
   ],
 })
 export class MusicModule {}

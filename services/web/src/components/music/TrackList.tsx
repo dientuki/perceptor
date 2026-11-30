@@ -9,6 +9,7 @@ import type { MusicTrack } from "@/types/music";
 type Props = {
   tracks: MusicTrack[];
   owned: boolean;
+  albumArtist: string;
 };
 
 const TH_CLASS =
@@ -47,8 +48,8 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 127, REQ-7 REQ-9
-export default function TrackList({ tracks, owned }: Props) {
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 127, REQ-7 REQ-9; Spec 128, REQ-12 REQ-13
+export default function TrackList({ tracks, owned, albumArtist }: Props) {
   const t = useTranslations("music.album");
   const tAcquisition = useTranslations("music.acquisition");
 
@@ -95,6 +96,20 @@ export default function TrackList({ tracks, owned }: Props) {
                     </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       {track.title}
+                      {track.artistCredit !== null &&
+                        track.artistCredit !== albumArtist && (
+                          <div className="text-theme-sm text-gray-500 dark:text-gray-400">
+                            {track.artistCredit}
+                          </div>
+                        )}
+                      {track.libraryPath !== null && (
+                        <div
+                          className="max-w-md truncate font-mono text-theme-xs text-gray-500 dark:text-gray-400"
+                          title={track.libraryPath}
+                        >
+                          {track.libraryPath}
+                        </div>
+                      )}
                       {track.lastError && (
                         <DownloadErrorLine error={track.lastError} />
                       )}

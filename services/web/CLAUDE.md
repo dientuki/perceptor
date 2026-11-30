@@ -812,6 +812,8 @@ Covers come from `coverartarchive.org`, which redirects to `*.archive.org`. Both
 `next.config.ts` `images.remotePatterns`. The album page swaps `front-250` for `front-500` through
 `src/lib/music-cover.ts`.
 
+Since `128`, Settings → Medios has the `path_music` folder (disabled while music is off) and the Música tab has `MusicLibraryPanel` (the layout `Select`, labelled with an example path, and the compilations folder); `TrackList` shows a track's `artistCredit` when it differs from the album artist and, for an admin, its `libraryPath` (api nulls it for anyone else); the three `error.music.file_*` keys render through `DownloadErrorLine` like `127`'s.
+
 ## Music acquisition (`126-youtube-music-acquisition`)
 
 Downloading music from YouTube Music. Every call goes through `src/actions/music.ts`

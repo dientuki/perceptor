@@ -25,7 +25,7 @@ in the library.
 | [M1](M1-music-catalog.md) → [`125-music-catalog`](../features/125-music-catalog/spec.md) | Catalog (MusicBrainz; Spotify moved to M5), global search, registration, pages, `music_enabled` | — |
 | [M2](M2-youtube-music-acquisition.md) → [`126-youtube-music-acquisition`](../features/126-youtube-music-acquisition/spec.md) | Download from YouTube Music (ytmusicapi + yt-dlp, own container), matching, manual correction | M1 |
 | [M3](M3-audio-format.md) → [`127-music-audio-format`](../features/127-music-audio-format/spec.md) | FLAC / Opus / MP3, max bitrate, downward-only conversion | M2 |
-| [M4](M4-music-library-filing.md) | Tags, cover resize and embed, layout, media server | M2, M3 |
+| [M4](M4-music-library-filing.md) → [`128-music-library-filing`](../features/128-music-library-filing/spec.md) | Tags, cover resize and embed, layout, media server | M2, M3 |
 | [M5](M5-spotify-playlist-import.md) | Paste a Spotify playlist on the music page | M1, M2, M4 |
 | [M6](M6-music-torrent-fallback.md) | Torrent fallback, album-level, the FLAC path | M1, M4 |
 | [M8](M8-new-release-watch.md) | Watch registered artists for new releases | M1, M2 |

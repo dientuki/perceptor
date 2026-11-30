@@ -388,3 +388,99 @@ describe('SettingsService — music audio format', () => {
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'music_conversion_enabled' } }));
   });
 });
+
+// This suite exists because otherwise a `music_compilations_folder` holding a
+// slash, a `..` or an edge space would be stored with no error anywhere and
+// later become the first path segment of every Various Artists album: a
+// nested or escaping folder, or one Jellyfin and the hand-kept library spell
+// differently, so compilations land beside the existing ones instead of in
+// them. The all-or-nothing case defends the "writes nothing" half of the refusal:
+// a valid layout in the same save must not be written either.
+describe('SettingsService — music library filing', () => {
+  let service: SettingsService;
+  let upsert: jest.Mock;
+  let resolveFromRoot: jest.Mock;
+
+  beforeEach(async () => {
+    upsert = jest.fn().mockResolvedValue({});
+    resolveFromRoot = jest.fn().mockResolvedValue('/library/Music');
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SettingsService,
+        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
+        { provide: MediaRootsService, useValue: { resolveFromRoot } },
+        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+      ],
+    }).compile();
+    service = module.get<SettingsService>(SettingsService);
+  });
+
+  async function refusal(value: string): Promise<unknown> {
+    try {
+      await service.updateMany([
+        { key: 'music_library_layout', value: 'album_year' },
+        { key: 'music_compilations_folder', value },
+      ]);
+    } catch (error) {
+      return error;
+    }
+    return undefined;
+  }
+
+  // Spec 128, REQ-1 AC-10
+  it.each([
+    ['a/b', 'a/b'],
+    ['a backslash', 'a\\b'],
+    ['..', '..'],
+    ['.', '.'],
+    ['a leading space', ' x'],
+    ['a trailing space', 'x '],
+    ['the empty string', ''],
+    ['a NUL byte', 'a\0b'],
+    ['256 bytes of multibyte text', 'é'.repeat(128)],
+  ])('refuses %s with expected_folder_name and writes nothing', async (_label, value) => {
+    const caught = await refusal(value);
+
+    expect(caught).toBeInstanceOf(BadRequestException);
+    expect((caught as BadRequestException).getResponse()).toMatchObject({
+      i18n: {
+        key: 'error.setting.expected_folder_name',
+        params: { key: 'music_compilations_folder' },
+      },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  // Spec 128, REQ-1
+  it.each(['Recopilaciones', 'Various Artists', 'S&M', '...And Justice', 'é'.repeat(127) + 'a'])(
+    'accepts %s as a folder name and stores it unchanged',
+    async (value) => {
+      await service.updateMany([{ key: 'music_compilations_folder', value }]);
+
+      expect(upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { key: 'music_compilations_folder' }, update: { value } }),
+      );
+    },
+  );
+
+  // Spec 128, REQ-1
+  it('refuses a music_library_layout outside the three layouts with expected_enum', async () => {
+    await expect(service.updateMany([{ key: 'music_library_layout', value: 'flat' }])).rejects.toMatchObject({
+      response: {
+        i18n: {
+          key: 'error.setting.expected_enum',
+          params: { key: 'music_library_layout', options: 'perceptor, album_year, disc_folders' },
+        },
+      },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  // Spec 128, REQ-1
+  it('validates path_music against the library root, not the downloads root', async () => {
+    await service.updateMany([{ key: 'path_music', value: 'Music' }]);
+
+    expect(resolveFromRoot).toHaveBeenCalledWith('library', 'Music');
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'path_music' } }));
+  });
+});

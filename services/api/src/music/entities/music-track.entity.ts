@@ -54,4 +54,13 @@ export class MusicTrack {
   lastError?: DownloadError | null;
 
   conversion?: string | null;
+
+  // Spec 128, REQ-12 REQ-13
+  @Field(() => String, {
+    nullable: true,
+    description: "The track's artist credit as MusicBrainz writes it; null when the catalog has none.",
+  })
+  artistCredit: string | null;
+
+  filePath?: string | null;
 }

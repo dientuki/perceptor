@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.10.0
+version: 1.10.1
 ratified_at: 2026-08-09
-last_amended: 2026-11-28
+last_amended: 2026-11-29
 ---
 
 # Perceptor Constitution
@@ -228,7 +228,11 @@ destination and still owns. This covers:
   with compression off (`services/worker/src/encode/passthrough.ts`) or a subtitle remux, removed when
   the operation fails, is cancelled or completes;
 - the empty `.<name>.perceptor-probe` file the subtitle remux writes to test ownership, removed right
-  after.
+  after;
+- the `<final>.part.<ext>` the music filing job writes beside a track's destination
+  (`services/worker/src/jobs/music-file.job.ts`, `128-music-library-filing`), removed when the
+  filing fails, is cancelled or completes. Its rename never replaces a file already at the
+  destination: an existing file is adopted as it is and the `.part` is removed.
 
 A temporary this codebase created and still owns is not the library.
 
@@ -285,8 +289,8 @@ these cases:
 
 - it resolves inside the downloads root;
 - it is a worker scratch file named above: the `.part.<ext>` cleanup in `runner.ts`,
-  `passthrough.ts` or `services/worker/src/jobs/subtitle-embed.job.ts`, or that job's
-  `.perceptor-probe`;
+  `passthrough.ts`, `services/worker/src/jobs/subtitle-embed.job.ts` or
+  `services/worker/src/jobs/music-file.job.ts`, or the subtitle job's `.perceptor-probe`;
 - it is that job's sidecar `unlink`, gated by `services/worker/src/subtitles/sidecar-guard.ts` and
   reachable only after its `rename`.
 
@@ -329,3 +333,4 @@ The third exception has two checks:
 | 1.8.0 | 2026-11-20 | Article XII gains a third exception, ratified alongside `123-grouped-provenance-tags`: an administrator-started library tag migration may edit only the Matroska `Tags` element of a library `.mkv` in place (`mkvpropedit`), with no copy, no `.part`, no `rename` and nothing deleted. Unlike the first exception, this write is not atomic. The article states that risk and what bounds it: the worker checks the file before writing, re-probes it after, and never retries a mismatch with a further write. The Check gains two lines: `mkvpropedit` is spawned only from the migration job, and `startLibraryTagMigration` is admin-guarded. Articles I–XI and the article's core (nothing in the library is ever deleted) are unchanged. |
 | 1.9.0 | 2026-11-24 | Article XII's first exception (replacing a library `.mkv` with its verified remux) gains a third case, ratified alongside `124-subtitle-upload`: one of a title's owners uploads subtitle files for that one film or episode. The upload is the consent, and administrator rights are not required. The second exception (deleting embedded sidecars) stays administrator-only, because `api` stages an upload in the downloads root. The caller Check now admits the service behind `124`'s two mutations as a caller of `embedStaged`, and requires both mutations to refuse a non-owner. The third exception and the article's core are unchanged. |
 | 1.10.0 | 2026-11-28 | Articles II and VIII name `music` as a third GraphQL consumer, ratified alongside `126-youtube-music-acquisition` (its NFR-8). `music` is a new service, a queue consumer like `worker` that downloads from YouTube Music. It holds the same rules: GraphQL only, never the database, its slice of the schema and of the queue payload retyped by hand. Article II also states that `api` reaches `worker` and `music` only through the queues it produces, never over HTTP. Its Check gains `services/music/src` and a compose check that neither service is exposed. Article VIII states that its freeze also covers the queue payload copies. No other article changes. |
+| 1.10.1 | 2026-11-29 | Article XII's scratch-file exception and its Check name one more site, ratified alongside `128-music-library-filing` (NFR-2): the music filing job's `<final>.part.<ext>` beside a track's destination, removed on failure, cancellation or completion. Its rename never replaces an existing library file, which is adopted untouched instead. PATCH: a new site under an existing exception, with no new kind of library write. |

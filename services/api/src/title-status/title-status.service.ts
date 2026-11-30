@@ -97,8 +97,9 @@ export class TitleStatusService {
       select: {
         albumId: true,
         status: true,
+        filePath: true,
         downloads: {
-          select: { id: true, status: true, discardedAt: true, relativePath: true, convertedAt: true },
+          select: { id: true, status: true, discardedAt: true, relativePath: true, convertedAt: true, filedAt: true },
         },
       },
     });
@@ -106,7 +107,7 @@ export class TitleStatusService {
 
     await this.prisma.musicTrack.updateMany({
       where: { id: trackId, status: track.status },
-      data: { status: deriveMusicTrackStatus(track.downloads) },
+      data: { status: deriveMusicTrackStatus(track) },
     });
 
     return track.albumId;

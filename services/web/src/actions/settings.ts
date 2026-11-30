@@ -97,6 +97,7 @@ const EDITABLE_KEYS = [
   "path_movies",
   "path_shows",
   "path_shorts",
+  "path_music",
   "media_server_client",
   "media_server_host",
   "media_server_port",
@@ -104,6 +105,8 @@ const EDITABLE_KEYS = [
   "ui_locale",
   "compression_resolution",
   "music_format",
+  "music_library_layout",
+  "music_compilations_folder",
 ] as const;
 
 // Rendered through Checkbox.tsx + a hidden input carrying an explicit

@@ -65,6 +65,9 @@ export interface MusicTrack {
   lastError: DownloadError | null;
   // Spec 127, REQ-9
   audioConversion: string | null;
+  // Spec 128, REQ-12 REQ-13
+  artistCredit: string | null;
+  libraryPath: string | null;
 }
 
 export interface MusicAlbumSummary {

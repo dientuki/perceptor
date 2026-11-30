@@ -191,6 +191,10 @@ export class MusicConversionService implements OnApplicationBootstrap {
     if (finalPath !== row.relativePath) await this.deleteInput(id, row.relativePath);
     await dropSupersededFiles(this.prisma, this.files, this.logger, row.trackId, id, finalPath);
     await this.titleStatus.recomputeMusicTrack(row.trackId);
+    // Spec 128, REQ-2 NFR-9
+    if (!(await this.convertQueue.enqueueFiling(id))) {
+      this.logger.warn(`music track download ${id}: filing not enqueued, the next api boot retries it`);
+    }
     return true;
   }
 

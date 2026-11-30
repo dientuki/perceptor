@@ -64,7 +64,9 @@ const validate = (name: string, data: unknown, opts: { jobId: string }) => {
 // anywhere. The boot pass and the orphan requeue (Spec 127, NFR-1 NFR-2) re-add an id BullMQ may
 // still hold, which BullMQ treats as a silent no-op unless the old entry is removed first. The
 // cancel message must reach the channel the worker subscribes to, or a running conversion is never
-// interrupted.
+// interrupted. The filing job (Spec 128, REQ-2) shares the queue: if its name differs from the
+// worker's `music-file` the worker never routes it and the track sits converted forever, and if its
+// id collided with the conversion's, enqueueing one would silently remove the other.
 describe('MusicConvertQueueService', () => {
   const publish = jest.fn().mockResolvedValue(1);
   const service = () =>
@@ -119,5 +121,42 @@ describe('MusicConvertQueueService', () => {
       'music-convert:cancel',
       JSON.stringify({ trackDownloadId: 42 }),
     );
+  });
+
+  it('adds the filing under music-file-<id> with the id-only payload', async () => {
+    await expect(service().enqueueFiling(42)).resolves.toBe(true);
+
+    expect(addCalls).toHaveLength(1);
+    const { name, data, opts } = addCalls[0];
+    expect(name).toBe('music-file');
+    expect(data).toEqual({ trackDownloadId: 42 });
+    expect(opts.jobId).toBe('music-file-42');
+    expect(opts).not.toHaveProperty('attempts');
+    expect(() => validate(name, data, opts)).not.toThrow();
+  });
+
+  it('keeps the conversion and the filing of one row apart', async () => {
+    const queue = service();
+    await queue.enqueue(42);
+    await queue.enqueueFiling(42);
+    expect(held.has('music-convert-42')).toBe(true);
+    expect(held.has('music-file-42')).toBe(true);
+
+    await expect(queue.withdrawFiling(42)).resolves.toBe(true);
+
+    expect(held.has('music-file-42')).toBe(false);
+    expect(held.has('music-convert-42')).toBe(true);
+  });
+
+  it('removes an existing music-file-<id> job before adding it again', async () => {
+    holdJob('music-file-42');
+
+    await service().enqueueFiling(42);
+
+    expect(calls).toEqual([
+      'getJob:music-file-42',
+      'job.remove:music-file-42',
+      'add:music-file-42',
+    ]);
   });
 });

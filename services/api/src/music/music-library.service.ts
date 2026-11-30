@@ -298,9 +298,15 @@ export class MusicLibraryService {
     return musicTrackFileFacts(downloads);
   }
 
-  // Spec 126, REQ-1
+  // Spec 128, REQ-13
+  async trackFilePath(trackId: number): Promise<string | null> {
+    const row = await this.prisma.musicTrack.findUnique({ where: { id: trackId }, select: { filePath: true } });
+    return row?.filePath ?? null;
+  }
+
+  // Spec 126, REQ-1; Spec 128, REQ-13
   async downloadedTrackCount(albumId: number): Promise<number> {
-    return this.prisma.musicTrack.count({ where: { albumId, status: 'DOWNLOADED' } });
+    return this.prisma.musicTrack.count({ where: { albumId, status: { in: ['DOWNLOADED', 'COMPLETED'] } } });
   }
 
   async isFollowed(artistId: number, userId: string): Promise<boolean> {

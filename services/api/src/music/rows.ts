@@ -67,6 +67,8 @@ export function toMusicTrack(row: MusicTrackRow): MusicTrack {
     status: row.status,
     youtubeVideoId: row.youtubeVideoId,
     youtubeChosenByUser: row.youtubeChosenByUser,
+    artistCredit: row.artistCredit,
+    filePath: row.filePath,
   };
 }
 
@@ -78,6 +80,9 @@ export function trackData(tracks: MbTrack[]) {
     title: track.title,
     durationMs: track.durationMs,
     isrcs: track.isrcs,
+    // Spec 128, REQ-12
+    artistCredit: track.artistCredit,
+    artistMbids: track.artistMbids,
   }));
 }
 

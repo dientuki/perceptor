@@ -22,6 +22,7 @@ import GeneralPanel from "@/components/settings/GeneralPanel";
 import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
+import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
@@ -203,6 +204,7 @@ export default function SettingsForm({
               shortsFolder={getSettingValue("path_shorts")}
               shortsEnabled={getSettingValue("shorts_enabled") === "true"}
               musicEnabled={getSettingValue("music_enabled") === "true"}
+              musicFolder={getSettingValue("path_music")}
               libraryRoot={rootOf("library")}
               movieDbApiKey={getSettingValue("movie_db_api_key")}
             />
@@ -228,13 +230,17 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1 */}
-          <div className={panelClass("music")}>
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4 */}
+          <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
               conversionEnabled={
                 getSettingValue("music_conversion_enabled") === "true"
               }
+            />
+            <MusicLibraryPanel
+              libraryLayout={getSettingValue("music_library_layout")}
+              compilationsFolder={getSettingValue("music_compilations_folder")}
             />
           </div>
 

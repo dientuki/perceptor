@@ -128,7 +128,8 @@
     },
     "setting": {
       "expected_cron": "El valor de {key} tiene que ser una expresión cron válida",
-      "expected_enum_list": "El valor de {key} sólo puede contener: {options}"
+      "expected_enum_list": "El valor de {key} sólo puede contener: {options}",
+      "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras"
     },
     "calendar": {
       "invalid_date": "Fecha inválida: {value}",
@@ -270,7 +271,10 @@
       "interrupted": "La descarga se interrumpió dos veces seguidas.",
       "convert_failed": "No se pudo convertir el tema. Probá de nuevo.",
       "convert_unreadable": "El archivo descargado no tiene audio legible. Reintentá para descargarlo de nuevo.",
-      "convert_interrupted": "La conversión se interrumpió dos veces seguidas."
+      "convert_interrupted": "La conversión se interrumpió dos veces seguidas.",
+      "file_failed": "No se pudo guardar el tema en la biblioteca. Probá de nuevo.",
+      "file_input_missing": "No se encontró el archivo descargado. Reintentá para descargarlo de nuevo.",
+      "file_interrupted": "El guardado en la biblioteca se interrumpió dos veces seguidas."
     }
   },
   "landing": {
@@ -1015,7 +1019,8 @@
       "saved": "Configuración guardada.",
       "saving": "Guardando...",
       "save": "Guardar",
-      "musicEnabledLabel": "Habilitar música"
+      "musicEnabledLabel": "Habilitar música",
+      "musicFolderLabel": "Carpeta de música"
     },
     "music": {
       "cookiesLabel": "Cookies de YouTube",
@@ -1043,7 +1048,15 @@
       },
       "mp3Hint": "Convertir una fuente con pérdida (Opus, AAC) a MP3 pierde calidad.",
       "conversionLabel": "Convertir la música al formato elegido",
-      "conversionHint": "Apagado: el audio descargado nunca se recodifica. Encendido: una fuente de mayor calidad que el formato elegido se convierte a ese formato, nunca al revés. Solo afecta a los temas que se descarguen de acá en adelante."
+      "conversionHint": "Apagado: el audio descargado nunca se recodifica. Encendido: una fuente de mayor calidad que el formato elegido se convierte a ese formato, nunca al revés. Solo afecta a los temas que se descarguen de acá en adelante.",
+      "layoutLabel": "Organización de la biblioteca",
+      "layouts": {
+        "perceptor": "Artista/Álbum/01 Tema",
+        "album_year": "Artista/Álbum (Año)/01 - Tema",
+        "disc_folders": "Artista/Álbum (Año)/Disco 1/01 - Tema"
+      },
+      "compilationsFolderLabel": "Carpeta de recopilaciones",
+      "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve."
     }
   },
   "preferences": {

@@ -13,6 +13,8 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'path_movies', value: 'Movies' },
     { key: 'path_shows', value: 'Shows' },
     { key: 'path_shorts', value: 'Shorts' },
+    // Spec 128, REQ-1
+    { key: 'path_music', value: 'Music' },
     { key: 'path_downloads', value: '.' },
 
     { key: 'torrent_client', value: 'qbittorrent' },
@@ -60,6 +62,9 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 127, REQ-1
     { key: 'music_format', value: 'opus' },
     { key: 'music_conversion_enabled', value: 'false' },
+    // Spec 128, REQ-1
+    { key: 'music_library_layout', value: 'perceptor' },
+    { key: 'music_compilations_folder', value: 'Recopilaciones' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not

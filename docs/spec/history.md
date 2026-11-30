@@ -23,6 +23,31 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-11-30: `128-music-library-filing` (implemented, live pass 2 of 16)
+
+**Scope.**
+- The feature touches `api`, `worker` and `web`, plus the worker image (`infra`: mutagen 1.47.0 and `COPY python/ /opt/perceptor/python/`). `music` is untouched.
+- **Migrations.** Two: `20261130032333_music_library_filing` (the columns in the spec's Data Model) and `20261130032425_music_track_artist_mbids_backfill`, a data-only `UPDATE` setting `artistMbids = '[]'` on the 17,227 existing tracks, which MariaDB had given `''` (Prisma's JSON `@default` is client-side only; `''` broke every Prisma read). There are now 67 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 98 insertions and no deletions: `MusicTrack.artistCredit`/`libraryPath`, `MusicFileDetails`, `MusicFileTags`, `musicFileDetails` and the three report mutations. It matches the spec's delta. `docs/spec/graphql-contract.md` gained the `128` section.
+- **Constitution.** v1.10.1: Article XII's scratch exception covers the filing's `<final>.part.<ext>`.
+
+**Measurements.**
+- **`api`.** 140 suites and 2380 tests passed. Typecheck: 0 errors.
+- **`worker`.** 78 test files and 1300 tests passed; `write-tags.spec.ts` ran against real mutagen, not skipped. Typecheck: 0 errors.
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1130 keys)`. `bin/npm web run lint` fails with 133 errors, the same 133 with and without this change (pre-existing; biome schema 2.2.0 against CLI 2.6.x).
+- **Gates.** `bin/comments`: PASS with 3187 locators.
+- **Not run.** `bin/npm web run build`, because the dev stack is up.
+
+**Live, so far.**
+- The NFR-6 metadata backfill runs at `api` boot, one MusicBrainz request about every 1.1 s, absorbing 503s; it had stamped 24 of 786 albums when measured.
+- A staged cover (album 8) was fetched from the Cover Art Archive into `.perceptor/music-cover/8.jpg` (59,939 bytes) and dropped; a made-up MBID returned null with one log line.
+- The NFR-9 boot backfill enqueued the 22 converted, unfiled rows. All 22 filings failed with `EACCES … mkdir '/media/library/Music'`: this host's library root is `jellyfin:perceptor` (setgid, group-writable) and the worker runs as 1000:1000 without group 1001. Nothing was written to the library; the rows read `ERROR`/`file_failed`.
+- The same pipeline run by hand on a real converted Opus (cover resize, mutagen tags, equal audio MD5 before and after, placement then `exists` on a second try) passed, and ffprobe showed every tag and a 500×500 attached front cover.
+- After `/mnt/perceptor/Music` was created (`dientuki:perceptor`, 2775, like `Movies`) and the 22 rows were put back to filing as `retryFiling` does, an `api` restart enqueued them and all 22 filed under `Music/<Artist>/<Album>/NN Title.opus` (Nirvana singles and *Incesticide*, *The Black Mages*), each track reading `COMPLETED`, no `.part` left, the converted inputs and staged covers gone from the downloads root, and one media-server notification per album in the `api` log. Album 751, whose only track filed, reads `COMPLETED`; the others read `ERROR` from earlier failed downloads.
+- ffprobe of `Incesticide/03 Stain.opus`: title, artist, album artist, album, track `3`/`15`, disc `1`/`1`, date `1992`, three genres, ISRC, the five MusicBrainz ids, and a 500×500 attached cover; every album's cover is at most 500 px with its aspect kept (AC-4).
+- The metadata pass re-read only unstamped albums on each boot (786 → 679 → 675 → 628), 168 stamped and 618 left when measured (AC-16).
+- Not observed: the browser pane was not signed in, and the remaining criteria need specific albums downloaded (S&M, *Burlesque*, AC/DC, Daft Punk), a worker kill mid-filing or a Jellyfin music library.
+
 ## 2026-11-28: `127-music-audio-format` (implemented, live pass 13 of 15)
 
 **Scope.**

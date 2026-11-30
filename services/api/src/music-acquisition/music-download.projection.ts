@@ -14,6 +14,7 @@ export type MusicDownloadRow = {
   retryable: boolean;
   discardedAt: Date | null;
   convertedAt: Date | null;
+  filedAt: Date | null;
 };
 
 export type MusicTrackRow = { id: number; discNumber: number; position: number; title: string };
@@ -44,7 +45,7 @@ export function toMusicTrackDownload(row: MusicDownloadRow, track: MusicTrackRow
     position: track.position,
     title: track.title,
     status,
-    progress: status === 'DOWNLOADED' ? 1 : row.progress,
+    progress: status === 'DOWNLOADED' || status === 'COMPLETED' ? 1 : row.progress,
     lastError: status === 'ERROR' || status === 'PAUSED' ? musicLastError(row.errorKey) : null,
     retryable: status === 'ERROR' && row.retryable,
   };
@@ -93,6 +94,7 @@ export type MusicTrackFileRow = {
   audioBitrateKbps: number | null;
   conversion: string | null;
   convertedAt: Date | null;
+  filedAt: Date | null;
 };
 
 export type MusicTrackFileFacts = {
@@ -114,6 +116,7 @@ export const MUSIC_TRACK_FILE_SELECT = {
   audioBitrateKbps: true,
   conversion: true,
   convertedAt: true,
+  filedAt: true,
 } as const;
 
 const holdsFile = (row: MusicTrackFileRow) =>

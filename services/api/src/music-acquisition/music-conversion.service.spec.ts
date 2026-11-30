@@ -5,6 +5,7 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicServiceResolver } from './music-service.resolver';
 import { MusicConversionService } from './music-conversion.service';
 import { MusicReportsService } from './music-reports.service';
+import { MusicFilingService } from './music-filing.service';
 import { MusicCandidateKind } from './entities/music-candidate-kind.enum';
 import { createMusicHarness, errorKeyOf, MusicHarness, OWNER, rejectionKey } from './testing/music-harness';
 
@@ -136,6 +137,21 @@ describe('MusicConversionService', () => {
       expect(existsSync(file('1-1.webm'))).toBe(false);
       expect(existsSync(file('1-1.mp3'))).toBe(true);
       expect(h.track(h.tracks[0].id).status).toBe('DOWNLOADED');
+    });
+
+    it('enqueues the filing once the final file is recorded, and not again on the repeat', async () => {
+      const id = await download(0, '1-1.webm');
+      await writeFinal('1-1.opus');
+      h.convertQueue.enqueueFiling.mockImplementation(async () => {
+        expect(row().convertedAt).toBeInstanceOf(Date);
+        return true;
+      });
+
+      await h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000);
+      await h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000);
+
+      expect(h.convertQueue.enqueueFiling).toHaveBeenCalledTimes(1);
+      expect(h.convertQueue.enqueueFiling).toHaveBeenCalledWith(id);
     });
 
     it('keeps the input when it is the final file (KEPT)', async () => {
@@ -357,6 +373,7 @@ describe('MusicConversionService', () => {
       const resolver = new MusicServiceResolver(
         unreachable as MusicReportsService,
         unreachable as MusicConversionService,
+        unreachable as MusicFilingService,
       );
 
       const calls: (() => Promise<unknown>)[] = [
