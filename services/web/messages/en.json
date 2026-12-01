@@ -402,7 +402,16 @@
     "search": {
       "title": "Search results",
       "metadataTitle": "Search | Perceptor",
-      "metadataDescription": "Search results across movies and series"
+      "metadataDescription": "Search results across movies and series",
+      "filter": {
+        "legend": "Show results",
+        "moviesAndShows": "Movies & series",
+        "movies": "Movies",
+        "shows": "Series",
+        "artists": "Artists",
+        "albums": "Albums",
+        "nothingSelected": "Pick at least one result type at the top right to see the search."
+      }
     },
     "calendar": {
       "title": "Calendar",

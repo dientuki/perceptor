@@ -12,6 +12,8 @@ import type { MusicAddResult, MusicSearchResults } from "@/types/music";
 type Props = {
   results: MusicSearchResults | null;
   error: string | null;
+  showArtists?: boolean;
+  showAlbums?: boolean;
 };
 
 const GRID_CLASS =
@@ -23,7 +25,12 @@ const EMPTY_CLASS =
   "flex h-24 items-center justify-center rounded-xl border border-dashed border-gray-300 text-gray-500 dark:border-gray-700";
 
 // Spec 125, REQ-5
-export default function MusicSearchSections({ results, error }: Props) {
+export default function MusicSearchSections({
+  results,
+  error,
+  showArtists = true,
+  showAlbums = true,
+}: Props) {
   const t = useTranslations("music");
   const [adding, setAdding] = useState<string | null>(null);
   const [addedArtists, setAddedArtists] = useState<Record<string, string>>({});
@@ -52,6 +59,8 @@ export default function MusicSearchSections({ results, error }: Props) {
     }
   };
 
+  if (!showArtists && !showAlbums) return null;
+
   if (error) {
     return (
       <section className="space-y-3">
@@ -70,7 +79,7 @@ export default function MusicSearchSections({ results, error }: Props) {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-3">
+      <section className="space-y-3" hidden={!showArtists}>
         <h2 className={HEADING_CLASS}>{t("search.artists")}</h2>
         {results.artists.length === 0 ? (
           <p className={EMPTY_CLASS}>{t("search.emptyArtists")}</p>
@@ -111,7 +120,7 @@ export default function MusicSearchSections({ results, error }: Props) {
           </div>
         )}
       </section>
-      <section className="space-y-3">
+      <section className="space-y-3" hidden={!showAlbums}>
         <h2 className={HEADING_CLASS}>{t("search.albums")}</h2>
         {results.albums.length === 0 ? (
           <p className={EMPTY_CLASS}>{t("search.emptyAlbums")}</p>

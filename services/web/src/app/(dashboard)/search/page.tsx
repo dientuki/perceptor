@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
@@ -8,8 +9,12 @@ import {
 } from "@/actions/media";
 import { searchMusicForPage } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import MusicSearchSections from "@/components/music/MusicSearchSections";
-import { MultiSearchResults } from "@/components/search/MultiSearchResults";
+import SearchResultsView from "@/components/search/SearchResultsView";
+import {
+  DEFAULT_SEARCH_FILTER,
+  parseSearchFilterCookie,
+  SEARCH_FILTER_COOKIE,
+} from "@/lib/search-filter";
 import { MEDIA_TYPE } from "@/types/media";
 import type { MusicSearchResults } from "@/types/music";
 import type { MediaSearchResult } from "@/types/search";
@@ -101,34 +106,28 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     }
   };
 
+  const initialFilter = musicEnabled
+    ? parseSearchFilterCookie(
+        (await cookies()).get(SEARCH_FILTER_COOKIE)?.value,
+      )
+    : DEFAULT_SEARCH_FILTER;
+
   const [media, music] = await Promise.all([
     searchMediaHalf(),
     searchMusicHalf(),
   ]);
 
   return (
-    <div>
-      <PageBreadcrumb pageTitle={t("title")} />
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
-        <div className="space-y-10">
-          {mediaEnabled && (
-            <MultiSearchResults
-              results={media.results}
-              searched={searched}
-              initialError={media.error}
-              shortsEnabled={shortsEnabled}
-            />
-          )}
-          {musicEnabled && (
-            <MusicSearchSections results={music.results} error={music.error} />
-          )}
-          {!mediaEnabled && !searched && (
-            <p className="text-gray-500 dark:text-gray-400">
-              {tMusic("prompt")}
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+    <SearchResultsView
+      title={t("title")}
+      searched={searched}
+      moviesEnabled={moviesEnabled}
+      showsEnabled={showsEnabled}
+      shortsEnabled={shortsEnabled}
+      musicEnabled={musicEnabled}
+      media={media}
+      music={music}
+      initialFilter={initialFilter}
+    />
   );
 }
