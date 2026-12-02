@@ -1,6 +1,6 @@
 ---
 title: Spotify playlist import — Tasks
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 status: Done
 ---
 
@@ -232,6 +232,52 @@ Everything here depends on T007: the contract must be produced before it is cons
       *Done when:* every AC is ticked or carries a named blocker, and `bin/pending-acs --check` is
       clean.
 
+### 0.2.0 — album and track links
+
+The `0.1` tasks above are done and stay ticked. These implement `spec.md` 0.2.0 (REQ-1, REQ-14 to
+REQ-17, NFR-2, `importSpotifyLink`) as planned in `plan.md` § 0.2.0 and each `<svc>/plan.md`
+§ 0.2.0. The four `api` tasks share `src/music-playlists/` and run in one agent, in order; `web`
+codes against the frozen SDL and may run beside them.
+
+- [x] **T016** `[docs]` Extend `docs/spec/graphql-contract.md` § 129 with `SpotifyLinkKind`,
+      `SpotifyLinkImport`, `importSpotifyLink`, the fill-by-kind rule, the new key
+      `error.music.spotify_album_no_match`, the `{ artist, name }` params on the two no-match keys,
+      and the new copy of the three existing keys.
+      *Done when* the section shows all of it and `importMusicPlaylist` is still documented as
+      playlist-only.
+- [x] **T017** `[api]` Link reference parser and album/track embed parsers (`api/plan.md` § 0.2.0
+      steps 1–2): `parseSpotifyReference`, `parseEmbedAlbum`, `parseEmbedTrack`,
+      `SpotifyEmbedClient.album`/`track`, saved fixtures and mutated copies.
+      *Done when* `bin/npm api test -- spotify-embed` passes with an artist link refused, both
+      example albums and one track parsed, and each mutated fixture throwing `EmbedShapeError`
+      naming its field.
+- [x] **T018** `[api]` Release-group search and choice (step 3): `searchAlbumReleaseGroups`,
+      `chooseAlbumReleaseGroup` with `ALBUM_VERSION_MARKERS`, the REQ-4 ordering shared rather than
+      copied, recorded MusicBrainz answers. → T017
+      *Done when* the new spec cases pass (both example albums chosen right, deluxe/plain both
+      ways, namesake refused, none → `null`) and fail when the marker or artist check is removed.
+- [x] **T019** `[api]` Lift `SpotifyTrackResolver` out of `PlaylistRunService` (step 4). → T018
+      *Done when* every existing `music-playlists` spec and `recording-match.corpus.spec.ts` pass
+      unchanged.
+- [x] **T020** `[api]` `SpotifyLinkService`, `SpotifyLinkImport` entity, `importSpotifyLink`
+      resolver, `MUSIC_SPOTIFY_ALBUM_NO_MATCH`, the new English copy, `services/api/CLAUDE.md`
+      (step 5–6). → T019
+      *Done when* `bin/cli api npx --no -- tsc --noEmit -p tsconfig.json` is clean, `bin/npm api
+      test` is green, `bin/comments api` passes, and `git diff services/api/src/schema.gql` shows
+      exactly `SpotifyLinkKind`, `SpotifyLinkImport` and `Mutation.importSpotifyLink`.
+- [x] **T021** `[web]` Types, `importSpotifyLinkAction`, the bar (navigation by kind, the new keys
+      inline, the no-match search link from `params`), catalog copy in both locales,
+      `services/web/CLAUDE.md` (`web/plan.md` § 0.2.0). → T016
+      *Done when* `bin/cli web npx --no tsc --noEmit` is clean, `bin/comments web` passes, both
+      catalogs have the same keys, and lint adds no error to the 133 that predate it.
+- [x] **T022** `[docs]` Root `CLAUDE.md` "Register title in DB" row: album and track links.
+      → T020, T021
+      *Done when* the row names 0.2.0's behaviour in one sentence.
+- [x] **T023** `[docs]` Live pass `plan.md` § 0.2.0 Verification: walk AC-5 and AC-19 to AC-24,
+      tick what holds, flip the statuses, append `docs/spec/history.md`, run `/pending-acs 129`.
+      → T022
+      *Done when* every 0.2.0 criterion is ticked or its blocker is written in `pending-acs.md`.
+
 ## Acceptance criteria → tasks
 
 | AC | Produced by | Proven in |
@@ -241,7 +287,7 @@ Everything here depends on T007: the contract must be produced before it is cons
 | AC-4 | T006 (shared match reuse) | T006 spec, T015 |
 | AC-4b | T006, T011 | T015 |
 | AC-4c | T006 | T006 spec, T015 |
-| AC-5 | T003, T009 | T003 spec, T007, T015 |
+| AC-5 (0.2.0: artist link) | T017, T021 | T017 spec, T023 |
 | AC-6, AC-7 | T003, T006, T010 | T006 spec, T015 |
 | AC-8 | T003 | T003 spec |
 | AC-9 | T006, T010 | T015 |
@@ -253,6 +299,10 @@ Everything here depends on T007: the contract must be produced before it is cons
 | AC-16 | T004 (gate), T006 | T015 |
 | AC-17 | T003 | T003 spec |
 | AC-18 | T009 | T015 |
+| AC-19, AC-20 | T017, T018, T020, T021 | T020 spec, T023 |
+| AC-21, AC-23 | T019, T020, T021 | T020 spec, T023 |
+| AC-22 | T018, T020, T021 | T018/T020 specs, T023 |
+| AC-24 | T017, T020 | T017 spec, T023 |
 
 ## Blocked
 

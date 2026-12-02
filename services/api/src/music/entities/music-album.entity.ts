@@ -45,6 +45,9 @@ export class MusicAlbum {
   @Field()
   inLibrary?: boolean;
 
+  @Field(() => Int, { description: 'How many users other than the caller hold this album. Advisory.' })
+  otherOwners?: number;
+
   @Field(() => [MusicTrack], { description: "Empty until the album's own fetch has finished." })
   tracks?: MusicTrack[];
 

@@ -828,6 +828,10 @@ model MusicArtist {
   artistType          String?   @db.VarChar(50)
   country             String?   @db.VarChar(10)
   discographySyncedAt DateTime?
+  // Spec 130, REQ-4 NFR-3
+  logoUrl             String?   @db.VarChar(512)
+  thumbUrl            String?   @db.VarChar(512)
+  imagesCheckedAt     DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 

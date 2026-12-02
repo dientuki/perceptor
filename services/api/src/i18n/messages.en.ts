@@ -67,7 +67,7 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_NOT_MATCHED_YET]:
     'This track has not been searched on YouTube Music yet.',
   [ERROR_KEYS.MUSIC_EDITION_LOCKED]:
-    'Delete the album download before changing the edition.',
+    'The album started downloading while you switched its edition. Try again.',
   [ERROR_KEYS.MUSIC_DOWNLOAD_GONE]:
     'This track download was discarded, deleted or replaced.',
   [ERROR_KEYS.MUSIC_INVALID_COOKIES]: 'The file is not a valid YouTube cookies.txt.',
@@ -89,17 +89,19 @@ export const MESSAGES_EN: Record<string, string> = {
     'The downloaded file was not found. Retry to download it again.',
   [ERROR_KEYS.MUSIC_FILE_INTERRUPTED]: 'Saving to the library was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID]:
-    'Paste a Spotify playlist link (open.spotify.com/playlist/…).',
+    'Paste a Spotify link to a playlist, an album or a track (open.spotify.com/…).',
   [ERROR_KEYS.MUSIC_PLAYLIST_NOT_FOUND]:
-    'Spotify does not show that playlist. It has to be public.',
+    'Spotify does not show that link. It has to be public.',
   [ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE]:
-    'The playlist could not be read from Spotify. Try again later.',
+    'The link could not be read from Spotify. Try again later.',
   [ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND]:
     'That track is no longer in the playlist. Sync and try again.',
   [ERROR_KEYS.MUSIC_PLAYLIST_NO_MATCH]:
     'This track was not found on MusicBrainz.',
   [ERROR_KEYS.MUSIC_PLAYLIST_TRACK_NOT_IN_ALBUM]:
     'The album does not have this track in the chosen edition.',
+  [ERROR_KEYS.MUSIC_SPOTIFY_ALBUM_NO_MATCH]:
+    'This album was not found on MusicBrainz.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',

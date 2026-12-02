@@ -744,10 +744,9 @@ describe('MusicAcquisitionService', () => {
         ERROR_KEYS.MUSIC_EDITION_LOCKED,
       );
       expect(h.prisma.locks[0]).toEqual(['SELECT id FROM music_albums WHERE id = ? FOR UPDATE', h.album.id]);
-      expect(await rejectionKey(h.acquisition.assertEditionUnlocked(h.album.id))).toBe(ERROR_KEYS.MUSIC_EDITION_LOCKED);
 
       await h.acquisition.delete(sources()[0].id, OWNER);
-      await expect(h.acquisition.assertEditionUnlocked(h.album.id)).resolves.toBeUndefined();
+      await expect(h.acquisition.lockEdition(h.prisma as never, h.album.id)).resolves.toBeUndefined();
     });
   });
 

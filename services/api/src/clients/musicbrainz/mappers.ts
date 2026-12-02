@@ -104,6 +104,30 @@ function formatOf(media: MbRawMedium[]): string | null {
     .join(' + ');
 }
 
+const VIDEO_FORMATS = new Set(
+  [
+    'DVD',
+    'DVD-Video',
+    'Blu-ray',
+    'HD-DVD',
+    'VHS',
+    'VCD',
+    'SVCD',
+    'LaserDisc',
+    'UMD',
+    'CED',
+    'Betamax',
+    'VHD',
+  ].map((format) => format.toLowerCase()),
+);
+
+// Spec 125, REQ-8
+export function isVideoMedium(medium: MbRawMedium): boolean {
+  const format = text(medium.format)?.toLowerCase();
+  if (format === undefined) return false;
+  return VIDEO_FORMATS.has(format) || format.includes('video');
+}
+
 export function mapEdition(raw: MbRawRelease): MbEdition {
   const media = raw.media ?? [];
   return {
@@ -113,10 +137,9 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
     date: partialDate(raw.date),
     country: text(raw.country),
     format: formatOf(media),
-    trackCount: media.reduce(
-      (sum, medium) => sum + (medium['track-count'] ?? 0),
-      0,
-    ),
+    trackCount: media
+      .filter((medium) => !isVideoMedium(medium))
+      .reduce((sum, medium) => sum + (medium['track-count'] ?? 0), 0),
     disambiguation: text(raw.disambiguation),
   };
 }
@@ -124,6 +147,7 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
 export function mapReleaseDetail(raw: MbRawRelease): MbReleaseDetail {
   const tracks: MbTrack[] = [];
   (raw.media ?? []).forEach((medium, index) => {
+    if (isVideoMedium(medium)) return;
     const discNumber = medium.position ?? index + 1;
     for (const track of medium.tracks ?? []) {
       const length = track.length ?? track.recording.length ?? null;

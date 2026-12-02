@@ -1,7 +1,7 @@
 ---
 title: Spotify playlist import — api slice
 service: api
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 status: Implemented
 ---
 
@@ -250,3 +250,83 @@ bin/comments api
 
 All of these pass, `src/schema.gql` regenerated on boot matches `../spec.md`'s SDL, and
 `git status services/api/prisma/` shows both `schema.prisma` and the new migration (Article III).
+
+## 0.2.0 — Album and track links
+
+The slice above is implemented and stays as it is. This section is `api`'s whole brief for the
+amendment: REQ-1, REQ-15 to REQ-17, NFR-2, `importSpotifyLink` and its two types, the new key and
+the copy change. Read `../plan.md` § 0.2.0 first.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/clients/spotify-embed/playlist-reference.ts` | Modified | A `parseSpotifyReference(input) → { kind: 'playlist' \| 'album' \| 'track', id } \| null` over REQ-1's forms (`https`, `open.spotify.com`, optional `intl-<locale>/`, query string ignored, plus `spotify:<kind>:<id>`). `parsePlaylistReference`/`requirePlaylistReference` keep their behaviour (playlist only) and become thin wrappers over it. |
+| `src/clients/spotify-embed/parse.ts` | Modified | Two more pure parsers, `parseEmbedAlbum` (entity `type: 'album'`: `name`, `subtitle` as the artist line, `trackList` entries as today) and `parseEmbedTrack` (entity `type: 'track'`: `title`, `artists[].name` joined with `", "`, optional `duration`, the id from `uri`). Same `EmbedShapeError`/`EmbedNotFoundError`, same 404 and `isPlayable === false` handling. The existing playlist parser is untouched. |
+| `src/clients/spotify-embed/client.ts` | Modified | `album(id)` and `track(id)`: the same request helper as `playlist(id)`, different path, same headers and error mapping. |
+| `src/clients/musicbrainz/client.ts` | Modified | `searchAlbumReleaseGroups(title, artist)`: `releasegroup:"<t>" AND artist:"<a>"`, `limit=25`, through `request(..., 'empty')` like `searchRecordings`, mapped with the existing `mapReleaseGroup`. The free-text `searchReleaseGroups` used by `125` is untouched. |
+| `src/music-playlists/recording-match.ts` | Modified | `chooseAlbumReleaseGroup(spotify: { name, artistLine }, candidates: MbReleaseGroup[])`: REQ-15's qualify rule and REQ-4's order from step 2. `ALBUM_VERSION_MARKERS` (`deluxe`, `remaster`, `remastered`, `anniversary`, `edition`) beside the copied `VERSION_MARKERS`, used only by this function. |
+| `src/music-playlists/spotify-track-resolver.ts` | New | The per-track core lifted out of `PlaylistRunService.processEntryUnguarded`: `resolve(userId, track)` → shared match or recording search, `addAlbum`, `matchInEdition`, `recordMatch`, `acquireTrack`; returns `{ trackId, albumId }` or throws `i18nError` with `playlist_no_match`/`playlist_track_not_in_album` (and lets `catalog_unavailable`/`type_disabled` through). No entry rows, no marks. |
+| `src/music-playlists/playlist-run.service.ts` | Modified | `processEntryUnguarded` keeps the mark check and the entry-key writes and delegates the rest to `SpotifyTrackResolver`. Behaviour identical. |
+| `src/music-playlists/spotify-link.service.ts` | New | `import(url, userId)`: `assertMusicEnabled`, parse (`playlist_url_invalid`), then by kind — playlist → `MusicPlaylistsService.import`; album → `SpotifyEmbedClient.album`, `searchAlbumReleaseGroups(baseTitle(name), primaryArtist(artistLine))`, `chooseAlbumReleaseGroup` (none → `spotify_album_no_match` with `{ artist, name }`), `addAlbum`, `acquireAlbum`; track → `SpotifyEmbedClient.track`, delete the caller's `UserMusicPlaylistRemoval` for it, `SpotifyTrackResolver.resolve` (a no-match key rethrown with `{ artist, name }`). |
+| `src/music-playlists/entities/spotify-link-import.entity.ts` | New | `SpotifyLinkKind` (`registerEnumType`) and `SpotifyLinkImport`, reusing the existing `MusicPlaylist`, `MusicAlbum` and `MusicTrack` object types. |
+| `src/music-playlists/music-playlists.resolver.ts` | Modified | `importSpotifyLink(url)`. |
+| `src/music-playlists/music-playlists.module.ts` | Modified | Provide the two new services. |
+| `src/i18n/error-keys.ts`, `src/i18n/messages.en.ts` | Modified | `MUSIC_SPOTIFY_ALBUM_NO_MATCH`; the English copy of `playlist_url_invalid`/`playlist_not_found`/`playlist_unavailable` now speaks of a link. |
+| `CLAUDE.md` | Modified | The `music-playlists/` and `clients/spotify-embed/` entries gain the 0.2.0 sentences. |
+
+### Existing code to reuse
+
+- `MusicRegistrationService.addAlbum` and `MusicAcquisitionService.acquireAlbum`/`acquireTrack`,
+  unchanged. `acquireAlbum` is exactly "Download album" (REQ-15) and is idempotent.
+- `recording-match.ts`'s `baseTitle`, `primaryArtist`, `normalizeTitle`, `normalizeArtist`,
+  `qualifies`, `matchInEdition` and the REQ-4 ordering inside `chooseReleaseGroup`. Factor the
+  type-and-date ordering so `chooseReleaseGroup` and `chooseAlbumReleaseGroup` share it instead of
+  copying it.
+- `MusicBrainzClient.request(..., 'empty')` and `mapReleaseGroup` (`MbReleaseGroup` already carries
+  `primaryType`, `secondaryTypes`, `firstReleaseDate`, `artistName`).
+- `i18nError.notFound(key, params)` for the two no-match keys with params.
+- `MusicPlaylistsService.import` for the playlist branch; do not duplicate its claim or its sync.
+- The recorded-answer style of `testing/recording-corpus/` for the release-group fixtures.
+
+### Steps
+
+1. Reference parser and its tests: every accepted form for the three kinds; artist, show, episode,
+   `http:`, another host and a 21-char id refused.
+2. Embed parsers with saved album and track pages as fixtures (Neon Airlines, Follow the Cipher, one
+   track), plus mutated copies (entity type swapped, `artists` missing, `trackList` missing on an
+   album).
+3. `searchAlbumReleaseGroups` and `chooseAlbumReleaseGroup` with recorded MusicBrainz answers.
+4. Lift `SpotifyTrackResolver` out of the run; the existing run specs and the corpus spec must pass
+   untouched.
+5. `SpotifyLinkService`, the entity and the resolver; key and copy.
+6. `CLAUDE.md`.
+
+### Tests (Article IX)
+
+- **Reference parser** — defends against accepting an artist link or a non-Spotify host. Fault
+  injection: drop the kind allow-list and the artist case must fail.
+- **Album/track embed parsers** — defends against a silent empty import when Spotify changes the
+  page. Each mutated fixture throws `EmbedShapeError` naming the field.
+- **`chooseAlbumReleaseGroup`** — defends against downloading the wrong album. Cases: the two example
+  albums pick the right group; a deluxe group is not chosen for a plain Spotify album and vice
+  versa; a namesake artist is refused; no qualifying group → `null`. Fault injection: remove the
+  marker check, then the artist check.
+- **`SpotifyLinkService`** over `music-prisma.fake.ts` — album: `addAlbum` and `acquireAlbum` called
+  once, no playlist row written, no-match throws the key with `{ artist, name }` and writes nothing;
+  track: the caller's mark is deleted and another user's is not, a shared match skips the recording
+  search; `importMusicPlaylist` still refuses an album link.
+- **Run regression** — the existing `playlist-run`/`music-playlists` specs and the corpus spec stay
+  green after the lift, which is the proof the refactor changed nothing.
+
+### Done when
+
+```bash
+bin/cli api npx --no -- tsc --noEmit -p tsconfig.json
+bin/npm api test
+bin/comments api
+```
+
+all pass, and `git diff services/api/src/schema.gql` shows exactly `SpotifyLinkKind`,
+`SpotifyLinkImport` and `Mutation.importSpotifyLink`. Never use `bin/npm api run lint` as a gate:
+it rewrites the whole tree.

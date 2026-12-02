@@ -89,6 +89,9 @@ export interface MusicArtistSummary {
   disambiguation: string | null;
   artistType: string | null;
   country: string | null;
+  // Spec 130, REQ-5
+  logoUrl: string | null;
+  thumbUrl: string | null;
 }
 
 export interface MusicArtist extends MusicArtistSummary {
@@ -102,6 +105,7 @@ export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
   genres: string[];
   editionMbid: string;
+  otherOwners: number;
   barcode: string | null;
   tracks: MusicTrack[];
   // Spec 126, REQ-1
@@ -239,6 +243,7 @@ export const MUSIC_PLAYLIST_ERROR_KEYS = {
   noMatch: "error.music.playlist_no_match",
   trackNotInAlbum: "error.music.playlist_track_not_in_album",
   catalogUnavailable: "error.music.catalog_unavailable",
+  spotifyAlbumNoMatch: "error.music.spotify_album_no_match",
 } as const;
 
 type PlaylistKeys = typeof MUSIC_PLAYLIST_ERROR_KEYS;
@@ -282,3 +287,33 @@ export type MusicPlaylistRemoveResult =
 export type MusicPlaylistEntryResult =
   | { success: true; match: MusicPlaylistEntryMatch }
   | MusicPlaylistActionError<MusicPlaylistEntryErrorKey>;
+
+// Spec 129, REQ-15 REQ-16
+export type SpotifyLinkKind = "PLAYLIST" | "ALBUM" | "TRACK";
+
+// Spec 129, REQ-15 REQ-16
+export interface SpotifyLinkImport {
+  kind: SpotifyLinkKind;
+  playlist: { id: number } | null;
+  album: { id: number } | null;
+  track: { id: number } | null;
+}
+
+// Spec 129, REQ-1 REQ-15 REQ-16
+export type SpotifyLinkImportErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["urlInvalid"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"]
+  | PlaylistKeys["catalogUnavailable"]
+  | PlaylistKeys["spotifyAlbumNoMatch"]
+  | PlaylistKeys["noMatch"]
+  | PlaylistKeys["trackNotInAlbum"];
+
+// Spec 129, REQ-15 REQ-16
+export type SpotifyLinkImportResult =
+  | { success: true; href: string }
+  | (MusicPlaylistActionError<SpotifyLinkImportErrorKey> & {
+      artist: string | null;
+      name: string | null;
+    });

@@ -79,14 +79,27 @@ jobs:
             exit 1
           fi
 
+      - name: Require the fanart.tv key
+        if: matrix.service == 'api' && github.repository == 'dientuki/perceptor'
+        env:
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+        run: |
+          if [ -z "$FANART_API_KEY" ]; then
+            echo "::error::FANART_API_KEY secret is empty; refusing to publish an api image without it"
+            exit 1
+          fi
+
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v7
         with:
           context: services/${{ matrix.service }}
-          # Spec 107: only the api leg receives the key, as a BuildKit secret mount — never a
-          # build-arg, so it is not recorded in the image history.
-          secrets: ${{ matrix.service == 'api' && format('opensubtitles_api_key={0}', secrets.OPENSUBTITLES_API_KEY) || '' }}
+          # Spec 107, Spec 130: only the api leg receives the keys, as BuildKit secret mounts — never
+          # a build-arg, so they are not recorded in the image history. One id=value per line; on
+          # every other leg both lines are empty and the action ignores them.
+          secrets: |
+            ${{ matrix.service == 'api' && format('opensubtitles_api_key={0}', secrets.OPENSUBTITLES_API_KEY) || '' }}
+            ${{ matrix.service == 'api' && format('fanart_api_key={0}', secrets.FANART_API_KEY) || '' }}
           # Spec 123, REQ-4: the worker and music images record which release they are; public, so a build-arg.
           build-args: ${{ (matrix.service == 'worker' || matrix.service == 'music') && format('PERCEPTOR_VERSION={0}', github.ref_name) || '' }}
           target: ${{ matrix.target }}

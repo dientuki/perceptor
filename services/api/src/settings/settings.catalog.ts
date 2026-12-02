@@ -53,6 +53,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 125, REQ-1 REQ-3
   music_enabled: { kind: 'boolean' },
   musicbrainz_contact: { kind: 'string' },
+  // Spec 130, REQ-12
+  fanart_client_key: { kind: 'secret' },
   // Spec 127, REQ-1
   music_format: { kind: 'enum', options: [...MUSIC_FORMATS] },
   music_conversion_enabled: { kind: 'boolean' },
@@ -93,6 +95,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   schedule_acquire_movies_cron: { kind: 'cron' },
   schedule_import_lists_enabled: { kind: 'boolean' },
   schedule_import_lists_cron: { kind: 'cron' },
+  // Spec 130, REQ-10
+  schedule_refresh_artist_images_enabled: { kind: 'boolean' },
+  schedule_refresh_artist_images_cron: { kind: 'cron' },
 };
 
 export function getSettingCatalogEntry(key: string): SettingCatalogEntry | undefined {

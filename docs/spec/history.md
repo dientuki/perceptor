@@ -23,6 +23,71 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-01: `130-music-artist-images` (implemented, 5 of 14)
+
+**Scope.** `api`, `web` and `infra`. A registered artist gets a band logo and a photo (`MusicArtist.logoUrl`/`thumbUrl`). They are looked up by MBID on fanart.tv first, and on TheAudioDB (free key `123`) only for a kind still missing. Only the URLs are stored, and the browser hotlinks them. Lookups run at registration, in a boot backfill, and from the opt-in `refresh_artist_images` task (30-day re-check of artists missing a kind). A stored URL is never cleared. Perceptor's fanart.tv project key `FANART_API_KEY` is delivered like `107`'s OpenSubtitles key, and `fanart_client_key` is an optional personal key in Settings → Música.
+
+**Measured.**
+- `bin/npm api run test`: 155 suites and 2602 tests passed (was 151/2554 before this work).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments api`: PASS, 2318 locators. `bin/comments web`: PASS, 450.
+- `check-messages`: `en`/`es` match, 1210 keys.
+- `bin/npm web run lint`: 133 errors, the same as before this work, none in files this feature changed.
+- `prisma migrate status`: 69 migrations, up to date. The new one is `20261201042457_music_artist_images`, which adds three nullable columns.
+- `schema.gql`: a line-multiset diff against `HEAD` adds exactly `logoUrl: String` and `thumbUrl: String` (with their descriptions) on `MusicArtist`. The raw diff is larger because `SchedulerModule` now imports `MusicModule` and the generator reordered the music types.
+- `bin/build prod api`: built with a dummy key, the image has `/app/secrets/fanart_api_key` at mode 444 and the value appears in neither `docker history` nor `inspect`; built without the key, there is no file and the build still succeeds.
+
+**T002 finding.** fanart.tv answers an MBID it has no entry for with 200 `{}` (or `[]`), not 404. Both read as `none`.
+
+**Live pass** (admin, dev stack, LukHash):
+- **AC-2:** verified (the logo shows; the name is the heading).
+- **AC-8:** verified on both the card and the page.
+- **AC-9:** verified (the boot backfill stamped the pre-existing artist).
+- **AC-10:** verified with Run now, covering the fresh-complete, 31-day and 10-day cases.
+- **AC-14:** verified by the test suite.
+- **Open:**
+  - AC-1 and AC-3 need an artist with fanart.tv logos (e.g. Radiohead).
+  - AC-4 needs one fanart.tv has no entry for at all. LukHash showed the per-kind fill (fanart thumb, TheAudioDB logo), not a 404.
+  - AC-5's "neither source has anything" row was only rendered with both columns nulled by hand.
+  - AC-6, AC-7 and AC-11 need `api` recreated without the key, with fanart.tv blocked, or with music off.
+  - AC-12 needs a real personal key; saving and clearing the Setting was verified.
+  - AC-13 needs the `FANART_API_KEY` GitHub secret and an RC.
+
+## 2026-12-01: `129-spotify-playlist-import` 0.2.0 (album and track links, implemented, 25 of 27) and `125` 0.1.1
+
+**Scope.**
+- **129 0.2.0.** `api` and `web` only, with no migration. The bar now takes Spotify album and track links through `importSpotifyLink`, which returns `SpotifyLinkImport { kind, playlist, album, track }`. Artist links are still refused.
+- **Album links.** An album is matched to a MusicBrainz release group (`searchAlbumReleaseGroups` plus `chooseAlbumReleaseGroup`, with album version markers), registered, and every track acquired.
+- **Track links.** A track goes through `SpotifyTrackResolver`, the per-track core lifted out of the playlist run, and clears the caller's removal mark.
+- **125 0.1.1.** MusicBrainz video media (DVD-Video, Blu-ray, VHS and similar) no longer count toward an edition's track count or contribute tracks. The live pass found it: *Follow the Cipher* registered 27 "tracks", 16 of them DVD videos, vlogs and interviews.
+
+**Measured.**
+- `bin/npm api test`: 149 suites and 2532 tests passed (was 146/2470).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments`: PASS, 3412 locators.
+- `bin/npm web run lint`: 133 errors, the same 133 as before this work.
+- `prisma migrate status`: 68 migrations, up to date.
+- `schema.gql`: adds exactly `SpotifyLinkKind`, `SpotifyLinkImport` and `Mutation.importSpotifyLink`, matching the frozen delta.
+
+**Live pass** (admin, dev stack):
+- **AC-5:** an artist link was refused.
+- **AC-19:** *Follow the Cipher* opened its album page with every edition track queued and no playlist row. The edition was the CD+DVD one, which led to `125` 0.1.1; at the user's request the album's downloads were left paused.
+- **AC-20:** re-pasting Neon Airlines as `spotify:album:` created no new row or download.
+- **AC-21:** an `intl-es` track link for Rick Astley queued exactly one download and created a shared match.
+- **AC-22:** a catalogue album MusicBrainz lacks returned the no-match message, with a `/search` link built from the Spotify artist and name, and wrote no row.
+- **AC-23:** a `spotify:track:` link for a removed Peaceful Piano track put the album back, adopted the file still in the library, and deleted the mark.
+- **Open:** AC-24's music-off half needs a user token, as AC-15 does.
+
+## 2026-12-01: `129-spotify-playlist-import` (second live pass, 15 of 21)
+
+No code changed. On a freshly reset database:
+- **AC-16.** The full 100-entry import made 409 MusicBrainz requests, never closer than 1 100 ms. MusicBrainz answered 503 to 216 of them, and the gate's retries absorbed it: the result was the same 24 matched and 76 unmatched. A music search issued mid-Sync answered with results.
+- **AC-7.** With `open.spotify.com` pointed at 127.0.0.1 in the `api` container's `/etc/hosts`, an import was refused with no row written. A Sync left the 100 entries identical (by hash) and the playlist `FAILED`.
+- **AC-11.** Removing the playlist kept all 25 albums and the same set of downloads.
+- **AC-18.** With the notice cookie cleared, the notice showed before anything was read.
+- **AC-10b, single-user half.** Seen for one user only: a last-owner removal, a Sync that brought nothing back, then "Volver a agregar", which adopted the file still in the library.
+- **AC-9, amended (spec 0.1.2, user decision).** The criterion now says an unmatched entry is resolved through the correction dialog. A Sync repeats the recording search and never looks at the library, so the old wording (add the album by hand, then Sync) could not hold. It is still open: a re-import of Peaceful Piano gave the same 24/76, and its 76 unmatched tracks are catalogue music MusicBrainz does not have, so there is nothing right to pick.
+
 ## 2026-11-30: `129-spotify-playlist-import` (implemented, live pass 10 of 21)
 
 **Scope.**

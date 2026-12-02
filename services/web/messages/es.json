@@ -260,7 +260,7 @@
       "edition_not_in_album": "Esa edición no pertenece a este álbum.",
       "invalid_youtube_link": "Ese no es un enlace de YouTube válido.",
       "not_matched_yet": "Este tema todavía no se buscó en YouTube Music.",
-      "edition_locked": "Borrá la descarga del álbum antes de cambiar la edición.",
+      "edition_locked": "El álbum empezó a descargarse mientras cambiabas la edición. Probá de nuevo.",
       "download_gone": "La descarga de este tema ya no existe.",
       "invalid_cookies": "El archivo no es un cookies.txt válido de YouTube.",
       "no_match": "No se encontró este tema en YouTube Music. Elegí un candidato o pegá un enlace.",
@@ -275,9 +275,10 @@
       "file_failed": "No se pudo guardar el tema en la biblioteca. Probá de nuevo.",
       "file_input_missing": "No se encontró el archivo descargado. Reintentá para descargarlo de nuevo.",
       "file_interrupted": "El guardado en la biblioteca se interrumpió dos veces seguidas.",
-      "playlist_url_invalid": "Pegá el link de una playlist de Spotify (open.spotify.com/playlist/…).",
-      "playlist_not_found": "Spotify no muestra esa playlist. Tiene que ser pública.",
-      "playlist_unavailable": "No se pudo leer la playlist desde Spotify. Probá de nuevo más tarde.",
+      "playlist_url_invalid": "Pegá un link de Spotify de una playlist, un álbum o un tema (open.spotify.com/…).",
+      "playlist_not_found": "Spotify no muestra ese link. Tiene que ser público.",
+      "playlist_unavailable": "No se pudo leer el link desde Spotify. Probá de nuevo más tarde.",
+      "spotify_album_no_match": "No se encontró este álbum en MusicBrainz.",
       "playlist_entry_not_found": "Ese tema ya no está en la playlist. Sincronizá y probá de nuevo.",
       "playlist_no_match": "No se encontró este tema en MusicBrainz.",
       "playlist_track_not_in_album": "El álbum no tiene este tema en la edición elegida."
@@ -959,6 +960,10 @@
         "import_lists": {
           "label": "Importar listas",
           "description": "Lee las listas públicas de TMDB que cada usuario adjuntó y agrega los títulos nuevos a su biblioteca. Nunca descarga nada por sí sola."
+        },
+        "refresh_artist_images": {
+          "label": "Actualizar imágenes de artistas",
+          "description": "Vuelve a buscar el logo y la foto de cada artista al que le falta alguno y que se revisó por última vez hace más de 30 días. Nunca borra una imagen que ya está guardada."
         }
       }
     },
@@ -1072,7 +1077,9 @@
         "disc_folders": "Artista/Álbum (Año)/Disco 1/01 - Tema"
       },
       "compilationsFolderLabel": "Carpeta de recopilaciones",
-      "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve."
+      "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
+      "fanartClientKeyLabel": "Clave personal de fanart.tv (opcional)",
+      "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv y TheAudioDB con la clave propia de Perceptor. Una clave personal de fanart.tv es opcional: se manda junto con la otra, y fanart.tv entrega antes las imágenes nuevas a los pedidos que la llevan. Iniciá sesión en fanart.tv y sacá tu API key personal desde <link>su página de API keys</link>. Dejala vacía para usar solo la clave de Perceptor."
     }
   },
   "preferences": {
@@ -1434,6 +1441,8 @@
       "button": "Cambiar edición",
       "title": "Elegir edición",
       "body": "La edición define la lista de temas del álbum para todos los usuarios que lo tienen.",
+      "download": "Si el álbum tiene una descarga, se borra antes del cambio. Los archivos que ya están en la biblioteca no se tocan.",
+      "shared": "{count, plural, one {Otro usuario tiene este álbum} other {Otros # usuarios tienen este álbum}}: la edición cambia también para {count, plural, one {ese usuario} other {esos usuarios}}.",
       "loading": "Cargando ediciones...",
       "empty": "MusicBrainz no tiene otras ediciones de este álbum.",
       "current": "Actual",
@@ -1511,12 +1520,13 @@
       "metadataDescription": "Tus playlists de Spotify importadas",
       "empty": "Todavía no importaste ninguna playlist. Pegá el link de una playlist de Spotify en Música.",
       "import": {
-        "label": "Importar una playlist de Spotify",
-        "placeholder": "https://open.spotify.com/playlist/…",
+        "label": "Importar una playlist, un álbum o un tema de Spotify",
+        "placeholder": "https://open.spotify.com/…",
         "submit": "Importar",
         "submitting": "Importando…",
-        "hint": "Perceptor lee la playlist desde la página pública de inserción (embed) de Spotify: solo se pueden leer playlists públicas y solo se ven los primeros 100 temas.",
-        "errorDefault": "No se pudo importar la playlist."
+        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas.",
+        "errorDefault": "No se pudo importar el link.",
+        "searchByHand": "Buscarlo a mano"
       },
       "card": {
         "by": "de {owner}",

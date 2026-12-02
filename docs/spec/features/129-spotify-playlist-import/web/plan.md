@@ -1,7 +1,7 @@
 ---
 title: Spotify playlist import — web slice
 service: web
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 status: Implemented
 ---
 
@@ -151,3 +151,50 @@ bin/comments web
 All of these pass, and the manual pass in `../plan.md` § Verification reaches every page state:
 syncing, ready, failed, truncated, matched, unmatched, pending, removed and chosen by hand. Never
 run `bin/npm web run build` while the dev stack is up.
+
+## 0.2.0 — Album and track links
+
+The slice above is implemented and stays as it is. This section is `web`'s whole brief for the
+amendment. Read `../plan.md` § 0.2.0 and `../spec.md` § GraphQL Contract Delta first.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/types/music.ts` | Modified | `SpotifyLinkKind`, `SpotifyLinkImport` (hand-typed from the SDL); the result union of the new action, and `spotifyAlbumNoMatch` in the playlist error-key map. |
+| `src/actions/music-playlists.ts` | Modified | `importSpotifyLinkAction(url)`: calls `importSpotifyLink`, returns `{ success: true, href }` (`/music/playlists/<id>` for `PLAYLIST`, `/music/albums/<albumId>` for `ALBUM`/`TRACK`) or the narrowed error, carrying `params.artist`/`params.name` for the two no-match keys. `importMusicPlaylistAction` stays, unused by the bar. |
+| `src/components/music/PlaylistImportBar.tsx` | Modified | Calls the new action (YouTube notice first, unchanged), navigates to `href`, shows the new keys inline, and for `spotify_album_no_match`/`playlist_no_match` a "Buscar a mano" link built with `playlistEntrySearchHref(params.artist, params.name)`. Placeholder `https://open.spotify.com/…`. The button stays busy until the action answers (REQ-17). |
+| `messages/en.json`, `messages/es.json` | Modified | The bar's label, placeholder and hint now speak of a playlist, album or track link; `error.music.spotify_album_no_match`; the new copy of `playlist_url_invalid`/`playlist_not_found`/`playlist_unavailable` from the spec's table. |
+| `CLAUDE.md` | Modified | The "Spotify playlists (`129`)" section gains the 0.2.0 sentences. |
+
+### Existing code to reuse
+
+- `runMutation`/`narrow`/`connectionFailed` in `src/actions/music-playlists.ts`, the pattern of
+  `importMusicPlaylistAction`.
+- `src/lib/music-playlist.ts`'s `playlistEntrySearchHref`: it already URL-encodes.
+- `YoutubeNoticeModal` + `src/lib/youtube-notice.ts`, unchanged.
+- `revalidatePath("/music", "layout")` after success, as the existing action does.
+
+### Steps
+
+1. Types and action, mapping every key in the spec's table for `importSpotifyLink`.
+2. The bar.
+3. Copy in both catalogs (Rioplatense register for `es`), key parity.
+4. `CLAUDE.md`.
+
+### Tests
+
+None new: the action and the bar compute nothing that fails silently, and the one pure helper they
+use (`playlistEntrySearchHref`) already exists. The manual pass in `../plan.md` § 0.2.0 covers it.
+
+### Done when
+
+```bash
+bin/cli web npx --no tsc --noEmit
+bin/comments web
+```
+
+pass, both catalogs have the same keys, and the manual pass reaches: an album link opening the
+album page, a track link opening the album page, an artist link refused, an album with no match
+showing the message and its search link. `bin/npm web run lint` has 133 errors that predate this
+feature; add none. Never run `bin/npm web run build` while the dev stack is up.

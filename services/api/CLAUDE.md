@@ -892,7 +892,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     and are not gated by `music_enabled`.
 
   `edition.ts`'s `pickEdition` is pure: `Official` first, then most tracks, then earliest date, then
-  lowest mbid. Every read and mutation except the removals starts with
+  lowest mbid. Since `125` 0.1.1, `clients/musicbrainz/mappers.ts`'s `isVideoMedium` keeps video media (DVD-Video, Blu-ray, VHS…) out of an edition's `trackCount` and out of `mapReleaseDetail`'s tracks; the format label still lists them. Every read and mutation except the removals starts with
   `MediaCapabilitiesService.assertMusicEnabled()`.
 
   Since `126`, `music/` imports `music-acquisition/` (never the reverse; the ownership clauses live
@@ -961,6 +961,19 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     the first statement of `removeAlbum`'s and `removeArtist`'s transactions, before the cascade
     deletes the matches.
   - `music/music.module.ts` exports `MusicBrainzClient` so the module shares the one MusicBrainz gate.
+  - Since 0.2.0 the bar takes album and track links too, through `importSpotifyLink`
+    (`spotify-link.service.ts`): a playlist is `MusicPlaylistsService.import` wrapped; an album
+    reads its embed page, searches release groups by base title and first artist and picks one with
+    `chooseAlbumReleaseGroup` (title and artist at least 0.85, version markers both ways incl.
+    `deluxe`/`remaster`/`anniversary`/`edition`, then REQ-4's type-and-date order, shared with
+    `chooseReleaseGroup`), then `addAlbum` + `acquireAlbum`, resolved inside the request and storing
+    nothing about the Spotify album (none qualifying: `spotify_album_no_match`); a track runs
+    `SpotifyTrackResolver.resolve`, the per-track core lifted out of the run (shared match or
+    recording search, `addAlbum`, `matchInEdition`, `recordMatch`, `acquireTrack`; it throws
+    `playlist_no_match`/`playlist_track_not_in_album` instead of writing entry keys), then clears the
+    caller's removal mark. `importSpotifyLink` raises both no-match keys with
+    `params: { artist, name }` (Spotify's verbatim values). The run keeps its entry keys and mark
+    check around the same resolver, so a track link and a playlist entry cannot match differently.
 
 **Infrastructure**: `prisma/` (`PrismaModule` + `PrismaService`, effectively global), `redis/`,
 `queue/` (BullMQ producers; `queue/types.ts` is the job payload contract with the worker).
@@ -984,6 +997,20 @@ of `info()` read the same way, throwing `TorrentClientError` on any non-2xx incl
 unknown hash — lowercasing is load-bearing, since an indexer-sourced `infoHash` is stored uppercase
 and qBittorrent 404s on the mismatch), `clients/media-server/`
 (with a `registry.ts`; since `072` each entry also declares `layout` (`jellyfin`|`plex`), `defaultPort`, `credentialLabel` and `credentialHelpUrl`, and `plex.ts` is the second client), plus the shared `clients/types.ts`.
+`clients/fanart/`, `clients/theaudiodb/` (`130`), artist images by MBID:
+- **Outcome.** Both return `ArtistImageOutcome` (`clients/artist-image-outcome.ts`): `found` (at
+  least one URL, via `foundOrNone`), `none`, or `failed` with `keyRejected` for a 401/403. A reason
+  never carries the request URL or a key.
+- **fanart.tv.** `GET webservice.fanart.tv/v3/music/<mbid>?api_key=…[&client_key=…]`; the project
+  key comes from `fanart/key.ts` (`FANART_API_KEY`, then `/app/secrets/fanart_api_key`, through the
+  shared `clients/project-key.ts`, which `opensubtitles/key.ts` also delegates to); no key → `none`
+  with no request. `client_key` is the optional `fanart_client_key` Setting, sent only when set. An
+  MBID with no entry answers 200 `{}` (or `[]`), not 404; both read as `none`. `select.ts` picks
+  `hdmusiclogo` before `musiclogo`, then most `likes` (a string, NaN as 0), first listed on a tie.
+- **TheAudioDB.** Free key `123`, `artist-mb.php?i=<mbid>`, `artists: null` → `none`, empty strings
+  absent, its own ≥ 2.1 s gate between request starts.
+- **Hosts.** `clients/artist-image-host.ts` allows only `https` on `assets.fanart.tv` /
+  `r2.theaudiodb.com`, at most 512 characters, no userinfo or port; anything else is dropped.
 `clients/musicbrainz/` (`125`):
 - **Gate.** One in-process FIFO gate leaves ≥ 1 100 ms between request starts. Every MusicBrainz
   call goes through it, which is sound because exactly one `api` runs.
@@ -998,13 +1025,21 @@ and qBittorrent 404s on the mismatch), `clients/media-server/`
 - **Recording search** (`129`). `searchRecordings(title, artist)` sends
   `recording:"<t>" AND artist:"<a>"` with `limit=100` through the same gate; a 400 reads as no
   recordings.
+- **Album search** (`129` 0.2.0). `searchAlbumReleaseGroups(title, artist)` sends
+  `releasegroup:"<t>" AND artist:"<a>"` with `limit=25`, same gate, same 400-as-empty reading,
+  mapped with `mapReleaseGroup`; `searchReleaseGroups` (`125`'s free text) is untouched.
 
 `clients/spotify-embed/` (`129`): `SpotifyEmbedClient.playlist(id)` sends one `GET` to
 `open.spotify.com/embed/playlist/<id>` with no cookie, no `Authorization` and a fixed generic
 User-Agent, and `parse.ts` reads `__NEXT_DATA__` (`props.pageProps.state.data.entity`). A missing or
 private playlist answers **HTTP 200** with `pageProps.status: 404`, mapped to `playlist_not_found`;
 any other failure or shape change is `playlist_unavailable`, logged with the missing field path and
-never the page body.
+never the page body. Since 0.2.0 `album(id)` and `track(id)` read `embed/album/<id>` and
+`embed/track/<id>` through the same request helper (`parseEmbedAlbum`: `name`, `subtitle` as the
+artist line, `trackList`, an empty list is a shape error; `parseEmbedTrack`: `title`, `artists[]`
+joined with `", "`, `uri`), and `parseSpotifyReference` reads REQ-1's forms into
+`{ kind: playlist|album|track, id }`; `parsePlaylistReference`/`requirePlaylistReference` stay
+playlist-only, so `importMusicPlaylist` still refuses an album link.
 
 `clients/tmdb/multi.ts` is the pure mapper for `search/multi` rows (film/series discriminated by
 `media_type`, everything else dropped), used by `TmdbClient.searchMulti()`.
@@ -1202,6 +1237,16 @@ The filing state lives on `MusicTrackDownload` (`fileStartedAt`, `fileOrphanCoun
 - **Lifecycle.** `MusicConversionService.converted()` enqueues `music-file` (`music-convert` queue, job id `music-file-<id>`). `MusicFilingService` answers the worker: `details` (guard `{ status: 'READY', convertedAt: { not: null }, filedAt: null, discardedAt: null }`, no `music_enabled` check, stages the cover through `MusicCoverService`), `started`, `filed` (validates `relativePath` under the album folder, writes `filedAt` and `filePath` in one transaction, then deletes the converted input — the worker never does — then recomputes, drops the staged cover and notifies the media server once per album when nothing of it is in flight, never for an adoption) and `failed`. `download_gone` is `i18nError.gone`, like `126`/`127`.
 - **Adoption.** `MusicAcquisitionService.adoptHeld` runs before `acquire()` in the three triggers: a held track gets `filePath` and reads `COMPLETED`, with no download row. A `ForbiddenException` refuses the trigger; any other read error is logged and treated as not held.
 - **Retry and stop.** Retry on `file_failed`/`file_interrupted` puts the same row back to filing (`retryFiling`); `file_input_missing` downloads again. Discard, a correction and Delete/`unwindForAlbums` withdraw a waiting filing or publish `music-convert:cancel` for a running one, strictly before touching disk. Nothing in `api` touches a library file (Article XII).
+- **Artist images** (`130`). `music/artist-images.service.ts`'s `ArtistImagesService.lookup(id)`
+  runs on one serial, de-duplicating chain and never rejects: it reads `musicEnabled` each time,
+  asks fanart.tv and, for a kind still missing, TheAudioDB, writes only found values (a fanart.tv
+  value always, a TheAudioDB one only into a NULL column; nothing is ever cleared) and stamps
+  `MusicArtist.imagesCheckedAt` only when no source asked failed. Triggers: `ensureArtist()`'s
+  created branch (never the P2002 branch), the boot `backfill()` (every unstamped artist), and the
+  opt-in `refresh_artist_images` task (`0 7 * * *`, `recheckDue()`: unstamped, or stamped ≥ 30 days
+  ago and missing a kind; throws only when every lookup failed). A rejected key is logged once per
+  run. `SchedulerModule` imports `MusicModule` for it. `toMusicArtist` exposes `logoUrl`/`thumbUrl`,
+  never `""`.
 - **Boot passes.** `MusicFilingService.backfill` enqueues every converted, unfiled live row (NFR-9); worker boot (`reconcileOrphanedEncodes`) requeues a started filing once, then `file_interrupted`. `music/music-metadata-backfill.service.ts` fills artist credits and genre votes for albums with no `metadataBackfilledAt`, one MusicBrainz request at a time through the shared gate, stopping after 5 consecutive failures.
 - **Settings.** `path_music` (path on the `library` root), `music_library_layout` (`MUSIC_LIBRARY_LAYOUTS`), `music_compilations_folder` (new `folder_name` kind, `settings/folder-name.ts`, `error.setting.expected_folder_name`).
 - **Migrations.** `music_library_filing` plus `music_track_artist_mbids_backfill`: MariaDB gave existing rows `''` for the new JSON column (Prisma's `@default("[]")` is client-side), which Prisma cannot read, so the second migration sets them to `[]`.

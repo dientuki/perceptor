@@ -1,6 +1,9 @@
-import { MicVocal } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import MusicCover from "@/components/music/MusicCover";
+import { artistCardCandidates } from "@/lib/artist-image";
+
+const AVATAR_SIZES = "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw";
 
 type Props = {
   name: string;
@@ -9,9 +12,11 @@ type Props = {
   country: string | null;
   href?: string | null;
   action?: ReactNode;
+  thumbUrl?: string | null;
+  logoUrl?: string | null;
 };
 
-// Spec 125, REQ-4 REQ-12
+// Spec 125, REQ-4 REQ-12; Spec 130, REQ-6
 export default function ArtistCard({
   name,
   disambiguation,
@@ -19,18 +24,19 @@ export default function ArtistCard({
   country,
   href = null,
   action,
+  thumbUrl = null,
+  logoUrl = null,
 }: Props) {
   const meta = [artistType, country]
     .filter((part) => part !== null && part !== "")
     .join(" · ");
   const avatar = (
-    <span
-      role="img"
-      aria-label={name}
-      className="flex h-full w-full items-center justify-center text-gray-400 dark:text-gray-500"
-    >
-      <MicVocal className="h-1/3 w-1/3" strokeWidth={1.5} />
-    </span>
+    <MusicCover
+      sources={artistCardCandidates({ thumbUrl, logoUrl })}
+      alt={name}
+      sizes={AVATAR_SIZES}
+      placeholder="artist"
+    />
   );
 
   return (

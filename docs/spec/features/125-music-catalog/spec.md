@@ -1,9 +1,9 @@
 ---
 title: Music catalog and registration
-spec_version: 0.1.0
+spec_version: 0.1.1
 author: Juan "Dientuki" Farias
 created_at: 2026-11-25
-last_updated: 2026-11-25
+last_updated: 2026-12-01
 status: Implemented
 services: [api, web]
 ---
@@ -86,7 +86,9 @@ root `CLAUDE.md` gain music. No other pipeline stage changes.
       of the group's releases by the same rule. A user who owns the album must be able to list the
       group's releases (title, date, country, format, track count, disambiguation) and switch the
       album to another one. Switching replaces the album's tracklist with the new edition's. The
-      edition is installation-wide, the same for every owner, like `Movie.isShort`.
+      edition is installation-wide, the same for every owner, like `Movie.isShort`. Video media
+      (DVD-Video, Blu-ray, VHS and the like) are not music: they never count toward a release's
+      track count and never contribute tracks (0.1.1).
 - [ ] **REQ-9 (Track data)**: Each track must carry its disc number, its position on the disc, its
       title, its duration when known, its MusicBrainz recording id and its ISRCs when MusicBrainz has
       them. An album must carry its title, its type (primary and secondary types as MusicBrainz names
@@ -438,3 +440,17 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - **Per-user edition choice.** The edition is installation-wide (REQ-8), like `isShort`. Per-user
   would mean per-user tracklists for one album row.
 - **Phone sync (M7).**
+
+## Amendments
+
+### 0.1.1 (2026-12-01, bug fix found during `129` 0.2.0's live pass, user decision)
+
+- **Video media are not tracks.** *Follow the Cipher* (release group
+  `9f6e8ec7-2dda-43da-bf5d-1771bb8fd4d8`) has a `CD:11` edition and a `CD:11 + DVD-Video:16` one.
+  REQ-8's "most tracks" counted the DVD's music videos, vlogs and interviews, picked the CD+DVD
+  edition and registered all 27 items as tracks, which music acquisition then tried to download
+  from YouTube. `api`'s MusicBrainz mappers now skip video media both in an edition's track count
+  and in its track list; the format label still names every medium, and disc numbers keep
+  MusicBrainz's positions. Both editions now count 11 and the lowest id picks the CD+DVD one, which
+  lists exactly its 11 CD tracks. One service, no schema or contract change. Albums registered
+  before the fix keep their stored tracks.

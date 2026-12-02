@@ -20,6 +20,12 @@ export class MusicAlbumResolver {
     return this.library.isAlbumInLibrary(album.id, principal.type === 'user' ? principal.id : '');
   }
 
+  // Spec 126, REQ-9
+  @ResolveField(() => Int)
+  async otherOwners(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
+    return this.library.otherAlbumOwners(album.id, principal.type === 'user' ? principal.id : '');
+  }
+
   @ResolveField(() => [MusicTrack])
   async tracks(@Parent() album: MusicAlbum) {
     return this.library.tracksOf(album.id);

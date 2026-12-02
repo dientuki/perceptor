@@ -4,6 +4,7 @@ import { MediaType } from '@/types/media';
 import { AcquireEpisodesTask } from './tasks/acquire-episodes.task';
 import { AcquireMoviesTask } from './tasks/acquire-movies.task';
 import { ImportListsTask } from './tasks/import-lists.task';
+import { RefreshArtistImagesTask } from './tasks/refresh-artist-images.task';
 import { RefreshEpisodesTask } from './tasks/refresh-episodes.task';
 import { RefreshMoviesTask } from './tasks/refresh-movies.task';
 import { RefreshShowsTask } from './tasks/refresh-shows.task';
@@ -72,6 +73,12 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskDefinition[] = [
     id: 'import_lists',
     defaultCron: '0 */6 * * *',
     handler: ImportListsTask,
+  },
+  // Spec 130, REQ-10
+  {
+    id: 'refresh_artist_images',
+    defaultCron: '0 7 * * *',
+    handler: RefreshArtistImagesTask,
   },
 ] as const;
 

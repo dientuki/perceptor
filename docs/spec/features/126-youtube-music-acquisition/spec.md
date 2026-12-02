@@ -1,9 +1,9 @@
 ---
 title: Music acquisition from YouTube Music
-spec_version: 0.1.2
+spec_version: 0.1.3
 author: Juan "Dientuki" Farias
 created_at: 2026-11-28
-last_updated: 2026-11-28
+last_updated: 2026-12-02
 status: Implemented
 services: [api, web, music, infra]
 ---
@@ -118,10 +118,14 @@ media server" and "Browse library" do not change.
       On a track child, **Retry** acquires that track again and **Discard** withdraws it from the
       source, deleting its file in the downloads root if it has one, and returns it to `MISSING`.
       Retry re-matches the track only when no candidate was chosen by hand (REQ-6).
-- [ ] **REQ-9 (Edition switch)**: `setMusicAlbumEdition` (`125` REQ-8) must be refused while the
-      album has a music source, live or holding files, with `error.music.edition_locked`. The user
-      deletes the download first. This keeps a downloaded file from ever pointing at a track row
-      that the switch replaced.
+- [ ] **REQ-9 (Edition switch)**: `setMusicAlbumEdition` (`125` REQ-8) to a different edition
+      first deletes the album's music source, live or holding files, exactly as REQ-8's Delete
+      does, and only then replaces the tracklist, so a downloaded file never points at a track row
+      that the switch replaced. Files already filed in the library are never touched (Article XII).
+      Choosing the current edition changes nothing. If a download starts between that delete and
+      the tracklist write, the switch is refused with `error.music.edition_locked` and nothing is
+      replaced. `MusicAlbum.otherOwners` (users other than the caller who hold the album) lets
+      `web`'s edition dialog say the switch also applies to them; it never refuses.
 - [ ] **REQ-10 (Removal)**: When the last owner removes an album or an artist (`125` REQ-16), its
       music sources must be unwound first, exactly as REQ-8's Delete does, before the rows are
       deleted. If the unwind fails, nothing is removed and the error is returned, the same rule as
@@ -390,7 +394,7 @@ user calling them would corrupt live state.
 | Caller does not hold the album (or the artist, for `acquireMusicArtist`), or the id does not exist | `NotFoundException`, `error.music.not_available` | `Recurso no disponible para este usuario` |
 | `setMusicTrackYoutube` with a string that is neither an 11-character video id nor a YouTube / YouTube Music link carrying one | `BadRequestException`, `error.music.invalid_youtube_link` | `Ese no es un enlace de YouTube válido.` |
 | `setMusicTrackYoutube` on a track never matched (`MISSING`, `QUEUED`) | `BadRequestException`, `error.music.not_matched_yet` | `Este tema todavía no se buscó en YouTube Music.` |
-| `setMusicAlbumEdition` while the album has a music source (REQ-9) | `ConflictException`, `error.music.edition_locked` | `Borrá la descarga del álbum antes de cambiar la edición.` |
+| `setMusicAlbumEdition` when a download started during the switch (REQ-9) | `ConflictException`, `error.music.edition_locked` | `El álbum empezó a descargarse mientras cambiabas la edición. Probá de nuevo.` |
 | `musicTrackDownloadRetry`/`Discard` on an id that is not a track of a live music source | `NotFoundException`, `error.source.not_found` (existing) | existing copy |
 | Unwind failure during last-owner removal (REQ-10) | existing `067` error | existing copy |
 | Service report about a discarded, deleted or superseded track download (NFR-4) | `GoneException`, `error.music.download_gone` | — (never shown, the service abandons silently) |
@@ -477,8 +481,10 @@ later Retry. They are dropped with the track.
       `music` log shows as abandoned.
 - [x] **AC-11**: Discard on one downloaded track removes only that file and returns only that track to
       `MISSING`. The parent's `N de M` drops by one.
-- [x] **AC-12**: `setMusicAlbumEdition` on an album with a download fails with "Borrá la descarga del
-      álbum antes de cambiar la edición." and the tracklist is unchanged.
+- [ ] **AC-12**: `setMusicAlbumEdition` on an album with a download deletes that download and
+      replaces the tracklist; the files already in the library stay. With another owner, the
+      edition dialog shows "Otro usuario tiene este álbum: la edición cambia también para ese
+      usuario." and the switch still works.
 - [ ] **AC-13**: User B, who does not hold the album, sees its row in `/downloads` read-only, and
       `acquireMusicAlbum(albumId: <A's album>)` called as B fails with `error.music.not_available`.
 - [x] **AC-14**: With `music_enabled` turned off, `acquireMusicAlbum` fails with
@@ -507,6 +513,13 @@ later Retry. They are dropped with the track.
       spec's Amendments.
 
 ## Amendments
+
+### 0.1.3 (2026-12-02, user decision)
+
+- **Edition switch no longer refuses.** Deleting the download by hand before every switch made a
+  wrong automatic edition costly to fix. The user decided the switch deletes the album's download
+  itself, and that an album other users hold only shows a notice. Changed: REQ-9, AC-12 (unticked,
+  re-verify), the `edition_locked` row and copy (now only the race). New: `MusicAlbum.otherOwners: Int!`.
 
 ### 0.1.1 (2026-11-28, during `/implement`)
 

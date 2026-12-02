@@ -116,7 +116,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   downloadedTrackCount={album.downloadedTrackCount}
                   trackCount={album.tracks.length}
                 />
-                <EditionButton albumId={album.id} />
+                <EditionButton albumId={album.id} otherOwners={album.otherOwners} />
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}

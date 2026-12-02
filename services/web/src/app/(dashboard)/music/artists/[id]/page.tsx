@@ -4,10 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicArtist } from "@/actions/music";
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import AcquireArtistButton from "@/components/music/AcquireArtistButton";
 import AlbumCard from "@/components/music/AlbumCard";
 import ArtistAlbumAction from "@/components/music/ArtistAlbumAction";
+import ArtistHeader from "@/components/music/ArtistHeader";
 import DiscographyPendingNotice from "@/components/music/DiscographyPendingNotice";
 import FollowArtistButton from "@/components/music/FollowArtistButton";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -81,7 +81,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15
+// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7
 export default async function MusicArtistPage({ params }: PageProps) {
   const { id } = await params;
   const artistId = parseArtistId(id);
@@ -103,7 +103,11 @@ export default async function MusicArtistPage({ params }: PageProps) {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={artist.name} />
+      <ArtistHeader
+        name={artist.name}
+        logoUrl={artist.logoUrl}
+        thumbUrl={artist.thumbUrl}
+      />
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="space-y-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

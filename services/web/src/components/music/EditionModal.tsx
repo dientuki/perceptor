@@ -15,8 +15,12 @@ import type { MusicEdition } from "@/types/music";
 
 type Props = {
   albumId: string;
+  otherOwners: number;
   onClose: () => void;
 };
+
+const NOTICE_CLASS =
+  "text-base text-warning-600 bg-warning-50 dark:bg-warning-500/10 p-3 rounded-lg";
 
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
@@ -29,7 +33,7 @@ function formatPartialDate(date: string, monthFirst: boolean): string {
 }
 
 // Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12
-export default function EditionModal({ albumId, onClose }: Props) {
+export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
   const t = useTranslations("music.edition");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -106,6 +110,12 @@ export default function EditionModal({ albumId, onClose }: Props) {
             </p>
           )}
           <p className="text-gray-600 dark:text-gray-300">{t("body")}</p>
+          <p className="text-gray-600 dark:text-gray-300">{t("download")}</p>
+          {otherOwners > 0 && (
+            <p role="status" className={NOTICE_CLASS}>
+              {t("shared", { count: otherOwners })}
+            </p>
+          )}
           {editions === null ? (
             <p className="text-gray-500 dark:text-gray-400">{t("loading")}</p>
           ) : editions.length === 0 ? (

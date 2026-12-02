@@ -36,6 +36,7 @@ const FIRST_BACKOFF_MS = 1_000;
 export const MAX_BACKOFF_MS = 16_000;
 const SEARCH_LIMIT = 10;
 const RECORDING_SEARCH_LIMIT = 100;
+const ALBUM_SEARCH_LIMIT = 25;
 const PAGE_LIMIT = 100;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // https://lucene.apache.org/core/4_3_0/queryparser/org/apache/lucene/queryparser/classic/package-summary.html#Escaping_Special_Characters
@@ -92,6 +93,20 @@ export class MusicBrainzClient {
       'empty',
     );
     return (body?.recordings ?? []).map(mapRecording);
+  }
+
+  // Spec 129, REQ-15
+  async searchAlbumReleaseGroups(
+    title: string,
+    artist: string,
+  ): Promise<MbReleaseGroup[]> {
+    const query = `releasegroup:"${escapeLucene(title)}" AND artist:"${escapeLucene(artist)}"`;
+    const body = await this.request<MbRawReleaseGroupSearch>(
+      '/release-group',
+      { query, limit: String(ALBUM_SEARCH_LIMIT) },
+      'empty',
+    );
+    return (body?.['release-groups'] ?? []).map(mapReleaseGroup);
   }
 
   async artist(mbid: string): Promise<MbArtist> {

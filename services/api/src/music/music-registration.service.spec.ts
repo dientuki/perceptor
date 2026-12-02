@@ -5,6 +5,7 @@ import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbArtist, MbEdition, MbReleaseDetail, MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
+import { ArtistImagesService } from './artist-images.service';
 
 const ARTIST_MBID = '11111111-1111-1111-1111-111111111111';
 const GROUP_NEW = 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -112,8 +113,10 @@ describe('MusicRegistrationService', () => {
   let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
   let redis: { set: jest.Mock; expire: jest.Mock; del: jest.Mock };
   let musicBrainz: Record<string, jest.Mock>;
+  let images: { lookup: jest.Mock };
 
   beforeEach(() => {
+    images = { lookup: jest.fn().mockResolvedValue('checked') };
     prisma = {
       musicArtist: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -155,7 +158,43 @@ describe('MusicRegistrationService', () => {
       prisma as unknown as PrismaService,
       redis as unknown as RedisService,
       musicBrainz as unknown as MusicBrainzClient,
+      images as unknown as ArtistImagesService,
     );
+  });
+
+  // Spec 130, REQ-1
+  describe('artist images on registration', () => {
+    it('starts exactly one image lookup for an artist it creates', async () => {
+      await service.addArtist(ARTIST_MBID, 'user-a');
+
+      expect(images.lookup).toHaveBeenCalledTimes(1);
+      expect(images.lookup).toHaveBeenCalledWith(7);
+    });
+
+    it('starts no image lookup when another registration created the artist first', async () => {
+      prisma.musicArtist.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 7 });
+      prisma.musicArtist.create.mockRejectedValue(p2002());
+
+      await service.addArtist(ARTIST_MBID, 'user-b');
+
+      expect(images.lookup).not.toHaveBeenCalled();
+    });
+
+    it('starts no image lookup for an artist already registered', async () => {
+      prisma.musicArtist.findUnique.mockResolvedValue({ id: 7 });
+
+      await service.addArtist(ARTIST_MBID, 'user-b');
+
+      expect(images.lookup).not.toHaveBeenCalled();
+    });
+
+    it('still registers the artist when the lookup never settles', async () => {
+      images.lookup.mockReturnValue(new Promise(() => undefined));
+
+      const artist = await service.addArtist(ARTIST_MBID, 'user-a');
+
+      expect(artist.id).toBe(7);
+    });
   });
 
   describe('a concurrent create of the same row', () => {
@@ -401,6 +440,7 @@ describe('MusicRegistrationService', () => {
         prisma as unknown as PrismaService,
         store as unknown as RedisService,
         musicBrainz as unknown as MusicBrainzClient,
+        images as unknown as ArtistImagesService,
       );
       prisma.userMusicArtist.findFirst.mockResolvedValue({ userId: 'user-a' });
 

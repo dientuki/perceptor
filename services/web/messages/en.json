@@ -260,7 +260,7 @@
       "edition_not_in_album": "That edition does not belong to this album.",
       "invalid_youtube_link": "That is not a valid YouTube link.",
       "not_matched_yet": "This track has not been searched on YouTube Music yet.",
-      "edition_locked": "Delete the album's download before changing the edition.",
+      "edition_locked": "The album started downloading while you switched its edition. Try again.",
       "download_gone": "This track's download no longer exists.",
       "invalid_cookies": "The file is not a valid YouTube cookies.txt.",
       "no_match": "This track was not found on YouTube Music. Pick a candidate or paste a link.",
@@ -275,9 +275,10 @@
       "file_failed": "The track could not be saved to the library. Try again.",
       "file_input_missing": "The downloaded file was not found. Retry to download it again.",
       "file_interrupted": "Saving to the library was interrupted twice in a row.",
-      "playlist_url_invalid": "Paste a Spotify playlist link (open.spotify.com/playlist/…).",
-      "playlist_not_found": "Spotify does not show that playlist. It has to be public.",
-      "playlist_unavailable": "The playlist could not be read from Spotify. Try again later.",
+      "playlist_url_invalid": "Paste a Spotify link to a playlist, album or track (open.spotify.com/…).",
+      "playlist_not_found": "Spotify does not show that link. It has to be public.",
+      "playlist_unavailable": "The link could not be read from Spotify. Try again later.",
+      "spotify_album_no_match": "This album was not found on MusicBrainz.",
       "playlist_entry_not_found": "That track is no longer in the playlist. Sync and try again.",
       "playlist_no_match": "This track was not found on MusicBrainz.",
       "playlist_track_not_in_album": "The album does not have this track in the chosen edition."
@@ -953,6 +954,10 @@
         "import_lists": {
           "label": "Import lists",
           "description": "Reads each user's attached public TMDB lists and adds the new titles to their library. It never downloads anything on its own."
+        },
+        "refresh_artist_images": {
+          "label": "Refresh artist images",
+          "description": "Looks up again the logo and photo of each artist that is missing one and was last checked more than 30 days ago. It never removes an image already stored."
         }
       }
     },
@@ -1072,7 +1077,9 @@
         "disc_folders": "Artist/Album (Year)/Disc 1/01 - Track"
       },
       "compilationsFolderLabel": "Compilations folder",
-      "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved."
+      "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved.",
+      "fanartClientKeyLabel": "Fanart.tv personal key (optional)",
+      "fanartClientKeyHint": "Artist logos and photos come from fanart.tv and TheAudioDB with Perceptor's own key. A personal fanart.tv key is optional: it is sent alongside, and fanart.tv serves newer images sooner to requests that carry one. Sign in on fanart.tv and get your personal API key from <link>its API key page</link>. Leave it empty to use only Perceptor's key."
     }
   },
   "preferences": {
@@ -1434,6 +1441,8 @@
       "button": "Change edition",
       "title": "Choose edition",
       "body": "The edition sets the album's track list for every user who has it.",
+      "download": "If the album has a download, it is deleted before the switch. Files already in the library are not touched.",
+      "shared": "{count, plural, one {Another user has this album} other {# other users have this album}}: the switch affects them too.",
       "loading": "Loading editions...",
       "empty": "MusicBrainz has no other editions of this album.",
       "current": "Current",
@@ -1511,12 +1520,13 @@
       "metadataDescription": "Your imported Spotify playlists",
       "empty": "You have not imported any playlist yet. Paste a Spotify playlist link on Music.",
       "import": {
-        "label": "Import a Spotify playlist",
-        "placeholder": "https://open.spotify.com/playlist/…",
+        "label": "Import a Spotify playlist, album or track",
+        "placeholder": "https://open.spotify.com/…",
         "submit": "Import",
         "submitting": "Importing…",
-        "hint": "Perceptor reads the playlist from Spotify's public embed page: only public playlists can be read, and only the first 100 tracks are visible.",
-        "errorDefault": "The playlist could not be imported."
+        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks.",
+        "errorDefault": "The link could not be imported.",
+        "searchByHand": "Search by hand"
       },
       "card": {
         "by": "by {owner}",

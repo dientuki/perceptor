@@ -99,8 +99,7 @@ function nextData(html: string): Json {
   }
 }
 
-// Spec 129, NFR-1 REQ-2 REQ-3
-export function parseEmbedPage(html: string): EmbedPlaylist {
+function entityOf(html: string, type: string): Json {
   const data = nextData(html);
   const props = object(data.props, 'props');
   const pageProps = object(props.pageProps, 'props.pageProps');
@@ -109,16 +108,24 @@ export function parseEmbedPage(html: string): EmbedPlaylist {
   const state = object(pageProps.state, 'props.pageProps.state');
   const stateData = object(state.data, 'props.pageProps.state.data');
   const entity = object(stateData.entity, ENTITY_PATH);
-  if (entity.type !== 'playlist')
-    throw new EmbedShapeError(`${ENTITY_PATH}.type`);
+  if (entity.type !== type) throw new EmbedShapeError(`${ENTITY_PATH}.type`);
   if (entity.isPlayable === false) throw new EmbedNotFoundError();
+  return entity;
+}
 
-  const name = text(entity.name, `${ENTITY_PATH}.name`);
+function trackList(entity: Json): EmbedEntry[] {
   if (!Array.isArray(entity.trackList))
     throw new EmbedShapeError(`${ENTITY_PATH}.trackList`);
-  const entries = entity.trackList.map((raw, index) =>
+  return entity.trackList.map((raw, index) =>
     entry(raw, `${ENTITY_PATH}.trackList[${index}]`),
   );
+}
+
+// Spec 129, NFR-1 REQ-2 REQ-3
+export function parseEmbedPage(html: string): EmbedPlaylist {
+  const entity = entityOf(html, 'playlist');
+  const name = text(entity.name, `${ENTITY_PATH}.name`);
+  const entries = trackList(entity);
 
   return {
     name,
@@ -127,4 +134,52 @@ export function parseEmbedPage(html: string): EmbedPlaylist {
     entries,
     possiblyTruncated: entries.length === EMBED_TRACK_LIMIT,
   };
+}
+
+export interface EmbedAlbum {
+  name: string;
+  artistLine: string;
+  entries: EmbedEntry[];
+}
+
+// Spec 129, REQ-15 NFR-1 NFR-2
+export function parseEmbedAlbum(html: string): EmbedAlbum {
+  const entity = entityOf(html, 'album');
+  const name = text(entity.name, `${ENTITY_PATH}.name`);
+  const artistLine = text(entity.subtitle, `${ENTITY_PATH}.subtitle`);
+  const entries = trackList(entity);
+  if (entries.length === 0) throw new EmbedShapeError(`${ENTITY_PATH}.trackList`);
+  return { name, artistLine, entries };
+}
+
+// Spec 129, REQ-16 NFR-1 NFR-2
+export function parseEmbedTrack(html: string): EmbedEntry {
+  const entity = entityOf(html, 'track');
+  const uri =
+    typeof entity.uri === 'string' ? TRACK_URI.exec(entity.uri) : null;
+  if (!uri) throw new EmbedShapeError(`${ENTITY_PATH}.uri`);
+  if (!Array.isArray(entity.artists))
+    throw new EmbedShapeError(`${ENTITY_PATH}.artists`);
+  const names = entity.artists.map((raw, index) =>
+    text(
+      object(raw, `${ENTITY_PATH}.artists[${index}]`).name,
+      `${ENTITY_PATH}.artists[${index}].name`,
+    ),
+  );
+  if (names.length === 0) throw new EmbedShapeError(`${ENTITY_PATH}.artists`);
+  return {
+    spotifyTrackId: uri[1],
+    title: text(entity.title, `${ENTITY_PATH}.title`),
+    artistLine: names.join(', '),
+    durationMs: optionalDuration(entity.duration),
+  };
+}
+
+const RELEASE_DATE_META =
+  /<meta\b[^>]*\bname="music:release_date"[^>]*\bcontent="(\d{4})(?:-\d{2}){0,2}"/;
+
+// Spec 129, REQ-15b
+export function parseAlbumReleaseYear(html: string): number | null {
+  const match = RELEASE_DATE_META.exec(html);
+  return match ? Number(match[1]) : null;
 }

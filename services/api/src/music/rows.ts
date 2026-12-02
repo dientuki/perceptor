@@ -51,6 +51,8 @@ export function toMusicArtist(row: MusicArtistRow): MusicArtist {
     artistType: row.artistType,
     country: row.country,
     genres: genreNames(row),
+    logoUrl: row.logoUrl || null,
+    thumbUrl: row.thumbUrl || null,
     discographySyncedAt: row.discographySyncedAt,
   };
 }

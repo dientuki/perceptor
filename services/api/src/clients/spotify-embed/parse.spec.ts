@@ -4,7 +4,10 @@ import {
   EMBED_TRACK_LIMIT,
   EmbedNotFoundError,
   EmbedShapeError,
+  parseEmbedAlbum,
   parseEmbedPage,
+  parseEmbedTrack,
+  parseAlbumReleaseYear,
 } from './parse';
 
 // Article IX: the embed page is unofficial and Spotify can reshape it at any
@@ -237,5 +240,191 @@ describe('parseEmbedPage', () => {
       (tracks(data) as unknown[])[0] = null;
     });
     expect(shapeErrorOf(html).field).toBe(`${ENTITY}.trackList[0]`);
+  });
+});
+
+// Article IX: the album and track embed pages are as unofficial as the
+// playlist one. A lenient reader would turn a reshaped page into an album with
+// no tracks or a track with a blank artist, and the link import would search
+// MusicBrainz for garbage and register the wrong album with no error anywhere.
+// The saved pages are real ones; each mutation must name the field that went.
+
+const NEON = readFileSync(join(FIXTURES, 'album-embed-neon-airlines.html'), 'utf8');
+const CIPHER = readFileSync(
+  join(FIXTURES, 'album-embed-follow-the-cipher.html'),
+  'utf8',
+);
+const TRACK = readFileSync(join(FIXTURES, 'track-embed.html'), 'utf8');
+
+function mutate(page: string, change: (data: Json) => void): string {
+  const match = BLOB.exec(page);
+  if (!match) throw new Error('fixture has no __NEXT_DATA__ blob');
+  const data = JSON.parse(match[2]) as Json;
+  change(data);
+  return page.replace(
+    BLOB,
+    (_all, open: string, _body: string, close: string) =>
+      `${open}${JSON.stringify(data)}${close}`,
+  );
+}
+
+function fieldOf(parse: (html: string) => unknown, html: string): string {
+  try {
+    parse(html);
+  } catch (error) {
+    expect(error).toBeInstanceOf(EmbedShapeError);
+    return (error as EmbedShapeError).field;
+  }
+  throw new Error('expected a throw');
+}
+
+// Spec 129, REQ-15 NFR-1 NFR-2
+describe('parseEmbedAlbum', () => {
+  it('reads Neon Airlines with its artist line and eleven tracks', () => {
+    const album = parseEmbedAlbum(NEON);
+    expect(album.name).toBe('Neon Airlines');
+    expect(album.artistLine).toBe('LukHash');
+    expect(album.entries).toHaveLength(11);
+    expect(album.entries[0]).toEqual({
+      spotifyTrackId: '4VuRjav7wrH7Aq6bzYwirU',
+      title: 'Showdown',
+      artistLine: 'LukHash',
+      durationMs: 156857,
+    });
+  });
+
+  it('reads Follow the Cipher with eleven tracks', () => {
+    const album = parseEmbedAlbum(CIPHER);
+    expect(album.name).toBe('Follow the Cipher');
+    expect(album.artistLine).toBe('Follow The Cipher');
+    expect(album.entries).toHaveLength(11);
+  });
+
+  it('refuses a track entity read as an album', () => {
+    expect(fieldOf(parseEmbedAlbum, TRACK)).toBe(`${ENTITY}.type`);
+  });
+
+  it('refuses an album with no artist line', () => {
+    const html = mutate(NEON, (d) => {
+      delete entity(d).subtitle;
+    });
+    expect(fieldOf(parseEmbedAlbum, html)).toBe(`${ENTITY}.subtitle`);
+  });
+
+  it('refuses an album with no name', () => {
+    const html = mutate(NEON, (d) => {
+      delete entity(d).name;
+    });
+    expect(fieldOf(parseEmbedAlbum, html)).toBe(`${ENTITY}.name`);
+  });
+
+  it('refuses an album whose trackList is gone instead of reading zero tracks', () => {
+    const html = mutate(NEON, (d) => {
+      delete entity(d).trackList;
+    });
+    expect(fieldOf(parseEmbedAlbum, html)).toBe(`${ENTITY}.trackList`);
+  });
+
+  it('refuses an empty trackList', () => {
+    const html = mutate(NEON, (d) => {
+      entity(d).trackList = [];
+    });
+    expect(fieldOf(parseEmbedAlbum, html)).toBe(`${ENTITY}.trackList`);
+  });
+
+  it('refuses a track entry without a uri, naming its index', () => {
+    const html = mutate(NEON, (d) => {
+      delete tracks(d)[3].uri;
+    });
+    expect(fieldOf(parseEmbedAlbum, html)).toBe(`${ENTITY}.trackList[3].uri`);
+  });
+
+  it('treats an unplayable album as not found', () => {
+    const html = mutate(NEON, (d) => {
+      entity(d).isPlayable = false;
+    });
+    expect(() => parseEmbedAlbum(html)).toThrow(EmbedNotFoundError);
+  });
+});
+
+// Spec 129, REQ-16 NFR-1 NFR-2
+describe('parseEmbedTrack', () => {
+  it('reads the saved track page', () => {
+    expect(parseEmbedTrack(TRACK)).toEqual({
+      spotifyTrackId: '4uLU6hMCjMI75M1A2tKUQC',
+      title: 'Never Gonna Give You Up',
+      artistLine: 'Rick Astley',
+      durationMs: 213573,
+    });
+  });
+
+  it('joins several artists with a comma and a space', () => {
+    const html = mutate(TRACK, (d) => {
+      entity(d).artists = [{ name: 'A' }, { name: 'B' }];
+    });
+    expect(parseEmbedTrack(html).artistLine).toBe('A, B');
+  });
+
+  it('keeps a missing duration as null', () => {
+    const html = mutate(TRACK, (d) => {
+      delete entity(d).duration;
+    });
+    expect(parseEmbedTrack(html).durationMs).toBeNull();
+  });
+
+  it('refuses an album entity read as a track', () => {
+    expect(fieldOf(parseEmbedTrack, NEON)).toBe(`${ENTITY}.type`);
+  });
+
+  it('refuses a track with no artists array', () => {
+    const html = mutate(TRACK, (d) => {
+      delete entity(d).artists;
+    });
+    expect(fieldOf(parseEmbedTrack, html)).toBe(`${ENTITY}.artists`);
+  });
+
+  it('refuses an empty artists array', () => {
+    const html = mutate(TRACK, (d) => {
+      entity(d).artists = [];
+    });
+    expect(fieldOf(parseEmbedTrack, html)).toBe(`${ENTITY}.artists`);
+  });
+
+  it('refuses an artist without a name, naming its index', () => {
+    const html = mutate(TRACK, (d) => {
+      entity(d).artists = [{ name: 'A' }, {}];
+    });
+    expect(fieldOf(parseEmbedTrack, html)).toBe(`${ENTITY}.artists[1].name`);
+  });
+
+  it('refuses a track with no title', () => {
+    const html = mutate(TRACK, (d) => {
+      delete entity(d).title;
+    });
+    expect(fieldOf(parseEmbedTrack, html)).toBe(`${ENTITY}.title`);
+  });
+
+  it('refuses a uri that is not a track id', () => {
+    const html = mutate(TRACK, (d) => {
+      entity(d).uri = 'spotify:episode:4uLU6hMCjMI75M1A2tKUQC';
+    });
+    expect(fieldOf(parseEmbedTrack, html)).toBe(`${ENTITY}.uri`);
+  });
+});
+
+// Spec 129, REQ-15b
+describe('parseAlbumReleaseYear', () => {
+  it('reads the year from the album page release date', () => {
+    expect(
+      parseAlbumReleaseYear('<meta name="music:release_date" content="2013-05-20"/>'),
+    ).toBe(2013);
+  });
+
+  it('accepts a year-only date', () => {
+    expect(parseAlbumReleaseYear('<meta name="music:release_date" content="1977"/>')).toBe(1977);
+  });
+
+  it('answers null when the page has no release date', () => {
+    expect(parseAlbumReleaseYear('<html><head></head></html>')).toBeNull();
   });
 });

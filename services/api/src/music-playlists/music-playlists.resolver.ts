@@ -8,11 +8,16 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicPlaylist } from './entities/music-playlist.entity';
 import { MusicPlaylistEntry } from './entities/music-playlist-entry.entity';
 import { MusicPlaylistsService } from './music-playlists.service';
+import { SpotifyLinkService } from './spotify-link.service';
+import { SpotifyLinkImport } from './entities/spotify-link-import.entity';
 
 // Spec 129, GraphQL Contract Delta
 @Resolver(() => MusicPlaylist)
 export class MusicPlaylistsResolver {
-  constructor(private readonly playlists: MusicPlaylistsService) {}
+  constructor(
+    private readonly playlists: MusicPlaylistsService,
+    private readonly links: SpotifyLinkService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Query(() => [MusicPlaylist], {
@@ -47,6 +52,18 @@ export class MusicPlaylistsResolver {
     @Args('url') url: string,
   ): Promise<MusicPlaylist> {
     return this.playlists.import(url, this.userId(principal));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Mutation(() => SpotifyLinkImport, {
+    description:
+      'REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17).',
+  })
+  async importSpotifyLink(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('url') url: string,
+  ): Promise<SpotifyLinkImport> {
+    return this.links.import(url, this.userId(principal));
   }
 
   @UseGuards(JwtAuthGuard)

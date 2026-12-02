@@ -30,6 +30,8 @@ services:
       # Spec 107: dev only. Published images carry the key as a file baked in at release, so the
       # base docker-compose.yaml deliberately does not pass it.
       - OPENSUBTITLES_API_KEY=${OPENSUBTITLES_API_KEY:-}
+      # Spec 130: dev only, the same way as the OpenSubtitles key above.
+      - FANART_API_KEY=${FANART_API_KEY:-}
 
   worker:
     volumes:

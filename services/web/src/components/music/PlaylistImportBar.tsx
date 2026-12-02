@@ -1,14 +1,17 @@
 "use client";
 
-import { ListMusic } from "lucide-react";
+import { ListMusic, Search } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
-import { importMusicPlaylistAction } from "@/actions/music-playlists";
+import { importSpotifyLinkAction } from "@/actions/music-playlists";
 import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
 import { useModal } from "@/hooks/useModal";
+import { playlistEntrySearchHref } from "@/lib/music-playlist";
 import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
+import { MUSIC_PLAYLIST_ERROR_KEYS } from "@/types/music";
 
 const INPUT_CLASS =
   "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-base text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800";
@@ -16,13 +19,14 @@ const INPUT_CLASS =
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
 
-// Spec 129, REQ-1 REQ-2 REQ-14 AC-1 AC-5 AC-6 AC-7 AC-18
+// Spec 129, REQ-1 REQ-2 REQ-14 REQ-15 REQ-16 REQ-17 AC-1 AC-5 AC-6 AC-7 AC-18
 export default function PlaylistImportBar() {
   const t = useTranslations("music.playlists.import");
   const router = useRouter();
   const notice = useModal();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [searchHref, setSearchHref] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
   const runImport = async () => {
@@ -30,13 +34,20 @@ export default function PlaylistImportBar() {
     if (!value) return;
     setIsPending(true);
     setError(null);
+    setSearchHref(null);
     try {
-      const result = await importMusicPlaylistAction(value);
+      const result = await importSpotifyLinkAction(value);
       if ("error" in result) {
         setError(result.error || t("errorDefault"));
+        const noMatch =
+          result.errorKey === MUSIC_PLAYLIST_ERROR_KEYS.spotifyAlbumNoMatch ||
+          result.errorKey === MUSIC_PLAYLIST_ERROR_KEYS.noMatch;
+        if (noMatch && result.artist && result.name) {
+          setSearchHref(playlistEntrySearchHref(result.artist, result.name));
+        }
         return;
       }
-      router.push(`/music/playlists/${result.id}`);
+      router.push(result.href);
     } catch (err) {
       console.error("Playlist import failed:", err);
       setError(t("errorDefault"));
@@ -90,6 +101,15 @@ export default function PlaylistImportBar() {
         <p role="alert" className={ERROR_CLASS}>
           {error}
         </p>
+      )}
+      {error && searchHref && (
+        <Link
+          href={searchHref}
+          className="inline-flex items-center gap-1 text-brand-500 hover:text-brand-600 max-md:min-h-11"
+        >
+          <Search size={16} />
+          {t("searchByHand")}
+        </Link>
       )}
       <YoutubeNoticeModal
         isOpen={notice.isOpen}

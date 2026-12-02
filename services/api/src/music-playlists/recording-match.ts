@@ -1,4 +1,4 @@
-import type { MbRecording } from '@/clients/musicbrainz/types';
+import type { MbRecording, MbReleaseGroup } from '@/clients/musicbrainz/types';
 
 // Spec 129, REQ-4
 export const MATCH_THRESHOLD = 0.85;
@@ -287,9 +287,12 @@ function artistScore(artistLine: string, recording: MbRecording): number {
   );
 }
 
-function markersOf(text: string): Set<string> {
+function markersOf(
+  text: string,
+  list: readonly string[] = VERSION_MARKERS,
+): Set<string> {
   const normalized = words(fold(text));
-  return new Set(VERSION_MARKERS.filter((m) => hasMarker(normalized, m)));
+  return new Set(list.filter((m) => hasMarker(normalized, m)));
 }
 
 function versionMismatch(entryTitle: string, recordingText: string): boolean {
@@ -335,6 +338,24 @@ function earlier(a: string | null, b: string | null): string | null {
   return a <= b ? a : b;
 }
 
+function compareTypeAndDate(
+  a: { type: number; date: string | null },
+  b: { type: number; date: string | null },
+): number {
+  return (
+    a.type - b.type ||
+    (a.date === b.date
+      ? 0
+      : a.date === null
+        ? 1
+        : b.date === null
+          ? -1
+          : a.date < b.date
+            ? -1
+            : 1)
+  );
+}
+
 // Spec 129, REQ-4
 export function chooseReleaseGroup(
   qualifying: MbRecording[],
@@ -361,16 +382,7 @@ export function chooseReleaseGroup(
   candidates.sort(
     (a, b) =>
       a.official - b.official ||
-      a.type - b.type ||
-      (a.date === b.date
-        ? 0
-        : a.date === null
-          ? 1
-          : b.date === null
-            ? -1
-            : a.date < b.date
-              ? -1
-              : 1) ||
+      compareTypeAndDate(a, b) ||
       a.releaseGroupMbid.localeCompare(b.releaseGroupMbid) ||
       a.recordingMbid.localeCompare(b.recordingMbid),
   );
@@ -404,4 +416,63 @@ export function matchInEdition<T extends EditionTrack>(
       best = { track, score };
   }
   return best?.track ?? null;
+}
+
+// Spec 129, REQ-15
+export const ALBUM_VERSION_MARKERS = [
+  ...VERSION_MARKERS,
+  'deluxe',
+  'remaster',
+  'remastered',
+  'anniversary',
+  'edition',
+];
+
+export type SpotifyAlbumQuery = {
+  name: string;
+  artistLine: string;
+};
+
+function albumArtistScore(artistLine: string, group: MbReleaseGroup): number {
+  const mine = [artistLine, primaryArtist(artistLine)].map(normalizeArtist);
+  const theirs = [normalizeArtist(group.artistName)];
+  return Math.max(
+    0,
+    ...mine.flatMap((a) => theirs.map((b) => artistSimilarity(a, b))),
+  );
+}
+
+function albumMarkerMismatch(name: string, groupTitle: string): boolean {
+  const mine = markersOf(name, ALBUM_VERSION_MARKERS);
+  const theirs = markersOf(groupTitle, ALBUM_VERSION_MARKERS);
+  for (const marker of theirs) if (!mine.has(marker)) return true;
+  for (const marker of mine) if (!theirs.has(marker)) return true;
+  return false;
+}
+
+// Spec 129, REQ-15
+export function chooseAlbumReleaseGroup(
+  spotify: SpotifyAlbumQuery,
+  candidates: MbReleaseGroup[],
+): MbReleaseGroup | null {
+  const qualifying = candidates.filter(
+    (group) =>
+      titleScore(spotify.name, group.title) >= MATCH_THRESHOLD &&
+      albumArtistScore(spotify.artistLine, group) >= MATCH_THRESHOLD &&
+      !albumMarkerMismatch(spotify.name, group.title),
+  );
+  qualifying.sort(
+    (a, b) =>
+      compareTypeAndDate(
+        {
+          type: typeRank(a.primaryType, a.secondaryTypes),
+          date: a.firstReleaseDate,
+        },
+        {
+          type: typeRank(b.primaryType, b.secondaryTypes),
+          date: b.firstReleaseDate,
+        },
+      ) || a.mbid.localeCompare(b.mbid),
+  );
+  return qualifying[0] ?? null;
 }

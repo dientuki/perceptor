@@ -33,6 +33,8 @@ const DEFAULTS: Record<string, Row> = {
     filePath: null,
   },
   musicAlbum: { status: 'MISSING', firstReleaseDate: null, libraryFolder: null },
+  // Spec 130, T003
+  musicArtist: { logoUrl: null, thumbUrl: null, imagesCheckedAt: null },
   musicTrackCandidate: { channel: null, durationMs: null, thumbnailUrl: null },
   userMusicPlaylist: {
     ownerName: null,
@@ -121,6 +123,13 @@ export class MusicPrismaFake {
         return Object.entries(condition).every(([op, value]) => {
           if (op === 'in') return (value as unknown[]).includes(row[field]);
           if (op === 'not') return value === null ? row[field] !== null : row[field] !== value;
+          // Spec 130, T007
+          if (op === 'lte' || op === 'lt') {
+            if (row[field] === null || row[field] === undefined) return false;
+            const left = row[field] instanceof Date ? row[field].getTime() : row[field];
+            const right = value instanceof Date ? value.getTime() : value;
+            return op === 'lte' ? left <= right : left < right;
+          }
           throw new Error(`fake prisma: unsupported operator ${op}`);
         });
       }

@@ -802,7 +802,15 @@ The removals still work while music is off, but only through the API, since the 
 has none. Music has its own components in `src/components/music/`:
 
 - `ArtistCard`/`AlbumCard`, with flat props plus an optional `href`/`action`;
-- `MusicCover`, which falls back to a placeholder when there is no cover or it fails to load;
+- `MusicCover`, which falls back to a placeholder when there is no cover or it fails to load.
+  Since `130` it also takes `sources` (ordered `{ src, fit }` candidates, advancing on `onError`), a
+  `placeholder` (`disc` or `artist`) and `onExhausted`; a bare `src` behaves exactly as before. Artist
+  images (`MusicArtist.logoUrl`/`thumbUrl`) go through `src/lib/artist-image.ts`'s
+  `allowedArtistImage` (https on `assets.fanart.tv`/`r2.theaudiodb.com`, both in `next.config.ts`
+  `remotePatterns`): `ArtistCard` tries thumb → logo → microphone, and the artist page's
+  `ArtistHeader` tries logo (name kept as the `sr-only` heading) → thumb beside the name → today's
+  `PageBreadcrumb`. Settings → Música's `MusicArtworkPanel` edits the optional `fanart_client_key`
+  (clearable, secret);
 - `MusicLibraryPager`, a copy of `LibraryPager`'s markup, because its props are tied to
   `LibraryState`;
 - `RemoveMusicButton`, with its own confirmation. `RemoveTitleModal` needs `otherOwners`, and music
@@ -866,6 +874,14 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
 - **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
   first (the import acquires), keeps the pasted text on any error, and navigates to
   `/music/playlists/<id>` on success. `MusicLibraryToolbar` carries the "Playlists" link.
+- **Album and track links (0.2.0).** The bar now calls `importSpotifyLinkAction(url)`, which sends
+  `importSpotifyLink` and returns `{ success: true, href }` (`/music/playlists/<id>` for `PLAYLIST`,
+  `/music/albums/<albumId>` for `ALBUM`/`TRACK`) or the narrowed error plus `artist`/`name` read from
+  `extensions.i18n.params` (set for `spotify_album_no_match` and `playlist_no_match`). The button stays
+  busy until it answers (an album or track resolves against MusicBrainz first); errors render inline,
+  the pasted text is kept, and the two no-match keys add a "Buscarlo a mano" link built with
+  `playlistEntrySearchHref(artist, name)`, never from the pasted URL. `importMusicPlaylistAction`
+  stays but the bar no longer uses it.
 - **List and page.** `/music/playlists` renders `PlaylistCard`s from `musicPlaylists`, which never
   selects `entries`. `/music/playlists/[id]` validates the param like `/lists/[id]` and has its own
   segment `not-found.tsx`. Its header has the sync-state badge (`PlaylistSyncStateBadge`), the stored

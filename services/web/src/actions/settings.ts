@@ -136,6 +136,7 @@ const BOOLEAN_KEYS = [
   "schedule_acquire_movies_enabled",
   "schedule_acquire_episodes_enabled",
   "schedule_import_lists_enabled",
+  "schedule_refresh_artist_images_enabled",
 ] as const;
 
 const LIST_KEYS = [
@@ -143,8 +144,8 @@ const LIST_KEYS = [
   "subtitles_image_formats",
 ] as const;
 
-// Spec 125, REQ-3 AC-15
-const CLEARABLE_KEYS = ["musicbrainz_contact"] as const;
+// Spec 125, REQ-3 AC-15; Spec 130, REQ-12
+const CLEARABLE_KEYS = ["musicbrainz_contact", "fanart_client_key"] as const;
 
 export async function updateSettingsAction(
   prevState: any,

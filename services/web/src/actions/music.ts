@@ -118,6 +118,8 @@ const MUSIC_LIBRARY_PAGE_QUERY = `
         disambiguation
         artistType
         country
+        logoUrl
+        thumbUrl
       }
       albums {
         ${ALBUM_SUMMARY_FIELDS}
@@ -143,6 +145,8 @@ const MUSIC_ARTIST_QUERY = `
       disambiguation
       artistType
       country
+      logoUrl
+      thumbUrl
       genres
       followed
       discographyPending
@@ -163,6 +167,7 @@ const MUSIC_ALBUM_QUERY = `
       barcode
       status
       downloadedTrackCount
+      otherOwners
       tracks {
         ${TRACK_FIELDS}
       }

@@ -240,6 +240,28 @@ describe('MusicBrainzClient', () => {
     });
   });
 
+  describe('album release-group search', () => {
+    it('sends the fielded query with limit 25 and reads a 400 as no groups', async () => {
+      fetchMock.mockImplementationOnce(() => {
+        starts.push(Date.now());
+        return Promise.resolve(response(400, { error: 'Invalid query.' }));
+      });
+      const client = new MusicBrainzClient(settingsStub());
+
+      const groups = await settle(
+        client.searchAlbumReleaseGroups('Neon Airlines', 'LukHash'),
+      );
+
+      expect(groups).toEqual([]);
+      const url = new URL(String((fetchMock.mock.calls[0] as [string])[0]));
+      expect(url.pathname).toBe('/ws/2/release-group');
+      expect(url.searchParams.get('query')).toBe(
+        'releasegroup:"Neon Airlines" AND artist:"LukHash"',
+      );
+      expect(url.searchParams.get('limit')).toBe('25');
+    });
+  });
+
   describe('failures', () => {
     it('retries a 503 and then answers catalog_unavailable, never an empty result', async () => {
       fetchMock.mockImplementation(() => {

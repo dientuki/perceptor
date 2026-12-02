@@ -32,6 +32,14 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "*.archive.org",
       },
+      {
+        protocol: "https",
+        hostname: "assets.fanart.tv",
+      },
+      {
+        protocol: "https",
+        hostname: "r2.theaudiodb.com",
+      },
     ],
   },
 };

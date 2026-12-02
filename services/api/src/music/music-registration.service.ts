@@ -5,7 +5,7 @@ import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbArtist, MbGenre, MbReleaseGroup, MbTrack } from '@/clients/musicbrainz/types';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { pickEdition } from './edition';
+import { EditionHint, pickEdition, pickEditionMatching } from './edition';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { coverUrl } from './cover';
 import {
@@ -18,6 +18,7 @@ import {
 } from './rows';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
+import { ArtistImagesService } from './artist-images.service';
 
 export const DISCOGRAPHY_CLAIM_TTL_SECONDS = 60 * 10;
 
@@ -42,6 +43,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly musicBrainz: MusicBrainzClient,
+    private readonly images: ArtistImagesService,
   ) {}
 
   // Spec 125, NFR-3 AC-14
@@ -74,7 +76,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     return released;
   }
 
-  async addAlbum(mbid: string, userId: string): Promise<MusicAlbum> {
+  async addAlbum(mbid: string, userId: string, hint?: EditionHint): Promise<MusicAlbum> {
     const existing = await this.prisma.musicAlbum.findUnique({ where: { mbid }, select: { id: true } });
     if (existing) {
       await this.linkOwners(existing.id, [userId]);
@@ -88,7 +90,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       select: { id: true },
     });
     const artistData = registeredArtist ? null : await this.musicBrainz.artist(group.artistMbid);
-    const content = await this.readAlbumContent(group.mbid);
+    const content = await this.readAlbumContent(group.mbid, hint);
 
     const artistId = artistData === null ? registeredArtist!.id : await this.ensureArtist(artistData);
     const albumId = await this.createAlbum(artistId, group, content, { ownerIds: [userId] });
@@ -159,8 +161,9 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     }
   }
 
-  async readAlbumContent(releaseGroupMbid: string): Promise<AlbumContent> {
-    const edition = pickEdition(await this.musicBrainz.editionsOfReleaseGroup(releaseGroupMbid));
+  async readAlbumContent(releaseGroupMbid: string, hint?: EditionHint): Promise<AlbumContent> {
+    const editions = await this.musicBrainz.editionsOfReleaseGroup(releaseGroupMbid);
+    const edition = hint ? pickEditionMatching(editions, hint) : pickEdition(editions);
     if (!edition) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_FOUND);
     const detail = await this.musicBrainz.release(edition.mbid);
     return { editionMbid: detail.mbid, barcode: detail.barcode, tracks: detail.tracks };
@@ -194,6 +197,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         },
         select: { id: true },
       });
+      // Spec 130, REQ-1
+      void this.images.lookup(created.id);
       return created.id;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;

@@ -1059,6 +1059,138 @@ type TmdbList {
   shows: [Show!]!
 }
 
+type MusicArtistSearchResult {
+  mbid: String!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+
+  """Perceptor's MusicArtist.id when anyone registered it, else null."""
+  artistId: Int
+
+  """True when the caller holds at least one album of this artist."""
+  inLibrary: Boolean!
+}
+
+type MusicAlbumSearchResult {
+  """MusicBrainz release-group id."""
+  mbid: String!
+  title: String!
+  artistName: String!
+  artistMbid: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+  year: Int
+  coverUrl: String
+
+  """Perceptor's MusicAlbum.id when anyone registered it, else null."""
+  albumId: Int
+  inLibrary: Boolean!
+}
+
+type MusicSearchResults {
+  artists: [MusicArtistSearchResult!]!
+  albums: [MusicAlbumSearchResult!]!
+}
+
+type MusicAlbum {
+  id: Int!
+  mbid: String!
+  title: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+
+  """
+  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
+  """
+  firstReleaseDate: String
+  year: Int
+  coverUrl: String
+  genres: [String!]!
+  editionMbid: String!
+  barcode: String
+  inLibrary: Boolean!
+
+  """How many users other than the caller hold this album. Advisory."""
+  otherOwners: Int!
+
+  """Empty until the album's own fetch has finished."""
+  tracks: [MusicTrack!]!
+  status: String!
+  downloadedTrackCount: Int!
+  artist: MusicArtist!
+}
+
+type MusicArtist {
+  id: Int!
+  mbid: String!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+  genres: [String!]!
+
+  """
+  Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
+  """
+  logoUrl: String
+
+  """
+  Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
+  """
+  thumbUrl: String
+
+  """True when the caller follows this artist's whole discography (REQ-6)."""
+  followed: Boolean!
+
+  """True while the background discography fetch has not finished (REQ-13)."""
+  discographyPending: Boolean!
+
+  """Every registered album of this artist, owned by the caller or not."""
+  albums: [MusicAlbum!]!
+}
+
+type MusicGenreCount {
+  name: String!
+  albumCount: Int!
+}
+
+type MusicLibraryPage {
+  view: MusicLibraryView!
+
+  """Filled for view ARTISTS."""
+  artists: [MusicArtist!]!
+
+  """Filled for view ALBUMS."""
+  albums: [MusicAlbum!]!
+
+  """Filled for view GENRES."""
+  genres: [MusicGenreCount!]!
+  totalCount: Int!
+  page: Int!
+  pageSize: Int!
+  totalPages: Int!
+}
+
+enum MusicLibraryView {
+  ARTISTS
+  ALBUMS
+  GENRES
+}
+
+type MusicEdition {
+  """MusicBrainz release id."""
+  mbid: String!
+  title: String!
+  date: String
+  country: String
+  format: String
+  trackCount: Int!
+  disambiguation: String
+  selected: Boolean!
+}
+
 type SubtitleProvider {
   kind: SubtitleProviderKind!
 
@@ -1199,125 +1331,6 @@ enum MovieReleaseType {
   PHYSICAL
 }
 
-type MusicArtistSearchResult {
-  mbid: String!
-  name: String!
-  disambiguation: String
-  artistType: String
-  country: String
-
-  """Perceptor's MusicArtist.id when anyone registered it, else null."""
-  artistId: Int
-
-  """True when the caller holds at least one album of this artist."""
-  inLibrary: Boolean!
-}
-
-type MusicAlbumSearchResult {
-  """MusicBrainz release-group id."""
-  mbid: String!
-  title: String!
-  artistName: String!
-  artistMbid: String!
-  primaryType: String
-  secondaryTypes: [String!]!
-  year: Int
-  coverUrl: String
-
-  """Perceptor's MusicAlbum.id when anyone registered it, else null."""
-  albumId: Int
-  inLibrary: Boolean!
-}
-
-type MusicSearchResults {
-  artists: [MusicArtistSearchResult!]!
-  albums: [MusicAlbumSearchResult!]!
-}
-
-type MusicAlbum {
-  id: Int!
-  mbid: String!
-  title: String!
-  primaryType: String
-  secondaryTypes: [String!]!
-
-  """
-  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
-  """
-  firstReleaseDate: String
-  year: Int
-  coverUrl: String
-  genres: [String!]!
-  editionMbid: String!
-  barcode: String
-  inLibrary: Boolean!
-
-  """Empty until the album's own fetch has finished."""
-  tracks: [MusicTrack!]!
-  status: String!
-  downloadedTrackCount: Int!
-  artist: MusicArtist!
-}
-
-type MusicArtist {
-  id: Int!
-  mbid: String!
-  name: String!
-  disambiguation: String
-  artistType: String
-  country: String
-  genres: [String!]!
-
-  """True when the caller follows this artist's whole discography (REQ-6)."""
-  followed: Boolean!
-
-  """True while the background discography fetch has not finished (REQ-13)."""
-  discographyPending: Boolean!
-
-  """Every registered album of this artist, owned by the caller or not."""
-  albums: [MusicAlbum!]!
-}
-
-type MusicGenreCount {
-  name: String!
-  albumCount: Int!
-}
-
-type MusicLibraryPage {
-  view: MusicLibraryView!
-
-  """Filled for view ARTISTS."""
-  artists: [MusicArtist!]!
-
-  """Filled for view ALBUMS."""
-  albums: [MusicAlbum!]!
-
-  """Filled for view GENRES."""
-  genres: [MusicGenreCount!]!
-  totalCount: Int!
-  page: Int!
-  pageSize: Int!
-  totalPages: Int!
-}
-
-enum MusicLibraryView {
-  ARTISTS
-  ALBUMS
-  GENRES
-}
-
-type MusicEdition {
-  """MusicBrainz release id."""
-  mbid: String!
-  title: String!
-  date: String
-  country: String
-  format: String
-  trackCount: Int!
-  disambiguation: String
-  selected: Boolean!
-}
-
 type MusicPlaylistEntry {
   """1-based, Spotify's order at the last successful read."""
   position: Int!
@@ -1383,6 +1396,29 @@ enum MusicPlaylistSyncState {
   The last sync failed as a whole; lastError says why. Stored entries are unchanged.
   """
   FAILED
+}
+
+type SpotifyLinkImport {
+  kind: SpotifyLinkKind!
+
+  """
+  Filled when kind is PLAYLIST: exactly what importMusicPlaylist returns.
+  """
+  playlist: MusicPlaylist
+
+  """
+  Filled when kind is ALBUM or TRACK: the album now in the caller's library.
+  """
+  album: MusicAlbum
+
+  """Filled when kind is TRACK: the matched track, acquisition requested."""
+  track: MusicTrack
+}
+
+enum SpotifyLinkKind {
+  PLAYLIST
+  ALBUM
+  TRACK
 }
 
 type Query {
@@ -1504,6 +1540,11 @@ type Query {
   One of the caller's lists; null for an id that is not theirs (109 0.2.0).
   """
   tmdbList(id: Int!): TmdbList
+  searchMusic(query: String!): MusicSearchResults!
+  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
+  musicArtist(id: Int!): MusicArtist
+  musicAlbum(id: Int!): MusicAlbum
+  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
 
   """
   How this installation is reachable as this container has it loaded: routing mode, domain, the four published-service ports/URLs, and the upload endpoint this container expects — never process.env wholesale, never a fabricated host.
@@ -1528,11 +1569,6 @@ type Query {
 
   """Service-only (worker). Exactly one of movieId/episodeId is set."""
   libraryProbeDetails(target: LibraryProbeTarget!): LibraryProbeDetails!
-  searchMusic(query: String!): MusicSearchResults!
-  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
-  musicArtist(id: Int!): MusicArtist
-  musicAlbum(id: Int!): MusicAlbum
-  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
 
   """
   The caller's playlists, newest first. Entries are not resolved by the list view.
@@ -1554,15 +1590,15 @@ enum LibraryPossession {
   ADDED
 }
 
-input LibraryProbeTarget {
-  movieId: Int
-  episodeId: Int
-}
-
 enum MusicAlbumSort {
   ARTIST
   TITLE
   YEAR
+}
+
+input LibraryProbeTarget {
+  movieId: Int
+  episodeId: Int
 }
 
 type Mutation {
@@ -1905,6 +1941,19 @@ type Mutation {
   removeTmdbList(id: Int!): Boolean!
 
   """
+  Registers the artist and follows its whole discography. Returns before the discography arrives.
+  """
+  addMusicArtist(mbid: String!): MusicArtist!
+
+  """
+  Registers one album (release group) and its artist; adds only that album to the caller's library.
+  """
+  addMusicAlbum(mbid: String!): MusicAlbum!
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+  removeMusicArtist(id: Int!): TitleRemoval!
+  removeMusicAlbum(id: Int!): TitleRemoval!
+
+  """
   Starts a 103 subtitle search for a film the caller owns that already holds a file (106).
   """
   searchMovieSubtitles(movieId: Int!, replaceLanguages: [String!]): SubtitleSearch!
@@ -2010,22 +2059,14 @@ type Mutation {
   ): Boolean!
 
   """
-  Registers the artist and follows its whole discography. Returns before the discography arrives.
-  """
-  addMusicArtist(mbid: String!): MusicArtist!
-
-  """
-  Registers one album (release group) and its artist; adds only that album to the caller's library.
-  """
-  addMusicAlbum(mbid: String!): MusicAlbum!
-  setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
-  removeMusicArtist(id: Int!): TitleRemoval!
-  removeMusicAlbum(id: Int!): TitleRemoval!
-
-  """
   Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
   """
   importMusicPlaylist(url: String!): MusicPlaylist!
+
+  """
+  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17).
+  """
+  importSpotifyLink(url: String!): SpotifyLinkImport!
   syncMusicPlaylist(id: Int!): MusicPlaylist!
   removeMusicPlaylist(id: Int!): Boolean!
 

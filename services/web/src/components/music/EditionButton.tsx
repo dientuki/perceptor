@@ -8,10 +8,11 @@ import { useModal } from "@/hooks/useModal";
 
 type Props = {
   albumId: string;
+  otherOwners: number;
 };
 
 // Spec 125, REQ-8
-export default function EditionButton({ albumId }: Props) {
+export default function EditionButton({ albumId, otherOwners }: Props) {
   const t = useTranslations("music.edition");
   const { isOpen, openModal, closeModal } = useModal();
 
@@ -21,7 +22,13 @@ export default function EditionButton({ albumId }: Props) {
         <Disc3 size={18} />
         {t("button")}
       </Button>
-      {isOpen && <EditionModal albumId={albumId} onClose={closeModal} />}
+      {isOpen && (
+        <EditionModal
+          albumId={albumId}
+          otherOwners={otherOwners}
+          onClose={closeModal}
+        />
+      )}
     </>
   );
 }

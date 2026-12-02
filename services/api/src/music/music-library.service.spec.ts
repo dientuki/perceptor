@@ -31,7 +31,7 @@ describe('MusicLibraryService', () => {
   let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
   let musicBrainz: { release: jest.Mock; editionsOfReleaseGroup: jest.Mock };
   let registration: { resumeIfPending: jest.Mock };
-  let acquisition: { assertEditionUnlocked: jest.Mock; lockEdition: jest.Mock; unwindForAlbums: jest.Mock };
+  let acquisition: { lockEdition: jest.Mock; unwindForAlbums: jest.Mock };
 
   beforeEach(() => {
     prisma = {
@@ -70,7 +70,6 @@ describe('MusicLibraryService', () => {
     musicBrainz = { release: jest.fn(), editionsOfReleaseGroup: jest.fn() };
     registration = { resumeIfPending: jest.fn() };
     acquisition = {
-      assertEditionUnlocked: jest.fn().mockResolvedValue(undefined),
       lockEdition: jest.fn().mockResolvedValue(undefined),
       unwindForAlbums: jest.fn().mockResolvedValue(undefined),
     };
@@ -547,14 +546,65 @@ describe('MusicLibraryService', () => {
       expect(album.editionMbid).toBe('new-edition');
     });
 
-    it('refuses with edition_locked before asking MusicBrainz while the album has a download', async () => {
-      acquisition.assertEditionUnlocked.mockRejectedValue(i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED));
-
-      await expect(service.setEdition(10, 'r', USER)).rejects.toMatchObject({
-        status: 409,
-        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_LOCKED } },
+    it('deletes the album download before replacing its tracks instead of refusing', async () => {
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        id: 10,
+        mbid: ALBUM_GROUP,
+        artistId: 7,
+        title: 't',
+        primaryType: null,
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        editionMbid: 'old',
+        barcode: null,
+        genres: [],
       });
-      expect(musicBrainz.release).not.toHaveBeenCalled();
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'new-edition',
+        title: 't',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: null,
+        tracks: [],
+      });
+      const order: string[] = [];
+      acquisition.unwindForAlbums.mockImplementation(async () => void order.push('unwind'));
+      prisma.musicTrack.deleteMany.mockImplementation(async () => {
+        order.push('replace');
+        return { count: 0 };
+      });
+
+      await service.setEdition(10, 'new-edition', USER);
+
+      expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
+      expect(order).toEqual(['unwind', 'replace']);
+    });
+
+    it('touches nothing when the chosen edition is already the current one', async () => {
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        id: 10,
+        mbid: ALBUM_GROUP,
+        artistId: 7,
+        title: 't',
+        primaryType: null,
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        editionMbid: 'old',
+        barcode: null,
+        genres: [],
+      });
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'old',
+        title: 't',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: null,
+        tracks: [],
+      });
+
+      await service.setEdition(10, 'old', USER);
+
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
       expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
     });
 

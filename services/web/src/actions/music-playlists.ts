@@ -23,6 +23,9 @@ import {
   type MusicPlaylistSyncErrorKey,
   type MusicPlaylistSyncResult,
   type MusicPlaylistSyncState,
+  type SpotifyLinkImport,
+  type SpotifyLinkImportErrorKey,
+  type SpotifyLinkImportResult,
 } from "@/types/music";
 
 const PLAYLIST_SUMMARY_FIELDS = `
@@ -99,6 +102,23 @@ const IMPORT_MUSIC_PLAYLIST_MUTATION = `
   }
 `;
 
+const IMPORT_SPOTIFY_LINK_MUTATION = `
+  mutation ImportSpotifyLink($url: String!) {
+    importSpotifyLink(url: $url) {
+      kind
+      playlist {
+        id
+      }
+      album {
+        id
+      }
+      track {
+        id
+      }
+    }
+  }
+`;
+
 const SYNC_MUSIC_PLAYLIST_MUTATION = `
   mutation SyncMusicPlaylist($id: Int!) {
     syncMusicPlaylist(id: $id) {
@@ -137,6 +157,17 @@ const IMPORT_ERROR_KEYS: readonly MusicPlaylistImportErrorKey[] = [
   MUSIC_PLAYLIST_ERROR_KEYS.urlInvalid,
   MUSIC_PLAYLIST_ERROR_KEYS.notFound,
   MUSIC_PLAYLIST_ERROR_KEYS.unavailable,
+];
+
+const LINK_ERROR_KEYS: readonly SpotifyLinkImportErrorKey[] = [
+  MUSIC_PLAYLIST_ERROR_KEYS.typeDisabled,
+  MUSIC_PLAYLIST_ERROR_KEYS.urlInvalid,
+  MUSIC_PLAYLIST_ERROR_KEYS.notFound,
+  MUSIC_PLAYLIST_ERROR_KEYS.unavailable,
+  MUSIC_PLAYLIST_ERROR_KEYS.catalogUnavailable,
+  MUSIC_PLAYLIST_ERROR_KEYS.spotifyAlbumNoMatch,
+  MUSIC_PLAYLIST_ERROR_KEYS.noMatch,
+  MUSIC_PLAYLIST_ERROR_KEYS.trackNotInAlbum,
 ];
 
 const SYNC_ERROR_KEYS: readonly MusicPlaylistSyncErrorKey[] = [
@@ -259,6 +290,57 @@ export async function importMusicPlaylistAction(
   }
   revalidatePath("/music", "layout");
   return { success: true, id: String(id) };
+}
+
+// Spec 129, REQ-1 REQ-15 REQ-16 REQ-17
+export async function importSpotifyLinkAction(
+  url: string,
+): Promise<SpotifyLinkImportResult> {
+  const noParams = { artist: null, name: null };
+  let result: Awaited<
+    ReturnType<typeof fetchGraphQL<{ importSpotifyLink: SpotifyLinkImport }>>
+  >;
+  try {
+    result = await fetchGraphQL<{ importSpotifyLink: SpotifyLinkImport }>(
+      IMPORT_SPOTIFY_LINK_MUTATION,
+      { url },
+    );
+  } catch (_err) {
+    return {
+      ...narrow(await connectionFailed(), LINK_ERROR_KEYS),
+      ...noParams,
+    };
+  }
+
+  const { data, errors } = result;
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    const failure = await toActionError(errors[0]);
+    const params = errors[0]?.extensions?.i18n?.params;
+    const text = (value: unknown) =>
+      typeof value === "string" && value.trim() ? value : null;
+    return {
+      ...narrow(failure, LINK_ERROR_KEYS),
+      artist: text(params?.artist),
+      name: text(params?.name),
+    };
+  }
+
+  const link = data?.importSpotifyLink;
+  let href: string | null = null;
+  if (link?.kind === "PLAYLIST" && link.playlist) {
+    href = `/music/playlists/${link.playlist.id}`;
+  } else if ((link?.kind === "ALBUM" || link?.kind === "TRACK") && link.album) {
+    href = `/music/albums/${link.album.id}`;
+  }
+  if (!href) {
+    return {
+      ...narrow(await connectionFailed(), LINK_ERROR_KEYS),
+      ...noParams,
+    };
+  }
+  revalidatePath("/music", "layout");
+  return { success: true, href };
 }
 
 // Spec 129, REQ-9 REQ-12 REQ-13

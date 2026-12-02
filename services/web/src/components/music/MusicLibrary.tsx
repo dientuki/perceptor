@@ -65,6 +65,8 @@ export default async function MusicLibrary({ searchParams }: Props) {
             disambiguation={artist.disambiguation}
             artistType={artist.artistType}
             country={artist.country}
+            thumbUrl={artist.thumbUrl}
+            logoUrl={artist.logoUrl}
             href={`/music/artists/${artist.id}`}
           />
         ))}

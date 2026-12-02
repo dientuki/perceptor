@@ -25,6 +25,19 @@ export class MusicArtist {
   @Field(() => [String])
   genres: string[];
 
+  // Spec 130, REQ-5
+  @Field(() => String, {
+    nullable: true,
+    description: 'Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).',
+  })
+  logoUrl: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).',
+  })
+  thumbUrl: string | null;
+
   discographySyncedAt: Date | null;
 
   @Field({ description: "True when the caller follows this artist's whole discography (REQ-6)." })

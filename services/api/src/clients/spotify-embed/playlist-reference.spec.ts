@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import {
   parsePlaylistReference,
+  parseSpotifyReference,
   requirePlaylistReference,
 } from './playlist-reference';
 
@@ -119,5 +120,43 @@ describe('requirePlaylistReference', () => {
       expect((error as HttpException).getStatus()).toBe(400);
       expect(response.i18n?.key).toBe(ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID);
     }
+  });
+});
+
+const ALBUM_ID = '1XsTzL5v2XMwF8eOZeZrZA';
+const TRACK_ID = '4uLU6hMCjMI75M1A2tKUQC';
+
+// Spec 129, REQ-1 AC-5 AC-24
+describe('parseSpotifyReference', () => {
+  it.each([
+    [`https://open.spotify.com/playlist/${ID}`, 'playlist', ID],
+    [`https://open.spotify.com/album/${ALBUM_ID}?si=x`, 'album', ALBUM_ID],
+    [`https://open.spotify.com/intl-es/track/${TRACK_ID}`, 'track', TRACK_ID],
+    [`https://open.spotify.com/intl-pt-BR/album/${ALBUM_ID}/`, 'album', ALBUM_ID],
+    [`spotify:album:${ALBUM_ID}`, 'album', ALBUM_ID],
+    [`spotify:track:${TRACK_ID}`, 'track', TRACK_ID],
+    [`spotify:playlist:${ID}`, 'playlist', ID],
+  ])('accepts %s', (input, kind, id) => {
+    expect(parseSpotifyReference(input)).toEqual({ kind, id });
+  });
+
+  it.each([
+    `https://open.spotify.com/artist/${ALBUM_ID}`,
+    `spotify:artist:${ALBUM_ID}`,
+    `https://open.spotify.com/show/${ALBUM_ID}`,
+    `https://open.spotify.com/episode/${ALBUM_ID}`,
+    `http://open.spotify.com/album/${ALBUM_ID}`,
+    `https://example.com/album/${ALBUM_ID}`,
+    `https://open.spotify.com/album/${ALBUM_ID}x`,
+    `https://open.spotify.com/album/short`,
+  ])('refuses %s', (input) => {
+    expect(parseSpotifyReference(input)).toBeNull();
+  });
+
+  it('keeps the playlist-only parser refusing album and track links', () => {
+    expect(
+      parsePlaylistReference(`https://open.spotify.com/album/${ALBUM_ID}`),
+    ).toBeNull();
+    expect(parsePlaylistReference(`spotify:track:${TRACK_ID}`)).toBeNull();
   });
 });

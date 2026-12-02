@@ -59,6 +59,8 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 125, REQ-1 REQ-3 NFR-7
     { key: 'music_enabled', value: 'false' },
     { key: 'musicbrainz_contact', value: '' },
+    // Spec 130, REQ-12
+    { key: 'fanart_client_key', value: '' },
     // Spec 127, REQ-1
     { key: 'music_format', value: 'opus' },
     { key: 'music_conversion_enabled', value: 'false' },
@@ -101,6 +103,9 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'schedule_acquire_movies_cron', value: '0 2 * * *' },
     { key: 'schedule_import_lists_enabled', value: 'false' },
     { key: 'schedule_import_lists_cron', value: '0 */6 * * *' },
+    // Spec 130, REQ-10
+    { key: 'schedule_refresh_artist_images_enabled', value: 'false' },
+    { key: 'schedule_refresh_artist_images_cron', value: '0 7 * * *' },
 
     // State the system writes about the media-server index rebuild (034), not
     // configuration a person sets — deliberately absent from

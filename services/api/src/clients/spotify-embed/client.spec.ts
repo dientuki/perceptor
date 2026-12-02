@@ -141,4 +141,30 @@ describe('SpotifyEmbedClient', () => {
     ]);
     expect(lines.join('\n')).not.toMatch(/<|Babydoll|__NEXT_DATA__"/);
   });
+
+  it('requests the album and track embed paths with the same anonymous headers and key mapping', async () => {
+    const album = readFileSync(
+      join(FIXTURES, 'album-embed-neon-airlines.html'),
+      'utf8',
+    );
+    const track = readFileSync(join(FIXTURES, 'track-embed.html'), 'utf8');
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce(htmlResponse(200, album))
+      .mockResolvedValueOnce(htmlResponse(200, track))
+      .mockResolvedValueOnce(htmlResponse(200, album));
+    const client = new SpotifyEmbedClient(fetchFn);
+
+    expect((await client.album(ID)).name).toBe('Neon Airlines');
+    expect((await client.track(ID)).title).toBe('Never Gonna Give You Up');
+    const urls = fetchFn.mock.calls.map((call) => (call as [string])[0]);
+    expect(urls).toEqual([
+      `https://open.spotify.com/embed/album/${ID}`,
+      `https://open.spotify.com/embed/track/${ID}`,
+    ]);
+
+    expect((await keyOf(client.track(ID))).key).toBe(
+      ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE,
+    );
+  });
 });

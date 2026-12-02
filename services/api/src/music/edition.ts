@@ -18,3 +18,28 @@ export function pickEdition<T extends EditionCandidate>(releases: readonly T[]):
   const pool = official.length > 0 ? official : releases;
   return [...pool].sort(compareEditions)[0] ?? null;
 }
+
+export interface EditionHint {
+  year: number | null;
+  trackCount: number;
+}
+
+function narrow<T>(pool: T[], keep: (release: T) => boolean): T[] {
+  const kept = pool.filter(keep);
+  return kept.length > 0 ? kept : pool;
+}
+
+// Spec 129, REQ-15b
+export function pickEditionMatching<T extends EditionCandidate>(
+  releases: readonly T[],
+  hint: EditionHint,
+): T | null {
+  const official = releases.filter((release) => release.status === 'Official');
+  let pool = official.length > 0 ? official : [...releases];
+  if (hint.year !== null) {
+    const year = String(hint.year);
+    pool = narrow(pool, (release) => release.date?.slice(0, 4) === year);
+  }
+  pool = narrow(pool, (release) => release.trackCount === hint.trackCount);
+  return pickEdition(pool);
+}

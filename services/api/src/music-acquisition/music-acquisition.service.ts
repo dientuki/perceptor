@@ -395,13 +395,6 @@ export class MusicAcquisitionService {
   }
 
   // Spec 126, REQ-9
-  async assertEditionUnlocked(albumId: number): Promise<void> {
-    if (await this.hasSource(this.prisma, albumId)) {
-      throw i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED);
-    }
-  }
-
-  // Spec 126, REQ-9
   async lockEdition(tx: Tx, albumId: number): Promise<void> {
     await this.lockAlbum(tx, albumId);
     if (await this.hasSource(tx, albumId)) {

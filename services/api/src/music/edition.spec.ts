@@ -1,4 +1,4 @@
-import { EditionCandidate, pickEdition } from './edition';
+import { EditionCandidate, pickEdition, pickEditionMatching } from './edition';
 
 function release(overrides: Partial<EditionCandidate> & { mbid: string }): EditionCandidate {
   return { status: 'Official', trackCount: 10, date: '2000-01-01', ...overrides };
@@ -69,5 +69,45 @@ describe('pickEdition', () => {
     const input = [release({ mbid: 'b', trackCount: 1 }), release({ mbid: 'a', trackCount: 2 })];
     pickEdition(input);
     expect(input.map((r) => r.mbid)).toEqual(['b', 'a']);
+  });
+});
+
+// Spec 129, REQ-15b. A Spotify album link knows its year and track count; without
+// them the most-tracks rule registers a ten-year-later super deluxe box instead
+// of the thirteen-track album the user linked.
+describe('pickEditionMatching', () => {
+  const editions = [
+    release({ mbid: 'standard', trackCount: 13, date: '2013-05-17' }),
+    release({ mbid: 'vinyl-2013', trackCount: 13, date: '2013-05-20' }),
+    release({ mbid: 'super-deluxe', trackCount: 22, date: '2023-11-17' }),
+    release({ mbid: 'bonus-2013', trackCount: 14, date: '2013-05-21' }),
+  ];
+
+  it('narrows to the year, then to the track count, then applies the usual ladder', () => {
+    expect(pickEditionMatching(editions, { year: 2013, trackCount: 13 })?.mbid).toBe('standard');
+  });
+
+  it('keeps the year when no edition of that year has the same track count', () => {
+    expect(pickEditionMatching(editions, { year: 2013, trackCount: 9 })?.mbid).toBe('bonus-2013');
+  });
+
+  it('narrows by track count alone when no edition carries the year', () => {
+    expect(pickEditionMatching(editions, { year: 1999, trackCount: 22 })?.mbid).toBe('super-deluxe');
+  });
+
+  it('falls back to the track count when the year is unknown', () => {
+    expect(pickEditionMatching(editions, { year: null, trackCount: 13 })?.mbid).toBe('standard');
+  });
+
+  it('falls back to pickEdition when nothing matches', () => {
+    expect(pickEditionMatching(editions, { year: 1999, trackCount: 5 })?.mbid).toBe('super-deluxe');
+  });
+
+  it('never trades an Official release for a matching bootleg', () => {
+    const picked = pickEditionMatching(
+      [release({ mbid: 'boot', status: 'Bootleg', trackCount: 13 }), release({ mbid: 'off', trackCount: 22 })],
+      { year: null, trackCount: 13 },
+    );
+    expect(picked?.mbid).toBe('off');
   });
 });

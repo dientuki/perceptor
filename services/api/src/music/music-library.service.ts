@@ -162,8 +162,6 @@ export class MusicLibraryService {
   // Spec 125, REQ-8
   async setEdition(albumId: number, editionMbid: string, userId: string): Promise<MusicAlbum> {
     const album = await this.ownedAlbum(albumId, userId);
-    // Spec 126, REQ-9
-    await this.acquisition.assertEditionUnlocked(albumId);
 
     let detail: MbReleaseDetail;
     try {
@@ -177,6 +175,15 @@ export class MusicLibraryService {
     if (detail.releaseGroupMbid !== album.mbid) {
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM);
     }
+    if (detail.mbid !== album.editionMbid) await this.switchEdition(albumId, detail);
+    return toMusicAlbum(
+      await this.prisma.musicAlbum.findUniqueOrThrow({ where: { id: albumId }, include: GENRE_INCLUDE }),
+    );
+  }
+
+  // Spec 126, REQ-9
+  private async switchEdition(albumId: number, detail: MbReleaseDetail): Promise<void> {
+    await this.acquisition.unwindForAlbums([albumId]);
 
     await this.prisma.$transaction(async (tx) => {
       // Spec 126, REQ-9
@@ -191,10 +198,6 @@ export class MusicLibraryService {
         data: { editionMbid: detail.mbid, barcode: detail.barcode, tracksSyncedAt: new Date() },
       });
     });
-
-    return toMusicAlbum(
-      await this.prisma.musicAlbum.findUniqueOrThrow({ where: { id: albumId }, include: GENRE_INCLUDE }),
-    );
   }
 
   // Spec 125, REQ-16
@@ -337,6 +340,11 @@ export class MusicLibraryService {
       select: { userId: true },
     });
     return follower !== null;
+  }
+
+  // Spec 126, REQ-9
+  async otherAlbumOwners(albumId: number, userId: string): Promise<number> {
+    return this.prisma.userMusicAlbum.count({ where: { albumId, userId: { not: userId } } });
   }
 
   async isAlbumInLibrary(albumId: number, userId: string): Promise<boolean> {

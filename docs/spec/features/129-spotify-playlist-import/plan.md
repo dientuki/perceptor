@@ -1,7 +1,7 @@
 ---
 title: Spotify playlist import — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-11-30
+spec_version: 0.2.0
+last_updated: 2026-12-01
 status: Implemented
 ---
 
@@ -189,3 +189,98 @@ The corpus files live next to `126`'s, under `services/api/src/music-playlists/t
 12. Capture the Spotify request with `docker compose exec api` plus a temporary log of outgoing
     headers in the adapter's test, or a request bin (AC-17). In a fresh browser profile, the first
     import shows the YouTube notice (AC-18).
+
+## 0.2.0 — Album and track links
+
+Everything above is implemented and unchanged. This section is the whole plan for the amendment
+(REQ-1, REQ-14 to REQ-17, NFR-2, `importSpotifyLink`, AC-5 and AC-19 to AC-24).
+
+### Approach
+
+- **One more mutation, three kinds of link.** `importSpotifyLink(url)` parses the link into
+  `{ kind, id }` and dispatches. `PLAYLIST` calls the existing import path and wraps its result.
+  `ALBUM` and `TRACK` run synchronously inside the request (REQ-17) and return the album, plus the
+  track for `TRACK`. `importMusicPlaylist` stays exactly as it is, playlists only. `web`'s bar
+  switches to the new mutation; nothing else in `web` calls `importMusicPlaylist` afterwards, and it
+  is kept, not removed, because removing a frozen operation is a contract change the spec did not
+  make.
+- **Reading.** The embed reader learns two more entity types. `embed/album/<id>` has the playlist
+  shape (`name`, `subtitle` = artist line, `trackList`). `embed/track/<id>` is one entity with
+  `title`, `artists[].name` and `duration`; its artist line is the names joined with `", "`, which
+  `primaryArtist`'s `/,\s/u` split already handles. Same anonymous `GET`, same User-Agent, same
+  typed shape errors and the same three error keys (NFR-1, NFR-2).
+- **Album → release group.** `MusicBrainzClient` gains a fielded release-group search
+  (`releasegroup:"<base title>" AND artist:"<first artist>"`) beside the free-text one `125` uses,
+  through the same gate. A pure `chooseAlbumReleaseGroup` in `recording-match.ts` applies REQ-15:
+  title and artist scores against the copied normalizer, version markers both ways (REQ-4's list
+  plus the album markers `deluxe`, `remaster`/`remastered`, `anniversary`, `edition`), then REQ-4's
+  order from step 2 on. Step 1 (`Official`) does not apply: a release-group search result carries
+  no release status, and every release group MusicBrainz returns has at least one release. The
+  result is then `addAlbum` and `acquireAlbum`, both unchanged. Nothing is stored about the Spotify
+  album.
+- **Track.** The run's per-entry core (shared match → recording search → `addAlbum` →
+  `matchInEdition` → `recordMatch` → `acquireTrack`) is lifted out of
+  `PlaylistRunService.processEntryUnguarded` into one method that takes a bare Spotify track
+  (`spotifyTrackId`, `title`, `artistLine`, `durationMs`) and returns the matched track or throws a
+  keyed error, without knowing about playlists. The run keeps its playlist bookkeeping (entry keys,
+  removal-mark skip) around it; the track link calls it directly after deleting the caller's
+  removal mark (REQ-16). One code path, so a track link and a playlist entry can never match the
+  same Spotify track differently.
+- **No-match params.** The two no-match keys raised by `importSpotifyLink` carry
+  `params: { artist, name }` (contract). `web` builds the `/search` link from them with the
+  existing `playlistEntrySearchHref`.
+
+### Order of Work
+
+| Step | Service | Why |
+| :-- | :-- | :-- |
+| 1 | `api` | The mutation, the reader, the release-group search and the refactor. |
+| 2 | `web` | Codes against `spec.md`'s SDL; may start in parallel with step 1, live check waits for it. |
+| 3 | `[docs]` | `graphql-contract.md` § 129, `services/api/CLAUDE.md`, `services/web/CLAUDE.md`, root `CLAUDE.md` row, `history.md`. |
+| 4 | `[verify]` | AC-5 and AC-19 to AC-24 live. |
+
+### Contract Freeze (0.2.0)
+
+- **`SpotifyLinkImport` fields are filled by `kind`.** `PLAYLIST` fills `playlist` only; `ALBUM`
+  fills `album` only; `TRACK` fills `album` and `track`. Do not fill `album` for a playlist.
+- **`importMusicPlaylist` keeps refusing album and track links** with `playlist_url_invalid`. Only
+  `importSpotifyLink` accepts them. Do not widen the old mutation.
+- **The three existing keys keep their names.** Only their copy changes, in `api`'s English and in
+  both `web` catalogs.
+- **No-match params are `artist` and `name`**, verbatim from Spotify, on exactly
+  `spotify_album_no_match` and `playlist_no_match` when raised by `importSpotifyLink`.
+
+### Migrations
+
+None. REQ-16 reuses `SpotifyTrackMatch` and `UserMusicPlaylistRemoval`; REQ-15 stores nothing.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| The release-group choice picks the wrong album | **Silent.** A deluxe edition, a compilation typed as `Album`, or a same-named album by a namesake artist is registered and every track downloaded. | Version markers both ways, artist score ≥ 0.85, REQ-4's type order. A test feeds recorded release-group answers for both example albums plus a deluxe/standard pair and a namesake. The cost of a wrong pick is visible: the album page opens at once, and the user removes it. |
+| The refactor changes what a playlist entry does | **Silent.** Entries that matched before stop matching, or the removal-mark skip is lost. | The extracted method is called by the run with the same arguments; the existing `playlist-run` tests and the 11-playlist corpus spec run unchanged and must stay green. The mark skip stays in the run, outside the shared method. |
+| A synchronous request outlives the browser or proxy timeout | MusicBrainz 503s back off up to 31 s per request (`125`), so an album link can take minutes on a bad day; the server action dies while `api` keeps going. | `api` finishes regardless (registration and acquisition are idempotent; a re-paste is a no-op). `web` shows the button busy and, on a transport failure, the generic connection error; the album appears in the library anyway. Accepted, noted in REQ-17. |
+| A track link bypasses the removal mark silently for a playlist | Not a failure: REQ-16 clears the mark on purpose. | A test asserts the mark is gone only for the caller and that the run still skips other users' marks. |
+
+### Verification
+
+```bash
+bin/cli api npx --no -- tsc --noEmit -p tsconfig.json
+bin/npm api test -- music-playlists spotify-embed musicbrainz
+bin/cli web npx --no tsc --noEmit
+bin/comments api
+bin/comments web
+```
+
+Manual pass (music on, dev stack up):
+
+1. Paste `open.spotify.com/artist/<id>`: refused, no row (AC-5).
+2. Paste the *Follow the Cipher* album link: the album page opens, every track is in `/downloads`,
+   `/music/playlists` unchanged (AC-19). Paste it again: nothing new (AC-20).
+3. Paste a track link of a track MusicBrainz has, on an album not held: only that track acquired; a
+   `spotify_track_matches` row exists (AC-21).
+4. Paste a Peaceful Piano catalogue album (or any album MusicBrainz lacks): the no-match message and
+   a `/search` link built from the Spotify artist and name, no row (AC-22).
+5. Remove the album from step 3 and paste the track link again: back, acquired, mark gone (AC-23).
+6. `spotify:album:<id>` and an `intl-es/track/` link; then music off → `type_disabled` (AC-24).

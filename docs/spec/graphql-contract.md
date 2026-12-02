@@ -3353,6 +3353,9 @@ removeMusicAlbum(id: Int!): TitleRemoval!
   earliest date, then lowest mbid. `MusicAlbum.tracks` is a plain list grouped by `discNumber`, not
   paginated.
 - **No status.** `125` itself adds no acquisition status. `126` (below) does.
+- **Edition switch (`126` 0.1.3).** `setMusicAlbumEdition` deletes the album's music source before
+  replacing its tracks instead of refusing. `error.music.edition_locked` remains only for a download
+  that started during the switch.
 - **New keys:** `error.music.catalog_unavailable` (`ServiceUnavailable`), `error.music.not_found`,
   `error.music.not_available`, `error.music.edition_not_in_album` (`BadRequest`). An empty query
   is not an error.
@@ -3367,7 +3370,7 @@ Articles II and VIII, v1.10.0). It retypes its own slice of the schema by hand.
 
 ```graphql
 type MusicTrack    { status: String!  youtubeVideoId: String  youtubeChosenByUser: Boolean!  audioContainer/audioCodec: String  audioBitrateKbps: Int  lastError: DownloadError }   # added fields
-type MusicAlbum    { status: String! }                                                       # derived from its tracks
+type MusicAlbum    { status: String!  otherOwners: Int! }                                    # status derived from its tracks; otherOwners advisory (0.1.3)
 enum MusicCandidateKind { SONG VIDEO UPLOAD }
 type Download      { musicAlbumId: Int  musicTracks: [MusicTrackDownload!]! … }             # film/series fields null, jobs []
 type EnvironmentInfo { ytDlpVersion: String }
@@ -3615,6 +3618,71 @@ Cross-service rules not in the SDL:
 Reused: `error.music.not_available` (a playlist or track the caller does not hold; the query answers
 `null`), `error.music.catalog_unavailable` (an entry stays `PENDING`), and
 `error.media.type_disabled` (`type: "music"`, every operation except `removeMusicPlaylist`).
+
+### 0.2.0 — album and track links
+
+The paste bar takes a Spotify playlist, album or track link through one more mutation.
+`importMusicPlaylist` is unchanged and still refuses anything but a playlist.
+
+```graphql
+enum SpotifyLinkKind { PLAYLIST  ALBUM  TRACK }
+type SpotifyLinkImport { kind: SpotifyLinkKind!  playlist: MusicPlaylist  album: MusicAlbum  track: MusicTrack }
+importSpotifyLink(url: String!): SpotifyLinkImport!
+```
+
+- **Filled by kind.** `PLAYLIST` fills `playlist` only (exactly what `importMusicPlaylist` returns,
+  and it returns at once); `ALBUM` fills `album` only; `TRACK` fills `album` and `track`. `web`
+  opens the playlist page for `PLAYLIST` and the album page otherwise.
+- **Album and track answer inside the request** (they cost a handful of MusicBrainz requests): an
+  album is registered and every track of its edition acquired (`acquireMusicAlbum`); a track goes
+  through the same per-track path as a playlist entry, shares `SpotifyTrackMatch`, and clears the
+  caller's removal mark for it. Nothing is stored about a Spotify album.
+- **Artist links are refused** with `playlist_url_invalid`.
+- **No-match params.** When raised by `importSpotifyLink`, `error.music.spotify_album_no_match`
+  and `error.music.playlist_no_match` carry `extensions.i18n.params = { artist, name }`, verbatim
+  from Spotify. `web` builds the `/search` link from them, never from the pasted URL.
+
+| Key | Raised by | `web` does |
+| :-- | :-- | :-- |
+| `error.music.spotify_album_no_match` (new) | `importSpotifyLink`, album with no qualifying release group | inline under the bar, with a `/search` link from `params` |
+| `error.music.playlist_no_match` | also `importSpotifyLink`, track | same, with a `/search` link from `params` |
+| `error.music.playlist_track_not_in_album` | also `importSpotifyLink`, track | inline, plain text |
+| `error.music.catalog_unavailable` | also `importSpotifyLink`, album or track | inline |
+
+The copy of `playlist_url_invalid`, `playlist_not_found` and `playlist_unavailable` now speaks of a
+link rather than a playlist; the keys keep their names.
+
+## 130 — Music artist images
+
+This is an additive change. The full SDL is in `features/130-music-artist-images/spec.md`
+§ GraphQL Contract Delta.
+
+`api` looks up an artist's band logo and photo by its MBID, from fanart.tv first and TheAudioDB
+only for a kind fanart.tv lacked, and stores the URLs. The browser hotlinks them; nothing is
+downloaded. `web` is the only consumer; `worker` and `music` consume nothing here.
+
+```graphql
+type MusicArtist { … logoUrl: String  thumbUrl: String }
+```
+
+Cross-service rules not in the SDL:
+
+- **`logoUrl` / `thumbUrl` are `null` or an `https` URL on `assets.fanart.tv` or
+  `r2.theaudiodb.com`, never `""`.** `null` means "unknown", whether the lookup has not run yet
+  (`addMusicArtist` always returns `null` for both) or found nothing.
+- **`web` treats `null`, a URL on any other host and a URL that fails to load the same way:** skip
+  to the next candidate. The artist card tries thumb → logo → microphone placeholder; the artist
+  page header tries logo → thumb beside the name → the name alone. The name always stays the
+  heading's text. Search results carry no image.
+- **The Settings key `fanart_client_key`** (kind `secret`, default `''`, admin) is an optional
+  personal fanart.tv key, read and written through `settings` / `updateSettings` like
+  `movie_db_api_key`, and clearable to `''`.
+- **The task id `refresh_artist_images`** joins the scheduler, with
+  `schedule_refresh_artist_images_enabled` (default `false`) and
+  `schedule_refresh_artist_images_cron` (default `0 7 * * *`).
+- The internal `imagesCheckedAt` column never crosses the boundary.
+
+**No new error key.** Every image failure is absorbed and logged in `api`.
 
 ## Known debt
 
