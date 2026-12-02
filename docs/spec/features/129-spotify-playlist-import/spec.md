@@ -1,6 +1,6 @@
 ---
 title: Spotify playlist import
-spec_version: 0.2.1
+spec_version: 0.2.2
 author: Juan "Dientuki" Farias
 created_at: 2026-11-30
 last_updated: 2026-12-02
@@ -429,8 +429,9 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
       (`https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO?si=abc`) on `/music` returns at
       once. `/music/playlists` shows its card with name, cover and `SYNCING`. The playlist page
       then fills, with entries turning `MATCHED` and showing their albums.
-- [x] **AC-2**: After AC-1's sync finishes, each matched entry's album appears under "Mi música" →
-      Álbumes for the caller. Only the playlist's tracks of that album have a download in
+- [x] **AC-2**: After AC-1's sync finishes, each matched entry's album is in the caller's library
+      (`UserMusicAlbum`, reachable from its artist page under **Todo**; since `125` 0.2.0 it shows
+      under "Mi música" → Álbumes only once the whole album is `COMPLETED`). Only the playlist's tracks of that album have a download in
       `/downloads`, and the album's other tracks read `MISSING`.
 - [x] **AC-3**: A playlist whose embed page lists 100 entries shows the "only the first 100 tracks"
       notice. One with 50 entries does not.
@@ -462,13 +463,13 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
 - [ ] **AC-10**: Removing a track from the playlist on Spotify and pressing Sync removes that entry
       from the playlist page. The track's album stays in the caller's library and its file stays in
       the library folder.
-- [ ] **AC-10b**: A user removes from "Mi música" an album an imported playlist brought in, then
+- [ ] **AC-10b**: A user removes from their library (the album page's Remove) an album an imported playlist brought in, then
       presses Sync. The album does not come back to their library, no new download appears, and the
       entry reads "Lo sacaste de tu biblioteca". The same holds when they were the last owner and the
       album row was deleted. Pressing **Volver a agregar** puts the album back in their library and
       acquires the track. Another user's playlist with the same track is unaffected throughout.
 - [x] **AC-11**: `removeMusicPlaylist` drops the playlist and its entries. Every album it brought in
-      stays in "Mi música", and every download it started is untouched.
+      stays in the caller's library, and every download it started is untouched.
 - [x] **AC-12**: Importing the same playlist twice as one user leaves one `UserMusicPlaylist` row and
       runs one sync. Pressing Sync twice in quick succession starts one run (`api` log).
 - [x] **AC-13**: Restarting `api` mid-sync and then opening the playlist page resumes the pending
@@ -531,6 +532,14 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
 - **Phone sync of a playlist.** That is M7.
 
 ## Amendments
+
+### 0.2.2 (2026-12-02, follows `125` 0.2.0)
+
+- **"Mi música" shows downloaded albums only.** `125` 0.2.0 narrows `/music` to albums in the
+  caller's library that are `COMPLETED`, so an album a playlist brought in for one track no longer
+  appears there. AC-2, AC-10b and AC-11 said "Mi música" where they meant the caller's library; they
+  now say the library. Nothing this spec does changes: the album is still registered and owned, and
+  its entry still links to it from `/music/playlists`. No code, contract or data model change here.
 
 ### 0.2.1 (2026-12-02, user decision)
 

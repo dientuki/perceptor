@@ -24,6 +24,8 @@ export interface MusicArtistSearchResult {
   artistType: string | null;
   country: string | null;
   artistId: number | null;
+  logoUrl: string | null;
+  thumbUrl: string | null;
   inLibrary: boolean;
 }
 
@@ -79,6 +81,7 @@ export interface MusicAlbumSummary {
   year: number | null;
   coverUrl: string | null;
   inLibrary: boolean;
+  status: string;
   artist: { id: string; name: string };
 }
 
@@ -109,7 +112,6 @@ export interface MusicAlbum extends MusicAlbumSummary {
   barcode: string | null;
   tracks: MusicTrack[];
   // Spec 126, REQ-1
-  status: string;
   downloadedTrackCount: number;
 }
 

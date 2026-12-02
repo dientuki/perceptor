@@ -98,6 +98,8 @@ export default function MusicSearchSections({
                   disambiguation={artist.disambiguation}
                   artistType={artist.artistType}
                   country={artist.country}
+                  thumbUrl={artist.thumbUrl}
+                  logoUrl={artist.logoUrl}
                   href={ownedId ? `/music/artists/${ownedId}` : null}
                   action={
                     <MusicResultAction

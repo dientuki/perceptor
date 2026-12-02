@@ -24,6 +24,20 @@ export class MusicArtistSearchResult {
   })
   artistId: number | null;
 
+  // Spec 130, REQ-14
+  @Field(() => String, {
+    nullable: true,
+    description: 'Band logo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14).',
+  })
+  logoUrl: string | null;
+
+  // Spec 130, REQ-14
+  @Field(() => String, {
+    nullable: true,
+    description: 'Artist photo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14).',
+  })
+  thumbUrl: string | null;
+
   @Field({ description: 'True when the caller holds at least one album of this artist.' })
   inLibrary: boolean;
 }

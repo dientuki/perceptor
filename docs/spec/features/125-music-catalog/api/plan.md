@@ -1,7 +1,7 @@
 ---
 title: Music catalog and registration — api slice
 service: api
-last_updated: 2026-11-25
+last_updated: 2026-12-02
 status: Implemented
 ---
 
@@ -206,4 +206,56 @@ bin/npm api test                         # green, new suites included
 bin/comments api                         # PASS
 bin/cli api npx prisma migrate status    # up to date
 git diff services/api/src/schema.gql     # matches ../spec.md § GraphQL Contract Delta, nothing else
+```
+
+## 0.2.0 — Downloaded-only library page
+
+The slice above is implemented and stays as it is. This section is `api`'s whole brief for the
+amendment. Read `../plan.md` § 0.2.0 and `../spec.md` REQ-12 first.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/music/ownership.ts` | Modified | `downloadedAlbumWhere(userId)`: `ownedAlbumWhere(userId)` plus `status: 'COMPLETED'`, with a `// Spec 125, REQ-12` locator. `ownedAlbumWhere` and `heldArtistWhere` are untouched: every other caller (album page, artist page access, removal) still means "owned". |
+| `src/music/music-library.service.ts` | Modified | `page()` uses `downloadedAlbumWhere` in all four places it now uses `ownedAlbumWhere`: the artists `where`, the genres `where`, the genres `_count` filter, and the albums `where` (genre filter kept). Locator gains `Spec 125, REQ-12` for 0.2.0 where it applies. Nothing else in the file changes. |
+| `src/music/music-library.service.spec.ts` | Modified | See Tests. |
+| `CLAUDE.md` | Modified | The music section: "Mi música" lists downloaded albums only (owned and `COMPLETED`). |
+
+### Existing code to reuse
+
+- `ownedAlbumWhere` (compose it, do not copy its body).
+- `MediaStatus` from `@prisma/client` for the literal's type.
+- The existing `slice`/`counts` paging; nothing about paging changes.
+
+### Steps
+
+1. Helper in `ownership.ts`.
+2. Swap the four uses in `page()`.
+3. Tests.
+4. `CLAUDE.md`.
+
+### Contract obligations
+
+None new. `schema.gql` must not change. `findArtist`/`albumsOf` keep returning every album.
+
+### Tests
+
+Owed (Article IX): a view left on "owned" lists albums nothing was downloaded for, and no error
+appears anywhere. In `music-library.service.spec.ts`:
+
+- Update the existing "narrows the library page to the caller" case: the albums `where` now
+  includes `status: 'COMPLETED'` beside the user and genre clauses.
+- New cases asserting the artists `where` and the genres `where` and `_count` filter all carry
+  `status: 'COMPLETED'` under the caller's ownership.
+
+Not owed: the helper on its own (covered through `page()`), the resolver.
+
+### Done when
+
+```bash
+bin/cli api npx --no tsc --noEmit        # 0 errors
+bin/npm api test -- music-library        # green
+bin/comments api                         # PASS
+git diff services/api/src/schema.gql     # empty
 ```

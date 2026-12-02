@@ -4,9 +4,17 @@ import { FanartClient } from '@/clients/fanart/client';
 import { TheAudioDbClient } from '@/clients/theaudiodb/client';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { PrismaService } from '@/prisma/prisma.service';
+import { RedisService } from '@/redis/redis.service';
 
 export const RECHECK_AFTER_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+export const CATALOG_TTL_FOUND_SECONDS = 90 * 24 * 60 * 60;
+export const CATALOG_TTL_NONE_SECONDS = 7 * 24 * 60 * 60;
+export const CATALOG_TTL_FAILED_SECONDS = 10 * 60;
+
+export function catalogImagesKey(mbid: string): string {
+  return `music:artist-images:${mbid}`;
+}
 
 export type LookupResult = 'checked' | 'failed' | 'skipped';
 
@@ -26,6 +34,7 @@ export class ArtistImagesService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ArtistImagesService.name);
   private chain: Promise<unknown> = Promise.resolve();
   private readonly queued = new Map<number, Promise<LookupResult>>();
+  private readonly queuedCatalog = new Map<string, Promise<void>>();
   private running: Promise<RunSummary> | null = null;
 
   constructor(
@@ -33,6 +42,7 @@ export class ArtistImagesService implements OnApplicationBootstrap {
     private readonly capabilities: MediaCapabilitiesService,
     private readonly fanart: FanartClient,
     private readonly theAudioDb: TheAudioDbClient,
+    private readonly redis: RedisService,
   ) {}
 
   // Spec 130, REQ-9
@@ -54,6 +64,21 @@ export class ArtistImagesService implements OnApplicationBootstrap {
       })
       .finally(() => this.queued.delete(artistId));
     this.queued.set(artistId, mine);
+    this.chain = mine;
+    return mine;
+  }
+
+  // Spec 130, REQ-15 NFR-9
+  lookupCatalog(mbid: string): Promise<void> {
+    const pending = this.queuedCatalog.get(mbid);
+    if (pending) return pending;
+    const mine = this.chain
+      .then(() => this.lookupCatalogNow(mbid))
+      .catch((err) => {
+        this.logger.warn(`catalog artist ${mbid}: images not looked up: ${String(err)}`);
+      })
+      .finally(() => this.queuedCatalog.delete(mbid));
+    this.queuedCatalog.set(mbid, mine);
     this.chain = mine;
     return mine;
   }
@@ -126,22 +151,8 @@ export class ArtistImagesService implements OnApplicationBootstrap {
     });
     if (!artist) return 'skipped';
 
-    const sources: Source[] = [];
-    const fanart = await this.fanart.artist(artist.mbid);
-    sources.push({ name: 'fanart.tv', outcome: fanart });
-    const fanartLogo = fanart.kind === 'found' ? fanart.logo : null;
-    const fanartThumb = fanart.kind === 'found' ? fanart.thumb : null;
-
-    let fallbackLogo: string | null = null;
-    let fallbackThumb: string | null = null;
-    if (fanartLogo === null || fanartThumb === null) {
-      const theAudioDb = await this.theAudioDb.artist(artist.mbid);
-      sources.push({ name: 'TheAudioDB', outcome: theAudioDb });
-      if (theAudioDb.kind === 'found') {
-        fallbackLogo = theAudioDb.logo;
-        fallbackThumb = theAudioDb.thumb;
-      }
-    }
+    const { sources, fanartLogo, fanartThumb, fallbackLogo, fallbackThumb } =
+      await this.querySources(artist.mbid);
 
     const data: { logoUrl?: string; thumbUrl?: string; imagesCheckedAt?: Date } = {};
     const logo = fanartLogo ?? (artist.logoUrl === null ? fallbackLogo : null);
@@ -156,6 +167,53 @@ export class ArtistImagesService implements OnApplicationBootstrap {
       await this.prisma.musicArtist.updateMany({ where: { id: artistId }, data });
     }
 
+    this.logFailures(failures, run, `artist ${artistId}`);
+    return failures.length === 0 ? 'checked' : 'failed';
+  }
+
+  private async lookupCatalogNow(mbid: string): Promise<void> {
+    if (!(await this.musicEnabled())) return;
+    const { sources, fanartLogo, fanartThumb, fallbackLogo, fallbackThumb } =
+      await this.querySources(mbid);
+    const failures = sources.filter((source) => source.outcome.kind === 'failed');
+    this.logFailures(failures, newRun(), `catalog artist ${mbid}`);
+
+    let value: { logoUrl: string | null; thumbUrl: string | null };
+    let ttl: number;
+    if (failures.length > 0) {
+      value = { logoUrl: null, thumbUrl: null };
+      ttl = CATALOG_TTL_FAILED_SECONDS;
+    } else {
+      value = { logoUrl: fanartLogo ?? fallbackLogo, thumbUrl: fanartThumb ?? fallbackThumb };
+      ttl =
+        value.logoUrl !== null || value.thumbUrl !== null
+          ? CATALOG_TTL_FOUND_SECONDS
+          : CATALOG_TTL_NONE_SECONDS;
+    }
+    await this.redis.set(catalogImagesKey(mbid), JSON.stringify(value), 'EX', ttl);
+  }
+
+  private async querySources(mbid: string) {
+    const sources: Source[] = [];
+    const fanart = await this.fanart.artist(mbid);
+    sources.push({ name: 'fanart.tv', outcome: fanart });
+    const fanartLogo = fanart.kind === 'found' ? fanart.logo : null;
+    const fanartThumb = fanart.kind === 'found' ? fanart.thumb : null;
+
+    let fallbackLogo: string | null = null;
+    let fallbackThumb: string | null = null;
+    if (fanartLogo === null || fanartThumb === null) {
+      const theAudioDb = await this.theAudioDb.artist(mbid);
+      sources.push({ name: 'TheAudioDB', outcome: theAudioDb });
+      if (theAudioDb.kind === 'found') {
+        fallbackLogo = theAudioDb.logo;
+        fallbackThumb = theAudioDb.thumb;
+      }
+    }
+    return { sources, fanartLogo, fanartThumb, fallbackLogo, fallbackThumb };
+  }
+
+  private logFailures(failures: Source[], run: LookupRun, subject: string): void {
     for (const { name, outcome } of failures) {
       if (outcome.kind !== 'failed') continue;
       if (outcome.keyRejected) {
@@ -164,8 +222,7 @@ export class ArtistImagesService implements OnApplicationBootstrap {
         this.logger.warn(`${name} rejected the key; artist images from it are skipped this run: ${outcome.reason}`);
         continue;
       }
-      this.logger.warn(`artist ${artistId}: images not looked up: ${outcome.reason}`);
+      this.logger.warn(`${subject}: images not looked up: ${outcome.reason}`);
     }
-    return failures.length === 0 ? 'checked' : 'failed';
   }
 }

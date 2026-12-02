@@ -1406,26 +1406,31 @@
       "genreFilter": "Género: {genre}",
       "clearGenre": "Quitar el filtro de género",
       "albumCount": "{count, plural, one {# álbum} other {# álbumes}}",
-      "emptyGenre": "Ningún álbum de tu biblioteca tiene este género",
+      "emptyGenre": "Ningún álbum bajado tiene este género",
       "empty": {
-        "ARTISTS": "Todavía no tenés artistas en tu biblioteca",
-        "ALBUMS": "Todavía no tenés álbumes en tu biblioteca",
-        "GENRES": "Todavía no hay géneros en tu biblioteca"
+        "ARTISTS": "Todavía no hay artistas con álbumes bajados",
+        "ALBUMS": "Todavía no bajaste ningún álbum completo",
+        "GENRES": "Todavía no hay géneros en tus álbumes bajados"
       }
     },
     "artist": {
-      "followed": "Seguís toda la discografía",
-      "follow": "Seguir toda la discografía",
-      "following": "Siguiendo...",
+      "follow": "Seguir",
+      "following": "Siguiendo",
+      "followPending": "Siguiendo...",
       "pending": "Todavía estamos trayendo la discografía desde MusicBrainz. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
       "refresh": "Actualizar",
-      "owned": "En tu biblioteca",
       "empty": "Todavía no hay álbumes de este artista",
       "groups": {
         "album": "Álbumes",
         "ep": "EPs",
         "single": "Singles",
         "other": "Otros"
+      },
+      "downloadedCount": "{downloaded} de {total} bajados",
+      "filter": {
+        "label": "Mostrar",
+        "downloaded": "Bajado",
+        "all": "Todo"
       }
     },
     "album": {

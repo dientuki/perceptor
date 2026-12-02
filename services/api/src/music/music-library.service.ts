@@ -14,7 +14,7 @@ import {
   musicTrackFileFacts,
 } from '@/music-acquisition/music-download.projection';
 import { MusicRegistrationService } from './music-registration.service';
-import { heldArtistWhere, ownedAlbumWhere } from './ownership';
+import { downloadedAlbumWhere, heldArtistWhere, ownedAlbumWhere } from './ownership';
 import { markRemovedForCaller } from './playlist-removal-marks';
 import { GENRE_INCLUDE, toMusicAlbum, toMusicArtist, toMusicTrack, trackData } from './rows';
 import { MusicLibraryView } from './entities/music-library-view.enum';
@@ -76,7 +76,7 @@ export class MusicLibraryService {
     const empty = { view, artists: [], albums: [], genres: [] };
 
     if (view === MusicLibraryView.ARTISTS) {
-      const where: Prisma.MusicArtistWhereInput = { albums: { some: ownedAlbumWhere(userId) } };
+      const where: Prisma.MusicArtistWhereInput = { albums: { some: downloadedAlbumWhere(userId) } };
       const s = slice(await this.prisma.musicArtist.count({ where }), page, pageSize);
       const rows = await this.prisma.musicArtist.findMany({
         where,
@@ -90,14 +90,14 @@ export class MusicLibraryService {
 
     if (view === MusicLibraryView.GENRES) {
       const where: Prisma.MusicGenreWhereInput = {
-        albums: { some: { album: ownedAlbumWhere(userId) } },
+        albums: { some: { album: downloadedAlbumWhere(userId) } },
       };
       const s = slice(await this.prisma.musicGenre.count({ where }), page, pageSize);
       const rows = await this.prisma.musicGenre.findMany({
         where,
         select: {
           name: true,
-          _count: { select: { albums: { where: { album: ownedAlbumWhere(userId) } } } },
+          _count: { select: { albums: { where: { album: downloadedAlbumWhere(userId) } } } },
         },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         skip: s.skip,
@@ -112,7 +112,7 @@ export class MusicLibraryService {
 
     const genreName = genre?.trim();
     const where: Prisma.MusicAlbumWhereInput = {
-      ...ownedAlbumWhere(userId),
+      ...downloadedAlbumWhere(userId),
       ...(genreName ? { genres: { some: { genre: { name: genreName } } } } : {}),
     };
     const s = slice(await this.prisma.musicAlbum.count({ where }), page, pageSize);

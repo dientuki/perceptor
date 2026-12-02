@@ -23,6 +23,38 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-02: `125-music-catalog` amendment 0.2.0 (implemented, 4 of 6 new ACs observed)
+
+**Scope.** `api` and `web`, no SDL or migration change. `/music` lists only the caller's
+`COMPLETED` albums (`downloadedAlbumWhere`, four filters in `MusicLibraryService.page()`); the
+artist page's type groups are accordions with a Bajado/Todo filter (`ArtistAlbumGroup`).
+
+**Measured.**
+- `bin/npm api test`: 155 suites and 2629 tests passed (was 2627).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments api`: PASS, 2340 locators. `bin/comments web`: PASS, 453.
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1216 keys.
+- `schema.gql`: no change from this amendment (the +10 lines are 130's).
+- Live pass (signed-in browser, Daft Punk with only *Random Access Memories* complete): AC-12, AC-18, AC-19 and AC-22 observed; AC-20, AC-21 and AC-23 need data this install does not hold and stay unticked.
+
+## 2026-12-02: `130-music-artist-images` amendment 0.2.0 (implemented, 3 of 4 new)
+
+**Scope.** `api` and `web`. Artist search results show the logo and photo too. A registered
+artist's come from its row; an unregistered one's from `music:artist-images:<mbid>` in Redis,
+filled by a background lookup the search queues for its first 10 rows (90 days with an image,
+7 with none, 10 minutes after a failure). The search never waits; the first search of an artist
+shows the placeholder and the next one the image. No migration.
+
+**Measured.**
+- `bin/npm api test`: 155 suites and 2627 tests passed (was 2602).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments api`: PASS, 2338 locators. `bin/comments web`: PASS, 450.
+- `bin/npm web run lint`: 134 errors (133 on 2026-12-01); the difference is in
+  `src/types/search.ts`, untouched since October, and none is in a file this amendment changed.
+- `schema.gql`: +10 lines, only `logoUrl`/`thumbUrl` on `MusicArtistSearchResult`.
+- Live: searching "Radiohead" wrote 10 keys in ~24 s with 19 requests (10 fanart.tv, 9 TheAudioDB);
+  a second search sent none and showed three photos. AC-17 (fanart.tv unreachable) is still open.
+
 ## 2026-12-01: `130-music-artist-images` (implemented, 5 of 14)
 
 **Scope.** `api`, `web` and `infra`. A registered artist gets a band logo and a photo (`MusicArtist.logoUrl`/`thumbUrl`). They are looked up by MBID on fanart.tv first, and on TheAudioDB (free key `123`) only for a kind still missing. Only the URLs are stored, and the browser hotlinks them. Lookups run at registration, in a boot backfill, and from the opt-in `refresh_artist_images` task (30-day re-check of artists missing a kind). A stored URL is never cleared. Perceptor's fanart.tv project key `FANART_API_KEY` is delivered like `107`'s OpenSubtitles key, and `fanart_client_key` is an optional personal key in Settings → Música.

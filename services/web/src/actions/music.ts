@@ -51,6 +51,7 @@ const ALBUM_SUMMARY_FIELDS = `
   year
   coverUrl
   inLibrary
+  status
   artist { id name }
 `;
 
@@ -89,6 +90,8 @@ const SEARCH_MUSIC_QUERY = `
         artistType
         country
         artistId
+        logoUrl
+        thumbUrl
         inLibrary
       }
       albums {

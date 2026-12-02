@@ -1,7 +1,7 @@
 ---
 title: Music artist images — web slice
 service: web
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 status: Implemented
 ---
 
@@ -108,3 +108,14 @@ bin/comments web                      # clean
 Then, in the dev stack, a registered artist's card shows its photo and its page shows the logo,
 and an artist with nothing shows the microphone with no broken image. Never run
 `bin/npm web run build` while the dev stack is up.
+
+## Amendment 0.2.0 — search results (T019)
+
+- `src/types/music.ts`: add `logoUrl: string | null; thumbUrl: string | null` to the artist
+  search result type. `src/actions/music.ts`: add the two fields to the `searchMusic` query.
+- `src/components/music/MusicSearchSections.tsx`: pass `thumbUrl`/`logoUrl` to `ArtistCard` the
+  way `MusicLibrary.tsx` does (reuse `lib/artist-image.ts`; no second code path). The card's
+  fallback and broken-image handling already exist (REQ-6, REQ-8).
+- No polling and no refetch: a search with no image yet shows the placeholder (REQ-14).
+- Done when: web typecheck 0 errors, `bin/comments web` PASS, `check-messages` unchanged, and a
+  live search shows the placeholder first and the image on the second search.

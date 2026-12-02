@@ -5,7 +5,14 @@ import { TheAudioDbClient } from '@/clients/theaudiodb/client';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicPrismaFake } from '@/music-acquisition/testing/music-prisma.fake';
 import { PrismaService } from '@/prisma/prisma.service';
-import { ArtistImagesService } from './artist-images.service';
+import { RedisService } from '@/redis/redis.service';
+import {
+  ArtistImagesService,
+  CATALOG_TTL_FAILED_SECONDS,
+  CATALOG_TTL_FOUND_SECONDS,
+  CATALOG_TTL_NONE_SECONDS,
+  catalogImagesKey,
+} from './artist-images.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FANART_LOGO = 'https://assets.fanart.tv/fanart/logo.png';
@@ -39,6 +46,7 @@ describe('ArtistImagesService', () => {
   let prisma: MusicPrismaFake;
   let fanart: { artist: jest.Mock };
   let theAudioDb: { artist: jest.Mock };
+  let redis: { set: jest.Mock };
   let musicEnabled: boolean;
   let service: ArtistImagesService;
 
@@ -47,11 +55,13 @@ describe('ArtistImagesService', () => {
     fanart = { artist: jest.fn().mockResolvedValue(none) };
     theAudioDb = { artist: jest.fn().mockResolvedValue(none) };
     musicEnabled = true;
+    redis = { set: jest.fn().mockResolvedValue('OK') };
     service = new ArtistImagesService(
       prisma as unknown as PrismaService,
       { read: async () => ({ musicEnabled }) } as unknown as MediaCapabilitiesService,
       fanart as unknown as FanartClient,
       theAudioDb as unknown as TheAudioDbClient,
+      redis as unknown as RedisService,
     );
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -62,6 +72,75 @@ describe('ArtistImagesService', () => {
   const artist = (data: Record<string, unknown> = {}) =>
     prisma.seed('musicArtist', { mbid: `mbid-${Math.random()}`, name: 'X', ...data });
   const row = (id: number) => prisma.rows('musicArtist', { id })[0];
+
+  // Spec 130, REQ-15 NFR-9 AC-18: a key with no or the wrong TTL fills the shared
+  // noeviction Redis, or freezes a transient failure as "no images" for 7 days.
+  describe('lookupCatalog', () => {
+    const written = () => redis.set.mock.calls.map(([k, v, mode, ttl]) => [k, JSON.parse(v), mode, ttl]);
+
+    it('keeps an image for 90 days', async () => {
+      fanart.artist.mockResolvedValue(found(FANART_LOGO, FANART_THUMB));
+      await service.lookupCatalog('m1');
+      expect(written()).toEqual([
+        [catalogImagesKey('m1'), { logoUrl: FANART_LOGO, thumbUrl: FANART_THUMB }, 'EX', CATALOG_TTL_FOUND_SECONDS],
+      ]);
+      expect(CATALOG_TTL_FOUND_SECONDS).toBe(90 * 86400);
+    });
+
+    it('fills a missing kind from TheAudioDB', async () => {
+      fanart.artist.mockResolvedValue(found(FANART_LOGO, null));
+      theAudioDb.artist.mockResolvedValue(found(TADB_LOGO, TADB_THUMB));
+      await service.lookupCatalog('m1');
+      expect(written()[0][1]).toEqual({ logoUrl: FANART_LOGO, thumbUrl: TADB_THUMB });
+    });
+
+    it('keeps a completed lookup with no image for 7 days', async () => {
+      await service.lookupCatalog('m1');
+      expect(written()).toEqual([
+        [catalogImagesKey('m1'), { logoUrl: null, thumbUrl: null }, 'EX', CATALOG_TTL_NONE_SECONDS],
+      ]);
+      expect(CATALOG_TTL_NONE_SECONDS).toBe(7 * 86400);
+    });
+
+    it('leaves a 10-minute marker with no image when a source failed', async () => {
+      fanart.artist.mockResolvedValue(failed());
+      await service.lookupCatalog('m1');
+      expect(written()).toEqual([
+        [catalogImagesKey('m1'), { logoUrl: null, thumbUrl: null }, 'EX', CATALOG_TTL_FAILED_SECONDS],
+      ]);
+      expect(CATALOG_TTL_FAILED_SECONDS).toBe(600);
+    });
+
+    it('queues one lookup for an mbid while one is pending', async () => {
+      await Promise.all([service.lookupCatalog('m1'), service.lookupCatalog('m1')]);
+      expect(fanart.artist).toHaveBeenCalledTimes(1);
+    });
+
+    it('never runs two lookups at once', async () => {
+      let active = 0;
+      let peak = 0;
+      fanart.artist.mockImplementation(async () => {
+        peak = Math.max(peak, ++active);
+        await new Promise((r) => setTimeout(r, 5));
+        active -= 1;
+        return none;
+      });
+      await Promise.all([service.lookupCatalog('m1'), service.lookupCatalog('m2'), artist() && service.lookup(1)]);
+      expect(peak).toBe(1);
+    });
+
+    it('calls nothing and writes nothing with music disabled', async () => {
+      musicEnabled = false;
+      await service.lookupCatalog('m1');
+      expect(fanart.artist).not.toHaveBeenCalled();
+      expect(redis.set).not.toHaveBeenCalled();
+    });
+
+    it('swallows a Redis failure', async () => {
+      redis.set.mockRejectedValue(new Error('down'));
+      await expect(service.lookupCatalog('m1')).resolves.toBeUndefined();
+    });
+  });
 
   describe('lookup', () => {
     it('does not ask TheAudioDB when fanart.tv found both kinds', async () => {

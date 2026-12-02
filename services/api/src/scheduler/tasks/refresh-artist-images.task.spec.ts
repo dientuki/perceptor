@@ -5,6 +5,7 @@ import { TheAudioDbClient } from '@/clients/theaudiodb/client';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicPrismaFake } from '@/music-acquisition/testing/music-prisma.fake';
 import { ArtistImagesService } from '@/music/artist-images.service';
+import { RedisService } from '@/redis/redis.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RefreshArtistImagesTask } from './refresh-artist-images.task';
 
@@ -38,6 +39,7 @@ describe('RefreshArtistImagesTask', () => {
       { read: async () => ({ musicEnabled }) } as unknown as MediaCapabilitiesService,
       fanart as unknown as FanartClient,
       theAudioDb as unknown as TheAudioDbClient,
+      { set: jest.fn() } as unknown as RedisService,
     );
     task = new RefreshArtistImagesTask(images);
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);

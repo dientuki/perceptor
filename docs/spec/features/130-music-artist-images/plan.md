@@ -1,7 +1,7 @@
 ---
 title: Music artist images — Implementation Plan
 spec_version: 0.1.0
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 status: Implemented
 ---
 
@@ -142,3 +142,16 @@ Manual pass, with `FANART_API_KEY` in `.env` and music enabled:
 9. Save a `fanart_client_key`. The next request carries it (debug log of the parameter names only),
    and `grep` of the `api` logs for the value finds nothing (AC-12).
 10. AC-13 is checked on the first release candidate after the secret exists, as in `107`.
+
+## Amendment 0.2.0 — search results
+
+Order: `api` first (T018), then `web` (T019); `web` reads two fields that `api` produces.
+Contract Freeze: `MusicArtistSearchResult.logoUrl/thumbUrl` are `null` or an allowed-host `https`
+URL, never `""`. The Redis key is `music:artist-images:<mbid>`, value JSON
+`{"logoUrl": string|null, "thumbUrl": string|null}`, TTL 90 days with an image, 7 days with none,
+10 minutes after an incomplete lookup. The search's own cache (`music:search:<query>`) must NOT hold
+the images: they are added after it is read, so a cached search never freezes an image state.
+Risk (silent): a key with no TTL fills the shared `noeviction` Redis, which also holds the BullMQ
+queues; every write must set an expiry.
+Verification: `bin/npm api run test`, typechecks, `bin/comments`, then a live search of an
+unregistered artist twice.

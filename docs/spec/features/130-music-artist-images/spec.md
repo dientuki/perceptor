@@ -1,9 +1,9 @@
 ---
 title: Music artist images
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-01
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 status: Implemented
 services: [api, web, infra]
 ---
@@ -80,13 +80,27 @@ artist card and artist page.
 - [ ] **REQ-12 (Personal key)**: An admin may enter their own fanart.tv personal key in a new
       Setting, `fanart_client_key` (Settings → Música, kind `secret`, empty by default). When set,
       it is sent with every fanart.tv request alongside the project key. When empty, nothing changes.
-- [ ] **REQ-13 (Music disabled)**: With `music_enabled` off, no lookup of REQ-1, REQ-9 or REQ-10
-      may run.
+- [ ] **REQ-13 (Music disabled)**: With `music_enabled` off, no lookup of REQ-1, REQ-9, REQ-10 or
+      REQ-15 may run.
+- [ ] **REQ-14 (Search results, amendment 0.2.0)**: `MusicArtistSearchResult` must expose the same
+      two URLs. For an artist Perceptor has registered they are the stored `MusicArtist` values.
+      For one it has not, they are the values in the catalog cache of REQ-15, or `null` when the
+      cache has none yet. `web`'s search card shows them by REQ-6 and REQ-8. The search itself
+      never waits for an image lookup.
+- [ ] **REQ-15 (Catalog image cache, amendment 0.2.0)**: For each unregistered artist among the
+      first 10 of a search's results whose cache entry is absent, `api` must queue one lookup, by
+      REQ-2 and REQ-3, and keep the answer in Redis under `music:artist-images:<mbid>` as
+      `{ logoUrl, thumbUrl }`. A lookup that completed (NFR-3) with at least one image is kept 90
+      days; one that completed with none is kept 7 days; one that did not complete leaves a
+      10-minute marker so that repeated searches do not retry at once. Redis is never the source of
+      truth and nothing is read back from it for a registered artist.
 
 ### Non-Functional & Operational Requirements
 
-- [ ] **NFR-1 (No per-view calls)**: No GraphQL query may cause an external request. Every image
-      call happens in REQ-1, REQ-9 or REQ-10 only (deployment scale: conserve external API calls).
+- [ ] **NFR-1 (No per-view calls)**: No GraphQL query may wait for, or repeat, an external request.
+      Every image call happens in REQ-1, REQ-9, REQ-10 or REQ-15 only (deployment scale: conserve
+      external API calls). From 0.2.0 a search may *queue* a REQ-15 lookup, at most one per artist
+      per cache lifetime, and still returns without it.
 - [ ] **NFR-2 (Pacing)**: Lookups run one at a time. Requests to TheAudioDB must stay within its
       free-key limit (30 requests per minute at the time of writing, so at least 2 s apart). The
       boot backfill must not burst through hundreds of artists at once.
@@ -107,6 +121,11 @@ artist card and artist page.
       leg receives it, through a BuildKit secret mount.
 - [ ] **NFR-7 (TheAudioDB key)**: TheAudioDB is called with its published free key, not a
       Setting. The plan confirms the current value, which TheAudioDB has changed before.
+- [ ] **NFR-9 (Shared queue, amendment 0.2.0)**: REQ-15 lookups use the same serial queue, pacing
+      and de-duplication as REQ-1, so a search can never run two lookups at once or raise the
+      rate NFR-2 allows. The same lookup is never queued twice while one is pending. Redis memory
+      is bounded by the TTLs of REQ-15 (the `noeviction` policy makes an unbounded key a risk to
+      the queues sharing that Redis).
 - [ ] **NFR-8 (Privacy)**: Hotlinking means the viewer's browser contacts fanart.tv and TheAudioDB
       when it renders an artist, exactly as it already contacts the Cover Art Archive for album
       covers. This is accepted. No user data is sent to either service by `api` beyond the MBID and
@@ -126,6 +145,16 @@ type MusicArtist {
   """Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2)."""
   thumbUrl: String
 }
+
+type MusicArtistSearchResult {
+  # … existing fields unchanged …
+
+  """Band logo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14)."""
+  logoUrl: String
+
+  """Artist photo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14)."""
+  thumbUrl: String
+}
 ```
 
 One new Settings key in the existing key vocabulary, read and written through the existing
@@ -139,7 +168,7 @@ The scheduler's existing operations gain one task id, `refresh_artist_images`, w
 `schedule_refresh_artist_images_enabled` (default `false`) and `schedule_refresh_artist_images_cron`
 keys, derived the same way as every other task's.
 
-No new query, mutation or error. Every image failure is absorbed in `api` (NFR-3). `web` reads two
+No new query, mutation or error (0.2.0 adds only the two fields above on `MusicArtistSearchResult`). Every image failure is absorbed in `api` (NFR-3). `web` reads two
 nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-8).
 
 | Condition | HTTP / GraphQL error | Message the user sees |
@@ -147,6 +176,8 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
 | None. A missing image is `null`, not an error. | — | — |
 
 ## Data Model Changes
+
+0.2.0 adds no table or column. The catalog cache of REQ-15 is Redis keys only.
 
 | Model | Change | Nullable / default | Backfill needed? |
 | :-- | :-- | :-- | :-- |
@@ -200,6 +231,18 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
 - [x] **AC-14**: `bin/npm api run test` covers the source choice (REQ-2/REQ-3), the
       completed-versus-retry rule (NFR-3) and the never-clear rule (REQ-10), each with a failing
       case. *(Verified 2026-12-01: the fanart `select`/`client`, `artist-images.service` and `refresh-artist-images` specs, 2602 tests green.)*
+- [x] **AC-15** (amendment 0.2.0): Given an artist never registered, when a user searches its name,
+      then the first response has `logoUrl`/`thumbUrl` `null`, and after the lookup (a few
+      seconds) a second search shows them on its card. Redis holds `music:artist-images:<mbid>`
+      with a TTL of about 90 days, and the `api` log shows one fanart.tv request for it. *(Verified 2026-12-02: searching Radiohead first returned no images; within ~24 s all 10 keys were written, 3 with images at a TTL of ~90 days and 7 empty at ~7 days, and the second search showed Radiohead's, The Smile's and Philip Selway's photos with the rest on the microphone. One fanart.tv request for Radiohead in the `api` log.)*
+- [x] **AC-16** (amendment 0.2.0): Searching the same artist again, within the TTL, causes no
+      request to fanart.tv or TheAudioDB. A registered artist's card shows its stored URLs. *(Verified 2026-12-02: the 19 image requests (10 fanart.tv, 9 TheAudioDB) all came from the first search; the second sent none and the keys' TTLs kept counting down. The registered-artist branch is covered by `music-search.service.spec.ts`.)*
+- [ ] **AC-17** (failure, amendment 0.2.0): Given fanart.tv is unreachable, a search still returns
+      at once, with no images; the key holds the 10-minute marker, repeated searches inside it
+      send no request, and a search after it queues one again.
+- [x] **AC-18** (amendment 0.2.0): `bin/npm api run test` covers the TTL choice (90 days with an
+      image, 7 days with none, 10 minutes on failure), the de-duplication and the at-most-10 cap,
+      each with a failing case. *(Verified 2026-12-02: `artist-images.service.spec.ts` and `music-search.service.spec.ts`, 2627 tests green.)*
 
 ## Out of Scope
 
@@ -207,8 +250,9 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
   were asked for. Album covers stay on the Cover Art Archive.
 - **Downloading or serving images from Perceptor.** URLs are hotlinked like album covers (REQ-4).
   Local copies would need storage, a serving route and cleanup on removal, for a cosmetic gain.
-- **Images on artist search results.** A search result is not registered and has no stored URL.
-  Fetching on search would be a per-view external call (NFR-1).
+- **Images on artist search results before 0.2.0.** 0.1.0 left them out because a search result
+  has no stored URL. 0.2.0 adds them through a Redis cache (REQ-14, REQ-15). Still out: a lookup
+  the search waits for, and images on album search results.
 - **Writing `logo.png` / `folder.jpg` into the music library.** Jellyfin and Plex fetch their own
   artist artwork from the same sources. Writing into the library is also governed by Article XII.
 - **A per-artist Refresh button or choosing among several logos by hand.** The monthly re-check
@@ -216,3 +260,16 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
   later spec if the automatic choice proves wrong often.
 - **Spotify artist images.** The embed page Perceptor reads (`129`) is for playlists, albums and
   tracks, and artist links are refused.
+
+## Amendments
+
+### 0.2.0 (2026-12-02, user decision)
+
+- **Images on artist search results.** 0.1.0 is implemented and its criteria stand. The user asked
+  for logos and photos on `/search` too. A search result is not a `MusicArtist` row, so the URLs
+  come from a Redis cache keyed by MBID (REQ-15): the search queues a lookup for what is absent and
+  answers at once, so the first search of an artist shows no image and the next one does. TTLs are
+  90 days with an image and 7 days with none, the user's choice; a failed lookup leaves a 10-minute
+  marker. The cache holds only what the browser would hotlink anyway, and `noeviction` on the shared
+  Redis is why no key lives without a TTL (NFR-9). New: REQ-14, REQ-15, NFR-9, AC-15 to AC-18; the
+  two fields on `MusicArtistSearchResult`; changed: REQ-13, NFR-1, Out of Scope. No migration.

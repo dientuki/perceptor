@@ -1,7 +1,7 @@
 ---
 title: Music catalog and registration — web slice
 service: web
-last_updated: 2026-11-25
+last_updated: 2026-12-02
 status: Implemented
 ---
 
@@ -145,3 +145,62 @@ bin/comments web                                     # PASS
 ```
 
 Then the manual pass, with every AC reachable from the UI except AC-13/AC-17 (log only).
+
+## 0.2.0 — Artist accordions, downloaded-only copy
+
+The slice above is implemented and stays as it is. This section is `web`'s whole brief for the
+amendment. Read `../plan.md` § 0.2.0 and `../spec.md` REQ-12 and REQ-13 first. `api` filters
+`/music` itself; `web` changes nothing in `MusicLibrary` but its empty-state copy.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/actions/music.ts` | Modified | `ALBUM_SUMMARY_FIELDS` gains `status` (a stored column on `api`'s side, no resolver cost). |
+| `src/types/music.ts` | Modified | `MusicAlbumSummary.status: string` (moved up from `MusicAlbum`, which keeps inheriting it). |
+| `src/lib/music-artist-groups.ts` | New | Pure: `isDownloadedAlbum(album)` = `album.inLibrary && album.status === "COMPLETED"` (locator `// Spec 125, REQ-12 REQ-13`), and `groupOf`/`groupAlbums` moved out of the artist page unchanged. |
+| `src/components/music/ArtistAlbumGroup.tsx` | New | `"use client"`. Props: `title`, `downloadedCount`, `total`, `items: { key: string; downloaded: boolean; card: ReactNode }[]`. State: `isOpen` (initial `downloadedCount > 0`) and `filter` (`"downloaded" \| "all"`, initial `"downloaded"` when `downloadedCount > 0`, else `"all"`). Header: a button toggling open with the season accordion's `ChevronDown` rotation, the group name, `t("artist.downloadedCount", { downloaded, total })`, and a two-button `fieldset` (`aria-pressed`) for **Bajado**/**Todo**, with **Bajado** `disabled` when `downloadedCount === 0`. Body (only when open): the existing `GRID_CLASS` grid of the filtered cards. |
+| `src/app/(dashboard)/music/artists/[id]/page.tsx` | Modified | Imports the grouping from the new lib; for each group renders one `ArtistAlbumGroup`, building each card exactly as today (`AlbumCard` + `ArtistAlbumAction`/owned badge) as a node. `GRID_CLASS` moves into the component. Empty-artist and pending notices unchanged. |
+| `messages/en.json`, `messages/es.json` | Modified | `music.artist.downloadedCount` (es `{downloaded} de {total} bajados`), `music.artist.filter.downloaded` (`Bajado`), `music.artist.filter.all` (`Todo`), `music.artist.filter.label` (sr-only legend, `Mostrar`); `music.library.empty.*` and `emptyGenre` reworded to "downloaded" (es: `Todavía no bajaste ningún álbum completo`, `Todavía no hay artistas con álbumes bajados`, `Todavía no hay géneros en tus álbumes bajados`, `Ningún álbum bajado tiene este género`). |
+| `CLAUDE.md` | Modified | The music section: `/music` lists downloaded albums only (filtered by `api`); the artist page's groups are `ArtistAlbumGroup` accordions with a client-side Bajado/Todo filter. |
+
+### Existing code to reuse
+
+- `SeasonAccordion`'s header pattern (button + `ChevronDown` with `rotate-180`) — copy the markup,
+  do not import the component, which is episode-specific.
+- `MusicLibraryToolbar`'s `fieldset` + `aria-pressed` buttons and its `viewButtonClass` look for the
+  two-way filter. If `viewButtonClass` is local to the toolbar, export it rather than restyle.
+- `AlbumCard`, `ArtistAlbumAction`, `Badge`, `musicTypeLabel` unchanged.
+
+### Steps
+
+1. Types, query field, `music-artist-groups.ts`.
+2. `ArtistAlbumGroup`.
+3. The artist page.
+4. Copy in both catalogs (Rioplatense for `es`), key parity.
+5. `CLAUDE.md`.
+
+### Decisions made while planning (not in the spec)
+
+- The group state is plain `useState` inside a component keyed by group name, so the page's
+  Refresh (`router.refresh()`, while the discography is pending) keeps a group's open/filter state;
+  a group appearing for the first time starts by REQ-13's rule.
+- A group whose filter is **Bajado** never renders empty: **Bajado** is disabled at 0, and the
+  count only changes on a new render.
+
+### Tests
+
+None: `web` has no test runner, and the one rule that could fail silently
+(`isDownloadedAlbum`) is a single expression checked by AC-22/AC-23 in the manual pass.
+
+### Done when
+
+```bash
+bin/cli web npx --no tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/cli web npx --no biome check src/actions/music.ts src/components/music src/lib/music-artist-groups.ts "src/app/(dashboard)/music"
+bin/comments web
+```
+
+pass and the manual pass in `../plan.md` § 0.2.0 reaches steps 4 and 5. Never run
+`bin/npm web run build` while the dev stack is up.

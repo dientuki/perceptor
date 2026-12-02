@@ -3,6 +3,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbArtist, MbReleaseGroup } from '@/clients/musicbrainz/types';
+import { ArtistImagesService, catalogImagesKey } from './artist-images.service';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
 
 const ARTIST_MBID = '11111111-1111-1111-1111-111111111111';
@@ -52,7 +53,9 @@ interface RegisteredAlbum {
 describe('MusicSearchService', () => {
   let service: MusicSearchService;
   let store: Map<string, string>;
-  let redis: { get: jest.Mock; set: jest.Mock };
+  let redis: { get: jest.Mock; set: jest.Mock; mget: jest.Mock };
+  let images: { lookupCatalog: jest.Mock };
+  let registered: boolean;
   let musicBrainz: { searchArtists: jest.Mock; searchReleaseGroups: jest.Mock };
   let albums: RegisteredAlbum[];
   let prisma: { musicArtist: { findMany: jest.Mock }; musicAlbum: { findMany: jest.Mock } };
@@ -61,11 +64,14 @@ describe('MusicSearchService', () => {
     store = new Map();
     redis = {
       get: jest.fn(async (key: string) => store.get(key) ?? null),
+      mget: jest.fn(async (...keys: string[]) => keys.map((k) => store.get(k) ?? null)),
       set: jest.fn(async (key: string, value: string) => {
         store.set(key, value);
         return 'OK';
       }),
     };
+    images = { lookupCatalog: jest.fn().mockResolvedValue(undefined) };
+    registered = true;
     musicBrainz = {
       searchArtists: jest.fn().mockResolvedValue([ARTIST]),
       searchReleaseGroups: jest
@@ -77,11 +83,13 @@ describe('MusicSearchService', () => {
       musicArtist: {
         findMany: jest.fn(async ({ where, select }) => {
           const userId = select.albums.where.users.some.userId;
-          return where.mbid.in.includes(ARTIST_MBID)
+          return registered && where.mbid.in.includes(ARTIST_MBID)
             ? [
                 {
                   id: 1,
                   mbid: ARTIST_MBID,
+                  logoUrl: 'https://assets.fanart.tv/stored-logo.png',
+                  thumbUrl: null,
                   albums: albums.filter((a) => a.owners.has(userId)).map((a) => ({ id: a.id })),
                 },
               ]
@@ -105,6 +113,7 @@ describe('MusicSearchService', () => {
       prisma as unknown as PrismaService,
       redis as unknown as RedisService,
       musicBrainz as unknown as MusicBrainzClient,
+      images as unknown as ArtistImagesService,
     );
   });
 
@@ -120,6 +129,8 @@ describe('MusicSearchService', () => {
       expect(row).not.toHaveProperty('inLibrary');
       expect(row).not.toHaveProperty('artistId');
       expect(row).not.toHaveProperty('albumId');
+      expect(row).not.toHaveProperty('logoUrl');
+      expect(row).not.toHaveProperty('thumbUrl');
     }
   });
 
@@ -184,5 +195,75 @@ describe('MusicSearchService', () => {
 
     expect(redis.set).not.toHaveBeenCalled();
     expect(store.has(musicSearchCacheKey('The Black Mages'))).toBe(false);
+  });
+
+  // Spec 130, REQ-14 REQ-15 NFR-1 AC-18: image fields are layered on after the shared
+  // search cache is read, and the lookup is queued, never awaited.
+  describe('artist images', () => {
+    const cachedKey = catalogImagesKey(ARTIST_MBID);
+
+    it('uses the stored values of a registered artist and never queues a lookup', async () => {
+      const result = await service.search('The Black Mages', USER_A);
+
+      expect(result.artists[0]).toMatchObject({
+        logoUrl: 'https://assets.fanart.tv/stored-logo.png',
+        thumbUrl: null,
+      });
+      expect(images.lookupCatalog).not.toHaveBeenCalled();
+    });
+
+    it('returns null images and queues one lookup for an unregistered artist with no cache entry', async () => {
+      registered = false;
+
+      const result = await service.search('The Black Mages', USER_A);
+
+      expect(result.artists[0]).toMatchObject({ logoUrl: null, thumbUrl: null });
+      expect(images.lookupCatalog).toHaveBeenCalledTimes(1);
+      expect(images.lookupCatalog).toHaveBeenCalledWith(ARTIST_MBID);
+    });
+
+    it('returns before a never-resolving lookup finishes', async () => {
+      registered = false;
+      images.lookupCatalog.mockReturnValue(new Promise(() => undefined));
+
+      await expect(service.search('The Black Mages', USER_A)).resolves.toBeDefined();
+    });
+
+    it('serves a cached entry without queueing', async () => {
+      registered = false;
+      store.set(cachedKey, JSON.stringify({ logoUrl: 'https://assets.fanart.tv/l.png', thumbUrl: null }));
+
+      const result = await service.search('The Black Mages', USER_A);
+
+      expect(result.artists[0]).toMatchObject({ logoUrl: 'https://assets.fanart.tv/l.png', thumbUrl: null });
+      expect(images.lookupCatalog).not.toHaveBeenCalled();
+    });
+
+    it('treats a malformed cached value as absent', async () => {
+      registered = false;
+      store.set(cachedKey, '{not json');
+
+      const result = await service.search('The Black Mages', USER_A);
+
+      expect(result.artists[0]).toMatchObject({ logoUrl: null, thumbUrl: null });
+      expect(images.lookupCatalog).toHaveBeenCalledWith(ARTIST_MBID);
+    });
+
+    it('swallows a rejected lookup so the search still answers', async () => {
+      registered = false;
+      images.lookupCatalog.mockRejectedValue(new Error('boom'));
+
+      await expect(service.search('The Black Mages', USER_A)).resolves.toBeDefined();
+    });
+
+    it('looks up at most the first 10 artist rows', async () => {
+      registered = false;
+      const many = Array.from({ length: 15 }, (_, i) => ({ ...ARTIST, mbid: `mbid-${i}` }));
+      musicBrainz.searchArtists.mockResolvedValue(many);
+
+      await service.search('many', USER_A);
+
+      expect(images.lookupCatalog.mock.calls.map((c) => c[0])).toEqual(many.slice(0, 10).map((a) => a.mbid));
+    });
   });
 });

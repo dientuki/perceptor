@@ -798,6 +798,8 @@ The removals still work while music is off, but only through the API, since the 
   (`VIEW:SORT:pageSize`), written only by the `setMusicDisplay` action. It is never shared with
   `117`'s `perceptor_library_display`, which has a different `view` vocabulary.
 
+Since `125` 0.2.0, `/music` lists downloaded albums only (`api` filters; `web` changes just the empty-state copy). The artist page's groups are `ArtistAlbumGroup` client accordions (`src/lib/music-artist-groups.ts` holds `isDownloadedAlbum`, `groupOf`, `groupAlbums`): the header shows `N de M bajados` and a Bajado/Todo filter, open on Bajado when the group has a downloaded album, closed on Todo with Bajado disabled otherwise.
+
 **No `MediaCard`/`MediaList`/`MediaResultAction` for music.** They route by `mediaType`, and music
 has none. Music has its own components in `src/components/music/`:
 
@@ -809,7 +811,8 @@ has none. Music has its own components in `src/components/music/`:
   `allowedArtistImage` (https on `assets.fanart.tv`/`r2.theaudiodb.com`, both in `next.config.ts`
   `remotePatterns`): `ArtistCard` tries thumb → logo → microphone, and the artist page's
   `ArtistHeader` tries logo (name kept as the `sr-only` heading) → thumb beside the name → today's
-  `PageBreadcrumb`. Settings → Música's `MusicArtworkPanel` edits the optional `fanart_client_key`
+  `PageBreadcrumb`. Since `130` 0.2.0 the `/search` artist cards pass the same pair from
+  `searchMusic` (`null` until `api`'s background lookup lands; no polling). Settings → Música's `MusicArtworkPanel` edits the optional `fanart_client_key`
   (clearable, secret);
 - `MusicLibraryPager`, a copy of `LibraryPager`'s markup, because its props are tied to
   `LibraryState`;

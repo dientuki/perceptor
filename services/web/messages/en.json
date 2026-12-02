@@ -1406,26 +1406,31 @@
       "genreFilter": "Genre: {genre}",
       "clearGenre": "Clear genre filter",
       "albumCount": "{count, plural, one {# album} other {# albums}}",
-      "emptyGenre": "No album in your library has this genre",
+      "emptyGenre": "No downloaded album has this genre",
       "empty": {
-        "ARTISTS": "No artists in your library yet",
-        "ALBUMS": "No albums in your library yet",
-        "GENRES": "No genres in your library yet"
+        "ARTISTS": "No artists with downloaded albums yet",
+        "ALBUMS": "No complete album downloaded yet",
+        "GENRES": "No genres in your downloaded albums yet"
       }
     },
     "artist": {
-      "followed": "You follow the whole discography",
-      "follow": "Follow the whole discography",
-      "following": "Following...",
+      "follow": "Follow",
+      "following": "Following",
+      "followPending": "Following...",
       "pending": "The discography is still being fetched from MusicBrainz. It can take a few minutes; meanwhile you see what has arrived.",
       "refresh": "Refresh",
-      "owned": "In your library",
       "empty": "No albums of this artist yet",
       "groups": {
         "album": "Albums",
         "ep": "EPs",
         "single": "Singles",
         "other": "Other"
+      },
+      "downloadedCount": "{downloaded} of {total} downloaded",
+      "filter": {
+        "label": "Show",
+        "downloaded": "Downloaded",
+        "all": "All"
       }
     },
     "album": {

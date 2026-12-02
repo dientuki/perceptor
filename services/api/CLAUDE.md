@@ -891,6 +891,12 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     reads, the editions, the edition switch and the removals. The removals return `TitleRemoval`
     and are not gated by `music_enabled`.
 
+  Since `125` 0.2.0 (REQ-12), the library page lists only downloaded music: all four filters of
+  `MusicLibraryService.page()` (artists `where`, genres `where` and `_count`, albums `where` with the
+  genre clause kept) use `ownership.ts`'s `downloadedAlbumWhere(userId)`, `ownedAlbumWhere` plus
+  `status: 'COMPLETED'`. Single-album reads and removals still use `ownedAlbumWhere`, so a registered
+  but not yet downloaded album stays reachable by id. No SDL change.
+
   `edition.ts`'s `pickEdition` is pure: `Official` first, then most tracks, then earliest date, then
   lowest mbid. Since `125` 0.1.1, `clients/musicbrainz/mappers.ts`'s `isVideoMedium` keeps video media (DVD-Video, Blu-ray, VHS…) out of an edition's `trackCount` and out of `mapReleaseDetail`'s tracks; the format label still lists them. Every read and mutation except the removals starts with
   `MediaCapabilitiesService.assertMusicEnabled()`.
@@ -1246,7 +1252,12 @@ The filing state lives on `MusicTrackDownload` (`fileStartedAt`, `fileOrphanCoun
   opt-in `refresh_artist_images` task (`0 7 * * *`, `recheckDue()`: unstamped, or stamped ≥ 30 days
   ago and missing a kind; throws only when every lookup failed). A rejected key is logged once per
   run. `SchedulerModule` imports `MusicModule` for it. `toMusicArtist` exposes `logoUrl`/`thumbUrl`,
-  never `""`.
+  never `""`. Since `130` 0.2.0, `MusicArtistSearchResult` carries the same pair: a registered
+  artist's stored values, else `music:artist-images:<mbid>` in Redis, filled by
+  `lookupCatalog(mbid)` on the same chain (TTL 90 days with an image, 7 with none, 10 minutes after
+  a failed source). `MusicSearchService.enrich` `mget`s the first 10 unregistered rows and queues
+  a lookup for each absent key without awaiting it; the 10-minute `music:search` cache never
+  holds images.
 - **Boot passes.** `MusicFilingService.backfill` enqueues every converted, unfiled live row (NFR-9); worker boot (`reconcileOrphanedEncodes`) requeues a started filing once, then `file_interrupted`. `music/music-metadata-backfill.service.ts` fills artist credits and genre votes for albums with no `metadataBackfilledAt`, one MusicBrainz request at a time through the shared gate, stopping after 5 consecutive failures.
 - **Settings.** `path_music` (path on the `library` root), `music_library_layout` (`MUSIC_LIBRARY_LAYOUTS`), `music_compilations_folder` (new `folder_name` kind, `settings/folder-name.ts`, `error.setting.expected_folder_name`).
 - **Migrations.** `music_library_filing` plus `music_track_artist_mbids_backfill`: MariaDB gave existing rows `''` for the new JSON column (Prisma's `@default("[]")` is client-side), which Prisma cannot read, so the second migration sets them to `[]`.

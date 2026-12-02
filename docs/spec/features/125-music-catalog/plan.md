@@ -1,7 +1,7 @@
 ---
 title: Music catalog and registration — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-11-25
+spec_version: 0.2.0
+last_updated: 2026-12-02
 status: Implemented
 ---
 
@@ -154,3 +154,91 @@ Manual pass:
 10. **AC-16.** Remove albums and artists as the last owner and as a co-owner. Remove with music
     turned off.
 11. **AC-17.** Repeat a search, and confirm a single MusicBrainz request in the log.
+
+## 0.2.0 — Downloaded-only library, artist accordions
+
+Everything above is implemented and unchanged. This section is the whole plan for the amendment
+(REQ-12, REQ-13, AC-12, AC-18 to AC-23).
+
+### Approach
+
+- **One definition of "downloaded album", owned by `api`.** An album is downloaded for a caller
+  when it is in their library (`UserMusicAlbum`) and its stored `MusicAlbum.status` is `COMPLETED`.
+  `api` writes that status through `TitleStatusService` (`deriveMusicAlbumStatus`, which already
+  refuses `COMPLETED` for an album with no tracks), so the library page reads the column; nothing
+  re-derives it from tracks at read time.
+- **`/music` is filtered server-side.** `musicLibraryPage` swaps `ownedAlbumWhere` for a new
+  `downloadedAlbumWhere` in all three views, so counts, pages and genre counts agree with what is
+  listed. The alternative, filtering in `web`, would break pagination (a page of 24 owned albums
+  could render 1) and was not considered further.
+- **The artist page is filtered client-side.** `MusicArtist.albums` already returns every album
+  with `inLibrary`; `web` adds `status` to its album selection and computes "downloaded" as
+  `inLibrary && status === "COMPLETED"`, the same rule as `api`'s. An artist's discography is at
+  most a few hundred rows and is already fetched whole, so a second query or an argument on
+  `albums` buys nothing.
+- **Accordion, not a page per group.** The page stays a server component that builds each card;
+  a small client component per group holds only open/closed and the filter, receiving the cards
+  as nodes tagged downloaded or not. No URL state, nothing stored (REQ-13).
+
+### Order of Work
+
+| Step | Service | Why |
+| :-- | :-- | :-- |
+| 1 | `api` | The `musicLibraryPage` filter. |
+| 2 | `web` | Artist page accordions and empty-state copy. Independent of step 1 (no contract change); can run in parallel. `/music`'s live check waits for step 1. |
+| 3 | `[docs]` | `graphql-contract.md` § 125 (the narrowed meaning of `musicLibraryPage`), `services/api/CLAUDE.md`, `services/web/CLAUDE.md`, root `CLAUDE.md` rows that describe "Mi música", `history.md`. |
+| 4 | `[verify]` | AC-12 and AC-18 to AC-23 live. |
+
+### Contract Freeze (0.2.0)
+
+- **No SDL change.** `musicLibraryPage`'s arguments, defaults and `MusicLibraryPage` stay exactly
+  as they are; `git diff services/api/src/schema.gql` must be empty for this amendment. Do not add a
+  `downloadedOnly` argument "for flexibility": `/music` has no "show everything" mode (REQ-12).
+- **`MusicArtist.albums` keeps returning every registered album.** Do not filter it in `api`;
+  **Todo** needs them all.
+- **"Downloaded" is `COMPLETED`, not `DOWNLOADED`.** `DOWNLOADED` (and `ENCODING`) mean the file is
+  still in the downloads root, not in the library (`127`, `128`). Do not reuse
+  `downloadedTrackCount`'s `['DOWNLOADED', 'COMPLETED']` set.
+- **Ownership stays part of the rule.** An album another user completed is not downloaded for the
+  caller (AC-23), in `api` and in `web` alike.
+
+### Migrations
+
+None. `MusicAlbum.status` exists since `126` and is kept current by `TitleStatusService`. No index
+is added: at this installation's scale (a few users, hundreds of albums) the filter rides on the
+existing `user_music_albums` join.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| One view keeps `ownedAlbumWhere` | **Silent.** Artists or Genres still list followed-but-empty artists, or genre counts disagree with the albums the genre opens. | One helper used by all three views; the api test asserts the `where` of each view. |
+| `api` and `web` disagree on "downloaded" | **Silent.** An album shows on `/music` but is hidden under **Bajado** on its artist page, or the reverse. | Both rules are written down in this section's Contract Freeze; `web`'s is one function in `src/lib/`, named after `api`'s helper. AC-22 checks the same album in both places. |
+| A stale `MusicAlbum.status` | An album whose tracks are all filed but whose status was never recomputed stays off `/music`. | Not new: the album page shows the same stale status. `TitleStatusService` is notified on every filing and adoption (`128`). If found, it is a `128` bug, not a filter bug. |
+| Albums followed before `128` and adopted from a hand-kept library | They read `COMPLETED` only if the adoption ran. | Same as above; `128`'s boot pass covers converted tracks not yet filed. |
+| Users lose sight of albums in flight | Not a failure: REQ-12 sends them to the artist page, `/downloads` and `/music/playlists`. | The new empty-state copy says nothing is *downloaded* yet, rather than "nothing in your library". |
+
+### Verification
+
+```bash
+bin/cli api npx --no -- tsc --noEmit -p tsconfig.json
+bin/npm api test -- music-library
+bin/cli web npx --no tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments api
+bin/comments web
+git diff services/api/src/schema.gql   # empty
+```
+
+Manual pass (music on, dev stack up):
+
+1. Follow Daft Punk and download only *Discovery* to `COMPLETED`. `/music` Álbumes shows one card,
+   Artistas shows Daft Punk, Géneros shows *Discovery*'s genres with count 1 (AC-18, AC-19, AC-12).
+2. Leave one track of another album in `ERROR`: the album is absent; retry it to `COMPLETED`: it
+   appears (AC-20). Import a playlist track from a new album: that album is absent.
+3. A second user who follows an artist and has nothing downloaded: empty states in all three views
+   (AC-21).
+4. Daft Punk's page: Albums open on **Bajado** with `1 de N`; the other groups closed on **Todo**
+   with **Bajado** disabled; toggle, open, reload (AC-22).
+5. As the second user, open an artist whose album the first user completed but the second does not
+   own: hidden under **Bajado**, add button under **Todo** (AC-23).

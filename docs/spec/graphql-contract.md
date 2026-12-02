@@ -3323,7 +3323,7 @@ enum MusicLibraryView { ARTISTS ALBUMS GENRES }
 enum MusicAlbumSort { ARTIST TITLE YEAR }
 type MediaCapabilities { musicEnabled: Boolean! }   # added field
 searchMusic(query: String!): MusicSearchResults!
-musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
+musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!   # 0.2.0: only the caller's downloaded (COMPLETED) albums, and the artists and genre counts derived from them; no SDL change
 musicArtist(id: Int!): MusicArtist
 musicAlbum(id: Int!): MusicAlbum
 musicAlbumEditions(albumId: Int!): [MusicEdition!]!
@@ -3663,6 +3663,7 @@ downloaded. `web` is the only consumer; `worker` and `music` consume nothing her
 
 ```graphql
 type MusicArtist { … logoUrl: String  thumbUrl: String }
+type MusicArtistSearchResult { … logoUrl: String  thumbUrl: String }  # 0.2.0
 ```
 
 Cross-service rules not in the SDL:
@@ -3673,7 +3674,7 @@ Cross-service rules not in the SDL:
 - **`web` treats `null`, a URL on any other host and a URL that fails to load the same way:** skip
   to the next candidate. The artist card tries thumb → logo → microphone placeholder; the artist
   page header tries logo → thumb beside the name → the name alone. The name always stays the
-  heading's text. Search results carry no image.
+  heading's text. A search result's artist card follows the same thumb → logo → placeholder order (0.2.0): `api` fills the two fields from the stored artist when registered, else from a Redis cache keyed by MBID (90 days with an image, 7 without, a 10-minute marker after a failed lookup), and `null` until that lookup finishes, so `web` never waits or polls for them.
 - **The Settings key `fanart_client_key`** (kind `secret`, default `''`, admin) is an optional
   personal fanart.tv key, read and written through `settings` / `updateSettings` like
   `movie_db_api_key`, and clearable to `''`.

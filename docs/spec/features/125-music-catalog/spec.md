@@ -1,9 +1,9 @@
 ---
 title: Music catalog and registration
-spec_version: 0.1.1
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-11-25
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 status: Implemented
 services: [api, web]
 ---
@@ -103,22 +103,40 @@ root `CLAUDE.md` gain music. No other pipeline stage changes.
       and so do two concurrent registrations of it. Each user's ownership is recorded separately, the
       same way `UserShow` records a series.
 - [ ] **REQ-12 (Library page)**: A "Mi música" sidebar entry must open `/music`. It shows only what
-      the caller holds, through a view switch: **Artistas**, **Álbumes** or **Géneros**.
-      - Artists: one card per artist with at least one album in the caller's library, sorted by
-        name.
-      - Albums: one card per album in the caller's library (cover, title, artist, year), sortable by
-        artist, by title or by year.
-      - Genres: one card per genre present on the caller's albums, with its album count. Opening one
-        shows those albums.
+      the caller has downloaded, through a view switch: **Artistas**, **Álbumes** or **Géneros**
+      (Amendments 0.2.0). A *downloaded album* is one in the caller's library (`UserMusicAlbum`)
+      whose status is `COMPLETED`, that is every one of its tracks is filed in the library (`128`
+      REQ-13). An album in the caller's library that is not `COMPLETED` (registered by following an
+      artist, brought in by a playlist for one track, partly downloaded, in flight or failed) is
+      not shown here; it stays reachable from its artist page, `/downloads` and `/music/playlists`.
+      - Artists: one card per artist with at least one downloaded album, sorted by name. An artist
+        the caller follows with no downloaded album has no card.
+      - Albums: one card per downloaded album (cover, title, artist, year), sortable by artist, by
+        title or by year.
+      - Genres: one card per genre present on the caller's downloaded albums, with its count of
+        downloaded albums. Opening one shows those albums.
 
-      The page is paginated and keeps its view, sort and page in the URL, with the same page sizes,
-      redirect-to-canonical rule and cookie as `117`'s library pages.
+      The filtering is done by `api`, so `totalCount`, `totalPages` and the genre counts count
+      downloaded albums only. When the caller has no downloaded album, each view shows an empty
+      state that says nothing is downloaded yet. The page is paginated and keeps its view, sort and
+      page in the URL, with the same page sizes, redirect-to-canonical rule and cookie as `117`'s
+      library pages.
 - [ ] **REQ-13 (Artist page)**: `/music/artists/<id>` must show the artist (name, disambiguation,
       country, genres, whether the caller follows the whole discography) and every registered album
       of the artist as cover cards with year and type, grouped by primary type (Albums, EPs,
       Singles, Other), newest first within a group. Each card says whether it is in the caller's
       library, and a card that is not has an add button. While the background discography fetch is
       still running, the page says so and shows what has arrived.
+      - Each group with at least one album is an accordion, like a series' season accordion
+        (Amendments 0.2.0). Its header shows the group name, how many of its albums are downloaded
+        out of how many it lists (`1 de 12`), and a two-way filter: **Bajado** or **Todo**.
+      - **Bajado** shows only the group's downloaded albums, as REQ-12 defines them (in the caller's
+        library and `COMPLETED`). **Todo** shows every album of the group, as before.
+      - On load, a group with at least one downloaded album starts open on **Bajado**. A group with
+        none starts closed on **Todo**, and its **Bajado** option is disabled.
+      - Opening, closing and the filter are per group and local to the page: they are not in the
+        URL, not stored, and reset on reload. A group that fills in while the discography fetch is
+        running follows the same rule when the page is next rendered.
 - [ ] **REQ-14 (Album page)**: `/music/albums/<id>` must show the cover, title, artist, year, type,
       genres and chosen edition, plus the track list. Each track shows disc and position, title and
       duration. An album with more than one disc is grouped by disc. The edition switch from REQ-8 is
@@ -330,7 +348,9 @@ type Mutation {
 }
 ```
 
-`musicLibraryPage`'s `sort` applies to view `ALBUMS` and is ignored by the other two views. `genre`
+`musicLibraryPage` returns only the caller's downloaded albums (in their library and `COMPLETED`)
+and what derives from them: artists with at least one, genres counted over them (REQ-12,
+Amendments 0.2.0). `musicLibraryPage`'s `sort` applies to view `ALBUMS` and is ignored by the other two views. `genre`
 narrows view `ALBUMS` to one genre and is ignored by the others. `pageSize` is clamped to
 12/24/48/96, as in `117`, and is never an error. `TitleRemoval` is the existing `067` type:
 `deleted` is true when the caller was the last owner, as REQ-16 defines it.
@@ -405,7 +425,8 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
       `error.music.not_found`, and nothing is written.
 - [x] **AC-11**: User B opening `/music/albums/<id>` for an album only user A holds sees
       `Recurso no disponible para este usuario`.
-- [x] **AC-12**: `/music?view=GENRES` lists each genre on the caller's albums with a count. Opening
+- [x] **AC-12**: `/music?view=GENRES` lists each genre on the caller's downloaded albums (Amendments
+      0.2.0; re-verified by AC-19) with a count. Opening
       one lists exactly those albums. `/music?view=ALBUMS&sort=YEAR` orders by year, and a bad `view`
       value redirects to the canonical URL.
 - [x] **AC-13**: After adding a large discography (an artist with 100+ release groups), the `api`
@@ -422,6 +443,24 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - [x] **AC-17**: Repeating the same music search within 10 minutes makes no second MusicBrainz
       request (checked in the `api` log), yet a result just added by the caller reads `inLibrary:
       true`.
+- [x] **AC-18**: A user follows Daft Punk (every release group registered and in their library) and
+      downloads only *Discovery* until it reads `COMPLETED`. `/music?view=ALBUMS` shows exactly one
+      card, *Discovery*, with `totalCount` 1. `/music?view=ARTISTS` shows Daft Punk.
+- [x] **AC-19**: In AC-18's state, `/music?view=GENRES` lists only *Discovery*'s genres, each with
+      count 1, and opening one lists *Discovery* alone.
+- [ ] **AC-20**: An album with 12 tracks, 11 of them `COMPLETED` and one `ERROR`, is not on `/music`
+      in any view. Once the last track is `COMPLETED`, it appears without any other action. An album
+      a playlist brought in for one track (`129`) is not on `/music` either.
+- [ ] **AC-21**: A user who follows an artist and has downloaded nothing of it sees no card for it in
+      `/music?view=ARTISTS`, and with nothing downloaded at all each view shows the empty state.
+- [x] **AC-22**: Daft Punk's artist page in AC-18's state shows Albums open on **Bajado** with
+      *Discovery* alone and `1 de N` in its header, while EPs, Singles and Other start closed on
+      **Todo** with **Bajado** disabled. Switching Albums to **Todo** shows every album with its
+      add/owned state as before; opening Singles shows every single. Reloading restores the
+      initial state.
+- [ ] **AC-23**: An album another user downloaded (`COMPLETED`) that is not in the caller's library
+      counts as not downloaded on the caller's artist page: it is hidden under **Bajado** and shows
+      its add button under **Todo**.
 
 ## Out of Scope
 
@@ -442,6 +481,25 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - **Phone sync (M7).**
 
 ## Amendments
+
+### 0.2.0 (2026-12-02, user decision)
+
+- **"Mi música" shows only what is downloaded.** Following an artist registers its whole
+  discography into the caller's library (REQ-6), so `/music` filled with albums of which nothing was
+  downloaded (Daft Punk: one album downloaded, the whole discography listed). The user decided
+  `/music` shows only *downloaded albums*: in the caller's library and `COMPLETED` (`128`), the
+  whole album, not one track. Artists and Genres follow the same rule. Changed: REQ-12, AC-12. New:
+  AC-18 to AC-21. A playlist that brings in one track of an album (`129`) no longer puts that album
+  on `/music`; `129` 0.2.2 rewords the criteria that said so.
+- **Artist page groups are accordions with a filter.** Each type group (Albums, EPs, Singles,
+  Other) is an accordion like the season accordion, with a downloaded count and a **Bajado**/**Todo**
+  filter; a group with something downloaded starts open on **Bajado**, the others closed on
+  **Todo**. Changed: REQ-13. New: AC-22, AC-23.
+- **Contract.** No shape change. `musicLibraryPage` keeps its arguments and type; what each view
+  returns, `totalCount` and `MusicGenreCount.albumCount` narrow to downloaded albums.
+  `MusicArtist.albums` is unchanged (every registered album); `web` filters it on `inLibrary` and
+  `MusicAlbum.status`, which it already receives. No data model change, no migration. The status
+  goes back to Draft so the change goes through `/plan-feature`.
 
 ### 0.1.1 (2026-12-01, bug fix found during `129` 0.2.0's live pass, user decision)
 

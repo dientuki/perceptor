@@ -1069,6 +1069,16 @@ type MusicArtistSearchResult {
   """Perceptor's MusicArtist.id when anyone registered it, else null."""
   artistId: Int
 
+  """
+  Band logo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14).
+  """
+  logoUrl: String
+
+  """
+  Artist photo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14).
+  """
+  thumbUrl: String
+
   """True when the caller holds at least one album of this artist."""
   inLibrary: Boolean!
 }

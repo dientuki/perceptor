@@ -1,7 +1,7 @@
 ---
 title: Music artist images — api slice
 service: api
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 status: Implemented
 ---
 
@@ -174,3 +174,28 @@ bin/npm api run test                             # all green, new specs included
 bin/comments api                                 # clean
 git diff services/api/src/schema.gql             # exactly logoUrl + thumbUrl on MusicArtist
 ```
+
+## Amendment 0.2.0 — search results (T018)
+
+- `src/music/entities/music-artist-search-result.entity.ts`: add `logoUrl`, `thumbUrl`
+  (`String`, nullable).
+- `src/music/artist-images.service.ts`: add `lookupCatalog(mbid)`, which runs on the SAME serial
+  chain and de-duplicates by mbid like `lookup`. It returns nothing and never throws. It skips when
+  music is off, calls `fanart.artist` then `theAudioDb.artist` exactly as `lookupNow` does for
+  choosing sources (extract that choice into one private method both use; do not copy it), and
+  writes `music:artist-images:<mbid>` through `RedisService` with `EX`: 90 days when either URL is
+  found, 7 days when completed with none, 10 minutes when any source failed (keep the
+  `keyRejected` single-log rule). Export the three TTLs as constants. The stored URLs already
+  passed `artist-image-host`.
+- `src/music/music-search.service.ts`: in `enrich`, for registered artists use the row's
+  `logoUrl || null`/`thumbUrl || null` (extend `registeredArtists`' `select`). For unregistered
+  ones among the first 10 rows, `mget` the keys; absent keys → `void this.images.lookupCatalog(mbid)`
+  (not awaited, errors swallowed); present → parse (a malformed value counts as absent). The
+  cached search rows (`CachedArtistRow`) must not gain the two fields. Inject
+  `ArtistImagesService`; `music.module.ts` already provides it.
+- Tests (Article IX, with a failing case each): TTL choice for all three outcomes, a failed
+  lookup writes the 10-minute marker and no image, de-duplication of a pending mbid, the cap of 10,
+  music disabled queues nothing, a malformed cached value is ignored, registered artist uses DB
+  values, and the search returns before the lookup finishes.
+- Done when: `bin/npm api run test` green, `bin/npm api run build` (or the typecheck) 0 errors,
+  `bin/comments api` PASS, schema.gql gains only the two fields.

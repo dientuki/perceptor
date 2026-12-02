@@ -46,7 +46,13 @@ describe('MusicLibraryService', () => {
       },
       musicArtist: {
         findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
         delete: jest.fn(),
+      },
+      musicGenre: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       },
       musicTrack: {
         deleteMany: jest.fn(),
@@ -415,6 +421,7 @@ describe('MusicLibraryService', () => {
 
       const where = {
         users: { some: { userId: USER } },
+        status: 'COMPLETED',
         genres: { some: { genre: { name: 'rock' } } },
       };
       expect(prisma.musicAlbum.count).toHaveBeenCalledWith({ where });
@@ -424,6 +431,33 @@ describe('MusicLibraryService', () => {
           orderBy: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
           skip: 0,
           take: 24,
+        }),
+      );
+    });
+  });
+
+  // Spec 125, REQ-12: a library view whose artists or genres drop the COMPLETED filter lists
+  // an artist or genre whose albums are all still missing, and opens onto an empty page.
+  describe('downloaded library filters', () => {
+    const owned = { users: { some: { userId: USER } }, status: 'COMPLETED' };
+
+    it('lists only artists with a COMPLETED album the caller owns', async () => {
+      await service.page(USER, MusicLibraryView.ARTISTS, MusicAlbumSort.ARTIST, null, 1, 24);
+
+      const where = { albums: { some: owned } };
+      expect(prisma.musicArtist.count).toHaveBeenCalledWith({ where });
+      expect(prisma.musicArtist.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    });
+
+    it('lists and counts genres over COMPLETED albums the caller owns', async () => {
+      await service.page(USER, MusicLibraryView.GENRES, MusicAlbumSort.ARTIST, null, 1, 24);
+
+      const where = { albums: { some: { album: owned } } };
+      expect(prisma.musicGenre.count).toHaveBeenCalledWith({ where });
+      expect(prisma.musicGenre.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where,
+          select: { name: true, _count: { select: { albums: { where: { album: owned } } } } },
         }),
       );
     });

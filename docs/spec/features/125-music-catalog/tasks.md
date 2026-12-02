@@ -1,6 +1,6 @@
 ---
 title: Music catalog and registration — Tasks
-last_updated: 2026-11-25
+last_updated: 2026-12-02
 status: Done
 ---
 
@@ -237,6 +237,58 @@ Everything here consumes the frozen contract and depends on T009.
 
       *Done when:* `bin/pending-acs --check` exits 0.
 
+### 0.2.0 — downloaded-only library, artist accordions
+
+The `0.1` tasks above are done and stay ticked. These implement `spec.md` 0.2.0 (REQ-12, REQ-13,
+AC-12, AC-18 to AC-23) as planned in `plan.md` § 0.2.0 and each `<svc>/plan.md` § 0.2.0. There is
+no SDL change, so `T019` and `T020` are independent from the start; only the live pass needs both.
+
+- [x] **T019** `[api]` [P] `downloadedAlbumWhere(userId)` in `src/music/ownership.ts` (composes
+      `ownedAlbumWhere` with `status: 'COMPLETED'`), used by all four filters of
+      `MusicLibraryService.page()` (artists `where`, genres `where` and `_count`, albums `where` with
+      the genre clause kept). Update the existing library-page test and add cases asserting the
+      artists and genres filters carry `status: 'COMPLETED'` under the caller's ownership. Update
+      `services/api/CLAUDE.md`'s music section (`api/plan.md` § 0.2.0).
+
+      *Done when:* `bin/cli api npx --no tsc --noEmit` reports 0 errors, `bin/npm api test --
+      music-library` is green with the new cases, `bin/comments api` reports PASS, and
+      `git diff services/api/src/schema.gql` is empty.
+- [x] **T020** `[web]` [P] Artist page accordions and copy (`web/plan.md` § 0.2.0): `status` in
+      `ALBUM_SUMMARY_FIELDS` and `MusicAlbumSummary`; `src/lib/music-artist-groups.ts`
+      (`isDownloadedAlbum`, the moved `groupOf`/`groupAlbums`); `ArtistAlbumGroup` client accordion
+      with the `N de M bajados` count and the **Bajado**/**Todo** `fieldset`, starting open on
+      **Bajado** when the group has a downloaded album and closed on **Todo** with **Bajado**
+      disabled otherwise; the artist page rendering one per group; the new keys and the reworded
+      `music.library.empty.*`/`emptyGenre` in both catalogs; `services/web/CLAUDE.md`'s music
+      section.
+
+      *Done when:* `bin/cli web npx --no tsc --noEmit` reports 0 errors,
+      `bin/cli web node scripts/check-messages.mjs` reports OK, `bin/cli web npx --no biome check`
+      on every touched file reports no new errors, and `bin/comments web` reports PASS.
+- [x] **T021** `[docs]` Live pass over `plan.md` § 0.2.0 § Verification steps 1–5, covering AC-12
+      and AC-18…AC-23. Each failure is reported against its task, not patched here.
+
+      → T019 T020
+
+      *Done when:* each of those ACs has an observed result, ticked in T023 or written in § Blocked.
+- [x] **T022** `[docs]` Update the docs: `docs/spec/graphql-contract.md` § 125 (what
+      `musicLibraryPage` returns now: the caller's downloaded albums, and the artists and genre
+      counts derived from them; no SDL change); the root `CLAUDE.md` rows that describe "Mi música"
+      (`/music` lists only downloaded albums since `125` 0.2.0; the artist page's type groups are
+      accordions with a Bajado/Todo filter); `docs/spec/history.md`, a new entry, re-measured.
+
+      → T021
+
+      *Done when:* each file names `125` 0.2.0, and `bin/comments api` and `bin/comments web` still
+      PASS.
+- [x] **T023** `[docs]` Tick every acceptance criterion T021 observed, set `status: Implemented`
+      on `spec.md`, `plan.md`, `api/plan.md` and `web/plan.md`, set this file to `Done`, and run
+      `/pending-acs`.
+
+      → T022
+
+      *Done when:* `bin/pending-acs --check` exits 0.
+
 ## Acceptance criteria coverage
 
 | AC | Produced by | Observed in |
@@ -258,6 +310,12 @@ Everything here consumes the frozen contract and depends on T009.
 | AC-15 | T002, T004, T014 | T016 step 2 |
 | AC-16 | T008 | T016 step 10 (the music-off removal through the playground, since `/music/**` is a 404 then) |
 | AC-17 | T006 | T016 step 11 (log) |
+| AC-12 (0.2.0 re-check) | T019, T020 | T021 step 1 |
+| AC-18, AC-19 | T019 | T019 spec, T021 step 1 |
+| AC-20 | T019 | T021 step 2 |
+| AC-21 | T019, T020 (empty copy) | T021 step 3 |
+| AC-22 | T020 | T021 step 4 |
+| AC-23 | T020 | T021 step 5 |
 
 ## Blocked
 

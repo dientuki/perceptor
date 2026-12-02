@@ -1,6 +1,6 @@
 ---
 title: Music artist images — Tasks
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 status: Done
 ---
 
@@ -242,3 +242,16 @@ Everything here consumes the contract that T008 and T009 produce.
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
+
+
+## Amendment 0.2.0 — search results
+
+- [x] **T018** `[api]` Per `api/plan.md` § Amendment 0.2.0: the two fields on
+      `MusicArtistSearchResult`, `ArtistImagesService.lookupCatalog`, the Redis cache and its TTLs,
+      the search wiring, tests. *Done when:* `bin/npm api run test` green with the new cases,
+      typecheck 0 errors, `bin/comments api` PASS, `schema.gql` differs only by the two fields.
+- [x] **T019** `[web]` Per `web/plan.md` § Amendment 0.2.0. *Done when:* typecheck 0 errors,
+      `bin/comments web` PASS, and the artist search card uses the stored/cached image. → T018
+- [x] **T020** `[docs]` Live pass of AC-15 to AC-17, tick AC-15 to AC-18 proved, update the root
+      and service `CLAUDE.md` sentences (search result images), `history.md`, `/pending-acs`, and
+      flip `status` back to `Implemented`/`Done`. → T018, T019

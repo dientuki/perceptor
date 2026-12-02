@@ -8,10 +8,26 @@ import { MusicSearchResults } from './entities/music-search-results.entity';
 import { MusicArtistSearchResult } from './entities/music-artist-search-result.entity';
 import { MusicAlbumSearchResult } from './entities/music-album-search-result.entity';
 import { coverUrl } from './cover';
+import { ArtistImagesService, catalogImagesKey } from './artist-images.service';
 
 const MUSIC_SEARCH_TTL_SECONDS = 60 * 10;
+const CATALOG_IMAGE_ROWS = 10;
 
-export type CachedArtistRow = Omit<MusicArtistSearchResult, 'artistId' | 'inLibrary'>;
+type ImagePair = { logoUrl: string | null; thumbUrl: string | null };
+
+function parseImagePair(raw: string | null): ImagePair | undefined {
+  if (raw === null) return undefined;
+  try {
+    const value = JSON.parse(raw) as Partial<ImagePair> | null;
+    const ok = (field: unknown) => field === null || typeof field === 'string';
+    if (!value || typeof value !== 'object' || !ok(value.logoUrl) || !ok(value.thumbUrl)) return undefined;
+    return { logoUrl: value.logoUrl ?? null, thumbUrl: value.thumbUrl ?? null };
+  } catch {
+    return undefined;
+  }
+}
+
+export type CachedArtistRow = Omit<MusicArtistSearchResult, 'artistId' | 'inLibrary' | 'logoUrl' | 'thumbUrl'>;
 export type CachedAlbumRow = Omit<MusicAlbumSearchResult, 'albumId' | 'inLibrary'>;
 
 export interface CachedMusicSearch {
@@ -55,6 +71,7 @@ export class MusicSearchService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly musicBrainz: MusicBrainzClient,
+    private readonly images: ArtistImagesService,
   ) {}
 
   async search(query: string, userId: string): Promise<MusicSearchResults> {
@@ -89,13 +106,20 @@ export class MusicSearchService {
       this.registeredAlbums(rows.albums.map((row) => row.mbid), userId),
     ]);
     const artistByMbid = new Map(artists.map((row) => [row.mbid, row]));
+    const cached = await this.catalogImages(
+      rows.artists.slice(0, CATALOG_IMAGE_ROWS).filter((row) => !artistByMbid.has(row.mbid)).map((row) => row.mbid),
+    );
     const albumByMbid = new Map(albums.map((row) => [row.mbid, row]));
 
     return {
       artists: rows.artists.map((row) => {
         const registered = artistByMbid.get(row.mbid);
+        const images = registered
+          ? { logoUrl: registered.logoUrl || null, thumbUrl: registered.thumbUrl || null }
+          : (cached.get(row.mbid) ?? { logoUrl: null, thumbUrl: null });
         return {
           ...row,
+          ...images,
           artistId: registered?.id ?? null,
           inLibrary: (registered?.albums.length ?? 0) > 0,
         };
@@ -118,9 +142,30 @@ export class MusicSearchService {
       select: {
         id: true,
         mbid: true,
+        logoUrl: true,
+        thumbUrl: true,
         albums: { where: { users: { some: { userId } } }, select: { id: true }, take: 1 },
       },
     });
+  }
+
+  // Spec 130, REQ-14 REQ-15 NFR-1
+  private async catalogImages(mbids: string[]): Promise<Map<string, ImagePair>> {
+    const found = new Map<string, ImagePair>();
+    if (!mbids.length) return found;
+    let raws: (string | null)[];
+    try {
+      raws = await this.redis.mget(...mbids.map(catalogImagesKey));
+    } catch (err) {
+      this.logger.error('Error reading artist image cache', err as Error);
+      return found;
+    }
+    mbids.forEach((mbid, i) => {
+      const pair = parseImagePair(raws[i] ?? null);
+      if (pair) found.set(mbid, pair);
+      else void this.images.lookupCatalog(mbid).catch(() => undefined);
+    });
+    return found;
   }
 
   private async registeredAlbums(mbids: string[], userId: string) {
