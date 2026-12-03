@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **82** de 133 |
-| ACs pendientes | **682** |
-| ACs totales del proyecto | 1685 |
-| ACs verificados | 1003 (60%) |
+| Specs con ACs pendientes | **83** de 134 |
+| ACs pendientes | **683** |
+| ACs totales del proyecto | 1694 |
+| ACs verificados | 1011 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 134 | seed-admin-no-promotion | Implemented | 1/9 | 9 | **Una instalacion fresca.** Implementada el 2026-12-03; 1 a 8 vistas en vivo en dev (renombres por SQL, reinicios de `api`, reset por nombre via `dist` sin tocar el hash de qBittorrent ni el `config.xml` de Prowlarr, selector sobre el admin renombrado con login `admin` aceptado en las dos herramientas, warning sin admin), todo restaurado desde respaldos. Falta solo la 9: `install.sh` en un directorio vacio contra imagenes `prod` de esta rama; el modo por nombre que usa ya se vio leer exactamente dos lineas por stdin. |
 | 133 | installation-provided-keys | Implemented | 7/14 | 3, 4, 6, 8, 10, 11, 12 | **La proxima RC y las keys reales del admin.** Implementada el 2026-12-03; tildadas en vivo 1, 2, 5, 7, 9, 13 y 14 (imagen `prod` sin `/app/secrets`, guardado sin key rechazado sin escribir nada, Portishead con imagenes de TheAudioDB con fanart vacio, Massive Attack sin ningun pedido con las dos keys vacias). 3, 10 y 11 piden la proxima RC: un release sin secrets, `install.sh` baja `.env.example` del tag publicado, y el upgrade desde una imagen con la key adentro (en dev ya se vio que la cuenta sin key queda no configurada). 4, 6 y la parte de logs de 12 piden que el admin cargue a mano sus keys reales de OpenSubtitles y fanart.tv; la parte de respuestas de 12 se vio (el payload de `/settings` no trae la key) y `not_editable` esta en `settings.service.spec`. 8 pide una instalacion fresca (`bin/dbreset` borraria dev); lo cubre `production-seed.spec`. |
 | 132 | music-torrent-shared-albums | Approved | 17/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 | **Un indexer de musica en Prowlarr.** 0.2.0 implementada el 2026-12-03 y probada en vivo con el torrent de *The Black Mages*: 16 tildada (confirmar sin cambios lo rechaza nombrando el album II, el selector queda abierto). La 15 se vio hasta la descarga (carpeta 2004 asignada al II, las tres fuentes `QUEUED`, eleccion guardada, prioridades como el plan) pero el escaneo por album espera que el torrent baje, y tiene 0 seeds. La 1–13 esperan T020: Prowlarr no tiene indexer de musica, y la 12 ademas un torrent `131` previo a la migracion. La 14 necesita el magnet de una discografia con cada carpeta nombrando su album. La 17 necesita un album ya escaneado compartiendo torrent (los tests de `api` la cubren) y la 18 un torrent de un solo album; en la base de desarrollo no hay ninguno. |
 | 131 | music-torrent-acquisition | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 15, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
@@ -115,14 +116,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 682 ACs pendientes no son 682 problemas distintos. Se reducen a 34 destrabes, y los dos primeros se llevan el 49%:
+Los 683 ACs pendientes no son 683 problemas distintos. Se reducen a 34 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
 | Una corrida de pipeline | 156 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127 |
 | Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
-| Una instalacion fresca | 33 | 015, 049, 061, 066, 104 |
+| Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
 | Un segundo usuario | 19 | 042, 071, 126, 129 |
 | Adquisiciones reales | 18 | 073, 076 |
@@ -191,6 +192,6 @@ duenio o que se corran desde su propia sesion.
 5. **077 + 080 + 007** (21 ACs) — browser puro, sin pipeline, sin segundo usuario.
 6. **Un segundo usuario** — 042, 126 AC-13, 129 AC-4/4b/14, y las mitades de 023, 064, 067, 071 y 126 AC-20 (el
    usuario de prueba `musicb` de 125 ya existe en el dev DB).
-7. **Una instalacion fresca** (`install.sh` / `bin/prod`) — 015, 049, 061, 066.
+7. **Una instalacion fresca** (`install.sh` / `bin/prod`) — 015, 049, 061, 066, 104, 134 (AC-9).
 8. Lo que no se puede cerrar aca: **072** (no hay Plex, y el dueno pidio no probarlo), **085** (UI de
    GitHub), **079 AC-6** (un telefono real), **083** (un host arm64), **081** (no implementada).

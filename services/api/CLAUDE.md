@@ -20,6 +20,11 @@ database (`049-published-images-install`, REQ-10/NFR-2). `prisma/seeds/index.ts`
 **development** seed only: it calls `production-seed.ts` first, then the `movie.ts`/
 `media-source.ts` fixtures a real installation must never receive.
 
+Since `134`, the administrator seed (`prisma/seeds/users.ts`) creates `ADMIN_USER` only when no
+`isAdmin: true` row exists (disabled ones count) and never writes an existing row: with an admin
+present it does nothing, and with no admin but a row already holding the `ADMIN_USER` name it logs
+one warning and continues booting without promoting or creating anyone.
+
 ## GraphQL is code-first
 
 `src/app.module.ts` configures `GraphQLModule.forRoot` with `autoSchemaFile` conditional on
@@ -102,9 +107,15 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   `UsersResolver` and **re-reads `isAdmin` from the DB on every call** rather than trusting the JWT,
   so a demoted admin stops working on the next request, not at token expiry.
   `scripts/reset-password.ts` is the recovery path — run via `bin/reset-password` in dev or
-  `node dist/scripts/reset-password.js <user>` in the prod image, never bare on the host. For `ADMIN_USER` it
-  also pushes the password to qBittorrent and Prowlarr through `src/shared-login/` (6-character minimum,
-  qBittorrent's limit) and exits 1 unless every target was updated.
+  `node dist/scripts/reset-password.js <user>` in the prod image, never bare on the host. With no
+  argument on a TTY it lists every user (number, username, name, `[admin]`, `[deshabilitado]`) and
+  asks for a number and a `¿Confirmar? [s/N]`; with no argument and no TTY it prints usage and exits 1.
+  Since `134`, the shared login is admin-only: only when the chosen row has `isAdmin: true` does it
+  also push the password to qBittorrent and Prowlarr through `src/shared-login/`, always under the
+  login name `ADMIN_USER` (`admin-username.ts`'s `resolveAdminUsername()`, `admin` when unset) whatever
+  row was picked (6-character minimum, qBittorrent's limit), and exits 1 unless every target was
+  updated; a non-admin reset says the services were not touched and exits 0. The picker and that
+  decision are pure, in `src/shared-login/reset-target.ts`.
 - **`users/`** — CRUD over `User`, entirely behind `AdminGuard`. `remove()` refuses self-delete and
   refuses deleting the last admin. `update()` refuses self-disable and refuses disabling the last
   *enabled* admin (`{ isAdmin: true, isEnabled: true }` — counting disabled admins would let someone

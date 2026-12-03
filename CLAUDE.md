@@ -142,7 +142,7 @@ also holds `compose_project_name`.
 | `bin/mysql [args…]` | `mariadb` client against `db` using `.env` credentials | `bin/mysql -e 'show tables'` |
 | `bin/dbinit` | grants global privileges to `${DB_USER}` so Prisma can create its shadow database | once after a fresh `db` volume |
 | `bin/dbreset` | `prisma migrate reset --force` + seed + Redis `FLUSHALL` — resets dev state without rerunning `bin/install` | `bin/dbreset` |
-| `bin/reset-password <username>` | resets a user's password interactively; for `ADMIN_USER` also qBittorrent and Prowlarr (end users: `docker compose exec api node dist/scripts/reset-password.js <username>`) | the recovery path when no admin can sign in |
+| `bin/reset-password [username]` | resets a user's password interactively; with no argument it lists the users and asks which one to reset, then confirms (`134`). Only an administrator's reset also updates qBittorrent and Prowlarr, always under the `ADMIN_USER` login name (end users: `docker compose exec api node dist/scripts/reset-password.js [username]`) | the recovery path when no admin can sign in |
 | `bin/site [--serve]` | regenerates the public landing page (`site/index.html`, `site/es/index.html`) from `tools/site/template.html` plus one flat string catalog per locale, running `node tools/site/build.mjs` inside the `web` image with the repo root bind-mounted (`084-landing-page-i18n`); `--serve` adds a static server over `site/` so the English/Spanish pass can be browsed at `http://localhost:8089/` | `bin/site --serve` |
 | `bin/audit [service]` | runs the production npm advisory gate (`tools/audit/check.mjs`) against `api`/`web`/`worker`/`music` — or just the one named — inside the `web` image with the repo root bind-mounted; reconciles `npm audit --json --omit=dev` per service against `tools/audit/allowlist.json` and exits non-zero on any unallowlisted `high`/`critical` finding, a stale entry, or an entry with no reachability argument (`085-dependency-update-cadence`) | `bin/audit api` |
 | `bin/comments [service]` | runs the comment locator convention gate (`tools/comments/check.mjs`) against `api`/`web`/`worker`/`music` — or just the one named — inside the `web` image with the repo root bind-mounted; fails on a Spanish comment, a malformed or dangling `// Spec NNN, <ref>` locator, or a Spanish test description (`086-comment-locator-convention`) | `bin/comments api` |
@@ -206,7 +206,7 @@ Rules that are not obvious from the variable names:
   `scripts/reset-password.ts` (piped by both installers, or run by hand), which writes the app,
   qBittorrent and Prowlarr logins together, so the three share one login. An install that predates
   `061` may still carry `ADMIN_PASSWORD`/`QBITTORRENT_PASSWORD`/`INDEXER_PASSWORD`; they are optional
-  and honoured if present. The api seed with no `ADMIN_PASSWORD` stores an unusable hash. The seeded admin is also the first app administrator; there is no
+  and honoured if present. The api seed with no `ADMIN_PASSWORD` stores an unusable hash. The seed creates the `ADMIN_USER` administrator only on an install that has none, and never writes to an existing row, so holding that username grants nothing (`134`). The seeded admin is also the first app administrator; there is no
   public registration, so an admin creates every other user from `/users`, and can disable rather than
   delete one (`isEnabled: false` revokes live sessions immediately, not just the next login).
 - **The TMDB bearer token is not in `.env`** — it comes from the `movie_db_api_key` Settings key,

@@ -10,6 +10,7 @@ source_finding: api/bootstrap/seed-upsert-by-env-username-promotes-user-to-admin
 audit_verdict: confirmed
 severity: medium
 priority: 27
+promoted_to: docs/spec/features/134-seed-admin-no-promotion/
 ---
 
 # SPEC (draft): Stop the boot seed promoting whoever holds the ADMIN_USER username

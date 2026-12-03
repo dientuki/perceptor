@@ -23,6 +23,40 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-03: `134-seed-admin-no-promotion` (implemented, 8 of 9 ACs observed)
+
+**Scope.** `api` only, promoting security draft `27`. No migration, no Prisma schema change, no
+GraphQL change. `prisma/seeds/users.ts` drops its `upsert`: it counts `isAdmin: true` rows (disabled
+included), does nothing when any exists, warns and does nothing when no admin exists but the
+`ADMIN_USER` name is taken, and creates otherwise. `scripts/reset-password.ts` gains a no-argument
+TTY picker (list, numeric choice, `¿Confirmar? [s/N]`), keeps named mode's two-line stdin, and pushes
+the shared qBittorrent/Prowlarr login only for an `isAdmin` row, always under `ADMIN_USER`. New pure
+modules `src/shared-login/admin-username.ts` and `reset-target.ts`.
+
+**GraphQL contract.** No diff in `schema.gql` or `graphql-contract.md`, matching the spec's "None".
+
+**Measured.**
+- `docker compose exec -T api npx --no -- tsc --noEmit`: exit 0.
+- `bin/npm api test`: 163 suites, 2999 tests, all passing (`reset-target.spec.ts` +15, user-step
+  describe in `production-seed.spec.ts` +6). Mutations checked: restoring the old `upsert` fails all
+  12 seed tests; comparing usernames in `decideSharedLogin` fails 3 of 15.
+- `bin/comments api`: PASS (2853 locators resolved).
+- Migrations: none.
+- Live: two `api` restarts left `users` byte-identical (AC-4); `reset-password.ts < /dev/null` printed
+  the usage line and exited 1; picker answers `0`, `99` and empty each refused with no hash changed
+  (AC-8); a named reset of a non-admin printed "qBittorrent y Prowlarr no se tocaron" and exited 0.
+- Second live pass, after backing up `users`, qBittorrent's config and Prowlarr's `config.xml`:
+  AC-1/AC-3 (SQL renames, restart: no promotion, no row), AC-6 (`dist` named reset of the non-admin
+  `admin`: tool hash and config byte-identical), AC-7 (picker on `juan`: qBittorrent 204 for
+  `admin`/new, 401 for wrong and for `juan`; Prowlarr form login accepted and refused the same way)
+  and AC-5 (warning once, healthy, no row). All three restored and verified equal to the backups.
+- Not run: AC-9 (`install.sh` against a `prod` build).
+
+**Found and fixed after closing.** `bin/reset-password` and `npm run password:reset` ran `ts-node`
+without `-r tsconfig-paths/register` and died on `shared-login.ts`'s `@/` import (since `9fa821b`);
+both now pass the flag, and `bin/reset-password` reaches the picker. `dist/`, which `install.sh`
+runs, was never affected because `nest build` rewrites the alias.
+
 ## 2026-12-03: `133-installation-provided-keys` (implemented, 7 of 14 ACs observed)
 
 **Scope.** `api`, `web`, `infra`, plus constitution Article XIII (v1.11.1). No migration and no

@@ -62,7 +62,7 @@ confirmed drafts carry a severity; nothing is high or critical. The evidence is 
 
 | # | Draft | Finding | Verdict | Shares fix with |
 | :-- | :-- | :-- | :-- | :-- |
-| 27 | [Seed admin username promotion](27-seed-admin-username-promotion.md) | Boot seed re-promotes whichever user holds ADMIN_USER's username to administrator, and any use… | confirmed (medium) | 06, 20 |
+| 27 | [Seed admin username promotion](27-seed-admin-username-promotion.md) | Boot seed re-promotes whichever user holds ADMIN_USER's username to administrator, and any use… | confirmed (medium); promoted to [`134`](../spec/features/134-seed-admin-no-promotion/spec.md) | 06, 20 |
 | 28 | [Downloads read writeback ready](28-downloads-read-writeback-ready.md) | A read-only downloads query promotes a completed torrent to READY and the completion hook then… | confirmed (medium) | 29 |
 | 29 | [Torrent completed verify completion](29-torrent-completed-verify-completion.md) | torrentCompleted trusts its caller: any user can mark another user's in-progress torrent finis… | confirmed (medium) | 01, 02, 28 |
 | 30 | [Acquire movies fair run cap](30-acquire-movies-fair-run-cap.md) | One user's unfindable auto-acquire films fill the daily 20-film cap and starve every other use… | confirmed (low) | — |
