@@ -10,7 +10,7 @@ function callerId(principal: AuthPrincipal): string {
   return principal.type === 'user' ? principal.id : '';
 }
 
-// Spec 126, REQ-2 REQ-6 REQ-8
+// Spec 126, REQ-2 REQ-6 REQ-8; Spec 131, REQ-10
 @Resolver()
 export class MusicAcquisitionResolver {
   constructor(private readonly acquisition: MusicAcquisitionService) {}
@@ -28,7 +28,7 @@ export class MusicAcquisitionResolver {
     @Args('albumId', { type: () => Int }) albumId: number,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<Download> {
-    return this.acquisition.acquireAlbum(albumId, callerId(principal));
+    return this.acquisition.acquireAlbum(albumId, callerId(principal), true);
   }
 
   @Mutation(() => Download, { name: 'acquireMusicTrack' })
@@ -41,18 +41,20 @@ export class MusicAcquisitionResolver {
 
   @Mutation(() => [Download], {
     name: 'acquireMusicArtist',
-    description: 'One Download per album that had something to acquire; empty when nothing was missing.',
+    description:
+      'One Download per album that had something to acquire; empty when nothing was missing.',
   })
   acquireMusicArtist(
     @Args('artistId', { type: () => Int }) artistId: number,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<Download[]> {
-    return this.acquisition.acquireArtist(artistId, callerId(principal));
+    return this.acquisition.acquireArtist(artistId, callerId(principal), true);
   }
 
   @Mutation(() => MusicTrack, {
     name: 'setMusicTrackYoutube',
-    description: '`youtube` is a video id, a youtube.com/watch, youtu.be or music.youtube.com link.',
+    description:
+      '`youtube` is a video id, a youtube.com/watch, youtu.be or music.youtube.com link.',
   })
   setMusicTrackYoutube(
     @Args('trackId', { type: () => Int }) trackId: number,

@@ -1,8 +1,8 @@
-import { SourceStatus } from "@prisma/client";
+import { SourceStatus } from '@prisma/client';
 
 export const TORRENT_CLIENTS = {
-  QBITTORRENT: "qbittorrent",
-  TRANSMISSION: "transmission",
+  QBITTORRENT: 'qbittorrent',
+  TRANSMISSION: 'transmission',
 } as const;
 
 export type TorrentClientType =
@@ -19,7 +19,9 @@ export type TorrentClientInfo = {
 };
 
 export type TorrentClientFile = {
+  index: number; // qBittorrent's file id, the one filePrio takes
   name: string; // path relative to the torrent's save path, as qBittorrent reports it
+  size: number; // bytes, the file's full announced size
   priority: number; // 0 = do not download
   progress: number; // 0..1, per-file completion
 };
@@ -32,4 +34,9 @@ export type TorrentClient = {
   remove: (hashes: string | string[], deleteFiles?: boolean) => Promise<void>;
   setSavePath: (path: string) => Promise<void>;
   files: (hash: string) => Promise<TorrentClientFile[]>;
+  setFilePriority: (
+    hash: string,
+    indexes: number[],
+    priority: 0 | 1 | 6 | 7,
+  ) => Promise<void>;
 };

@@ -1,6 +1,6 @@
 ---
 title: Spotify playlist import
-spec_version: 0.2.2
+spec_version: 0.2.3
 author: Juan "Dientuki" Farias
 created_at: 2026-11-30
 last_updated: 2026-12-02
@@ -184,10 +184,10 @@ music, and `music`, `worker`, the queue payloads and the library are untouched.
 - [ ] **REQ-15 (Album link)**: Pasting an album link reads the album's embed page once, then
       searches MusicBrainz release groups by the album's base title (REQ-4's rule) and its first
       credited artist, in one request. A release group qualifies when its normalized title and its
-      normalized artist credit each score at least 0.85 against the Spotify name and artist line,
+      normalized artist credit (or its first credited artist) each score at least 0.85 against the Spotify name and artist line,
       and neither side carries a version marker the other lacks (REQ-4's list, plus `deluxe`,
       `remaster`, `anniversary` and `edition` markers). Among qualifying release groups the album
-      is chosen in REQ-4's order. The chosen album is then registered and added to the caller's
+      is chosen by the highest title score first, then in REQ-4's order. The chosen album is then registered and added to the caller's
       library through `125`'s single-album path (REQ-5's semantics), and **every** track of its
       current edition is acquired exactly as `acquireMusicAlbum` would acquire it for the caller
       (`126`, idempotent: tracks already held or in flight are left alone). The operation answers
@@ -532,6 +532,18 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
 - **Phone sync of a playlist.** That is M7.
 
 ## Amendments
+
+### 0.2.3 (2026-12-02, live pass)
+
+- **Album link: first credited artist, then title closeness.** Metallica's *S&M* link registered
+  the *S&M Sampler* EP. Two causes. The album's credit is `Metallica with Michael Kamen conducting
+  the San Francisco Symphony`, which scored below 0.85 against `Metallica`, so the album never
+  qualified; a release group's artist is now also compared through its first credited artist, as a
+  recording's already was (REQ-4). And token Dice scores `S&M` against `S&M Sampler` at 0.857, so
+  the EP qualifies, while REQ-4's type order ranks an EP above an album with a `Live` secondary
+  type. An album link names one album, so among qualifying release groups the highest title score
+  now decides first and REQ-4's type-and-date order only breaks ties. Recorded MusicBrainz answer
+  added to the album corpus. No contract or data model change.
 
 ### 0.2.2 (2026-12-02, follows `125` 0.2.0)
 

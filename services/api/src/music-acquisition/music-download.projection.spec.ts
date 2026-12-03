@@ -1,8 +1,24 @@
-import { MusicDownloadRow, MusicSourceView, toMusicDownload } from './music-download.projection';
+import {
+  MusicDownloadRow,
+  MusicSourceView,
+  musicTorrentFields,
+  SharingSource,
+  sharedTorrentFacts,
+  toMusicDownload,
+} from './music-download.projection';
 
-const track = (id: number) => ({ id, discNumber: 1, position: id, title: `Track ${id}` });
+const track = (id: number) => ({
+  id,
+  discNumber: 1,
+  position: id,
+  title: `Track ${id}`,
+});
 
-const row = (id: number, status: MusicDownloadRow['status'], progress: number): MusicDownloadRow => ({
+const row = (
+  id: number,
+  status: MusicDownloadRow['status'],
+  progress: number,
+): MusicDownloadRow => ({
   id,
   trackId: id,
   status,
@@ -15,7 +31,7 @@ const row = (id: number, status: MusicDownloadRow['status'], progress: number): 
 });
 
 const view = (rows: MusicDownloadRow[]): MusicSourceView => ({
-  source: { id: 1, errorKey: null },
+  source: { id: 1, kind: 'YOUTUBE_MUSIC', errorKey: null },
   album: { id: 7, title: 'Album', status: 'DOWNLOADING' },
   artistName: 'Artist',
   tracks: rows.map((r) => track(r.trackId)),
@@ -27,16 +43,216 @@ const view = (rows: MusicDownloadRow[]): MusicSourceView => ({
 // This suite exists because the parent row's scale is silent: `MusicTrackDownload.progress` is 0..1
 // (Spec 126, REQ-7) while every other `Download.downloadProgress` is 0..100, and `web` renders the
 // parent bar from the latter. Averaging the children without rescaling projects a half-downloaded
-// album as 0.5, which `web` draws as a near-empty bar with no error anywhere.
+// album as 0.5, which `web` draws as a near-empty bar with no error anywhere. The row's `kind` is
+// silent too (Spec 131, REQ-11): a music torrent projected with a hard-coded `YOUTUBE_MUSIC` renders
+// in `web` as a YouTube album, with no torrent state and no file picker, and nothing fails. A
+// retired torrent (Spec 132, REQ-3) projected with its old hash offers controls on a torrent
+// qBittorrent no longer holds, again with no error.
 describe('toMusicDownload', () => {
   it('projects a half-downloaded album as downloadProgress 50 while children stay 0..1', () => {
-    const download = toMusicDownload(view([row(1, 'READY', 1), row(2, 'DOWNLOADING', 0.5), row(3, 'QUEUED', 0)]));
+    const download = toMusicDownload(
+      view([
+        row(1, 'READY', 1),
+        row(2, 'DOWNLOADING', 0.5),
+        row(3, 'QUEUED', 0),
+      ]),
+    );
 
     expect(download.downloadProgress).toBe(50);
-    expect(download.musicTracks!.map((child) => child.progress)).toEqual([1, 0.5, 0]);
+    expect(download.musicTracks.map((child) => child.progress)).toEqual([
+      1, 0.5, 0,
+    ]);
   });
 
   it('leaves downloadProgress undefined when no track is live', () => {
     expect(toMusicDownload(view([])).downloadProgress).toBeUndefined();
+  });
+
+  it('reads kind off the source, so a music torrent is never projected as YouTube', () => {
+    const torrent = {
+      ...view([]),
+      source: { id: 1, kind: 'TORRENT_FILE', errorKey: null },
+    };
+
+    expect(toMusicDownload(torrent).kind).toBe('TORRENT_FILE');
+    expect(toMusicDownload(view([])).kind).toBe('YOUTUBE_MUSIC');
+  });
+
+  // Spec 131, REQ-11
+  it('mirrors the torrent progress on every child before the scan, and stops once the source is scanned', () => {
+    const live = { rawState: 'downloading', progress: 0.3, dlspeed: 2_048 };
+    const source = (status: 'DOWNLOADING' | 'SCANNED') => ({
+      id: 1,
+      kind: 'TORRENT_SEARCH',
+      errorKey: null,
+      status,
+      infoHash: 'a'.repeat(40),
+      releaseTitle: 'Artist - Album [FLAC]',
+      awaitingFileSelection: false,
+      unmatchedFiles: ['Bonus.flac', 42],
+    });
+    const rows = [row(1, 'DOWNLOADING', 0), row(2, 'QUEUED', 0)];
+
+    const downloading = toMusicDownload({
+      ...view(rows),
+      source: source('DOWNLOADING'),
+      live,
+    });
+    expect(downloading.downloadProgress).toBe(30);
+    expect(downloading.musicTracks.map((child) => child.progress)).toEqual([
+      0.3, 0.3,
+    ]);
+    expect(downloading).toMatchObject({
+      torrentState: 'downloading',
+      downloadSpeed: 2_048,
+      releaseTitle: 'Artist - Album [FLAC]',
+    });
+    expect(downloading.unmatchedFiles).toEqual(['Bonus.flac']);
+
+    const scanned = toMusicDownload({
+      ...view([row(1, 'READY', 1), row(2, 'ERROR', 0)]),
+      source: source('SCANNED'),
+      live,
+    });
+    expect(scanned.musicTracks.map((child) => child.progress)).toEqual([1, 0]);
+    expect(scanned.downloadProgress).toBe(50);
+  });
+
+  // Spec 132, REQ-3
+  it('projects a retired torrent with infoHash null and no file picker, even if the row still carries a hash', () => {
+    const torrent = {
+      infoHash: 'a'.repeat(40),
+      awaitingFileSelection: true,
+      retiredAt: null as Date | null,
+    };
+    const project = (fields: ReturnType<typeof musicTorrentFields>) =>
+      toMusicDownload({
+        ...view([]),
+        source: {
+          id: 1,
+          kind: 'TORRENT_SEARCH',
+          errorKey: null,
+          status: 'SCANNED',
+          releaseTitle: null,
+          unmatchedFiles: null,
+          ...fields,
+        },
+      });
+
+    expect(project(musicTorrentFields(torrent))).toMatchObject({
+      infoHash: 'a'.repeat(40),
+      awaitingFileSelection: true,
+    });
+
+    const retired = project(
+      musicTorrentFields({ ...torrent, retiredAt: new Date() }),
+    );
+    expect(retired.infoHash ?? null).toBeNull();
+    expect(retired.awaitingFileSelection).toBe(false);
+    expect(
+      project(musicTorrentFields({ ...torrent, infoHash: null })).infoHash ??
+        null,
+    ).toBeNull();
+  });
+
+  it('projects a YouTube row with no file picker and no unmatched files', () => {
+    expect(toMusicDownload(view([]))).toMatchObject({
+      awaitingFileSelection: false,
+      unmatchedFiles: [],
+    });
+  });
+});
+
+// This suite exists because a shared torrent's row (Spec 132, REQ-8) is silent in two ways. Each
+// album scans its own files plus the unassigned ones, so every album's `unmatchedFiles` holds the
+// unassigned files it did not match: copied through, a file one album matched still reads as
+// unmatched on its sibling's row, and a file no album matched only shows on whichever row happens to
+// be read. And `sharedWithAlbums` is the only thing that tells the user a Stop on this row stops
+// other albums too; listing the row's own album, or none, renders with no error anywhere.
+describe('sharedTorrentFacts', () => {
+  const sharing = (
+    id: number,
+    albumId: number,
+    albumTitle: string,
+    unmatchedFiles: string[] | null,
+    status: SharingSource['status'] = 'SCANNED',
+  ): SharingSource => ({
+    id,
+    albumId,
+    albumTitle,
+    status,
+    errorKey: null,
+    unmatchedFiles,
+  });
+
+  it('names the other albums, ordered by title, never the row itself', () => {
+    const sources = [
+      sharing(1, 10, 'Pyromania', []),
+      sharing(2, 20, 'Hysteria', []),
+      sharing(3, 30, 'Adrenalize', []),
+    ];
+
+    expect(sharedTorrentFacts(2, sources).sharedWithAlbums).toEqual([
+      'Adrenalize',
+      'Pyromania',
+    ]);
+  });
+
+  it('is empty for a single-album torrent and passes its unmatched files through', () => {
+    const facts = sharedTorrentFacts(1, [
+      sharing(1, 10, 'Hysteria', ['Hysteria/Bonus.flac', 'Extra.flac']),
+    ]);
+
+    expect(facts).toEqual({
+      sharedWithAlbums: [],
+      unmatchedFiles: ['Hysteria/Bonus.flac', 'Extra.flac'],
+    });
+  });
+
+  it('lists its own unmatched files plus the unassigned files every scanned album left unmatched', () => {
+    const sources = [
+      sharing(1, 10, 'Pyromania', [
+        'Pyromania/Bonus.flac',
+        'Interview.flac',
+        'Live.flac',
+      ]),
+      sharing(2, 20, 'Hysteria', ['Hysteria/Demo.flac', 'Interview.flac']),
+    ];
+
+    expect(sharedTorrentFacts(1, sources).unmatchedFiles).toEqual([
+      'Pyromania/Bonus.flac',
+      'Interview.flac',
+    ]);
+    expect(sharedTorrentFacts(2, sources).unmatchedFiles).toEqual([
+      'Hysteria/Demo.flac',
+      'Interview.flac',
+    ]);
+  });
+
+  it('counts only scanned albums: one not yet scanned neither hides nor claims an unassigned file', () => {
+    const sources = [
+      sharing(1, 10, 'Pyromania', ['Interview.flac']),
+      sharing(2, 20, 'Hysteria', null, 'DOWNLOADING'),
+    ];
+
+    expect(sharedTorrentFacts(1, sources).unmatchedFiles).toEqual([
+      'Interview.flac',
+    ]);
+    expect(sharedTorrentFacts(2, sources).unmatchedFiles).toEqual([
+      'Interview.flac',
+    ]);
+  });
+
+  it('reaches the projected row, and a row with no shared facts reads an empty list', () => {
+    const shared = sharedTorrentFacts(1, [
+      sharing(1, 10, 'Pyromania', ['Interview.flac']),
+      sharing(2, 20, 'Hysteria', ['Interview.flac']),
+    ]);
+
+    expect(toMusicDownload({ ...view([]), shared })).toMatchObject({
+      sharedWithAlbums: ['Hysteria'],
+      unmatchedFiles: ['Interview.flac'],
+    });
+    expect(toMusicDownload(view([])).sharedWithAlbums).toEqual([]);
   });
 });

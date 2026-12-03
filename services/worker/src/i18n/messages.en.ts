@@ -40,6 +40,7 @@ import {
   ERROR_MUSIC_DOWNLOAD_GONE,
   ERROR_MUSIC_FILE_FAILED,
   ERROR_MUSIC_FILE_INPUT_MISSING,
+  ERROR_MUSIC_SCAN_FAILED,
 } from './error-keys';
 
 export const messagesEn: Record<string, string> = {
@@ -93,6 +94,7 @@ export const messagesEn: Record<string, string> = {
   [ERROR_MUSIC_DOWNLOAD_GONE]: 'This track download was discarded, deleted or replaced.',
   [ERROR_MUSIC_FILE_FAILED]: 'The track could not be saved to the library. Try again.',
   [ERROR_MUSIC_FILE_INPUT_MISSING]: 'The downloaded file was not found. Retry to download it again.',
+  [ERROR_MUSIC_SCAN_FAILED]: 'The downloaded torrent could not be scanned. Try again.',
 };
 
 // Fills `{param}` placeholders in a message template with the corresponding

@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { MediaStatus, Prisma, SourceStatus } from '@prisma/client';
+import { relative } from 'node:path';
+import { MediaStatus, Prisma, SourceKind, SourceStatus } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SettingsService } from '@/settings/settings.service';
@@ -15,13 +16,36 @@ import { toMusicTrack } from '@/music/rows';
 import { MusicTrack } from '@/music/entities/music-track.entity';
 import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
 import { parseYoutubeVideoId, youtubeWatchUrl } from './youtube-link';
-import { toMusicDownload } from './music-download.projection';
+import {
+  musicTorrentFields,
+  SharingSource,
+  sharedTorrentFacts,
+  toMusicDownload,
+} from './music-download.projection';
 import { MusicFilesService, musicSourceFolder } from './music-files.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
+import { QbittorrentClient } from '@/clients/torrent/client';
+import {
+  describeTorrentClientFailure,
+  torrentClientFailure,
+} from '@/downloads/torrent-client-failure';
+import { MusicTorrentLive } from './music-download.projection';
+import {
+  ACTIVE_ROW_WHERE,
+  UNFINISHED_ROW_STATUSES,
+} from './music-source-activity';
+import {
+  MUSIC_TORRENT_KINDS,
+  MusicTorrentCleanupService,
+} from './music-torrent-cleanup.service';
 
 type Tx = Prisma.TransactionClient;
 
 export const MUSIC_SOURCE_KIND = 'YOUTUBE_MUSIC' as const;
+// Spec 131, T003
+export const YOUTUBE_ROW = {
+  mediaSource: { kind: MUSIC_SOURCE_KIND },
+} as const;
 export const HOLD_KEYS: string[] = [
   ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
   ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
@@ -30,10 +54,52 @@ export const WAITING_STATUSES: SourceStatus[] = ['PENDING', 'QUEUED'];
 
 const ACQUIRABLE: MediaStatus[] = ['MISSING', 'ERROR'];
 const STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
-const UNFINISHED: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING', 'PAUSED'];
-const MATCHED_STATUSES: MediaStatus[] = ['DOWNLOADING', 'ENCODING', 'DOWNLOADED', 'ERROR'];
-const CONVERT_IN_PLACE: string[] = [ERROR_KEYS.MUSIC_CONVERT_FAILED, ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED];
-const FILE_IN_PLACE: string[] = [ERROR_KEYS.MUSIC_FILE_FAILED, ERROR_KEYS.MUSIC_FILE_INTERRUPTED];
+const UNFINISHED: SourceStatus[] = UNFINISHED_ROW_STATUSES;
+const MATCHED_STATUSES: MediaStatus[] = [
+  'DOWNLOADING',
+  'ENCODING',
+  'DOWNLOADED',
+  'ERROR',
+];
+const CONVERT_IN_PLACE: string[] = [
+  ERROR_KEYS.MUSIC_CONVERT_FAILED,
+  ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED,
+];
+const FILE_IN_PLACE: string[] = [
+  ERROR_KEYS.MUSIC_FILE_FAILED,
+  ERROR_KEYS.MUSIC_FILE_INTERRUPTED,
+];
+// Spec 131, REQ-12
+const TORRENT_STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
+const TORRENT_RUNNING: SourceStatus[] = ['QUEUED', 'DOWNLOADING'];
+const TORRENT_HELD: SourceStatus[] = ['PAUSED', 'PENDING'];
+const RESCAN_KEYS: string[] = [
+  ERROR_KEYS.MUSIC_SCAN_FAILED,
+  ERROR_KEYS.MUSIC_SCAN_INTERRUPTED,
+];
+const SOURCE_RETRY_KEYS: string[] = [
+  ERROR_KEYS.MUSIC_TORRENT_NO_METADATA,
+  ...RESCAN_KEYS,
+];
+
+type TorrentControl = {
+  id: number;
+  kind: SourceKind;
+  status: SourceStatus;
+  errorKey: string | null;
+  musicTorrentId: number;
+  infoHash: string | null;
+  downloadUrl: string | null;
+  musicAlbumId: number;
+  downloadPath: string | null;
+};
+
+type TorrentShare = {
+  sourceIds: number[];
+  last: boolean;
+  liveHash: string | null;
+  downloadPath: string;
+};
 
 type ConversionRow = {
   id: number;
@@ -56,10 +122,22 @@ const CONVERSION_SELECT = {
 } as const;
 
 const pendingConversion = (row: ConversionRow) =>
-  row.status === 'READY' && row.convertedAt === null && row.relativePath !== null;
+  row.status === 'READY' &&
+  row.convertedAt === null &&
+  row.relativePath !== null;
 
 const pendingFiling = (row: ConversionRow) =>
   row.status === 'READY' && row.convertedAt !== null && row.filedAt === null;
+
+export { ACTIVE_ROW_WHERE };
+
+// Spec 131, REQ-5
+export type ActiveMusicSource = {
+  id: number;
+  kind: string;
+  musicAlbumId: number;
+  downloadPath: string | null;
+};
 
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
@@ -69,9 +147,16 @@ function sourceNotFound(id: number) {
   return i18nError.notFound(ERROR_KEYS.SOURCE_NOT_FOUND, { id });
 }
 
-type MusicSource = { id: number; musicAlbumId: number; downloadPath: string | null };
+export type MusicSource = {
+  id: number;
+  musicAlbumId: number;
+  downloadPath: string | null;
+};
 
 type Acquisition = { sourceId: number | null; created: number[] };
+
+// Spec 131, REQ-10
+export const TORRENT_FALLBACK_SETTING = 'music_torrent_fallback_enabled';
 
 // Spec 126, REQ-2 REQ-6 REQ-7 REQ-11
 @Injectable()
@@ -87,26 +172,46 @@ export class MusicAcquisitionService {
     private readonly files: MusicFilesService,
     private readonly convertQueue: MusicConvertQueueService,
     private readonly libraryPaths: MusicLibraryPathsService,
+    private readonly qbittorrent: QbittorrentClient,
+    private readonly torrentCleanup: MusicTorrentCleanupService,
   ) {}
 
-  async acquireAlbum(albumId: number, userId: string): Promise<Download> {
+  // Spec 126, REQ-2; Spec 131, REQ-10
+  async acquireAlbum(
+    albumId: number,
+    userId: string,
+    matchFirst = false,
+  ): Promise<Download> {
     await this.capabilities.assertMusicEnabled();
     await this.assertOwnedAlbum(albumId, userId);
+    await this.assertNoActiveTorrent(this.prisma, albumId);
     await this.adoptHeld(albumId, null);
-    const { sourceId } = await this.acquire(albumId, null, true);
+    const { sourceId } = await this.acquire(
+      albumId,
+      null,
+      true,
+      matchFirst && (await this.fallbackEnabled()),
+    );
     return this.download(sourceId!, userId);
   }
 
   async acquireTrack(trackId: number, userId: string): Promise<Download> {
     await this.capabilities.assertMusicEnabled();
     const track = await this.ownedTrack(trackId, userId);
+    await this.assertNoActiveTorrent(this.prisma, track.albumId);
     await this.adoptHeld(track.albumId, [trackId]);
     const { sourceId } = await this.acquire(track.albumId, [trackId], true);
     return this.download(sourceId!, userId);
   }
 
-  async acquireArtist(artistId: number, userId: string): Promise<Download[]> {
+  // Spec 126, REQ-2; Spec 131, REQ-10
+  async acquireArtist(
+    artistId: number,
+    userId: string,
+    matchFirst = false,
+  ): Promise<Download[]> {
     await this.capabilities.assertMusicEnabled();
+    const fallback = matchFirst && (await this.fallbackEnabled());
     const artist = await this.prisma.musicArtist.findFirst({
       where: { id: artistId, ...heldArtistWhere(userId) },
       select: { id: true },
@@ -120,8 +225,14 @@ export class MusicAcquisitionService {
     });
     const downloads: Download[] = [];
     for (const album of albums) {
+      if (await this.hasActiveTorrent(this.prisma, album.id)) continue;
       await this.adoptHeld(album.id, null);
-      const { sourceId, created } = await this.acquire(album.id, null, false);
+      const { sourceId, created } = await this.acquire(
+        album.id,
+        null,
+        false,
+        fallback,
+      );
       if (sourceId !== null && created.length > 0) {
         downloads.push(await this.download(sourceId, userId));
       }
@@ -129,7 +240,10 @@ export class MusicAcquisitionService {
     return downloads;
   }
 
-  async candidates(trackId: number, userId: string): Promise<MusicTrackCandidate[]> {
+  async candidates(
+    trackId: number,
+    userId: string,
+  ): Promise<MusicTrackCandidate[]> {
     await this.capabilities.assertMusicEnabled();
     const track = await this.ownedTrack(trackId, userId);
     const rows = await this.prisma.musicTrackCandidate.findMany({
@@ -151,19 +265,29 @@ export class MusicAcquisitionService {
   }
 
   // Spec 126, REQ-6
-  async setYoutube(trackId: number, youtube: string, userId: string): Promise<MusicTrack> {
+  async setYoutube(
+    trackId: number,
+    youtube: string,
+    userId: string,
+  ): Promise<MusicTrack> {
     await this.capabilities.assertMusicEnabled();
     const track = await this.ownedTrack(trackId, userId);
     const videoId = parseYoutubeVideoId(youtube);
-    if (videoId === null) throw i18nError.badRequest(ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK);
+    if (videoId === null)
+      throw i18nError.badRequest(ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK);
 
-    const candidateCount = await this.prisma.musicTrackCandidate.count({ where: { trackId } });
+    const candidateCount = await this.prisma.musicTrackCandidate.count({
+      where: { trackId },
+    });
     const matched =
-      track.youtubeVideoId !== null || candidateCount > 0 || MATCHED_STATUSES.includes(track.status);
+      track.youtubeVideoId !== null ||
+      candidateCount > 0 ||
+      MATCHED_STATUSES.includes(track.status);
     if (!matched) throw i18nError.badRequest(ERROR_KEYS.MUSIC_NOT_MATCHED_YET);
 
     const { superseded, rowId } = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, track.albumId);
+      await this.assertNoActiveTorrent(tx, track.albumId);
       const sourceId = await this.findOrCreateSource(tx, track.albumId);
       const live = await tx.musicTrackDownload.findMany({
         where: { trackId, discardedAt: null },
@@ -194,24 +318,39 @@ export class MusicAcquisitionService {
     await this.queue.enqueue(rowId);
     await this.titleStatus.recomputeMusicTrack(trackId);
 
-    return toMusicTrack(await this.prisma.musicTrack.findUniqueOrThrow({ where: { id: trackId } }));
+    return toMusicTrack(
+      await this.prisma.musicTrack.findUniqueOrThrow({
+        where: { id: trackId },
+      }),
+    );
   }
 
   // Spec 126, REQ-13
   async releaseHold(): Promise<number> {
     const held = await this.prisma.musicTrackDownload.findMany({
-      where: { status: 'PAUSED', discardedAt: null, errorKey: { in: HOLD_KEYS } },
+      where: {
+        status: 'PAUSED',
+        discardedAt: null,
+        errorKey: { in: HOLD_KEYS },
+        ...YOUTUBE_ROW,
+      },
       select: { id: true, trackId: true, mediaSourceId: true },
     });
     if (held.length === 0) return 0;
 
     await this.prisma.$transaction(async (tx) => {
       await tx.musicTrackDownload.updateMany({
-        where: { id: { in: held.map((row) => row.id) }, status: 'PAUSED', errorKey: { in: HOLD_KEYS } },
+        where: {
+          id: { in: held.map((row) => row.id) },
+          status: 'PAUSED',
+          errorKey: { in: HOLD_KEYS },
+        },
         data: { status: 'QUEUED', errorKey: null },
       });
       await tx.mediaSource.updateMany({
-        where: { id: { in: [...new Set(held.map((row) => row.mediaSourceId))] } },
+        where: {
+          id: { in: [...new Set(held.map((row) => row.mediaSourceId))] },
+        },
         data: { errorKey: null },
       });
     });
@@ -231,10 +370,10 @@ export class MusicAcquisitionService {
     return download;
   }
 
-  // Spec 126, REQ-7
+  // Spec 126, REQ-7; Spec 131, REQ-11
   async downloadsForMusic(userId: string): Promise<Download[]> {
     const sources = await this.prisma.mediaSource.findMany({
-      where: { kind: MUSIC_SOURCE_KIND, musicAlbumId: { not: null } },
+      where: { musicAlbumId: { not: null } },
       select: { id: true },
       orderBy: { id: 'desc' },
     });
@@ -244,10 +383,10 @@ export class MusicAcquisitionService {
     );
   }
 
-  // Spec 126, REQ-8
+  // Spec 126, REQ-8; Spec 131, REQ-12
   async isMusicSource(sourceId: number): Promise<boolean> {
     const source = await this.prisma.mediaSource.findFirst({
-      where: { id: sourceId, kind: MUSIC_SOURCE_KIND },
+      where: { id: sourceId, musicAlbumId: { not: null } },
       select: { id: true },
     });
     return source !== null;
@@ -256,15 +395,25 @@ export class MusicAcquisitionService {
   // Spec 126, REQ-8
   async stop(sourceId: number, userId: string): Promise<Download> {
     const source = await this.ownedSource(sourceId, userId);
+    const torrent = await this.torrentOf(source.id);
+    if (torrent) return this.stopTorrent(torrent, userId);
     const stopped = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
       const rows = await tx.musicTrackDownload.findMany({
-        where: { mediaSourceId: source.id, discardedAt: null, status: { in: STOPPABLE } },
+        where: {
+          mediaSourceId: source.id,
+          discardedAt: null,
+          status: { in: STOPPABLE },
+        },
         select: { id: true, status: true },
       });
       if (rows.length > 0) {
         await tx.musicTrackDownload.updateMany({
-          where: { id: { in: rows.map((row) => row.id) }, status: { in: STOPPABLE }, discardedAt: null },
+          where: {
+            id: { in: rows.map((row) => row.id) },
+            status: { in: STOPPABLE },
+            discardedAt: null,
+          },
           data: { status: 'PAUSED', progress: 0 },
         });
       }
@@ -280,24 +429,54 @@ export class MusicAcquisitionService {
   // Spec 126, REQ-8 REQ-11 REQ-13
   async start(sourceId: number, userId: string): Promise<Download> {
     const source = await this.ownedSource(sourceId, userId);
+    const torrent = await this.torrentOf(source.id);
+    if (torrent && torrent.status === 'ERROR')
+      return this.retryTorrentSource(torrent, userId);
     const { musicEnabled } = await this.capabilities.read();
     if (!musicEnabled) return this.download(source.id, userId);
+    if (torrent) return this.startTorrent(torrent, userId);
 
     await this.releaseHold();
     const resumed = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
-      const rows = await tx.musicTrackDownload.findMany({
-        where: { mediaSourceId: source.id, discardedAt: null, status: 'PAUSED' },
-        select: { id: true },
+      const paused = await tx.musicTrackDownload.findMany({
+        where: {
+          mediaSourceId: source.id,
+          discardedAt: null,
+          status: 'PAUSED',
+        },
+        select: { id: true, matchOnly: true, videoId: true },
         orderBy: { id: 'asc' },
       });
+      // Spec 131, REQ-10
+      const matchedOnly = paused.filter(
+        (row) => row.matchOnly && row.videoId !== null,
+      );
+      const rows = paused.filter((row) => !matchedOnly.includes(row));
+      if (matchedOnly.length > 0) {
+        await tx.musicTrackDownload.updateMany({
+          where: {
+            id: { in: matchedOnly.map((row) => row.id) },
+            status: 'PAUSED',
+            discardedAt: null,
+          },
+          data: { status: 'DOWNLOADING', errorKey: null },
+        });
+      }
       if (rows.length > 0) {
         await tx.musicTrackDownload.updateMany({
-          where: { id: { in: rows.map((row) => row.id) }, status: 'PAUSED', discardedAt: null },
+          where: {
+            id: { in: rows.map((row) => row.id) },
+            status: 'PAUSED',
+            discardedAt: null,
+          },
           data: { status: 'QUEUED', errorKey: null, progress: 0 },
         });
       }
-      await tx.mediaSource.updateMany({ where: { id: source.id }, data: { errorKey: null } });
+      await tx.mediaSource.updateMany({
+        where: { id: source.id },
+        data: { errorKey: null },
+      });
       return rows;
     });
     for (const row of resumed) {
@@ -314,11 +493,11 @@ export class MusicAcquisitionService {
     return true;
   }
 
-  // Spec 126, REQ-10
+  // Spec 126, REQ-10; Spec 131, REQ-13
   async unwindForAlbums(albumIds: number[]): Promise<void> {
     if (albumIds.length === 0) return;
     const sources = await this.prisma.mediaSource.findMany({
-      where: { kind: MUSIC_SOURCE_KIND, musicAlbumId: { in: albumIds } },
+      where: { musicAlbumId: { in: albumIds } },
       select: { id: true, musicAlbumId: true, downloadPath: true },
     });
     await this.unwind(sources as MusicSource[]);
@@ -327,8 +506,13 @@ export class MusicAcquisitionService {
   // Spec 126, REQ-4 REQ-8; Spec 127, REQ-10 REQ-13; Spec 128, REQ-13 AC-9
   async retry(id: number, userId: string): Promise<Download> {
     const { source } = await this.ownedRow(id, userId);
-    if (await this.retryFiling(id, source)) return this.download(source.id, userId);
-    if (await this.retryConversion(id, source)) return this.download(source.id, userId);
+    if (await this.retryFiling(id, source))
+      return this.download(source.id, userId);
+    if (await this.retryConversion(id, source))
+      return this.download(source.id, userId);
+    // Spec 131, REQ-12
+    const torrent = await this.torrentOf(source.id);
+    if (torrent) return this.retryTorrentRow(id, torrent, userId);
     await this.capabilities.assertMusicEnabled();
 
     const created = await this.prisma.$transaction(async (tx) => {
@@ -346,7 +530,10 @@ export class MusicAcquisitionService {
         data: { discardedAt: new Date() },
       });
       if (!track.youtubeChosenByUser) {
-        await tx.musicTrack.update({ where: { id: track.id }, data: { youtubeVideoId: null } });
+        await tx.musicTrack.update({
+          where: { id: track.id },
+          data: { youtubeVideoId: null },
+        });
       }
       const fresh = await tx.musicTrackDownload.create({
         data: {
@@ -386,15 +573,19 @@ export class MusicAcquisitionService {
       return row;
     });
 
-    await this.stopRow(discarded.id, discarded.status);
+    // Spec 131, REQ-12
+    if (!(await this.torrentOf(source.id)))
+      await this.stopRow(discarded.id, discarded.status);
     await this.stopConversion(discarded);
     await this.stopFiling(discarded);
     await this.deleteTrackFiles(discarded.trackId);
     await this.titleStatus.recomputeMusicTrack(discarded.trackId);
+    // Spec 131, REQ-8 NFR-2
+    await this.torrentCleanup.finishIfDone(source.id);
     return this.download(source.id, userId);
   }
 
-  // Spec 126, REQ-9
+  // Spec 126, REQ-9; Spec 131, REQ-13
   async lockEdition(tx: Tx, albumId: number): Promise<void> {
     await this.lockAlbum(tx, albumId);
     if (await this.hasSource(tx, albumId)) {
@@ -402,17 +593,114 @@ export class MusicAcquisitionService {
     }
   }
 
-  private async hasSource(client: Tx | PrismaService, albumId: number): Promise<boolean> {
+  // Spec 131, REQ-5
+  async activeSource(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<ActiveMusicSource | null> {
+    const row = await client.musicTrackDownload.findFirst({
+      where: { ...ACTIVE_ROW_WHERE, mediaSource: { musicAlbumId: albumId } },
+      select: { mediaSourceId: true },
+      orderBy: { id: 'asc' },
+    });
+    if (!row) return null;
+    const source = await client.mediaSource.findUnique({
+      where: { id: row.mediaSourceId },
+      select: {
+        id: true,
+        kind: true,
+        musicAlbumId: true,
+        downloadPath: true,
+      },
+    });
+    if (!source || source.musicAlbumId === null) return null;
+    return source as ActiveMusicSource;
+  }
+
+  // Spec 131, REQ-5
+  private async hasActiveTorrent(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<boolean> {
+    const active = await this.activeSource(client, albumId);
+    return active !== null && active.kind !== MUSIC_SOURCE_KIND;
+  }
+
+  // Spec 131, REQ-5
+  private async assertNoActiveTorrent(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<void> {
+    if (await this.hasActiveTorrent(client, albumId)) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE);
+    }
+  }
+
+  private async hasSource(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<boolean> {
     const source = await client.mediaSource.findFirst({
-      where: { musicAlbumId: albumId, kind: MUSIC_SOURCE_KIND },
+      where: { musicAlbumId: albumId },
       select: { id: true },
     });
     return source !== null;
   }
 
-  // Spec 126, REQ-8 REQ-10 NFR-6; Spec 127, REQ-11 AC-7; Spec 128, REQ-14 AC-14
-  private async unwind(sources: MusicSource[]): Promise<void> {
+  // Spec 126, REQ-8 REQ-10 NFR-6; Spec 127, REQ-11 AC-7; Spec 128, REQ-14 AC-14; Spec 131, REQ-5
+  async unwind(sources: MusicSource[]): Promise<void> {
     if (sources.length === 0) return;
+    // Spec 131, REQ-12 REQ-13
+    const torrents = await this.prisma.mediaSource.findMany({
+      where: {
+        id: { in: sources.map((source) => source.id) },
+        kind: { in: MUSIC_TORRENT_KINDS },
+      },
+      select: {
+        id: true,
+        musicTorrentId: true,
+        musicTorrent: {
+          select: { infoHash: true, retiredAt: true, downloadPath: true },
+        },
+      },
+    });
+    const torrentIds = new Set(torrents.map((source) => source.id));
+    // Spec 132, REQ-3 REQ-9
+    const shares = await this.torrentShares(
+      torrents,
+      new Set(sources.map((source) => source.id)),
+    );
+    const onSharedFolder = new Set(
+      torrents.flatMap((source) =>
+        source.musicTorrentId !== null ? [source.id] : [],
+      ),
+    );
+    const keptTorrentSources = new Set(
+      [...shares.values()].flatMap((share) =>
+        share.last ? [] : share.sourceIds,
+      ),
+    );
+    const hashes = [
+      ...new Set(
+        [...shares.values()].flatMap((share) =>
+          share.last && share.liveHash !== null ? [share.liveHash] : [],
+        ),
+      ),
+    ];
+    if (hashes.length > 0) {
+      try {
+        await this.qbittorrent.remove(
+          hashes.length === 1 ? hashes[0] : hashes,
+          true,
+        );
+      } catch (err) {
+        throw torrentClientFailure(err);
+      }
+    }
+    for (const id of torrentIds) {
+      await this.convertQueue.withdrawScan(id);
+    }
+
     const rows = await this.prisma.musicTrackDownload.findMany({
       where: {
         mediaSourceId: { in: sources.map((source) => source.id) },
@@ -422,34 +710,434 @@ export class MusicAcquisitionService {
           { status: 'READY', convertedAt: { not: null }, filedAt: null },
         ],
       },
-      select: CONVERSION_SELECT,
+      select: { ...CONVERSION_SELECT, mediaSourceId: true },
     });
+    const scratch: string[] = [];
     for (const row of rows) {
       if (pendingFiling(row)) await this.cancelFiling(row);
-      else if (row.status === 'READY') await this.cancelConversion(row);
-      else if (row.status === 'DOWNLOADING') await this.queue.publishCancel(row.id);
+      else if (row.status === 'READY') {
+        await this.cancelConversion(row);
+        // Spec 132, REQ-9
+        if (keptTorrentSources.has(row.mediaSourceId) && pendingConversion(row))
+          scratch.push(row.relativePath!);
+      } else if (torrentIds.has(row.mediaSourceId)) continue;
+      else if (row.status === 'DOWNLOADING')
+        await this.queue.publishCancel(row.id);
       else await this.queue.withdraw(row.id);
     }
 
+    for (const path of scratch) await this.files.deleteConvertScratch(path);
+    // Spec 132, REQ-9 REQ-10
+    for (const share of shares.values()) {
+      if (share.last) await this.deleteSourceFolder(share.downloadPath);
+    }
     for (const source of sources) {
-      if (source.downloadPath && !(await this.files.deleteFolder(source.downloadPath))) {
-        this.logger.error(`music source ${source.id}: folder ${source.downloadPath} left on disk`);
-      }
+      if (!onSharedFolder.has(source.id) && source.downloadPath)
+        await this.deleteSourceFolder(source.downloadPath);
       await this.prisma.mediaSource.delete({ where: { id: source.id } });
       await this.titleStatus.recomputeMusicAlbum(source.musicAlbumId);
     }
+    for (const [torrentId, share] of shares) {
+      await this.settleShare(torrentId, share);
+    }
+  }
+
+  // Spec 132, REQ-9
+  private async torrentShares(
+    torrents: {
+      id: number;
+      musicTorrentId: number | null;
+      musicTorrent: {
+        infoHash: string | null;
+        retiredAt: Date | null;
+        downloadPath: string;
+      } | null;
+    }[],
+    unwinding: Set<number>,
+  ): Promise<Map<number, TorrentShare>> {
+    const shares = new Map<number, TorrentShare>();
+    for (const source of torrents) {
+      const torrent = source.musicTorrent;
+      if (source.musicTorrentId === null || torrent === null) continue;
+      const share = shares.get(source.musicTorrentId);
+      if (share) {
+        share.sourceIds.push(source.id);
+        continue;
+      }
+      const sharing = await this.prisma.mediaSource.findMany({
+        where: { musicTorrentId: source.musicTorrentId },
+        select: { id: true },
+      });
+      shares.set(source.musicTorrentId, {
+        sourceIds: [source.id],
+        last: sharing.every((other) => unwinding.has(other.id)),
+        liveHash: torrent.retiredAt === null ? torrent.infoHash : null,
+        downloadPath: torrent.downloadPath,
+      });
+    }
+    return shares;
+  }
+
+  // Spec 132, REQ-9 REQ-10
+  private async settleShare(
+    torrentId: number,
+    share: TorrentShare,
+  ): Promise<void> {
+    const remaining = await this.prisma.mediaSource.findFirst({
+      where: { musicTorrentId: torrentId },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    if (remaining) {
+      if (!share.last) await this.torrentCleanup.finishIfDone(remaining.id);
+      return;
+    }
+    const { count } = await this.prisma.musicTorrent.deleteMany({
+      where: { id: torrentId },
+    });
+    if (count === 0 || share.last) return;
+    if (share.liveHash !== null) {
+      try {
+        await this.qbittorrent.remove(share.liveHash, true);
+      } catch (err) {
+        this.logger.error(
+          `music torrent ${torrentId}: left in the client after its last album was deleted: ${describeTorrentClientFailure(err)}`,
+        );
+      }
+    }
+    await this.deleteSourceFolder(share.downloadPath);
+  }
+
+  private async deleteSourceFolder(downloadPath: string): Promise<void> {
+    if (!(await this.files.deleteFolder(downloadPath)))
+      this.logger.error(`music folder ${downloadPath} left on disk`);
+  }
+
+  // Spec 131, REQ-12
+  private async torrentOf(sourceId: number): Promise<TorrentControl | null> {
+    const source = await this.prisma.mediaSource.findFirst({
+      where: {
+        id: sourceId,
+        musicAlbumId: { not: null },
+        kind: { in: MUSIC_TORRENT_KINDS },
+        musicTorrentId: { not: null },
+      },
+      select: {
+        id: true,
+        kind: true,
+        status: true,
+        errorKey: true,
+        musicAlbumId: true,
+        downloadPath: true,
+        musicTorrentId: true,
+        musicTorrent: {
+          select: {
+            infoHash: true,
+            downloadUrl: true,
+            downloadPath: true,
+            retiredAt: true,
+          },
+        },
+      },
+    });
+    // Spec 132, REQ-3
+    const torrent = source?.musicTorrent;
+    if (!source || !torrent) return null;
+    return {
+      id: source.id,
+      kind: source.kind,
+      status: source.status,
+      errorKey: source.errorKey,
+      musicTorrentId: source.musicTorrentId!,
+      infoHash: torrent.retiredAt === null ? torrent.infoHash : null,
+      downloadUrl: torrent.downloadUrl,
+      musicAlbumId: source.musicAlbumId!,
+      downloadPath: torrent.downloadPath,
+    };
+  }
+
+  // Spec 131, REQ-12; Spec 132, REQ-9
+  private async stopTorrent(
+    torrent: TorrentControl,
+    userId: string,
+  ): Promise<Download> {
+    const sharing = await this.sharingSources(this.prisma, torrent);
+    const stoppable = sharing.filter((source) =>
+      TORRENT_STOPPABLE.includes(source.status),
+    );
+    if (stoppable.length === 0) return this.download(torrent.id, userId);
+    const infoHash = torrent.infoHash;
+    const running = stoppable.some((source) =>
+      TORRENT_RUNNING.includes(source.status),
+    );
+    if (infoHash !== null && running) {
+      try {
+        await this.qbittorrent.stop(infoHash);
+      } catch (err) {
+        throw torrentClientFailure(err);
+      }
+    }
+    const albums = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbums(tx, sharing);
+      const current = (await this.sharingSources(tx, torrent)).filter(
+        (source) => TORRENT_STOPPABLE.includes(source.status),
+      );
+      await tx.mediaSource.updateMany({
+        where: {
+          id: { in: current.map((source) => source.id) },
+          status: { in: TORRENT_RUNNING },
+        },
+        data: { status: 'PAUSED' },
+      });
+      await tx.musicTrackDownload.updateMany({
+        where: {
+          mediaSourceId: { in: current.map((source) => source.id) },
+          discardedAt: null,
+          status: { in: STOPPABLE },
+        },
+        data: { status: 'PAUSED' },
+      });
+      return current.map((source) => source.musicAlbumId);
+    });
+    for (const albumId of new Set(albums))
+      await this.titleStatus.recomputeMusicAlbum(albumId);
+    return this.download(torrent.id, userId);
+  }
+
+  // Spec 131, REQ-12; Spec 132, REQ-9
+  private async startTorrent(
+    torrent: TorrentControl,
+    userId: string,
+  ): Promise<Download> {
+    const sharing = await this.sharingSources(this.prisma, torrent);
+    const held = sharing.filter((source) =>
+      TORRENT_HELD.includes(source.status),
+    );
+    if (held.length === 0) return this.download(torrent.id, userId);
+    const infoHash = torrent.infoHash;
+    if (
+      infoHash !== null &&
+      held.some((source) => source.status === 'PAUSED')
+    ) {
+      try {
+        await this.qbittorrent.start(infoHash);
+      } catch (err) {
+        throw torrentClientFailure(err);
+      }
+    }
+    const albums = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbums(tx, sharing);
+      const current = (await this.sharingSources(tx, torrent)).filter(
+        (source) => TORRENT_HELD.includes(source.status),
+      );
+      await tx.mediaSource.updateMany({
+        where: {
+          id: { in: current.map((source) => source.id) },
+          status: 'PAUSED',
+        },
+        data: { status: 'QUEUED' },
+      });
+      await tx.musicTrackDownload.updateMany({
+        where: {
+          mediaSourceId: { in: current.map((source) => source.id) },
+          discardedAt: null,
+          status: 'PAUSED',
+        },
+        data: { status: 'QUEUED' },
+      });
+      return current.map((source) => source.musicAlbumId);
+    });
+    for (const albumId of new Set(albums))
+      await this.titleStatus.recomputeMusicAlbum(albumId);
+    return this.download(torrent.id, userId);
+  }
+
+  // Spec 132, REQ-3 REQ-9
+  private async sharingSources(
+    client: Tx | PrismaService,
+    torrent: TorrentControl,
+  ): Promise<{ id: number; status: SourceStatus; musicAlbumId: number }[]> {
+    const rows = await client.mediaSource.findMany({
+      where: {
+        musicTorrentId: torrent.musicTorrentId,
+        musicAlbumId: { not: null },
+      },
+      select: { id: true, status: true, musicAlbumId: true },
+      orderBy: { id: 'asc' },
+    });
+    return rows as { id: number; status: SourceStatus; musicAlbumId: number }[];
+  }
+
+  // Spec 132, REQ-9
+  private async lockAlbums(
+    tx: Tx,
+    sources: { musicAlbumId: number }[],
+  ): Promise<void> {
+    const ids = [...new Set(sources.map((source) => source.musicAlbumId))];
+    for (const albumId of ids.sort((a, b) => a - b))
+      await this.lockAlbum(tx, albumId);
+  }
+
+  // Spec 131, REQ-12
+  private async retryTorrentRow(
+    id: number,
+    torrent: TorrentControl,
+    userId: string,
+  ): Promise<Download> {
+    const row = await this.prisma.musicTrackDownload.findUnique({
+      where: { id },
+      select: { status: true, retryable: true, errorKey: true },
+    });
+    const sourceFailure =
+      row !== null &&
+      row.status === 'ERROR' &&
+      row.retryable &&
+      row.errorKey !== null &&
+      SOURCE_RETRY_KEYS.includes(row.errorKey);
+    if (sourceFailure && torrent.status === 'ERROR')
+      return this.retryTorrentSource(torrent, userId);
+    return this.download(torrent.id, userId);
+  }
+
+  // Spec 131, REQ-12 REQ-14; Spec 065, REQ-1
+  private async retryTorrentSource(
+    torrent: TorrentControl,
+    userId: string,
+  ): Promise<Download> {
+    if (torrent.errorKey === ERROR_KEYS.MUSIC_TORRENT_NO_METADATA) {
+      await this.capabilities.assertMusicEnabled();
+      await this.readdTorrent(torrent);
+    } else if (
+      torrent.errorKey !== null &&
+      RESCAN_KEYS.includes(torrent.errorKey)
+    ) {
+      await this.rescanTorrent(torrent);
+    }
+    return this.download(torrent.id, userId);
+  }
+
+  // Spec 131, REQ-6 REQ-12 AC-11
+  private async readdTorrent(torrent: TorrentControl): Promise<void> {
+    if (torrent.downloadUrl === null || torrent.downloadPath === null) {
+      this.logger.warn(
+        `music torrent source ${torrent.id}: nothing stored to re-add`,
+      );
+      return;
+    }
+    const config = await this.settings.getMap();
+    const folder = relative(config.path_downloads ?? '.', torrent.downloadPath);
+    const url = torrent.downloadUrl;
+    try {
+      await this.qbittorrent.add(
+        [url],
+        [`music-album-${torrent.musicAlbumId}`],
+        'music',
+        {
+          folder,
+          stopCondition: 'MetadataReceived',
+        },
+      );
+    } catch (err) {
+      throw torrentClientFailure(err);
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, torrent.musicAlbumId);
+      const { count } = await tx.mediaSource.updateMany({
+        where: {
+          id: torrent.id,
+          status: 'ERROR',
+          errorKey: ERROR_KEYS.MUSIC_TORRENT_NO_METADATA,
+        },
+        data: { status: 'PENDING', errorKey: null },
+      });
+      if (count === 0) return;
+      // Spec 132, REQ-5
+      await tx.musicTorrent.updateMany({
+        where: { id: torrent.musicTorrentId },
+        data: { awaitingFileSelection: false, createdAt: new Date() },
+      });
+      await tx.musicTrackDownload.updateMany({
+        where: {
+          mediaSourceId: torrent.id,
+          discardedAt: null,
+          status: 'ERROR',
+          errorKey: ERROR_KEYS.MUSIC_TORRENT_NO_METADATA,
+        },
+        data: {
+          status: 'QUEUED',
+          errorKey: null,
+          retryable: false,
+          progress: 0,
+        },
+      });
+    });
+    await this.titleStatus.recomputeMusicAlbum(torrent.musicAlbumId);
+  }
+
+  // Spec 131, REQ-12 NFR-3 AC-10
+  private async rescanTorrent(torrent: TorrentControl): Promise<void> {
+    const key = torrent.errorKey!;
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, torrent.musicAlbumId);
+      const { count } = await tx.mediaSource.updateMany({
+        where: { id: torrent.id, status: 'ERROR', errorKey: key },
+        data: {
+          status: 'READY',
+          errorKey: null,
+          scanStartedAt: null,
+          scanOrphanCount: 0,
+        },
+      });
+      if (count === 0) return false;
+      await tx.musicTrackDownload.updateMany({
+        where: {
+          mediaSourceId: torrent.id,
+          discardedAt: null,
+          status: 'ERROR',
+          errorKey: key,
+        },
+        data: {
+          status: 'DOWNLOADING',
+          errorKey: null,
+          retryable: false,
+          progress: 1,
+        },
+      });
+      return true;
+    });
+    if (!claimed) return;
+
+    try {
+      await this.convertQueue.withdrawScan(torrent.id);
+    } catch (err) {
+      this.logger.warn(
+        `music torrent source ${torrent.id}: previous scan not withdrawn: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (!(await this.convertQueue.enqueueScan(torrent.id))) {
+      this.logger.warn(
+        `music torrent source ${torrent.id}: scan not enqueued, the next api boot retries it`,
+      );
+    }
+    await this.titleStatus.recomputeMusicAlbum(torrent.musicAlbumId);
   }
 
   // Spec 126, REQ-6 REQ-8 NFR-6
   private async deleteTrackFiles(trackId: number): Promise<void> {
     const rows = await this.prisma.musicTrackDownload.findMany({
-      where: { trackId, discardedAt: { not: null }, relativePath: { not: null } },
+      where: {
+        trackId,
+        discardedAt: { not: null },
+        relativePath: { not: null },
+      },
       select: { id: true, relativePath: true },
     });
     const cleared: number[] = [];
     for (const row of rows) {
       try {
-        if (await this.files.deleteFile(row.relativePath!)) cleared.push(row.id);
+        if (await this.files.deleteFile(row.relativePath!))
+          cleared.push(row.id);
       } catch (err) {
         this.logger.error(
           `could not delete music file of download ${row.id}: ${err instanceof Error ? err.message : String(err)}`,
@@ -459,18 +1147,52 @@ export class MusicAcquisitionService {
     if (cleared.length > 0) {
       await this.prisma.musicTrackDownload.updateMany({
         where: { id: { in: cleared } },
-        data: { relativePath: null, audioContainer: null, audioCodec: null, audioBitrateKbps: null, durationMs: null },
+        data: {
+          relativePath: null,
+          audioContainer: null,
+          audioCodec: null,
+          audioBitrateKbps: null,
+          durationMs: null,
+        },
       });
     }
   }
 
-  private async project(sourceIds: number[], userId: string): Promise<Download[]> {
+  private async project(
+    sourceIds: number[],
+    userId: string,
+  ): Promise<Download[]> {
     if (sourceIds.length === 0) return [];
     const sources = await this.prisma.mediaSource.findMany({
-      where: { id: { in: sourceIds }, kind: MUSIC_SOURCE_KIND, musicAlbumId: { not: null } },
-      select: { id: true, errorKey: true, musicAlbumId: true },
+      where: { id: { in: sourceIds }, musicAlbumId: { not: null } },
+      select: {
+        id: true,
+        kind: true,
+        errorKey: true,
+        musicAlbumId: true,
+        status: true,
+        releaseTitle: true,
+        unmatchedFiles: true,
+        musicTorrentId: true,
+        musicTorrent: {
+          select: {
+            infoHash: true,
+            awaitingFileSelection: true,
+            retiredAt: true,
+          },
+        },
+      },
     });
-    const albumIds = [...new Set(sources.map((source) => source.musicAlbumId!))];
+    // Spec 132, REQ-3
+    const torrentFields = new Map(
+      sources.map((source) => [
+        source.id,
+        musicTorrentFields(source.musicTorrent),
+      ]),
+    );
+    const albumIds = [
+      ...new Set(sources.map((source) => source.musicAlbumId!)),
+    ];
     const [albums, tracks, rows, owners, settings] = await Promise.all([
       this.prisma.musicAlbum.findMany({
         where: { id: { in: albumIds } },
@@ -478,7 +1200,13 @@ export class MusicAcquisitionService {
       }),
       this.prisma.musicTrack.findMany({
         where: { albumId: { in: albumIds } },
-        select: { id: true, albumId: true, discNumber: true, position: true, title: true },
+        select: {
+          id: true,
+          albumId: true,
+          discNumber: true,
+          position: true,
+          title: true,
+        },
       }),
       this.prisma.musicTrackDownload.findMany({
         where: { mediaSourceId: { in: sources.map((source) => source.id) } },
@@ -501,13 +1229,21 @@ export class MusicAcquisitionService {
       }),
       this.settings.getMap(),
     ]);
+    const live = await this.liveTorrents(
+      [...torrentFields.values()].some((fields) => fields.infoHash !== null),
+    );
+    const sharing = await this.sharingByTorrent(sources);
     const artists = await this.prisma.musicArtist.findMany({
-      where: { id: { in: [...new Set(albums.map((album) => album.artistId))] } },
+      where: {
+        id: { in: [...new Set(albums.map((album) => album.artistId))] },
+      },
       select: { id: true, name: true },
     });
 
     const albumById = new Map(albums.map((album) => [album.id, album]));
-    const artistName = new Map(artists.map((artist) => [artist.id, artist.name]));
+    const artistName = new Map(
+      artists.map((artist) => [artist.id, artist.name]),
+    );
     const owned = new Set(owners.map((owner) => owner.albumId));
     const order = new Map(sourceIds.map((id, index) => [id, index]));
 
@@ -516,91 +1252,209 @@ export class MusicAcquisitionService {
       .flatMap((source) => {
         const album = albumById.get(source.musicAlbumId!);
         if (!album) return [];
+        const fields = torrentFields.get(source.id)!;
         return [
           toMusicDownload({
-            source,
+            source: { ...source, ...fields },
+            live: fields.infoHash
+              ? live.get(fields.infoHash.toLowerCase())
+              : undefined,
             album,
             artistName: artistName.get(album.artistId) ?? '',
             tracks: tracks.filter((track) => track.albumId === album.id),
             rows: rows.filter((row) => row.mediaSourceId === source.id),
             owned: owned.has(album.id),
             compressionEnabled: settings['compression_enabled'] !== 'false',
+            shared:
+              source.musicTorrentId === null
+                ? undefined
+                : sharedTorrentFacts(
+                    source.id,
+                    sharing.get(source.musicTorrentId) ?? [],
+                  ),
           }),
         ];
       });
   }
 
-  // Spec 126, REQ-2
-  private async acquire(albumId: number, trackIds: number[] | null, always: boolean): Promise<Acquisition> {
-    const outcome = await this.prisma.$transaction(async (tx): Promise<Acquisition> => {
-      await this.lockAlbum(tx, albumId);
-      const tracks = await tx.musicTrack.findMany({
-        where: trackIds === null ? { albumId } : { albumId, id: { in: trackIds } },
-        select: { id: true, youtubeChosenByUser: true, youtubeVideoId: true, filePath: true },
-        orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
-      });
-      const rows = await tx.musicTrackDownload.findMany({
-        where: { trackId: { in: tracks.map((track) => track.id) } },
-        select: {
-          id: true,
-          trackId: true,
-          status: true,
-          discardedAt: true,
-          relativePath: true,
-          convertedAt: true,
-          filedAt: true,
-        },
-      });
-      const wanted = tracks.filter((track) =>
-        ACQUIRABLE.includes(
-          deriveMusicTrackStatus({
-            filePath: track.filePath,
-            downloads: rows.filter((row) => row.trackId === track.id),
-          }),
+  // Spec 132, REQ-8
+  private async sharingByTorrent(
+    sources: readonly { musicTorrentId: number | null }[],
+  ): Promise<Map<number, SharingSource[]>> {
+    const torrentIds = [
+      ...new Set(
+        sources.flatMap((source) =>
+          source.musicTorrentId === null ? [] : [source.musicTorrentId],
         ),
-      );
-
-      const existing = await tx.mediaSource.findFirst({
-        where: { musicAlbumId: albumId, kind: MUSIC_SOURCE_KIND },
-        select: { id: true },
+      ),
+    ];
+    const byTorrent = new Map<number, SharingSource[]>();
+    if (torrentIds.length === 0) return byTorrent;
+    const rows = await this.prisma.mediaSource.findMany({
+      where: {
+        musicTorrentId: { in: torrentIds },
+        musicAlbumId: { not: null },
+      },
+      select: {
+        id: true,
+        musicTorrentId: true,
+        status: true,
+        errorKey: true,
+        unmatchedFiles: true,
+        musicAlbum: { select: { id: true, title: true } },
+      },
+    });
+    for (const row of rows) {
+      if (row.musicAlbum === null || row.musicTorrentId === null) continue;
+      const list = byTorrent.get(row.musicTorrentId) ?? [];
+      list.push({
+        id: row.id,
+        albumId: row.musicAlbum.id,
+        albumTitle: row.musicAlbum.title,
+        status: row.status,
+        errorKey: row.errorKey,
+        unmatchedFiles: row.unmatchedFiles,
       });
-      if (wanted.length === 0) {
-        if (existing || !always) return { sourceId: existing?.id ?? null, created: [] };
-        return { sourceId: await this.createSource(tx, albumId), created: [] };
-      }
-      const sourceId = existing?.id ?? (await this.createSource(tx, albumId));
+      byTorrent.set(row.musicTorrentId, list);
+    }
+    return byTorrent;
+  }
 
-      const wantedIds = new Set(wanted.map((track) => track.id));
-      const failed = rows.filter((row) => row.discardedAt === null && wantedIds.has(row.trackId));
-      if (failed.length > 0) {
-        await tx.musicTrackDownload.updateMany({
-          where: { id: { in: failed.map((row) => row.id) } },
-          data: { discardedAt: new Date() },
-        });
-      }
-      const autoMatched = wanted.filter((track) => !track.youtubeChosenByUser).map((track) => track.id);
-      if (autoMatched.length > 0) {
-        await tx.musicTrack.updateMany({
-          where: { id: { in: autoMatched } },
-          data: { youtubeVideoId: null },
-        });
-      }
-
-      const created: number[] = [];
-      for (const track of wanted) {
-        const row = await tx.musicTrackDownload.create({
-          data: {
-            mediaSourceId: sourceId,
-            trackId: track.id,
-            status: 'QUEUED',
-            videoId: track.youtubeChosenByUser ? track.youtubeVideoId : null,
+  // Spec 131, REQ-11
+  private async liveTorrents(
+    wanted: boolean,
+  ): Promise<Map<string, MusicTorrentLive>> {
+    if (!wanted) return new Map();
+    try {
+      const rows = await this.qbittorrent.info(undefined, 'music');
+      return new Map(
+        rows.map((row) => [
+          row.hash.toLowerCase(),
+          {
+            rawState: row.rawState,
+            progress: row.progress,
+            dlspeed: row.dlspeed,
           },
+        ]),
+      );
+    } catch (err) {
+      this.logger.warn(
+        `music torrents: live state unavailable: ${describeTorrentClientFailure(err)}`,
+      );
+      return new Map();
+    }
+  }
+
+  // Spec 126, REQ-2; Spec 131, REQ-10
+  private async acquire(
+    albumId: number,
+    trackIds: number[] | null,
+    always: boolean,
+    matchFirst = false,
+  ): Promise<Acquisition> {
+    const outcome = await this.prisma.$transaction(
+      async (tx): Promise<Acquisition> => {
+        await this.lockAlbum(tx, albumId);
+        const active = await this.activeSource(tx, albumId);
+        if (active !== null && active.kind !== MUSIC_SOURCE_KIND) {
+          if (always)
+            throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE);
+          return { sourceId: null, created: [] };
+        }
+        const tracks = await tx.musicTrack.findMany({
+          where:
+            trackIds === null ? { albumId } : { albumId, id: { in: trackIds } },
+          select: {
+            id: true,
+            youtubeChosenByUser: true,
+            youtubeVideoId: true,
+            filePath: true,
+          },
+          orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+        });
+        const rows = await tx.musicTrackDownload.findMany({
+          where: { trackId: { in: tracks.map((track) => track.id) } },
+          select: {
+            id: true,
+            trackId: true,
+            status: true,
+            discardedAt: true,
+            relativePath: true,
+            convertedAt: true,
+            filedAt: true,
+          },
+        });
+        const wanted = tracks.filter((track) =>
+          ACQUIRABLE.includes(
+            deriveMusicTrackStatus({
+              filePath: track.filePath,
+              downloads: rows.filter((row) => row.trackId === track.id),
+            }),
+          ),
+        );
+
+        const existing = await tx.mediaSource.findFirst({
+          where: { musicAlbumId: albumId, kind: MUSIC_SOURCE_KIND },
           select: { id: true },
         });
-        created.push(row.id);
-      }
-      return { sourceId, created };
-    });
+        if (wanted.length === 0) {
+          if (existing || !always)
+            return { sourceId: existing?.id ?? null, created: [] };
+          return {
+            sourceId: await this.createSource(tx, albumId),
+            created: [],
+          };
+        }
+        const sourceId = existing?.id ?? (await this.createSource(tx, albumId));
+
+        const wantedIds = new Set(wanted.map((track) => track.id));
+        const failed = rows.filter(
+          (row) => row.discardedAt === null && wantedIds.has(row.trackId),
+        );
+        if (failed.length > 0) {
+          await tx.musicTrackDownload.updateMany({
+            where: { id: { in: failed.map((row) => row.id) } },
+            data: { discardedAt: new Date() },
+          });
+        }
+        const autoMatched = wanted
+          .filter((track) => !track.youtubeChosenByUser)
+          .map((track) => track.id);
+        const matchOnly =
+          matchFirst &&
+          active === null &&
+          autoMatched.length > 0 &&
+          (await tx.musicAlbum.count({
+            where: { id: albumId, torrentFallbackAt: null },
+          })) > 0;
+        if (autoMatched.length > 0) {
+          await tx.musicTrack.updateMany({
+            where: { id: { in: autoMatched } },
+            data: { youtubeVideoId: null },
+          });
+        }
+
+        const created: number[] = [];
+        for (const track of wanted) {
+          const videoId = track.youtubeChosenByUser
+            ? track.youtubeVideoId
+            : null;
+          const alreadyMatched = matchOnly && videoId !== null;
+          const row = await tx.musicTrackDownload.create({
+            data: {
+              mediaSourceId: sourceId,
+              trackId: track.id,
+              status: alreadyMatched ? 'DOWNLOADING' : 'QUEUED',
+              videoId,
+              matchOnly,
+            },
+            select: { id: true },
+          });
+          if (!alreadyMatched) created.push(row.id);
+        }
+        return { sourceId, created };
+      },
+    );
 
     await this.releaseHold();
     for (const id of outcome.created) {
@@ -609,6 +1463,91 @@ export class MusicAcquisitionService {
     if (outcome.sourceId !== null) {
       await this.titleStatus.recomputeMusicAlbum(albumId);
     }
+    return outcome;
+  }
+
+  // Spec 131, REQ-10
+  async fallbackEnabled(): Promise<boolean> {
+    return (await this.settings.getMap())[TORRENT_FALLBACK_SETTING] === 'true';
+  }
+
+  // Spec 131, REQ-10
+  async acquireFromStoredMatches(albumId: number): Promise<Acquisition> {
+    const outcome = await this.prisma.$transaction(
+      async (tx): Promise<Acquisition> => {
+        await this.lockAlbum(tx, albumId);
+        if ((await this.activeSource(tx, albumId)) !== null)
+          return { sourceId: null, created: [] };
+        const tracks = await tx.musicTrack.findMany({
+          where: { albumId },
+          select: { id: true, youtubeVideoId: true, filePath: true },
+          orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+        });
+        const rows = await tx.musicTrackDownload.findMany({
+          where: { trackId: { in: tracks.map((track) => track.id) } },
+          select: {
+            id: true,
+            trackId: true,
+            status: true,
+            discardedAt: true,
+            relativePath: true,
+            convertedAt: true,
+            filedAt: true,
+          },
+        });
+        const wanted = tracks.filter((track) =>
+          ACQUIRABLE.includes(
+            deriveMusicTrackStatus({
+              filePath: track.filePath,
+              downloads: rows.filter((row) => row.trackId === track.id),
+            }),
+          ),
+        );
+        if (wanted.length === 0) return { sourceId: null, created: [] };
+
+        const sourceId = await this.findOrCreateSource(tx, albumId);
+        const wantedIds = new Set(wanted.map((track) => track.id));
+        const superseded = rows.filter(
+          (row) => row.discardedAt === null && wantedIds.has(row.trackId),
+        );
+        if (superseded.length > 0) {
+          await tx.musicTrackDownload.updateMany({
+            where: { id: { in: superseded.map((row) => row.id) } },
+            data: { discardedAt: new Date() },
+          });
+        }
+        const created: number[] = [];
+        for (const track of wanted) {
+          const row = await tx.musicTrackDownload.create({
+            data:
+              track.youtubeVideoId !== null
+                ? {
+                    mediaSourceId: sourceId,
+                    trackId: track.id,
+                    status: 'QUEUED',
+                    videoId: track.youtubeVideoId,
+                  }
+                : {
+                    mediaSourceId: sourceId,
+                    trackId: track.id,
+                    status: 'ERROR',
+                    errorKey: ERROR_KEYS.MUSIC_NO_MATCH,
+                    retryable: false,
+                  },
+            select: { id: true },
+          });
+          if (track.youtubeVideoId !== null) created.push(row.id);
+        }
+        return { sourceId, created };
+      },
+    );
+
+    await this.releaseHold();
+    for (const id of outcome.created) {
+      await this.queue.enqueue(id);
+    }
+    if (outcome.sourceId !== null)
+      await this.titleStatus.recomputeMusicAlbum(albumId);
     return outcome;
   }
 
@@ -633,8 +1572,8 @@ export class MusicAcquisitionService {
     return source.id;
   }
 
-  // Spec 126, REQ-2 REQ-9
-  private async lockAlbum(tx: Tx, albumId: number): Promise<void> {
+  // Spec 126, REQ-2 REQ-9; Spec 131, REQ-5
+  async lockAlbum(tx: Tx, albumId: number): Promise<void> {
     await tx.$queryRaw`SELECT id FROM music_albums WHERE id = ${albumId} FOR UPDATE`;
   }
 
@@ -651,7 +1590,8 @@ export class MusicAcquisitionService {
 
   // Spec 127, REQ-11
   private async cancelConversion(row: ConversionRow): Promise<void> {
-    if (row.convertStartedAt !== null) await this.convertQueue.publishCancel(row.id);
+    if (row.convertStartedAt !== null)
+      await this.convertQueue.publishCancel(row.id);
     else await this.convertQueue.withdraw(row.id);
   }
 
@@ -672,7 +1612,8 @@ export class MusicAcquisitionService {
 
   // Spec 128, REQ-14
   private async cancelFiling(row: ConversionRow): Promise<void> {
-    if (row.fileStartedAt !== null) await this.convertQueue.publishCancel(row.id);
+    if (row.fileStartedAt !== null)
+      await this.convertQueue.publishCancel(row.id);
     else await this.convertQueue.withdrawFiling(row.id);
   }
 
@@ -708,21 +1649,29 @@ export class MusicAcquisitionService {
 
       await tx.musicTrackDownload.updateMany({
         where: { id, status: 'ERROR', discardedAt: null, filedAt: null },
-        data: { status: 'READY', errorKey: null, retryable: false, fileStartedAt: null, fileOrphanCount: 0 },
+        data: {
+          status: 'READY',
+          errorKey: null,
+          retryable: false,
+          fileStartedAt: null,
+          fileOrphanCount: 0,
+        },
       });
       return row.trackId;
     });
     if (trackId === null) return false;
 
     if (!(await this.convertQueue.enqueueFiling(id))) {
-      this.logger.warn(`music track download ${id}: filing not enqueued, the next api boot retries it`);
+      this.logger.warn(
+        `music track download ${id}: filing not enqueued, the next api boot retries it`,
+      );
     }
     await this.titleStatus.recomputeMusicTrack(trackId);
     return true;
   }
 
-  // Spec 128, REQ-10 AC-8
-  private async adoptHeld(albumId: number, trackIds: number[] | null): Promise<void> {
+  // Spec 128, REQ-10 AC-8; Spec 131, REQ-4
+  async adoptHeld(albumId: number, trackIds: number[] | null): Promise<void> {
     const candidates = await this.prisma.musicTrack.findMany({
       where: {
         albumId,
@@ -730,7 +1679,13 @@ export class MusicAcquisitionService {
         status: { in: ACQUIRABLE },
         ...(trackIds === null ? {} : { id: { in: trackIds } }),
       },
-      select: { id: true, albumId: true, discNumber: true, position: true, title: true },
+      select: {
+        id: true,
+        albumId: true,
+        discNumber: true,
+        position: true,
+        title: true,
+      },
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
     });
     if (candidates.length === 0) return;
@@ -757,7 +1712,10 @@ export class MusicAcquisitionService {
       await this.lockAlbum(tx, albumId);
       const written: number[] = [];
       for (const [trackId, filePath] of held) {
-        const { count } = await tx.musicTrack.updateMany({ where: { id: trackId, filePath: null }, data: { filePath } });
+        const { count } = await tx.musicTrack.updateMany({
+          where: { id: trackId, filePath: null },
+          data: { filePath },
+        });
         if (count === 0) continue;
         written.push(trackId);
         await tx.musicTrackDownload.updateMany({
@@ -771,11 +1729,17 @@ export class MusicAcquisitionService {
       await this.deleteTrackFiles(trackId);
       await this.titleStatus.recomputeMusicTrack(trackId);
     }
-    if (adopted.length > 0) this.logger.log(`album ${albumId}: adopted ${adopted.length} track(s) already in the library`);
+    if (adopted.length > 0)
+      this.logger.log(
+        `album ${albumId}: adopted ${adopted.length} track(s) already in the library`,
+      );
   }
 
   // Spec 127, REQ-10 REQ-13
-  private async retryConversion(id: number, source: MusicSource): Promise<boolean> {
+  private async retryConversion(
+    id: number,
+    source: MusicSource,
+  ): Promise<boolean> {
     const trackId = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
       const row = await tx.musicTrackDownload.findUnique({ where: { id } });
@@ -804,16 +1768,22 @@ export class MusicAcquisitionService {
     if (trackId === null) return false;
 
     if (!(await this.convertQueue.enqueue(id))) {
-      this.logger.warn(`music track download ${id}: conversion not enqueued, the next api boot retries it`);
+      this.logger.warn(
+        `music track download ${id}: conversion not enqueued, the next api boot retries it`,
+      );
     }
     await this.titleStatus.recomputeMusicTrack(trackId);
     return true;
   }
 
-  // Spec 126, REQ-8
-  private async ownedSource(sourceId: number, userId: string, errorId = sourceId): Promise<MusicSource> {
+  // Spec 126, REQ-8; Spec 131, REQ-12
+  private async ownedSource(
+    sourceId: number,
+    userId: string,
+    errorId = sourceId,
+  ): Promise<MusicSource> {
     const source = await this.prisma.mediaSource.findFirst({
-      where: { id: sourceId, kind: MUSIC_SOURCE_KIND },
+      where: { id: sourceId, musicAlbumId: { not: null } },
       select: { id: true, musicAlbumId: true, downloadPath: true },
     });
     if (!source || source.musicAlbumId === null) throw sourceNotFound(errorId);
@@ -826,7 +1796,10 @@ export class MusicAcquisitionService {
   }
 
   // Spec 126, REQ-8
-  private async ownedRow(id: number, userId: string): Promise<{ source: MusicSource }> {
+  private async ownedRow(
+    id: number,
+    userId: string,
+  ): Promise<{ source: MusicSource }> {
     const row = await this.prisma.musicTrackDownload.findUnique({
       where: { id },
       select: { mediaSourceId: true, discardedAt: true },
@@ -835,7 +1808,10 @@ export class MusicAcquisitionService {
     return { source: await this.ownedSource(row.mediaSourceId, userId, id) };
   }
 
-  private async assertOwnedAlbum(albumId: number, userId: string): Promise<void> {
+  private async assertOwnedAlbum(
+    albumId: number,
+    userId: string,
+  ): Promise<void> {
     const album = await this.prisma.musicAlbum.findFirst({
       where: { id: albumId, ...ownedAlbumWhere(userId) },
       select: { id: true },
@@ -844,7 +1820,9 @@ export class MusicAcquisitionService {
   }
 
   private async ownedTrack(trackId: number, userId: string) {
-    const track = await this.prisma.musicTrack.findUnique({ where: { id: trackId } });
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: trackId },
+    });
     if (!track) throw notAvailable();
     await this.assertOwnedAlbum(track.albumId, userId);
     return track;

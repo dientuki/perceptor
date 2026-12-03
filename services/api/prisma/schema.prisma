@@ -322,10 +322,38 @@ model MediaSource {
   // live or failed source; `status` is left unchanged so a retired row still derives COMPLETED.
   retiredAt DateTime?
 
+  // Spec 131, REQ-8 REQ-10 NFR-3
+  unmatchedFiles  Json?
+  scanStartedAt   DateTime?
+  scanOrphanCount Int       @default(0)
+  autoAdded       Boolean   @default(false)
+
+  // Spec 132, REQ-3 NFR-2
+  musicTorrentId Int?
+  musicTorrent   MusicTorrent? @relation(fields: [musicTorrentId], references: [id], onDelete: SetNull)
+
   @@index([status])
   @@index([movieId])
   @@index([musicAlbumId])
+  @@index([musicTorrentId])
   @@map("media_sources")
+}
+
+// Spec 132, REQ-3 REQ-5 NFR-5
+model MusicTorrent {
+  id                    Int       @id @default(autoincrement())
+  infoHash              String?   @unique @db.VarChar(40)
+  downloadUrl           String?   @db.Text
+  releaseTitle          String?   @db.Text
+  downloadPath          String    @db.VarChar(500)
+  awaitingFileSelection Boolean   @default(false)
+  retiredAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  sources MediaSource[]
+
+  @@map("music_torrents")
 }
 
 // El archivo de video de un MediaSource, ya resuelto a qué película/episodio pertenece
@@ -861,6 +889,8 @@ model MusicAlbum {
   // Spec 128, REQ-6 NFR-6
   libraryFolder        String?   @db.VarChar(1000)
   metadataBackfilledAt DateTime?
+  // Spec 131, REQ-10
+  torrentFallbackAt DateTime?
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
@@ -999,6 +1029,8 @@ model MusicTrackDownload {
   fileStartedAt   DateTime?
   fileOrphanCount Int       @default(0)
   filedAt         DateTime?
+  // Spec 131, REQ-10
+  matchOnly       Boolean   @default(false)
   discardedAt      DateTime?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt

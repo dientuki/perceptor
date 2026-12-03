@@ -19,6 +19,7 @@ interface MediaManagerPanelProps {
   musicFolder: string;
   libraryRoot: MediaRoot;
   movieDbApiKey: string;
+  onMusicEnabledChange?: (enabled: boolean) => void;
 }
 
 // Spec 029, REQ-2; Spec 044, REQ-3 REQ-4; Spec 125, REQ-1; Spec 128, REQ-1
@@ -33,6 +34,7 @@ export default function MediaManagerPanel({
   musicFolder,
   libraryRoot,
   movieDbApiKey,
+  onMusicEnabledChange,
 }: MediaManagerPanelProps) {
   const t = useTranslations("settings.form");
   const [moviesOn, setMoviesOn] = useState(moviesEnabled);
@@ -120,7 +122,10 @@ export default function MediaManagerPanel({
         <Switch
           label={t("musicEnabledLabel")}
           defaultChecked={musicEnabled}
-          onChange={setMusicOn}
+          onChange={(enabled) => {
+            setMusicOn(enabled);
+            onMusicEnabledChange?.(enabled);
+          }}
         />
         <input
           type="hidden"

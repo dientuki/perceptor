@@ -84,4 +84,20 @@ export interface Download {
   musicAlbumTitle: string | null;
   musicArtistName: string | null;
   musicTracks: MusicTrackDownload[];
+  // Spec 131, REQ-6 REQ-8
+  awaitingFileSelection: boolean;
+  unmatchedFiles: string[];
+  // Spec 132, REQ-8
+  sharedWithAlbums: string[];
+}
+
+// Spec 131, GraphQL Contract Delta
+export interface MusicTorrentFile {
+  path: string;
+  sizeBytes: number;
+  audio: boolean;
+  selected: boolean;
+  // Spec 132, REQ-6
+  albumId: number | null;
+  albumTitle: string | null;
 }

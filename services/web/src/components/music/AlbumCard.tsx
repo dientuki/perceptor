@@ -10,6 +10,7 @@ type Props = {
   coverUrl: string | null;
   href?: string | null;
   action?: ReactNode;
+  badge?: ReactNode;
 };
 
 const COVER_SIZES = "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw";
@@ -23,6 +24,7 @@ export default function AlbumCard({
   coverUrl,
   href = null,
   action,
+  badge,
 }: Props) {
   const cover = <MusicCover src={coverUrl} alt={title} sizes={COVER_SIZES} />;
   const meta = [year, typeLabel].filter((part) => part !== null).join(" · ");
@@ -37,6 +39,7 @@ export default function AlbumCard({
         ) : (
           cover
         )}
+        {badge && <div className="absolute left-2 top-2">{badge}</div>}
       </div>
       {action}
       <div className="mt-3 px-1">

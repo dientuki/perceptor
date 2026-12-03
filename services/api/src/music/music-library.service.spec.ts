@@ -421,7 +421,7 @@ describe('MusicLibraryService', () => {
 
       const where = {
         users: { some: { userId: USER } },
-        status: 'COMPLETED',
+        tracks: { some: { status: { not: 'MISSING' } } },
         genres: { some: { genre: { name: 'rock' } } },
       };
       expect(prisma.musicAlbum.count).toHaveBeenCalledWith({ where });
@@ -436,12 +436,16 @@ describe('MusicLibraryService', () => {
     });
   });
 
-  // Spec 125, REQ-12: a library view whose artists or genres drop the COMPLETED filter lists
-  // an artist or genre whose albums are all still missing, and opens onto an empty page.
-  describe('downloaded library filters', () => {
-    const owned = { users: { some: { userId: USER } }, status: 'COMPLETED' };
+  // Spec 125, REQ-12: a library view that drops the started-track filter fills with a followed
+  // artist's whole untouched discography; one that requires COMPLETED hides an album that is
+  // half downloaded, and its artist with it.
+  describe('started library filters', () => {
+    const owned = {
+      users: { some: { userId: USER } },
+      tracks: { some: { status: { not: 'MISSING' } } },
+    };
 
-    it('lists only artists with a COMPLETED album the caller owns', async () => {
+    it('lists only artists with an album the caller owns and has started', async () => {
       await service.page(USER, MusicLibraryView.ARTISTS, MusicAlbumSort.ARTIST, null, 1, 24);
 
       const where = { albums: { some: owned } };
@@ -449,7 +453,7 @@ describe('MusicLibraryService', () => {
       expect(prisma.musicArtist.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
     });
 
-    it('lists and counts genres over COMPLETED albums the caller owns', async () => {
+    it('lists and counts genres over started albums the caller owns', async () => {
       await service.page(USER, MusicLibraryView.GENRES, MusicAlbumSort.ARTIST, null, 1, 24);
 
       const where = { albums: { some: { album: owned } } };

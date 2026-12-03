@@ -24,7 +24,11 @@ jest.mock('bullmq', () => ({
       return Promise.resolve(held.get(id));
     }),
     add: jest.fn(
-      (name: string, data: unknown, opts: Record<string, unknown> & { jobId: string }) => {
+      (
+        name: string,
+        data: unknown,
+        opts: Record<string, unknown> & { jobId: string },
+      ) => {
         calls.push(`add:${opts.jobId}`);
         addCalls.push({ name, data, opts });
         if (!held.has(opts.jobId)) holdJob(opts.jobId);
@@ -66,7 +70,10 @@ const validate = (name: string, data: unknown, opts: { jobId: string }) => {
 // cancel message must reach the channel the worker subscribes to, or a running conversion is never
 // interrupted. The filing job (Spec 128, REQ-2) shares the queue: if its name differs from the
 // worker's `music-file` the worker never routes it and the track sits converted forever, and if its
-// id collided with the conversion's, enqueueing one would silently remove the other.
+// id collided with the conversion's, enqueueing one would silently remove the other. The torrent
+// scan (Spec 131, REQ-7) rides the same queue with a source-keyed payload: a `trackDownloadId` in
+// its place would make the worker ask for details of a source that does not exist, and a job id
+// shared with a conversion of the same number would let one withdraw the other.
 describe('MusicConvertQueueService', () => {
   const publish = jest.fn().mockResolvedValue(1);
   const service = () =>
@@ -158,5 +165,27 @@ describe('MusicConvertQueueService', () => {
       'job.remove:music-file-42',
       'add:music-file-42',
     ]);
+  });
+
+  it('adds the torrent scan under music-torrent-scan-<id> with the source-keyed payload', async () => {
+    await expect(service().enqueueScan(7)).resolves.toBe(true);
+
+    expect(addCalls).toHaveLength(1);
+    const { name, data, opts } = addCalls[0];
+    expect(name).toBe('music-torrent-scan');
+    expect(data).toEqual({ mediaSourceId: 7 });
+    expect(opts.jobId).toBe('music-torrent-scan-7');
+    expect(() => validate(name, data, opts)).not.toThrow();
+  });
+
+  it('withdraws the scan without touching a conversion of the same number', async () => {
+    const queue = service();
+    await queue.enqueue(7);
+    await queue.enqueueScan(7);
+
+    await expect(queue.withdrawScan(7)).resolves.toBe(true);
+
+    expect(held.has('music-torrent-scan-7')).toBe(false);
+    expect(held.has('music-convert-7')).toBe(true);
   });
 });

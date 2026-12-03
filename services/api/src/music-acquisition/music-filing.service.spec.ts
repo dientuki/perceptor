@@ -15,7 +15,13 @@ import { MusicReportsService } from './music-reports.service';
 import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { MusicCandidateKind } from './entities/music-candidate-kind.enum';
-import { createMusicHarness, errorKeyOf, MusicHarness, OWNER, rejectionKey } from './testing/music-harness';
+import {
+  createMusicHarness,
+  errorKeyOf,
+  MusicHarness,
+  OWNER,
+  rejectionKey,
+} from './testing/music-harness';
 
 const VIDEO = 'dQw4w9WgXcQ';
 const ALBUM_FOLDER = 'Music/Soda Stereo/Cancion animal';
@@ -49,21 +55,48 @@ describe('MusicFilingService', () => {
       libraryFolder: null,
     });
     h.tracks.forEach((track, index) =>
-      Object.assign(track, { recordingMbid: `recording-${index + 1}`, artistCredit: null, artistMbids: [] }),
+      Object.assign(track, {
+        recordingMbid: `recording-${index + 1}`,
+        artistCredit: null,
+        artistMbids: [],
+      }),
     );
 
     roots = new MediaRootsService([
-      { id: 'downloads', label: 'Descargas', hostPath: '/host/downloads', containerPath: h.downloadsRoot },
-      { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: join(h.base, 'library') },
+      {
+        id: 'downloads',
+        label: 'Descargas',
+        hostPath: '/host/downloads',
+        containerPath: h.downloadsRoot,
+      },
+      {
+        id: 'library',
+        label: 'Biblioteca',
+        hostPath: '/host/library',
+        containerPath: join(h.base, 'library'),
+      },
     ]);
-    const settingsService = { getMap: async () => ({ ...h.settings }) } as unknown as SettingsService;
-    paths = new MusicLibraryPathsService(h.prisma as unknown as PrismaService, settingsService, roots);
-    jest.spyOn(paths, 'folderFor').mockImplementation(async (albumId: number) => {
-      const album = h.prisma.rows('musicAlbum', { id: albumId })[0];
-      if (album.libraryFolder) return album.libraryFolder;
-      return h.settings.music_library_layout === 'album_year' ? `${ALBUM_FOLDER} (1990)` : ALBUM_FOLDER;
-    });
-    cover = { stage: jest.fn().mockResolvedValue(COVER), drop: jest.fn().mockResolvedValue(undefined) };
+    const settingsService = {
+      getMap: async () => ({ ...h.settings }),
+    } as unknown as SettingsService;
+    paths = new MusicLibraryPathsService(
+      h.prisma as unknown as PrismaService,
+      settingsService,
+      roots,
+    );
+    jest
+      .spyOn(paths, 'folderFor')
+      .mockImplementation(async (albumId: number) => {
+        const album = h.prisma.rows('musicAlbum', { id: albumId })[0];
+        if (album.libraryFolder) return album.libraryFolder;
+        return h.settings.music_library_layout === 'album_year'
+          ? `${ALBUM_FOLDER} (1990)`
+          : ALBUM_FOLDER;
+      });
+    cover = {
+      stage: jest.fn().mockResolvedValue(COVER),
+      drop: jest.fn().mockResolvedValue(undefined),
+    };
     mediaServer = { notifyCreated: jest.fn().mockResolvedValue(undefined) };
     filing = new MusicFilingService(
       h.prisma as unknown as PrismaService,
@@ -74,6 +107,7 @@ describe('MusicFilingService', () => {
       cover as unknown as MusicCoverService,
       h.convertQueue as unknown as MusicConvertQueueService,
       mediaServer as unknown as MediaServerService,
+      h.torrentCleanup,
     );
 
     await h.acquisition.acquireAlbum(h.album.id, OWNER);
@@ -89,16 +123,43 @@ describe('MusicFilingService', () => {
     await h.reports.started(id);
     await h.reports.matched(
       id,
-      [{ videoId: VIDEO, title: 't', channel: 'c', durationMs: 200_000, kind: MusicCandidateKind.SONG, score: 0.9, passed: true, thumbnailUrl: null }],
+      [
+        {
+          videoId: VIDEO,
+          title: 't',
+          channel: 'c',
+          durationMs: 200_000,
+          kind: MusicCandidateKind.SONG,
+          score: 0.9,
+          passed: true,
+          thumbnailUrl: null,
+        },
+      ],
       VIDEO,
     );
     await h.writeDownloaded(join(folder, `${name}.webm`), 'downloaded');
-    await h.reports.downloaded(id, `${name}.webm`, 'webm', 'opus', 160, 200_000);
+    await h.reports.downloaded(
+      id,
+      `${name}.webm`,
+      'webm',
+      'opus',
+      160,
+      200_000,
+    );
     await h.writeDownloaded(join(folder, `${name}.opus`), 'final');
-    await h.conversion.converted(id, `${name}.opus`, 'REMUXED', 'ogg', 'opus', 160, 200_000);
+    await h.conversion.converted(
+      id,
+      `${name}.opus`,
+      'REMUXED',
+      'ogg',
+      'opus',
+      160,
+      200_000,
+    );
     return id;
   };
-  const libraryFile = (position: number) => `${ALBUM_FOLDER}/0${position} Track ${position}.opus`;
+  const libraryFile = (position: number) =>
+    `${ALBUM_FOLDER}/0${position} Track ${position}.opus`;
   const fileTrack = async (index: number, adopted = false) => {
     const id = await converted(index);
     await filing.details(id);
@@ -111,11 +172,28 @@ describe('MusicFilingService', () => {
   describe('details', () => {
     it('serves the input, the library root, the stem and prefix under the album folder, the cover and the catalog tags', async () => {
       const id = await converted(1);
-      Object.assign(h.tracks[1], { artistCredit: 'Gustavo Cerati feat. Zeta', artistMbids: ['cerati', 'zeta'], isrcs: ['ARF2', 'ARF9'] });
-      for (const [name, votes] of [['rock', 3], ['pop', 5], ['alternative', 3], ['new wave', 1]] as const) {
-        h.prisma.seed('musicAlbumGenre', { albumId: h.album.id, genreId: genre(name).id, votes });
+      Object.assign(h.tracks[1], {
+        artistCredit: 'Gustavo Cerati feat. Zeta',
+        artistMbids: ['cerati', 'zeta'],
+        isrcs: ['ARF2', 'ARF9'],
+      });
+      for (const [name, votes] of [
+        ['rock', 3],
+        ['pop', 5],
+        ['alternative', 3],
+        ['new wave', 1],
+      ] as const) {
+        h.prisma.seed('musicAlbumGenre', {
+          albumId: h.album.id,
+          genreId: genre(name).id,
+          votes,
+        });
       }
-      h.prisma.seed('musicArtistGenre', { artistId: h.artist.id, genreId: genre('latin').id, votes: 9 });
+      h.prisma.seed('musicArtistGenre', {
+        artistId: h.artist.id,
+        genreId: genre('latin').id,
+        votes: 9,
+      });
       h.settings.music_enabled = 'false';
 
       await expect(filing.details(id)).resolves.toEqual({
@@ -145,13 +223,25 @@ describe('MusicFilingService', () => {
           albumArtistMbid: 'soda-stereo-mbid',
         },
       });
-      expect(cover.stage).toHaveBeenCalledWith({ id: h.album.id, mbid: 'release-group-mbid', editionMbid: 'edition-mbid' });
+      expect(cover.stage).toHaveBeenCalledWith({
+        id: h.album.id,
+        mbid: 'release-group-mbid',
+        editionMbid: 'edition-mbid',
+      });
     });
 
     it('falls back to the album artist and the artist genres when the track and album carry none', async () => {
       const id = await converted(0);
-      h.prisma.seed('musicArtistGenre', { artistId: h.artist.id, genreId: genre('rock').id, votes: 2 });
-      h.prisma.seed('musicArtistGenre', { artistId: h.artist.id, genreId: genre('latin').id, votes: 7 });
+      h.prisma.seed('musicArtistGenre', {
+        artistId: h.artist.id,
+        genreId: genre('rock').id,
+        votes: 2,
+      });
+      h.prisma.seed('musicArtistGenre', {
+        artistId: h.artist.id,
+        genreId: genre('latin').id,
+        votes: 7,
+      });
 
       const { tags } = await filing.details(id);
 
@@ -170,7 +260,9 @@ describe('MusicFilingService', () => {
       h.settings.music_library_layout = 'album_year';
       const later = await filing.details(second);
 
-      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder).toBe(ALBUM_FOLDER);
+      expect(
+        h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder,
+      ).toBe(ALBUM_FOLDER);
       expect(later.relativeStem.startsWith(`${ALBUM_FOLDER}/`)).toBe(true);
     });
 
@@ -178,10 +270,13 @@ describe('MusicFilingService', () => {
       const downloading = row(2).id;
       const filed = await fileTrack(0);
       const discarded = await converted(1);
-      h.prisma.rows('musicTrackDownload', { id: discarded })[0].discardedAt = new Date();
+      h.prisma.rows('musicTrackDownload', { id: discarded })[0].discardedAt =
+        new Date();
 
       for (const id of [downloading, filed, discarded]) {
-        expect(await rejectionKey(filing.details(id))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+        expect(await rejectionKey(filing.details(id))).toBe(
+          ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+        );
       }
     });
   });
@@ -206,10 +301,12 @@ describe('MusicFilingService', () => {
       await filing.details(id);
       const original = h.files.deleteFile.bind(h.files);
       const recordedWhenDeleting: unknown[] = [];
-      const deletes = jest.spyOn(h.files, 'deleteFile').mockImplementation(async (path: string) => {
-        recordedWhenDeleting.push(h.track(h.tracks[0].id).filePath);
-        return original(path);
-      });
+      const deletes = jest
+        .spyOn(h.files, 'deleteFile')
+        .mockImplementation(async (path: string) => {
+          recordedWhenDeleting.push(h.track(h.tracks[0].id).filePath);
+          return original(path);
+        });
 
       await expect(filing.filed(id, libraryFile(1), false)).resolves.toBe(true);
       deletes.mockClear();
@@ -218,8 +315,14 @@ describe('MusicFilingService', () => {
       expect(recordedWhenDeleting).toEqual([libraryFile(1)]);
       expect(deletes).not.toHaveBeenCalled();
       expect(existsSync(file('1-1.opus'))).toBe(false);
-      expect(row()).toMatchObject({ filedAt: expect.any(Date), fileStartedAt: null });
-      expect(h.track(h.tracks[0].id)).toMatchObject({ filePath: libraryFile(1), status: 'COMPLETED' });
+      expect(row()).toMatchObject({
+        filedAt: expect.any(Date),
+        fileStartedAt: null,
+      });
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        filePath: libraryFile(1),
+        status: 'COMPLETED',
+      });
       expect(mediaServer.notifyCreated).not.toHaveBeenCalled();
     });
 
@@ -233,10 +336,14 @@ describe('MusicFilingService', () => {
       await filing.filed(last, libraryFile(3), false);
 
       expect(mediaServer.notifyCreated).toHaveBeenCalledTimes(1);
-      expect(mediaServer.notifyCreated).toHaveBeenCalledWith(join(h.base, 'library', ALBUM_FOLDER));
+      expect(mediaServer.notifyCreated).toHaveBeenCalledWith(
+        join(h.base, 'library', ALBUM_FOLDER),
+      );
       expect(cover.drop).toHaveBeenCalledTimes(1);
       expect(cover.drop).toHaveBeenCalledWith(h.album.id);
-      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].status).toBe('COMPLETED');
+      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].status).toBe(
+        'COMPLETED',
+      );
     });
 
     it('notifies nothing when the last track was adopted, but still drops the staged cover', async () => {
@@ -254,7 +361,9 @@ describe('MusicFilingService', () => {
       await filing.details(id);
       h.prisma.rows('musicTrackDownload', { id })[0].discardedAt = new Date();
 
-      expect(await rejectionKey(filing.filed(id, libraryFile(1), false))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      expect(await rejectionKey(filing.filed(id, libraryFile(1), false))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
       expect(h.track(h.tracks[0].id).filePath).toBeNull();
       expect(existsSync(file('1-1.opus'))).toBe(true);
     });
@@ -263,16 +372,24 @@ describe('MusicFilingService', () => {
       ['a path escaping the root', '../outside/01 Track 1.opus'],
       ['a path outside the album folder', 'Music/Other/Album/01 Track 1.opus'],
       ['an absolute path', '/library/Music/01 Track 1.opus'],
-    ])('refuses %s, fails the row file_failed and keeps the input', async (_label, path) => {
-      const id = await converted(0);
-      await filing.details(id);
+    ])(
+      'refuses %s, fails the row file_failed and keeps the input',
+      async (_label, path) => {
+        const id = await converted(0);
+        await filing.details(id);
 
-      await expect(filing.filed(id, path, false)).rejects.toBeDefined();
+        await expect(filing.filed(id, path, false)).rejects.toBeDefined();
 
-      expect(row()).toMatchObject({ status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_FILE_FAILED, retryable: true, filedAt: null });
-      expect(h.track(h.tracks[0].id).filePath).toBeNull();
-      expect(existsSync(file('1-1.opus'))).toBe(true);
-    });
+        expect(row()).toMatchObject({
+          status: 'ERROR',
+          errorKey: ERROR_KEYS.MUSIC_FILE_FAILED,
+          retryable: true,
+          filedAt: null,
+        });
+        expect(h.track(h.tracks[0].id).filePath).toBeNull();
+        expect(existsSync(file('1-1.opus'))).toBe(true);
+      },
+    );
   });
 
   describe('failed', () => {
@@ -281,12 +398,21 @@ describe('MusicFilingService', () => {
       await filing.started(id);
 
       await filing.failed(id, ERROR_KEYS.MUSIC_FILE_FAILED, true);
-      await expect(filing.failed(id, ERROR_KEYS.MUSIC_FILE_FAILED, true)).resolves.toBe(true);
+      await expect(
+        filing.failed(id, ERROR_KEYS.MUSIC_FILE_FAILED, true),
+      ).resolves.toBe(true);
 
-      expect(row()).toMatchObject({ status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_FILE_FAILED, retryable: true, fileStartedAt: null });
+      expect(row()).toMatchObject({
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_FILE_FAILED,
+        retryable: true,
+        fileStartedAt: null,
+      });
       expect(existsSync(file('1-1.opus'))).toBe(true);
       expect(h.track(h.tracks[0].id).status).toBe('ERROR');
-      expect(await rejectionKey(filing.filed(id, libraryFile(1), false))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      expect(await rejectionKey(filing.filed(id, libraryFile(1), false))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
     });
   });
 
@@ -297,7 +423,11 @@ describe('MusicFilingService', () => {
       h.convertQueue.enqueueFiling.mockClear();
 
       await filing.reconcileOrphans();
-      expect(row()).toMatchObject({ status: 'READY', fileStartedAt: null, fileOrphanCount: 1 });
+      expect(row()).toMatchObject({
+        status: 'READY',
+        fileStartedAt: null,
+        fileOrphanCount: 1,
+      });
       expect(h.convertQueue.enqueueFiling).toHaveBeenCalledWith(id);
 
       await filing.started(id);
@@ -336,14 +466,22 @@ describe('MusicFilingService', () => {
   });
 
   describe('MusicServiceResolver', () => {
-    const user: AuthPrincipal = { type: 'user', id: OWNER, username: 'owner', jti: 'j' };
+    const user: AuthPrincipal = {
+      type: 'user',
+      id: OWNER,
+      username: 'owner',
+      jti: 'j',
+    };
 
     it('rejects a signed-in user on the four filing operations before touching anything', async () => {
-      const unreachable = new Proxy({}, {
-        get: () => () => {
-          throw new Error('reached the service');
+      const unreachable = new Proxy(
+        {},
+        {
+          get: () => () => {
+            throw new Error('reached the service');
+          },
         },
-      });
+      );
       const resolver = new MusicServiceResolver(
         unreachable as MusicReportsService,
         unreachable as MusicConversionService,
@@ -354,7 +492,8 @@ describe('MusicFilingService', () => {
         () => resolver.musicFileDetails(user, 1),
         () => resolver.musicFileStarted(user, 1),
         () => resolver.musicTrackFiled(user, 1, 'a.opus', false),
-        () => resolver.musicFileFailed(user, 1, ERROR_KEYS.MUSIC_FILE_FAILED, true),
+        () =>
+          resolver.musicFileFailed(user, 1, ERROR_KEYS.MUSIC_FILE_FAILED, true),
       ];
       for (const call of calls) {
         let key: string | undefined;

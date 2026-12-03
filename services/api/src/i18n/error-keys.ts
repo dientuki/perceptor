@@ -57,7 +57,8 @@ export const ERROR_KEYS = {
   MUSIC_INVALID_COOKIES: 'error.music.invalid_cookies',
   MUSIC_NO_MATCH: 'error.music.no_match',
   MUSIC_YOUTUBE_BLOCKED: 'error.music.youtube_blocked',
-  MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES: 'error.music.youtube_blocked_with_cookies',
+  MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES:
+    'error.music.youtube_blocked_with_cookies',
   MUSIC_VIDEO_UNAVAILABLE: 'error.music.video_unavailable',
   MUSIC_DOWNLOAD_FAILED: 'error.music.download_failed',
   MUSIC_INTERRUPTED: 'error.music.interrupted',
@@ -78,6 +79,20 @@ export const ERROR_KEYS = {
   MUSIC_PLAYLIST_TRACK_NOT_IN_ALBUM: 'error.music.playlist_track_not_in_album',
   // Spec 129, REQ-15
   MUSIC_SPOTIFY_ALBUM_NO_MATCH: 'error.music.spotify_album_no_match',
+  // Spec 131
+  MUSIC_ALBUM_SOURCE_BUSY: 'error.music.album_source_busy',
+  MUSIC_ALBUM_TORRENT_ACTIVE: 'error.music.album_torrent_active',
+  // Spec 132
+  MUSIC_ALBUMS_REQUIRED: 'error.music.albums_required',
+  MUSIC_ALBUMS_SOURCE_BUSY: 'error.music.albums_source_busy',
+  MUSIC_TORRENT_SELECTION_CLOSED: 'error.music.torrent_selection_closed',
+  MUSIC_TORRENT_NO_AUDIO_SELECTED: 'error.music.torrent_no_audio_selected',
+  MUSIC_TORRENT_NO_METADATA: 'error.music.torrent_no_metadata',
+  MUSIC_CUE_IMAGE_UNSUPPORTED: 'error.music.cue_image_unsupported',
+  MUSIC_TORRENT_NO_MATCH: 'error.music.torrent_no_match',
+  MUSIC_SCAN_FAILED: 'error.music.scan_failed',
+  MUSIC_SCAN_INTERRUPTED: 'error.music.scan_interrupted',
+  MUSIC_NOT_IN_TORRENT: 'error.music.not_in_torrent',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',
@@ -176,8 +191,10 @@ export const ERROR_KEYS = {
   DOWNLOAD_RETRY_ENQUEUE_FAILED: 'error.download.retry_enqueue_failed',
 
   // Spec 101
-  SUBTITLE_EMBED_UNSUPPORTED_MEDIA_SERVER: 'error.subtitleEmbed.unsupported_media_server',
-  SUBTITLE_EMBED_MEDIA_SERVER_UNAVAILABLE: 'error.subtitleEmbed.media_server_unavailable',
+  SUBTITLE_EMBED_UNSUPPORTED_MEDIA_SERVER:
+    'error.subtitleEmbed.unsupported_media_server',
+  SUBTITLE_EMBED_MEDIA_SERVER_UNAVAILABLE:
+    'error.subtitleEmbed.media_server_unavailable',
   SUBTITLE_EMBED_NO_FILE: 'error.subtitleEmbed.no_file',
   SUBTITLE_EMBED_NOT_MKV: 'error.subtitleEmbed.not_mkv',
   SUBTITLE_EMBED_OUTSIDE_LIBRARY: 'error.subtitleEmbed.outside_library',
@@ -189,7 +206,8 @@ export const ERROR_KEYS = {
   SUBTITLE_EMBED_STALE_LISTING: 'error.subtitleEmbed.stale_listing',
   LIBRARY_PROBE_INVALID_TARGET: 'error.libraryProbe.invalid_target',
   LIBRARY_PROBE_NOT_FOUND: 'error.libraryProbe.not_found',
-  LIBRARY_PROBE_MEDIA_SERVER_UNAVAILABLE: 'error.libraryProbe.media_server_unavailable',
+  LIBRARY_PROBE_MEDIA_SERVER_UNAVAILABLE:
+    'error.libraryProbe.media_server_unavailable',
   SUBTITLE_EMBED_BUSY: 'error.subtitleEmbed.busy',
   // Spec 123, REQ-17 REQ-19
   LIBRARY_TAGS_MIGRATION_RUNNING: 'error.libraryTags.migration_running',
@@ -205,13 +223,17 @@ export const ERROR_KEYS = {
   SUBTITLE_EMBED_VERIFY_FAILED: 'error.subtitleEmbed.verify_failed',
   SUBTITLE_EMBED_NOT_WRITABLE: 'error.subtitleEmbed.not_writable',
   SUBTITLE_EMBED_INTERRUPTED: 'error.subtitleEmbed.interrupted',
-  SUBTITLE_EMBED_SIDECAR_DELETE_FAILED: 'error.subtitleEmbed.sidecar_delete_failed',
-  SUBTITLE_EMBED_JELLYFIN_REFRESH_FAILED: 'error.subtitleEmbed.jellyfin_refresh_failed',
+  SUBTITLE_EMBED_SIDECAR_DELETE_FAILED:
+    'error.subtitleEmbed.sidecar_delete_failed',
+  SUBTITLE_EMBED_JELLYFIN_REFRESH_FAILED:
+    'error.subtitleEmbed.jellyfin_refresh_failed',
 
   // Spec 113, REQ-4
   SUBTITLE_EMBED_SYNC_FAILED: 'error.subtitleEmbed.sync_failed',
-  SUBTITLE_EMBED_SYNC_FRAMERATE_MISMATCH: 'error.subtitleEmbed.sync_framerate_mismatch',
-  SUBTITLE_EMBED_SYNC_OFFSET_TOO_LARGE: 'error.subtitleEmbed.sync_offset_too_large',
+  SUBTITLE_EMBED_SYNC_FRAMERATE_MISMATCH:
+    'error.subtitleEmbed.sync_framerate_mismatch',
+  SUBTITLE_EMBED_SYNC_OFFSET_TOO_LARGE:
+    'error.subtitleEmbed.sync_offset_too_large',
   SUBTITLE_EMBED_SYNC_INCOMPLETE: 'error.subtitleEmbed.sync_incomplete',
   SUBTITLE_EMBED_SYNC_LOW_SCORE: 'error.subtitleEmbed.sync_low_score',
   SUBTITLE_EMBED_SYNC_NOT_FOUND: 'error.subtitleEmbed.sync_not_found',
@@ -225,10 +247,12 @@ export const ERROR_KEYS = {
     'error.subtitleEmbed.upload_staging_failed',
 
   // Spec 103
-  SUBTITLE_SEARCH_UNSUPPORTED_MEDIA_SERVER: 'error.subtitleSearch.unsupported_media_server',
+  SUBTITLE_SEARCH_UNSUPPORTED_MEDIA_SERVER:
+    'error.subtitleSearch.unsupported_media_server',
   SUBTITLE_SEARCH_SYNC_NOT_FOUND: 'error.subtitleSearch.sync_not_found',
   SUBTITLE_SEARCH_ITEM_NOT_FOUND: 'error.subtitleSearch.item_not_found',
-  SUBTITLE_SEARCH_MEDIA_SERVER_UNAVAILABLE: 'error.subtitleSearch.media_server_unavailable',
+  SUBTITLE_SEARCH_MEDIA_SERVER_UNAVAILABLE:
+    'error.subtitleSearch.media_server_unavailable',
   SUBTITLE_SEARCH_FETCH_FAILED: 'error.subtitleSearch.fetch_failed',
   SUBTITLE_SEARCH_SYNC_FAILED: 'error.subtitleSearch.sync_failed',
   SUBTITLE_SEARCH_FRAMERATE_MISMATCH: 'error.subtitleSearch.framerate_mismatch',
@@ -241,11 +265,14 @@ export const ERROR_KEYS = {
   SUBTITLE_SEARCH_NO_LANGUAGES: 'error.subtitleSearch.no_languages',
 
   // Spec 107
-  SUBTITLE_SEARCH_PROVIDER_NOT_CONFIGURED: 'error.subtitleSearch.provider_not_configured',
+  SUBTITLE_SEARCH_PROVIDER_NOT_CONFIGURED:
+    'error.subtitleSearch.provider_not_configured',
   SUBTITLE_SEARCH_NO_LIBRARY_PATH: 'error.subtitleSearch.no_library_path',
   SUBTITLE_SEARCH_PROBE_NOT_FOUND: 'error.subtitleSearch.probe_not_found',
-  SUBTITLE_SEARCH_PROVIDER_UNAUTHORIZED: 'error.subtitleSearch.provider_unauthorized',
-  SUBTITLE_SEARCH_PROVIDER_UNAVAILABLE: 'error.subtitleSearch.provider_unavailable',
+  SUBTITLE_SEARCH_PROVIDER_UNAUTHORIZED:
+    'error.subtitleSearch.provider_unauthorized',
+  SUBTITLE_SEARCH_PROVIDER_UNAVAILABLE:
+    'error.subtitleSearch.provider_unavailable',
   SUBTITLE_SEARCH_QUOTA_EXHAUSTED: 'error.subtitleSearch.quota_exhausted',
   SUBTITLE_SEARCH_PROBE_FAILED: 'error.subtitleSearch.probe_failed',
 
@@ -262,12 +289,15 @@ export const ERROR_KEYS = {
   SUBTITLE_SEARCH_NO_PROVIDER: 'error.subtitleSearch.no_provider',
   SUBTITLE_SEARCH_ARCHIVE_UNUSABLE: 'error.subtitleSearch.archive_unusable',
   SUBTITLE_PROVIDER_INCOMPLETE: 'error.subtitleProvider.incomplete',
-  SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED: 'error.subtitleProvider.field_not_allowed',
+  SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED:
+    'error.subtitleProvider.field_not_allowed',
   SUBTITLE_PROVIDER_APP_KEY_MISSING: 'error.subtitleProvider.app_key_missing',
   SUBTITLE_PROVIDER_NOT_CONFIGURED: 'error.subtitleProvider.not_configured',
-  SUBTITLE_PROVIDER_LANGUAGE_UNSUPPORTED: 'error.subtitleProvider.language_unsupported',
+  SUBTITLE_PROVIDER_LANGUAGE_UNSUPPORTED:
+    'error.subtitleProvider.language_unsupported',
   SUBTITLE_PROVIDER_LANGUAGE_INVALID: 'error.subtitleProvider.language_invalid',
-  SUBTITLE_PROVIDER_LANGUAGE_DUPLICATE: 'error.subtitleProvider.language_duplicate',
+  SUBTITLE_PROVIDER_LANGUAGE_DUPLICATE:
+    'error.subtitleProvider.language_duplicate',
 
   CALENDAR_INVALID_DATE: 'error.calendar.invalid_date',
   CALENDAR_INVALID_RANGE: 'error.calendar.invalid_range',

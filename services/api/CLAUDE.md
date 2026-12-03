@@ -459,8 +459,13 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   `downloadStart`/`downloadStop`/`downloadDelete` ask `MusicAcquisitionService.isMusicSource` first and
   delegate to its `start`/`stop`/`delete` before `findOwnedSource` runs, which would answer
   `source.not_found` to the owner. `downloads()` reads video sources with
-  `where: { kind: { not: 'YOUTUBE_MUSIC' } }` and appends `downloadsForMusic(userId)`, and
-  `activeDownloadCount` keys a music row as `music:<albumId>`. The dependency points one way:
+  `where: { musicAlbumId: null }` (since `131`, a music torrent has a `TORRENT_*` kind, so `kind` no
+  longer separates music from video; `writeBackLiveStates` carries the same filter) and appends
+  `downloadsForMusic(userId)`, and
+  `activeDownloadCount` keys a music row as `music:<albumId>`. Since `131`, `isMusicSource` is keyed
+  on `musicAlbumId` (any kind), so the three controls reach a music torrent too, and
+  `handleTorrentCompleted` hands a source with `musicAlbumId` to `MusicTorrentService.completed`
+  before any video branch runs. The dependency points one way:
   `downloads/` imports `music-acquisition/`, never the reverse. Every other `mediaSource` reader in
   `downloads/`, `process-jobs/`, `title-status/`, `uploads/`, `subtitle-embed/` and `scheduler/` is
   scoped by `movieId`/`episodeId`/`seasonId`/`infoHash` or by id and needs no filter. A new
@@ -777,7 +782,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
 - **`library-probe/`** (`108-library-track-languages`) — stores which languages a library file carries on `Movie`/`Episode` (`fileAudioLanguages`/`fileSubtitleLanguages` Json, `tracksReadAt`), exposed as nullable `[String!]` field resolvers (`null` = never read, `[]` = read and empty). `LibraryProbeService.details` answers the worker (`filePath`, else the media server's path through `LibraryLocationService`), `completed` resolves sidecar tags against `Language` and writes through one `updateMany` guarded on the title's current `filePath` (a stale report returns `false`), `backfill` runs detached at boot and queues every never-read title that holds a file. Reads are requested by `LibraryProbeQueueService.request` (`library-probe` queue, job id per title, `removeOnComplete`/`removeOnFail` so a later request is never swallowed) from `ProcessJobsService.encodeCompleted`, `SubtitleEmbedService.completed` and `MediaServerReconcileService`; `syncMovie`/`syncShow` clear the three columns on demotion. Since `117`, `completed` (episode target, accepted report) also calls `ShowTrackLanguagesService.recompute` for the episode's series.
 - **`show-track-languages/`** (`117-library-list-paging-views`) — stores on `Show` the audio/subtitle languages present in every downloaded episode (`tracksReadAt` non-null, season 0 excluded; `fileAudioLanguages`/`fileSubtitleLanguages` Json, `null` = no episode in scope, `[]` = none shared), exposed by `ShowLibraryTracksResolver` in `library-probe/`. `intersect.ts` is the pure rule; `recompute(showId)` writes `Prisma.DbNull` for `null` and never throws; the two call sites are `LibraryProbeService.completed` and `MediaServerReconcileService.syncShow` (when it demoted anything); a detached boot pass recomputes every series. It is its own module because `shows/` imports `media-server/`, which would close a cycle. `media/library-page.ts` holds the shared paging helpers (`clampPageSize`, `clampPage`, `totalPages`, `possessionWhere`, `LIBRARY_ORDER`).
 - **`library-location/`** (`108`) — `LibraryLocationService.locate` is the one media-server path chain (client → `findByTmdbId` → `mediaHostPath` → `hostToContainerPath`), returning `{path}` or `{reason}` and throwing nothing; `107`'s search request and `108`'s probe each map the reason to their own error key.
-- **`indexer/`** — Prowlarr search surface. Since `073-automatic-episode-acquisition` it also owns the release ranking, moved from `web`: `ranking.ts`'s `rankTorrentResults(results, context)` is a **lexicographic comparator, not a weighted score** (resolution → preferred group → adjusted source → codec → dynamic range → audio → mandatory audio language → size → seeders → leechers; never reintroduce a sum). Vetoes: `av1`/`vp9`, dead swarms (0 seeders and under 5 leechers), upscales (`upscale(d)`, `ai enhance(d)`/`ai enchance(d)`, `ups`), cinema captures (film only) — since `036`'s `0.9.1` a word of the searched title (`RankingContext.mediaTitle`) is removed from the release name before the token vetoes run, so *Grown Ups* is never an upscale — and — since `036`'s `spec_version` 0.9.0 — a **4K AVC veto**: a tier-5 release naming `avc`/`x264`/`h264` is dropped in pass 1, before the best resolution tier is chosen, so the veto can demote the candidate tier but never empty the candidate set. The codec rank itself depends on the resolution tier: HEVC ranks first at 4K, AVC first below it, and a tier-5 release naming no codec is **inferred**, not parsed, as `HEVC` rank 3 — the criterion decides nothing between two untagged 4K releases, only between a tagged one and an untagged one. Between two disc sources the codec (and audio) skip in `compareCandidates` applies at 4K only; below 4K codec still decides, audio still skips at every tier. REQ-7b (same amendment) moved a second inference into `source()`: whether a release is `UHD` is read off the resolution tier, never off a `uhd` token in the title — so a 2160p remux is `UHD BluRay Remux` however it is spelled, and a 1080p release naming `UHD` is not. `sourceLabel` is therefore the module's second inferred chip alongside the tier-5 `HEVC` codec label. One accepted consequence: the mandatory-audio-language promotion below is now inert for two tier-5 disc sources, since `familyCeiling`'s `{7,8}`/`{5,6}` pairs are exactly the non-UHD/UHD split the tier now decides outright — not a defect, `036`'s spec records it as deliberate. Only the best surviving resolution tier is a candidate; a mandatory audio language promotes the source rank by one, capped at its family ceiling, and is never applied to `sourceLabel`. It returns every row in indexer order annotated with `ranking`, `candidate` and `candidateRank`. `RankingContextService` (`forCaller`, `forShowOwners`) is the single definition of what arms the ranking, used by `searchTorrents` and by the `acquire_episodes` sweep. Rationale: `036`'s spec. `entities/torrent-result.entity.ts`'s `TorrentResult` Since `112-in-app-indexer-setup`, `indexer-catalog.ts` holds two pure functions — `toCatalogEntry` (the one filter for both catalog read and add: public, torrent, a 2000–2999 or 5000–5999 category, any required field present, else `null`) and `buildIndexerPayload` (the schema entry plus `enable`, `appProfileId`, `baseUrl` and the `flaresolverr` tag when the definition carries `info_flaresolverr`) — and `IndexerService` gains `catalog`/`configured`/`add`/`remove` behind four `AdminGuard` operations. The catalog projection is cached in Redis (`indexer:catalog`, 6 h); `configured` is always live. `add` re-reads the schema, is idempotent for a held definition, and maps Prowlarr's create `400` (its own site test) to `error.indexer.test_failed`; `remove` lists first because Prowlarr answers `DELETE` of an unknown id with `200 {}`, not `404`. Unlike `status()`, these operations raise `error.indexer.unavailable`.
+- **`indexer/`** — Prowlarr search surface. Since `073-automatic-episode-acquisition` it also owns the release ranking, moved from `web`: `ranking.ts`'s `rankTorrentResults(results, context)` is a **lexicographic comparator, not a weighted score** (resolution → preferred group → adjusted source → codec → dynamic range → audio → mandatory audio language → size → seeders → leechers; never reintroduce a sum). Vetoes: `av1`/`vp9`, dead swarms (0 seeders and under 5 leechers), upscales (`upscale(d)`, `ai enhance(d)`/`ai enchance(d)`, `ups`), cinema captures (film only) — since `036`'s `0.9.1` a word of the searched title (`RankingContext.mediaTitle`) is removed from the release name before the token vetoes run, so *Grown Ups* is never an upscale — and — since `036`'s `spec_version` 0.9.0 — a **4K AVC veto**: a tier-5 release naming `avc`/`x264`/`h264` is dropped in pass 1, before the best resolution tier is chosen, so the veto can demote the candidate tier but never empty the candidate set. The codec rank itself depends on the resolution tier: HEVC ranks first at 4K, AVC first below it, and a tier-5 release naming no codec is **inferred**, not parsed, as `HEVC` rank 3 — the criterion decides nothing between two untagged 4K releases, only between a tagged one and an untagged one. Between two disc sources the codec (and audio) skip in `compareCandidates` applies at 4K only; below 4K codec still decides, audio still skips at every tier. REQ-7b (same amendment) moved a second inference into `source()`: whether a release is `UHD` is read off the resolution tier, never off a `uhd` token in the title — so a 2160p remux is `UHD BluRay Remux` however it is spelled, and a 1080p release naming `UHD` is not. `sourceLabel` is therefore the module's second inferred chip alongside the tier-5 `HEVC` codec label. One accepted consequence: the mandatory-audio-language promotion below is now inert for two tier-5 disc sources, since `familyCeiling`'s `{7,8}`/`{5,6}` pairs are exactly the non-UHD/UHD split the tier now decides outright — not a defect, `036`'s spec records it as deliberate. Only the best surviving resolution tier is a candidate; a mandatory audio language promotes the source rank by one, capped at its family ceiling, and is never applied to `sourceLabel`. It returns every row in indexer order annotated with `ranking`, `candidate` and `candidateRank`. `RankingContextService` (`forCaller`, `forShowOwners`) is the single definition of what arms the ranking, used by `searchTorrents` and by the `acquire_episodes` sweep. Rationale: `036`'s spec. `entities/torrent-result.entity.ts`'s `TorrentResult` Since `112-in-app-indexer-setup`, `indexer-catalog.ts` holds two pure functions — `toCatalogEntry` (the one filter for both catalog read and add: public, torrent, a 2000–2999 or 5000–5999 category, any required field present, else `null`) and `buildIndexerPayload` (the schema entry plus `enable`, `appProfileId`, `baseUrl` and the `flaresolverr` tag when the definition carries `info_flaresolverr`) — and `IndexerService` gains `catalog`/`configured`/`add`/`remove` behind four `AdminGuard` operations. The catalog projection is cached in Redis (`indexer:catalog`, 6 h); `configured` is always live. `add` re-reads the schema, is idempotent for a held definition, and maps Prowlarr's create `400` (its own site test) to `error.indexer.test_failed`; `remove` lists first because Prowlarr answers `DELETE` of an unknown id with `200 {}`, not `404`. Unlike `status()`, these operations raise `error.indexer.unavailable`. Since `131-music-torrent-acquisition`, `music-ranking.ts` ranks music releases (`rankMusicResults`, also lexicographic: `MusicReleaseFormat` hi-res lossless → lossless → MP3 320 → V0 → other lossy → unknown, then seeders, then leechers; a candidate has a seeder and names both the artist and the album; `pack` flags a title naming more than one album), music searches are cached under `indexer:search:music:<q>` (category 3000), the catalog filter accepts 3000–3999 as `IndexerMediaCategory.MUSIC`, and `IndexerService` lives in `indexer-search.module.ts` (re-exported by `IndexerModule`) so `music-acquisition/` can import it without a module cycle.
   carries a non-null `id` (display/grouping identity, never sent back) and a nullable `infoHash` —
   a search groups every Prowlarr row instead of dropping the ones missing a hash
   (`037-indexer-result-loss`); see `clients/indexer/` below for where the grouping and the
@@ -891,10 +896,11 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     reads, the editions, the edition switch and the removals. The removals return `TitleRemoval`
     and are not gated by `music_enabled`.
 
-  Since `125` 0.2.0 (REQ-12), the library page lists only downloaded music: all four filters of
+  Since `125` 0.2.0 (REQ-12), the library page lists only music the caller has started: all four filters of
   `MusicLibraryService.page()` (artists `where`, genres `where` and `_count`, albums `where` with the
-  genre clause kept) use `ownership.ts`'s `downloadedAlbumWhere(userId)`, `ownedAlbumWhere` plus
-  `status: 'COMPLETED'`. Single-album reads and removals still use `ownedAlbumWhere`, so a registered
+  genre clause kept) use `ownership.ts`'s `startedAlbumWhere(userId)`, `ownedAlbumWhere` plus at
+  least one track not `MISSING` (`125` 0.3.0: a half-filed album reads `MISSING`, so the album
+  status cannot express "started"). Single-album reads and removals still use `ownedAlbumWhere`, so a registered
   but not yet downloaded album stays reachable by id. No SDL change.
 
   `edition.ts`'s `pickEdition` is pure: `Official` first, then most tracks, then earliest date, then
@@ -939,6 +945,61 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     `pipeline-status/music-status.ts`.
   - Tests run over `testing/music-prisma.fake.ts` (in-memory, returns copies like Prisma, cascades
     `MediaSource` → `MusicTrackDownload`) and `testing/music-harness.ts` (a real `mkdtemp` root).
+  - **Torrent path (`131-music-torrent-acquisition`).** A music torrent is a `TORRENT_SEARCH`/
+    `TORRENT_FILE` source with `musicAlbumId` set; a YouTube source and a torrent never share an
+    album (`album_source_busy` without `force`, `album_torrent_active` from the YouTube triggers).
+    `music-source-activity.ts` holds `ACTIVE_ROW_WHERE`, the one definition of "a row still in
+    flight" both refusals use. `music-torrent.service.ts` (`MusicTorrentService`): `search`
+    (`IndexerService` with music categories, ranked by `indexer/music-ranking.ts`), `attach`
+    (validate, then qBittorrent, added with `stopCondition=MetadataReceived`), `files`/`setFiles`
+    (the picker), `completed`/`scanDetails`/`scanStarted`/`scanned`/`scanFailed` (the worker's
+    `music-torrent-scan` on the `music-convert` queue; `scanned` runs REQ-8/9 and enqueues
+    conversions), `reconcileOrphans` (worker boot, `scanOrphanCount` then `scan_interrupted`), a boot
+    `backfillScans`, and the one-minute `tick`: metadata arrival or the 10-minute
+    `torrent_no_metadata` timeout, progress sync, then `MusicFallbackService.sweep()`. Metadata
+    arrival is read from the file list's size, never from `PAUSED` (qBittorrent reads `stoppedDL`).
+    `torrent-files.ts` (pure) preselects audio and `.cue` files and decides `awaitingFileSelection`;
+    `torrent-match.ts` (pure) matches scanned files to tracks by tags, disc folder and filename
+    numbers, refusing a `.cue` image. `music-torrent.resolver.ts` serves the six user operations,
+    `music-torrent-service.resolver.ts` the four service-principal ones (same principal check as
+    `music-service.resolver.ts`). `MusicTorrentCleanupService.finishIfDone` removes the torrent and
+    deletes the folder once a settled source has no active row, keeping the folder while
+    `unmatchedFiles` or an `ERROR` row still holding its input exists; it is its own provider to
+    break a cycle. Every unwind of a music torrent removes it with its files first and aborts with
+    nothing removed when the client is unreachable.
+  - **Shared torrents (`132-music-torrent-shared-albums`).** The torrent is a `MusicTorrent` row
+    (unique nullable `infoHash`, release, folder, `awaitingFileSelection`); each album keeps its own
+    `MediaSource` (`musicTorrentId`, `autoAdded`, `unmatchedFiles`, rows, status), so video sources
+    keep `MediaSource.infoHash @unique` (NFR-2). A row whose torrent is gone from qBittorrent is
+    retired (`infoHash` null, `retiredAt`), which lets a re-add create a fresh one. Adding a hash a
+    live `MusicTorrent` holds joins it (album page or the artist page's `searchMusicArtistTorrents`
+    + `addTorrentToMusicAlbums`/`addMagnetToMusicAlbums`, one source per ticked album, busy albums
+    refused with `albums_source_busy` without `force`); a video-held hash is still
+    `already_attached`, and `AttachSourceService` refuses a music-held one. One file selection per
+    torrent: `torrent-assign.ts` (pure) assigns each file to an album by the deepest folder naming its
+    title (longest title wins, a tie is unassigned), the picker labels folders by album, and each
+    album is scanned once with its assigned files plus the unassigned ones (an unassigned file two
+    albums would match is matched by neither). Completion (`completedTorrent`) stops the torrent once
+    and scans every unscanned sharing source. Stop/Play act on the torrent and every sharing source;
+    Delete unwinds only that album, and only the last source's unwind removes the torrent, its
+    folder and the row; cleanup decides for the whole torrent.
+  - **Fallback (`131` REQ-10, `music_torrent_fallback_enabled`, default `false`).**
+    `acquireMusicAlbum`/`acquireMusicArtist` first create `matchOnly` rows (`music` matches and
+    downloads nothing); `music-fallback.service.ts`'s `onMatchResolved` decides once per album
+    (`MusicAlbum.torrentFallbackAt`): no gaps, a user action, the setting off or no qualifying
+    release convert the rows to ordinary YouTube downloads in place; otherwise the best release is
+    attached with `autoAdded`, and one that needs the picker or fails falls back to YouTube
+    (`fallBackToYoutube`). Since `132` REQ-11 the fallback never joins: a pick whose hash backs a
+    live `MusicTorrent` converts the rows to YouTube in place, `attach` refuses an `autoAdded` join
+    (the pick's hash resolved late), and on a shared torrent's metadata only the auto-added sources
+    are unwound and fall back while a manual one keeps the picker. `sweep()` on the tick closes an album no report will and redoes a
+    decision stamped but unfinished after 15 minutes (`STALE_DECISION_MS`). The service reaches
+    `MusicTorrentService` through the `MUSIC_TORRENT_ATTACHER` token (`ModuleRef`, `useExisting`),
+    because the torrent service depends on it.
+  - `131` error keys thrown: `album_source_busy`, `album_torrent_active`, `torrent_selection_closed`,
+    `torrent_no_audio_selected`; stored on a source or track: `torrent_no_metadata`,
+    `cue_image_unsupported`, `torrent_no_match`, `scan_failed`, `scan_interrupted`, `not_in_torrent`
+    (all `error.music.*`).
 
 - **`music-playlists/`** (`129-spotify-playlist-import`). A user pastes a public Spotify playlist
   link; `api` reads Spotify's public embed page once (no OAuth, no Web API, at most 100 entries)
@@ -970,9 +1031,10 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   - Since 0.2.0 the bar takes album and track links too, through `importSpotifyLink`
     (`spotify-link.service.ts`): a playlist is `MusicPlaylistsService.import` wrapped; an album
     reads its embed page, searches release groups by base title and first artist and picks one with
-    `chooseAlbumReleaseGroup` (title and artist at least 0.85, version markers both ways incl.
-    `deluxe`/`remaster`/`anniversary`/`edition`, then REQ-4's type-and-date order, shared with
-    `chooseReleaseGroup`), then `addAlbum` + `acquireAlbum`, resolved inside the request and storing
+    `chooseAlbumReleaseGroup` (title and artist at least 0.85, the artist also against the group's
+    first credited artist, version markers both ways incl. `deluxe`/`remaster`/`anniversary`/
+    `edition`, then the highest title score, then REQ-4's type-and-date order, shared with
+    `chooseReleaseGroup`; 0.2.3), then `addAlbum` + `acquireAlbum`, resolved inside the request and storing
     nothing about the Spotify album (none qualifying: `spotify_album_no_match`); a track runs
     `SpotifyTrackResolver.resolve`, the per-track core lifted out of the run (shared match or
     recording search, `addAlbum`, `matchInEdition`, `recordMatch`, `acquireTrack`; it throws

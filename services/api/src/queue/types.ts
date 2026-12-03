@@ -86,3 +86,7 @@ export type MusicConvertCancelMessage = { trackDownloadId: number };
 // Spec 128, REQ-2 NFR-4
 export const MUSIC_FILE_JOB = 'music-file';
 export type MusicFileJob = { trackDownloadId: number };
+
+// Spec 131, REQ-8 NFR-3
+export const MUSIC_TORRENT_SCAN_JOB = 'music-torrent-scan';
+export type MusicTorrentScanJob = { mediaSourceId: number };

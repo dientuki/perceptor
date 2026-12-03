@@ -13,6 +13,7 @@ import DiscographyPendingNotice from "@/components/music/DiscographyPendingNotic
 import FollowArtistButton from "@/components/music/FollowArtistButton";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
+import SearchArtistTorrentButton from "@/components/music/SearchArtistTorrentButton";
 import StatusBadge from "@/components/status/StatusBadge";
 import { groupAlbums, isDownloadedAlbum } from "@/lib/music-artist-groups";
 import { musicTypeLabel } from "@/lib/music-type";
@@ -52,7 +53,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7
+// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1
 export default async function MusicArtistPage({ params }: PageProps) {
   const { id } = await params;
   const artistId = parseArtistId(id);
@@ -82,6 +83,12 @@ export default async function MusicArtistPage({ params }: PageProps) {
           <>
             <FollowArtistButton mbid={artist.mbid} followed={artist.followed} />
             {artist.followed && <AcquireArtistButton artistId={artist.id} />}
+            {artist.followed && (
+              <SearchArtistTorrentButton
+                artistId={artist.id}
+                artistName={artist.name}
+              />
+            )}
             <RemoveMusicButton
               kind="artist"
               id={artist.id}
@@ -111,9 +118,10 @@ export default async function MusicArtistPage({ params }: PageProps) {
             <p className="text-gray-500">{t("artist.empty")}</p>
           </div>
         ) : (
-          groups.map(([group, albums]) => (
+          groups.map(([group, albums], index) => (
             <ArtistAlbumGroup
               key={group}
+              defaultOpen={index === 0}
               title={t(`artist.groups.${group}`)}
               downloadedCount={albums.filter(isDownloadedAlbum).length}
               total={albums.length}

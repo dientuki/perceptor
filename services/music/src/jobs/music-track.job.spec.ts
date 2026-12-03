@@ -2,7 +2,8 @@
 // A `download_gone` answer mid-job that still sends a later report, or leaves yt-dlp's scratch in a
 // folder api is unwinding, writes a file nobody owns with every status green. A cancellation that
 // reports an outcome resurrects a track the user deleted. A cookies file left behind by a failure
-// keeps a Google account session on disk after the job that needed it is over.
+// keeps a Google account session on disk after the job that needed it is over. A match-only job that
+// still downloads files the album from YouTube while the torrent meant to cover it covers nothing.
 
 import type { Job } from 'bullmq';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -90,6 +91,7 @@ describe('handleMusicTrack', () => {
       youtubeVideoId: VIDEO_ID,
       outputDir,
       youtubeCookies: null,
+      matchOnly: false,
     };
     reports = {
       details: vi.fn<MusicReports['details']>(async () => details),
@@ -304,5 +306,88 @@ describe('handleMusicTrack', () => {
     await expect(handleMusicTrack(job(), deps)).resolves.toBe('gone');
 
     expect(reports.started).not.toHaveBeenCalled();
+  });
+
+  describe('match-only', () => {
+    let runYtDlp: Mock<MusicTrackDeps['runYtDlp']>;
+
+    beforeEach(() => {
+      details.matchOnly = true;
+      details.youtubeVideoId = null;
+      runYtDlp = vi.fn(deps.runYtDlp);
+      deps.runYtDlp = runYtDlp;
+    });
+
+    function expectNothingAfterTheMatch(): void {
+      expect(runYtDlp).not.toHaveBeenCalled();
+      expect(reports.progress).not.toHaveBeenCalled();
+      expect(reports.downloaded).not.toHaveBeenCalled();
+      expect(reports.failed).not.toHaveBeenCalled();
+    }
+
+    it('reports the passing candidate once and never runs yt-dlp', async () => {
+      deps.search = vi.fn(async () => [
+        { videoId: VIDEO_ID, title: 'De música ligera', channel: 'Soda Stereo', durationMs: 213_000, kind: 'SONG' as const, thumbnailUrl: null },
+      ]);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('matched');
+
+      expect(reports.matched).toHaveBeenCalledTimes(1);
+      expect(reports.matched).toHaveBeenCalledWith(ID, expect.any(Array), VIDEO_ID);
+      expectNothingAfterTheMatch();
+      expect(reports.blocked).not.toHaveBeenCalled();
+    });
+
+    it('reports a null choice when no candidate passes and never runs yt-dlp', async () => {
+      deps.search = vi.fn(async () => [
+        { videoId: 'zzzzzzzzzzz', title: 'Something else entirely', channel: 'Nobody', durationMs: 90_000, kind: 'UPLOAD' as const, thumbnailUrl: null },
+      ]);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('no_match');
+
+      expect(reports.matched).toHaveBeenCalledWith(ID, expect.any(Array), null);
+      expectNothingAfterTheMatch();
+    });
+
+    it('holds the queue through musicServiceBlocked on a bot check during the search', async () => {
+      deps.search = vi.fn(async () => {
+        throw new Error("Sign in to confirm you're not a bot");
+      });
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('blocked');
+
+      expect(reports.blocked).toHaveBeenCalledWith(ID, ERROR_MUSIC_YOUTUBE_BLOCKED);
+      expect(reports.matched).not.toHaveBeenCalled();
+      expectNothingAfterTheMatch();
+    });
+
+    it('reports nothing and downloads nothing when a match-only row arrives with a video', async () => {
+      details.youtubeVideoId = VIDEO_ID;
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('matched');
+
+      expect(reports.started).not.toHaveBeenCalled();
+      expect(reports.matched).not.toHaveBeenCalled();
+      expect(deps.search).not.toHaveBeenCalled();
+      expectNothingAfterTheMatch();
+      expect(reports.blocked).not.toHaveBeenCalled();
+    });
+
+    it('still downloads the chosen candidate when matchOnly is false', async () => {
+      details.matchOnly = false;
+      deps.search = vi.fn(async () => [
+        { videoId: VIDEO_ID, title: 'De música ligera', channel: 'Soda Stereo', durationMs: 213_000, kind: 'SONG' as const, thumbnailUrl: null },
+      ]);
+      ytDlp = async () => {
+        const path = await writeOutput(`${ID}.webm`);
+        return { exitCode: 0, stderr: '', factsLine: `${FACTS_PREFIX}${path}|webm|opus|130|213` };
+      };
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('downloaded');
+
+      expect(reports.matched).toHaveBeenCalledWith(ID, expect.any(Array), VIDEO_ID);
+      expect(runYtDlp).toHaveBeenCalledTimes(1);
+      expect(reports.downloaded).toHaveBeenCalledTimes(1);
+    });
   });
 });

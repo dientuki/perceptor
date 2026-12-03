@@ -65,4 +65,7 @@ export const DOWNLOAD_FIELDS = `
     }
     retryable
   }
+  awaitingFileSelection
+  unmatchedFiles
+  sharedWithAlbums
 `;

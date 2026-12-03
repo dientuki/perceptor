@@ -23,6 +23,62 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-03: `132-music-torrent-shared-albums` (code complete, live pass pending)
+
+**Scope.** `api` and `web`; `worker` and `music` untouched (the scan payload is unchanged). Two
+migrations: `music_torrent_shared` (new `music_torrents` table, `MediaSource.musicTorrentId`
+`ON DELETE SET NULL`, backfill of `131` torrent sources) and `drop_source_awaiting_file_selection`
+(the flag moved onto `MusicTorrent`). The plan's single migration was split so `tsc` stayed green
+between T002 and T005; the end state is the same. Two new thrown keys (`albums_required`,
+`albums_source_busy`), no new stored key.
+
+**Measured.**
+- `bin/npm api test`: 164 suites and 2931 tests passed (was 164 / 2869 before `132`).
+- Typechecks (`npx --no -- tsc --noEmit`) for `api` and `web`: 0 errors each.
+- `bin/comments`: `api` PASS 2749, `web` PASS 527, `worker` PASS 695, `music` PASS 70.
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1306 keys.
+- `prisma migrate status`: 72 migrations, up to date. The dev database held no `131` torrent
+  source, so the backfill moved 0 rows (AC-12 needs a `131` torrent made before migrating).
+- `schema.gql`: the `132` lines match the Contract Delta exactly (`MusicTorrentFile.albumId`/
+  `albumTitle`, `Download.sharedWithAlbums`, the three operations). The file's diff against `HEAD`
+  also carries all of `131`, which is uncommitted. `graphql-contract.md`: the `## 132` section added.
+- Lint: the production files `132` touched are clean under `eslint`/`biome`. `bin/npm api run lint`
+  (`--fix`) reformatted 287 unrelated files; those were reverted, and its prettier changes remain
+  only inside the 48 already-modified api files. `bin/npm web run lint`: 133 errors / 71 warnings,
+  unchanged.
+- `bin/npm web run build`: not run (dev stack up).
+- Browser: the artist page's "Search torrent" button, the prefilled modal and the album checklist
+  (sorted by year, `COMPLETED` album absent, Add disabled until a tick) were seen on Daft Punk, and
+  the button was absent on an unfollowed artist. Everything needing a real music torrent (picker
+  grouping, shared rows, scans, Delete) waits for T020: Prowlarr has no music indexer.
+
+## 2026-12-02: `131-music-torrent-acquisition` (code complete, live pass pending)
+
+**Scope.** `api`, `worker`, `music` and `web`. One migration (`music_torrent_acquisition`: five
+`MediaSource` columns, `MusicAlbum.torrentFallbackAt`, `MusicTrackDownload.matchOnly`), one seeded
+setting (`music_torrent_fallback_enabled = "false"`), ten new error keys, one new worker job
+(`music-torrent-scan` on `music-convert`). Spec amended to 0.1.3 during implementation (live
+`stopCondition` check on qBittorrent v5.3.0, REQ-7 wording, metadata timeout of an auto-added release).
+
+**Measured.**
+- `bin/npm api test`: 163 suites and 2845 tests passed (was 155 / 2629).
+- `bin/npm worker test`: 81 files and 1330 tests passed.
+- `bin/npm music test`: 10 files and 112 tests passed.
+- Typechecks (`npx --no -- tsc --noEmit`, with `--`) for `api`, `worker`, `music` and `web`: 0 errors each.
+- `bin/comments`: `api` PASS 2588, `worker` PASS 695, `music` PASS 70, `web` PASS 496.
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1278 keys.
+- `git status --short services/api/prisma`: `schema.prisma` and `seeds/settings.ts` modified, one new
+  migration directory. `prisma migrate status`: 70 migrations, up to date.
+- `schema.gql`: +94 lines, matching the spec's GraphQL Contract Delta exactly (block order and
+  description wrapping aside). `graphql-contract.md`: +106 (the `## 131` section).
+- Lint: `api`'s production files touched by `131` are clean after a prettier pass (except
+  `clients/indexer/client.ts`, 6 findings as at HEAD); 756 `no-unsafe-*`/`require-await` findings
+  remain in music test files, about 505 of them pre-existing. `bin/npm web run lint` repo-wide: 133
+  errors, unchanged by this feature.
+- `bin/npm web run build`: not run (dev stack up).
+- Live pass: not yet run. Prowlarr has no indexer configured, so no music search returns rows;
+  every live check of T007, T012, T014, T015 and T016 is deferred to T018.
+
 ## 2026-12-02: `125-music-catalog` amendment 0.2.0 (implemented, 4 of 6 new ACs observed)
 
 **Scope.** `api` and `web`, no SDL or migration change. `/music` lists only the caller's

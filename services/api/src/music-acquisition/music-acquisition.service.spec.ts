@@ -2,7 +2,14 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { createMusicHarness, MusicHarness, OWNER, rejectionKey, STRANGER } from './testing/music-harness';
+import {
+  createMusicHarness,
+  MusicHarness,
+  OWNER,
+  rejectionKey,
+  STRANGER,
+} from './testing/music-harness';
+import { seedMusicTorrentSource } from './testing/music-prisma.fake';
 
 const VIDEO = 'dQw4w9WgXcQ';
 const OTHER_VIDEO = 'oHg5SJYRHA0';
@@ -19,7 +26,11 @@ const OTHER_VIDEO = 'oHg5SJYRHA0';
 // the track reading DOWNLOADED; an unwind that deletes rows after a failed cancel leaves a download
 // running against a folder nothing points at. The rows are kept in an in-memory Prisma fake and files in a real
 // mkdtemp downloads root, because what is under test is the sequence of rows and files, which a
-// call-by-call mock would only restate.
+// call-by-call mock would only restate. A music torrent source (Spec 131, REQ-11 REQ-13) is the same
+// album source with a TORRENT_* kind: a reader that still means "music source" as `YOUTUBE_MUSIC`
+// leaves it out of /downloads, answers source.not_found to its owner's Delete, lets the edition
+// switch under it, and leaves it running with its folder on disk when the last owner removes the
+// album.
 describe('MusicAcquisitionService', () => {
   let h: MusicHarness;
 
@@ -29,17 +40,28 @@ describe('MusicAcquisitionService', () => {
 
   afterEach(() => h.cleanup());
 
-  const sources = () => h.prisma.rows('mediaSource', { musicAlbumId: h.album.id });
+  const sources = () =>
+    h.prisma.rows('mediaSource', { musicAlbumId: h.album.id });
 
   describe('triggers', () => {
     it('opens one source with one queued row per track and enqueues each after commit', async () => {
       const download = await h.acquisition.acquireAlbum(h.album.id, OWNER);
 
       expect(sources()).toHaveLength(1);
-      expect(sources()[0]).toMatchObject({ kind: 'YOUTUBE_MUSIC', downloadPath: join('music', String(h.album.id)) });
-      expect(h.tracks.map((track) => h.liveOf(track.id).status)).toEqual(['QUEUED', 'QUEUED', 'QUEUED']);
+      expect(sources()[0]).toMatchObject({
+        kind: 'YOUTUBE_MUSIC',
+        downloadPath: join('music', String(h.album.id)),
+      });
+      expect(h.tracks.map((track) => h.liveOf(track.id).status)).toEqual([
+        'QUEUED',
+        'QUEUED',
+        'QUEUED',
+      ]);
       expect(h.queue.enqueue).toHaveBeenCalledTimes(3);
-      expect(h.prisma.locks[0]).toEqual(['SELECT id FROM music_albums WHERE id = ? FOR UPDATE', h.album.id]);
+      expect(h.prisma.locks[0]).toEqual([
+        'SELECT id FROM music_albums WHERE id = ? FOR UPDATE',
+        h.album.id,
+      ]);
       expect(download).toMatchObject({
         mediaSourceId: sources()[0].id,
         label: 'Soda Stereo — Canción animal',
@@ -47,7 +69,9 @@ describe('MusicAcquisitionService', () => {
         status: 'QUEUED',
         jobs: [],
       });
-      expect(download.musicTracks.map((child) => child.position)).toEqual([1, 2, 3]);
+      expect(download.musicTracks.map((child) => child.position)).toEqual([
+        1, 2, 3,
+      ]);
     });
 
     it('opens no second source and no new row when the album is pressed again', async () => {
@@ -72,33 +96,56 @@ describe('MusicAcquisitionService', () => {
     it('leaves a downloaded track alone and re-acquires a failed one on a fresh row', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
       const [done, failed] = h.tracks.map((track) => h.liveOf(track.id));
-      Object.assign(done, { status: 'READY', relativePath: 'music/x/1-1.webm' });
-      Object.assign(failed, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, retryable: true });
+      Object.assign(done, {
+        status: 'READY',
+        relativePath: 'music/x/1-1.webm',
+      });
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED,
+        retryable: true,
+      });
       h.track(h.tracks[1].id).youtubeVideoId = VIDEO;
 
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
 
       expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
       expect(failed.discardedAt).toBeInstanceOf(Date);
-      expect(h.liveOf(h.tracks[1].id)).toMatchObject({ status: 'QUEUED', videoId: null });
+      expect(h.liveOf(h.tracks[1].id)).toMatchObject({
+        status: 'QUEUED',
+        videoId: null,
+      });
       expect(h.track(h.tracks[1].id).youtubeVideoId).toBeNull();
     });
 
     it('keeps the hand-picked video when a failed track is acquired again', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
-      Object.assign(h.liveOf(h.tracks[0].id), { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_VIDEO_UNAVAILABLE });
-      Object.assign(h.track(h.tracks[0].id), { youtubeVideoId: VIDEO, youtubeChosenByUser: true });
+      Object.assign(h.liveOf(h.tracks[0].id), {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_VIDEO_UNAVAILABLE,
+      });
+      Object.assign(h.track(h.tracks[0].id), {
+        youtubeVideoId: VIDEO,
+        youtubeChosenByUser: true,
+      });
 
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
 
-      expect(h.liveOf(h.tracks[0].id)).toMatchObject({ status: 'QUEUED', videoId: VIDEO });
+      expect(h.liveOf(h.tracks[0].id)).toMatchObject({
+        status: 'QUEUED',
+        videoId: VIDEO,
+      });
       expect(h.track(h.tracks[0].id).youtubeVideoId).toBe(VIDEO);
     });
 
     it('does not re-acquire a track whose failed replacement still holds the old file', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const old = h.liveOf(h.tracks[0].id);
-      Object.assign(old, { status: 'READY', relativePath: 'music/1/1-1.webm', discardedAt: new Date() });
+      Object.assign(old, {
+        status: 'READY',
+        relativePath: 'music/1/1-1.webm',
+        discardedAt: new Date(),
+      });
       h.prisma.seed('musicTrackDownload', {
         mediaSourceId: old.mediaSourceId,
         trackId: h.tracks[0].id,
@@ -115,7 +162,10 @@ describe('MusicAcquisitionService', () => {
     it('releases the YouTube hold on the next trigger', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const held = h.liveOf(h.tracks[0].id);
-      Object.assign(held, { status: 'PAUSED', errorKey: ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED });
+      Object.assign(held, {
+        status: 'PAUSED',
+        errorKey: ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
+      });
       sources()[0].errorKey = ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED;
       h.queue.enqueue.mockClear();
 
@@ -127,18 +177,38 @@ describe('MusicAcquisitionService', () => {
     });
 
     it('acquires every album of the artist the caller holds and reports only those with something to do', async () => {
-      const second = h.prisma.seed('musicAlbum', { artistId: h.artist.id, title: 'Signos' });
-      h.prisma.seed('musicTrack', { albumId: second.id, discNumber: 1, position: 1, title: 'Signos' });
+      const second = h.prisma.seed('musicAlbum', {
+        artistId: h.artist.id,
+        title: 'Signos',
+      });
+      h.prisma.seed('musicTrack', {
+        albumId: second.id,
+        discNumber: 1,
+        position: 1,
+        title: 'Signos',
+      });
       h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: second.id });
-      const foreign = h.prisma.seed('musicAlbum', { artistId: h.artist.id, title: 'Not mine' });
-      h.prisma.seed('musicTrack', { albumId: foreign.id, discNumber: 1, position: 1, title: 'X' });
+      const foreign = h.prisma.seed('musicAlbum', {
+        artistId: h.artist.id,
+        title: 'Not mine',
+      });
+      h.prisma.seed('musicTrack', {
+        albumId: foreign.id,
+        discNumber: 1,
+        position: 1,
+        title: 'X',
+      });
 
       const first = await h.acquisition.acquireArtist(h.artist.id, OWNER);
       const again = await h.acquisition.acquireArtist(h.artist.id, OWNER);
 
-      expect(first.map((download) => download.musicAlbumId).sort()).toEqual([h.album.id, second.id].sort());
+      expect(first.map((download) => download.musicAlbumId).sort()).toEqual(
+        [h.album.id, second.id].sort(),
+      );
       expect(again).toEqual([]);
-      expect(h.prisma.rows('mediaSource', { musicAlbumId: foreign.id })).toHaveLength(0);
+      expect(
+        h.prisma.rows('mediaSource', { musicAlbumId: foreign.id }),
+      ).toHaveLength(0);
     });
   });
 
@@ -175,17 +245,25 @@ describe('MusicAcquisitionService', () => {
 
     it('refuses a link that carries no YouTube video with invalid_youtube_link', async () => {
       h.track(h.tracks[0].id).youtubeVideoId = VIDEO;
-      expect(await rejectionKey(h.acquisition.setYoutube(h.tracks[0].id, 'https://example.com/x', OWNER))).toBe(
-        ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK,
-      );
+      expect(
+        await rejectionKey(
+          h.acquisition.setYoutube(
+            h.tracks[0].id,
+            'https://example.com/x',
+            OWNER,
+          ),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK);
       expect(h.track(h.tracks[0].id).youtubeVideoId).toBe(VIDEO);
     });
 
     it('refuses a correction on a track never matched with not_matched_yet', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
-      expect(await rejectionKey(h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER))).toBe(
-        ERROR_KEYS.MUSIC_NOT_MATCHED_YET,
-      );
+      expect(
+        await rejectionKey(
+          h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_NOT_MATCHED_YET);
       expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
     });
   });
@@ -194,20 +272,38 @@ describe('MusicAcquisitionService', () => {
     it('queues the chosen video on a new row and leaves the old file on disk', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const old = h.liveOf(h.tracks[0].id);
-      const oldPath = await h.writeDownloaded(join('music', String(h.album.id), '1-1.webm'));
-      Object.assign(old, { status: 'READY', relativePath: join('music', String(h.album.id), '1-1.webm'), videoId: OTHER_VIDEO });
+      const oldPath = await h.writeDownloaded(
+        join('music', String(h.album.id), '1-1.webm'),
+      );
+      Object.assign(old, {
+        status: 'READY',
+        relativePath: join('music', String(h.album.id), '1-1.webm'),
+        videoId: OTHER_VIDEO,
+      });
       h.track(h.tracks[0].id).youtubeVideoId = OTHER_VIDEO;
       h.queue.enqueue.mockClear();
 
-      const track = await h.acquisition.setYoutube(h.tracks[0].id, `https://music.youtube.com/watch?v=${VIDEO}`, OWNER);
+      const track = await h.acquisition.setYoutube(
+        h.tracks[0].id,
+        `https://music.youtube.com/watch?v=${VIDEO}`,
+        OWNER,
+      );
 
       expect(existsSync(oldPath)).toBe(true);
       expect(old.discardedAt).toBeInstanceOf(Date);
       expect(old.relativePath).not.toBeNull();
       const fresh = h.liveOf(h.tracks[0].id);
-      expect(fresh).toMatchObject({ status: 'QUEUED', videoId: VIDEO, mediaSourceId: old.mediaSourceId });
+      expect(fresh).toMatchObject({
+        status: 'QUEUED',
+        videoId: VIDEO,
+        mediaSourceId: old.mediaSourceId,
+      });
       expect(h.queue.enqueue).toHaveBeenCalledWith(fresh.id);
-      expect(track).toMatchObject({ youtubeVideoId: VIDEO, youtubeChosenByUser: true, status: 'QUEUED' });
+      expect(track).toMatchObject({
+        youtubeVideoId: VIDEO,
+        youtubeChosenByUser: true,
+        status: 'QUEUED',
+      });
     });
 
     it('cancels the old row when it is still downloading', async () => {
@@ -219,21 +315,44 @@ describe('MusicAcquisitionService', () => {
       await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
 
       expect(h.queue.publishCancel).toHaveBeenCalledWith(old.id);
-      expect(h.prisma.rows('musicTrackDownload', { trackId: h.tracks[0].id, discardedAt: null })).toHaveLength(1);
+      expect(
+        h.prisma.rows('musicTrackDownload', {
+          trackId: h.tracks[0].id,
+          discardedAt: null,
+        }),
+      ).toHaveLength(1);
     });
 
     it('lists the kept candidates with the current one selected', async () => {
-      h.prisma.seed('musicTrackCandidate', { trackId: h.tracks[0].id, videoId: OTHER_VIDEO, title: 'b', kind: 'VIDEO', score: 0.4, passed: false });
-      h.prisma.seed('musicTrackCandidate', { trackId: h.tracks[0].id, videoId: VIDEO, title: 'a', kind: 'SONG', score: 0.9, passed: true });
+      h.prisma.seed('musicTrackCandidate', {
+        trackId: h.tracks[0].id,
+        videoId: OTHER_VIDEO,
+        title: 'b',
+        kind: 'VIDEO',
+        score: 0.4,
+        passed: false,
+      });
+      h.prisma.seed('musicTrackCandidate', {
+        trackId: h.tracks[0].id,
+        videoId: VIDEO,
+        title: 'a',
+        kind: 'SONG',
+        score: 0.9,
+        passed: true,
+      });
       h.track(h.tracks[0].id).youtubeVideoId = VIDEO;
 
       const candidates = await h.acquisition.candidates(h.tracks[0].id, OWNER);
 
-      expect(candidates.map((candidate) => [candidate.videoId, candidate.selected])).toEqual([
+      expect(
+        candidates.map((candidate) => [candidate.videoId, candidate.selected]),
+      ).toEqual([
         [VIDEO, true],
         [OTHER_VIDEO, false],
       ]);
-      expect(candidates[0].watchUrl).toBe(`https://music.youtube.com/watch?v=${VIDEO}`);
+      expect(candidates[0].watchUrl).toBe(
+        `https://music.youtube.com/watch?v=${VIDEO}`,
+      );
     });
   });
 
@@ -243,13 +362,25 @@ describe('MusicAcquisitionService', () => {
 
     it('Delete removes exactly the album folder, every row, and returns each track to MISSING', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
-      const [done, running, queued] = h.tracks.map((track) => h.liveOf(track.id));
+      const [done, running, queued] = h.tracks.map((track) =>
+        h.liveOf(track.id),
+      );
       await h.writeDownloaded(join(albumDir(), `${done.id}.webm`));
       await h.writeDownloaded(join(albumDir(), `${running.id}.webm.part`));
-      Object.assign(done, { status: 'READY', relativePath: join(albumDir(), `${done.id}.webm`) });
+      Object.assign(done, {
+        status: 'READY',
+        relativePath: join(albumDir(), `${done.id}.webm`),
+      });
       running.status = 'DOWNLOADING';
-      const sibling = join(h.downloadsRoot, 'music', `${h.album.id}0`, 'keep.webm');
-      await mkdir(join(h.downloadsRoot, 'music', `${h.album.id}0`), { recursive: true });
+      const sibling = join(
+        h.downloadsRoot,
+        'music',
+        `${h.album.id}0`,
+        'keep.webm',
+      );
+      await mkdir(join(h.downloadsRoot, 'music', `${h.album.id}0`), {
+        recursive: true,
+      });
       await writeFile(sibling, 'other album');
       const loose = join(h.downloadsRoot, 'movie.mkv');
       await writeFile(loose, 'film');
@@ -265,15 +396,23 @@ describe('MusicAcquisitionService', () => {
       expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
       expect(h.queue.publishCancel).toHaveBeenCalledWith(running.id);
       expect(h.queue.withdraw).toHaveBeenCalledWith(queued.id);
-      expect(h.tracks.map((track) => h.track(track.id).status)).toEqual(['MISSING', 'MISSING', 'MISSING']);
-      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].status).toBe('MISSING');
+      expect(h.tracks.map((track) => h.track(track.id).status)).toEqual([
+        'MISSING',
+        'MISSING',
+        'MISSING',
+      ]);
+      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].status).toBe(
+        'MISSING',
+      );
     });
 
     it('Delete answers source.not_found to a caller who does not hold the album, and touches nothing', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
       const file = await h.writeDownloaded(join(albumDir(), 'x.webm'));
 
-      expect(await rejectionKey(h.acquisition.delete(sourceId(), STRANGER))).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
+      expect(
+        await rejectionKey(h.acquisition.delete(sourceId(), STRANGER)),
+      ).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
       expect(existsSync(file)).toBe(true);
       expect(sources()).toHaveLength(1);
     });
@@ -291,7 +430,9 @@ describe('MusicAcquisitionService', () => {
       const file = await h.writeDownloaded(join(albumDir(), 'x.webm'));
       h.queue.withdraw.mockRejectedValue(new Error('redis down'));
 
-      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow('redis down');
+      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow(
+        'redis down',
+      );
       expect(existsSync(file)).toBe(true);
       expect(sources()).toHaveLength(1);
       expect(h.prisma.rows('musicTrackDownload')).toHaveLength(3);
@@ -299,22 +440,38 @@ describe('MusicAcquisitionService', () => {
 
     it('Stop cancels the running track, holds the queued ones, and Start queues them again', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
-      const [running, queued, done] = h.tracks.map((track) => h.liveOf(track.id));
+      const [running, queued, done] = h.tracks.map((track) =>
+        h.liveOf(track.id),
+      );
       running.status = 'DOWNLOADING';
-      Object.assign(done, { status: 'READY', relativePath: join(albumDir(), 'd.webm'), convertedAt: new Date() });
+      Object.assign(done, {
+        status: 'READY',
+        relativePath: join(albumDir(), 'd.webm'),
+        convertedAt: new Date(),
+      });
 
       const stopped = await h.acquisition.stop(sourceId(), OWNER);
 
       expect(h.queue.publishCancel).toHaveBeenCalledWith(running.id);
       expect(h.queue.withdraw).toHaveBeenCalledWith(queued.id);
-      expect([running.status, queued.status, done.status]).toEqual(['PAUSED', 'PAUSED', 'READY']);
+      expect([running.status, queued.status, done.status]).toEqual([
+        'PAUSED',
+        'PAUSED',
+        'READY',
+      ]);
       expect(stopped.status).toBe('PAUSED');
 
       h.queue.enqueue.mockClear();
       const started = await h.acquisition.start(sourceId(), OWNER);
 
-      expect([running.status, queued.status, done.status]).toEqual(['QUEUED', 'QUEUED', 'READY']);
-      expect(h.queue.enqueue.mock.calls.map(([id]) => id).sort()).toEqual([running.id, queued.id].sort());
+      expect([running.status, queued.status, done.status]).toEqual([
+        'QUEUED',
+        'QUEUED',
+        'READY',
+      ]);
+      expect(h.queue.enqueue.mock.calls.map(([id]) => id).sort()).toEqual(
+        [running.id, queued.id].sort(),
+      );
       expect(started.status).toBe('QUEUED');
     });
 
@@ -326,19 +483,42 @@ describe('MusicAcquisitionService', () => {
 
       await h.acquisition.start(sourceId(), OWNER);
 
-      expect(h.tracks.map((track) => h.liveOf(track.id).status)).toEqual(['PAUSED', 'PAUSED', 'PAUSED']);
+      expect(h.tracks.map((track) => h.liveOf(track.id).status)).toEqual([
+        'PAUSED',
+        'PAUSED',
+        'PAUSED',
+      ]);
       expect(h.queue.enqueue).not.toHaveBeenCalled();
     });
 
     it('Discard deletes the track file and the superseded one, nulls their paths, and leaves the others', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
       const [old, other] = h.tracks.map((track) => h.liveOf(track.id));
-      const oldPath = await h.writeDownloaded(join(albumDir(), `${old.id}.webm`));
-      const otherPath = await h.writeDownloaded(join(albumDir(), `${other.id}.webm`));
-      Object.assign(old, { status: 'READY', relativePath: join(albumDir(), `${old.id}.webm`), discardedAt: new Date(), audioCodec: 'opus' });
-      Object.assign(other, { status: 'READY', relativePath: join(albumDir(), `${other.id}.webm`), convertedAt: new Date() });
-      const replacement = h.prisma.seed('musicTrackDownload', { mediaSourceId: sourceId(), trackId: h.tracks[0].id, status: 'READY' });
-      const replacementPath = await h.writeDownloaded(join(albumDir(), `${replacement.id}.m4a`));
+      const oldPath = await h.writeDownloaded(
+        join(albumDir(), `${old.id}.webm`),
+      );
+      const otherPath = await h.writeDownloaded(
+        join(albumDir(), `${other.id}.webm`),
+      );
+      Object.assign(old, {
+        status: 'READY',
+        relativePath: join(albumDir(), `${old.id}.webm`),
+        discardedAt: new Date(),
+        audioCodec: 'opus',
+      });
+      Object.assign(other, {
+        status: 'READY',
+        relativePath: join(albumDir(), `${other.id}.webm`),
+        convertedAt: new Date(),
+      });
+      const replacement = h.prisma.seed('musicTrackDownload', {
+        mediaSourceId: sourceId(),
+        trackId: h.tracks[0].id,
+        status: 'READY',
+      });
+      const replacementPath = await h.writeDownloaded(
+        join(albumDir(), `${replacement.id}.m4a`),
+      );
       replacement.relativePath = join(albumDir(), `${replacement.id}.m4a`);
       await h.titleStatus.recomputeMusicAlbum(h.album.id);
 
@@ -347,12 +527,21 @@ describe('MusicAcquisitionService', () => {
       expect(existsSync(oldPath)).toBe(false);
       expect(existsSync(replacementPath)).toBe(false);
       expect(existsSync(otherPath)).toBe(true);
-      expect([old.relativePath, old.audioCodec, replacement.relativePath]).toEqual([null, null, null]);
+      expect([
+        old.relativePath,
+        old.audioCodec,
+        replacement.relativePath,
+      ]).toEqual([null, null, null]);
       expect(replacement.discardedAt).toBeInstanceOf(Date);
       expect(h.track(h.tracks[0].id).status).toBe('MISSING');
       expect(h.track(h.tracks[1].id).status).toBe('DOWNLOADED');
-      expect(download.musicTracks.map((child) => child.trackId)).toEqual([h.tracks[1].id, h.tracks[2].id]);
-      expect(await readdir(join(h.downloadsRoot, albumDir()))).toEqual([`${other.id}.webm`]);
+      expect(download.musicTracks.map((child) => child.trackId)).toEqual([
+        h.tracks[1].id,
+        h.tracks[2].id,
+      ]);
+      expect(await readdir(join(h.downloadsRoot, albumDir()))).toEqual([
+        `${other.id}.webm`,
+      ]);
     });
 
     it('Discard cancels a running download and answers source.not_found the second time', async () => {
@@ -364,14 +553,23 @@ describe('MusicAcquisitionService', () => {
       await h.acquisition.discard(row.id, OWNER);
 
       expect(h.queue.publishCancel).toHaveBeenCalledWith(row.id);
-      expect(await rejectionKey(h.acquisition.discard(row.id, OWNER))).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
-      expect(await rejectionKey(h.acquisition.discard(9999, OWNER))).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
+      expect(await rejectionKey(h.acquisition.discard(row.id, OWNER))).toBe(
+        ERROR_KEYS.SOURCE_NOT_FOUND,
+      );
+      expect(await rejectionKey(h.acquisition.discard(9999, OWNER))).toBe(
+        ERROR_KEYS.SOURCE_NOT_FOUND,
+      );
     });
 
     it('Retry queues a retryable failure on a fresh row and re-matches an automatic pick', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const failed = h.liveOf(h.tracks[0].id);
-      Object.assign(failed, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, retryable: true, videoId: VIDEO });
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED,
+        retryable: true,
+        videoId: VIDEO,
+      });
       h.track(h.tracks[0].id).youtubeVideoId = VIDEO;
       h.queue.enqueue.mockClear();
 
@@ -379,7 +577,11 @@ describe('MusicAcquisitionService', () => {
 
       const fresh = h.liveOf(h.tracks[0].id);
       expect(failed.discardedAt).toBeInstanceOf(Date);
-      expect(fresh).toMatchObject({ status: 'QUEUED', videoId: null, mediaSourceId: failed.mediaSourceId });
+      expect(fresh).toMatchObject({
+        status: 'QUEUED',
+        videoId: null,
+        mediaSourceId: failed.mediaSourceId,
+      });
       expect(h.track(h.tracks[0].id).youtubeVideoId).toBeNull();
       expect(h.queue.enqueue).toHaveBeenCalledWith(fresh.id);
       expect(download.musicTracks.map((child) => child.id)).toEqual([fresh.id]);
@@ -388,14 +590,25 @@ describe('MusicAcquisitionService', () => {
     it('Retry keeps a hand-picked video and does nothing for a failure that is not retryable', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const failed = h.liveOf(h.tracks[0].id);
-      Object.assign(failed, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_INTERRUPTED, retryable: true });
-      Object.assign(h.track(h.tracks[0].id), { youtubeVideoId: VIDEO, youtubeChosenByUser: true });
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_INTERRUPTED,
+        retryable: true,
+      });
+      Object.assign(h.track(h.tracks[0].id), {
+        youtubeVideoId: VIDEO,
+        youtubeChosenByUser: true,
+      });
 
       await h.acquisition.retry(failed.id, OWNER);
       const fresh = h.liveOf(h.tracks[0].id);
       expect(fresh.videoId).toBe(VIDEO);
 
-      Object.assign(fresh, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_NO_MATCH, retryable: false });
+      Object.assign(fresh, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_NO_MATCH,
+        retryable: false,
+      });
       h.queue.enqueue.mockClear();
       await h.acquisition.retry(fresh.id, OWNER);
       expect(h.liveOf(h.tracks[0].id).id).toBe(fresh.id);
@@ -406,10 +619,16 @@ describe('MusicAcquisitionService', () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const row = h.liveOf(h.tracks[0].id);
 
-      expect(await rejectionKey(h.acquisition.retry(row.id, STRANGER))).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
-      expect(await rejectionKey(h.acquisition.retry(9999, OWNER))).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
+      expect(await rejectionKey(h.acquisition.retry(row.id, STRANGER))).toBe(
+        ERROR_KEYS.SOURCE_NOT_FOUND,
+      );
+      expect(await rejectionKey(h.acquisition.retry(9999, OWNER))).toBe(
+        ERROR_KEYS.SOURCE_NOT_FOUND,
+      );
       h.settings.music_enabled = 'false';
-      expect(await rejectionKey(h.acquisition.retry(row.id, OWNER))).toBe(ERROR_KEYS.MEDIA_TYPE_DISABLED);
+      expect(await rejectionKey(h.acquisition.retry(row.id, OWNER))).toBe(
+        ERROR_KEYS.MEDIA_TYPE_DISABLED,
+      );
     });
   });
 
@@ -425,8 +644,15 @@ describe('MusicAcquisitionService', () => {
       const row = h.liveOf(h.tracks[trackIndex].id);
       const relativePath = join(albumDir(), `${row.id}.webm`);
       const input = await h.writeDownloaded(relativePath);
-      const scratch = await h.writeDownloaded(`${relativePath}.convert.part`, 'partial');
-      Object.assign(row, { status: 'READY', relativePath, convertStartedAt: started ? new Date() : null });
+      const scratch = await h.writeDownloaded(
+        `${relativePath}.convert.part`,
+        'partial',
+      );
+      Object.assign(row, {
+        status: 'READY',
+        relativePath,
+        convertStartedAt: started ? new Date() : null,
+      });
       await h.titleStatus.recomputeMusicAlbum(h.album.id);
       return { row, input, scratch };
     };
@@ -434,7 +660,12 @@ describe('MusicAcquisitionService', () => {
     it('Retry on convert_failed converts again in place, on the convert queue, with no download', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const { row, input } = await downloaded(0, false);
-      Object.assign(row, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_CONVERT_FAILED, retryable: true, convertOrphanCount: 1 });
+      Object.assign(row, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_CONVERT_FAILED,
+        retryable: true,
+        convertOrphanCount: 1,
+      });
       h.settings.music_enabled = 'false';
       h.queue.enqueue.mockClear();
 
@@ -459,12 +690,20 @@ describe('MusicAcquisitionService', () => {
     it('Retry on convert_interrupted converts again, and on convert_unreadable downloads again', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const { row } = await downloaded(0, false);
-      Object.assign(row, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED, retryable: true });
+      Object.assign(row, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED,
+        retryable: true,
+      });
 
       await h.acquisition.retry(row.id, OWNER);
       expect(h.convertQueue.enqueue).toHaveBeenCalledWith(row.id);
 
-      Object.assign(row, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_CONVERT_UNREADABLE, retryable: true });
+      Object.assign(row, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_CONVERT_UNREADABLE,
+        retryable: true,
+      });
       h.convertQueue.enqueue.mockClear();
       h.queue.enqueue.mockClear();
 
@@ -511,7 +750,11 @@ describe('MusicAcquisitionService', () => {
       expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(running.row.id);
       expect(h.convertQueue.withdraw).toHaveBeenCalledWith(waiting.row.id);
       expect(existsSync(join(h.downloadsRoot, albumDir()))).toBe(false);
-      expect(h.tracks.map((track) => h.track(track.id).status)).toEqual(['MISSING', 'MISSING', 'MISSING']);
+      expect(h.tracks.map((track) => h.track(track.id).status)).toEqual([
+        'MISSING',
+        'MISSING',
+        'MISSING',
+      ]);
     });
 
     it('an unwind whose conversion cancel cannot reach Redis deletes no row and no file', async () => {
@@ -519,7 +762,9 @@ describe('MusicAcquisitionService', () => {
       const { input } = await downloaded(0, true);
       h.convertQueue.publishCancel.mockRejectedValue(new Error('redis down'));
 
-      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow('redis down');
+      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow(
+        'redis down',
+      );
       expect(existsSync(input)).toBe(true);
       expect(sources()).toHaveLength(1);
     });
@@ -578,18 +823,32 @@ describe('MusicAcquisitionService', () => {
     const albumDir = () => join('music', String(h.album.id));
     const sourceId = () => sources()[0].id;
 
-    const converted = async (trackIndex: number, extra: Record<string, unknown> = {}) => {
+    const converted = async (
+      trackIndex: number,
+      extra: Record<string, unknown> = {},
+    ) => {
       const row = h.liveOf(h.tracks[trackIndex].id);
       const relativePath = join(albumDir(), `${row.id}.opus`);
       const input = await h.writeDownloaded(relativePath);
-      Object.assign(row, { status: 'READY', relativePath, convertedAt: new Date(), ...extra });
+      Object.assign(row, {
+        status: 'READY',
+        relativePath,
+        convertedAt: new Date(),
+        ...extra,
+      });
       await h.titleStatus.recomputeMusicAlbum(h.album.id);
       return { row, input };
     };
 
     it('adopts the held tracks before a download, queueing only the one the library lacks', async () => {
-      const first = await h.writeLibrary(`${FOLDER}/01 Hand kept.mp3`, 'first bytes');
-      const third = await h.writeLibrary(`${FOLDER}/03 Other title.flac`, 'third bytes');
+      const first = await h.writeLibrary(
+        `${FOLDER}/01 Hand kept.mp3`,
+        'first bytes',
+      );
+      const third = await h.writeLibrary(
+        `${FOLDER}/03 Other title.flac`,
+        'third bytes',
+      );
 
       const download = await h.acquisition.acquireAlbum(h.album.id, OWNER);
 
@@ -597,18 +856,32 @@ describe('MusicAcquisitionService', () => {
       expect(h.downloadsOf(h.tracks[2].id)).toHaveLength(0);
       expect(h.liveOf(h.tracks[1].id)).toMatchObject({ status: 'QUEUED' });
       expect(h.queue.enqueue).toHaveBeenCalledTimes(1);
-      expect(h.track(h.tracks[0].id)).toMatchObject({ filePath: `${FOLDER}/01 Hand kept.mp3`, status: 'COMPLETED' });
-      expect(h.track(h.tracks[2].id)).toMatchObject({ filePath: `${FOLDER}/03 Other title.flac`, status: 'COMPLETED' });
-      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder).toBe(FOLDER);
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        filePath: `${FOLDER}/01 Hand kept.mp3`,
+        status: 'COMPLETED',
+      });
+      expect(h.track(h.tracks[2].id)).toMatchObject({
+        filePath: `${FOLDER}/03 Other title.flac`,
+        status: 'COMPLETED',
+      });
+      expect(
+        h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder,
+      ).toBe(FOLDER);
       expect(await readFile(first, 'utf8')).toBe('first bytes');
       expect(await readFile(third, 'utf8')).toBe('third bytes');
-      expect(download.musicTracks.map((child) => child.trackId)).toEqual([h.tracks[1].id]);
+      expect(download.musicTracks.map((child) => child.trackId)).toEqual([
+        h.tracks[1].id,
+      ]);
     });
 
     it('adopts a held track whose download failed, retiring the failed row instead of queueing one', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const failed = h.liveOf(h.tracks[0].id);
-      Object.assign(failed, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, retryable: true });
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED,
+        retryable: true,
+      });
       await h.titleStatus.recomputeMusicTrack(h.tracks[0].id);
       await h.writeLibrary(`${FOLDER}/01 Track 1.opus`);
       h.queue.enqueue.mockClear();
@@ -623,19 +896,33 @@ describe('MusicAcquisitionService', () => {
 
     it('refuses the trigger, writing nothing, when the album folder leads outside the library root', async () => {
       const outside = join(h.base, 'outside');
-      await mkdir(join(outside, 'Soda Stereo', 'Canción animal'), { recursive: true });
-      await writeFile(join(outside, 'Soda Stereo', 'Canción animal', '01 Stolen.mp3'), 'x');
+      await mkdir(join(outside, 'Soda Stereo', 'Canción animal'), {
+        recursive: true,
+      });
+      await writeFile(
+        join(outside, 'Soda Stereo', 'Canción animal', '01 Stolen.mp3'),
+        'x',
+      );
       await symlink(outside, join(h.libraryRoot, 'Music'));
 
-      expect(await rejectionKey(h.acquisition.acquireAlbum(h.album.id, OWNER))).toBe(ERROR_KEYS.MEDIA_ROOT_ESCAPES_ROOT);
+      expect(
+        await rejectionKey(h.acquisition.acquireAlbum(h.album.id, OWNER)),
+      ).toBe(ERROR_KEYS.MEDIA_ROOT_ESCAPES_ROOT);
       expect(sources()).toHaveLength(0);
       expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
-      expect(h.tracks.map((track) => h.track(track.id).filePath)).toEqual([null, null, null]);
+      expect(h.tracks.map((track) => h.track(track.id).filePath)).toEqual([
+        null,
+        null,
+        null,
+      ]);
     });
 
     it('Retry on file_failed or file_interrupted files the same row again, with no download', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
-      for (const key of [ERROR_KEYS.MUSIC_FILE_FAILED, ERROR_KEYS.MUSIC_FILE_INTERRUPTED]) {
+      for (const key of [
+        ERROR_KEYS.MUSIC_FILE_FAILED,
+        ERROR_KEYS.MUSIC_FILE_INTERRUPTED,
+      ]) {
         const { row, input } = await converted(0, {
           status: 'ERROR',
           errorKey: key,
@@ -649,7 +936,13 @@ describe('MusicAcquisitionService', () => {
         await h.acquisition.retry(row.id, OWNER);
 
         expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
-        expect(row).toMatchObject({ status: 'READY', errorKey: null, fileStartedAt: null, fileOrphanCount: 0, discardedAt: null });
+        expect(row).toMatchObject({
+          status: 'READY',
+          errorKey: null,
+          fileStartedAt: null,
+          fileOrphanCount: 0,
+          discardedAt: null,
+        });
         expect(row.convertedAt).toBeInstanceOf(Date);
         expect(existsSync(input)).toBe(true);
         expect(h.convertQueue.enqueueFiling).toHaveBeenCalledWith(row.id);
@@ -661,7 +954,11 @@ describe('MusicAcquisitionService', () => {
 
     it('Retry on file_input_missing downloads again on a fresh row', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
-      const { row } = await converted(0, { status: 'ERROR', errorKey: ERROR_KEYS.MUSIC_FILE_INPUT_MISSING, retryable: true });
+      const { row } = await converted(0, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_FILE_INPUT_MISSING,
+        retryable: true,
+      });
       h.queue.enqueue.mockClear();
 
       await h.acquisition.retry(row.id, OWNER);
@@ -682,19 +979,31 @@ describe('MusicAcquisitionService', () => {
       await h.acquisition.discard(waiting.row.id, OWNER);
 
       expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(running.row.id);
-      expect(h.convertQueue.publishCancel).not.toHaveBeenCalledWith(waiting.row.id);
-      expect(h.convertQueue.withdrawFiling).toHaveBeenCalledWith(waiting.row.id);
-      expect(h.convertQueue.publishCancel.mock.invocationCallOrder[0]).toBeLessThan(
-        h.convertQueue.withdrawFiling.mock.invocationCallOrder[0],
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalledWith(
+        waiting.row.id,
       );
+      expect(h.convertQueue.withdrawFiling).toHaveBeenCalledWith(
+        waiting.row.id,
+      );
+      expect(
+        h.convertQueue.publishCancel.mock.invocationCallOrder[0],
+      ).toBeLessThan(h.convertQueue.withdrawFiling.mock.invocationCallOrder[0]);
       expect(existsSync(running.input)).toBe(false);
     });
 
     it('Delete stops every pending filing first and leaves a filed track and its library file alone', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
-      const filedFile = await h.writeLibrary(`${FOLDER}/01 Track 1.opus`, 'filed bytes');
+      const filedFile = await h.writeLibrary(
+        `${FOLDER}/01 Track 1.opus`,
+        'filed bytes',
+      );
       const filed = h.liveOf(h.tracks[0].id);
-      Object.assign(filed, { status: 'READY', relativePath: join(albumDir(), 'gone.opus'), convertedAt: new Date(), filedAt: new Date() });
+      Object.assign(filed, {
+        status: 'READY',
+        relativePath: join(albumDir(), 'gone.opus'),
+        convertedAt: new Date(),
+        filedAt: new Date(),
+      });
       h.track(h.tracks[0].id).filePath = `${FOLDER}/01 Track 1.opus`;
       h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder = FOLDER;
       const running = await converted(1, { fileStartedAt: new Date() });
@@ -703,12 +1012,19 @@ describe('MusicAcquisitionService', () => {
       await h.acquisition.delete(sourceId(), OWNER);
 
       expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(running.row.id);
-      expect(h.convertQueue.withdrawFiling).toHaveBeenCalledWith(waiting.row.id);
+      expect(h.convertQueue.withdrawFiling).toHaveBeenCalledWith(
+        waiting.row.id,
+      );
       expect(h.convertQueue.publishCancel).not.toHaveBeenCalledWith(filed.id);
       expect(h.convertQueue.withdrawFiling).not.toHaveBeenCalledWith(filed.id);
       expect(await readFile(filedFile, 'utf8')).toBe('filed bytes');
-      expect(h.track(h.tracks[0].id)).toMatchObject({ filePath: `${FOLDER}/01 Track 1.opus`, status: 'COMPLETED' });
-      expect(h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder).toBe(FOLDER);
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        filePath: `${FOLDER}/01 Track 1.opus`,
+        status: 'COMPLETED',
+      });
+      expect(
+        h.prisma.rows('musicAlbum', { id: h.album.id })[0].libraryFolder,
+      ).toBe(FOLDER);
       expect(existsSync(join(h.downloadsRoot, albumDir()))).toBe(false);
     });
 
@@ -717,7 +1033,9 @@ describe('MusicAcquisitionService', () => {
       const { input } = await converted(0, { fileStartedAt: new Date() });
       h.convertQueue.publishCancel.mockRejectedValue(new Error('redis down'));
 
-      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow('redis down');
+      await expect(h.acquisition.unwindForAlbums([h.album.id])).rejects.toThrow(
+        'redis down',
+      );
       expect(existsSync(input)).toBe(true);
       expect(sources()).toHaveLength(1);
     });
@@ -736,17 +1054,26 @@ describe('MusicAcquisitionService', () => {
 
   describe('edition lock', () => {
     it('refuses while the album has a source, locking the album row first, and allows it once deleted', async () => {
-      await expect(h.acquisition.lockEdition(h.prisma as never, h.album.id)).resolves.toBeUndefined();
+      await expect(
+        h.acquisition.lockEdition(h.prisma as never, h.album.id),
+      ).resolves.toBeUndefined();
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       h.prisma.locks.length = 0;
 
-      expect(await rejectionKey(h.acquisition.lockEdition(h.prisma as never, h.album.id))).toBe(
-        ERROR_KEYS.MUSIC_EDITION_LOCKED,
-      );
-      expect(h.prisma.locks[0]).toEqual(['SELECT id FROM music_albums WHERE id = ? FOR UPDATE', h.album.id]);
+      expect(
+        await rejectionKey(
+          h.acquisition.lockEdition(h.prisma as never, h.album.id),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_EDITION_LOCKED);
+      expect(h.prisma.locks[0]).toEqual([
+        'SELECT id FROM music_albums WHERE id = ? FOR UPDATE',
+        h.album.id,
+      ]);
 
       await h.acquisition.delete(sources()[0].id, OWNER);
-      await expect(h.acquisition.lockEdition(h.prisma as never, h.album.id)).resolves.toBeUndefined();
+      await expect(
+        h.acquisition.lockEdition(h.prisma as never, h.album.id),
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -757,9 +1084,89 @@ describe('MusicAcquisitionService', () => {
       const [mine] = await h.acquisition.downloadsForMusic(OWNER);
       const [theirs] = await h.acquisition.downloadsForMusic(STRANGER);
 
-      expect(mine).toMatchObject({ label: 'Soda Stereo — Canción animal', owned: true, musicAlbumId: h.album.id });
-      expect(theirs).toMatchObject({ label: 'Soda Stereo — Canción animal', owned: false });
+      expect(mine).toMatchObject({
+        label: 'Soda Stereo — Canción animal',
+        owned: true,
+        musicAlbumId: h.album.id,
+      });
+      expect(theirs).toMatchObject({
+        label: 'Soda Stereo — Canción animal',
+        owned: false,
+      });
       expect(theirs.musicTracks).toHaveLength(3);
+    });
+  });
+
+  // Spec 131, T003
+  describe('music torrent source', () => {
+    const torrentOf = async () => {
+      const seeded = seedMusicTorrentSource(
+        h.prisma,
+        h.album.id,
+        h.tracks.map((track) => track.id),
+      );
+      const file = await h.writeDownloaded(
+        join(seeded.source.downloadPath, 'CD1', '01 - Track 1.flac'),
+      );
+      await h.titleStatus.recomputeMusicAlbum(h.album.id);
+      return { ...seeded, file };
+    };
+
+    it('is listed in downloadsForMusic with its torrent kind', async () => {
+      const { source } = await torrentOf();
+
+      const [download] = await h.acquisition.downloadsForMusic(OWNER);
+
+      expect(download).toMatchObject({
+        mediaSourceId: source.id,
+        kind: 'TORRENT_SEARCH',
+        musicAlbumId: h.album.id,
+      });
+      expect(download.musicTracks).toHaveLength(3);
+      expect(await h.acquisition.isMusicSource(source.id)).toBe(true);
+    });
+
+    it('Delete removes its folder and rows for the owner and answers source.not_found to a stranger', async () => {
+      const { source, file } = await torrentOf();
+
+      expect(
+        await rejectionKey(h.acquisition.delete(source.id, STRANGER)),
+      ).toBe(ERROR_KEYS.SOURCE_NOT_FOUND);
+      expect(existsSync(file)).toBe(true);
+
+      await expect(h.acquisition.delete(source.id, OWNER)).resolves.toBe(true);
+
+      expect(existsSync(join(h.downloadsRoot, source.downloadPath))).toBe(
+        false,
+      );
+      expect(h.prisma.rows('mediaSource')).toHaveLength(0);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
+      expect(h.tracks.map((track) => h.track(track.id).status)).toEqual([
+        'MISSING',
+        'MISSING',
+        'MISSING',
+      ]);
+    });
+
+    it("is unwound with the album on the last owner's removal", async () => {
+      const { source } = await torrentOf();
+
+      await h.acquisition.unwindForAlbums([h.album.id]);
+
+      expect(existsSync(join(h.downloadsRoot, source.downloadPath))).toBe(
+        false,
+      );
+      expect(sources()).toHaveLength(0);
+    });
+
+    it('locks the edition while it exists', async () => {
+      await torrentOf();
+
+      expect(
+        await rejectionKey(
+          h.acquisition.lockEdition(h.prisma as never, h.album.id),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_EDITION_LOCKED);
     });
   });
 });

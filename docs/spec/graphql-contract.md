@@ -3685,6 +3685,157 @@ Cross-service rules not in the SDL:
 
 **No new error key.** Every image failure is absorbed and logged in `api`.
 
+## 131 — Music acquisition by torrent
+
+This is an additive change. The full SDL and error table are in
+`features/131-music-torrent-acquisition/spec.md` § GraphQL Contract Delta.
+
+An owner can search the indexers for a music release from the album page, or paste a magnet, and
+the album then downloads by torrent instead of YouTube. `api` ranks releases by audio format, picks
+the files, matches the downloaded files to tracks and enqueues `127`'s conversion and `128`'s filing
+per matched track. The `worker` gains one read-only scan job. An opt-in fallback sends an album
+YouTube cannot cover fully to the best torrent automatically.
+
+```graphql
+enum IndexerMediaCategory { MOVIES  TV  ANIME  MUSIC }
+enum MusicReleaseFormat { LOSSLESS_HIRES  LOSSLESS  MP3_320  MP3_V0  LOSSY_OTHER  UNKNOWN }
+type MusicTorrentResult { id: String!  infoHash: String  title: String  size: Float  seeders: Int!  leechers: Int!  items: [TorrentLink!]!  infoUrl: [TorrentLink!]!  format: MusicReleaseFormat!  pack: Boolean!  candidate: Boolean!  candidateRank: Int }
+type MusicTorrentFile { path: String!  sizeBytes: Float!  audio: Boolean!  selected: Boolean! }
+type Download {
+  awaitingFileSelection: Boolean!   # a music torrent waits for the user's file selection
+  unmatchedFiles: [String!]!        # music torrent files that matched no track; empty otherwise
+}
+type MusicTrackDownloadDetails { matchOnly: Boolean! }
+type MusicTorrentScanDetails { mediaSourceId: Int!  inputDir: String!  files: [String!]! }   # service-only
+input MusicScannedFileInput { relativePath: String!  readable: Boolean!  durationMs: Int  codec: String  discTag: Int  trackTag: Int  titleTag: String  cueTrackCount: Int }
+searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
+musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
+addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
+setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!): Download!
+musicTorrentScanDetails(mediaSourceId: Int!): MusicTorrentScanDetails!   # service-only
+musicTorrentScanStarted(mediaSourceId: Int!): Boolean!                   # service-only
+musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!   # service-only
+musicTorrentScanFailed(mediaSourceId: Int!, errorKey: String!): Boolean!               # service-only
+```
+
+**`Download`.** A music torrent source fills the music fields of `126` (`musicAlbumId`,
+`musicAlbumTitle`, `musicArtistName`, `musicTracks`) plus the existing torrent fields (`infoHash`,
+`releaseTitle`, `torrentState`, `downloadProgress`, `downloadSpeed`), and `kind` reads
+`TORRENT_SEARCH` or `TORRENT_FILE`. `web` tells it from a YouTube album by `infoHash != null`.
+`downloadStart`/`downloadStop`/`downloadDelete`, `musicTrackDownloadRetry`/`Discard` and
+`torrentCompleted` keep their signatures and accept it.
+
+**Ranking.** `api` computes `format`, `pack`, `candidate` and `candidateRank`; `web` only displays
+them and filters on `candidate` for "Mejores candidatos". `paths` in `setMusicTorrentFiles` are as
+`musicTorrentFiles` lists them; `web` never sends a file index.
+
+**One active source per album.** `add*ToMusicAlbum` without `force` on an album with an active
+source answers `album_source_busy`; `force` (sent only by `web`, after the user accepted the
+replacement warning) unwinds the active source first. While a torrent source is active, the YouTube
+entry points (`acquireMusicAlbum`, `acquireMusicTrack`, `setMusicTrackYoutube`) answer
+`album_torrent_active`.
+
+**`matchOnly`.** For `music`, `matchOnly: true` means "search, report `musicTrackMatched`, then end
+the job": no yt-dlp, no progress, no `musicTrackDownloadStarted`/`Downloaded`/`Failed`. `api`
+decides what follows. A `music` build that ignores the flag downloads the album from YouTube while
+the torrent covers it too, so `music` ships in the same release. Torrent rows never reach `music`:
+their details answer `error.music.download_gone`.
+
+**Service-only operations.** The four above reject a signed-in user with
+`error.auth.unauthenticated`. `inputDir` is a resolved container directory inside the downloads
+root; `files` (the selected audio files and the `.cue` files, `.cue` by extension,
+case-insensitive) and every `relativePath` are relative to it. The worker reports facts only: it
+sends `null`, never `0`, for anything unknown, never omits a field, and writes, moves and deletes
+nothing. `musicTorrentScanned` is where `api` refuses CUE images and matches files to tracks. Every
+report is idempotent, and one about a deleted or replaced source is answered
+`error.music.download_gone`.
+
+**Setting.** `music_torrent_fallback_enabled` joins the catalog read and written through
+`settings`/`updateSettings` (admin-only): kind boolean, `"true"`/`"false"`, default `"false"`.
+`web` sends it on every save of the Música tab.
+
+**The queue.** Hand-copied in `services/api/src/queue/types.ts` and
+`services/worker/src/queue/types.ts`:
+
+| Queue | Job | Payload | Job id |
+| :-- | :-- | :-- | :-- |
+| `music-convert` | `music-torrent-scan` | `{ mediaSourceId: number }` | `music-torrent-scan-<mediaSourceId>` |
+
+There is no cancel channel: the scan only reads. `music`'s queue and payload are unchanged.
+
+**New thrown keys:**
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.album_source_busy` | `add*ToMusicAlbum` without `force` | `web` shows the replacement warning and repeats with `force: true` |
+| `error.music.album_torrent_active` | the YouTube entry points | `web` toast on the buttons, inline in the correction modal |
+| `error.music.torrent_selection_closed` | `musicTorrentFiles`/`setMusicTorrentFiles` | `web` closes the picker and refreshes |
+| `error.music.torrent_no_audio_selected` | `setMusicTorrentFiles` | `web` inline, the picker stays open |
+
+Existing keys also thrown here: `error.media.type_disabled`, `error.music.not_available`,
+`error.indexer.unavailable`, the three `error.magnet.*` keys, `torrent_client_rejected`/
+`unauthorized`, `error.music.download_gone`, `error.auth.unauthenticated`.
+
+**New stored keys** (`lastError`, never thrown), rendered by `web` with Retry only when `retryable`:
+
+| Key | On | Retryable |
+| :-- | :-- | :-- |
+| `error.music.torrent_no_metadata` | source | yes (re-adds) |
+| `error.music.cue_image_unsupported` | source | no |
+| `error.music.torrent_no_match` | source | no |
+| `error.music.scan_failed` | source | yes (re-scans); the only key the worker sends |
+| `error.music.scan_interrupted` | source | yes (re-scans) |
+| `error.music.not_in_torrent` | track | no |
+
+The worker abandons the scan on `download_gone`, retries a report on a network error or a 5xx, and
+on any other error logs and fails the job without retrying.
+
+## 132 — Music torrents from the artist page, shared across albums
+
+This is an additive change. The full SDL and error table are in
+`features/132-music-torrent-shared-albums/spec.md` § GraphQL Contract Delta (with § Amendments
+0.1.1, which changes no contract).
+
+An owner can search the indexers from a followed artist's page, pick a release (a discography
+included) and tick the albums it should feed. One torrent then backs several albums, one
+`MediaSource` per album. `131`'s singular mutations keep their signatures but now **join** a music
+torrent already live for another album instead of answering `error.magnet.already_attached`.
+
+```graphql
+type MusicTorrentFile { albumId: Int  albumTitle: String }   # assigned by folder; null when unassigned
+type Download { sharedWithAlbums: [String!]! }               # the other albums sharing this torrent, by title; empty otherwise
+searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
+addTorrentToMusicAlbums(albumIds: [Int!]!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): [Download!]!
+addMagnetToMusicAlbums(albumIds: [Int!]!, magnet: String!, force: Boolean = false): [Download!]!
+```
+
+**Shared torrent.** `musicTorrentFiles`/`setMusicTorrentFiles` called with any sharing album's
+`mediaSourceId` act on the torrent's one selection; `paths` are still as `musicTorrentFiles` lists
+them. Stop/Play on any sharing row act on the torrent for every album; Delete removes only that
+album's source until the last one, which removes the torrent. `musicTorrentScanDetails.files` holds
+the album's assigned files plus the unassigned ones; the scan payload and the worker are unchanged.
+
+**`Download.infoHash`.** A music torrent's hash now comes from the torrent, and reads `null` once
+that torrent is retired (finished and removed from the client). `web` tells a music torrent row from
+a YouTube album by `kind` (`TORRENT_SEARCH`/`TORRENT_FILE`), no longer by `infoHash != null`;
+controllability still follows `infoHash != null`.
+
+**Ordering.** `add*ToMusicAlbums` returns one `Download` per album, in `albumIds` order; with one id
+it behaves as the singular mutation except that busy albums are refused with the plural key.
+
+**New thrown keys:**
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.albums_required` | `add*ToMusicAlbums` with an empty `albumIds` or a duplicate id | `web` prevents it (Add disabled), inline if it arrives |
+| `error.music.albums_source_busy` (`{ albums }`, the busy titles comma-separated) | `add*ToMusicAlbums` without `force` | `web` shows the replacement warning naming `{albums}` and repeats with `force: true` |
+
+Existing keys also thrown here: `error.media.type_disabled`, `error.music.not_available`,
+`error.indexer.unavailable`, `error.magnet.already_attached`/`already_attached_season` (also when a
+film, episode or season add names a hash a live music torrent holds), the three invalid-magnet keys,
+`torrent_client_rejected`/`unauthorized`. No new stored key.
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding

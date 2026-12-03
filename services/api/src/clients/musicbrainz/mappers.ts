@@ -88,6 +88,7 @@ export function mapReleaseGroup(raw: MbRawReleaseGroup): MbReleaseGroup {
       firstReleaseDate === null ? null : Number(firstReleaseDate.slice(0, 4)),
     artistMbid: credits[0]?.artist.id ?? null,
     artistName: creditText(credits),
+    firstArtistName: text(credits[0]?.name ?? credits[0]?.artist?.name),
     genres: genres(raw.genres),
   };
 }

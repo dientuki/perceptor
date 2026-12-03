@@ -12,6 +12,7 @@ export type MusicTrackDownloadDetails = {
   youtubeVideoId: string | null;
   outputDir: string;
   youtubeCookies: string | null;
+  matchOnly: boolean;
 };
 
 export type MusicCandidateInput = {
@@ -59,6 +60,7 @@ export async function musicTrackDownloadDetails(id: number): Promise<MusicTrackD
           youtubeVideoId
           outputDir
           youtubeCookies
+          matchOnly
         }
       }`,
       { id },

@@ -307,6 +307,21 @@ type Download {
 
   """Empty for film/series sources."""
   musicTracks: [MusicTrackDownload!]!
+
+  """
+  True while a music torrent waits for the user's file selection (REQ-6).
+  """
+  awaitingFileSelection: Boolean!
+
+  """
+  Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.
+  """
+  unmatchedFiles: [String!]!
+
+  """
+  Titles of the other albums sharing this music torrent (REQ-8). Empty otherwise.
+  """
+  sharedWithAlbums: [String!]!
 }
 
 type MusicTrack {
@@ -397,6 +412,11 @@ type MusicTrackDownloadDetails {
   Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.
   """
   youtubeCookies: String
+
+  """
+  REQ-10's first pass: search and report `musicTrackMatched`, then end the job without downloading.
+  """
+  matchOnly: Boolean!
 }
 
 """
@@ -532,6 +552,61 @@ type TorrentResult {
   candidateRank: Int
 }
 
+type MusicTorrentResult {
+  id: String!
+  infoHash: String
+  title: String
+  size: Float
+  seeders: Int!
+  leechers: Int!
+  items: [TorrentLink!]!
+  infoUrl: [TorrentLink!]!
+  format: MusicReleaseFormat!
+
+  """Title names more than one album (REQ-3)."""
+  pack: Boolean!
+  candidate: Boolean!
+
+  """1-based among candidates; null when `candidate` is false."""
+  candidateRank: Int
+}
+
+enum MusicReleaseFormat {
+  LOSSLESS_HIRES
+  LOSSLESS
+  MP3_320
+  MP3_V0
+  LOSSY_OTHER
+  UNKNOWN
+}
+
+type MusicTorrentFile {
+  """Relative to the torrent's root, as qBittorrent lists it."""
+  path: String!
+  sizeBytes: Float!
+  audio: Boolean!
+  selected: Boolean!
+
+  """
+  Album this file is assigned to by folder (REQ-6); null when unassigned.
+  """
+  albumId: Int
+
+  """That album's title; null when unassigned."""
+  albumTitle: String
+}
+
+"""Service principal only (REQ-7)."""
+type MusicTorrentScanDetails {
+  mediaSourceId: Int!
+
+  """Resolved container directory of the source inside the downloads root."""
+  inputDir: String!
+
+  """Selected audio files and .cue files, relative to `inputDir`."""
+  files: [String!]!
+}
+
 type IndexerStatus {
   """Indexers currently configured in Prowlarr. 0 when reachable is false."""
   configuredIndexers: Int!
@@ -562,6 +637,7 @@ enum IndexerMediaCategory {
   MOVIES
   TV
   ANIME
+  MUSIC
 }
 
 type ConfiguredIndexer {
@@ -1488,6 +1564,10 @@ type Query {
 
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
+  searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
+  searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
+  musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
+  musicTorrentScanDetails(mediaSourceId: Int!): MusicTorrentScanDetails!
 
   """Busca releases en el indexer (Prowlarr)"""
   searchTorrents(query: String!, movieId: Int, seasonId: Int, episodeId: Int): [TorrentResult!]!
@@ -1798,6 +1878,24 @@ type Mutation {
 
   """Admin only. Idempotent."""
   clearYoutubeCookies: YoutubeCookiesStatus!
+  addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+  addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
+
+  """
+  REQ-2: one torrent, one source per album. Returns one Download per album, in `albumIds` order.
+  """
+  addTorrentToMusicAlbums(albumIds: [Int!]!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): [Download!]!
+  addMagnetToMusicAlbums(albumIds: [Int!]!, magnet: String!, force: Boolean = false): [Download!]!
+
+  """
+  `paths` as `musicTorrentFiles` lists them; every other file is deselected.
+  """
+  setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!): Download!
+
+  """Service principal only."""
+  musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
+  musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!
+  musicTorrentScanFailed(mediaSourceId: Int!, errorKey: String!): Boolean!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""
@@ -2137,6 +2235,22 @@ input MusicCandidateInput {
   score: Float!
   passed: Boolean!
   thumbnailUrl: String
+}
+
+input MusicScannedFileInput {
+  """Relative to `inputDir`."""
+  relativePath: String!
+  readable: Boolean!
+  durationMs: Int
+  codec: String
+  discTag: Int
+  trackTag: Int
+  titleTag: String
+
+  """
+  The number of tracks a .cue beside this file describes in it; null when no .cue refers to it.
+  """
+  cueTrackCount: Int
 }
 
 enum TorrentGroupScope {

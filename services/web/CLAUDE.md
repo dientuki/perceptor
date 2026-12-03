@@ -798,7 +798,7 @@ The removals still work while music is off, but only through the API, since the 
   (`VIEW:SORT:pageSize`), written only by the `setMusicDisplay` action. It is never shared with
   `117`'s `perceptor_library_display`, which has a different `view` vocabulary.
 
-Since `125` 0.2.0, `/music` lists downloaded albums only (`api` filters; `web` changes just the empty-state copy). The artist page's groups are `ArtistAlbumGroup` client accordions (`src/lib/music-artist-groups.ts` holds `isDownloadedAlbum`, `groupOf`, `groupAlbums`): the header shows `N de M bajados` and a Bajado/Todo filter, open on Bajado when the group has a downloaded album, closed on Todo with Bajado disabled otherwise.
+Since `125` 0.2.0, `/music` lists downloaded albums only (`api` filters; `web` changes just the empty-state copy). The artist page's groups are `ArtistAlbumGroup` client accordions (`src/lib/music-artist-groups.ts` holds `isDownloadedAlbum`, `groupOf`, `groupAlbums`): the header shows `N de M bajados` and a Bajado/Todo filter, open on Bajado when the group has a downloaded album, closed on Todo with Bajado disabled otherwise; the first group is always open.
 
 **No `MediaCard`/`MediaList`/`MediaResultAction` for music.** They route by `mediaType`, and music
 has none. Music has its own components in `src/components/music/`:
@@ -905,6 +905,48 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
   the row's own `position` and `spotifyTrackId`. The YouTube notice is shown inline inside the dialog,
   not as a second modal. `not_available` and `playlist_entry_not_found` stay inside the dialog, and
   the latter also shows `PlaylistSyncButton`.
+
+## Music by torrent (`131-music-torrent-acquisition`)
+
+An album can also be acquired from a torrent. Every call goes through `src/actions/music-torrents.ts`
+(`searchMusicTorrentsAction`, `addTorrentToMusicAlbumAction`, `addMagnetToMusicAlbumAction`,
+`getMusicTorrentFilesAction`, `setMusicTorrentFilesAction`), shaped like `actions/music.ts`:
+`{ success … } | { error, errorKey }`. `web` ranks, preselects and matches nothing; it only displays
+`format`, `pack`, `candidate`/`candidateRank` and `awaitingFileSelection`.
+
+- **Search modal.** `SearchMusicTorrentButton` + `SearchMusicTorrentModal` sit on the album page for
+  owners. The layout is copied from the film `SearchTorrentModal`, not shared with it (music rows have
+  no `ranking`). The query is prefilled from artist and title; "Mejores candidatos" is on by default;
+  a magnet field sits at the bottom. No `YoutubeNoticeModal` here (NFR-8). Errors render inline (there
+  is no toast system) and the modal stays open; `album_source_busy` opens `ReplaceMusicSourceModal`,
+  whose Confirm repeats the add with `force: true`.
+- **File picker.** `MusicTorrentFilesButton` + `MusicTorrentFilesModal` + `MusicTorrentFileTree`
+  (tree built by `src/lib/music-torrent-tree.ts`), shown while `awaitingFileSelection`: on the
+  `/downloads` row and on the album page, which finds that source by filtering the existing
+  `downloads` query (the contract has no per-album field). `torrent_no_audio_selected` stays inline;
+  `torrent_selection_closed` closes and refreshes.
+- **`/downloads`.** A music row whose `kind` is `TORRENT_SEARCH`/`TORRENT_FILE` is a torrent (since
+  `132`; not `infoHash != null`, which reads `null` once the torrent is retired and would hide the
+  unmatched list): `DownloadRow` shows the torrent progress bar and speed, the picker button and a
+  `<details>` list of `unmatchedFiles`. Controllability still keys on `infoHash != null`.
+  `MusicTrackDownloadRow` shows the parent's `downloadProgress` while a track is still
+  `QUEUED`/`DOWNLOADING`/`PAUSED` (before the scan). The stored keys render through
+  `DownloadErrorLine`.
+- **YouTube refusals.** `error.music.album_torrent_active` needs no branch: `AcquireAlbumButton`,
+  `AcquireTrackButton` and `TrackCorrectionModal` already render any translated refusal inline.
+- **Settings.** The Música tab has `MusicTorrentFallbackPanel` (`music_torrent_fallback_enabled`, a
+  `Switch` + hidden input in `BOOLEAN_KEYS`, sent on every save). It is disabled while music is off:
+  `SettingsForm` owns a live `musicOn` state fed by `MediaManagerPanel`'s `onMusicEnabledChange`, since
+  the music switch lives on another tab. Disabling keeps the hidden input at its stored value. The
+  indexer catalog labels `IndexerMediaCategory.MUSIC` (`indexers.modal.categories.MUSIC`).
+- **Shared albums (`132-music-torrent-shared-albums`).** The artist page has a "Buscar torrent"
+  button (followed artists only) opening `SearchMusicTorrentModal` in artist mode: picking a result
+  or magnet leads to `MusicAlbumChecklist` (owned, not `COMPLETED` albums, none ticked) and the
+  plural `addTorrentToMusicAlbums`/`addMagnetToMusicAlbums`; `albums_source_busy` goes through
+  `ReplaceMusicSourceModal`. The file picker groups the tree by `albumTitle` ("Sin asignar" last, no
+  header when every file has one album). Each sharing album keeps its own `/downloads` row:
+  `DownloadRow` shows "Compartido con: …" from `Download.sharedWithAlbums`, and Stop/Play on such a
+  row open `SharedMusicTorrentModal` first, since they act on the torrent for every album.
 
 ## UI origin: TailAdmin template
 

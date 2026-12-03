@@ -9,11 +9,16 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
 import { MusicFilesService } from './music-files.service';
 import { dropSupersededFiles } from './music-superseded-files';
+import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 
 export const MUSIC_CONVERSIONS = ['CONVERTED', 'REMUXED', 'KEPT'] as const;
 export const DEFAULT_MUSIC_FORMAT = 'opus';
 
-const PENDING_CONVERSION = { status: 'READY', convertedAt: null, discardedAt: null } as const;
+const PENDING_CONVERSION = {
+  status: 'READY',
+  convertedAt: null,
+  discardedAt: null,
+} as const;
 const ORPHAN_ALLOWANCE = 1;
 
 type Row = {
@@ -33,7 +38,9 @@ function gone() {
 }
 
 const awaitingConversion = (row: Row) =>
-  row.status === 'READY' && row.convertedAt === null && row.relativePath !== null;
+  row.status === 'READY' &&
+  row.convertedAt === null &&
+  row.relativePath !== null;
 
 // Spec 127, REQ-8 REQ-9 REQ-10 REQ-12 REQ-13 NFR-1 NFR-2 NFR-3 NFR-5
 @Injectable()
@@ -46,6 +53,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
     private readonly titleStatus: TitleStatusService,
     private readonly files: MusicFilesService,
     private readonly convertQueue: MusicConvertQueueService,
+    private readonly torrentCleanup: MusicTorrentCleanupService,
   ) {}
 
   // Spec 127, NFR-1
@@ -58,7 +66,11 @@ export class MusicConversionService implements OnApplicationBootstrap {
   // Spec 127, NFR-1 AC-11
   async backfill(): Promise<number> {
     const rows = await this.prisma.musicTrackDownload.findMany({
-      where: { ...PENDING_CONVERSION, convertStartedAt: null, relativePath: { not: null } },
+      where: {
+        ...PENDING_CONVERSION,
+        convertStartedAt: null,
+        relativePath: { not: null },
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
     });
@@ -66,15 +78,28 @@ export class MusicConversionService implements OnApplicationBootstrap {
     for (const row of rows) {
       if (await this.convertQueue.enqueue(row.id)) enqueued += 1;
     }
-    if (rows.length > 0) this.logger.log(`music conversion backfill: ${enqueued}/${rows.length} enqueued`);
+    if (rows.length > 0)
+      this.logger.log(
+        `music conversion backfill: ${enqueued}/${rows.length} enqueued`,
+      );
     return enqueued;
   }
 
   // Spec 127, NFR-2 AC-8
   async reconcileOrphans(): Promise<number> {
     const orphaned = await this.prisma.musicTrackDownload.findMany({
-      where: { ...PENDING_CONVERSION, convertStartedAt: { not: null }, relativePath: { not: null } },
-      select: { id: true, trackId: true, relativePath: true, convertOrphanCount: true },
+      where: {
+        ...PENDING_CONVERSION,
+        convertStartedAt: { not: null },
+        relativePath: { not: null },
+      },
+      select: {
+        id: true,
+        mediaSourceId: true,
+        trackId: true,
+        relativePath: true,
+        convertOrphanCount: true,
+      },
     });
     for (const row of orphaned) {
       await this.files.deleteConvertScratch(row.relativePath!);
@@ -95,15 +120,24 @@ export class MusicConversionService implements OnApplicationBootstrap {
             convertOrphanCount: row.convertOrphanCount + 1,
           },
         });
-        if (count > 0) await this.titleStatus.recomputeMusicTrack(row.trackId);
+        if (count > 0) {
+          await this.titleStatus.recomputeMusicTrack(row.trackId);
+          // Spec 131, REQ-8 NFR-2
+          await this.torrentCleanup.finishIfDone(row.mediaSourceId);
+        }
         continue;
       }
       const { count } = await this.prisma.musicTrackDownload.updateMany({
         where: guard,
-        data: { convertStartedAt: null, convertOrphanCount: row.convertOrphanCount + 1 },
+        data: {
+          convertStartedAt: null,
+          convertOrphanCount: row.convertOrphanCount + 1,
+        },
       });
       if (count > 0 && !(await this.convertQueue.enqueue(row.id))) {
-        this.logger.warn(`music track download ${row.id}: orphaned conversion not requeued, the next api boot retries it`);
+        this.logger.warn(
+          `music track download ${row.id}: orphaned conversion not requeued, the next api boot retries it`,
+        );
       }
     }
     return orphaned.length;
@@ -132,7 +166,8 @@ export class MusicConversionService implements OnApplicationBootstrap {
       where: { id, ...PENDING_CONVERSION },
       data: { convertStartedAt: new Date() },
     });
-    if (count === 0 && !awaitingConversion(await this.liveRow(id))) throw gone();
+    if (count === 0 && !awaitingConversion(await this.liveRow(id)))
+      throw gone();
     return true;
   }
 
@@ -148,7 +183,9 @@ export class MusicConversionService implements OnApplicationBootstrap {
   ): Promise<boolean> {
     const row = await this.liveRow(id);
     if (row.status !== 'READY' || row.relativePath === null) throw gone();
-    const source = await this.prisma.mediaSource.findUnique({ where: { id: row.mediaSourceId } });
+    const source = await this.prisma.mediaSource.findUnique({
+      where: { id: row.mediaSourceId },
+    });
     if (!source?.downloadPath) throw gone();
 
     let finalPath: string;
@@ -156,9 +193,14 @@ export class MusicConversionService implements OnApplicationBootstrap {
       if (!(MUSIC_CONVERSIONS as readonly string[]).includes(conversion)) {
         throw i18nError.badRequest(ERROR_KEYS.MUSIC_CONVERT_FAILED);
       }
-      finalPath = await this.finalPath(source.downloadPath, row.relativePath, relativePath);
+      finalPath = await this.finalPath(
+        source.downloadPath,
+        row.relativePath,
+        relativePath,
+      );
     } catch (err) {
-      if (row.convertedAt === null) await this.fail(row, ERROR_KEYS.MUSIC_CONVERT_FAILED, true);
+      if (row.convertedAt === null)
+        await this.fail(row, ERROR_KEYS.MUSIC_CONVERT_FAILED, true);
       throw err;
     }
 
@@ -184,22 +226,41 @@ export class MusicConversionService implements OnApplicationBootstrap {
     });
     if (count === 0) {
       const again = await this.liveRow(id);
-      if (again.status === 'READY' && again.convertedAt !== null && again.relativePath === finalPath) return true;
+      if (
+        again.status === 'READY' &&
+        again.convertedAt !== null &&
+        again.relativePath === finalPath
+      )
+        return true;
       throw gone();
     }
 
-    if (finalPath !== row.relativePath) await this.deleteInput(id, row.relativePath);
-    await dropSupersededFiles(this.prisma, this.files, this.logger, row.trackId, id, finalPath);
+    if (finalPath !== row.relativePath)
+      await this.deleteInput(id, row.relativePath);
+    await dropSupersededFiles(
+      this.prisma,
+      this.files,
+      this.logger,
+      row.trackId,
+      id,
+      finalPath,
+    );
     await this.titleStatus.recomputeMusicTrack(row.trackId);
     // Spec 128, REQ-2 NFR-9
     if (!(await this.convertQueue.enqueueFiling(id))) {
-      this.logger.warn(`music track download ${id}: filing not enqueued, the next api boot retries it`);
+      this.logger.warn(
+        `music track download ${id}: filing not enqueued, the next api boot retries it`,
+      );
     }
     return true;
   }
 
   // Spec 127, REQ-10 NFR-3
-  async failed(id: number, errorKey: string, retryable: boolean): Promise<boolean> {
+  async failed(
+    id: number,
+    errorKey: string,
+    retryable: boolean,
+  ): Promise<boolean> {
     const key = errorKey.slice(0, 100);
     const row = await this.liveRow(id);
     if (row.status === 'ERROR' && row.errorKey === key) return true;
@@ -213,27 +274,44 @@ export class MusicConversionService implements OnApplicationBootstrap {
     return true;
   }
 
-  private async fail(row: Row, errorKey: string, retryable: boolean): Promise<boolean> {
+  private async fail(
+    row: Row,
+    errorKey: string,
+    retryable: boolean,
+  ): Promise<boolean> {
     const { count } = await this.prisma.musicTrackDownload.updateMany({
       where: { id: row.id, ...PENDING_CONVERSION },
       data: { status: 'ERROR', errorKey, retryable, convertStartedAt: null },
     });
-    if (count > 0) await this.titleStatus.recomputeMusicTrack(row.trackId);
+    if (count > 0) {
+      await this.titleStatus.recomputeMusicTrack(row.trackId);
+      // Spec 131, REQ-8 NFR-2
+      await this.torrentCleanup.finishIfDone(row.mediaSourceId);
+    }
     return count > 0;
   }
 
-  private async finalPath(downloadPath: string, inputPath: string, reported: string): Promise<string> {
+  private async finalPath(
+    downloadPath: string,
+    inputPath: string,
+    reported: string,
+  ): Promise<string> {
     if (reported === '' || reported.includes('\0') || isAbsolute(reported)) {
       throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_INVALID_PATH);
     }
-    const inSource = relative(normalize(downloadPath), join(dirname(inputPath), reported));
+    const inSource = relative(
+      normalize(downloadPath),
+      join(dirname(inputPath), reported),
+    );
     return this.files.resolveInSource(downloadPath, inSource);
   }
 
   private async deleteInput(id: number, inputPath: string): Promise<void> {
     try {
       if (!(await this.files.deleteFile(inputPath))) {
-        this.logger.error(`could not delete the downloaded input of music track download ${id}`);
+        this.logger.error(
+          `could not delete the downloaded input of music track download ${id}`,
+        );
       }
     } catch (err) {
       this.logger.error(
@@ -245,7 +323,9 @@ export class MusicConversionService implements OnApplicationBootstrap {
   }
 
   private async liveRow(id: number): Promise<Row> {
-    const row = await this.prisma.musicTrackDownload.findUnique({ where: { id } });
+    const row = await this.prisma.musicTrackDownload.findUnique({
+      where: { id },
+    });
     if (!row || row.discardedAt !== null) throw gone();
     return row;
   }

@@ -281,7 +281,19 @@
       "spotify_album_no_match": "No se encontró este álbum en MusicBrainz.",
       "playlist_entry_not_found": "Ese tema ya no está en la playlist. Sincronizá y probá de nuevo.",
       "playlist_no_match": "No se encontró este tema en MusicBrainz.",
-      "playlist_track_not_in_album": "El álbum no tiene este tema en la edición elegida."
+      "playlist_track_not_in_album": "El álbum no tiene este tema en la edición elegida.",
+      "album_source_busy": "Este álbum ya se está descargando. Si seguís, se borra esa descarga y se usa este torrent.",
+      "album_torrent_active": "Este álbum se está descargando por torrent. Esperá a que termine o borrá esa descarga.",
+      "torrent_selection_closed": "Este torrent ya no espera que elijas archivos.",
+      "torrent_no_audio_selected": "Elegí al menos un archivo de audio del torrent.",
+      "torrent_no_metadata": "El torrent no consiguió sus datos en 10 minutos. Probá de nuevo o elegí otro.",
+      "cue_image_unsupported": "Este torrent trae el disco en un solo archivo con .cue. Todavía no se puede separar en temas: elegí otro torrent.",
+      "torrent_no_match": "Ningún archivo del torrent coincide con los temas del álbum.",
+      "scan_failed": "Falló la lectura de los archivos del torrent.",
+      "scan_interrupted": "La lectura de los archivos se interrumpió dos veces seguidas.",
+      "not_in_torrent": "Este tema no está en el torrent.",
+      "albums_required": "Elegí al menos un álbum.",
+      "albums_source_busy": "Ya se están descargando: {albums}. Si seguís, se borran esas descargas y se usa este torrent."
     }
   },
   "landing": {
@@ -829,7 +841,9 @@
       "discardTitle": "Descartar",
       "retryErrorDefault": "No se pudo reintentar el tema.",
       "discardErrorDefault": "No se pudo descartar el tema.",
-      "heldReason": "Cola en pausa"
+      "heldReason": "Cola en pausa",
+      "unmatchedFiles": "Archivos sin tema ({count})",
+      "sharedWith": "Compartido con: {albums}"
     },
     "musicDiscardModal": {
       "title": "Descartar tema",
@@ -837,6 +851,15 @@
       "confirm": "Descartar",
       "cancel": "Cancelar",
       "discarding": "Descartando..."
+    },
+    "musicSharedModal": {
+      "stopTitle": "¿Frenar un torrent compartido?",
+      "playTitle": "¿Reanudar un torrent compartido?",
+      "stopMessage": "Este torrent lo comparten {count} álbumes: se frena para todos.",
+      "playMessage": "Este torrent lo comparten {count} álbumes: se reanuda para todos.",
+      "stopConfirm": "Frenar",
+      "playConfirm": "Reanudar",
+      "cancel": "Cancelar"
     }
   },
   "settings": {
@@ -1070,6 +1093,8 @@
       "mp3Hint": "Convertir una fuente con pérdida (Opus, AAC) a MP3 pierde calidad.",
       "conversionLabel": "Convertir la música al formato elegido",
       "conversionHint": "Apagado: el audio descargado nunca se recodifica. Encendido: una fuente de mayor calidad que el formato elegido se convierte a ese formato, nunca al revés. Solo afecta a los temas que se descarguen de acá en adelante.",
+      "torrentFallbackLabel": "Usar un torrent cuando a YouTube Music le falta parte de un álbum",
+      "torrentFallbackHint": "Encendido: el álbum se busca primero en YouTube Music y, si falta algún tema, se baja entero del mejor torrent.",
       "layoutLabel": "Organización de la biblioteca",
       "layouts": {
         "perceptor": "Artista/Álbum/01 Tema",
@@ -1286,7 +1311,8 @@
       "categories": {
         "MOVIES": "Películas",
         "TV": "Series",
-        "ANIME": "Anime"
+        "ANIME": "Anime",
+        "MUSIC": "Música"
       }
     },
     "remove": {
@@ -1406,12 +1432,13 @@
       "genreFilter": "Género: {genre}",
       "clearGenre": "Quitar el filtro de género",
       "albumCount": "{count, plural, one {# álbum} other {# álbumes}}",
-      "emptyGenre": "Ningún álbum bajado tiene este género",
+      "emptyGenre": "Ningún álbum de tu biblioteca tiene este género",
       "empty": {
-        "ARTISTS": "Todavía no hay artistas con álbumes bajados",
-        "ALBUMS": "Todavía no bajaste ningún álbum completo",
-        "GENRES": "Todavía no hay géneros en tus álbumes bajados"
-      }
+        "ARTISTS": "Todavía no hay artistas con álbumes en tu biblioteca",
+        "ALBUMS": "Todavía no empezaste a bajar ningún álbum",
+        "GENRES": "Todavía no hay géneros en tus álbumes"
+      },
+      "incomplete": "Incompleto"
     },
     "artist": {
       "follow": "Seguir",
@@ -1595,6 +1622,87 @@
         "submitting": "Guardando…",
         "cancel": "Cancelar",
         "errorDefault": "No se pudo cambiar el tema."
+      }
+    },
+    "torrent": {
+      "button": "Buscar torrent",
+      "modalTitle": "Buscar torrent",
+      "modalDescription": "Buscá en los indexers un release de música de <b>{target}</b>.",
+      "inputPlaceholder": "Buscar lanzamientos...",
+      "filterPlaceholder": "Filtrar resultados por título (ej. FLAC, 24bit)...",
+      "searchButton": "Buscar",
+      "rankButton": "Mejores candidatos",
+      "rankButtonReset": "Todos los resultados",
+      "releaseNameHeader": "Nombre del release ({count})",
+      "formatHeader": "Formato",
+      "sizeHeader": "Tamaño",
+      "slHeader": "S/L",
+      "actionHeader": "Acción",
+      "add": "Agregar este torrent",
+      "unknownRelease": "Release desconocido",
+      "pack": "Pack",
+      "searching": "Buscando en trackers...",
+      "noFilterMatch": "Ningún resultado coincide con el filtro.",
+      "noResults": "No hay resultados. Probá cambiar la búsqueda.",
+      "rankEmpty": "Ningún resultado nombra a este artista y álbum con al menos un seeder. Pasá a todos los resultados para verlos.",
+      "searchErrorDefault": "Error al buscar releases",
+      "addErrorDefault": "Error al agregar el torrent",
+      "magnetLabel": "O pegá un enlace magnet",
+      "magnetPlaceholder": "magnet:?xt=urn:btih:...",
+      "magnetSubmit": "Agregar magnet",
+      "format": {
+        "LOSSLESS_HIRES": "Sin pérdida hi-res",
+        "LOSSLESS": "Sin pérdida",
+        "MP3_320": "MP3 320",
+        "MP3_V0": "MP3 V0",
+        "LOSSY_OTHER": "Otro con pérdida",
+        "UNKNOWN": "Desconocido"
+      },
+      "replace": {
+        "title": "¿Reemplazar la descarga actual?",
+        "message": "<b>{album}</b> ya se está descargando. Si seguís, se borra esa descarga y se usa este torrent. Los temas que ya están en la biblioteca se quedan.",
+        "confirm": "Reemplazar",
+        "replacing": "Reemplazando…",
+        "cancel": "Cancelar"
+      },
+      "files": {
+        "button": "Elegir archivos",
+        "title": "Elegir archivos",
+        "description": "Elegí qué archivos del torrent de <b>{target}</b> se descargan. Los de audio y los .cue vienen marcados.",
+        "loading": "Cargando los archivos del torrent...",
+        "empty": "El torrent no lista archivos.",
+        "audio": "Audio",
+        "folderToggle": "Seleccionar todos los archivos de {folder}",
+        "summary": "{files} archivos elegidos ({audio} de audio) · {selected} de {total}",
+        "confirm": "Descargar selección",
+        "confirming": "Guardando…",
+        "cancel": "Cancelar",
+        "loadErrorDefault": "No se pudieron cargar los archivos del torrent.",
+        "saveErrorDefault": "No se pudo guardar la selección.",
+        "unassigned": "Sin asignar"
+      },
+      "artist": {
+        "button": "Buscar torrent",
+        "modalDescription": "Buscá en los indexers un release de música de <b>{target}</b>. Una discografía puede traer varios álbumes.",
+        "rankEmpty": "Ningún resultado nombra a este artista con al menos un seeder. Pasá a todos los resultados para verlos.",
+        "replace": {
+          "title": "¿Reemplazar las descargas actuales?",
+          "message": "<b>{albums}</b> ya se están descargando. Si seguís, se borran esas descargas y se usa este torrent. Los temas que ya están en la biblioteca se quedan."
+        }
+      },
+      "checklist": {
+        "title": "¿Qué álbumes trae este torrent?",
+        "description": "Marcá los álbumes de <b>{artist}</b> que incluye <b>{release}</b>.",
+        "back": "Volver a los resultados",
+        "loading": "Cargando los álbumes del artista...",
+        "loadErrorDefault": "No se pudieron cargar los álbumes del artista.",
+        "empty": "No hay álbumes pendientes de este artista",
+        "noYear": "—",
+        "trackCount": "{count, plural, one {# tema} other {# temas}}",
+        "busy": "Descargando",
+        "selectedCount": "{count, plural, =0 {Ningún álbum marcado} one {# álbum marcado} other {# álbumes marcados}}",
+        "add": "Agregar a los álbumes marcados",
+        "adding": "Agregando…"
       }
     }
   }

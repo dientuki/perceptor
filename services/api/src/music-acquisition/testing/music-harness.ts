@@ -8,13 +8,21 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
-import { deriveMusicAlbumStatus, deriveMusicTrackStatus } from '@/pipeline-status/music-status';
+import {
+  deriveMusicAlbumStatus,
+  deriveMusicTrackStatus,
+} from '@/pipeline-status/music-status';
 import { MusicAcquisitionService } from '../music-acquisition.service';
 import { MusicReportsService } from '../music-reports.service';
 import { MusicConversionService } from '../music-conversion.service';
 import { MusicFilesService } from '../music-files.service';
 import { MusicLibraryPathsService } from '../music-library-paths.service';
 import { YoutubeCookiesService } from '../youtube-cookies.service';
+import { MusicTorrentService } from '../music-torrent.service';
+import { MusicFallbackService } from '../music-fallback.service';
+import { MusicTorrentCleanupService } from '../music-torrent-cleanup.service';
+import { QbittorrentClient } from '@/clients/torrent/client';
+import { IndexerService } from '@/indexer/indexer.service';
 import { MusicPrismaFake } from './music-prisma.fake';
 
 export const OWNER = 'user-owner';
@@ -22,9 +30,14 @@ export const STRANGER = 'user-stranger';
 
 export type MusicHarness = Awaited<ReturnType<typeof createMusicHarness>>;
 
-export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsService) {
+export function createMusicServices(
+  prisma: MusicPrismaFake,
+  roots: MediaRootsService,
+) {
   const settings: Record<string, string> = { music_enabled: 'true' };
-  const settingsService = { getMap: async () => ({ ...settings }) } as unknown as SettingsService;
+  const settingsService = {
+    getMap: async () => ({ ...settings }),
+  } as unknown as SettingsService;
   const capabilities = new MediaCapabilitiesService(settingsService);
   const queue = {
     enqueue: jest.fn().mockResolvedValue(true),
@@ -37,6 +50,9 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     enqueueFiling: jest.fn().mockResolvedValue(true),
     withdrawFiling: jest.fn().mockResolvedValue(true),
     publishCancel: jest.fn().mockResolvedValue(undefined),
+    // Spec 131, T008
+    enqueueScan: jest.fn().mockResolvedValue(true),
+    withdrawScan: jest.fn().mockResolvedValue(true),
   };
 
   const recomputeTrack = async (trackId: number) => {
@@ -54,14 +70,42 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
   const titleStatus = {
     recomputeMusicTrack: jest.fn(recomputeTrack),
     recomputeMusicAlbum: jest.fn(async (albumId: number) => {
-      for (const track of prisma.rows('musicTrack', { albumId })) await recomputeTrack(track.id);
+      for (const track of prisma.rows('musicTrack', { albumId }))
+        await recomputeTrack(track.id);
     }),
+  };
+
+  // Spec 131, T007
+  const torrent = {
+    info: jest.fn().mockResolvedValue([]),
+    files: jest.fn().mockResolvedValue([]),
+    add: jest.fn().mockResolvedValue('/downloads/music-torrent/x'),
+    start: jest.fn().mockResolvedValue(undefined),
+    stop: jest.fn().mockResolvedValue(undefined),
+    remove: jest.fn().mockResolvedValue(undefined),
+    setFilePriority: jest.fn().mockResolvedValue(undefined),
+  };
+  const indexer = { search: jest.fn().mockResolvedValue([]) };
+  const fallback = {
+    fallBackToYoutube: jest.fn().mockResolvedValue(undefined),
+    // Spec 131, T010
+    onMatchResolved: jest.fn().mockResolvedValue(undefined),
+    sweep: jest.fn().mockResolvedValue(undefined),
   };
 
   const asPrisma = prisma as unknown as PrismaService;
   const files = new MusicFilesService(roots);
-  const libraryPaths = new MusicLibraryPathsService(asPrisma, settingsService, roots);
+  const libraryPaths = new MusicLibraryPathsService(
+    asPrisma,
+    settingsService,
+    roots,
+  );
   const cookies = new YoutubeCookiesService(asPrisma);
+  const torrentCleanup = new MusicTorrentCleanupService(
+    asPrisma,
+    torrent as unknown as QbittorrentClient,
+    files,
+  );
   const acquisition = new MusicAcquisitionService(
     asPrisma,
     capabilities,
@@ -71,6 +115,8 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     files,
     convertQueue as unknown as MusicConvertQueueService,
     libraryPaths,
+    torrent as unknown as QbittorrentClient,
+    torrentCleanup,
   );
   const reports = new MusicReportsService(
     asPrisma,
@@ -80,6 +126,7 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     files,
     cookies,
     convertQueue as unknown as MusicConvertQueueService,
+    fallback as unknown as MusicFallbackService,
   );
   const conversion = new MusicConversionService(
     asPrisma,
@@ -87,13 +134,47 @@ export function createMusicServices(prisma: MusicPrismaFake, roots: MediaRootsSe
     titleStatus as unknown as TitleStatusService,
     files,
     convertQueue as unknown as MusicConvertQueueService,
+    torrentCleanup,
   );
-  return { settings, queue, convertQueue, titleStatus, files, libraryPaths, cookies, acquisition, reports, conversion };
+  const torrents = new MusicTorrentService(
+    asPrisma,
+    capabilities,
+    settingsService,
+    titleStatus as unknown as TitleStatusService,
+    indexer as unknown as IndexerService,
+    torrent as unknown as QbittorrentClient,
+    acquisition,
+    fallback as unknown as MusicFallbackService,
+    convertQueue as unknown as MusicConvertQueueService,
+    files,
+    torrentCleanup,
+  );
+  return {
+    settings,
+    capabilities,
+    queue,
+    convertQueue,
+    titleStatus,
+    files,
+    libraryPaths,
+    cookies,
+    acquisition,
+    reports,
+    conversion,
+    torrent,
+    indexer,
+    fallback,
+    torrents,
+    torrentCleanup,
+  };
 }
 
 export function seedMusicAlbum(prisma: MusicPrismaFake) {
   const artist = prisma.seed('musicArtist', { name: 'Soda Stereo' });
-  const album = prisma.seed('musicAlbum', { artistId: artist.id, title: 'Canción animal' });
+  const album = prisma.seed('musicAlbum', {
+    artistId: artist.id,
+    title: 'Canción animal',
+  });
   const tracks = [1, 2, 3].map((position) =>
     prisma.seed('musicTrack', {
       albumId: album.id,
@@ -117,8 +198,18 @@ export async function createMusicHarness() {
 
   const prisma = new MusicPrismaFake();
   const roots = new MediaRootsService([
-    { id: 'downloads', label: 'Descargas', hostPath: '/host/downloads', containerPath: downloadsRoot },
-    { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: libraryRoot },
+    {
+      id: 'downloads',
+      label: 'Descargas',
+      hostPath: '/host/downloads',
+      containerPath: downloadsRoot,
+    },
+    {
+      id: 'library',
+      label: 'Biblioteca',
+      hostPath: '/host/library',
+      containerPath: libraryRoot,
+    },
   ]);
   const services = createMusicServices(prisma, roots);
 
@@ -129,8 +220,10 @@ export async function createMusicHarness() {
     prisma,
     ...services,
     ...seedMusicAlbum(prisma),
-    downloadsOf: (trackId: number) => prisma.rows('musicTrackDownload', { trackId }),
-    liveOf: (trackId: number) => prisma.rows('musicTrackDownload', { trackId, discardedAt: null })[0],
+    downloadsOf: (trackId: number) =>
+      prisma.rows('musicTrackDownload', { trackId }),
+    liveOf: (trackId: number) =>
+      prisma.rows('musicTrackDownload', { trackId, discardedAt: null })[0],
     track: (trackId: number) => prisma.rows('musicTrack', { id: trackId })[0],
     writeDownloaded: async (rootRelative: string, content = 'audio') => {
       const path = join(downloadsRoot, rootRelative);
@@ -149,10 +242,13 @@ export async function createMusicHarness() {
 }
 
 export function errorKeyOf(error: unknown): string | undefined {
-  return (error as { response?: { i18n?: { key?: string } } }).response?.i18n?.key;
+  return (error as { response?: { i18n?: { key?: string } } }).response?.i18n
+    ?.key;
 }
 
-export async function rejectionKey(promise: Promise<unknown>): Promise<string | undefined> {
+export async function rejectionKey(
+  promise: Promise<unknown>,
+): Promise<string | undefined> {
   try {
     await promise;
   } catch (error) {

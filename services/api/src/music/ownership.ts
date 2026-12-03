@@ -5,8 +5,8 @@ export function ownedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
 }
 
 // Spec 125, REQ-12
-export function downloadedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
-  return { ...ownedAlbumWhere(userId), status: 'COMPLETED' };
+export function startedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
+  return { ...ownedAlbumWhere(userId), tracks: { some: { status: { not: 'MISSING' } } } };
 }
 
 // Spec 125, REQ-15

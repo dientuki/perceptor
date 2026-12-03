@@ -10,6 +10,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicFileDetails } from './entities/music-file-details.entity';
 import { MusicFileTags } from './entities/music-file-tags.entity';
 import { MusicFilesService } from './music-files.service';
+import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { isVariousArtists } from './library-path';
@@ -27,6 +28,7 @@ const IN_FLIGHT = ['QUEUED', 'DOWNLOADING', 'ENCODING', 'DOWNLOADED'];
 
 type Row = {
   id: number;
+  mediaSourceId: number;
   trackId: number;
   status: string;
   errorKey: string | null;
@@ -64,10 +66,17 @@ function gone() {
 }
 
 const awaitingFiling = (row: Row) =>
-  row.status === 'READY' && row.convertedAt !== null && row.filedAt === null && row.relativePath !== null;
+  row.status === 'READY' &&
+  row.convertedAt !== null &&
+  row.filedAt === null &&
+  row.relativePath !== null;
 
 function strings(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item !== '') : [];
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is string => typeof item === 'string' && item !== '',
+      )
+    : [];
 }
 
 function yearOf(date: string | null): number | null {
@@ -77,7 +86,10 @@ function yearOf(date: string | null): number | null {
 
 function topGenres(rows: { name: string; votes: number }[]): string[] {
   return [...rows]
-    .sort((a, b) => b.votes - a.votes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .sort(
+      (a, b) =>
+        b.votes - a.votes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    )
     .slice(0, MAX_GENRES)
     .map((row) => row.name);
 }
@@ -100,17 +112,24 @@ export class MusicFilingService implements OnApplicationBootstrap {
     private readonly cover: MusicCoverService,
     private readonly convertQueue: MusicConvertQueueService,
     private readonly mediaServer: MediaServerService,
+    private readonly torrentCleanup: MusicTorrentCleanupService,
   ) {}
 
   // Spec 128, NFR-9
   onApplicationBootstrap() {
-    void this.backfill().catch((err) => this.logger.warn(`music filing backfill failed: ${reason(err)}`));
+    void this.backfill().catch((err) =>
+      this.logger.warn(`music filing backfill failed: ${reason(err)}`),
+    );
   }
 
   // Spec 128, NFR-9
   async backfill(): Promise<number> {
     const rows = await this.prisma.musicTrackDownload.findMany({
-      where: { ...PENDING_FILING, fileStartedAt: null, relativePath: { not: null } },
+      where: {
+        ...PENDING_FILING,
+        fileStartedAt: null,
+        relativePath: { not: null },
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
     });
@@ -118,7 +137,10 @@ export class MusicFilingService implements OnApplicationBootstrap {
     for (const row of rows) {
       if (await this.convertQueue.enqueueFiling(row.id)) enqueued += 1;
     }
-    if (rows.length > 0) this.logger.log(`music filing backfill: ${enqueued}/${rows.length} enqueued`);
+    if (rows.length > 0)
+      this.logger.log(
+        `music filing backfill: ${enqueued}/${rows.length} enqueued`,
+      );
     return enqueued;
   }
 
@@ -126,7 +148,12 @@ export class MusicFilingService implements OnApplicationBootstrap {
   async reconcileOrphans(): Promise<number> {
     const orphaned = await this.prisma.musicTrackDownload.findMany({
       where: { ...PENDING_FILING, fileStartedAt: { not: null } },
-      select: { id: true, trackId: true, fileOrphanCount: true },
+      select: {
+        id: true,
+        mediaSourceId: true,
+        trackId: true,
+        fileOrphanCount: true,
+      },
     });
     for (const row of orphaned) {
       const guard = {
@@ -146,7 +173,11 @@ export class MusicFilingService implements OnApplicationBootstrap {
             fileOrphanCount: row.fileOrphanCount + 1,
           },
         });
-        if (count > 0) await this.titleStatus.recomputeMusicTrack(row.trackId);
+        if (count > 0) {
+          await this.titleStatus.recomputeMusicTrack(row.trackId);
+          // Spec 131, REQ-8 NFR-2
+          await this.torrentCleanup.finishIfDone(row.mediaSourceId);
+        }
         continue;
       }
       const { count } = await this.prisma.musicTrackDownload.updateMany({
@@ -154,7 +185,9 @@ export class MusicFilingService implements OnApplicationBootstrap {
         data: { fileStartedAt: null, fileOrphanCount: row.fileOrphanCount + 1 },
       });
       if (count > 0 && !(await this.convertQueue.enqueueFiling(row.id))) {
-        this.logger.warn(`music track download ${row.id}: orphaned filing not requeued, the next api boot retries it`);
+        this.logger.warn(
+          `music track download ${row.id}: orphaned filing not requeued, the next api boot retries it`,
+        );
       }
     }
     return orphaned.length;
@@ -165,18 +198,25 @@ export class MusicFilingService implements OnApplicationBootstrap {
     const row = await this.liveRow(id);
     if (!awaitingFiling(row)) throw gone();
     const track = await this.trackOf(row.trackId);
-    const album = await this.prisma.musicAlbum.findUniqueOrThrow({ where: { id: track.albumId } });
+    const album = await this.prisma.musicAlbum.findUniqueOrThrow({
+      where: { id: track.albumId },
+    });
 
     let placement: Awaited<ReturnType<MusicLibraryPathsService['placement']>>;
     let inputPath: string;
     let outputRoot: string;
     try {
-      const folder = await this.paths.fixFolder(album.id, await this.paths.folderFor(album.id));
+      const folder = await this.paths.fixFolder(
+        album.id,
+        await this.paths.folderFor(album.id),
+      );
       placement = await this.paths.placement(track, folder);
       inputPath = await this.files.containerPath(row.relativePath!);
       outputRoot = await this.roots.resolveFromRoot(LIBRARY, '.');
     } catch (err) {
-      this.logger.error(`music track download ${id}: no library destination: ${reason(err)}`);
+      this.logger.error(
+        `music track download ${id}: no library destination: ${reason(err)}`,
+      );
       await this.fail(row, ERROR_KEYS.MUSIC_FILE_FAILED, true);
       throw gone();
     }
@@ -187,7 +227,11 @@ export class MusicFilingService implements OnApplicationBootstrap {
       outputRoot,
       relativeStem: placement.relativeStem,
       heldPrefixes: placement.heldPrefixes,
-      coverPath: await this.cover.stage({ id: album.id, mbid: album.mbid, editionMbid: album.editionMbid }),
+      coverPath: await this.cover.stage({
+        id: album.id,
+        mbid: album.mbid,
+        editionMbid: album.editionMbid,
+      }),
       tags: await this.tags(track, album),
     };
   }
@@ -207,7 +251,11 @@ export class MusicFilingService implements OnApplicationBootstrap {
   }
 
   // Spec 128, REQ-2 REQ-10 REQ-11 NFR-3 NFR-5
-  async filed(id: number, relativePath: string, adopted: boolean): Promise<boolean> {
+  async filed(
+    id: number,
+    relativePath: string,
+    adopted: boolean,
+  ): Promise<boolean> {
     const row = await this.liveRow(id);
     const track = await this.trackOf(row.trackId);
 
@@ -228,26 +276,44 @@ export class MusicFilingService implements OnApplicationBootstrap {
     const recorded = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.musicTrackDownload.updateMany({
         where: { id, ...PENDING_FILING },
-        data: { filedAt: new Date(), fileStartedAt: null, errorKey: null, retryable: false },
+        data: {
+          filedAt: new Date(),
+          fileStartedAt: null,
+          errorKey: null,
+          retryable: false,
+        },
       });
       if (count === 0) return false;
-      await tx.musicTrack.update({ where: { id: track.id }, data: { filePath } });
+      await tx.musicTrack.update({
+        where: { id: track.id },
+        data: { filePath },
+      });
       return true;
     });
     if (!recorded) {
       const again = await this.liveRow(id);
-      if (again.filedAt !== null && (await this.trackOf(again.trackId)).filePath === filePath) return true;
+      if (
+        again.filedAt !== null &&
+        (await this.trackOf(again.trackId)).filePath === filePath
+      )
+        return true;
       throw gone();
     }
 
     await this.deleteInput(id, row.relativePath!);
     await this.titleStatus.recomputeMusicTrack(track.id);
     await this.settleAlbum(track.albumId, !adopted);
+    // Spec 131, REQ-8 NFR-2 AC-3
+    await this.torrentCleanup.finishIfDone(row.mediaSourceId);
     return true;
   }
 
   // Spec 128, REQ-2 NFR-5
-  async failed(id: number, errorKey: string, retryable: boolean): Promise<boolean> {
+  async failed(
+    id: number,
+    errorKey: string,
+    retryable: boolean,
+  ): Promise<boolean> {
     const key = errorKey.slice(0, 100);
     const row = await this.liveRow(id);
     if (row.status === 'ERROR' && row.errorKey === key) return true;
@@ -263,18 +329,35 @@ export class MusicFilingService implements OnApplicationBootstrap {
     return true;
   }
 
-  private async fail(row: Row, errorKey: string, retryable: boolean): Promise<boolean> {
+  private async fail(
+    row: Row,
+    errorKey: string,
+    retryable: boolean,
+  ): Promise<boolean> {
     const { count } = await this.prisma.musicTrackDownload.updateMany({
       where: { id: row.id, ...PENDING_FILING },
       data: { status: 'ERROR', errorKey, retryable, fileStartedAt: null },
     });
-    if (count > 0) await this.titleStatus.recomputeMusicTrack(row.trackId);
+    if (count > 0) {
+      await this.titleStatus.recomputeMusicTrack(row.trackId);
+      // Spec 131, REQ-8 NFR-2
+      await this.torrentCleanup.finishIfDone(row.mediaSourceId);
+    }
     return count > 0;
   }
 
-  private async validFilePath(albumId: number, reported: string): Promise<string> {
-    const invalid = () => i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_INVALID_PATH);
-    if (reported === '' || reported.includes('\0') || posix.isAbsolute(reported) || reported.includes('\\')) {
+  private async validFilePath(
+    albumId: number,
+    reported: string,
+  ): Promise<string> {
+    const invalid = () =>
+      i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_INVALID_PATH);
+    if (
+      reported === '' ||
+      reported.includes('\0') ||
+      posix.isAbsolute(reported) ||
+      reported.includes('\\')
+    ) {
       throw invalid();
     }
     const normalized = posix.normalize(reported);
@@ -284,8 +367,12 @@ export class MusicFilingService implements OnApplicationBootstrap {
       where: { id: albumId },
       select: { libraryFolder: true },
     });
-    const folder = album.libraryFolder === null ? null : posix.normalize(album.libraryFolder);
-    if (folder === null || !normalized.startsWith(`${folder}/`)) throw invalid();
+    const folder =
+      album.libraryFolder === null
+        ? null
+        : posix.normalize(album.libraryFolder);
+    if (folder === null || !normalized.startsWith(`${folder}/`))
+      throw invalid();
 
     await this.roots.resolveFromRoot(LIBRARY, normalized);
     return normalized;
@@ -308,11 +395,18 @@ export class MusicFilingService implements OnApplicationBootstrap {
     });
     if (!album?.libraryFolder) return;
     try {
-      const folder = await this.roots.resolveFromRoot(LIBRARY, album.libraryFolder);
-      this.logger.log(`album ${albumId}: notifying the media server about ${album.libraryFolder}`);
+      const folder = await this.roots.resolveFromRoot(
+        LIBRARY,
+        album.libraryFolder,
+      );
+      this.logger.log(
+        `album ${albumId}: notifying the media server about ${album.libraryFolder}`,
+      );
       await this.mediaServer.notifyCreated(folder);
     } catch (err) {
-      this.logger.error(`album ${albumId}: media server not notified: ${reason(err)}`);
+      this.logger.error(
+        `album ${albumId}: media server not notified: ${reason(err)}`,
+      );
     }
   }
 
@@ -326,10 +420,14 @@ export class MusicFilingService implements OnApplicationBootstrap {
       where: { albumId: album.id },
       select: { discNumber: true },
     });
-    const discTotal = Math.max(track.discNumber, ...siblings.map((sibling) => sibling.discNumber));
+    const discTotal = Math.max(
+      track.discNumber,
+      ...siblings.map((sibling) => sibling.discNumber),
+    );
     const trackTotal = Math.max(
       track.position,
-      siblings.filter((sibling) => sibling.discNumber === track.discNumber).length,
+      siblings.filter((sibling) => sibling.discNumber === track.discNumber)
+        .length,
     );
     const artistMbids = strings(track.artistMbids);
 
@@ -384,21 +482,29 @@ export class MusicFilingService implements OnApplicationBootstrap {
   private async deleteInput(id: number, inputPath: string): Promise<void> {
     try {
       if (!(await this.files.deleteFile(inputPath))) {
-        this.logger.error(`could not delete the converted input of music track download ${id}`);
+        this.logger.error(
+          `could not delete the converted input of music track download ${id}`,
+        );
       }
     } catch (err) {
-      this.logger.error(`could not delete the converted input of music track download ${id}: ${reason(err)}`);
+      this.logger.error(
+        `could not delete the converted input of music track download ${id}: ${reason(err)}`,
+      );
     }
   }
 
   private async trackOf(trackId: number): Promise<Track> {
-    const track = await this.prisma.musicTrack.findUnique({ where: { id: trackId } });
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: trackId },
+    });
     if (!track) throw gone();
     return track;
   }
 
   private async liveRow(id: number): Promise<Row> {
-    const row = await this.prisma.musicTrackDownload.findUnique({ where: { id } });
+    const row = await this.prisma.musicTrackDownload.findUnique({
+      where: { id },
+    });
     if (!row || row.discardedAt !== null) throw gone();
     return row;
   }

@@ -7,6 +7,7 @@ import ArtistCard from "@/components/music/ArtistCard";
 import GenreCard from "@/components/music/GenreCard";
 import MusicLibraryPager from "@/components/music/MusicLibraryPager";
 import MusicLibraryToolbar from "@/components/music/MusicLibraryToolbar";
+import StatusBadge from "@/components/status/StatusBadge";
 import type { RawSearchParams } from "@/lib/library-params";
 import {
   MUSIC_DISPLAY_COOKIE,
@@ -22,6 +23,25 @@ type Props = {
 
 const GRID_CLASS =
   "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4";
+
+const BADGED_STATUSES = new Set([
+  "QUEUED",
+  "DOWNLOADING",
+  "PAUSED",
+  "ENCODING",
+  "ERROR",
+]);
+
+// Spec 125, REQ-12
+function albumBadge(status: string, incompleteLabel: string) {
+  if (status === "COMPLETED") return null;
+  if (BADGED_STATUSES.has(status)) return <StatusBadge status={status} />;
+  return (
+    <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-1 text-theme-sm font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+      {incompleteLabel}
+    </span>
+  );
+}
 
 // Spec 125, REQ-12
 export default async function MusicLibrary({ searchParams }: Props) {
@@ -96,6 +116,7 @@ export default async function MusicLibrary({ searchParams }: Props) {
             )}
             coverUrl={album.coverUrl}
             href={`/music/albums/${album.id}`}
+            badge={albumBadge(album.status, t("library.incomplete"))}
           />
         ))}
       </div>

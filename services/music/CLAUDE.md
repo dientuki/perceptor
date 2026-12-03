@@ -40,6 +40,9 @@ music-track-<id>`, one attempt, removed on complete/fail.
 3. With no `youtubeVideoId`: `src/match/search.ts` (youtubei.js, a song search plus a video search),
    `src/match/score.ts`, then `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice is
    the no-match outcome; `api` writes `error.music.no_match` itself.
+   With `matchOnly` (`131` REQ-10, the match-first pass before a torrent fallback) the job ends
+   once `musicTrackMatched` is acknowledged: no yt-dlp, no further report, nothing written; a
+   match-only row that arrives with a `youtubeVideoId` reports nothing at all.
 4. yt-dlp writes `<outputDir>/<trackDownloadId>.<ext>` (`.part` while running). The cookies go to a
    `0600` file under `/tmp/perceptor-music` (compose `tmpfs`), removed in `finally`. Progress is
    reported at most every 2 s, one report in flight at a time.

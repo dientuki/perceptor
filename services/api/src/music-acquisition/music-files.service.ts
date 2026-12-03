@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { readdir, rm } from 'node:fs/promises';
+import { readdir, rm, stat } from 'node:fs/promises';
 import { isAbsolute, join, normalize, sep } from 'node:path';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { i18nError } from '@/i18n/i18n-error';
@@ -34,8 +34,15 @@ export class MusicFilesService {
   }
 
   // Spec 126, NFR-6
-  async resolveInSource(downloadPath: string, relativePath: string): Promise<string> {
-    if (relativePath === '' || relativePath.includes('\0') || isAbsolute(relativePath)) {
+  async resolveInSource(
+    downloadPath: string,
+    relativePath: string,
+  ): Promise<string> {
+    if (
+      relativePath === '' ||
+      relativePath.includes('\0') ||
+      isAbsolute(relativePath)
+    ) {
       throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_INVALID_PATH);
     }
     const folder = normalize(downloadPath);
@@ -45,6 +52,21 @@ export class MusicFilesService {
     }
     await this.roots.resolveFromRoot(DOWNLOADS, rootRelative);
     return rootRelative;
+  }
+
+  // Spec 132, REQ-5 T009
+  async existsInSource(
+    downloadPath: string,
+    relativePath: string,
+  ): Promise<boolean> {
+    const rootRelative = await this.resolveInSource(downloadPath, relativePath);
+    try {
+      await stat(await this.containerPath(rootRelative));
+      return true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw err;
+    }
   }
 
   async deleteFile(rootRelative: string): Promise<boolean> {
@@ -105,8 +127,13 @@ export class MusicFilesService {
       return null;
     }
     const root = await this.roots.resolveFromRoot(DOWNLOADS, '.');
-    if (absolute === root || !(await this.roots.isInsideRoot(DOWNLOADS, absolute))) {
-      this.logger.error(`refusing to touch ${rootRelative}: not strictly inside the downloads root`);
+    if (
+      absolute === root ||
+      !(await this.roots.isInsideRoot(DOWNLOADS, absolute))
+    ) {
+      this.logger.error(
+        `refusing to touch ${rootRelative}: not strictly inside the downloads root`,
+      );
       return null;
     }
     return absolute;

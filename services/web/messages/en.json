@@ -281,7 +281,19 @@
       "spotify_album_no_match": "This album was not found on MusicBrainz.",
       "playlist_entry_not_found": "That track is no longer in the playlist. Sync and try again.",
       "playlist_no_match": "This track was not found on MusicBrainz.",
-      "playlist_track_not_in_album": "The album does not have this track in the chosen edition."
+      "playlist_track_not_in_album": "The album does not have this track in the chosen edition.",
+      "album_source_busy": "This album is already downloading. If you continue, that download is deleted and this torrent is used.",
+      "album_torrent_active": "This album is downloading by torrent. Wait for it to finish or delete that download.",
+      "torrent_selection_closed": "This torrent is no longer waiting for you to choose files.",
+      "torrent_no_audio_selected": "Choose at least one audio file from the torrent.",
+      "torrent_no_metadata": "The torrent did not get its metadata within 10 minutes. Try again or pick another one.",
+      "cue_image_unsupported": "This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.",
+      "torrent_no_match": "No file in the torrent matches the album's tracks.",
+      "scan_failed": "Reading the torrent's files failed.",
+      "scan_interrupted": "Reading the files was interrupted twice in a row.",
+      "not_in_torrent": "This track is not in the torrent.",
+      "albums_required": "Pick at least one album.",
+      "albums_source_busy": "Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used."
     }
   },
   "landing": {
@@ -829,7 +841,9 @@
       "discardTitle": "Discard",
       "retryErrorDefault": "Could not retry the track.",
       "discardErrorDefault": "Could not discard the track.",
-      "heldReason": "Queue on hold"
+      "heldReason": "Queue on hold",
+      "unmatchedFiles": "Files with no track ({count})",
+      "sharedWith": "Shared with: {albums}"
     },
     "musicDiscardModal": {
       "title": "Discard track",
@@ -837,6 +851,15 @@
       "confirm": "Discard",
       "cancel": "Cancel",
       "discarding": "Discarding..."
+    },
+    "musicSharedModal": {
+      "stopTitle": "Stop a shared torrent?",
+      "playTitle": "Resume a shared torrent?",
+      "stopMessage": "This torrent is shared by {count} albums: it is stopped for all of them.",
+      "playMessage": "This torrent is shared by {count} albums: it is resumed for all of them.",
+      "stopConfirm": "Stop",
+      "playConfirm": "Resume",
+      "cancel": "Cancel"
     }
   },
   "settings": {
@@ -1070,6 +1093,8 @@
       "mp3Hint": "Converting a lossy source (Opus, AAC) to MP3 loses quality.",
       "conversionLabel": "Convert music to the chosen format",
       "conversionHint": "Off: the downloaded audio is never re-encoded. On: a source of higher quality than the chosen format is converted down to it, never up. Applies only to tracks downloaded from now on.",
+      "torrentFallbackLabel": "Fall back to a torrent when YouTube Music lacks part of an album",
+      "torrentFallbackHint": "On: an album is matched on YouTube Music first, and if any track is missing the whole album comes from the best torrent instead.",
       "layoutLabel": "Library layout",
       "layouts": {
         "perceptor": "Artist/Album/01 Track",
@@ -1286,7 +1311,8 @@
       "categories": {
         "MOVIES": "Films",
         "TV": "Series",
-        "ANIME": "Anime"
+        "ANIME": "Anime",
+        "MUSIC": "Music"
       }
     },
     "remove": {
@@ -1406,12 +1432,13 @@
       "genreFilter": "Genre: {genre}",
       "clearGenre": "Clear genre filter",
       "albumCount": "{count, plural, one {# album} other {# albums}}",
-      "emptyGenre": "No downloaded album has this genre",
+      "emptyGenre": "No album in your library has this genre",
       "empty": {
-        "ARTISTS": "No artists with downloaded albums yet",
-        "ALBUMS": "No complete album downloaded yet",
-        "GENRES": "No genres in your downloaded albums yet"
-      }
+        "ARTISTS": "No artists with albums in your library yet",
+        "ALBUMS": "You haven't started downloading any album yet",
+        "GENRES": "No genres in your albums yet"
+      },
+      "incomplete": "Incomplete"
     },
     "artist": {
       "follow": "Follow",
@@ -1595,6 +1622,87 @@
         "submitting": "Saving…",
         "cancel": "Cancel",
         "errorDefault": "The track could not be changed."
+      }
+    },
+    "torrent": {
+      "button": "Search torrent",
+      "modalTitle": "Search torrent",
+      "modalDescription": "Search the indexers for a music release of <b>{target}</b>.",
+      "inputPlaceholder": "Search releases...",
+      "filterPlaceholder": "Filter results by title (e.g. FLAC, 24bit)...",
+      "searchButton": "Search",
+      "rankButton": "Best candidates",
+      "rankButtonReset": "All results",
+      "releaseNameHeader": "Release name ({count})",
+      "formatHeader": "Format",
+      "sizeHeader": "Size",
+      "slHeader": "S/L",
+      "actionHeader": "Action",
+      "add": "Add this torrent",
+      "unknownRelease": "Unknown release",
+      "pack": "Pack",
+      "searching": "Searching trackers...",
+      "noFilterMatch": "No result matches the filter.",
+      "noResults": "No results. Try editing the search.",
+      "rankEmpty": "No result names this artist and album with at least one seeder. Switch to all results to see them.",
+      "searchErrorDefault": "Could not search for releases.",
+      "addErrorDefault": "Could not add the torrent.",
+      "magnetLabel": "Or paste a magnet link",
+      "magnetPlaceholder": "magnet:?xt=urn:btih:...",
+      "magnetSubmit": "Add magnet",
+      "format": {
+        "LOSSLESS_HIRES": "Lossless hi-res",
+        "LOSSLESS": "Lossless",
+        "MP3_320": "MP3 320",
+        "MP3_V0": "MP3 V0",
+        "LOSSY_OTHER": "Other lossy",
+        "UNKNOWN": "Unknown"
+      },
+      "replace": {
+        "title": "Replace the current download?",
+        "message": "<b>{album}</b> is already downloading. If you continue, that download is deleted and this torrent is used instead. Tracks already in the library stay.",
+        "confirm": "Replace",
+        "replacing": "Replacing…",
+        "cancel": "Cancel"
+      },
+      "files": {
+        "button": "Choose files",
+        "title": "Choose files",
+        "description": "Pick which files of the torrent for <b>{target}</b> to download. Audio and .cue files come ticked.",
+        "loading": "Loading the torrent's files...",
+        "empty": "The torrent lists no files.",
+        "audio": "Audio",
+        "folderToggle": "Select every file in {folder}",
+        "summary": "{files} files selected ({audio} audio) · {selected} of {total}",
+        "confirm": "Download selection",
+        "confirming": "Saving…",
+        "cancel": "Cancel",
+        "loadErrorDefault": "Could not load the torrent's files.",
+        "saveErrorDefault": "Could not save the selection.",
+        "unassigned": "Unassigned"
+      },
+      "artist": {
+        "button": "Search torrent",
+        "modalDescription": "Search the indexers for a music release by <b>{target}</b>. A discography can cover several albums.",
+        "rankEmpty": "No result names this artist with at least one seeder. Switch to all results to see them.",
+        "replace": {
+          "title": "Replace the current downloads?",
+          "message": "<b>{albums}</b> are already downloading. If you continue, those downloads are deleted and this torrent is used instead. Tracks already in the library stay."
+        }
+      },
+      "checklist": {
+        "title": "Which albums does this torrent cover?",
+        "description": "Tick the albums of <b>{artist}</b> that <b>{release}</b> includes.",
+        "back": "Back to the results",
+        "loading": "Loading the artist's albums...",
+        "loadErrorDefault": "Could not load the artist's albums.",
+        "empty": "This artist has no pending albums",
+        "noYear": "—",
+        "trackCount": "{count, plural, one {# track} other {# tracks}}",
+        "busy": "Downloading",
+        "selectedCount": "{count, plural, =0 {No album ticked} one {# album ticked} other {# albums ticked}}",
+        "add": "Add to the ticked albums",
+        "adding": "Adding…"
       }
     }
   }

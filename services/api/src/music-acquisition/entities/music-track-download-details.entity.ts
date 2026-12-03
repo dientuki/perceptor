@@ -2,7 +2,8 @@ import { ObjectType, Field, Int } from '@nestjs/graphql';
 
 // Spec 126, REQ-12 REQ-14 NFR-6
 @ObjectType({
-  description: 'Read by the music service when it starts a job (REQ-12). Service principal only.',
+  description:
+    'Read by the music service when it starts a job (REQ-12). Service principal only.',
 })
 export class MusicTrackDownloadDetails {
   @Field(() => Int)
@@ -30,12 +31,22 @@ export class MusicTrackDownloadDetails {
   })
   youtubeVideoId: string | null;
 
-  @Field({ description: 'Resolved container directory inside the downloads root.' })
+  @Field({
+    description: 'Resolved container directory inside the downloads root.',
+  })
   outputDir: string;
 
   @Field(() => String, {
     nullable: true,
-    description: 'Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.',
+    description:
+      'Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.',
   })
   youtubeCookies: string | null;
+
+  // Spec 131, REQ-10
+  @Field({
+    description:
+      "REQ-10's first pass: search and report `musicTrackMatched`, then end the job without downloading.",
+  })
+  matchOnly: boolean;
 }

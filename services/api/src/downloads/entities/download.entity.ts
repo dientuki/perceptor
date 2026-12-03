@@ -91,6 +91,28 @@ export class Download {
   @Field({ nullable: true })
   musicArtistName?: string;
 
-  @Field(() => [MusicTrackDownload], { description: 'Empty for film/series sources.' })
+  @Field(() => [MusicTrackDownload], {
+    description: 'Empty for film/series sources.',
+  })
   musicTracks: MusicTrackDownload[];
+
+  // Spec 131, REQ-6 REQ-8
+  @Field({
+    description:
+      "True while a music torrent waits for the user's file selection (REQ-6).",
+  })
+  awaitingFileSelection: boolean;
+
+  @Field(() => [String], {
+    description:
+      "Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.",
+  })
+  unmatchedFiles: string[];
+
+  // Spec 132, REQ-8
+  @Field(() => [String], {
+    description:
+      'Titles of the other albums sharing this music torrent (REQ-8). Empty otherwise.',
+  })
+  sharedWithAlbums: string[];
 }

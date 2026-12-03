@@ -14,15 +14,20 @@ import DownloadProgressBar from "./DownloadProgressBar";
 
 const REFRESH_ON_KEYS = ["error.source.not_found"];
 
+// Spec 131, REQ-11
+const TORRENT_PRE_SCAN = ["QUEUED", "DOWNLOADING", "PAUSED"];
+
 interface MusicTrackDownloadRowProps {
   track: MusicTrackDownload;
   canAct: boolean;
+  torrentProgress: number | null;
 }
 
-// Spec 126, REQ-7 REQ-8; Spec 127, REQ-7
+// Spec 126, REQ-7 REQ-8; Spec 127, REQ-7; Spec 131, REQ-11
 export default function MusicTrackDownloadRow({
   track,
   canAct,
+  torrentProgress,
 }: MusicTrackDownloadRowProps) {
   const t = useTranslations("downloads.music");
   const router = useRouter();
@@ -35,6 +40,10 @@ export default function MusicTrackDownloadRow({
     position: track.position,
     title: track.title,
   });
+  const progress =
+    torrentProgress != null && TORRENT_PRE_SCAN.includes(track.status)
+      ? torrentProgress
+      : track.progress * 100;
   const canRetry = canAct && track.status === "ERROR" && track.retryable;
 
   const handleRetry = () => {
@@ -66,7 +75,7 @@ export default function MusicTrackDownloadRow({
       </td>
       <td className="px-4 py-2 text-gray-700 dark:text-gray-300">
         {track.status !== "ENCODING" && (
-          <DownloadProgressBar progress={track.progress * 100} />
+          <DownloadProgressBar progress={progress} />
         )}
       </td>
       <td className="whitespace-nowrap px-4 py-2 text-gray-700 dark:text-gray-300" />

@@ -131,6 +131,7 @@ export interface MbReleaseGroup {
   year: number | null;
   artistMbid: string | null;
   artistName: string;
+  firstArtistName?: string | null;
   genres: MbGenre[];
 }
 

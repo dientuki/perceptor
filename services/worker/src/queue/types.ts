@@ -89,3 +89,10 @@ export const MUSIC_FILE_JOB = 'music-file';
 export type MusicFileJob = {
   trackDownloadId: number;
 };
+
+// Spec 131, REQ-7 NFR-3 T012
+export const MUSIC_TORRENT_SCAN_JOB = 'music-torrent-scan';
+
+export type MusicTorrentScanJob = {
+  mediaSourceId: number;
+};

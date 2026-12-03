@@ -1,4 +1,9 @@
-import type { Download, DownloadError } from "@/types/downloads";
+import type {
+  Download,
+  DownloadError,
+  MusicTorrentFile,
+} from "@/types/downloads";
+import type { MusicTorrentResult } from "@/types/indexer";
 import type { TitleRemovalResult } from "@/types/media";
 
 export type MusicLibraryView = "ARTISTS" | "ALBUMS" | "GENRES";
@@ -319,3 +324,30 @@ export type SpotifyLinkImportResult =
       artist: string | null;
       name: string | null;
     });
+
+// Spec 131, GraphQL Contract Delta
+export type MusicTorrentSearchResult =
+  | { results: MusicTorrentResult[] }
+  | MusicActionError;
+
+export type MusicTorrentFilesResult =
+  | { files: MusicTorrentFile[] }
+  | MusicActionError;
+
+// Spec 132, REQ-2
+export interface MusicAlbumChecklistItem {
+  id: string;
+  title: string;
+  year: number | null;
+  trackCount: number;
+  busy: boolean;
+}
+
+export type MusicAlbumChecklistResult =
+  | { albums: MusicAlbumChecklistItem[] }
+  | MusicActionError;
+
+// Spec 132, GraphQL Contract Delta
+export type MusicAcquireAlbumsResult =
+  | { success: true; downloads: Download[] }
+  | (MusicActionError & { busyAlbums?: string });

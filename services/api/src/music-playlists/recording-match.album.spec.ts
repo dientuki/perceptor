@@ -49,6 +49,14 @@ describe('chooseAlbumReleaseGroup', () => {
     expect(chosen?.mbid).toBe('7c6758d3-b3f2-4c2f-a0cb-1449902b4bbb');
   });
 
+  it('picks the S&M live album over the S&M Sampler EPs', () => {
+    const chosen = chooseAlbumReleaseGroup(
+      { name: 'S&M', artistLine: 'Metallica' },
+      recorded('s-and-m.json'),
+    );
+    expect(chosen?.mbid).toBe('49371adc-871d-38f6-bb60-fd9e5af6795f');
+  });
+
   it('picks Follow the Cipher although Spotify writes the artist with a capital T', () => {
     const chosen = chooseAlbumReleaseGroup(
       { name: 'Follow the Cipher', artistLine: 'Follow The Cipher' },

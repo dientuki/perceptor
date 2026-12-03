@@ -11,6 +11,7 @@ type Props = {
   downloadedCount: number;
   total: number;
   items: Item[];
+  defaultOpen?: boolean;
 };
 
 const GRID_CLASS =
@@ -32,9 +33,10 @@ export default function ArtistAlbumGroup({
   downloadedCount,
   total,
   items,
+  defaultOpen = false,
 }: Props) {
   const t = useTranslations("music.artist");
-  const [isOpen, setIsOpen] = useState(downloadedCount > 0);
+  const [isOpen, setIsOpen] = useState(defaultOpen || downloadedCount > 0);
   const [filter, setFilter] = useState<Filter>(
     downloadedCount > 0 ? "downloaded" : "all",
   );

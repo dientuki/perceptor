@@ -123,6 +123,7 @@ const BOOLEAN_KEYS = [
   "shorts_enabled",
   "music_enabled",
   "music_conversion_enabled",
+  "music_torrent_fallback_enabled",
   "compression_enabled",
   "grain_auto_enabled",
   "dub_trim_enabled",

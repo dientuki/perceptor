@@ -1,6 +1,6 @@
 ---
 title: Music catalog and registration
-spec_version: 0.2.0
+spec_version: 0.3.0
 author: Juan "Dientuki" Farias
 created_at: 2026-11-25
 last_updated: 2026-12-02
@@ -103,22 +103,24 @@ root `CLAUDE.md` gain music. No other pipeline stage changes.
       and so do two concurrent registrations of it. Each user's ownership is recorded separately, the
       same way `UserShow` records a series.
 - [ ] **REQ-12 (Library page)**: A "Mi música" sidebar entry must open `/music`. It shows only what
-      the caller has downloaded, through a view switch: **Artistas**, **Álbumes** or **Géneros**
-      (Amendments 0.2.0). A *downloaded album* is one in the caller's library (`UserMusicAlbum`)
-      whose status is `COMPLETED`, that is every one of its tracks is filed in the library (`128`
-      REQ-13). An album in the caller's library that is not `COMPLETED` (registered by following an
-      artist, brought in by a playlist for one track, partly downloaded, in flight or failed) is
-      not shown here; it stays reachable from its artist page, `/downloads` and `/music/playlists`.
-      - Artists: one card per artist with at least one downloaded album, sorted by name. An artist
-        the caller follows with no downloaded album has no card.
-      - Albums: one card per downloaded album (cover, title, artist, year), sortable by artist, by
-        title or by year.
-      - Genres: one card per genre present on the caller's downloaded albums, with its count of
-        downloaded albums. Opening one shows those albums.
+      the caller has started to download, through a view switch: **Artistas**, **Álbumes** or
+      **Géneros** (Amendments 0.2.0, 0.3.0). A *started album* is one in the caller's library
+      (`UserMusicAlbum`) with at least one track whose status is not `MISSING`: queued, downloading,
+      paused, encoding, downloaded, filed or failed. An album in the caller's library none of whose
+      tracks was ever acquired (registered by following an artist and never touched) is not shown
+      here; it stays reachable from its artist page, `/downloads` and `/music/playlists`.
+      - Artists: one card per artist with at least one started album, sorted by name. An artist
+        the caller follows with no started album has no card.
+      - Albums: one card per started album (cover, title, artist, year), sortable by artist, by
+        title or by year. A card whose album is not `COMPLETED` carries a badge: the album's status
+        while it is in flight or failed, **Incompleto** otherwise (part of it filed, the rest
+        missing).
+      - Genres: one card per genre present on the caller's started albums, with its count of
+        started albums. Opening one shows those albums.
 
       The filtering is done by `api`, so `totalCount`, `totalPages` and the genre counts count
-      downloaded albums only. When the caller has no downloaded album, each view shows an empty
-      state that says nothing is downloaded yet. The page is paginated and keeps its view, sort and
+      started albums only. When the caller has no started album, each view shows an empty
+      state that says so. The page is paginated and keeps its view, sort and
       page in the URL, with the same page sizes, redirect-to-canonical rule and cookie as `117`'s
       library pages.
 - [ ] **REQ-13 (Artist page)**: `/music/artists/<id>` must show the artist (name, disambiguation,
@@ -130,8 +132,8 @@ root `CLAUDE.md` gain music. No other pipeline stage changes.
       - Each group with at least one album is an accordion, like a series' season accordion
         (Amendments 0.2.0). Its header shows the group name, how many of its albums are downloaded
         out of how many it lists (`1 de 12`), and a two-way filter: **Bajado** or **Todo**.
-      - **Bajado** shows only the group's downloaded albums, as REQ-12 defines them (in the caller's
-        library and `COMPLETED`). **Todo** shows every album of the group, as before.
+      - **Bajado** shows only the group's downloaded albums: in the caller's library and
+        `COMPLETED` (not REQ-12's *started*, Amendments 0.3.0). **Todo** shows every album of the group, as before.
       - On load, a group with at least one downloaded album starts open on **Bajado**. A group with
         none starts closed on **Todo**, and its **Bajado** option is disabled.
       - Opening, closing and the filter are per group and local to the page: they are not in the
@@ -448,11 +450,15 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
       card, *Discovery*, with `totalCount` 1. `/music?view=ARTISTS` shows Daft Punk.
 - [x] **AC-19**: In AC-18's state, `/music?view=GENRES` lists only *Discovery*'s genres, each with
       count 1, and opening one lists *Discovery* alone.
-- [ ] **AC-20**: An album with 12 tracks, 11 of them `COMPLETED` and one `ERROR`, is not on `/music`
-      in any view. Once the last track is `COMPLETED`, it appears without any other action. An album
-      a playlist brought in for one track (`129`) is not on `/music` either.
-- [ ] **AC-21**: A user who follows an artist and has downloaded nothing of it sees no card for it in
-      `/music?view=ARTISTS`, and with nothing downloaded at all each view shows the empty state.
+- [ ] **AC-20**: An album with 12 tracks, 11 of them `COMPLETED` and one `ERROR`, is on `/music`
+      with an **Error** badge, and its artist has a card (Amendments 0.3.0). Once the last track is
+      `COMPLETED`, the badge goes away without any other action. An album a playlist brought in for
+      one track (`129`) is on `/music` once that track is queued, with its status or **Incompleto**.
+- [ ] **AC-21**: A user who follows an artist and has started nothing of it sees no card for it in
+      `/music?view=ARTISTS`, and with nothing started at all each view shows the empty state.
+- [ ] **AC-24**: While *Use Your Illusion I* downloads, `/music?view=ALBUMS` shows it with a
+      **Descargando** badge and `/music?view=ARTISTS` shows Guns N' Roses. When the queue stops with
+      some tracks filed and the rest `MISSING`, the card reads **Incompleto** (Amendments 0.3.0).
 - [x] **AC-22**: Daft Punk's artist page in AC-18's state shows Albums open on **Bajado** with
       *Discovery* alone and `1 de N` in its header, while EPs, Singles and Other start closed on
       **Todo** with **Bajado** disabled. Switching Albums to **Todo** shows every album with its
@@ -481,6 +487,21 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - **Phone sync (M7).**
 
 ## Amendments
+
+### 0.3.0 (2026-12-02, user decision)
+
+- **"Mi música" shows started albums, not only complete ones.** 0.2.0's `COMPLETED` rule hid an
+  album being downloaded, and one half filed, together with its artist: *Use Your Illusion I* with
+  some tracks already in the library showed neither the album nor Guns N' Roses. An album half
+  filed reads `MISSING` (`126`'s derivation), so the album status alone cannot express it. The rule
+  is now *started*: in the caller's library with at least one track not `MISSING`. A followed
+  artist's untouched discography still stays off `/music`, which is what 0.2.0 was for. A card not
+  `COMPLETED` shows its status (in flight, error) or **Incompleto**. A playlist that brings in one
+  track of an album puts that album back on `/music` once the track is queued. Changed: REQ-12,
+  REQ-13 (wording only), AC-20, AC-21. New: AC-24. The artist
+  page's **Bajado** filter (REQ-13) is unchanged and still means `COMPLETED`.
+- **Contract.** No shape change; `musicLibraryPage` and `MusicGenreCount.albumCount` widen from
+  `COMPLETED` albums to started ones. `web` already receives `MusicAlbum.status`. No migration.
 
 ### 0.2.0 (2026-12-02, user decision)
 

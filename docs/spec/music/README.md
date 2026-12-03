@@ -27,7 +27,7 @@ in the library.
 | [M3](M3-audio-format.md) → [`127-music-audio-format`](../features/127-music-audio-format/spec.md) | FLAC / Opus / MP3, max bitrate, downward-only conversion | M2 |
 | [M4](M4-music-library-filing.md) → [`128-music-library-filing`](../features/128-music-library-filing/spec.md) | Tags, cover resize and embed, layout, media server | M2, M3 |
 | [M5](M5-spotify-playlist-import.md) → [`129-spotify-playlist-import`](../features/129-spotify-playlist-import/spec.md) | Paste a Spotify playlist on the music page | M1, M2, M4 |
-| [M6](M6-music-torrent-fallback.md) | Torrent fallback, album-level, the FLAC path | M1, M4 |
+| [M6](M6-music-torrent-fallback.md) → [`131-music-torrent-acquisition`](../features/131-music-torrent-acquisition/spec.md) | Torrent fallback, album-level, the FLAC path | M1, M4 |
 | [M8](M8-new-release-watch.md) | Watch registered artists for new releases | M1, M2 |
 | [M7](M7-phone-sync.md) | Sync to a phone connected to another PC (second stage) | M4 |
 

@@ -25,6 +25,7 @@ import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
+import MusicTorrentFallbackPanel from "@/components/settings/MusicTorrentFallbackPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
 import SubtitleProvidersPanel from "@/components/subtitle-providers/SubtitleProvidersPanel";
@@ -121,6 +122,10 @@ export default function SettingsForm({
 
   const getSettingValue = (key: string) =>
     settings.find((setting) => setting.key === key)?.value ?? "";
+  // Spec 131, REQ-10
+  const [musicOn, setMusicOn] = useState(
+    getSettingValue("music_enabled") === "true",
+  );
   const rootOf = (id: string): MediaRoot =>
     mediaRoots.find((root) => root.id === id) ?? {
       id,
@@ -208,6 +213,7 @@ export default function SettingsForm({
               musicFolder={getSettingValue("path_music")}
               libraryRoot={rootOf("library")}
               movieDbApiKey={getSettingValue("movie_db_api_key")}
+              onMusicEnabledChange={setMusicOn}
             />
           </div>
 
@@ -231,13 +237,19 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12 */}
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10 */}
           <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
               conversionEnabled={
                 getSettingValue("music_conversion_enabled") === "true"
               }
+            />
+            <MusicTorrentFallbackPanel
+              torrentFallbackEnabled={
+                getSettingValue("music_torrent_fallback_enabled") === "true"
+              }
+              musicEnabled={musicOn}
             />
             <MusicLibraryPanel
               libraryLayout={getSettingValue("music_library_layout")}

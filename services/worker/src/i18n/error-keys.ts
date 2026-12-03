@@ -85,3 +85,6 @@ export const ERROR_MUSIC_DOWNLOAD_GONE = 'error.music.download_gone';
 // Spec 128, REQ-2 NFR-2
 export const ERROR_MUSIC_FILE_FAILED = 'error.music.file_failed';
 export const ERROR_MUSIC_FILE_INPUT_MISSING = 'error.music.file_input_missing';
+
+// Spec 131, REQ-7 T012
+export const ERROR_MUSIC_SCAN_FAILED = 'error.music.scan_failed';

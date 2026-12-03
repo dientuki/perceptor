@@ -67,6 +67,8 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 128, REQ-1
     { key: 'music_library_layout', value: 'perceptor' },
     { key: 'music_compilations_folder', value: 'Recopilaciones' },
+    // Spec 131, REQ-10
+    { key: 'music_torrent_fallback_enabled', value: 'false' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not

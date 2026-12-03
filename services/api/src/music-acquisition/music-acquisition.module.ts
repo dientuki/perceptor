@@ -16,10 +16,27 @@ import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { MusicFilingService } from './music-filing.service';
 import { YoutubeCookiesService } from './youtube-cookies.service';
+import { IndexerSearchModule } from '@/indexer/indexer-search.module';
+import { MusicTorrentResolver } from './music-torrent.resolver';
+import { MusicTorrentService } from './music-torrent.service';
+import {
+  MUSIC_TORRENT_ATTACHER,
+  MusicFallbackService,
+} from './music-fallback.service';
+import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
+import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
 
-// Spec 126, T005 T006 T007 T009; Spec 127, T005; Spec 128, T005 T007 T008
+// Spec 126, T005 T006 T007 T009; Spec 127, T005; Spec 128, T005 T007 T008; Spec 131, T007 T008 T010
 @Module({
-  imports: [QueueModule, TitleStatusModule, MediaRootsModule, MediaCapabilitiesModule, SettingsModule, MediaServerModule],
+  imports: [
+    QueueModule,
+    TitleStatusModule,
+    MediaRootsModule,
+    MediaCapabilitiesModule,
+    SettingsModule,
+    MediaServerModule,
+    IndexerSearchModule,
+  ],
   providers: [
     MusicAcquisitionResolver,
     MusicServiceResolver,
@@ -32,7 +49,20 @@ import { YoutubeCookiesService } from './youtube-cookies.service';
     MusicLibraryPathsService,
     MusicFilingService,
     YoutubeCookiesService,
+    MusicTorrentResolver,
+    MusicTorrentService,
+    MusicFallbackService,
+    { provide: MUSIC_TORRENT_ATTACHER, useExisting: MusicTorrentService },
+    MusicTorrentCleanupService,
+    MusicTorrentServiceResolver,
   ],
-  exports: [MusicAcquisitionService, MusicFilesService, MusicConversionService, MusicLibraryPathsService, MusicFilingService],
+  exports: [
+    MusicTorrentService,
+    MusicAcquisitionService,
+    MusicFilesService,
+    MusicConversionService,
+    MusicLibraryPathsService,
+    MusicFilingService,
+  ],
 })
 export class MusicAcquisitionModule {}

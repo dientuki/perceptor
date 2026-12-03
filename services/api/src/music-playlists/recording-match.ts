@@ -268,7 +268,7 @@ function titleVariants(raw: string): string[] {
   return [title.full, title.segments[0] ?? ''].filter(Boolean);
 }
 
-function titleScore(entryTitle: string, otherTitle: string): number {
+export function titleScore(entryTitle: string, otherTitle: string): number {
   const right = titleVariants(otherTitle);
   return Math.max(
     0,
@@ -435,7 +435,9 @@ export type SpotifyAlbumQuery = {
 
 function albumArtistScore(artistLine: string, group: MbReleaseGroup): number {
   const mine = [artistLine, primaryArtist(artistLine)].map(normalizeArtist);
-  const theirs = [normalizeArtist(group.artistName)];
+  const theirs = [group.artistName, group.firstArtistName ?? ''].map(
+    normalizeArtist,
+  );
   return Math.max(
     0,
     ...mine.flatMap((a) => theirs.map((b) => artistSimilarity(a, b))),
@@ -455,14 +457,19 @@ export function chooseAlbumReleaseGroup(
   spotify: SpotifyAlbumQuery,
   candidates: MbReleaseGroup[],
 ): MbReleaseGroup | null {
+  const scores = new Map(
+    candidates.map((group) => [group, titleScore(spotify.name, group.title)]),
+  );
   const qualifying = candidates.filter(
     (group) =>
-      titleScore(spotify.name, group.title) >= MATCH_THRESHOLD &&
+      (scores.get(group) ?? 0) >= MATCH_THRESHOLD &&
       albumArtistScore(spotify.artistLine, group) >= MATCH_THRESHOLD &&
       !albumMarkerMismatch(spotify.name, group.title),
   );
+  // Spec 129, REQ-15
   qualifying.sort(
     (a, b) =>
+      (scores.get(b) ?? 0) - (scores.get(a) ?? 0) ||
       compareTypeAndDate(
         {
           type: typeRank(a.primaryType, a.secondaryTypes),

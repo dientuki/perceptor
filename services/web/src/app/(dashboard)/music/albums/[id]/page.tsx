@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
+import { getDownloads } from "@/actions/downloads";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -10,7 +11,9 @@ import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
+import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
+import SearchMusicTorrentButton from "@/components/music/SearchMusicTorrentButton";
 import TrackList from "@/components/music/TrackList";
 import { musicCoverUrl } from "@/lib/music-cover";
 import { musicTypeLabel } from "@/lib/music-type";
@@ -50,7 +53,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -63,6 +66,16 @@ export default async function MusicAlbumPage({ params }: PageProps) {
   ]);
 
   if (!capabilities.musicEnabled || !album) notFound();
+
+  const awaitingSelection = album.inLibrary
+    ? ((await getDownloads()).find(
+        (download) =>
+          download.musicAlbumId === Number(album.id) &&
+          download.infoHash != null &&
+          download.owned &&
+          download.awaitingFileSelection,
+      ) ?? null)
+    : null;
 
   const t = await getTranslations("music");
   const meta = [
@@ -115,6 +128,17 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   status={album.status}
                   downloadedTrackCount={album.downloadedTrackCount}
                   trackCount={album.tracks.length}
+                />
+                {awaitingSelection && (
+                  <MusicTorrentFilesButton
+                    mediaSourceId={awaitingSelection.mediaSourceId}
+                    label={`${album.artist.name} — ${album.title}`}
+                  />
+                )}
+                <SearchMusicTorrentButton
+                  albumId={album.id}
+                  albumTitle={album.title}
+                  artistName={album.artist.name}
                 />
                 <EditionButton
                   albumId={album.id}

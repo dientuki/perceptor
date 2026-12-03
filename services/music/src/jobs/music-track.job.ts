@@ -44,7 +44,7 @@ export type MusicTrackDeps = {
   now(): number;
 };
 
-export type MusicTrackOutcome = 'downloaded' | 'no_match' | 'failed' | 'blocked' | 'gone' | 'cancelled';
+export type MusicTrackOutcome = 'downloaded' | 'matched' | 'no_match' | 'failed' | 'blocked' | 'gone' | 'cancelled';
 
 export function defaultMusicTrackDeps(): MusicTrackDeps {
   return {
@@ -159,6 +159,11 @@ export async function runMusicTrack(
       console.error(`[music] track download ${id}: api answered a non-absolute outputDir`);
       return await reportFailure(id, DOWNLOAD_FAILED, deps);
     }
+    // Spec 131, REQ-10
+    if (details.matchOnly && details.youtubeVideoId !== null) {
+      console.error(`[music] track download ${id}: api sent a video for a match-only row; nothing done`);
+      return 'matched';
+    }
     outputDir = details.outputDir;
 
     await deps.reports.started(id);
@@ -186,6 +191,8 @@ export async function runMusicTrack(
       await deps.reports.matched(id, candidates.map(toCandidateInput), chosen?.videoId ?? null);
       checkpoint();
       if (chosen === null) return 'no_match';
+      // Spec 131, REQ-10
+      if (details.matchOnly) return 'matched';
       videoId = chosen.videoId;
     }
 
