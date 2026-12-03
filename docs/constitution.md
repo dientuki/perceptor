@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.10.1
+version: 1.11.1
 ratified_at: 2026-08-09
-last_amended: 2026-11-29
+last_amended: 2026-12-03
 ---
 
 # Perceptor Constitution
@@ -315,6 +315,40 @@ The third exception has two checks:
 - the only `api` operation that creates migration work, `startLibraryTagMigration`, is guarded by
   `AdminGuard`.
 
+## Article XIII — No credential in an image
+
+No API key, token, password or other credential is written into an image Perceptor builds, local
+or published. That rules out a file copied from a BuildKit secret mount, a build-arg, an `ENV` line
+in a Dockerfile and a constant in source. The published images on GHCR are public: anyone can pull
+one and read every file in it, so a credential inside an image is a published credential. A secret
+mount keeps a value out of `docker history`, not out of the filesystem it was copied into.
+
+A third-party credential an installation needs belongs to that installation, never to the project:
+
+- the administrator enters it as a Setting, as with the TMDB key; or
+- it reaches the container at runtime from `.env`, through compose.
+
+A feature that needs such a credential works, or degrades visibly, when the administrator has not
+entered one. It never assumes a key the image ships with. A provider's policy that asks for "one
+key per application" does not outrank this article; the spec that integrates that provider has to
+resolve it some other way.
+
+Three things are outside the rule. A credential used only during the build and never written into
+the image is allowed, for example `GITHUB_TOKEN` to log in to GHCR. A build-arg that carries no
+secret is allowed too, for example `PERCEPTOR_VERSION`. And a key the provider itself publishes for
+every client, which identifies no one and grants nothing an anonymous client would not get, may
+appear in source as the seeded default of the Setting that holds it, for example TheAudioDB's free
+key `123`. It is still a Setting the administrator can replace or empty, never a constant a client
+reads directly.
+
+**Check** — all of these hold:
+
+- `grep -rn -- '--mount=type=secret' services/*/Dockerfile` finds nothing;
+- `grep -rn '/app/secrets' services/*/Dockerfile services/*/src` finds nothing;
+- the build step in `.github/workflows/release.yml` passes no `secrets:` input, and its
+  `build-args:` names no credential;
+- `docker-compose.build.yaml` declares no top-level `secrets:` and no `secrets:` under a build.
+
 
 ---
 
@@ -334,3 +368,5 @@ The third exception has two checks:
 | 1.9.0 | 2026-11-24 | Article XII's first exception (replacing a library `.mkv` with its verified remux) gains a third case, ratified alongside `124-subtitle-upload`: one of a title's owners uploads subtitle files for that one film or episode. The upload is the consent, and administrator rights are not required. The second exception (deleting embedded sidecars) stays administrator-only, because `api` stages an upload in the downloads root. The caller Check now admits the service behind `124`'s two mutations as a caller of `embedStaged`, and requires both mutations to refuse a non-owner. The third exception and the article's core are unchanged. |
 | 1.10.0 | 2026-11-28 | Articles II and VIII name `music` as a third GraphQL consumer, ratified alongside `126-youtube-music-acquisition` (its NFR-8). `music` is a new service, a queue consumer like `worker` that downloads from YouTube Music. It holds the same rules: GraphQL only, never the database, its slice of the schema and of the queue payload retyped by hand. Article II also states that `api` reaches `worker` and `music` only through the queues it produces, never over HTTP. Its Check gains `services/music/src` and a compose check that neither service is exposed. Article VIII states that its freeze also covers the queue payload copies. No other article changes. |
 | 1.10.1 | 2026-11-29 | Article XII's scratch-file exception and its Check name one more site, ratified alongside `128-music-library-filing` (NFR-2): the music filing job's `<final>.part.<ext>` beside a track's destination, removed on failure, cancellation or completion. Its rename never replaces an existing library file, which is adopted untouched instead. PATCH: a new site under an existing exception, with no new kind of library write. |
+| 1.11.0 | 2026-12-03 | Article XIII (no credential in an image) added. The published GHCR images are public, and the `api` image copied two project keys into `/app/secrets` from BuildKit secret mounts: OpenSubtitles (`107`) and fanart.tv (`130`). Anyone who pulls the image can read them. A third-party credential now belongs to the installation: an administrator Setting, or `.env` at runtime. Unlike earlier amendments, this one does not describe the repository as it is. `107` and `130` violate it when it is ratified, and the change that moves both keys to Settings has to land before the next release. |
+| 1.11.1 | 2026-12-03 | Article XIII gains a third case outside the rule, ratified alongside `133-installation-provided-keys` (REQ-9): a key the provider itself publishes for every client, such as TheAudioDB's free key `123`, may appear in source as the seeded default of the Setting that holds it. The client still reads the Setting, never a constant, and the administrator can replace or empty it. PATCH: it narrows how the rule applies to one kind of value and adds no new kind of credential. |

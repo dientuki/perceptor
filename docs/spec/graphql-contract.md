@@ -3274,8 +3274,8 @@ and `REPLACED`. A blank `secret` keeps the stored one. Because an older `web` wo
 | Condition | Error |
 | :-- | :-- |
 | `saveSubtitleProvider` leaves the provider incomplete | `BadRequest` `error.subtitleProvider.incomplete` |
-| `username` sent for `SUBDIVX` | `BadRequest` `error.subtitleProvider.field_not_allowed` |
-| `saveSubtitleProvider(OPENSUBTITLES)` with no application key | `BadRequest` `error.subtitleProvider.app_key_missing` |
+| `username` (or, since `133`, a non-empty `appKey`) sent for `SUBDIVX` | `BadRequest` `error.subtitleProvider.field_not_allowed` |
+| `saveSubtitleProvider(OPENSUBTITLES)` with no `appKey` given and none stored (since `133`: the administrator entered no API key) | `BadRequest` `error.subtitleProvider.app_key_missing` |
 | `removeSubtitleProvider` of an unconfigured kind, or a default that is not configured | `NotFound` / `BadRequest` `error.subtitleProvider.not_configured` |
 | A language entry to a provider that does not serve its language | `BadRequest` `error.subtitleProvider.language_unsupported` |
 | A language entry to the default or to an unconfigured provider | `BadRequest` `error.subtitleProvider.language_invalid` |
@@ -3286,6 +3286,28 @@ and `REPLACED`. A blank `secret` keeps the stored one. Because an older `web` wo
 Search outcome keys (never thrown): `error.subtitleSearch.no_provider` and
 `error.subtitleSearch.archive_unusable`. Subdivx is reached through the SubX API
 (`https://subx-api.duckdns.org/`); `web` and `worker` never call it.
+
+#### Amendment — the OpenSubtitles API key is a Setting (`133-installation-provided-keys`)
+
+```graphql
+type SubtitleProvider {
+  """OPENSUBTITLES only: true when its API key is stored. Never the value. False for SUBDIVX."""
+  appKeySet: Boolean!
+}
+
+input SubtitleProviderInput {
+  """OPENSUBTITLES only. The API key; null or empty keeps the stored value."""
+  appKey: String
+}
+```
+
+The OpenSubtitles API key is no longer baked into the `api` image (constitution Article XIII): the
+administrator enters it beside the username and password, stored as `opensubtitles_api_key`.
+OpenSubtitles reads as configured only with all three. `opensubtitles_api_key` stays outside the
+Settings catalog, so `settings` never returns it and `updateSettings` refuses it with
+`error.setting.not_editable`. `removeSubtitleProvider(OPENSUBTITLES)` clears it too. `web` shows
+`app_key_missing` as `Falta la clave de API de OpenSubtitles.` / `The OpenSubtitles API key is
+missing.`
 
 ## 124 — Subtitle upload
 

@@ -4,7 +4,6 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { SettingsService } from '@/settings/settings.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
-import { openSubtitlesApiKey } from '@/clients/opensubtitles/key';
 import {
   PROVIDER_DEFAULT_KEY,
   PROVIDER_LANGUAGES_KEY,
@@ -42,8 +41,7 @@ export class SubtitleProvidersService {
 
   async read(): Promise<SubtitleProviderSettings> {
     const map = await this.settings.getMap();
-    const appKeyPresent = openSubtitlesApiKey() !== null;
-    const configured = configuredKinds(map, appKeyPresent);
+    const configured = configuredKinds(map);
     const defaultKind = effectiveDefault(map[PROVIDER_DEFAULT_KEY], configured);
     const spanishTags = await this.spanishTags();
 
@@ -56,6 +54,7 @@ export class SubtitleProvidersService {
         isDefault: kind === defaultKind,
         username: username === '' ? null : username,
         secretSet: (map[keys.secret] ?? '').trim() !== '',
+        appKeySet: keys.appKey !== null && (map[keys.appKey] ?? '').trim() !== '',
         languageTags: kind === SubtitleProviderKind.SUBDIVX ? spanishTags : null,
       };
     });
@@ -67,18 +66,26 @@ export class SubtitleProvidersService {
     const { kind } = input;
     const keys = PROVIDER_SETTING_KEYS[kind];
     const givenUsername = (input.username ?? '').trim();
+    const givenAppKey = (input.appKey ?? '').trim();
 
-    if (kind === SubtitleProviderKind.SUBDIVX && givenUsername !== '') {
-      throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED);
-    }
+    // Spec 133, REQ-3
     if (
-      kind === SubtitleProviderKind.OPENSUBTITLES &&
-      openSubtitlesApiKey() === null
+      kind === SubtitleProviderKind.SUBDIVX &&
+      (givenUsername !== '' || givenAppKey !== '')
     ) {
-      throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_APP_KEY_MISSING);
+      throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED);
     }
 
     const map = await this.settings.getMap();
+    const appKey = keys.appKey
+      ? givenAppKey !== ''
+        ? givenAppKey
+        : (map[keys.appKey] ?? '').trim()
+      : '';
+    if (keys.appKey && appKey === '') {
+      throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_APP_KEY_MISSING);
+    }
+
     const username = keys.username
       ? givenUsername !== ''
         ? givenUsername
@@ -98,9 +105,9 @@ export class SubtitleProvidersService {
 
     const writes: [string, string][] = [[keys.secret, secret]];
     if (keys.username) writes.push([keys.username, username]);
+    if (keys.appKey) writes.push([keys.appKey, appKey]);
 
-    const appKeyPresent = openSubtitlesApiKey() !== null;
-    const configuredBefore = configuredKinds(map, appKeyPresent);
+    const configuredBefore = configuredKinds(map);
     if (!configuredBefore.includes(kind)) {
       const derived = effectiveDefault(map[PROVIDER_DEFAULT_KEY], configuredBefore);
       if (derived && map[PROVIDER_DEFAULT_KEY] !== derived) {
@@ -121,6 +128,8 @@ export class SubtitleProvidersService {
     const keys = PROVIDER_SETTING_KEYS[kind];
     const writes: [string, string][] = [[keys.secret, '']];
     if (keys.username) writes.push([keys.username, '']);
+    // Spec 133, REQ-4
+    if (keys.appKey) writes.push([keys.appKey, '']);
 
     const languages = this.languagesOf(map).filter((entry) => entry.provider !== kind);
     writes.push([PROVIDER_LANGUAGES_KEY, JSON.stringify(languages)]);

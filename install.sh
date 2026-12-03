@@ -56,7 +56,7 @@ esac
 # instalación anterior, no tocar nada que ya esté resuelto" (REQ-8). No sirve mirar si una
 # variable puntual está vacía — .env.example trae valores no vacíos para la mayoría (ADMIN_USER,
 # HOST_DOWNLOADS_DIR, DB_USER, PUID, los puertos...); sólo JWT_SECRET/SERVICE_TOKEN/
-# INDEXER_API_KEY/TMDB_API_KEY viajan vacíos ahí y a esos sí les alcanza con chequear el valor.
+# INDEXER_API_KEY viajan vacíos ahí y a esos sí les alcanza con chequear el valor.
 fresh_install=true
 [ -f .env ] && fresh_install=false
 
@@ -80,7 +80,7 @@ ensure_env_var() {
 }
 
 # Sólo para las variables que .env.example ya trae vacías (JWT_SECRET, SERVICE_TOKEN,
-# INDEXER_API_KEY, TMDB_API_KEY): "todavía vacía" es una señal confiable de "falta generarla".
+# INDEXER_API_KEY): "todavía vacía" es una señal confiable de "falta generarla".
 env_var_is_empty() {
   ! grep -q "^${1}=.\+" .env 2>/dev/null
 }
@@ -185,9 +185,6 @@ if [ "$fresh_install" = true ]; then
       echo "(WEB_PORT, API_PORT, INDEXER_PORT, QBITTORRENT_WEBUI_PORT)."
       ;;
   esac
-
-  read -rp "TMDB API key (optional, press Enter to skip and set it later from Settings): " tmdb_api_key </dev/tty
-  [ -n "$tmdb_api_key" ] && set_env_var TMDB_API_KEY "$tmdb_api_key"
 fi
 
 downloads_dir=$(grep '^HOST_DOWNLOADS_DIR=' .env | cut -d= -f2-)

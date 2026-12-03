@@ -1310,6 +1310,11 @@ type SubtitleProvider {
   """
   secretSet: Boolean!
 
+  """
+  OPENSUBTITLES only: true when its API key is stored. Never the value. False for SUBDIVX.
+  """
+  appKeySet: Boolean!
+
   """ISO 639 tags this kind can serve; null means every language."""
   languageTags: [String!]
 }
@@ -2342,6 +2347,9 @@ input SubtitleProviderInput {
   Password (OPENSUBTITLES) or API key (SUBDIVX). Null or empty keeps the stored value.
   """
   secret: String
+
+  """OPENSUBTITLES only. The API key; null or empty keeps the stored value."""
+  appKey: String
 }
 
 input SubtitleProviderLanguageInput {

@@ -389,7 +389,7 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED]:
     'That field does not apply to this provider.',
   [ERROR_KEYS.SUBTITLE_PROVIDER_APP_KEY_MISSING]:
-    'This installation has no OpenSubtitles application key.',
+    'The OpenSubtitles API key is missing.',
   [ERROR_KEYS.SUBTITLE_PROVIDER_NOT_CONFIGURED]:
     'That provider is not configured.',
   [ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_UNSUPPORTED]:

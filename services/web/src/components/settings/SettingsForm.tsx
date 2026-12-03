@@ -237,7 +237,7 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10 */}
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9 */}
           <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
@@ -257,6 +257,7 @@ export default function SettingsForm({
             />
             <MusicArtworkPanel
               fanartClientKey={getSettingValue("fanart_client_key")}
+              theAudioDbApiKey={getSettingValue("theaudiodb_api_key")}
             />
           </div>
 

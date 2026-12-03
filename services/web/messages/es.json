@@ -240,7 +240,7 @@
     "subtitleProvider": {
       "incomplete": "Completá todos los datos del proveedor.",
       "field_not_allowed": "Ese dato no aplica a este proveedor.",
-      "app_key_missing": "Esta instalación no tiene la clave de aplicación de OpenSubtitles.",
+      "app_key_missing": "Falta la clave de API de OpenSubtitles.",
       "not_configured": "Ese proveedor no está configurado.",
       "language_unsupported": "{provider} no tiene subtítulos en {languageTag}.",
       "language_invalid": "Ese idioma no es válido: el proveedor debe estar configurado y no ser el predeterminado.",
@@ -1105,8 +1105,10 @@
       },
       "compilationsFolderLabel": "Carpeta de recopilaciones",
       "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
-      "fanartClientKeyLabel": "Clave personal de fanart.tv (opcional)",
-      "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv y TheAudioDB con la clave propia de Perceptor. Una clave personal de fanart.tv es opcional: se manda junto con la otra, y fanart.tv entrega antes las imágenes nuevas a los pedidos que la llevan. Iniciá sesión en fanart.tv y sacá tu API key personal desde <link>su página de API keys</link>. Dejala vacía para usar solo la clave de Perceptor."
+      "fanartClientKeyLabel": "API key de fanart.tv",
+      "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
+      "theAudioDbApiKeyLabel": "API key de TheAudioDB",
+      "theAudioDbApiKeyHint": "TheAudioDB completa los logos y las fotos que fanart.tv no tiene. Viene con la clave pública gratuita de TheAudioDB (123); podés reemplazarla por la tuya, que se consigue en <link>su página de la API</link>. Si la dejás vacía, TheAudioDB no se consulta."
     }
   },
   "preferences": {
@@ -1335,17 +1337,21 @@
     "empty": "No hay ningún proveedor de subtítulos configurado. La búsqueda de subtítulos no estará disponible hasta que agregues uno.",
     "row": {
       "username": "Usuario: {username}",
-      "secretSet": "Credenciales guardadas"
+      "secretSet": "Credenciales guardadas",
+      "appKeySet": "API key guardada"
     },
     "modal": {
       "addTitle": "Agregar un proveedor",
       "editTitle": "Editar {name}",
       "kindLabel": "Proveedor",
+      "appKeyLabel": "API key de OpenSubtitles",
+      "appKeyHint": "Se crea en tu cuenta de opensubtitles.com, en <link>la página de consumidores de la API</link>: creá un consumidor nuevo (por ejemplo \"Perceptor\") y copiá su API key.",
+      "appKeyStored": "Hay una API key guardada.",
       "usernameLabel": "Usuario de OpenSubtitles",
       "passwordLabel": "Contraseña de OpenSubtitles",
       "apiKeyLabel": "API key de Subdivx",
       "secretKeepHint": "Dejalo en blanco para mantener el valor guardado.",
-      "openSubtitlesHelp": "Es una cuenta de opensubtitles.com (una cuenta de opensubtitles.org no sirve). Hacen falta los dos campos. El límite diario de descargas de esa cuenta es el que limita la búsqueda de subtítulos.",
+      "openSubtitlesHelp": "Es una cuenta de opensubtitles.com (una cuenta de opensubtitles.org no sirve). Hacen falta los tres campos. El límite diario de descargas de esa cuenta es el que limita la búsqueda de subtítulos.",
       "openSubtitlesSignUp": "Crear una cuenta en opensubtitles.com",
       "subdivxHelp": "A Subdivx se llega a través de SubX API con una API key personal. Solo tiene subtítulos en español.",
       "subdivxQuickstart": "Guía de autenticación de SubX",

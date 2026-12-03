@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ArtistImageOutcome, foundOrNone } from '@/clients/artist-image-outcome';
 import { SettingsService } from '@/settings/settings.service';
 import { HTTP_METHOD } from '@/types/http';
-import { fanartApiKey } from './key';
 import { selectArtistImages } from './select';
 import { FanartRawArtist } from './types';
 
@@ -22,25 +21,19 @@ export class FanartClient {
 
   constructor(private readonly settings: SettingsService) {}
 
-  protected projectKey(): string | null {
-    return fanartApiKey();
-  }
-
+  // Spec 133, REQ-5
   async artist(mbid: string): Promise<ArtistImageOutcome> {
-    const apiKey = this.projectKey();
-    if (apiKey === null) return { kind: 'none' };
-
-    let clientKey = '';
+    let apiKey: string;
     try {
-      clientKey = ((await this.settings.getMap())[FANART_CLIENT_KEY_SETTING] ?? '').trim();
+      apiKey = ((await this.settings.getMap())[FANART_CLIENT_KEY_SETTING] ?? '').trim();
     } catch (err) {
       return this.failed(mbid, `settings unreadable (${errorText(err)})`, false, []);
     }
-    const secrets = [apiKey, clientKey].filter((value) => value !== '');
+    if (apiKey === '') return { kind: 'none' };
+    const secrets = [apiKey];
 
     const url = new URL(`${BASE_URL}/${encodeURIComponent(mbid)}`);
     url.searchParams.set('api_key', apiKey);
-    if (clientKey !== '') url.searchParams.set('client_key', clientKey);
 
     let res: Response;
     try {
@@ -52,9 +45,7 @@ export class FanartClient {
     } catch (err) {
       return this.failed(mbid, `unreachable (${errorText(err)})`, false, secrets);
     }
-    this.logger.debug(
-      `fanart.tv artist ${mbid}: ${res.status} (client_key ${clientKey === '' ? 'absent' : 'sent'})`,
-    );
+    this.logger.debug(`fanart.tv artist ${mbid}: ${res.status} (api_key sent, no client_key)`);
     if (res.status === 404) {
       await res.body?.cancel().catch(() => undefined);
       return { kind: 'none' };

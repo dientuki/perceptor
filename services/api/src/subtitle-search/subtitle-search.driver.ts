@@ -19,7 +19,6 @@ import {
 import { SubtitleSyncQueueService } from '@/queue/subtitle-sync-queue.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
-import { openSubtitlesApiKey } from '@/clients/opensubtitles/key';
 import { OpenSubtitlesClient } from '@/clients/opensubtitles/client';
 import { SubtitleProviderHttpError } from '@/clients/subtitle-provider-error';
 import { OsSearchParams } from '@/clients/opensubtitles/types';
@@ -163,10 +162,20 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
 
   // Spec 103, NFR-4
   async onApplicationBootstrap(): Promise<void> {
-    // Spec 107, REQ-13
-    if (openSubtitlesApiKey() === null) {
+    // Spec 133, NFR-2
+    try {
+      const { providers } = await this.providers.read();
+      const openSubtitles = providers.find(
+        (provider) => provider.kind === SubtitleProviderKind.OPENSUBTITLES,
+      );
+      if (openSubtitles?.secretSet && !openSubtitles.appKeySet) {
+        this.logger.warn(
+          'OpenSubtitles account stored but no OpenSubtitles API key in Settings; the provider is not configured until an administrator enters one',
+        );
+      }
+    } catch (error) {
       this.logger.warn(
-        "OpenSubtitles API key not found (OPENSUBTITLES_API_KEY or the image's key file); subtitle search is unavailable",
+        `Subtitle provider check failed at boot: ${String(error)}`,
       );
     }
     try {

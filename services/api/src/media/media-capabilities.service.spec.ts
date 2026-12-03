@@ -241,24 +241,17 @@ describe('MediaCapabilitiesService', () => {
   // configured", so an installation that only holds a Subdivx key read false
   // and the "Buscar subtítulos" button stayed disabled with no error anywhere.
   describe('subtitleSearchAvailable', () => {
-    const originalKey = process.env.OPENSUBTITLES_API_KEY;
-
-    beforeEach(() => {
-      process.env.OPENSUBTITLES_API_KEY = 'app-key';
-    });
-
-    afterAll(() => {
-      if (originalKey === undefined) delete process.env.OPENSUBTITLES_API_KEY;
-      else process.env.OPENSUBTITLES_API_KEY = originalKey;
-    });
-
     it('is true when only Subdivx is configured', async () => {
       await build({ subdivx_api_key: 'key' });
       expect((await service.read()).subtitleSearchAvailable).toBe(true);
     });
 
     it('is true when only OpenSubtitles is configured', async () => {
-      await build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      await build({
+        opensubtitles_username: 'user',
+        opensubtitles_password: 'pw',
+        opensubtitles_api_key: 'app-key',
+      });
       expect((await service.read()).subtitleSearchAvailable).toBe(true);
     });
 
@@ -267,8 +260,8 @@ describe('MediaCapabilitiesService', () => {
       expect((await service.read()).subtitleSearchAvailable).toBe(false);
     });
 
-    it('is false for OpenSubtitles credentials without the application key', async () => {
-      delete process.env.OPENSUBTITLES_API_KEY;
+    // Spec 133, REQ-2 AC-11
+    it('is false for OpenSubtitles credentials without the API key', async () => {
       await build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
       expect((await service.read()).subtitleSearchAvailable).toBe(false);
     });

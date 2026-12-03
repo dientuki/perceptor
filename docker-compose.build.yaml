@@ -22,9 +22,6 @@ services:
     build:
       context: ./services/api
       target: ${BUILD_TARGET:-dev}
-      secrets:
-        - opensubtitles_api_key
-        - fanart_api_key
     image: perceptor-api:local-${BUILD_TARGET:-dev}
 
   worker:
@@ -56,11 +53,3 @@ services:
   redis:
     ports:
       - "${REDIS_PORT}:${REDIS_PORT}"
-
-# Spec 107, Spec 130: Perceptor's OpenSubtitles and fanart.tv keys, written into the prod api image
-# by BuildKit secret mounts.
-secrets:
-  opensubtitles_api_key:
-    environment: OPENSUBTITLES_API_KEY
-  fanart_api_key:
-    environment: FANART_API_KEY

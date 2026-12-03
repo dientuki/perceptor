@@ -11,7 +11,6 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 // username, password) is required on its own, and that the media server is
 // irrelevant (Article IX, Spec 107, REQ-2 REQ-13).
 describe('subtitle search setters', () => {
-  const saved = process.env.OPENSUBTITLES_API_KEY;
   let userUpdate: jest.Mock;
   let preferences: PreferencesService;
   let capabilities: MediaCapabilitiesService;
@@ -36,11 +35,6 @@ describe('subtitle search setters', () => {
     );
     jest.spyOn(preferences, 'findForUser').mockResolvedValue({} as never);
   };
-
-  afterEach(() => {
-    if (saved === undefined) delete process.env.OPENSUBTITLES_API_KEY;
-    else process.env.OPENSUBTITLES_API_KEY = saved;
-  });
 
   const outcome = async (call: () => Promise<unknown>) => {
     try {
@@ -71,9 +65,7 @@ describe('subtitle search setters', () => {
   it.each(cases)(
     'setSubtitleSearch with %s',
     async (_label, key, settings, available) => {
-      if (key === undefined) delete process.env.OPENSUBTITLES_API_KEY;
-      else process.env.OPENSUBTITLES_API_KEY = key;
-      build(settings);
+      build(key === undefined ? settings : { ...settings, opensubtitles_api_key: key });
       expect(
         await outcome(() => preferences.setSubtitleSearch('u1', true)),
       ).toBe(
@@ -89,8 +81,7 @@ describe('subtitle search setters', () => {
   it.each(['none', 'plex', 'jellyfin'])(
     'ignores media_server_client=%s',
     async (client) => {
-      process.env.OPENSUBTITLES_API_KEY = 'fake-key';
-      build({ ...account, media_server_client: client });
+      build({ ...account, opensubtitles_api_key: 'fake-key', media_server_client: client });
       expect(await capabilities.isSubtitleSearchAvailable()).toBe(true);
     },
   );

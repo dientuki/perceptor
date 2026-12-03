@@ -71,6 +71,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   musicbrainz_contact: { kind: 'string' },
   // Spec 130, REQ-12
   fanart_client_key: { kind: 'secret' },
+  // Spec 133, REQ-9
+  theaudiodb_api_key: { kind: 'secret' },
   // Spec 127, REQ-1
   music_format: { kind: 'enum', options: [...MUSIC_FORMATS] },
   music_conversion_enabled: { kind: 'boolean' },

@@ -23,6 +23,50 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-03: `133-installation-provided-keys` (implemented, 7 of 14 ACs observed)
+
+**Scope.** `api`, `web`, `infra`, plus constitution Article XIII (v1.11.1). No migration and no
+Prisma schema change; the production seed adds `opensubtitles_api_key` (`''`, outside the catalog)
+and `theaudiodb_api_key` (`'123'`, `backfillEmpty: false`), and seeds `movie_db_api_key` `''` without
+reading `TMDB_API_KEY`. The OpenSubtitles API key is a third provider credential entered in
+Settings → Subtítulos; fanart.tv uses the one `fanart_client_key` as `api_key`; TheAudioDB reads its
+Setting. `/app/secrets`, the Dockerfile secret mounts, the build secrets, the three env variables,
+`install.sh`'s TMDB question and `release.yml`'s key guards are gone.
+
+**GraphQL contract.** `schema.gql` diff is exactly the spec delta: `SubtitleProvider.appKeySet:
+Boolean!` and `SubtitleProviderInput.appKey: String`. `graphql-contract.md` § 121 carries the
+amendment.
+
+**Measured.**
+
+| Check | Result |
+| :-- | :-- |
+| `bin/cli api npx tsc --noEmit` | 0 errors |
+| `bin/npm api test` | 162 suites, 2,978 tests, all passing |
+| `bin/comments api` / `bin/comments web` | PASS (2,832 / 559 locators) |
+| `bin/cli web npx tsc --noEmit` | 0 errors |
+| `bin/npm api run lint` | fails: 1,342 pre-existing errors; none on lines this change added (the script runs `--fix` and rewrites ~290 unrelated files, which were restored) |
+| `bin/npm web run lint` | 133 pre-existing errors, none in a touched file |
+| `bin/build prod api` with no key in the environment | builds; `ls /app/secrets` in the image: "No such file or directory" |
+
+**Live pass (dev stack).** AC-1, AC-2, AC-5 (save without key refused, nothing stored), AC-7
+(Portishead's images from TheAudioDB with `fanart_client_key` empty), AC-9 (stored TMDB key kept,
+search works), AC-13 (`theaudiodb_api_key` = `123`, shown as stored), AC-14 (both keys empty: no
+request, placeholder, registration succeeds). Not observed: AC-4, AC-6 and AC-12's log part (need the
+administrator's real OpenSubtitles and fanart.tv keys entered by hand), AC-8 (a fresh install; the
+seed spec covers it), AC-3, AC-10, AC-11 (next RC).
+
+**Upgrade notes (NFR-2, NFR-3), for the release notes.** After upgrading, OpenSubtitles reads as not
+configured until the administrator enters an OpenSubtitles API key (opensubtitles.com → API
+consumers) with the account in Settings → Subtítulos; a fanart.tv personal key goes in Settings →
+Música; `TMDB_API_KEY`, `OPENSUBTITLES_API_KEY` and `FANART_API_KEY` can be deleted from `.env`. The
+OpenSubtitles application key shipped inside earlier published `api` images must be rotated on
+opensubtitles.com once this ships (operational step, not code).
+
+**Noticed, out of scope.** An upgraded OpenSubtitles account without a key drops out of the provider
+list and `removeSubtitleProvider` answers `not_configured` for it; re-adding it does not prefill the
+username.
+
 ## 2026-12-03: `132-music-torrent-shared-albums` amendment 0.2.0 (implemented, 1 of 5 new ACs observed)
 
 **Scope.** `api` and `web`. One migration, `music_torrent_folder_albums` (`MusicTorrent.folderAlbums

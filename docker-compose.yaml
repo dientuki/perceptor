@@ -124,9 +124,6 @@ services:
       # Prowlarr's API key, read by the settings seed as tracker_api_key (014-dev-stack-flaresolverr).
       - INDEXER_API_KEY=${INDEXER_API_KEY}
       - TORRENT_API_KEY=${TORRENT_API_KEY}
-      # Backfills the movie_db_api_key Setting on boot when it is still empty (049, Contract
-      # Freeze) — never a Settings write path beyond that, and never queried by install.sh itself.
-      - TMDB_API_KEY=${TMDB_API_KEY}
       # Opt-out only, default on (049, Contract Freeze): api applies pending Prisma migrations
       # and runs the production seed before it starts listening, unless this is set to false.
       - PERCEPTOR_AUTO_MIGRATE=${PERCEPTOR_AUTO_MIGRATE}

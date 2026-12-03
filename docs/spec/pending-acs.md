@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **81** de 132 |
-| ACs pendientes | **675** |
-| ACs totales del proyecto | 1671 |
-| ACs verificados | 996 (60%) |
+| Specs con ACs pendientes | **82** de 133 |
+| ACs pendientes | **682** |
+| ACs totales del proyecto | 1685 |
+| ACs verificados | 1003 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 133 | installation-provided-keys | Implemented | 7/14 | 3, 4, 6, 8, 10, 11, 12 | **La proxima RC y las keys reales del admin.** Implementada el 2026-12-03; tildadas en vivo 1, 2, 5, 7, 9, 13 y 14 (imagen `prod` sin `/app/secrets`, guardado sin key rechazado sin escribir nada, Portishead con imagenes de TheAudioDB con fanart vacio, Massive Attack sin ningun pedido con las dos keys vacias). 3, 10 y 11 piden la proxima RC: un release sin secrets, `install.sh` baja `.env.example` del tag publicado, y el upgrade desde una imagen con la key adentro (en dev ya se vio que la cuenta sin key queda no configurada). 4, 6 y la parte de logs de 12 piden que el admin cargue a mano sus keys reales de OpenSubtitles y fanart.tv; la parte de respuestas de 12 se vio (el payload de `/settings` no trae la key) y `not_editable` esta en `settings.service.spec`. 8 pide una instalacion fresca (`bin/dbreset` borraria dev); lo cubre `production-seed.spec`. |
 | 132 | music-torrent-shared-albums | Approved | 17/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 | **Un indexer de musica en Prowlarr.** 0.2.0 implementada el 2026-12-03 y probada en vivo con el torrent de *The Black Mages*: 16 tildada (confirmar sin cambios lo rechaza nombrando el album II, el selector queda abierto). La 15 se vio hasta la descarga (carpeta 2004 asignada al II, las tres fuentes `QUEUED`, eleccion guardada, prioridades como el plan) pero el escaneo por album espera que el torrent baje, y tiene 0 seeds. La 1–13 esperan T020: Prowlarr no tiene indexer de musica, y la 12 ademas un torrent `131` previo a la migracion. La 14 necesita el magnet de una discografia con cada carpeta nombrando su album. La 17 necesita un album ya escaneado compartiendo torrent (los tests de `api` la cubren) y la 18 un torrent de un solo album; en la base de desarrollo no hay ninguno. |
 | 131 | music-torrent-acquisition | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 15, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 130 | music-artist-images | Implemented | 10/18 | 1, 3, 4, 5, 6, 7, 11, 12, 13, 17 | **Reconfigurar el api en vivo.** Implementada el 2026-12-01. Tildadas: 2 (logo en el header de LukHash, nombre como `h2` `sr-only`), 8 (thumb roto en la card cae al logo, logo roto en la pagina cae al thumb, sin imagen rota), 9 (el backfill de arranque sello al unico artista previo, con `api` healthy), 10 (Run now: un artista completo y fresco da 0, sin logo y de hace 31 dias se re-consulta y rellena el logo sin tocar el thumb, de hace 10 dias no se toca) y 14 (2602 tests). Lo que falta pide cambiar el `api` del stack de dev: 6 con `webservice.fanart.tv` bloqueado en el contenedor (como el `/etc/hosts` de 129 AC-7), 7 recreandolo sin `FANART_API_KEY`, 11 con `music_enabled` apagado y artistas sin sellar. 1, 3 y 4 piden registrar artistas a medida: uno con `hdmusiclogo` en fanart.tv (Radiohead), otro con solo `musiclogo` y otro sin entrada en fanart.tv pero con logo en TheAudioDB. Registrar un artista sincroniza su discografia, asi que no se hizo sin pedirlo. LukHash mostro el relleno por tipo (thumb de fanart.tv, logo de TheAudioDB), no el caso sin entrada; ademas fanart.tv contesta 200 `{}`, no 404, para un MBID sin entrada (hallazgo de T002, cubierto en el cliente). 5: el render con ambas columnas `NULL` se vio (microfono y nombre en texto), falta un artista real sin nada en ninguna fuente. 12 pide una key personal real de fanart.tv; guardar y vaciar `fanart_client_key` ya se vio (`value = ''` vuelve a 1). 13 pide el secret `FANART_API_KEY` en GitHub y una RC; el build local `prod` ya dio el archivo en 444 con una key de prueba, sin fuga en `history`/`inspect`, y sin archivo cuando no hay key. Enmienda 0.2.0 (2026-12-02, imagenes en resultados de busqueda via Redis): tildadas 15 (primera busqueda sin imagen, segunda con foto), 16 (la segunda busqueda no consulto nada), 18 (tests). Abierta 17: bloquear fanart.tv desde el `api` y ver la marca de 10 minutos. |
@@ -114,7 +115,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 675 ACs pendientes no son 675 problemas distintos. Se reducen a 33 destrabes, y los dos primeros se llevan el 50%:
+Los 682 ACs pendientes no son 682 problemas distintos. Se reducen a 34 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -138,6 +139,7 @@ Los 675 ACs pendientes no son 675 problemas distintos. Se reducen a 33 destrabes
 | Fuentes en vuelo | 8 | 063 |
 | Un media server configurado | 8 | 069 |
 | Un encode real con Stop/Play, un reinicio del worker y una fuente Blu-ray | 8 | 111 |
+| La proxima RC y las keys reales del admin | 7 | 133 |
 | Archivos de video locales | 6 | 068 |
 | Un host arm64 / GHCR | 5 | 083 |
 | Un reemplazo forzado (`force`) en una instalacion real | 5 | 089 |

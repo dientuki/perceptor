@@ -266,15 +266,19 @@ describe('SettingsService — enum_list kind', () => {
   });
 });
 
-// This suite exists because the OpenSubtitles application key must never be
-// writable through Settings: Perceptor ships one key per application, and an
-// administrator pasting one into the database would be stored in plain text
-// and returned by the settings query with no error anywhere. The key has no
-// catalog entry, so the not-editable refusal is the only guard; the case
-// fails if an `opensubtitles_api_key` entry is ever added to the catalog.
-describe('SettingsService — OpenSubtitles application key', () => {
-  // Spec 121, AC-13
-  it.each(['opensubtitles_username', 'opensubtitles_password', 'subdivx_api_key'])(
+// This suite exists because the subtitle provider credentials must never be
+// writable through `updateSettings`: only `saveSubtitleProvider` validates
+// them together, and a key written around it would read as configured with no
+// error anywhere. None has a catalog entry, so the not-editable refusal is the
+// only guard; a case fails if one of them is ever added to the catalog.
+describe('SettingsService — subtitle provider credentials', () => {
+  // Spec 121, AC-13; Spec 133, AC-12
+  it.each([
+    'opensubtitles_username',
+    'opensubtitles_password',
+    'opensubtitles_api_key',
+    'subdivx_api_key',
+  ])(
     'refuses %s as not editable and writes nothing',
     async (key) => {
       const upsert = jest.fn().mockResolvedValue({});

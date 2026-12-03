@@ -240,7 +240,7 @@
     "subtitleProvider": {
       "incomplete": "Fill in all the provider details.",
       "field_not_allowed": "That detail does not apply to this provider.",
-      "app_key_missing": "This installation does not have OpenSubtitles' application key.",
+      "app_key_missing": "The OpenSubtitles API key is missing.",
       "not_configured": "That provider is not configured.",
       "language_unsupported": "{provider} has no subtitles in {languageTag}.",
       "language_invalid": "That language entry is not valid: the provider must be configured and not be the default.",
@@ -1105,8 +1105,10 @@
       },
       "compilationsFolderLabel": "Compilations folder",
       "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved.",
-      "fanartClientKeyLabel": "Fanart.tv personal key (optional)",
-      "fanartClientKeyHint": "Artist logos and photos come from fanart.tv and TheAudioDB with Perceptor's own key. A personal fanart.tv key is optional: it is sent alongside, and fanart.tv serves newer images sooner to requests that carry one. Sign in on fanart.tv and get your personal API key from <link>its API key page</link>. Leave it empty to use only Perceptor's key."
+      "fanartClientKeyLabel": "Fanart.tv API key",
+      "fanartClientKeyHint": "Artist logos and photos come from fanart.tv with this key. Sign in on fanart.tv and copy the personal API key from your profile on <link>its API key page</link>. Leave it empty and fanart.tv is never asked; images then come from TheAudioDB alone.",
+      "theAudioDbApiKeyLabel": "TheAudioDB API key",
+      "theAudioDbApiKeyHint": "TheAudioDB fills in the logos and photos fanart.tv lacks. It ships with TheAudioDB's free public key (123); you can replace it with your own, available from <link>its API page</link>. Leave it empty and TheAudioDB is never asked."
     }
   },
   "preferences": {
@@ -1335,17 +1337,21 @@
     "empty": "No subtitle provider is configured. Subtitle search stays unavailable until you add one.",
     "row": {
       "username": "User: {username}",
-      "secretSet": "Credentials saved"
+      "secretSet": "Credentials saved",
+      "appKeySet": "API key saved"
     },
     "modal": {
       "addTitle": "Add a provider",
       "editTitle": "Edit {name}",
       "kindLabel": "Provider",
+      "appKeyLabel": "OpenSubtitles API key",
+      "appKeyHint": "Create it on your opensubtitles.com account, on <link>the API consumers page</link>: add a new consumer (for example \"Perceptor\") and copy its API key.",
+      "appKeyStored": "An API key is saved.",
       "usernameLabel": "OpenSubtitles username",
       "passwordLabel": "OpenSubtitles password",
       "apiKeyLabel": "Subdivx API key",
       "secretKeepHint": "Leave blank to keep the stored value.",
-      "openSubtitlesHelp": "This is an opensubtitles.com account (an opensubtitles.org account does not work). Both fields are required. The account's daily download limit is what limits subtitle search.",
+      "openSubtitlesHelp": "This is an opensubtitles.com account (an opensubtitles.org account does not work). All three fields are required. The account's daily download limit is what limits subtitle search.",
       "openSubtitlesSignUp": "Create an account on opensubtitles.com",
       "subdivxHelp": "Subdivx is reached through SubX API with a personal API key. It only has Spanish subtitles.",
       "subdivxQuickstart": "SubX's authentication guide",

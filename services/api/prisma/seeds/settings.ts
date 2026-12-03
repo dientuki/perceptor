@@ -39,6 +39,8 @@ export async function seedSettings(prisma: PrismaClient) {
 
     { key: 'opensubtitles_username', value: '' },
     { key: 'opensubtitles_password', value: '' },
+    // Spec 133, REQ-1 NFR-1: outside the catalog, written by the subtitle-providers module only.
+    { key: 'opensubtitles_api_key', value: '' },
 
     // Spec 121, REQ-1, REQ-5: outside the catalog, written by the subtitle-providers module only.
     { key: 'subdivx_api_key', value: '' },
@@ -50,7 +52,8 @@ export async function seedSettings(prisma: PrismaClient) {
 
     { key: 'movie_db_client', value: 'tmdb' },
     { key: 'movie_db_host', value: 'https://api.themoviedb.org' },
-    { key: 'movie_db_api_key', value: process.env.TMDB_API_KEY ?? '' },
+    // Spec 133, REQ-6
+    { key: 'movie_db_api_key', value: '' },
     { key: 'movie_db_api_version', value: '3' },
 
     { key: 'movies_enabled', value: 'true' },
@@ -61,6 +64,8 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'musicbrainz_contact', value: '' },
     // Spec 130, REQ-12
     { key: 'fanart_client_key', value: '' },
+    // Spec 133, REQ-9
+    { key: 'theaudiodb_api_key', value: '123', backfillEmpty: false },
     // Spec 127, REQ-1
     { key: 'music_format', value: 'opus' },
     { key: 'music_conversion_enabled', value: 'false' },

@@ -47,9 +47,10 @@ const MEDIA_SERVER_CONFIG_KEYS = [
   'media_server_api_key',
 ];
 
-// Spec 121, NFR-4; Spec 126, REQ-14 NFR-5
+// Spec 121, NFR-4; Spec 126, REQ-14 NFR-5; Spec 133, NFR-1
 const HIDDEN_SETTING_KEYS = new Set([
   'opensubtitles_password',
+  'opensubtitles_api_key',
   'subdivx_api_key',
   'youtube_cookies',
   'youtube_cookies_uploaded_at',

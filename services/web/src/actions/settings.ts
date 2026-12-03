@@ -145,8 +145,12 @@ const LIST_KEYS = [
   "subtitles_image_formats",
 ] as const;
 
-// Spec 125, REQ-3 AC-15; Spec 130, REQ-12
-const CLEARABLE_KEYS = ["musicbrainz_contact", "fanart_client_key"] as const;
+// Spec 125, REQ-3 AC-15; Spec 130, REQ-12; Spec 133, REQ-9
+const CLEARABLE_KEYS = [
+  "musicbrainz_contact",
+  "fanart_client_key",
+  "theaudiodb_api_key",
+] as const;
 
 export async function updateSettingsAction(
   prevState: any,
