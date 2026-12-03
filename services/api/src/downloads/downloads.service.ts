@@ -1659,6 +1659,29 @@ export class DownloadsService {
     };
   }
 
+  // Spec 135, REQ-2 REQ-3 REQ-4
+  async handleHookCompletion(infoHash: string): Promise<string> {
+    let live: TorrentClientInfo | null;
+    try {
+      live = await this.qbittorrent.infoByHash(infoHash);
+    } catch (err) {
+      console.error(
+        `[torrentCompleted] accepted unverified: could not read ${infoHash} from the torrent client: ${describeTorrentClientFailure(err)}`,
+      );
+      return this.handleTorrentCompleted(infoHash);
+    }
+
+    if (!live || live.state !== 'READY') {
+      const reason = live
+        ? `torrent client reports state ${live.state} (${live.rawState})`
+        : 'torrent client does not hold it';
+      console.log(`[torrentCompleted] ignored: ${infoHash} ${reason}`);
+      return `ignorado: ${infoHash} no figura terminado en el cliente de torrents`;
+    }
+
+    return this.handleTorrentCompleted(infoHash);
+  }
+
   async handleTorrentCompleted(infoHash: string): Promise<string> {
     // Spec 132, REQ-7
     const musicTorrent = await this.prisma.musicTorrent.findUnique({

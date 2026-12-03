@@ -143,9 +143,33 @@ export class QbittorrentClient implements TorrentClient {
     tag?: string,
     category?: TorrentCategory,
   ): Promise<TorrentClientInfo[]> {
+    const params: Record<string, string> = {};
+    if (tag) params.tag = tag;
+    if (category) params.category = category;
+    return this.queryInfo(params);
+  }
+
+  /**
+   * Reads one torrent by hash, through qBittorrent's `hashes` filter on the
+   * same torrents/info request and the same mapping as info().
+   * https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)#get-torrent-list
+   * @param {string} hash The torrent's info hash, any case.
+   * @returns The mapped torrent, or null when qBittorrent does not hold it.
+   */
+  // Spec 135, REQ-2 NFR-2
+  async infoByHash(hash: string): Promise<TorrentClientInfo | null> {
+    const rows = await this.queryInfo({ hashes: this.normalizeHashes(hash) });
+    const wanted = hash.toLowerCase();
+    return rows.find((row) => row.hash.toLowerCase() === wanted) ?? null;
+  }
+
+  private async queryInfo(
+    params: Record<string, string>,
+  ): Promise<TorrentClientInfo[]> {
     const endpoint = new URL('info', await this.baseUrl());
-    if (tag) endpoint.searchParams.set('tag', tag);
-    if (category) endpoint.searchParams.set('category', category);
+    for (const [name, value] of Object.entries(params)) {
+      endpoint.searchParams.set(name, value);
+    }
 
     const response = await fetch(endpoint, {
       method: HTTP_METHOD.GET,

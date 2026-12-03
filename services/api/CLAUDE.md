@@ -485,6 +485,17 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   by infoHash** and silently ignores unknown hashes by design. An episode-owned source moves its
   `Episode` to `ENCODING` just as a movie-owned one does; a source already `ERROR` (superseded by a
   `force` replacement) is left untouched.
+  Since `135-torrent-completed-verify-completion`, `torrentCompleted` is service-only (a local
+  `assertService` refuses a user principal with `error.auth.unauthenticated`, since
+  `@AllowService()` alone widens the guard) and goes through `handleHookCompletion`, which first
+  reads that one torrent (`QbittorrentClient.infoByHash`, the `hashes` filter on `torrents/info`,
+  same mapping as `info()`). Only `state === 'READY'` delegates to the unchanged
+  `handleTorrentCompleted`; unfinished or not held answers
+  `ignorado: <hash> no figura terminado en el cliente de torrents` and writes nothing (video and
+  music alike); an unreadable client is logged once as "accepted unverified" and delegates. The
+  try/catch wraps only the read. The internal callers (`writeBackLiveStates`, `AttachSourceService`'s
+  reactivation, the music progress sync) still call `handleTorrentCompleted`/`completedTorrent`
+  directly and never pay a second read.
   Since `022-download-status-tags` this module also owns the user-facing read/control surface:
   `movieDownloads`/`showDownloads` (DB-first, scoped through the same ownership clause
   `movies/`/`shows/` use, written locally rather than imported — deliberate, see

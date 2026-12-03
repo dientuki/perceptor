@@ -23,6 +23,37 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-03: `135-torrent-completed-verify-completion` (implemented, 8 of 8 ACs observed)
+
+**Scope.** `api` only, promoting security draft `29`. No migration, no Prisma schema change, no
+GraphQL shape change. `torrentCompleted` now calls a local `assertService` (user principals get
+`error.auth.unauthenticated`) and goes through the new `DownloadsService.handleHookCompletion`,
+which reads the one torrent with the new `QbittorrentClient.infoByHash` (`hashes` filter, same
+mapping as `info()` through a shared private `queryInfo`). It delegates to the unchanged
+`handleTorrentCompleted` when the torrent reads `READY`, answers
+`ignorado: <hash> no figura terminado en el cliente de torrents` when it is unfinished or unheld,
+and logs and delegates ("accepted unverified") when qBittorrent cannot be read. Internal callers
+are unchanged.
+
+**GraphQL contract.** No diff in `schema.gql` (`torrentCompleted(infoHash: String!): String!`).
+`graphql-contract.md` gains one note under the race arbiter paragraph.
+
+**Measured.**
+- `bin/cli api npx --no tsc --noEmit`: exit 0.
+- `bin/npm api test`: 164 suites, 3018 tests, all passing (+1 suite, +19 tests over `134`). Mutations
+  checked: delegating unconditionally fails AC-1/AC-3/AC-4; widening the try/catch fails the
+  narrow-catch case; routing `writeBackLiveStates` through the hook method fails AC-7; dropping the
+  hash lowercase fails the client case; removing `assertService` fails the resolver case.
+- `bin/comments api`: PASS (2861 locators resolved).
+- Migrations: none.
+- Live: AC-2 (user token refused, no log line), an unheld hash answered `ignorado:`, and AC-5
+  (`torrent` stopped: "accepted unverified" line, then the unchanged "no corresponde" body).
+- AC-8: Big Buck Bunny downloaded and the hook answered `OK: … encolado: mediaSource 111` (no
+  `ignored`), so `completion_on` is set when AutoRun fires; its encode failed on
+  `original_audio_undetermined` (untagged, nearly wordless audio, spec `122`, unrelated). Sintel then
+  ran end to end: hook `encolado: mediaSource 112`, scan, encode, `COMPLETED` under `Shorts/`.
+- Not run: AC-1 live (the torrent finished too fast to call it mid-download).
+
 ## 2026-12-03: `134-seed-admin-no-promotion` (implemented, 8 of 9 ACs observed)
 
 **Scope.** `api` only, promoting security draft `27`. No migration, no Prisma schema change, no

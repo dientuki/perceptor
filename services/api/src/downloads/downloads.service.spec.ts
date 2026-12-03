@@ -5,7 +5,11 @@ import { DownloadsService } from './downloads.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ProcessQueueService } from '@/queue/process-queue.service';
 import { EncodeQueueService } from '@/queue/encode-queue.service';
-import { QbittorrentClient, mapTorrentState } from '@/clients/torrent/client';
+import {
+  QbittorrentClient,
+  TorrentClientError,
+  mapTorrentState,
+} from '@/clients/torrent/client';
 import { SettingsService } from '@/settings/settings.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
@@ -62,6 +66,7 @@ jest.mock('node:fs/promises', () => ({
 // by design, and the albums never scan.
 describe('DownloadsService', () => {
   let service: DownloadsService;
+  let musicTorrentService: { completedTorrent: jest.Mock };
   let prisma: {
     mediaSource: {
       findUnique: jest.Mock;
@@ -93,6 +98,7 @@ describe('DownloadsService', () => {
     stop: jest.Mock;
     start: jest.Mock;
     info: jest.Mock;
+    infoByHash: jest.Mock;
     remove: jest.Mock;
   };
   let settings: { getMap: jest.Mock };
@@ -143,6 +149,7 @@ describe('DownloadsService', () => {
       stop: jest.fn().mockResolvedValue(undefined),
       start: jest.fn().mockResolvedValue(undefined),
       info: jest.fn().mockResolvedValue([]),
+      infoByHash: jest.fn().mockResolvedValue(null),
       remove: jest.fn().mockResolvedValue(undefined),
     };
     settings = { getMap: jest.fn().mockResolvedValue({}) };
@@ -182,6 +189,8 @@ describe('DownloadsService', () => {
         },
       ],
     }).compile();
+
+    musicTorrentService = module.get(MusicTorrentService);
 
     service = module.get<DownloadsService>(DownloadsService);
   });
@@ -3651,6 +3660,212 @@ describe('DownloadsService', () => {
       );
       expect(write?.[0].where.status.in).not.toContain('SCANNED');
       expect(titleStatus.recomputeMovie).not.toHaveBeenCalled();
+    });
+  });
+
+  // Spec 135. The hook's torrentCompleted used to be believed blindly: anyone
+  // holding a hash (every user sees it in /downloads) could mark another
+  // user's half-downloaded source finished, pausing its siblings and scanning
+  // partial files, with no error anywhere. These cases defend the one read
+  // that now gates the hook path, that it stays narrow (a bug inside the
+  // completion must never be relabelled "client unreachable"), and that the
+  // internal callers which already read qBittorrent never pay a second read.
+  describe('handleHookCompletion (Spec 135)', () => {
+    const live = (state: string, rawState: string) => ({
+      hash: 'hash-1',
+      state,
+      rawState,
+      root_path: '/downloads/x',
+      progress: state === 'READY' ? 1 : 0.4,
+      dlspeed: 0,
+      tags: [],
+    });
+    const source = (target: 'movie' | 'episode' | 'season') => ({
+      id: 1,
+      infoHash: 'hash-1',
+      status: 'DOWNLOADING',
+      errorKey: null,
+      musicAlbumId: null,
+      downloadPath: '/media/downloads/abc123',
+      movieId: target === 'movie' ? 7 : null,
+      episodeId: target === 'episode' ? 42 : null,
+      seasonId: target === 'season' ? 3 : null,
+      movie: target === 'movie' ? { id: 7 } : null,
+      episode: target === 'episode' ? { id: 42 } : null,
+    });
+    const sibling = { id: 2, status: 'DOWNLOADING', infoHash: 'hash-2' };
+
+    const expectNothingWritten = () => {
+      expect(prisma.musicTorrent.findUnique).not.toHaveBeenCalled();
+      expect(prisma.mediaSource.findUnique).not.toHaveBeenCalled();
+      expect(prisma.mediaSource.update).not.toHaveBeenCalled();
+      expect(prisma.mediaSource.updateMany).not.toHaveBeenCalled();
+      expect(queue.addSourceReady).not.toHaveBeenCalled();
+      expect(qbittorrent.stop).not.toHaveBeenCalled();
+      expect(qbittorrent.start).not.toHaveBeenCalled();
+      expect(musicTorrentService.completedTorrent).not.toHaveBeenCalled();
+    };
+
+    beforeEach(() => {
+      jest.spyOn(console, 'log').mockImplementation(() => undefined);
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    // Fault injection: make the method delegate unconditionally and the
+    // sibling is paused, the scan enqueued and the torrent stopped.
+    it('ignores a torrent qBittorrent reports unfinished and touches nothing (AC-1)', async () => {
+      prisma.mediaSource.findUnique.mockResolvedValue(source('movie'));
+      prisma.mediaSource.findMany.mockResolvedValue([sibling]);
+      qbittorrent.infoByHash.mockResolvedValue(
+        live('DOWNLOADING', 'downloading'),
+      );
+
+      const result = await service.handleHookCompletion('hash-1');
+
+      expect(result).toBe(
+        'ignorado: hash-1 no figura terminado en el cliente de torrents',
+      );
+      expectNothingWritten();
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining('DOWNLOADING (downloading)'),
+      );
+    });
+
+    it('never dispatches an unfinished music torrent to the music branch (AC-3)', async () => {
+      prisma.musicTorrent.findUnique.mockResolvedValue({ id: 5 });
+      qbittorrent.infoByHash.mockResolvedValue(live('PAUSED', 'stoppedDL'));
+
+      const result = await service.handleHookCompletion('hash-1');
+
+      expect(result).toMatch(/^ignorado: hash-1 no figura terminado/);
+      expectNothingWritten();
+    });
+
+    it('ignores a hash qBittorrent does not hold (AC-4)', async () => {
+      prisma.mediaSource.findUnique.mockResolvedValue(source('movie'));
+      qbittorrent.infoByHash.mockResolvedValue(null);
+
+      const result = await service.handleHookCompletion('hash-1');
+
+      expect(result).toMatch(/^ignorado: hash-1 no figura terminado/);
+      expectNothingWritten();
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining('does not hold it'),
+      );
+    });
+
+    // Fault injection: widen the try/catch over the delegation and the
+    // second case logs a Prisma failure as "accepted unverified".
+    it('accepts the completion unverified when qBittorrent cannot be read (AC-5)', async () => {
+      prisma.mediaSource.findUnique.mockResolvedValue(source('movie'));
+      prisma.mediaSource.findMany.mockResolvedValue([sibling]);
+      qbittorrent.infoByHash.mockRejectedValue(
+        new TorrentClientError('unavailable', 503),
+      );
+
+      const result = await service.handleHookCompletion('hash-1');
+
+      expect(result).toBe('encolado: mediaSource 1');
+      expect(queue.addSourceReady).toHaveBeenCalledTimes(1);
+      expect(prisma.mediaSource.update).toHaveBeenCalledWith({
+        where: { id: 2 },
+        data: { status: 'PAUSED' },
+      });
+      const unverified = (console.error as jest.Mock).mock.calls.filter(
+        ([line]) => String(line).includes('accepted unverified'),
+      );
+      expect(unverified).toHaveLength(1);
+      expect(unverified[0][0]).toContain('unavailable');
+    });
+
+    it('lets a failure inside the completion itself propagate, never as unverified', async () => {
+      qbittorrent.infoByHash.mockResolvedValue(live('READY', 'stalledUP'));
+      prisma.mediaSource.findUnique.mockRejectedValue(new Error('db down'));
+
+      await expect(service.handleHookCompletion('hash-1')).rejects.toThrow(
+        'db down',
+      );
+      expect(console.error).not.toHaveBeenCalledWith(
+        expect.stringContaining('unverified'),
+      );
+    });
+
+    it.each(['movie', 'episode', 'season'] as const)(
+      'answers a finished %s torrent byte-identically to handleTorrentCompleted (AC-6)',
+      async (target) => {
+        prisma.mediaSource.findUnique.mockResolvedValue(source(target));
+        qbittorrent.infoByHash.mockResolvedValue(live('READY', 'stalledUP'));
+
+        const viaHook = await service.handleHookCompletion('hash-1');
+        const direct = await service.handleTorrentCompleted('hash-1');
+
+        expect(viaHook).toBe(direct);
+        expect(viaHook).toBe('encolado: mediaSource 1');
+        expect(queue.addSourceReady).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('hands a finished music torrent to the music branch unchanged (AC-6)', async () => {
+      prisma.musicTorrent.findUnique.mockResolvedValue({ id: 5 });
+      musicTorrentService.completedTorrent.mockResolvedValue('music body');
+      qbittorrent.infoByHash.mockResolvedValue(live('READY', 'stalledUP'));
+
+      await expect(service.handleHookCompletion('hash-1')).resolves.toBe(
+        'music body',
+      );
+      expect(musicTorrentService.completedTorrent).toHaveBeenCalledWith(5);
+    });
+
+    it('passes an uppercase hash to the read as given, and the client lowercases it', async () => {
+      qbittorrent.infoByHash.mockResolvedValue(null);
+
+      await service.handleHookCompletion('ABCDEF');
+
+      expect(qbittorrent.infoByHash).toHaveBeenCalledWith('ABCDEF');
+      expect(qbittorrent.infoByHash).toHaveBeenCalledTimes(1);
+    });
+
+    // Fault injection: route writeBackLiveStates' recovery through
+    // handleHookCompletion and infoByHash gets called here.
+    it('adds no read on the writeBackLiveStates recovery path (AC-7)', async () => {
+      prisma.movie.findFirst.mockResolvedValue({ id: 7, title: 'Recovered' });
+      prisma.mediaSource.findMany
+        .mockResolvedValueOnce([
+          {
+            id: 1,
+            kind: 'TORRENT_SEARCH',
+            status: 'ERROR',
+            infoHash: 'hash-1',
+            releaseTitle: null,
+            movieId: 7,
+            seasonId: null,
+            episodeId: null,
+            updatedAt: new Date(0),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 1,
+            infoHash: 'hash-1',
+            status: 'ERROR',
+            errorKey: 'error.download.torrent_client_error',
+            movieId: 7,
+            episodeId: null,
+            seasonId: null,
+          },
+        ])
+        .mockResolvedValue([]);
+      prisma.mediaSource.findUnique.mockResolvedValue(source('movie'));
+      prisma.mediaSource.updateMany.mockResolvedValue({ count: 1 });
+      qbittorrent.info.mockResolvedValue([live('READY', 'stalledUP')]);
+
+      await service.movieDownloads(7, 'user-1');
+
+      expect(queue.addSourceReady).toHaveBeenCalledWith({ mediaSourceId: 1 });
+      expect(qbittorrent.info).toHaveBeenCalledTimes(1);
+      expect(qbittorrent.infoByHash).not.toHaveBeenCalled();
     });
   });
 });

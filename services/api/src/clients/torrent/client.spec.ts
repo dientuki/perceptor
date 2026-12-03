@@ -91,6 +91,7 @@ describe('QbittorrentClient authentication', () => {
 
   const calls: [string, (c: QbittorrentClient) => Promise<unknown>][] = [
     ['info', (c) => c.info()],
+    ['infoByHash', (c) => c.infoByHash('abc')],
     ['files', (c) => c.files('abc')],
     ['add', (c) => c.add(['magnet:?xt=urn:btih:abc'])],
     ['start', (c) => c.start('abc')],
@@ -245,5 +246,103 @@ describe('QbittorrentClient music acquisition', () => {
     const files = await client().files('abc');
 
     expect(files.map((f: { index: number }) => f.index)).toEqual([0, 1]);
+  });
+});
+
+// Spec 135, T001. torrentCompleted believes a hook completion only when this
+// read says the torrent finished. A hash sent in the stored uppercase form
+// matches nothing in qBittorrent, which answers an empty list rather than an
+// error, so every real completion would read "not held" and be ignored with
+// no error anywhere; and a failed request read as "not held" would drop a
+// completion the hook never retries instead of accepting it unverified.
+describe('QbittorrentClient.infoByHash', () => {
+  const originalFetch = global.fetch;
+  const originalKey = process.env.TORRENT_API_KEY;
+  let fetchMock: jest.Mock;
+
+  function client() {
+    const settings = {
+      getMap: async () => ({ torrent_host: 'torrent', torrent_port: '8080' }),
+    };
+    return new QbittorrentClient(settings as never, {} as never);
+  }
+
+  function respond(ok: boolean, status: number, body: unknown) {
+    fetchMock.mockResolvedValueOnce({
+      ok,
+      status,
+      json: async () => body,
+      text: async () => 'Forbidden',
+    });
+  }
+
+  const raw = (completion_on: number) => ({
+    hash: 'abcdef0123',
+    state: 'stalledUP',
+    completion_on,
+    root_path: '/downloads/x',
+    progress: 1,
+    dlspeed: 0,
+    tags: '',
+  });
+
+  beforeEach(() => {
+    process.env.TORRENT_API_KEY = 'sentinel';
+    fetchMock = jest.fn();
+    global.fetch = fetchMock;
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.TORRENT_API_KEY;
+    else process.env.TORRENT_API_KEY = originalKey;
+  });
+
+  it('filters by the lowercased hash with the bearer header', async () => {
+    respond(true, 200, []);
+
+    await client().infoByHash('ABCDEF0123');
+
+    const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(url.pathname).toBe('/api/v2/torrents/info');
+    expect(url.searchParams.get('hashes')).toBe('abcdef0123');
+    expect(init.headers).toEqual(
+      expect.objectContaining({ Authorization: 'Bearer sentinel' }),
+    );
+  });
+
+  it('maps a torrent whose completion time is set to READY', async () => {
+    respond(true, 200, [raw(1700000000)]);
+
+    const row = await client().infoByHash('ABCDEF0123');
+
+    expect(row).toMatchObject({
+      hash: 'abcdef0123',
+      state: SourceStatus.READY,
+      rawState: 'stalledUP',
+    });
+  });
+
+  it('maps a torrent with no completion time through the same state table', async () => {
+    respond(true, 200, [{ ...raw(-1), state: 'downloading', progress: 0.4 }]);
+
+    const row = await client().infoByHash('abcdef0123');
+
+    expect(row?.state).toBe(SourceStatus.DOWNLOADING);
+  });
+
+  it('returns null when qBittorrent does not hold the hash', async () => {
+    respond(true, 200, []);
+
+    await expect(client().infoByHash('abcdef0123')).resolves.toBeNull();
+  });
+
+  it('throws TorrentClientError on a non-2xx answer', async () => {
+    respond(false, 403, null);
+
+    await expect(client().infoByHash('abcdef0123')).rejects.toMatchObject({
+      name: 'TorrentClientError',
+      status: 403,
+    });
   });
 });

@@ -1078,6 +1078,15 @@ losing siblings too: removed from the client with their files, rows deleted outr
 `downloadRemove`'s pre-existing `!infoHash` early return no longer sits in front of the sweep, only
 in front of the winner's own `torrentClient.remove` call.
 
+**`torrentCompleted` is service-only and is believed only when qBittorrent agrees** (`135`). A user
+principal is refused with `error.auth.unauthenticated` before anything is read. For the service
+principal, `api` reads that one torrent from qBittorrent (`hashes` filter) before any write: a
+torrent qBittorrent does not hold, or does not report finished (`READY`), gets the success body
+`ignorado: <infoHash> no figura terminado en el cliente de torrents` and nothing changes; a
+qBittorrent that cannot be read is logged and the completion is accepted unverified, as before.
+The internal callers (`writeBackLiveStates`, `AttachSourceService`, the music progress sync) do not
+re-read. Every other response body is unchanged.
+
 Consumer obligations:
 
 - **`web`**: retypes `Download` by hand in `src/types/downloads.ts` and `src/actions/downloads.ts`;
