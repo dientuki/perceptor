@@ -23,7 +23,9 @@ export class IndexerHttpError extends ServiceUnavailableException {
   ) {
     super(
       i18nError
-        .serviceUnavailable(ERROR_KEYS.INDEXER_UNAVAILABLE, { status: upstreamStatus })
+        .serviceUnavailable(ERROR_KEYS.INDEXER_UNAVAILABLE, {
+          status: upstreamStatus,
+        })
         .getResponse(),
     );
   }
@@ -109,7 +111,7 @@ export class ProwlarrClient implements IndexerClient {
     path: string,
     options: {
       method?: HttpMethod;
-      query?: Record<string, string>;
+      query?: Record<string, string | string[]>;
       body?: unknown;
     } = {},
   ): Promise<any> {
@@ -118,7 +120,9 @@ export class ProwlarrClient implements IndexerClient {
     const baseUrl = `http://${config.tracker_host}:${config.tracker_port}/`;
     const url = new URL(path, baseUrl);
     for (const [key, value] of Object.entries(options.query ?? {})) {
-      url.searchParams.set(key, value);
+      for (const item of Array.isArray(value) ? value : [value]) {
+        url.searchParams.append(key, item);
+      }
     }
 
     const headers: Record<string, string> = {
@@ -170,12 +174,24 @@ export class ProwlarrClient implements IndexerClient {
     return data as T[];
   }
 
-  private async getData(query: string): Promise<any[]> {
-    return this.request('/api/v1/search', { query: { query } });
+  // https://prowlarr.com/docs/api/#/Search/get_api_v1_search — `categories` repeats per id.
+  private async getData(
+    query: string,
+    categories?: readonly number[],
+  ): Promise<any[]> {
+    return this.request('/api/v1/search', {
+      query: categories?.length
+        ? { query, categories: categories.map(String) }
+        : { query },
+    });
   }
 
-  async search(query: string): Promise<TorrentResult[]> {
-    const data = await this.getData(query);
+  // Spec 131, REQ-2
+  async search(
+    query: string,
+    categories?: readonly number[],
+  ): Promise<TorrentResult[]> {
+    const data = await this.getData(query, categories);
     const filteredData = await filterData(data);
     return filteredData;
   }

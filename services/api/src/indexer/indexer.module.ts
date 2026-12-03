@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IndexerResolver } from './indexer.resolver';
-import { IndexerService } from './indexer.service';
+import { IndexerSearchModule } from './indexer-search.module';
 import { RankingContextService } from './ranking-context.service';
 import { SettingsModule } from '@/settings/settings.module';
 import { RedisModule } from '@/redis/redis.module';
@@ -13,6 +13,7 @@ import { LanguagesModule } from '@/languages/languages.module';
 
 @Module({
   imports: [
+    IndexerSearchModule,
     SettingsModule,
     RedisModule,
     MoviesModule,
@@ -22,7 +23,7 @@ import { LanguagesModule } from '@/languages/languages.module';
     PreferencesModule,
     LanguagesModule,
   ],
-  providers: [IndexerResolver, IndexerService, RankingContextService],
-  exports: [IndexerService, RankingContextService],
+  providers: [IndexerResolver, RankingContextService],
+  exports: [IndexerSearchModule, RankingContextService],
 })
 export class IndexerModule {}

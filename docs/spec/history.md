@@ -23,6 +23,431 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-03: `135-torrent-completed-verify-completion` (implemented, 8 of 8 ACs observed)
+
+**Scope.** `api` only, promoting security draft `29`. No migration, no Prisma schema change, no
+GraphQL shape change. `torrentCompleted` now calls a local `assertService` (user principals get
+`error.auth.unauthenticated`) and goes through the new `DownloadsService.handleHookCompletion`,
+which reads the one torrent with the new `QbittorrentClient.infoByHash` (`hashes` filter, same
+mapping as `info()` through a shared private `queryInfo`). It delegates to the unchanged
+`handleTorrentCompleted` when the torrent reads `READY`, answers
+`ignorado: <hash> no figura terminado en el cliente de torrents` when it is unfinished or unheld,
+and logs and delegates ("accepted unverified") when qBittorrent cannot be read. Internal callers
+are unchanged.
+
+**GraphQL contract.** No diff in `schema.gql` (`torrentCompleted(infoHash: String!): String!`).
+`graphql-contract.md` gains one note under the race arbiter paragraph.
+
+**Measured.**
+- `bin/cli api npx --no tsc --noEmit`: exit 0.
+- `bin/npm api test`: 164 suites, 3018 tests, all passing (+1 suite, +19 tests over `134`). Mutations
+  checked: delegating unconditionally fails AC-1/AC-3/AC-4; widening the try/catch fails the
+  narrow-catch case; routing `writeBackLiveStates` through the hook method fails AC-7; dropping the
+  hash lowercase fails the client case; removing `assertService` fails the resolver case.
+- `bin/comments api`: PASS (2861 locators resolved).
+- Migrations: none.
+- Live: AC-2 (user token refused, no log line), an unheld hash answered `ignorado:`, and AC-5
+  (`torrent` stopped: "accepted unverified" line, then the unchanged "no corresponde" body).
+- AC-8: Big Buck Bunny downloaded and the hook answered `OK: … encolado: mediaSource 111` (no
+  `ignored`), so `completion_on` is set when AutoRun fires; its encode failed on
+  `original_audio_undetermined` (untagged, nearly wordless audio, spec `122`, unrelated). Sintel then
+  ran end to end: hook `encolado: mediaSource 112`, scan, encode, `COMPLETED` under `Shorts/`.
+- Not run: AC-1 live (the torrent finished too fast to call it mid-download).
+
+## 2026-12-03: `134-seed-admin-no-promotion` (implemented, 8 of 9 ACs observed)
+
+**Scope.** `api` only, promoting security draft `27`. No migration, no Prisma schema change, no
+GraphQL change. `prisma/seeds/users.ts` drops its `upsert`: it counts `isAdmin: true` rows (disabled
+included), does nothing when any exists, warns and does nothing when no admin exists but the
+`ADMIN_USER` name is taken, and creates otherwise. `scripts/reset-password.ts` gains a no-argument
+TTY picker (list, numeric choice, `¿Confirmar? [s/N]`), keeps named mode's two-line stdin, and pushes
+the shared qBittorrent/Prowlarr login only for an `isAdmin` row, always under `ADMIN_USER`. New pure
+modules `src/shared-login/admin-username.ts` and `reset-target.ts`.
+
+**GraphQL contract.** No diff in `schema.gql` or `graphql-contract.md`, matching the spec's "None".
+
+**Measured.**
+- `docker compose exec -T api npx --no -- tsc --noEmit`: exit 0.
+- `bin/npm api test`: 163 suites, 2999 tests, all passing (`reset-target.spec.ts` +15, user-step
+  describe in `production-seed.spec.ts` +6). Mutations checked: restoring the old `upsert` fails all
+  12 seed tests; comparing usernames in `decideSharedLogin` fails 3 of 15.
+- `bin/comments api`: PASS (2853 locators resolved).
+- Migrations: none.
+- Live: two `api` restarts left `users` byte-identical (AC-4); `reset-password.ts < /dev/null` printed
+  the usage line and exited 1; picker answers `0`, `99` and empty each refused with no hash changed
+  (AC-8); a named reset of a non-admin printed "qBittorrent y Prowlarr no se tocaron" and exited 0.
+- Second live pass, after backing up `users`, qBittorrent's config and Prowlarr's `config.xml`:
+  AC-1/AC-3 (SQL renames, restart: no promotion, no row), AC-6 (`dist` named reset of the non-admin
+  `admin`: tool hash and config byte-identical), AC-7 (picker on `juan`: qBittorrent 204 for
+  `admin`/new, 401 for wrong and for `juan`; Prowlarr form login accepted and refused the same way)
+  and AC-5 (warning once, healthy, no row). All three restored and verified equal to the backups.
+- Not run: AC-9 (`install.sh` against a `prod` build).
+
+**Found and fixed after closing.** `bin/reset-password` and `npm run password:reset` ran `ts-node`
+without `-r tsconfig-paths/register` and died on `shared-login.ts`'s `@/` import (since `9fa821b`);
+both now pass the flag, and `bin/reset-password` reaches the picker. `dist/`, which `install.sh`
+runs, was never affected because `nest build` rewrites the alias.
+
+## 2026-12-03: `133-installation-provided-keys` (implemented, 7 of 14 ACs observed)
+
+**Scope.** `api`, `web`, `infra`, plus constitution Article XIII (v1.11.1). No migration and no
+Prisma schema change; the production seed adds `opensubtitles_api_key` (`''`, outside the catalog)
+and `theaudiodb_api_key` (`'123'`, `backfillEmpty: false`), and seeds `movie_db_api_key` `''` without
+reading `TMDB_API_KEY`. The OpenSubtitles API key is a third provider credential entered in
+Settings → Subtítulos; fanart.tv uses the one `fanart_client_key` as `api_key`; TheAudioDB reads its
+Setting. `/app/secrets`, the Dockerfile secret mounts, the build secrets, the three env variables,
+`install.sh`'s TMDB question and `release.yml`'s key guards are gone.
+
+**GraphQL contract.** `schema.gql` diff is exactly the spec delta: `SubtitleProvider.appKeySet:
+Boolean!` and `SubtitleProviderInput.appKey: String`. `graphql-contract.md` § 121 carries the
+amendment.
+
+**Measured.**
+
+| Check | Result |
+| :-- | :-- |
+| `bin/cli api npx tsc --noEmit` | 0 errors |
+| `bin/npm api test` | 162 suites, 2,978 tests, all passing |
+| `bin/comments api` / `bin/comments web` | PASS (2,832 / 559 locators) |
+| `bin/cli web npx tsc --noEmit` | 0 errors |
+| `bin/npm api run lint` | fails: 1,342 pre-existing errors; none on lines this change added (the script runs `--fix` and rewrites ~290 unrelated files, which were restored) |
+| `bin/npm web run lint` | 133 pre-existing errors, none in a touched file |
+| `bin/build prod api` with no key in the environment | builds; `ls /app/secrets` in the image: "No such file or directory" |
+
+**Live pass (dev stack).** AC-1, AC-2, AC-5 (save without key refused, nothing stored), AC-7
+(Portishead's images from TheAudioDB with `fanart_client_key` empty), AC-9 (stored TMDB key kept,
+search works), AC-13 (`theaudiodb_api_key` = `123`, shown as stored), AC-14 (both keys empty: no
+request, placeholder, registration succeeds). Not observed: AC-4, AC-6 and AC-12's log part (need the
+administrator's real OpenSubtitles and fanart.tv keys entered by hand), AC-8 (a fresh install; the
+seed spec covers it), AC-3, AC-10, AC-11 (next RC).
+
+**Upgrade notes (NFR-2, NFR-3), for the release notes.** After upgrading, OpenSubtitles reads as not
+configured until the administrator enters an OpenSubtitles API key (opensubtitles.com → API
+consumers) with the account in Settings → Subtítulos; a fanart.tv personal key goes in Settings →
+Música; `TMDB_API_KEY`, `OPENSUBTITLES_API_KEY` and `FANART_API_KEY` can be deleted from `.env`. The
+OpenSubtitles application key shipped inside earlier published `api` images must be rotated on
+opensubtitles.com once this ships (operational step, not code).
+
+**Noticed, out of scope.** An upgraded OpenSubtitles account without a key drops out of the provider
+list and `removeSubtitleProvider` answers `not_configured` for it; re-adding it does not prefill the
+username.
+
+## 2026-12-03: `132-music-torrent-shared-albums` amendment 0.2.0 (implemented, 1 of 5 new ACs observed)
+
+**Scope.** `api` and `web`. One migration, `music_torrent_folder_albums` (`MusicTorrent.folderAlbums
+JSON NULL`, no backfill). The four assignment readers (picker files, scan details, projection,
+cleanup) honour the stored folder choices; `onMetadata` selects a shared torrent's files by itself
+when the assignment is complete; a join no longer opens the picker on the spot. Two new thrown keys
+(`torrent_albums_without_audio`, `torrent_folder_assignment_invalid`), no new stored key.
+
+**Measured.**
+- `bin/npm api test`: 164 suites and 2969 tests passed (was 2931 before 0.2.0).
+- Typechecks (`npx --no -- tsc --noEmit`) for `api` and `web`: 0 errors each.
+- `bin/comments`: `api` PASS 2808, `web` PASS 550, `worker` PASS 695, `music` PASS 70.
+- `check-messages`: OK, 1311 keys.
+- `prisma migrate status`: 73 migrations, up to date.
+- `schema.gql`: +31/−2, exactly `MusicTorrentAlbum`, `MusicTorrentFolderAlbumInput`,
+  `musicTorrentAlbums` and the `folderAlbums` argument, plus `setMusicTorrentFiles`'s description
+  replaced by the spec's. `graphql-contract.md`'s `## 132` section carries the 0.2.0 block.
+- `bin/npm web run build`: not run (dev stack up).
+- Browser, on the live *Black Mages* torrent: the picker showed a selector on the three album folders
+  only (not the root, not `Covers/`), the 2004 folder reading "THE BLACK MAGES". Confirming unchanged
+  was refused naming album II, the picker staying open (AC-16). Choosing album II for the 2004 folder
+  regrouped the tree and the confirm was accepted: the three sources went `QUEUED`, the choice was
+  stored, and qBittorrent held audio and `.cue` at priority 1, covers, logs and `.txt` at 0. AC-15's
+  last clause (each album scanned with its own folder) waits for the download, which has 0 seeds.
+  AC-14 needs a discography magnet with well-named folders, AC-17 a scanned sharing album and AC-18
+  a single-album torrent; none exists in the dev database (AC-17 is covered by `api` tests).
+
+## 2026-12-03: `132-music-torrent-shared-albums` (code complete, live pass pending)
+
+**Scope.** `api` and `web`; `worker` and `music` untouched (the scan payload is unchanged). Two
+migrations: `music_torrent_shared` (new `music_torrents` table, `MediaSource.musicTorrentId`
+`ON DELETE SET NULL`, backfill of `131` torrent sources) and `drop_source_awaiting_file_selection`
+(the flag moved onto `MusicTorrent`). The plan's single migration was split so `tsc` stayed green
+between T002 and T005; the end state is the same. Two new thrown keys (`albums_required`,
+`albums_source_busy`), no new stored key.
+
+**Measured.**
+- `bin/npm api test`: 164 suites and 2931 tests passed (was 164 / 2869 before `132`).
+- Typechecks (`npx --no -- tsc --noEmit`) for `api` and `web`: 0 errors each.
+- `bin/comments`: `api` PASS 2749, `web` PASS 527, `worker` PASS 695, `music` PASS 70.
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1306 keys.
+- `prisma migrate status`: 72 migrations, up to date. The dev database held no `131` torrent
+  source, so the backfill moved 0 rows (AC-12 needs a `131` torrent made before migrating).
+- `schema.gql`: the `132` lines match the Contract Delta exactly (`MusicTorrentFile.albumId`/
+  `albumTitle`, `Download.sharedWithAlbums`, the three operations). The file's diff against `HEAD`
+  also carries all of `131`, which is uncommitted. `graphql-contract.md`: the `## 132` section added.
+- Lint: the production files `132` touched are clean under `eslint`/`biome`. `bin/npm api run lint`
+  (`--fix`) reformatted 287 unrelated files; those were reverted, and its prettier changes remain
+  only inside the 48 already-modified api files. `bin/npm web run lint`: 133 errors / 71 warnings,
+  unchanged.
+- `bin/npm web run build`: not run (dev stack up).
+- Browser: the artist page's "Search torrent" button, the prefilled modal and the album checklist
+  (sorted by year, `COMPLETED` album absent, Add disabled until a tick) were seen on Daft Punk, and
+  the button was absent on an unfollowed artist. Everything needing a real music torrent (picker
+  grouping, shared rows, scans, Delete) waits for T020: Prowlarr has no music indexer.
+
+## 2026-12-02: `131-music-torrent-acquisition` (code complete, live pass pending)
+
+**Scope.** `api`, `worker`, `music` and `web`. One migration (`music_torrent_acquisition`: five
+`MediaSource` columns, `MusicAlbum.torrentFallbackAt`, `MusicTrackDownload.matchOnly`), one seeded
+setting (`music_torrent_fallback_enabled = "false"`), ten new error keys, one new worker job
+(`music-torrent-scan` on `music-convert`). Spec amended to 0.1.3 during implementation (live
+`stopCondition` check on qBittorrent v5.3.0, REQ-7 wording, metadata timeout of an auto-added release).
+
+**Measured.**
+- `bin/npm api test`: 163 suites and 2845 tests passed (was 155 / 2629).
+- `bin/npm worker test`: 81 files and 1330 tests passed.
+- `bin/npm music test`: 10 files and 112 tests passed.
+- Typechecks (`npx --no -- tsc --noEmit`, with `--`) for `api`, `worker`, `music` and `web`: 0 errors each.
+- `bin/comments`: `api` PASS 2588, `worker` PASS 695, `music` PASS 70, `web` PASS 496.
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1278 keys.
+- `git status --short services/api/prisma`: `schema.prisma` and `seeds/settings.ts` modified, one new
+  migration directory. `prisma migrate status`: 70 migrations, up to date.
+- `schema.gql`: +94 lines, matching the spec's GraphQL Contract Delta exactly (block order and
+  description wrapping aside). `graphql-contract.md`: +106 (the `## 131` section).
+- Lint: `api`'s production files touched by `131` are clean after a prettier pass (except
+  `clients/indexer/client.ts`, 6 findings as at HEAD); 756 `no-unsafe-*`/`require-await` findings
+  remain in music test files, about 505 of them pre-existing. `bin/npm web run lint` repo-wide: 133
+  errors, unchanged by this feature.
+- `bin/npm web run build`: not run (dev stack up).
+- Live pass: not yet run. Prowlarr has no indexer configured, so no music search returns rows;
+  every live check of T007, T012, T014, T015 and T016 is deferred to T018.
+
+## 2026-12-02: `125-music-catalog` amendment 0.2.0 (implemented, 4 of 6 new ACs observed)
+
+**Scope.** `api` and `web`, no SDL or migration change. `/music` lists only the caller's
+`COMPLETED` albums (`downloadedAlbumWhere`, four filters in `MusicLibraryService.page()`); the
+artist page's type groups are accordions with a Bajado/Todo filter (`ArtistAlbumGroup`).
+
+**Measured.**
+- `bin/npm api test`: 155 suites and 2629 tests passed (was 2627).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments api`: PASS, 2340 locators. `bin/comments web`: PASS, 453.
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1216 keys.
+- `schema.gql`: no change from this amendment (the +10 lines are 130's).
+- Live pass (signed-in browser, Daft Punk with only *Random Access Memories* complete): AC-12, AC-18, AC-19 and AC-22 observed; AC-20, AC-21 and AC-23 need data this install does not hold and stay unticked.
+
+## 2026-12-02: `130-music-artist-images` amendment 0.2.0 (implemented, 3 of 4 new)
+
+**Scope.** `api` and `web`. Artist search results show the logo and photo too. A registered
+artist's come from its row; an unregistered one's from `music:artist-images:<mbid>` in Redis,
+filled by a background lookup the search queues for its first 10 rows (90 days with an image,
+7 with none, 10 minutes after a failure). The search never waits; the first search of an artist
+shows the placeholder and the next one the image. No migration.
+
+**Measured.**
+- `bin/npm api test`: 155 suites and 2627 tests passed (was 2602).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments api`: PASS, 2338 locators. `bin/comments web`: PASS, 450.
+- `bin/npm web run lint`: 134 errors (133 on 2026-12-01); the difference is in
+  `src/types/search.ts`, untouched since October, and none is in a file this amendment changed.
+- `schema.gql`: +10 lines, only `logoUrl`/`thumbUrl` on `MusicArtistSearchResult`.
+- Live: searching "Radiohead" wrote 10 keys in ~24 s with 19 requests (10 fanart.tv, 9 TheAudioDB);
+  a second search sent none and showed three photos. AC-17 (fanart.tv unreachable) is still open.
+
+## 2026-12-01: `130-music-artist-images` (implemented, 5 of 14)
+
+**Scope.** `api`, `web` and `infra`. A registered artist gets a band logo and a photo (`MusicArtist.logoUrl`/`thumbUrl`). They are looked up by MBID on fanart.tv first, and on TheAudioDB (free key `123`) only for a kind still missing. Only the URLs are stored, and the browser hotlinks them. Lookups run at registration, in a boot backfill, and from the opt-in `refresh_artist_images` task (30-day re-check of artists missing a kind). A stored URL is never cleared. Perceptor's fanart.tv project key `FANART_API_KEY` is delivered like `107`'s OpenSubtitles key, and `fanart_client_key` is an optional personal key in Settings → Música.
+
+**Measured.**
+- `bin/npm api run test`: 155 suites and 2602 tests passed (was 151/2554 before this work).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments api`: PASS, 2318 locators. `bin/comments web`: PASS, 450.
+- `check-messages`: `en`/`es` match, 1210 keys.
+- `bin/npm web run lint`: 133 errors, the same as before this work, none in files this feature changed.
+- `prisma migrate status`: 69 migrations, up to date. The new one is `20261201042457_music_artist_images`, which adds three nullable columns.
+- `schema.gql`: a line-multiset diff against `HEAD` adds exactly `logoUrl: String` and `thumbUrl: String` (with their descriptions) on `MusicArtist`. The raw diff is larger because `SchedulerModule` now imports `MusicModule` and the generator reordered the music types.
+- `bin/build prod api`: built with a dummy key, the image has `/app/secrets/fanart_api_key` at mode 444 and the value appears in neither `docker history` nor `inspect`; built without the key, there is no file and the build still succeeds.
+
+**T002 finding.** fanart.tv answers an MBID it has no entry for with 200 `{}` (or `[]`), not 404. Both read as `none`.
+
+**Live pass** (admin, dev stack, LukHash):
+- **AC-2:** verified (the logo shows; the name is the heading).
+- **AC-8:** verified on both the card and the page.
+- **AC-9:** verified (the boot backfill stamped the pre-existing artist).
+- **AC-10:** verified with Run now, covering the fresh-complete, 31-day and 10-day cases.
+- **AC-14:** verified by the test suite.
+- **Open:**
+  - AC-1 and AC-3 need an artist with fanart.tv logos (e.g. Radiohead).
+  - AC-4 needs one fanart.tv has no entry for at all. LukHash showed the per-kind fill (fanart thumb, TheAudioDB logo), not a 404.
+  - AC-5's "neither source has anything" row was only rendered with both columns nulled by hand.
+  - AC-6, AC-7 and AC-11 need `api` recreated without the key, with fanart.tv blocked, or with music off.
+  - AC-12 needs a real personal key; saving and clearing the Setting was verified.
+  - AC-13 needs the `FANART_API_KEY` GitHub secret and an RC.
+
+## 2026-12-01: `129-spotify-playlist-import` 0.2.0 (album and track links, implemented, 25 of 27) and `125` 0.1.1
+
+**Scope.**
+- **129 0.2.0.** `api` and `web` only, with no migration. The bar now takes Spotify album and track links through `importSpotifyLink`, which returns `SpotifyLinkImport { kind, playlist, album, track }`. Artist links are still refused.
+- **Album links.** An album is matched to a MusicBrainz release group (`searchAlbumReleaseGroups` plus `chooseAlbumReleaseGroup`, with album version markers), registered, and every track acquired.
+- **Track links.** A track goes through `SpotifyTrackResolver`, the per-track core lifted out of the playlist run, and clears the caller's removal mark.
+- **125 0.1.1.** MusicBrainz video media (DVD-Video, Blu-ray, VHS and similar) no longer count toward an edition's track count or contribute tracks. The live pass found it: *Follow the Cipher* registered 27 "tracks", 16 of them DVD videos, vlogs and interviews.
+
+**Measured.**
+- `bin/npm api test`: 149 suites and 2532 tests passed (was 146/2470).
+- The `api` and `web` typechecks: 0 errors each.
+- `bin/comments`: PASS, 3412 locators.
+- `bin/npm web run lint`: 133 errors, the same 133 as before this work.
+- `prisma migrate status`: 68 migrations, up to date.
+- `schema.gql`: adds exactly `SpotifyLinkKind`, `SpotifyLinkImport` and `Mutation.importSpotifyLink`, matching the frozen delta.
+
+**Live pass** (admin, dev stack):
+- **AC-5:** an artist link was refused.
+- **AC-19:** *Follow the Cipher* opened its album page with every edition track queued and no playlist row. The edition was the CD+DVD one, which led to `125` 0.1.1; at the user's request the album's downloads were left paused.
+- **AC-20:** re-pasting Neon Airlines as `spotify:album:` created no new row or download.
+- **AC-21:** an `intl-es` track link for Rick Astley queued exactly one download and created a shared match.
+- **AC-22:** a catalogue album MusicBrainz lacks returned the no-match message, with a `/search` link built from the Spotify artist and name, and wrote no row.
+- **AC-23:** a `spotify:track:` link for a removed Peaceful Piano track put the album back, adopted the file still in the library, and deleted the mark.
+- **Open:** AC-24's music-off half needs a user token, as AC-15 does.
+
+## 2026-12-01: `129-spotify-playlist-import` (second live pass, 15 of 21)
+
+No code changed. On a freshly reset database:
+- **AC-16.** The full 100-entry import made 409 MusicBrainz requests, never closer than 1 100 ms. MusicBrainz answered 503 to 216 of them, and the gate's retries absorbed it: the result was the same 24 matched and 76 unmatched. A music search issued mid-Sync answered with results.
+- **AC-7.** With `open.spotify.com` pointed at 127.0.0.1 in the `api` container's `/etc/hosts`, an import was refused with no row written. A Sync left the 100 entries identical (by hash) and the playlist `FAILED`.
+- **AC-11.** Removing the playlist kept all 25 albums and the same set of downloads.
+- **AC-18.** With the notice cookie cleared, the notice showed before anything was read.
+- **AC-10b, single-user half.** Seen for one user only: a last-owner removal, a Sync that brought nothing back, then "Volver a agregar", which adopted the file still in the library.
+- **AC-9, amended (spec 0.1.2, user decision).** The criterion now says an unmatched entry is resolved through the correction dialog. A Sync repeats the recording search and never looks at the library, so the old wording (add the album by hand, then Sync) could not hold. It is still open: a re-import of Peaceful Piano gave the same 24/76, and its 76 unmatched tracks are catalogue music MusicBrainz does not have, so there is nothing right to pick.
+
+## 2026-11-30: `129-spotify-playlist-import` (implemented, live pass 10 of 21)
+
+**Scope.**
+- The feature touches `api` and `web`. `worker`, `music` and `infra` are untouched.
+- **Migration.** One, `20261130151456_music_playlists`: four new tables (`user_music_playlists`, `user_music_playlist_entries`, `spotify_track_matches`, `user_music_playlist_removals`), nothing changed on an existing table. There are now 68 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 92 insertions and no deletions: the two enums, `MusicPlaylistEntry`, `MusicPlaylist`, two queries and five mutations. It matches the spec's delta. `docs/spec/graphql-contract.md` gained the `129` section. The spec's prose about `DownloadError` (`{ key, retryable }`) was wrong and was corrected to the existing `{ stage, key, params, message }`; the SDL did not change.
+- **REQ-4 measured** (spec Amendments 0.1.1): a corpus of 11 real playlists, 174 entries, replayed offline. Thresholds kept at 0.85; the query changed to the base title with `limit=100`, taking precision/recall from 0.754/0.589 to 0.857/0.863.
+
+**Measurements.**
+- **`api`.** 146 suites and 2470 tests passed. Typecheck: 0 errors.
+- **`worker`.** 78 test files and 1300 tests passed (unchanged; not touched).
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1197 keys)`. `bin/npm web run lint` fails with the same pre-existing 133 errors; Biome is clean on every file this feature touched.
+- **Gates.** `bin/comments`: PASS with 3347 locators.
+- **Not run.** `bin/npm web run build`, because the dev stack is up. `bin/npm api run lint` is a tree-wide `--fix` and was not used as a gate (one agent ran it by accident and reverted the 299 files it rewrote); eslint without `--fix` on the new `api` files is clean apart from unsafe-`any` errors in the spec files built on the shared music test fake, the existing convention there.
+
+**Live.**
+- Importing Spotify's Peaceful Piano (100 entries) returned at once and opened `/music/playlists/1` as `SYNCING` with the 100-track notice. The run ended `READY`: 24 entries matched, 76 `playlist_no_match` (production music MusicBrainz does not hold), each with a `/search?q=<artist>%20<title>` link.
+- 248 MusicBrainz recording requests, none closer than 1 100 ms, absorbing a stretch of 503s.
+- Each of the 24 albums joined the caller's library, with exactly one download per playlist track and none for the albums' other tracks (`MISSING`).
+- Pressing Sync twice started one run (about 76 searches, one per unmatched entry; the 24 shared matches were reused with no search). Importing the same playlist again as a `spotify:playlist:` URI opened the same row.
+- Restarting `api` mid-sync, then opening the page, resumed the run, which ended `READY` with 100 entries and one live download per track. A track whose YouTube search had failed (`error.music.no_match`) was re-attempted by each Sync, discarding the previous attempt.
+- An album link showed `playlist_url_invalid` under the bar with the text kept; a missing playlist (`0000000000000000000000`) showed `playlist_not_found` (Spotify answers it with HTTP 200 and `pageProps.status: 404`); neither wrote a row.
+- Fixed during the pass: entry and playlist errors showed a "Download:" stage label; they now show only the message.
+- The correction dialog opened prefilled and returned albums; nothing was submitted.
+- Not observed: anything needing a second user (AC-4, AC-4b, AC-14), blocking `open.spotify.com` (AC-7), editing a playlist on Spotify (AC-10), removing an album or a playlist (AC-10b, AC-11), music turned off (AC-15), a concurrent music search during a sync (AC-16), a fresh browser profile (AC-18), and an unmatched entry fixed by hand (AC-9).
+
+## 2026-11-30: `128-music-library-filing` (implemented, live pass 2 of 16)
+
+**Scope.**
+- The feature touches `api`, `worker` and `web`, plus the worker image (`infra`: mutagen 1.47.0 and `COPY python/ /opt/perceptor/python/`). `music` is untouched.
+- **Migrations.** Two: `20261130032333_music_library_filing` (the columns in the spec's Data Model) and `20261130032425_music_track_artist_mbids_backfill`, a data-only `UPDATE` setting `artistMbids = '[]'` on the 17,227 existing tracks, which MariaDB had given `''` (Prisma's JSON `@default` is client-side only; `''` broke every Prisma read). There are now 67 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 98 insertions and no deletions: `MusicTrack.artistCredit`/`libraryPath`, `MusicFileDetails`, `MusicFileTags`, `musicFileDetails` and the three report mutations. It matches the spec's delta. `docs/spec/graphql-contract.md` gained the `128` section.
+- **Constitution.** v1.10.1: Article XII's scratch exception covers the filing's `<final>.part.<ext>`.
+
+**Measurements.**
+- **`api`.** 140 suites and 2380 tests passed. Typecheck: 0 errors.
+- **`worker`.** 78 test files and 1300 tests passed; `write-tags.spec.ts` ran against real mutagen, not skipped. Typecheck: 0 errors.
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1130 keys)`. `bin/npm web run lint` fails with 133 errors, the same 133 with and without this change (pre-existing; biome schema 2.2.0 against CLI 2.6.x).
+- **Gates.** `bin/comments`: PASS with 3187 locators.
+- **Not run.** `bin/npm web run build`, because the dev stack is up.
+
+**Live, so far.**
+- The NFR-6 metadata backfill runs at `api` boot, one MusicBrainz request about every 1.1 s, absorbing 503s; it had stamped 24 of 786 albums when measured.
+- A staged cover (album 8) was fetched from the Cover Art Archive into `.perceptor/music-cover/8.jpg` (59,939 bytes) and dropped; a made-up MBID returned null with one log line.
+- The NFR-9 boot backfill enqueued the 22 converted, unfiled rows. All 22 filings failed with `EACCES … mkdir '/media/library/Music'`: this host's library root is `jellyfin:perceptor` (setgid, group-writable) and the worker runs as 1000:1000 without group 1001. Nothing was written to the library; the rows read `ERROR`/`file_failed`.
+- The same pipeline run by hand on a real converted Opus (cover resize, mutagen tags, equal audio MD5 before and after, placement then `exists` on a second try) passed, and ffprobe showed every tag and a 500×500 attached front cover.
+- After `/mnt/perceptor/Music` was created (`dientuki:perceptor`, 2775, like `Movies`) and the 22 rows were put back to filing as `retryFiling` does, an `api` restart enqueued them and all 22 filed under `Music/<Artist>/<Album>/NN Title.opus` (Nirvana singles and *Incesticide*, *The Black Mages*), each track reading `COMPLETED`, no `.part` left, the converted inputs and staged covers gone from the downloads root, and one media-server notification per album in the `api` log. Album 751, whose only track filed, reads `COMPLETED`; the others read `ERROR` from earlier failed downloads.
+- ffprobe of `Incesticide/03 Stain.opus`: title, artist, album artist, album, track `3`/`15`, disc `1`/`1`, date `1992`, three genres, ISRC, the five MusicBrainz ids, and a 500×500 attached cover; every album's cover is at most 500 px with its aspect kept (AC-4).
+- The metadata pass re-read only unstamped albums on each boot (786 → 679 → 675 → 628), 168 stamped and 618 left when measured (AC-16).
+- Not observed: the browser pane was not signed in, and the remaining criteria need specific albums downloaded (S&M, *Burlesque*, AC/DC, Daft Punk), a worker kill mid-filing or a Jellyfin music library.
+
+## 2026-11-28: `127-music-audio-format` (implemented, live pass 13 of 15)
+
+**Scope.**
+- The feature touches `api`, `worker` and `web`. `music` and `infra` are untouched.
+- **Migration.** One Prisma migration, `20261128225542_music_audio_conversion` (four nullable or defaulted columns on `music_track_downloads`). There are now 65 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 57 insertions and no deletions: `MusicTrack.audioConversion`, `MusicConvertDetails`, `musicConvertDetails` and the three report mutations. The diff matches the spec's delta. `docs/spec/graphql-contract.md` gained the `127` section, which also covers the `music-convert` queue and its cancel channel.
+
+**Measurements.**
+- **`api`.** 136 suites and 2230 tests passed. Typecheck: 0 errors.
+- **`worker`.** 74 test files and 1228 tests passed (the decision table alone is 167 tests). Typecheck: 0 errors. `ffmpeg -encoders` in the image lists `flac`, `libmp3lame` and `libopus`.
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1119 keys)`.
+- **Gates.** `bin/comments`: PASS with 2961 locators. `bin/audit`: PASS.
+- **Not run.** `bin/npm web run build`, because the dev stack is up.
+
+**Live pass on this checkout's dev stack,** as an admin plus a 10-minute test session for a non-admin user.
+- 13 of 15 acceptance criteria were observed: AC-1 to AC-3 and AC-5 to AC-11, AC-13 to AC-15. AC-1 was observed on a 4-track album; a 15-track one lost 5 tracks to `126` matching (`no_match`), not to conversion.
+- The `126`-era downloads (11 tracks) were converted by the boot backfill, all `REMUXED` to `.opus`.
+- AC-7 and AC-8 used a one-hour synthetic FLAC pointed at a row by hand, to get a conversion long enough to delete or kill.
+- **AC-4:** YouTube served Opus for every candidate seen; no AAC source was found to paste.
+- **AC-12:** no film or episode source was available to encode alongside a conversion.
+
+## 2026-11-28: `126-youtube-music-acquisition` (implemented, live pass partial)
+
+**Scope.**
+- The feature touches `api`, `web`, the new sixth service `music`, and `infra`. `worker` is untouched.
+- **Migration.** One Prisma migration, `20261128151700_music_acquisition`. There are now 64 migrations, and `prisma migrate status` reports "Database schema is up to date!".
+- **GraphQL contract.** `schema.gql` has 167 insertions and 12 deletions. The deletions are only `type MusicTrack`, which was moved and widened. The diff matches the spec's delta, including Amendments 0.1.1, where status is `String!`. `docs/spec/graphql-contract.md` gained the `126` section, which also covers the `music` queue payload.
+- **Constitution.** v1.10.0 names `music` as a third GraphQL consumer.
+
+**Measurements.**
+- **`api`.** 133 suites and 2183 tests passed. Typecheck: 0 errors (no output).
+- **`web`.** Typecheck 0 errors. Catalog parity: `OK (1106 keys)`.
+- **`music`.** 10 test files and 107 tests passed. Typecheck 0 errors.
+- **Gates.**
+  - `bin/comments`: PASS with 2828 locators (`api` 1852, `web` 336, `worker` 572, `music` 68).
+  - `bin/audit`: PASS across all four services.
+- **Not run.** `worker` was not re-measured, since it was not touched. `bin/npm web run build` was not run, because the dev stack is up.
+
+**Matching (AC-18, spec Amendments 0.1.2).** The corpus is 6 albums and 69 tracks, measured at threshold 0.85.
+
+| Tolerance | As searched (precision / recall) | Song results removed (precision / recall) |
+| :-- | :-- | :-- |
+| `max(3 s, 2 %)` | 100 % / 94.1 % | 100 % / 87.5 % |
+| `max(3 s, 3 %)` | 100 % / 98.5 % | 94.1 % / 100 % |
+
+The tolerance stays at 2 %. At 3 %, two official music videos of a different cut were picked as matches. The pacing stays at 3 s, provisional.
+
+**Live pass on this checkout's dev stack.** It ran as an admin, with `music` running without the stub except for AC-9.
+- 15 of 22 acceptance criteria were observed: AC-1 to AC-9, AC-11, AC-12, AC-14, AC-18, AC-21 and AC-22.
+- **AC-10:** the late-report race was not reproduced, because the Delete always won.
+- **AC-13** and the non-admin half of **AC-20:** need a second user session.
+- **AC-15:** needs a go-ahead to remove a test album as its last owner, and Redis stopped.
+- **AC-16:** needs a user JWT.
+- **AC-19:** needs a real YouTube `cookies.txt`.
+- **AC-17:** waits for the next RC.
+- Every pending criterion has a row in the spec's `tasks.md` § Blocked.
+- **No-match albums.** Two of them, THE BLACK MAGES and "feel / Go dream", are genuine no-matches: there is no official upload, and MusicBrainz credits the composer.
+
+**Found out of scope.**
+- `npx --no tsc --noEmit`, as documented, is parsed by npm as `--no=tsc` and does not run the typecheck. `npx --no -- tsc --noEmit` does.
+- Eight `web` files carry Biome reformatting unrelated to this feature. `services/web/CLAUDE.md` is one of them.
+
+## 2026-11-28: `125-music-catalog` (implemented, live pass complete)
+
+**Scope.**
+- Touches `api` and `web`; nothing in `worker` or `infra`.
+- One Prisma migration, `20261125175816_music_catalog`, adds eight tables: `music_artists`, `music_albums`, `music_tracks`, `music_genres`, the two genre link tables, `user_music_artists` and `user_music_albums`. There are now 63 migrations and the database is up to date.
+- GraphQL contract: `schema.gql` gained 154 lines and removed none. They are exactly the spec's delta: `MediaCapabilities.musicEnabled`, two enums, ten types, five queries and five mutations. `docs/spec/graphql-contract.md` gained the `125` section.
+
+**Measurements.**
+- `api`: typecheck has 0 errors, and the full suite passes 126 suites and 2072 tests. Comments gate: PASS (1689 locators).
+  - The gate-spacing, cache-before-enrich, stale-claim and Retry-After cases were each fault-injected and fail without their guard.
+- `web`: typecheck has 0 errors, catalog parity is `OK (1020 keys)`, and the comments gate passes (263 locators). Biome on the touched files adds no new errors; the 3 errors in `AppSidebar.tsx` and 2 in `settings.ts` were already at HEAD.
+- `worker`: not measured, because it was not touched.
+
+**Live pass on this checkout's dev stack (2026-11-27 to 11-28).** It used an admin and a second local test user (`musicb`, on `b.localhost:3000`), and all 17 acceptance criteria were observed holding.
+- The first pass found two defects in `api`, both fixed and re-observed:
+  - **AC-14.** A claim left by a dead process blocked the resume for up to 10 minutes. `api` now releases `music:discography:*` claims at boot. A restart mid-fetch then resumed at once, and the 植松伸夫 discography ended with all 232 music release groups of 236, with no duplicate.
+  - **AC-13.** One search during a large fetch returned `catalog_unavailable` after four 503s. The gate is now 1 100 ms, a 503 pauses the whole gate with exponential backoff, and every request is logged at debug level. In the re-run, 299 requests had a minimum gap of 1 100 ms, 90 MusicBrainz 503s were absorbed, and every concurrent search answered.
+- Environment note: on this host, Node's `fetch` cannot reach musicbrainz.org from containers unless IPv4 is preferred. `api` was started with `NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection` through a throwaway compose override; the repository is unchanged.
+- Minor findings, not fixed:
+  - The album page's 500 px cover is requested at `w=3840`, because `MusicCover` passes no `sizes`.
+  - The header search placeholder still reads "Search Movies & Series" with music on.
+  - The `api` image does not receive `PERCEPTOR_VERSION`, so the User-Agent version is always `dev`.
+
 ## 2026-11-20 — `123-grouped-provenance-tags` (implementation measured; live pass pending)
 
 `api`, `web`, `worker` and `infra`; one Prisma migration (`20261120120000_123_library_tag_migration`: `library_tag_migrations`, `library_tag_migration_items`). Constitution 1.8.0 (Article XII exception 3). GraphQL contract: `SubtitleEmbedTrack` gains `provider`, `syncScore`, `framerateRatio`; new `LibraryTagMigration*` types, two queries and two mutations. `spec.md` was amended 0.3.0 to 0.3.1 during implementation (`LibraryTagMigrationItemDetails` gained `grainApplied` and `deinterlaced`, which REQ-15 needed and the frozen SDL could not carry).

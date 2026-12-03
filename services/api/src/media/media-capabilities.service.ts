@@ -24,6 +24,8 @@ export class MediaCapabilitiesService {
       subtitleSearchAvailable: anyProviderConfigured(map),
       // Spec 109, REQ-12
       listImportEnabled: map['schedule_import_lists_enabled'] === 'true',
+      // Spec 125, REQ-1
+      musicEnabled: map['music_enabled'] === 'true',
     };
   }
 
@@ -73,6 +75,14 @@ export class MediaCapabilitiesService {
     const enabled = await this.isShortsEnabled();
     if (!enabled) {
       throw i18nError.forbidden(ERROR_KEYS.MEDIA_SHORTS_DISABLED);
+    }
+  }
+
+  // Spec 125, REQ-2
+  async assertMusicEnabled(): Promise<void> {
+    const capabilities = await this.read();
+    if (!capabilities.musicEnabled) {
+      throw i18nError.forbidden(ERROR_KEYS.MEDIA_TYPE_DISABLED, { type: 'music' });
     }
   }
 

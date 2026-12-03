@@ -24,6 +24,19 @@ export interface DownloadJob {
   retryable: boolean;
 }
 
+// Spec 126, REQ-7
+export interface MusicTrackDownload {
+  id: number;
+  trackId: number;
+  discNumber: number;
+  position: number;
+  title: string;
+  status: string;
+  progress: number;
+  lastError: DownloadError | null;
+  retryable: boolean;
+}
+
 export interface Download {
   mediaSourceId: number;
   // Spec 022, REQ-18
@@ -66,4 +79,39 @@ export interface Download {
   retiredAt: string | null;
   // Spec 095, REQ-4
   jobs: DownloadJob[];
+  // Spec 126, REQ-7
+  musicAlbumId: number | null;
+  musicAlbumTitle: string | null;
+  musicArtistName: string | null;
+  musicTracks: MusicTrackDownload[];
+  // Spec 131, REQ-6 REQ-8
+  awaitingFileSelection: boolean;
+  unmatchedFiles: string[];
+  // Spec 132, REQ-8
+  sharedWithAlbums: string[];
+}
+
+// Spec 131, GraphQL Contract Delta
+export interface MusicTorrentFile {
+  path: string;
+  sizeBytes: number;
+  audio: boolean;
+  selected: boolean;
+  // Spec 132, REQ-6
+  albumId: number | null;
+  albumTitle: string | null;
+}
+
+// Spec 132, GraphQL Contract Delta
+export interface MusicTorrentAlbum {
+  id: number;
+  title: string;
+  trackCount: number;
+  scanned: boolean;
+}
+
+// Spec 132, REQ-5 REQ-6
+export interface MusicTorrentFolderAlbum {
+  folder: string;
+  albumId: number | null;
 }

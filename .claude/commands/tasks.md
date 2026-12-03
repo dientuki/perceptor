@@ -16,7 +16,7 @@ still `Draft`, stop and say which — `/plan-feature` has not finished.
 
 One task = one coherent change one agent can finish **and verify** on its own.
 
-- **Exactly one tag per task** — `[api]`, `[web]`, `[worker]`, `[infra]` for the four service
+- **Exactly one tag per task** — `[api]`, `[web]`, `[worker]`, `[music]`, `[infra]` for the five service
   agents, plus one the orchestrator handles itself: `[docs]` for documentation. `[infra]` covers
   repo-root and third-party-container territory — `bin/`, `docker-compose.yaml`, `.env.example`,
   `services/*/Dockerfile`, `docs/spec/docker/`. The difference between `[infra]` and `[docs]` is

@@ -15,11 +15,14 @@ interface MediaManagerPanelProps {
   showsEnabled: boolean;
   shortsFolder: string;
   shortsEnabled: boolean;
+  musicEnabled: boolean;
+  musicFolder: string;
   libraryRoot: MediaRoot;
   movieDbApiKey: string;
+  onMusicEnabledChange?: (enabled: boolean) => void;
 }
 
-// Spec 029, REQ-2; Spec 044, REQ-3 REQ-4
+// Spec 029, REQ-2; Spec 044, REQ-3 REQ-4; Spec 125, REQ-1; Spec 128, REQ-1
 export default function MediaManagerPanel({
   moviesFolder,
   showsFolder,
@@ -27,13 +30,17 @@ export default function MediaManagerPanel({
   showsEnabled,
   shortsFolder,
   shortsEnabled,
+  musicEnabled,
+  musicFolder,
   libraryRoot,
   movieDbApiKey,
+  onMusicEnabledChange,
 }: MediaManagerPanelProps) {
   const t = useTranslations("settings.form");
   const [moviesOn, setMoviesOn] = useState(moviesEnabled);
   const [showsOn, setShowsOn] = useState(showsEnabled);
   const [shortsOn, setShortsOn] = useState(shortsEnabled);
+  const [musicOn, setMusicOn] = useState(musicEnabled);
 
   return (
     <div className="space-y-6">
@@ -109,6 +116,30 @@ export default function MediaManagerPanel({
         root={libraryRoot}
         value={shortsFolder}
         disabled={!moviesOn || !shortsOn}
+      />
+
+      <div>
+        <Switch
+          label={t("musicEnabledLabel")}
+          defaultChecked={musicEnabled}
+          onChange={(enabled) => {
+            setMusicOn(enabled);
+            onMusicEnabledChange?.(enabled);
+          }}
+        />
+        <input
+          type="hidden"
+          name="music_enabled"
+          value={musicOn ? "true" : "false"}
+        />
+      </div>
+
+      <PathPicker
+        settingKey="path_music"
+        label={t("musicFolderLabel")}
+        root={libraryRoot}
+        value={musicFolder}
+        disabled={!musicOn}
       />
     </div>
   );

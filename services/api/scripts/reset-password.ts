@@ -7,6 +7,8 @@ import {
   setProwlarrLogin,
   setQbittorrentLogin,
 } from '../src/shared-login/shared-login';
+import { resolveAdminUsername } from '../src/shared-login/admin-username';
+import { decideSharedLogin, formatUserList, parseUserChoice } from '../src/shared-login/reset-target';
 
 function promptHidden(query: string): Promise<string> {
   return new Promise((resolve) => {
@@ -54,9 +56,53 @@ async function prompt(query: string): Promise<string> {
 let promptPlainRl: readline.Interface | undefined;
 let promptPlainIter: AsyncIterator<string> | undefined;
 
+function promptVisible(query: string): Promise<string> {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.question(query, (answer) => {
+      rl.close();
+      resolve(answer);
+    });
+  });
+}
+
+type ResetTarget = { id: string; username: string; name: string; isAdmin: boolean };
+
+// Spec 134, REQ-4
+async function pickUser(prisma: PrismaService): Promise<ResetTarget> {
+  const rows = await prisma.user.findMany({
+    select: { id: true, username: true, name: true, isAdmin: true, isEnabled: true },
+    orderBy: { username: 'asc' },
+  });
+  if (rows.length === 0) {
+    process.stderr.write('No hay usuarios. No se modificó nada.\n');
+    process.exit(1);
+  }
+
+  for (const line of formatUserList(rows)) {
+    process.stdout.write(`${line}\n`);
+  }
+
+  const index = parseUserChoice(await promptVisible('Número de usuario: '), rows.length);
+  if (index === null) {
+    process.stderr.write('Elección inválida. No se modificó nada.\n');
+    process.exit(1);
+  }
+
+  const chosen = rows[index];
+  process.stdout.write(`Usuario elegido: ${chosen.username} — ${chosen.name}\n`);
+  const confirmation = (await promptVisible('¿Confirmar? [s/N] ')).trim();
+  if (confirmation !== 's' && confirmation !== 'S') {
+    process.stderr.write('Cancelado. No se modificó nada.\n');
+    process.exit(1);
+  }
+  return chosen;
+}
+
 async function main() {
-  const username = process.argv[2];
-  if (!username) {
+  const usernameArg = process.argv[2];
+  // Spec 134, REQ-5
+  if (!usernameArg && !process.stdin.isTTY) {
     process.stderr.write('Uso: password:reset <username>\n');
     process.exit(1);
   }
@@ -66,10 +112,19 @@ async function main() {
   try {
     await prisma.$connect();
 
-    const user = await prisma.user.findUnique({ where: { username } });
-    if (!user) {
-      process.stderr.write(`Usuario "${username}" no encontrado\n`);
-      process.exit(1);
+    let user: ResetTarget;
+    if (usernameArg) {
+      const found = await prisma.user.findUnique({
+        where: { username: usernameArg },
+        select: { id: true, username: true, name: true, isAdmin: true },
+      });
+      if (!found) {
+        process.stderr.write(`Usuario "${usernameArg}" no encontrado\n`);
+        process.exit(1);
+      }
+      user = found;
+    } else {
+      user = await pickUser(prisma);
     }
 
     const password = await prompt('Nueva contraseña: ');
@@ -85,8 +140,9 @@ async function main() {
       process.exit(1);
     }
 
-    const isSharedAdmin = username === process.env.ADMIN_USER;
-    if (isSharedAdmin && !isSharedPasswordLongEnough(password)) {
+    // Spec 134, REQ-6 REQ-7
+    const decision = decideSharedLogin(user, resolveAdminUsername());
+    if (decision.shared && !isSharedPasswordLongEnough(password)) {
       process.stderr.write(
         `La contraseña del administrador debe tener al menos ${SHARED_PASSWORD_MIN_LENGTH} caracteres (mínimo de qBittorrent). No se modificó nada.\n`,
       );
@@ -94,11 +150,15 @@ async function main() {
     }
 
     const hashed = await bcrypt.hash(password, 10);
-    await prisma.user.update({ where: { username }, data: { password: hashed } });
+    await prisma.user.update({ where: { id: user.id }, data: { password: hashed } });
 
-    process.stdout.write(`App: contraseña actualizada para "${username}".\n`);
+    process.stdout.write(`App: contraseña actualizada para "${user.username}".\n`);
 
-    if (isSharedAdmin) {
+    if (!decision.shared) {
+      process.stdout.write(
+        `qBittorrent y Prowlarr no se tocaron: "${user.username}" no es administrador.\n`,
+      );
+    } else {
       const rows = await prisma.setting.findMany();
       const config = rows.reduce<Record<string, string>>((map, row) => {
         map[row.key] = row.value;
@@ -107,9 +167,11 @@ async function main() {
 
       const labels = { qbittorrent: 'qBittorrent', prowlarr: 'Prowlarr' };
       const results = [
-        await setQbittorrentLogin(config, username, password),
-        await setProwlarrLogin(config, username, password),
+        await setQbittorrentLogin(config, decision.loginName, password),
+        await setProwlarrLogin(config, decision.loginName, password),
       ];
+
+      process.stdout.write(`qBittorrent y Prowlarr: usuario "${decision.loginName}".\n`);
 
       for (const result of results) {
         process.stdout.write(

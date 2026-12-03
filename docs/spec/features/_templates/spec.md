@@ -57,7 +57,7 @@ type Mutation {
 }
 ```
 
-Then the parts the schema cannot express, because `web` and `worker` retype all of this by hand
+Then the parts the schema cannot express, because `web`, `worker` and `music` retype all of this by hand
 and there is no codegen to catch a mismatch:
 
 | Condition | HTTP / GraphQL error | Message the user sees |

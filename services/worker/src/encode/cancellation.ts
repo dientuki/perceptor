@@ -12,35 +12,62 @@ export class EncodeCancelledError extends Error {
   }
 }
 
-const registry = new Map<number, AbortController>();
+export type CancellationRegistry = {
+  register(id: number): AbortSignal;
+  cancel(id: number): boolean;
+  release(id: number): void;
+};
 
-// A driver reads this AbortSignal, never the AbortController — encode.job.ts
-// is the only caller allowed to abort.
+// Spec 127, T009
+export function createCancellationRegistry(label: string): CancellationRegistry {
+  const registry = new Map<number, AbortController>();
+
+  return {
+    // A driver reads this AbortSignal, never the AbortController — the job
+    // handler is the only caller allowed to abort.
+    register(id: number): AbortSignal {
+      const existing = registry.get(id);
+      if (existing) {
+        console.log(`[${label}] ${id} was already registered, keeping the existing controller`);
+        return existing.signal;
+      }
+
+      const controller = new AbortController();
+      registry.set(id, controller);
+      return controller.signal;
+    },
+
+    // Spec 047, NFR-1
+    cancel(id: number): boolean {
+      const controller = registry.get(id);
+      if (!controller) {
+        return false;
+      }
+
+      controller.abort();
+      return true;
+    },
+
+    release(id: number): void {
+      registry.delete(id);
+    },
+  };
+}
+
+const encodeRegistry = createCancellationRegistry('cancellation');
+
+// Spec 127, T009
+export const musicConvertCancellation = createCancellationRegistry('music-convert-cancellation');
+
 export function registerEncode(processJobId: number): AbortSignal {
-  const existing = registry.get(processJobId);
-  if (existing) {
-    console.log(
-      `[cancellation] ${processJobId} was already registered, keeping the existing controller`,
-    );
-    return existing.signal;
-  }
-
-  const controller = new AbortController();
-  registry.set(processJobId, controller);
-  return controller.signal;
+  return encodeRegistry.register(processJobId);
 }
 
 // Spec 047, NFR-1
 export function cancelEncode(processJobId: number): boolean {
-  const controller = registry.get(processJobId);
-  if (!controller) {
-    return false;
-  }
-
-  controller.abort();
-  return true;
+  return encodeRegistry.cancel(processJobId);
 }
 
 export function releaseEncode(processJobId: number): void {
-  registry.delete(processJobId);
+  encodeRegistry.release(processJobId);
 }

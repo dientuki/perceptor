@@ -43,6 +43,8 @@ export interface MediaCapabilities {
   subtitleSearchAvailable: boolean;
   // Spec 109, REQ-12
   listImportEnabled: boolean;
+  // Spec 125, REQ-1
+  musicEnabled: boolean;
 }
 
 // Discriminated union so a target is either a movie or an episode, never

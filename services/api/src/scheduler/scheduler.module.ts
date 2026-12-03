@@ -8,6 +8,7 @@ import { EpisodesModule } from '@/episodes/episodes.module';
 import { ShowsModule } from '@/shows/shows.module';
 import { MoviesModule } from '@/movies/movies.module';
 import { TmdbListsModule } from '@/tmdb-lists/tmdb-lists.module';
+import { MusicModule } from '@/music/music.module';
 import { SchedulerResolver } from './scheduler.resolver';
 import { SchedulerService } from './scheduler.service';
 import { RefreshMoviesTask } from './tasks/refresh-movies.task';
@@ -16,6 +17,7 @@ import { RefreshEpisodesTask } from './tasks/refresh-episodes.task';
 import { AcquireEpisodesTask } from './tasks/acquire-episodes.task';
 import { AcquireMoviesTask } from './tasks/acquire-movies.task';
 import { ImportListsTask } from './tasks/import-lists.task';
+import { RefreshArtistImagesTask } from './tasks/refresh-artist-images.task';
 
 @Module({
   imports: [
@@ -27,6 +29,7 @@ import { ImportListsTask } from './tasks/import-lists.task';
     ShowsModule,
     MoviesModule,
     TmdbListsModule,
+    MusicModule,
   ],
   providers: [
     SchedulerResolver,
@@ -37,6 +40,7 @@ import { ImportListsTask } from './tasks/import-lists.task';
     AcquireMoviesTask,
     AcquireEpisodesTask,
     ImportListsTask,
+    RefreshArtistImagesTask,
   ],
   exports: [SchedulerService],
 })

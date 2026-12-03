@@ -22,6 +22,15 @@ export class SubtitleProviderInput {
   @IsOptional()
   @IsString()
   secret?: string | null;
+
+  // Spec 133, REQ-1
+  @Field(() => String, {
+    nullable: true,
+    description: 'OPENSUBTITLES only. The API key; null or empty keeps the stored value.',
+  })
+  @IsOptional()
+  @IsString()
+  appKey?: string | null;
 }
 
 // Spec 121, REQ-6

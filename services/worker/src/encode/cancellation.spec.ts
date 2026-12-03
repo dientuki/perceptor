@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cancelEncode, registerEncode, releaseEncode } from './cancellation';
+import {
+  cancelEncode,
+  createCancellationRegistry,
+  musicConvertCancellation,
+  registerEncode,
+  releaseEncode,
+} from './cancellation';
 
 // Defends the registry a cancelled encode depends on end to end (Spec 047,
 // NFR-1): a message for a job not running here must be a silent no-op,
@@ -59,5 +65,70 @@ describe('cancellation registry', () => {
     expect(firstSignal.aborted).toBe(true);
 
     releaseEncode(4);
+  });
+});
+
+// Spec 127, T009. Defends against an id collision between key spaces: a
+// processJobId and a trackDownloadId are independent auto-increment ids, so
+// the same number routinely exists in both. If the encode and music-convert
+// registries shared one map, a music-convert:cancel message would abort an
+// unrelated video encode (or the reverse) with no error anywhere.
+describe('separate cancellation registries', () => {
+  it('cancelling a music conversion does not abort an encode with the same id', () => {
+    const encodeSignal = registerEncode(42);
+    const musicSignal = musicConvertCancellation.register(42);
+
+    expect(musicConvertCancellation.cancel(42)).toBe(true);
+    expect(musicSignal.aborted).toBe(true);
+    expect(encodeSignal.aborted).toBe(false);
+
+    releaseEncode(42);
+    musicConvertCancellation.release(42);
+  });
+
+  it('cancelling an encode does not abort a music conversion with the same id', () => {
+    const encodeSignal = registerEncode(43);
+    const musicSignal = musicConvertCancellation.register(43);
+
+    expect(cancelEncode(43)).toBe(true);
+    expect(encodeSignal.aborted).toBe(true);
+    expect(musicSignal.aborted).toBe(false);
+
+    releaseEncode(43);
+    musicConvertCancellation.release(43);
+  });
+
+  it('an id registered only in the encode registry is unknown to the music one', () => {
+    const encodeSignal = registerEncode(44);
+
+    expect(musicConvertCancellation.cancel(44)).toBe(false);
+    expect(encodeSignal.aborted).toBe(false);
+
+    releaseEncode(44);
+  });
+
+  it('releasing an id in one registry leaves the other entry cancellable', () => {
+    const encodeSignal = registerEncode(45);
+    const musicSignal = musicConvertCancellation.register(45);
+
+    musicConvertCancellation.release(45);
+
+    expect(musicConvertCancellation.cancel(45)).toBe(false);
+    expect(musicSignal.aborted).toBe(false);
+    expect(cancelEncode(45)).toBe(true);
+    expect(encodeSignal.aborted).toBe(true);
+
+    releaseEncode(45);
+  });
+
+  it('each created registry owns its own key space', () => {
+    const first = createCancellationRegistry('first');
+    const second = createCancellationRegistry('second');
+    const firstSignal = first.register(1);
+    const secondSignal = second.register(1);
+
+    expect(first.cancel(1)).toBe(true);
+    expect(firstSignal.aborted).toBe(true);
+    expect(secondSignal.aborted).toBe(false);
   });
 });

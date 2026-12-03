@@ -36,6 +36,12 @@ import {
   ERROR_SUBTITLE_SEARCH_PROBE_FAILED,
   ERROR_SUBTITLE_EMBED_SYNC_FAILED,
   ERROR_SUBTITLE_SEARCH_SYNC_FAILED,
+  ERROR_MUSIC_CONVERT_FAILED,
+  ERROR_MUSIC_CONVERT_UNREADABLE,
+  ERROR_MUSIC_DOWNLOAD_GONE,
+  ERROR_MUSIC_FILE_FAILED,
+  ERROR_MUSIC_FILE_INPUT_MISSING,
+  ERROR_MUSIC_SCAN_FAILED,
 } from './error-keys';
 
 export const messagesEn: Record<string, string> = {
@@ -84,6 +90,13 @@ export const messagesEn: Record<string, string> = {
   [ERROR_LIBRARY_TAGS_VERIFY_FAILED]: 'The library file failed verification after the tag rewrite.',
   [ERROR_LIBRARY_TAGS_ITEM_NOT_FOUND]: 'The tag migration item does not exist.',
   [ERROR_LIBRARY_TAGS_ITEM_SETTLED]: 'The tag migration item is already settled.',
+  [ERROR_MUSIC_CONVERT_FAILED]: 'The track could not be converted. Try again.',
+  [ERROR_MUSIC_CONVERT_UNREADABLE]:
+    'The downloaded file has no readable audio. Retry to download it again.',
+  [ERROR_MUSIC_DOWNLOAD_GONE]: 'This track download was discarded, deleted or replaced.',
+  [ERROR_MUSIC_FILE_FAILED]: 'The track could not be saved to the library. Try again.',
+  [ERROR_MUSIC_FILE_INPUT_MISSING]: 'The downloaded file was not found. Retry to download it again.',
+  [ERROR_MUSIC_SCAN_FAILED]: 'The downloaded torrent could not be scanned. Try again.',
 };
 
 // Fills `{param}` placeholders in a message template with the corresponding

@@ -1,6 +1,6 @@
 export const INDEXER_CLIENTS = {
-  PROWLARR: "prowlarr",
-  JACKETT: "jackett",
+  PROWLARR: 'prowlarr',
+  JACKETT: 'jackett',
 } as const;
 
 export type IndexerClientType =
@@ -22,7 +22,8 @@ export interface TorrentResult {
 }
 
 // Spec 112: raw Prowlarr shapes, loosely typed; the catalog module validates them.
-export type ProwlarrSchemaEntry = import('@/indexer/indexer-catalog').SchemaEntry;
+export type ProwlarrSchemaEntry =
+  import('@/indexer/indexer-catalog').SchemaEntry;
 
 export interface ProwlarrIndexer {
   id: number;
@@ -43,7 +44,10 @@ export interface ProwlarrAppProfile {
 }
 
 export type IndexerClient = {
-  search: (query: string) => Promise<TorrentResult[]>;
+  search: (
+    query: string,
+    categories?: readonly number[],
+  ) => Promise<TorrentResult[]>;
   countIndexers: () => Promise<number>;
   getIndexerSchema: () => Promise<ProwlarrSchemaEntry[]>;
   listIndexers: () => Promise<ProwlarrIndexer[]>;

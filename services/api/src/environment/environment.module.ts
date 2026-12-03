@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { EnvironmentService } from './environment.service';
 import { EnvironmentResolver } from './environment.resolver';
 import { ENVIRONMENT_CONFIG, EnvironmentConfig } from './environment.types';
+import { SettingsModule } from '@/settings/settings.module';
 
 // Spec 055, NFR-2
 function buildEnvironmentConfig(): EnvironmentConfig {
@@ -27,6 +28,7 @@ function parsePort(raw: string | undefined): number | null {
 }
 
 @Module({
+  imports: [SettingsModule],
   providers: [
     EnvironmentResolver,
     EnvironmentService,

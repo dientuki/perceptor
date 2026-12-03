@@ -97,12 +97,16 @@ const EDITABLE_KEYS = [
   "path_movies",
   "path_shows",
   "path_shorts",
+  "path_music",
   "media_server_client",
   "media_server_host",
   "media_server_port",
   "media_server_api_key",
   "ui_locale",
   "compression_resolution",
+  "music_format",
+  "music_library_layout",
+  "music_compilations_folder",
 ] as const;
 
 // Rendered through Checkbox.tsx + a hidden input carrying an explicit
@@ -117,6 +121,9 @@ const BOOLEAN_KEYS = [
   "movies_enabled",
   "shows_enabled",
   "shorts_enabled",
+  "music_enabled",
+  "music_conversion_enabled",
+  "music_torrent_fallback_enabled",
   "compression_enabled",
   "grain_auto_enabled",
   "dub_trim_enabled",
@@ -130,11 +137,19 @@ const BOOLEAN_KEYS = [
   "schedule_acquire_movies_enabled",
   "schedule_acquire_episodes_enabled",
   "schedule_import_lists_enabled",
+  "schedule_refresh_artist_images_enabled",
 ] as const;
 
 const LIST_KEYS = [
   "subtitles_text_formats",
   "subtitles_image_formats",
+] as const;
+
+// Spec 125, REQ-3 AC-15; Spec 130, REQ-12; Spec 133, REQ-9
+const CLEARABLE_KEYS = [
+  "musicbrainz_contact",
+  "fanart_client_key",
+  "theaudiodb_api_key",
 ] as const;
 
 export async function updateSettingsAction(
@@ -159,6 +174,13 @@ export async function updateSettingsAction(
     const value = formData.get(key);
     if (typeof value === "string") {
       entries.push({ key, value });
+    }
+  }
+
+  for (const key of CLEARABLE_KEYS) {
+    const value = formData.get(key);
+    if (typeof value === "string") {
+      entries.push({ key, value: value.trim() });
     }
   }
 

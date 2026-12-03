@@ -19,6 +19,8 @@ per the root Docker-first workflow.
 | `subtitle-probe` | `subtitle-probe` | `src/jobs/subtitle-probe.job.ts` — reads a library file for the subtitle search (`107`): embedded non-forced subtitle `iso3` codes (`src/subtitles/embedded-languages.ts`), raw sidecar tags (`sidecars.ts`, exact `<base>.` prefix), file size and the OpenSubtitles hash (`opensubtitles-hash.ts`, read-only handle); `probe_not_found` and `started === false` report nothing, any throw reports `probe_failed`; concurrency 1, constructed after `encodeWorkerStarted` |
 | `library-probe` | `library-probe` | `src/jobs/library-probe.job.ts` — reads a library file for the title's track languages (`108`): audio `iso3` codes (`src/subtitles/audio-languages.ts`, `und`/untagged dropped), embedded non-forced subtitle codes and raw sidecar tags (reusing `107`'s units); echoes the exact `filePath` `libraryProbeDetails` returned; any keyed details error or read failure logs and reports nothing (no failure report exists); read-only; concurrency 1, constructed after `encodeWorkerStarted` |
 | `library-tags` | `library-tags` | `src/jobs/library-tags.job.ts` — migrates one existing library file's flat `PERCEPTOR_SOURCE`/`PERCEPTOR_OFFSET` tags, and the 0.3 nested layout, to the two-level `PERCEPTOR` groups in place with `mkvpropedit` (`123`); reports through `libraryTagMigrationItemFinished` (`src/api/library-tags-reports.ts`, via `deliverReport`); concurrency 1, constructed after `encodeWorkerStarted` |
+| `music-convert` | `music-convert` | `src/jobs/music-convert.job.ts` — brings one downloaded music track (`{ trackDownloadId }`) to its final format in the downloads root (`127`): `CONVERTED`, `REMUXED` or `KEPT`, see "Music conversion"; reports through `src/api/music-convert-reports.ts` (each call via `deliverReport`); cancelled over `music-convert:cancel`; concurrency 1, constructed after `encodeWorkerStarted`, its own queue so a conversion never waits behind a video encode Since `128` the same queue carries `music-file` (`src/jobs/music-file.job.ts`), dispatched on `job.name`; see "Music filing" |
+| `music-convert` | `music-torrent-scan` | `src/jobs/music-torrent-scan.job.ts` — reads a completed music torrent (`{ mediaSourceId }`, `131`): one fact record per listed audio file plus the track counts of its `.cue` files, reported through `src/api/music-torrent-scan-reports.ts`; read-only, no cancel channel; dispatched on `job.name` on the same `Worker` as `music-convert`/`music-file`; see "Music torrent scan" |
 
 They are not job names on one queue. An encode can run for hours; sharing a queue at
 `concurrency: 1` would either block every scan behind FFmpeg or risk N simultaneous FFmpegs. Each
@@ -52,6 +54,7 @@ src/paths/build-output-path.ts   composes the final library path, one branch per
 src/paths/library-layout.ts      `normalizeLibraryLayout`: unknown value warns, defaults to `jellyfin`
 src/paths/is-inside-root.ts      pure containment check, used before any delete
 src/metadata/container-tags.ts   buildContainerTitle · buildSourceTag — the two container-level tags
+src/music/               decide-conversion (pure CONVERTED/REMUXED/KEPT rule) · convert-args (pure FFmpeg argv, temp name) — `127`, outside `src/ffmpeg/` on purpose
 ```
 
 ## The encode driver seam
@@ -691,3 +694,49 @@ Every Perceptor tag is a Matroska `PERCEPTOR` group of flat `Simple` children, r
 ## The `library-tags` migration job (`123`)
 
 `src/jobs/library-tags.job.ts`: `libraryTagMigrationItem` (`item_not_found`/`item_settled` log and finish with no report; any other error throws so BullMQ's budget applies) → missing file reports `MISSING` (`file_missing`) → `fs.access(R_OK | W_OK)` plus a `getMetadata` probe (deliberately not `subtitle-embed`'s `.perceptor-probe` file: a library write Article XII allows only for the subtitle remux) → `mkvextract tags` and `mkvmerge -J` (track `type` and string UID) into temp files under the OS temp directory, never beside the library file → `mergeLibraryTags` (`src/tags/merge-library-tags.ts`, pure: flat tags become groups with values kept verbatim, the 0.3 layout is flattened, the file's own facts win over the api's, every other tag is kept byte for byte, `unchanged` when nothing is to be added, and a second pass over its own output is `unchanged`) → `mkvpropedit` → re-probe and compare streams, codecs, durations and track language/title; a mismatch reports `FAILED` (`verify_failed`) and does no second write. Temp files are removed in `finally`. The worker never reports `BUSY` (`api` decides it). Resume: a rerun of an item is safe, since an already-migrated file merges to `unchanged`. `runTool` in the job exists because `src/ffmpeg/capture.ts`'s binary allow-list lacks `mkvextract`/`mkvpropedit`.
+
+## Music conversion (`127-music-audio-format`)
+
+`music` keeps no `ffmpeg`, so a downloaded track's format is settled here. `api` enqueues one
+`music-convert` job per `MusicTrackDownload` row; the track reads `ENCODING` until this job reports.
+`src/jobs/music-convert.job.ts`: `musicConvertDetails` (`inputPath`, `targetFormat`,
+`conversionEnabled`, read when the job starts, never snapshotted) → `musicConvertStarted` → `getMetadata`
+on the input (a probe failure or no audio stream reports `error.music.convert_unreadable`) →
+`decideConversion` (`src/music/decide-conversion.ts`: rank lossless > opus/vorbis/aac > mp3, never
+upward, AAC to Opus as the one same-rank conversion, an unknown codec kept with a log; an unknown
+`targetFormat` reads `opus` with a log) → for `KEPT`, report the input's own name and probed facts,
+write nothing; otherwise `runFfmpegCapture` with `buildMusicConvertArgs` (`src/music/convert-args.ts`,
+explicit `-f`, no tags, no cover) into `<input>.convert.part`, rename to `<base>.<ext>` beside the
+input, `chmod 0o664`, probe it and report `musicTrackConverted` (`relativePath` relative to the
+input's directory, `container` the first `format_name`, bitrate and duration `null` when absent,
+never `0`).
+
+- **The worker never deletes the downloaded input.** `api` deletes it inside `musicTrackConverted`,
+  after recording the final file (`127` plan § Contract Freeze), so a crash between rename and
+  report redoes the conversion instead of finding no input. The temp name is a cross-service
+  contract too: `api` clears `<input>.convert.part` on requeue, Discard and Delete.
+- **Failure:** a non-zero FFmpeg exit or any write/probe error removes the temp file and the
+  renamed output, then reports `error.music.convert_failed` (`retryable: true`; `api` decides what
+  Retry means).
+- **Cancel:** `src/index.ts` subscribes `music-convert:cancel` and aborts through
+  `musicConvertCancellation` (`src/encode/cancellation.ts`, a second registry beside the encode one,
+  so the id spaces never meet). The job removes what it wrote and reports nothing.
+- **`error.music.download_gone`** from any call abandons silently; after the output exists it is
+  removed, never the input (a `KEPT` track wrote nothing).
+- Any other keyed refusal is logged with the row id and the job stops; `api` reconciles the row on
+  the next `encodeWorkerStarted`.
+
+## Music filing (`128-music-library-filing`)
+
+`src/jobs/music-file.job.ts` files one converted track into the library. Order: `musicFileDetails` → `musicFileStarted` → the held check (`src/music/held-file.ts`, the folder of `outputRoot/relativeStem`, the prefixes `api` sent, `.part.<ext>` names never count) → the input check (`error.music.file_input_missing`) → `mkdir`, remove a leftover `.part`, copy the input to `<final>.part.<ext>` → hash the audio packets (`-map 0:a -c copy -f md5`), prepare the cover (`src/music/cover.ts`: a ≤ 500×500 MJPEG used as is, else a temporary JPEG resized with `scale='min(500,iw)':'min(500,ih)':force_original_aspect_ratio=decrease`, never upscaled; a missing cover is not a failure), write the tags (`src/music/write-tags.ts` → `python/music_tag.py`, mutagen 1.47.0, every old tag and picture removed first; ID3v2.3 with `TYER`, Vorbis comments with `METADATA_BLOCK_PICTURE`, MP4 atoms) and hash again → `placeWithoutReplace` (`src/music/place-without-replace.ts`: `link` then `unlink`, `EEXIST` means `exists`; `EPERM`/`ENOTSUP`/`ENOSYS`/`EOPNOTSUPP` falls back to `lstat` + `rename`; the `.part` is gone in every outcome) → `musicTrackFiled` (`adopted` when held or `exists`). The destination is `join(outputRoot, relativeStem + extname(inputPath))` and nothing else. The worker never deletes the input or the staged cover; `api` does. Cancellation (`music-convert:cancel`) removes the `.part` and reports nothing; `download_gone` abandons silently. `resolveMusicTagScript()` prefers `/app/python/music_tag.py` (the dev bind mount) and falls back to the image's `/opt/perceptor/python/music_tag.py`.
+
+The library root must be writable by the worker's uid for a new `path_music` folder: on a host whose library root is owned by another user (setgid group-writable), the worker, which has no supplementary group, fails `mkdir` with `EACCES` and the track reads `file_failed`.
+
+## Music torrent scan (`131-music-torrent-acquisition`)
+
+`src/jobs/music-torrent-scan.job.ts` reads a completed music torrent and reports facts; the matching, the CUE refusal and every status are `api`'s. Order: `musicTorrentScanDetails` (`inputDir`, `files` relative to it: selected audio files plus `.cue`, told apart by extension) → `musicTorrentScanStarted` → read every listed `.cue` (`src/music/cue-sheet.ts`: UTF-8, latin1 on invalid bytes, `TRACK nn AUDIO` lines counted per `FILE`, names matched by basename case-insensitively within the `.cue`'s folder; a name not listed is ignored) → `getMetadata` on each listed audio file in listing order → `audioFacts` (`src/music/audio-facts.ts`: format duration, then the first audio stream's, as integer ms; the first audio stream's `codec_name`; `TRACKNUMBER`/`DISCNUMBER`/`track`/`disc`/`Track`/`TITLE` from format then stream tags, case-insensitively, only the part before `/`) → `musicTorrentScanned` with one record per audio file (`.cue` files are not reported), every field present, `null` for anything unknown, never `0`.
+
+- **Read-only.** It writes, moves and deletes nothing; `music-torrent-scan.job.spec.ts` asserts no `node:fs/promises` write call is made.
+- **Contained.** A listed path that resolves outside `inputDir`, lexically or through a symlink (`realpath`), is never probed or read and is reported `readable: false`. A probe failure or a file with no audio stream is also `readable: false`, never dropped and never a job failure.
+- **Failure.** Details with no `inputDir`/`files`, or an `inputDir` that is missing, report `musicTorrentScanFailed(error.music.scan_failed)`. `error.music.download_gone` from any call ends the job silently; any other keyed refusal (`error.auth.unauthenticated` included) is logged and rethrown as `UnrecoverableError`. Every call goes through `deliverReport`.
+- **Crash.** It runs on the `music-convert` `Worker`, constructed after `encodeWorkerStarted`, so `api` requeues an orphaned scan once (`131` NFR-3).

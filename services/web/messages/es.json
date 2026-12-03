@@ -35,7 +35,7 @@
       "catalog_unavailable": "No se pudo consultar el catálogo. Revisá la API key de TMDB.",
       "unsupported_type": "Tipo de medio no soportado: {type}",
       "refresh_in_progress": "Ya se está actualizando este título, probá de nuevo en un momento",
-      "type_disabled": "{type, select, movie {Las películas están deshabilitadas en este sistema} show {Las series están deshabilitadas en este sistema} other {Este tipo de medio está deshabilitado en este sistema}}",
+      "type_disabled": "{type, select, movie {Las películas están deshabilitadas en este sistema} show {Las series están deshabilitadas en este sistema} music {La música está deshabilitada en esta instalación.} other {Este tipo de medio está deshabilitado en este sistema}}",
       "search_unavailable": "La búsqueda está deshabilitada en este sistema",
       "shorts_disabled": "Los cortos están deshabilitados en este sistema",
       "catalog_unauthorized": "TMDB rechazó la clave de API configurada."
@@ -128,7 +128,8 @@
     },
     "setting": {
       "expected_cron": "El valor de {key} tiene que ser una expresión cron válida",
-      "expected_enum_list": "El valor de {key} sólo puede contener: {options}"
+      "expected_enum_list": "El valor de {key} sólo puede contener: {options}",
+      "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras"
     },
     "calendar": {
       "invalid_date": "Fecha inválida: {value}",
@@ -239,7 +240,7 @@
     "subtitleProvider": {
       "incomplete": "Completá todos los datos del proveedor.",
       "field_not_allowed": "Ese dato no aplica a este proveedor.",
-      "app_key_missing": "Esta instalación no tiene la clave de aplicación de OpenSubtitles.",
+      "app_key_missing": "Falta la clave de API de OpenSubtitles.",
       "not_configured": "Ese proveedor no está configurado.",
       "language_unsupported": "{provider} no tiene subtítulos en {languageTag}.",
       "language_invalid": "Ese idioma no es válido: el proveedor debe estar configurado y no ser el predeterminado.",
@@ -251,6 +252,50 @@
       "file_missing": "No se encontró el archivo.",
       "write_failed": "No se pudo escribir el archivo.",
       "verify_failed": "El archivo reescrito no coincide con el original; se dejó sin cambios."
+    },
+    "music": {
+      "catalog_unavailable": "No se pudo consultar MusicBrainz. Probá de nuevo en un rato.",
+      "not_found": "MusicBrainz no tiene ese artista o álbum.",
+      "not_available": "Recurso no disponible para este usuario",
+      "edition_not_in_album": "Esa edición no pertenece a este álbum.",
+      "invalid_youtube_link": "Ese no es un enlace de YouTube válido.",
+      "not_matched_yet": "Este tema todavía no se buscó en YouTube Music.",
+      "edition_locked": "El álbum empezó a descargarse mientras cambiabas la edición. Probá de nuevo.",
+      "download_gone": "La descarga de este tema ya no existe.",
+      "invalid_cookies": "El archivo no es un cookies.txt válido de YouTube.",
+      "no_match": "No se encontró este tema en YouTube Music. Elegí un candidato o pegá un enlace.",
+      "youtube_blocked": "YouTube está bloqueando las descargas de esta instalación. Probá de nuevo más tarde.",
+      "youtube_blocked_with_cookies": "YouTube está bloqueando las descargas aunque hay cookies cargadas. Puede que hayan vencido: subí unas nuevas en Configuración → Música.",
+      "video_unavailable": "El video elegido ya no está disponible.",
+      "download_failed": "Falló la descarga del tema.",
+      "interrupted": "La descarga se interrumpió dos veces seguidas.",
+      "convert_failed": "No se pudo convertir el tema. Probá de nuevo.",
+      "convert_unreadable": "El archivo descargado no tiene audio legible. Reintentá para descargarlo de nuevo.",
+      "convert_interrupted": "La conversión se interrumpió dos veces seguidas.",
+      "file_failed": "No se pudo guardar el tema en la biblioteca. Probá de nuevo.",
+      "file_input_missing": "No se encontró el archivo descargado. Reintentá para descargarlo de nuevo.",
+      "file_interrupted": "El guardado en la biblioteca se interrumpió dos veces seguidas.",
+      "playlist_url_invalid": "Pegá un link de Spotify de una playlist, un álbum o un tema (open.spotify.com/…).",
+      "playlist_not_found": "Spotify no muestra ese link. Tiene que ser público.",
+      "playlist_unavailable": "No se pudo leer el link desde Spotify. Probá de nuevo más tarde.",
+      "spotify_album_no_match": "No se encontró este álbum en MusicBrainz.",
+      "playlist_entry_not_found": "Ese tema ya no está en la playlist. Sincronizá y probá de nuevo.",
+      "playlist_no_match": "No se encontró este tema en MusicBrainz.",
+      "playlist_track_not_in_album": "El álbum no tiene este tema en la edición elegida.",
+      "album_source_busy": "Este álbum ya se está descargando. Si seguís, se borra esa descarga y se usa este torrent.",
+      "album_torrent_active": "Este álbum se está descargando por torrent. Esperá a que termine o borrá esa descarga.",
+      "torrent_selection_closed": "Este torrent ya no espera que elijas archivos.",
+      "torrent_no_audio_selected": "Elegí al menos un archivo de audio del torrent.",
+      "torrent_albums_without_audio": "Ningún archivo de audio elegido es de: {albums}. Asigná su carpeta a ese álbum o sacalo de este torrent.",
+      "torrent_folder_assignment_invalid": "Esa carpeta no se puede asignar a ese álbum.",
+      "torrent_no_metadata": "El torrent no consiguió sus datos en 10 minutos. Probá de nuevo o elegí otro.",
+      "cue_image_unsupported": "Este torrent trae el disco en un solo archivo con .cue. Todavía no se puede separar en temas: elegí otro torrent.",
+      "torrent_no_match": "Ningún archivo del torrent coincide con los temas del álbum.",
+      "scan_failed": "Falló la lectura de los archivos del torrent.",
+      "scan_interrupted": "La lectura de los archivos se interrumpió dos veces seguidas.",
+      "not_in_torrent": "Este tema no está en el torrent.",
+      "albums_required": "Elegí al menos un álbum.",
+      "albums_source_busy": "Ya se están descargando: {albums}. Si seguís, se borran esas descargas y se usa este torrent."
     }
   },
   "landing": {
@@ -275,7 +320,8 @@
     "downloadsBadge": "{count} descargas activas",
     "settings": "Configuración",
     "users": "Usuarios",
-    "firstStep": "Primer paso"
+    "firstStep": "Primer paso",
+    "music": "Mi música"
   },
   "userMenu": {
     "editProfile": "Editar perfil",
@@ -302,7 +348,8 @@
     "searchPlaceholderMovies": "Buscar Películas",
     "searchPlaceholderShows": "Buscar Series",
     "searchUnavailable": "Búsqueda no disponible",
-    "toggleSidebar": "Alternar barra lateral"
+    "toggleSidebar": "Alternar barra lateral",
+    "searchPlaceholderMusic": "Buscar Música"
   },
   "pages": {
     "billboard": {
@@ -370,7 +417,16 @@
     "search": {
       "title": "Resultados de búsqueda",
       "metadataTitle": "Búsqueda | Perceptor",
-      "metadataDescription": "Resultados de búsqueda entre películas y series"
+      "metadataDescription": "Resultados de búsqueda entre películas y series",
+      "filter": {
+        "legend": "Mostrar resultados",
+        "moviesAndShows": "Películas y series",
+        "movies": "Películas",
+        "shows": "Series",
+        "artists": "Artistas",
+        "albums": "Álbumes",
+        "nothingSelected": "Elegí al menos un tipo de resultado arriba a la derecha para ver la búsqueda."
+      }
     },
     "calendar": {
       "title": "Calendario",
@@ -386,6 +442,11 @@
       "title": "Primer paso",
       "metadataTitle": "Primer paso | Perceptor",
       "metadataDescription": "Conectá Perceptor a TMDB y agregá un indexer para que las búsquedas devuelvan resultados"
+    },
+    "music": {
+      "title": "Música",
+      "metadataTitle": "Música | Perceptor",
+      "metadataDescription": "Artistas, álbumes y géneros de tu biblioteca"
     }
   },
   "notFound": {
@@ -394,7 +455,9 @@
     "message": "Recurso no disponible para este usuario",
     "backToMovies": "Volver a películas",
     "backToShows": "Volver a series",
-    "backToLists": "Volver a las listas"
+    "backToLists": "Volver a las listas",
+    "backToMusic": "Volver a la música",
+    "backToPlaylists": "Volver a las playlists"
   },
   "import": {
     "replace": {
@@ -760,7 +823,8 @@
       "encodingWarning": "La compresión en curso se va a detener.",
       "confirm": "Eliminar",
       "cancel": "Cancelar",
-      "deleting": "Eliminando..."
+      "deleting": "Eliminando...",
+      "messageMusic": "¿Estás seguro de que querés eliminar la descarga de <b>{target}</b>? Los temas descargados se van a eliminar y van a volver a figurar como faltantes."
     },
     "discardModal": {
       "title": "Descartar archivo",
@@ -768,6 +832,36 @@
       "confirm": "Descartar",
       "cancel": "Cancelar",
       "discarding": "Descartando..."
+    },
+    "music": {
+      "label": "{artist} — {album}",
+      "tracksProgress": "{done} de {total}",
+      "expand": "Ver temas",
+      "collapse": "Ocultar temas",
+      "trackLabel": "{disc}-{position}. {title}",
+      "retryTitle": "Reintentar",
+      "discardTitle": "Descartar",
+      "retryErrorDefault": "No se pudo reintentar el tema.",
+      "discardErrorDefault": "No se pudo descartar el tema.",
+      "heldReason": "Cola en pausa",
+      "unmatchedFiles": "Archivos sin tema ({count})",
+      "sharedWith": "Compartido con: {albums}"
+    },
+    "musicDiscardModal": {
+      "title": "Descartar tema",
+      "message": "¿Descartar <b>{target}</b>? Se va a eliminar el archivo descargado, si lo hay, y el tema va a volver a figurar como faltante. El resto del álbum no se ve afectado.",
+      "confirm": "Descartar",
+      "cancel": "Cancelar",
+      "discarding": "Descartando..."
+    },
+    "musicSharedModal": {
+      "stopTitle": "¿Frenar un torrent compartido?",
+      "playTitle": "¿Reanudar un torrent compartido?",
+      "stopMessage": "Este torrent lo comparten {count} álbumes: se frena para todos.",
+      "playMessage": "Este torrent lo comparten {count} álbumes: se reanuda para todos.",
+      "stopConfirm": "Frenar",
+      "playConfirm": "Reanudar",
+      "cancel": "Cancelar"
     }
   },
   "settings": {
@@ -780,7 +874,8 @@
       "compression": "Compresión",
       "scheduling": "Programación",
       "subtitles": "Subtítulos",
-      "environment": "Entorno"
+      "environment": "Entorno",
+      "music": "Música"
     },
     "environment": {
       "routingModeLabel": "Modo de enrutamiento",
@@ -839,11 +934,15 @@
         },
         "failuresTitle": "Archivos con problemas",
         "failureGeneric": "No se pudo migrar el archivo."
-      }
+      },
+      "ytDlpLabel": "yt-dlp",
+      "ytDlpUnknown": "—"
     },
     "general": {
       "uiLocaleLabel": "Idioma de la aplicación",
-      "dateFormatLabel": "Formato de fecha"
+      "dateFormatLabel": "Formato de fecha",
+      "musicbrainzContactLabel": "Contacto para MusicBrainz",
+      "musicbrainzContactHint": "Opcional. Se envía a MusicBrainz en cada consulta para que puedan contactarte (un email o una URL). Si lo dejás vacío se envía la dirección del proyecto."
     },
     "scheduling": {
       "timezoneNote": "Los horarios se evalúan en la zona horaria del contenedor de la API (UTC salvo que el host configure TZ). \"03:00\" se refiere a esa zona, no a la tuya.",
@@ -886,6 +985,10 @@
         "import_lists": {
           "label": "Importar listas",
           "description": "Lee las listas públicas de TMDB que cada usuario adjuntó y agrega los títulos nuevos a su biblioteca. Nunca descarga nada por sí sola."
+        },
+        "refresh_artist_images": {
+          "label": "Actualizar imágenes de artistas",
+          "description": "Vuelve a buscar el logo y la foto de cada artista al que le falta alguno y que se revisó por última vez hace más de 30 días. Nunca borra una imagen que ya está guardada."
         }
       }
     },
@@ -961,7 +1064,51 @@
       "mediaServerSection": "Media server",
       "saved": "Configuración guardada.",
       "saving": "Guardando...",
-      "save": "Guardar"
+      "save": "Guardar",
+      "musicEnabledLabel": "Habilitar música",
+      "musicFolderLabel": "Carpeta de música"
+    },
+    "music": {
+      "cookiesLabel": "Cookies de YouTube",
+      "description": "Un cookies.txt en formato Netscape, exportado desde el navegador con una extensión, deja que el servicio de música pase el control anti-bots de YouTube. Sin cookies, YouTube se consulta de forma anónima.",
+      "configuredAt": "Configuradas el {date}",
+      "configured": "Configuradas",
+      "notConfigured": "Sin cookies",
+      "upload": "Subir cookies.txt",
+      "replace": "Reemplazar",
+      "uploading": "Subiendo…",
+      "remove": "Quitar",
+      "removing": "Quitando…",
+      "removeConfirmTitle": "Quitar las cookies",
+      "removeConfirmMessage": "Las descargas siguientes van a consultar YouTube de forma anónima.",
+      "removeConfirm": "Quitar",
+      "cancel": "Cancelar",
+      "accountWarning": "Las cookies pertenecen a una cuenta real de Google, y YouTube puede suspender una cuenta que se usa de esta manera. Usá una cuenta secundaria.",
+      "termsNotice": "Descargar desde YouTube va en contra de las condiciones de servicio de YouTube.",
+      "errorDefault": "No se pudieron guardar las cookies.",
+      "formatLabel": "Formato de audio",
+      "formats": {
+        "flac": "FLAC",
+        "opus": "Opus",
+        "mp3": "MP3"
+      },
+      "mp3Hint": "Convertir una fuente con pérdida (Opus, AAC) a MP3 pierde calidad.",
+      "conversionLabel": "Convertir la música al formato elegido",
+      "conversionHint": "Apagado: el audio descargado nunca se recodifica. Encendido: una fuente de mayor calidad que el formato elegido se convierte a ese formato, nunca al revés. Solo afecta a los temas que se descarguen de acá en adelante.",
+      "torrentFallbackLabel": "Usar un torrent cuando a YouTube Music le falta parte de un álbum",
+      "torrentFallbackHint": "Encendido: el álbum se busca primero en YouTube Music y, si falta algún tema, se baja entero del mejor torrent.",
+      "layoutLabel": "Organización de la biblioteca",
+      "layouts": {
+        "perceptor": "Artista/Álbum/01 Tema",
+        "album_year": "Artista/Álbum (Año)/01 - Tema",
+        "disc_folders": "Artista/Álbum (Año)/Disco 1/01 - Tema"
+      },
+      "compilationsFolderLabel": "Carpeta de recopilaciones",
+      "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
+      "fanartClientKeyLabel": "API key de fanart.tv",
+      "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
+      "theAudioDbApiKeyLabel": "API key de TheAudioDB",
+      "theAudioDbApiKeyHint": "TheAudioDB completa los logos y las fotos que fanart.tv no tiene. Viene con la clave pública gratuita de TheAudioDB (123); podés reemplazarla por la tuya, que se consigue en <link>su página de la API</link>. Si la dejás vacía, TheAudioDB no se consulta."
     }
   },
   "preferences": {
@@ -1168,7 +1315,8 @@
       "categories": {
         "MOVIES": "Películas",
         "TV": "Series",
-        "ANIME": "Anime"
+        "ANIME": "Anime",
+        "MUSIC": "Música"
       }
     },
     "remove": {
@@ -1189,17 +1337,21 @@
     "empty": "No hay ningún proveedor de subtítulos configurado. La búsqueda de subtítulos no estará disponible hasta que agregues uno.",
     "row": {
       "username": "Usuario: {username}",
-      "secretSet": "Credenciales guardadas"
+      "secretSet": "Credenciales guardadas",
+      "appKeySet": "API key guardada"
     },
     "modal": {
       "addTitle": "Agregar un proveedor",
       "editTitle": "Editar {name}",
       "kindLabel": "Proveedor",
+      "appKeyLabel": "API key de OpenSubtitles",
+      "appKeyHint": "Se crea en tu cuenta de opensubtitles.com, en <link>la página de consumidores de la API</link>: creá un consumidor nuevo (por ejemplo \"Perceptor\") y copiá su API key.",
+      "appKeyStored": "Hay una API key guardada.",
       "usernameLabel": "Usuario de OpenSubtitles",
       "passwordLabel": "Contraseña de OpenSubtitles",
       "apiKeyLabel": "API key de Subdivx",
       "secretKeepHint": "Dejalo en blanco para mantener el valor guardado.",
-      "openSubtitlesHelp": "Es una cuenta de opensubtitles.com (una cuenta de opensubtitles.org no sirve). Hacen falta los dos campos. El límite diario de descargas de esa cuenta es el que limita la búsqueda de subtítulos.",
+      "openSubtitlesHelp": "Es una cuenta de opensubtitles.com (una cuenta de opensubtitles.org no sirve). Hacen falta los tres campos. El límite diario de descargas de esa cuenta es el que limita la búsqueda de subtítulos.",
       "openSubtitlesSignUp": "Crear una cuenta en opensubtitles.com",
       "subdivxHelp": "A Subdivx se llega a través de SubX API con una API key personal. Solo tiene subtítulos en español.",
       "subdivxQuickstart": "Guía de autenticación de SubX",
@@ -1235,6 +1387,332 @@
     "name": {
       "OPENSUBTITLES": "OpenSubtitles",
       "SUBDIVX": "Subdivx"
+    }
+  },
+  "music": {
+    "action": {
+      "go": "Ir",
+      "add": "Agregar",
+      "adding": "Agregando..."
+    },
+    "search": {
+      "title": "Música",
+      "artists": "Artistas",
+      "albums": "Álbumes",
+      "emptyArtists": "No se encontraron artistas",
+      "emptyAlbums": "No se encontraron álbumes",
+      "errorAdd": "No se pudo agregar. Intentá de nuevo.",
+      "errorSearch": "No se pudo buscar música. Intentá de nuevo.",
+      "prompt": "Buscá un artista o un álbum para empezar"
+    },
+    "type": {
+      "album": "Álbum",
+      "single": "Single",
+      "ep": "EP",
+      "broadcast": "Transmisión",
+      "other": "Otro",
+      "compilation": "Compilado",
+      "soundtrack": "Banda sonora",
+      "spokenword": "Palabra hablada",
+      "interview": "Entrevista",
+      "audiobook": "Audiolibro",
+      "audiodrama": "Radioteatro",
+      "live": "En vivo",
+      "remix": "Remix",
+      "djmix": "DJ mix",
+      "mixtapestreet": "Mixtape",
+      "demo": "Demo",
+      "fieldrecording": "Grabación de campo"
+    },
+    "library": {
+      "viewLabel": "Vista",
+      "view": {
+        "ARTISTS": "Artistas",
+        "ALBUMS": "Álbumes",
+        "GENRES": "Géneros"
+      },
+      "sortLabel": "Ordenar por",
+      "sort": {
+        "ARTIST": "Artista",
+        "TITLE": "Título",
+        "YEAR": "Año"
+      },
+      "genreFilter": "Género: {genre}",
+      "clearGenre": "Quitar el filtro de género",
+      "albumCount": "{count, plural, one {# álbum} other {# álbumes}}",
+      "emptyGenre": "Ningún álbum de tu biblioteca tiene este género",
+      "empty": {
+        "ARTISTS": "Todavía no hay artistas con álbumes en tu biblioteca",
+        "ALBUMS": "Todavía no empezaste a bajar ningún álbum",
+        "GENRES": "Todavía no hay géneros en tus álbumes"
+      },
+      "incomplete": "Incompleto"
+    },
+    "artist": {
+      "follow": "Seguir",
+      "following": "Siguiendo",
+      "followPending": "Siguiendo...",
+      "pending": "Todavía estamos trayendo la discografía desde MusicBrainz. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
+      "refresh": "Actualizar",
+      "empty": "Todavía no hay álbumes de este artista",
+      "groups": {
+        "album": "Álbumes",
+        "ep": "EPs",
+        "single": "Singles",
+        "other": "Otros"
+      },
+      "downloadedCount": "{downloaded} de {total} bajados",
+      "filter": {
+        "label": "Mostrar",
+        "downloaded": "Bajado",
+        "all": "Todo"
+      }
+    },
+    "album": {
+      "tracks": "Temas",
+      "disc": "Disco {number}",
+      "tracksPending": "La lista de temas todavía no llegó desde MusicBrainz.",
+      "edition": "Edición",
+      "position": "N.º",
+      "title": "Título",
+      "duration": "Duración"
+    },
+    "edition": {
+      "button": "Cambiar edición",
+      "title": "Elegir edición",
+      "body": "La edición define la lista de temas del álbum para todos los usuarios que lo tienen.",
+      "download": "Si el álbum tiene una descarga, se borra antes del cambio. Los archivos que ya están en la biblioteca no se tocan.",
+      "shared": "{count, plural, one {Otro usuario tiene este álbum} other {Otros # usuarios tienen este álbum}}: la edición cambia también para {count, plural, one {ese usuario} other {esos usuarios}}.",
+      "loading": "Cargando ediciones...",
+      "empty": "MusicBrainz no tiene otras ediciones de este álbum.",
+      "current": "Actual",
+      "trackCount": "{count, plural, one {# tema} other {# temas}}",
+      "confirm": "Cambiar",
+      "saving": "Cambiando...",
+      "cancel": "Cancelar"
+    },
+    "remove": {
+      "artistButton": "Quitar artista",
+      "albumButton": "Quitar álbum",
+      "title": "Quitar de tu biblioteca",
+      "messageArtist": "Se quitan de tu biblioteca todos los álbumes de <b>{target}</b> y dejás de seguir su discografía. Si ningún otro usuario tiene este artista, se elimina de Perceptor; si no, sigue ahí para ellos.",
+      "messageAlbum": "<b>{target}</b> se quita de tu biblioteca. Si ningún otro usuario lo tiene, se elimina de Perceptor; si no, sigue ahí para ellos. Si era el último álbum que tenías de este artista, también dejás de seguir su discografía.",
+      "confirm": "Quitar",
+      "cancel": "Cancelar",
+      "removing": "Quitando..."
+    },
+    "acquisition": {
+      "acquireAlbum": "Descargar álbum",
+      "acquireTrack": "Descargar tema",
+      "acquireArtist": "Descargar todo lo que falta",
+      "acquiring": "Iniciando…",
+      "notThisOne": "No es este",
+      "nothingMissing": "No falta nada",
+      "artistStarted": "{count, plural, one {Se empezó a descargar # álbum} other {Se empezaron a descargar # álbumes}}",
+      "tracksProgress": "{done} de {total}",
+      "statusHeader": "Estado",
+      "source": {
+        "YOUTUBE": "YouTube",
+        "TORRENT": "Torrent"
+      },
+      "errorDefault": "No se pudo iniciar la descarga."
+    },
+    "notice": {
+      "title": "Descargas desde YouTube",
+      "body": "Descargar desde YouTube va en contra de las condiciones de servicio de YouTube. Perceptor busca cada tema en YouTube Music y baja el audio tal como lo sirve YouTube. Si seguís, lo hacés bajo tu propia responsabilidad. Este aviso no se vuelve a mostrar en este navegador.",
+      "accept": "Entendido, descargar",
+      "cancel": "Cancelar"
+    },
+    "correction": {
+      "title": "Elegir otro video",
+      "subtitle": "Tema: {track}",
+      "loading": "Cargando candidatos…",
+      "empty": "No hay candidatos guardados para este tema. Pegá un enlace de YouTube.",
+      "kindHeader": "Tipo",
+      "titleHeader": "Título",
+      "channelHeader": "Canal",
+      "durationHeader": "Duración",
+      "scoreHeader": "Puntaje",
+      "watchHeader": "Ver",
+      "kind": {
+        "SONG": "Tema",
+        "VIDEO": "Video",
+        "UPLOAD": "Subido por otro canal"
+      },
+      "watch": "Ver en YouTube",
+      "selected": "Elegido",
+      "passed": "Coincide",
+      "notPassed": "No coincide",
+      "pick": "Elegir este",
+      "picking": "Eligiendo…",
+      "pasteLabel": "O pegá un enlace de YouTube o YouTube Music",
+      "pastePlaceholder": "https://music.youtube.com/watch?v=…",
+      "submit": "Usar este enlace",
+      "submitting": "Guardando…",
+      "cancel": "Cancelar",
+      "errorDefault": "No se pudo cambiar el video del tema."
+    },
+    "playlists": {
+      "link": "Playlists",
+      "title": "Playlists",
+      "metadataTitle": "Playlists | Perceptor",
+      "metadataDescription": "Tus playlists de Spotify importadas",
+      "empty": "Todavía no importaste ninguna playlist. Pegá el link de una playlist de Spotify en Música.",
+      "import": {
+        "label": "Importar una playlist, un álbum o un tema de Spotify",
+        "placeholder": "https://open.spotify.com/…",
+        "submit": "Importar",
+        "submitting": "Importando…",
+        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas.",
+        "errorDefault": "No se pudo importar el link.",
+        "searchByHand": "Buscarlo a mano"
+      },
+      "card": {
+        "by": "de {owner}",
+        "entries": "{count, plural, one {# tema} other {# temas}}",
+        "matched": "{count} encontrados",
+        "completed": "{count} descargados"
+      },
+      "syncState": {
+        "SYNCING": "Sincronizando",
+        "READY": "Lista",
+        "FAILED": "Falló"
+      },
+      "detail": {
+        "openOnSpotify": "Ver en Spotify",
+        "truncated": "Spotify muestra solo los primeros 100 temas de una playlist, así que puede que falten los siguientes.",
+        "syncing": "Todavía estamos buscando y agregando los temas de esta playlist. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
+        "empty": "Esta playlist no tiene temas."
+      },
+      "sync": {
+        "button": "Sincronizar",
+        "syncing": "Sincronizando…",
+        "errorDefault": "No se pudo sincronizar la playlist."
+      },
+      "remove": {
+        "button": "Quitar playlist",
+        "title": "Quitar playlist",
+        "message": "Se quita <b>{target}</b> de tus playlists. Los álbumes que trajo siguen en tu biblioteca y las descargas que empezó no se tocan.",
+        "confirm": "Quitar",
+        "cancel": "Cancelar",
+        "removing": "Quitando…",
+        "errorDefault": "No se pudo quitar la playlist."
+      },
+      "entry": {
+        "pending": "Pendiente",
+        "chosenByHand": "Elegido a mano",
+        "removedFromLibrary": "Lo sacaste de tu biblioteca",
+        "restore": "Volver a agregar",
+        "restoring": "Agregando…",
+        "searchByHand": "Buscarlo a mano",
+        "notThisOne": "No es este",
+        "pick": "Elegir el tema",
+        "errorDefault": "No se pudo volver a agregar el tema."
+      },
+      "correction": {
+        "title": "Elegir el tema correcto",
+        "subtitle": "{title} — {artist}",
+        "searchLabel": "Buscá el álbum que tiene este tema",
+        "search": "Buscar",
+        "searching": "Buscando…",
+        "noAlbums": "No se encontraron álbumes.",
+        "pickAlbum": "Ver temas",
+        "addAlbum": "Agregar y ver temas",
+        "addingAlbum": "Abriendo…",
+        "inLibrary": "En tu biblioteca",
+        "back": "Volver a los resultados",
+        "tracksPending": "La lista de temas de este álbum todavía no llegó desde MusicBrainz. Probá de nuevo en un momento.",
+        "reloadTracks": "Recargar temas",
+        "albumUnavailable": "No se pudo abrir el álbum.",
+        "shared": "El tema que elijas reemplaza la coincidencia para todos los usuarios que tengan este tema en una playlist, y se descarga para vos.",
+        "submit": "Usar este tema",
+        "submitting": "Guardando…",
+        "cancel": "Cancelar",
+        "errorDefault": "No se pudo cambiar el tema."
+      }
+    },
+    "torrent": {
+      "button": "Buscar torrent",
+      "modalTitle": "Buscar torrent",
+      "modalDescription": "Buscá en los indexers un release de música de <b>{target}</b>.",
+      "inputPlaceholder": "Buscar lanzamientos...",
+      "filterPlaceholder": "Filtrar resultados por título (ej. FLAC, 24bit)...",
+      "searchButton": "Buscar",
+      "rankButton": "Mejores candidatos",
+      "rankButtonReset": "Todos los resultados",
+      "releaseNameHeader": "Nombre del release ({count})",
+      "formatHeader": "Formato",
+      "sizeHeader": "Tamaño",
+      "slHeader": "S/L",
+      "actionHeader": "Acción",
+      "add": "Agregar este torrent",
+      "unknownRelease": "Release desconocido",
+      "pack": "Pack",
+      "searching": "Buscando en trackers...",
+      "noFilterMatch": "Ningún resultado coincide con el filtro.",
+      "noResults": "No hay resultados. Probá cambiar la búsqueda.",
+      "rankEmpty": "Ningún resultado nombra a este artista y álbum con al menos un seeder. Pasá a todos los resultados para verlos.",
+      "searchErrorDefault": "Error al buscar releases",
+      "addErrorDefault": "Error al agregar el torrent",
+      "magnetLabel": "O pegá un enlace magnet",
+      "magnetPlaceholder": "magnet:?xt=urn:btih:...",
+      "magnetSubmit": "Agregar magnet",
+      "format": {
+        "LOSSLESS_HIRES": "Sin pérdida hi-res",
+        "LOSSLESS": "Sin pérdida",
+        "MP3_320": "MP3 320",
+        "MP3_V0": "MP3 V0",
+        "LOSSY_OTHER": "Otro con pérdida",
+        "UNKNOWN": "Desconocido"
+      },
+      "replace": {
+        "title": "¿Reemplazar la descarga actual?",
+        "message": "<b>{album}</b> ya se está descargando. Si seguís, se borra esa descarga y se usa este torrent. Los temas que ya están en la biblioteca se quedan.",
+        "confirm": "Reemplazar",
+        "replacing": "Reemplazando…",
+        "cancel": "Cancelar"
+      },
+      "files": {
+        "button": "Elegir archivos",
+        "title": "Elegir archivos",
+        "description": "Elegí qué archivos del torrent de <b>{target}</b> se descargan. Los de audio y los .cue vienen marcados.",
+        "loading": "Cargando los archivos del torrent...",
+        "empty": "El torrent no lista archivos.",
+        "audio": "Audio",
+        "folderToggle": "Seleccionar todos los archivos de {folder}",
+        "summary": "{files} archivos elegidos ({audio} de audio) · {selected} de {total}",
+        "confirm": "Descargar selección",
+        "confirming": "Guardando…",
+        "cancel": "Cancelar",
+        "loadErrorDefault": "No se pudieron cargar los archivos del torrent.",
+        "saveErrorDefault": "No se pudo guardar la selección.",
+        "albumSelect": "Álbum de la carpeta {folder}",
+        "albumPlaceholder": "Elegí un álbum",
+        "unassigned": "Sin asignar"
+      },
+      "artist": {
+        "button": "Buscar torrent",
+        "modalDescription": "Buscá en los indexers un release de música de <b>{target}</b>. Una discografía puede traer varios álbumes.",
+        "rankEmpty": "Ningún resultado nombra a este artista con al menos un seeder. Pasá a todos los resultados para verlos.",
+        "replace": {
+          "title": "¿Reemplazar las descargas actuales?",
+          "message": "<b>{albums}</b> ya se están descargando. Si seguís, se borran esas descargas y se usa este torrent. Los temas que ya están en la biblioteca se quedan."
+        }
+      },
+      "checklist": {
+        "title": "¿Qué álbumes trae este torrent?",
+        "description": "Marcá los álbumes de <b>{artist}</b> que incluye <b>{release}</b>.",
+        "back": "Volver a los resultados",
+        "loading": "Cargando los álbumes del artista...",
+        "loadErrorDefault": "No se pudieron cargar los álbumes del artista.",
+        "empty": "No hay álbumes pendientes de este artista",
+        "noYear": "—",
+        "trackCount": "{count, plural, one {# tema} other {# temas}}",
+        "busy": "Descargando",
+        "selectedCount": "{count, plural, =0 {Ningún álbum marcado} one {# álbum marcado} other {# álbumes marcados}}",
+        "add": "Agregar a los álbumes marcados",
+        "adding": "Agregando…"
+      }
     }
   }
 }

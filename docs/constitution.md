@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.9.0
+version: 1.11.1
 ratified_at: 2026-08-09
-last_amended: 2026-11-24
+last_amended: 2026-12-03
 ---
 
 # Perceptor Constitution
@@ -30,17 +30,27 @@ is not a plain `git`/`docker compose` invocation violates this article.
 
 ## Article II — GraphQL is the only contract
 
-`web` and `worker` reach `api` exclusively through GraphQL. `web` uses `fetchGraphQL`
-(`services/web/src/lib/graphql-client.ts`); `worker` uses its own
-(`services/worker/src/api/graphql-client.ts`). Neither ever touches the database.
+`web`, `worker` and `music` reach `api` exclusively through GraphQL:
+
+- `web` uses `fetchGraphQL` (`services/web/src/lib/graphql-client.ts`);
+- `worker` uses its own client (`services/worker/src/api/graphql-client.ts`);
+- `music` uses its own client (`services/music/src/api/graphql-client.ts`), a deliberate copy of
+  `worker`'s (`126-youtube-music-acquisition`).
+
+None of the three ever touches the database. `api` reaches `worker` and `music` only through the
+Redis queues it produces. Neither of them exposes an HTTP endpoint for `api` to call.
 
 **One exception, and it is closed**: `POST/PATCH/HEAD /uploads` on `api`
 (`services/api/src/uploads/`) is REST because a resumable multi-gigabyte tus upload fits neither a
 GraphQL mutation nor a Next Server Action. It closes its own loop inside the request that receives
 the last chunk. No second REST route may be added without amending this article.
 
-**Check** — `grep -rn "@prisma/client" services/web/src services/worker/src` returns nothing.
-Any hit is either a pre-GraphQL leftover to delete or a violation to reject.
+**Check** — two checks:
+
+- `grep -rn "@prisma/client" services/web/src services/worker/src services/music/src` returns
+  nothing. Any hit is either a pre-GraphQL leftover to delete or a violation to reject.
+- In `docker-compose.yaml`, neither `worker` nor `music` declares `ports:` or a `traefik.enable`
+  label.
 
 ## Article III — The database belongs to `api`
 
@@ -120,8 +130,13 @@ finds the contract wrong stops and reports; it does not adjust the contract to f
 Changing it means going back to `spec.md`, re-approving, and telling the other services.
 
 This is the article that makes parallel per-service work safe. There is no codegen between `api`
-and its two consumers — `web` and `worker` retype the schema by hand — so an unannounced contract
-change fails silently at runtime, not at compile time. See `docs/spec/graphql-contract.md`.
+and its three consumers. `web`, `worker` and `music` each retype the slice of the schema they use
+by hand, so an unannounced contract change fails silently at runtime, not at compile time. See
+`docs/spec/graphql-contract.md`.
+
+The same freeze covers the queue payload. `services/worker/src/queue/types.ts` and
+`services/music/src/queue/types.ts` are hand copies of the matching part of
+`services/api/src/queue/types.ts`, with no compiler across them either.
 
 **Check** — the final `schema.gql` diff matches the `## GraphQL Contract Delta` in `spec.md`. Any
 difference is either an unreported contract change or a stale spec; both must be resolved before
@@ -213,7 +228,11 @@ destination and still owns. This covers:
   with compression off (`services/worker/src/encode/passthrough.ts`) or a subtitle remux, removed when
   the operation fails, is cancelled or completes;
 - the empty `.<name>.perceptor-probe` file the subtitle remux writes to test ownership, removed right
-  after.
+  after;
+- the `<final>.part.<ext>` the music filing job writes beside a track's destination
+  (`services/worker/src/jobs/music-file.job.ts`, `128-music-library-filing`), removed when the
+  filing fails, is cancelled or completes. Its rename never replaces a file already at the
+  destination: an existing file is adopted as it is and the `.part` is removed.
 
 A temporary this codebase created and still owns is not the library.
 
@@ -270,8 +289,8 @@ these cases:
 
 - it resolves inside the downloads root;
 - it is a worker scratch file named above: the `.part.<ext>` cleanup in `runner.ts`,
-  `passthrough.ts` or `services/worker/src/jobs/subtitle-embed.job.ts`, or that job's
-  `.perceptor-probe`;
+  `passthrough.ts`, `services/worker/src/jobs/subtitle-embed.job.ts` or
+  `services/worker/src/jobs/music-file.job.ts`, or the subtitle job's `.perceptor-probe`;
 - it is that job's sidecar `unlink`, gated by `services/worker/src/subtitles/sidecar-guard.ts` and
   reachable only after its `rename`.
 
@@ -296,6 +315,40 @@ The third exception has two checks:
 - the only `api` operation that creates migration work, `startLibraryTagMigration`, is guarded by
   `AdminGuard`.
 
+## Article XIII — No credential in an image
+
+No API key, token, password or other credential is written into an image Perceptor builds, local
+or published. That rules out a file copied from a BuildKit secret mount, a build-arg, an `ENV` line
+in a Dockerfile and a constant in source. The published images on GHCR are public: anyone can pull
+one and read every file in it, so a credential inside an image is a published credential. A secret
+mount keeps a value out of `docker history`, not out of the filesystem it was copied into.
+
+A third-party credential an installation needs belongs to that installation, never to the project:
+
+- the administrator enters it as a Setting, as with the TMDB key; or
+- it reaches the container at runtime from `.env`, through compose.
+
+A feature that needs such a credential works, or degrades visibly, when the administrator has not
+entered one. It never assumes a key the image ships with. A provider's policy that asks for "one
+key per application" does not outrank this article; the spec that integrates that provider has to
+resolve it some other way.
+
+Three things are outside the rule. A credential used only during the build and never written into
+the image is allowed, for example `GITHUB_TOKEN` to log in to GHCR. A build-arg that carries no
+secret is allowed too, for example `PERCEPTOR_VERSION`. And a key the provider itself publishes for
+every client, which identifies no one and grants nothing an anonymous client would not get, may
+appear in source as the seeded default of the Setting that holds it, for example TheAudioDB's free
+key `123`. It is still a Setting the administrator can replace or empty, never a constant a client
+reads directly.
+
+**Check** — all of these hold:
+
+- `grep -rn -- '--mount=type=secret' services/*/Dockerfile` finds nothing;
+- `grep -rn '/app/secrets' services/*/Dockerfile services/*/src` finds nothing;
+- the build step in `.github/workflows/release.yml` passes no `secrets:` input, and its
+  `build-args:` names no credential;
+- `docker-compose.build.yaml` declares no top-level `secrets:` and no `secrets:` under a build.
+
 
 ---
 
@@ -313,3 +366,7 @@ The third exception has two checks:
 | 1.7.0 | 2026-10-26 | Article XII's first exception (replacing a library `.mkv` with its verified remux) now also applies when a `103` search that an owner requested by hand through `106-manual-subtitle-search` embeds what it validated, even with that owner's `subtitleSearch` preference off: the press is consent for that one film or episode. The second exception (deleting embedded sidecars) stays administrator-only, since such a search stages in the downloads root like any `103` search. The article gains a Check that the staged-track embed and search creation have no callers beyond a delivery and `106`'s mutations. |
 | 1.8.0 | 2026-11-20 | Article XII gains a third exception, ratified alongside `123-grouped-provenance-tags`: an administrator-started library tag migration may edit only the Matroska `Tags` element of a library `.mkv` in place (`mkvpropedit`), with no copy, no `.part`, no `rename` and nothing deleted. Unlike the first exception, this write is not atomic. The article states that risk and what bounds it: the worker checks the file before writing, re-probes it after, and never retries a mismatch with a further write. The Check gains two lines: `mkvpropedit` is spawned only from the migration job, and `startLibraryTagMigration` is admin-guarded. Articles I–XI and the article's core (nothing in the library is ever deleted) are unchanged. |
 | 1.9.0 | 2026-11-24 | Article XII's first exception (replacing a library `.mkv` with its verified remux) gains a third case, ratified alongside `124-subtitle-upload`: one of a title's owners uploads subtitle files for that one film or episode. The upload is the consent, and administrator rights are not required. The second exception (deleting embedded sidecars) stays administrator-only, because `api` stages an upload in the downloads root. The caller Check now admits the service behind `124`'s two mutations as a caller of `embedStaged`, and requires both mutations to refuse a non-owner. The third exception and the article's core are unchanged. |
+| 1.10.0 | 2026-11-28 | Articles II and VIII name `music` as a third GraphQL consumer, ratified alongside `126-youtube-music-acquisition` (its NFR-8). `music` is a new service, a queue consumer like `worker` that downloads from YouTube Music. It holds the same rules: GraphQL only, never the database, its slice of the schema and of the queue payload retyped by hand. Article II also states that `api` reaches `worker` and `music` only through the queues it produces, never over HTTP. Its Check gains `services/music/src` and a compose check that neither service is exposed. Article VIII states that its freeze also covers the queue payload copies. No other article changes. |
+| 1.10.1 | 2026-11-29 | Article XII's scratch-file exception and its Check name one more site, ratified alongside `128-music-library-filing` (NFR-2): the music filing job's `<final>.part.<ext>` beside a track's destination, removed on failure, cancellation or completion. Its rename never replaces an existing library file, which is adopted untouched instead. PATCH: a new site under an existing exception, with no new kind of library write. |
+| 1.11.0 | 2026-12-03 | Article XIII (no credential in an image) added. The published GHCR images are public, and the `api` image copied two project keys into `/app/secrets` from BuildKit secret mounts: OpenSubtitles (`107`) and fanart.tv (`130`). Anyone who pulls the image can read them. A third-party credential now belongs to the installation: an administrator Setting, or `.env` at runtime. Unlike earlier amendments, this one does not describe the repository as it is. `107` and `130` violate it when it is ratified, and the change that moves both keys to Settings has to land before the next release. |
+| 1.11.1 | 2026-12-03 | Article XIII gains a third case outside the rule, ratified alongside `133-installation-provided-keys` (REQ-9): a key the provider itself publishes for every client, such as TheAudioDB's free key `123`, may appear in source as the seeded default of the Setting that holds it. The client still reads the Setting, never a constant, and the administrator can replace or empty it. PATCH: it narrows how the rule applies to one kind of value and adds no new kind of credential. |

@@ -66,8 +66,7 @@ export default function RankingDebugPanel({
       </p>
       <p className="pt-1 text-gray-400 dark:text-gray-500">
         título: audioMandatory={String(titleAudioMandatory)}, audioLanguages=
-        {titleAudioLanguages.map((l) => `${l.tag}/${l.iso3}`).join(", ") ||
-          "—"}
+        {titleAudioLanguages.map((l) => `${l.tag}/${l.iso3}`).join(", ") || "—"}
         , subtitleLanguages=
         {titleSubtitleLanguages.map((l) => `${l.tag}/${l.iso3}`).join(", ") ||
           "—"}

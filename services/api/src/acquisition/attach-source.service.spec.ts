@@ -27,6 +27,7 @@ import {
 // is detected.
 describe('AttachSourceService — cross-target collisions (Spec 088, REQ-2 REQ-3 REQ-4 REQ-9)', () => {
   let prisma: {
+    musicTorrent: { findFirst: jest.Mock };
     mediaSource: {
       findUnique: jest.Mock;
       create: jest.Mock;
@@ -46,6 +47,7 @@ describe('AttachSourceService — cross-target collisions (Spec 088, REQ-2 REQ-3
 
   beforeEach(() => {
     prisma = {
+      musicTorrent: { findFirst: jest.fn().mockResolvedValue(null) },
       mediaSource: {
         findUnique: jest.fn(),
         create: jest.fn(),
@@ -271,6 +273,7 @@ describe('AttachSourceService — cross-target collisions (Spec 088, REQ-2 REQ-3
 // same "no error anywhere" stall, from the other direction.
 describe('AttachSourceService — reactivating a retired source (Spec 090, REQ-6 NFR-3)', () => {
   let prisma: {
+    musicTorrent: { findFirst: jest.Mock };
     mediaSource: {
       findUnique: jest.Mock;
       create: jest.Mock;
@@ -290,6 +293,7 @@ describe('AttachSourceService — reactivating a retired source (Spec 090, REQ-6
 
   beforeEach(() => {
     prisma = {
+      musicTorrent: { findFirst: jest.fn().mockResolvedValue(null) },
       mediaSource: {
         findUnique: jest.fn(),
         create: jest.fn(),
@@ -352,7 +356,10 @@ describe('AttachSourceService — reactivating a retired source (Spec 090, REQ-6
   it('reactivates a retired source still held by qBittorrent, rather than answering UNCHANGED', async () => {
     prisma.mediaSource.findUnique.mockResolvedValue(retiredSource);
     qbittorrent.info.mockResolvedValue([
-      { hash: '5d4a2f1c8e3b9a7d6c5e4f3a2b1c0d9e8f7a6b5c', state: 'downloading' },
+      {
+        hash: '5d4a2f1c8e3b9a7d6c5e4f3a2b1c0d9e8f7a6b5c',
+        state: 'downloading',
+      },
     ]);
     const target = buildTarget('movieId');
 
@@ -394,7 +401,10 @@ describe('AttachSourceService — reactivating a retired source (Spec 090, REQ-6
   it('does not return UNCHANGED for a retired source with the same infoHash and target', async () => {
     prisma.mediaSource.findUnique.mockResolvedValue(retiredSource);
     qbittorrent.info.mockResolvedValue([
-      { hash: '5d4a2f1c8e3b9a7d6c5e4f3a2b1c0d9e8f7a6b5c', state: 'downloading' },
+      {
+        hash: '5d4a2f1c8e3b9a7d6c5e4f3a2b1c0d9e8f7a6b5c',
+        state: 'downloading',
+      },
     ]);
     const target = buildTarget('movieId');
 
@@ -414,6 +424,7 @@ describe('AttachSourceService — reactivating a retired source (Spec 090, REQ-6
 // reaches qBittorrent or the database once the guard refuses.
 describe('AttachSourceService — refused while a subtitle embed is active (Spec 101, REQ-16)', () => {
   let prisma: {
+    musicTorrent: { findFirst: jest.Mock };
     mediaSource: {
       findUnique: jest.Mock;
       create: jest.Mock;
@@ -431,6 +442,7 @@ describe('AttachSourceService — refused while a subtitle embed is active (Spec
 
   beforeEach(() => {
     prisma = {
+      musicTorrent: { findFirst: jest.fn().mockResolvedValue(null) },
       mediaSource: {
         findUnique: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
@@ -536,13 +548,21 @@ describe('AttachSourceService — refused while a subtitle embed is active (Spec
 // torrent behind it, with no error pointing at TORRENT_API_KEY.
 describe('AttachSourceService — torrent client credential rejection (Spec 104)', () => {
   const prisma = {
-    mediaSource: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+    musicTorrent: { findFirst: jest.fn() },
+    mediaSource: {
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
   };
   const qbittorrent = { add: jest.fn(), info: jest.fn(), start: jest.fn() };
   const service = new AttachSourceService(
     prisma as never,
     qbittorrent as never,
-    { demoteDeliveredSources: jest.fn(), handleTorrentCompleted: jest.fn() } as never,
+    {
+      demoteDeliveredSources: jest.fn(),
+      handleTorrentCompleted: jest.fn(),
+    } as never,
     { assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined) } as never,
   );
   const target: AttachTarget<{ id: number }> = {
@@ -574,8 +594,168 @@ describe('AttachSourceService — torrent client credential rejection (Spec 104)
       thrown = error;
     }
 
-    const response = (thrown as HttpException).getResponse() as { i18n?: { key: string } };
+    const response = (thrown as HttpException).getResponse() as {
+      i18n?: { key: string };
+    };
     expect(response.i18n?.key).toBe(ERROR_KEYS.TORRENT_CLIENT_UNAUTHORIZED);
     expect(prisma.mediaSource.create).not.toHaveBeenCalled();
+  });
+});
+
+// This suite exists because since spec 132 a music torrent's infoHash lives on
+// MusicTorrent, not on media_sources, so the mediaSource lookup above finds
+// nothing for it: without this check a film, episode or season add of the
+// same release would reach qBittorrent (which silently ignores a duplicate
+// hash) and the title would wait forever on a torrent tagged for an album,
+// with no error anywhere. The fake filters on the real where clause, so a
+// lookup that forgets the lowercase or the retiredAt condition fails here.
+describe('AttachSourceService — a hash held by a music torrent (Spec 132, AC-9)', () => {
+  const HASH = '5d4a2f1c8e3b9a7d6c5e4f3a2b1c0d9e8f7a6b5c';
+
+  type TorrentRow = {
+    infoHash: string | null;
+    retiredAt: Date | null;
+    albumTitles: string[];
+  };
+
+  let torrents: TorrentRow[];
+  let prisma: {
+    musicTorrent: { findFirst: jest.Mock };
+    mediaSource: {
+      findUnique: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
+  };
+  let qbittorrent: { add: jest.Mock; info: jest.Mock; start: jest.Mock };
+  let service: AttachSourceService;
+
+  beforeEach(() => {
+    torrents = [];
+    prisma = {
+      musicTorrent: {
+        findFirst: jest.fn(
+          async (args: { where: { infoHash: string; retiredAt: null } }) => {
+            const row = torrents.find(
+              (t) =>
+                t.infoHash === args.where.infoHash &&
+                (args.where.retiredAt !== null || t.retiredAt === null),
+            );
+            if (!row) return null;
+            return {
+              sources: row.albumTitles
+                .slice(0, 1)
+                .map((title) => ({ musicAlbum: { title } })),
+            };
+          },
+        ),
+      },
+      mediaSource: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+        update: jest.fn(),
+      },
+    };
+    qbittorrent = {
+      add: jest.fn().mockResolvedValue('/downloads/x'),
+      info: jest.fn(),
+      start: jest.fn(),
+    };
+    service = new AttachSourceService(
+      prisma as never,
+      qbittorrent as never,
+      {
+        demoteDeliveredSources: jest.fn(),
+        handleTorrentCompleted: jest.fn(),
+      } as never,
+      { assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined) } as never,
+    );
+  });
+
+  function target(
+    column: 'movieId' | 'episodeId' | 'seasonId',
+  ): AttachTarget<{ id: number }> & { refuse: jest.Mock } {
+    return {
+      resolve: jest.fn().mockResolvedValue({ id: 7 }),
+      refuse: jest.fn().mockResolvedValue(undefined),
+      labels: jest.fn().mockReturnValue({ tags: [], category: 'movie' }),
+      column,
+    };
+  }
+
+  function input(infoHash: string): AttachInput {
+    return {
+      kind: SourceKind.TORRENT_FILE,
+      infoHash,
+      urls: [`magnet:?xt=urn:btih:${infoHash}`],
+      releaseTitle: null,
+      force: false,
+    };
+  }
+
+  async function refusal(fn: () => Promise<unknown>) {
+    let thrown: unknown;
+    try {
+      await fn();
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(HttpException);
+    return (
+      (thrown as HttpException).getResponse() as {
+        i18n?: { key: string; params?: Record<string, unknown> };
+      }
+    ).i18n;
+  }
+
+  it.each(['movieId', 'episodeId', 'seasonId'] as const)(
+    'refuses a %s add of a live music-held hash, naming the album, before qBittorrent',
+    async (column) => {
+      torrents.push({
+        infoHash: HASH,
+        retiredAt: null,
+        albumTitles: ['Paranoid'],
+      });
+
+      const i18n = await refusal(() =>
+        service.attach(target(column), input(HASH), 'user-1'),
+      );
+
+      expect(i18n).toEqual({
+        key: ERROR_KEYS.MAGNET_ALREADY_ATTACHED,
+        params: { title: 'Paranoid' },
+      });
+      expect(qbittorrent.add).not.toHaveBeenCalled();
+      expect(prisma.mediaSource.create).not.toHaveBeenCalled();
+      expect(prisma.mediaSource.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('matches the stored lowercase hash when the add carries it uppercase', async () => {
+    torrents.push({
+      infoHash: HASH,
+      retiredAt: null,
+      albumTitles: ['Paranoid'],
+    });
+
+    const i18n = await refusal(() =>
+      service.attach(target('movieId'), input(HASH.toUpperCase()), 'user-1'),
+    );
+
+    expect(i18n?.key).toBe(ERROR_KEYS.MAGNET_ALREADY_ATTACHED);
+    expect(qbittorrent.add).not.toHaveBeenCalled();
+  });
+
+  it('lets the film add through once the music torrent is retired', async () => {
+    torrents.push({
+      infoHash: HASH,
+      retiredAt: new Date('2026-11-01T00:00:00Z'),
+      albumTitles: ['Paranoid'],
+    });
+
+    await expect(
+      service.attach(target('movieId'), input(HASH), 'user-1'),
+    ).resolves.toBe('ATTACHED');
+    expect(qbittorrent.add).toHaveBeenCalledTimes(1);
   });
 });

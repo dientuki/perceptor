@@ -24,6 +24,7 @@ export default function DeleteDownloadModal({
   download,
 }: DeleteDownloadModalProps) {
   const t = useTranslations("downloads.deleteModal");
+  const tMusic = useTranslations("downloads.music");
   const router = useRouter();
 
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +39,15 @@ export default function DeleteDownloadModal({
   }, [isOpen]);
 
   if (!download) return null;
+
+  // Spec 126, REQ-8
+  const isMusic = download.musicAlbumId != null;
+  const targetLabel = isMusic
+    ? tMusic("label", {
+        artist: download.musicArtistName ?? "",
+        album: download.musicAlbumTitle ?? "",
+      })
+    : download.label;
 
   const handleConfirm = async () => {
     setIsPending(true);
@@ -72,9 +82,13 @@ export default function DeleteDownloadModal({
 
           <p className="text-gray-600 dark:text-gray-300">
             {t.rich(
-              download.infoHash != null ? "messageTorrent" : "messageUpload",
+              isMusic
+                ? "messageMusic"
+                : download.infoHash != null
+                  ? "messageTorrent"
+                  : "messageUpload",
               {
-                target: download.label,
+                target: targetLabel,
                 b: (chunks) => (
                   <span className="font-medium text-gray-800 dark:text-white">
                     {chunks}

@@ -1,0 +1,27 @@
+{
+  "name": "perceptor-music",
+  "version": "1.0.0",
+  "description": "Music acquisition service: YouTube Music search and match, pinned yt-dlp download, reports to api",
+  "main": "src/index.ts",
+  "type": "commonjs",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "measure-matching": "tsx scripts/measure-matching.ts"
+  },
+  "dependencies": {
+    "bullmq": "6.7.8",
+    "ioredis": "6.0.0",
+    "youtubei.js": "18.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

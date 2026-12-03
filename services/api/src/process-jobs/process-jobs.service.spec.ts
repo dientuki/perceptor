@@ -8,6 +8,9 @@ import { MediaServerService } from '@/media-server/media-server.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { EncodeQueueService } from '@/queue/encode-queue.service';
 import { LibraryTagsService } from '@/library-tags/library-tags.service';
+import { MusicConversionService } from '@/music-acquisition/music-conversion.service';
+import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
+import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
@@ -27,20 +30,32 @@ import { ContentKind } from '@/media/entities/content-kind.enum';
 describe('ProcessJobsService', () => {
   let service: ProcessJobsService;
   let prisma: {
-    processJob: { findUnique: jest.Mock; update: jest.Mock; findMany: jest.Mock; updateMany: jest.Mock };
+    processJob: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+      findMany: jest.Mock;
+      updateMany: jest.Mock;
+    };
     language: { findUnique: jest.Mock; findMany: jest.Mock };
     userMovie: { findMany: jest.Mock };
     userShow: { findMany: jest.Mock };
     movie: { update: jest.Mock };
     episode: { update: jest.Mock };
-    mediaSource: { findUnique: jest.Mock; findMany: jest.Mock; delete: jest.Mock };
+    mediaSource: {
+      findUnique: jest.Mock;
+      findMany: jest.Mock;
+      delete: jest.Mock;
+    };
     subtitleEmbed: { updateMany: jest.Mock };
     subtitleSearchAttempt: { updateMany: jest.Mock };
     subtitleSearch: { updateMany: jest.Mock; findMany: jest.Mock };
   };
   let settings: { getMap: jest.Mock };
   let mediaRoots: { resolveFromRoot: jest.Mock };
-  let mediaServer: { notifyCreated: jest.Mock; resolveLibraryLayout: jest.Mock };
+  let mediaServer: {
+    notifyCreated: jest.Mock;
+    resolveLibraryLayout: jest.Mock;
+  };
   let torrentClient: { remove: jest.Mock };
   let mediaCapabilities: { isShortsEnabled: jest.Mock };
   let encodeQueue: { addEncode: jest.Mock; removeEncode: jest.Mock };
@@ -60,21 +75,36 @@ describe('ProcessJobsService', () => {
         findMany: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      language: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+      language: {
+        findUnique: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       userMovie: { findMany: jest.fn() },
       userShow: { findMany: jest.fn() },
       movie: { update: jest.fn() },
       episode: { update: jest.fn() },
-      mediaSource: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]), delete: jest.fn() },
+      mediaSource: {
+        findUnique: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        delete: jest.fn(),
+      },
       subtitleEmbed: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      subtitleSearchAttempt: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      subtitleSearchAttempt: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       subtitleSearch: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn().mockResolvedValue([]),
       },
     };
-    settings = { getMap: jest.fn().mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' }) };
-    mediaRoots = { resolveFromRoot: jest.fn().mockResolvedValue('/library/Movies') };
+    settings = {
+      getMap: jest
+        .fn()
+        .mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' }),
+    };
+    mediaRoots = {
+      resolveFromRoot: jest.fn().mockResolvedValue('/library/Movies'),
+    };
     mediaServer = {
       notifyCreated: jest.fn().mockResolvedValue(undefined),
       resolveLibraryLayout: jest.fn((map: Record<string, string>) =>
@@ -83,15 +113,32 @@ describe('ProcessJobsService', () => {
     };
     torrentClient = { remove: jest.fn().mockResolvedValue(undefined) };
     mediaCapabilities = { isShortsEnabled: jest.fn().mockResolvedValue(false) };
-    encodeQueue = { addEncode: jest.fn().mockResolvedValue(undefined), removeEncode: jest.fn().mockResolvedValue(undefined) };
-    titleStatus = { recomputeMovie: jest.fn().mockResolvedValue(undefined), recomputeEpisode: jest.fn().mockResolvedValue(undefined) };
-    downloads = { unwindLosingSiblings: jest.fn().mockResolvedValue(undefined) };
-    subtitleSearchRequest = { requestFor: jest.fn().mockResolvedValue(undefined) };
+    encodeQueue = {
+      addEncode: jest.fn().mockResolvedValue(undefined),
+      removeEncode: jest.fn().mockResolvedValue(undefined),
+    };
+    titleStatus = {
+      recomputeMovie: jest.fn().mockResolvedValue(undefined),
+      recomputeEpisode: jest.fn().mockResolvedValue(undefined),
+    };
+    downloads = {
+      unwindLosingSiblings: jest.fn().mockResolvedValue(undefined),
+    };
+    subtitleSearchRequest = {
+      requestFor: jest.fn().mockResolvedValue(undefined),
+    };
     libraryProbeQueue = { request: jest.fn().mockResolvedValue(undefined) };
-    libraryTags = { requeueAfterWorkerBoot: jest.fn().mockResolvedValue(undefined) };
-    probeQueue = { addProbe: jest.fn().mockResolvedValue(undefined), removeProbe: jest.fn().mockResolvedValue(undefined) };
+    libraryTags = {
+      requeueAfterWorkerBoot: jest.fn().mockResolvedValue(undefined),
+    };
+    probeQueue = {
+      addProbe: jest.fn().mockResolvedValue(undefined),
+      removeProbe: jest.fn().mockResolvedValue(undefined),
+    };
 
-    languagesService = { regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])) };
+    languagesService = {
+      regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -106,10 +153,25 @@ describe('ProcessJobsService', () => {
         { provide: EncodeQueueService, useValue: encodeQueue },
         { provide: TitleStatusService, useValue: titleStatus },
         { provide: DownloadsService, useValue: downloads },
-        { provide: SubtitleSearchRequestService, useValue: subtitleSearchRequest },
+        {
+          provide: SubtitleSearchRequestService,
+          useValue: subtitleSearchRequest,
+        },
         { provide: SubtitleProbeQueueService, useValue: probeQueue },
         { provide: LibraryProbeQueueService, useValue: libraryProbeQueue },
         { provide: LibraryTagsService, useValue: libraryTags },
+        {
+          provide: MusicConversionService,
+          useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
+        },
+        {
+          provide: MusicTorrentService,
+          useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
+        },
+        {
+          provide: MusicFilingService,
+          useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
+        },
       ],
     }).compile();
 
@@ -120,14 +182,25 @@ describe('ProcessJobsService', () => {
   // returns it — keyed by `tag` (030-language-regional-variants), `tag`
   // defaults to `iso2` for the ordinary case where a language has no
   // regional variant.
-  const languageRow = (iso2: string, iso3: string, tag: string = iso2) => ({ tag, iso2, iso3 });
+  const languageRow = (iso2: string, iso3: string, tag: string = iso2) => ({
+    tag,
+    iso2,
+    iso3,
+  });
 
-  const movieProcessJob = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  const movieProcessJob = (
+    overrides: Partial<Record<string, unknown>> = {},
+  ) => ({
     id: 1,
     status: 'QUEUED',
     sourceFile: {
       filePath: '/downloads/movie.mkv',
-      mediaSource: { id: 10, kind: 'TORRENT_SEARCH', infoHash: 'abc', downloadPath: null },
+      mediaSource: {
+        id: 10,
+        kind: 'TORRENT_SEARCH',
+        infoHash: 'abc',
+        downloadPath: null,
+      },
     },
     movie: {
       id: 42,
@@ -142,12 +215,19 @@ describe('ProcessJobsService', () => {
     ...overrides,
   });
 
-  const episodeProcessJob = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  const episodeProcessJob = (
+    overrides: Partial<Record<string, unknown>> = {},
+  ) => ({
     id: 2,
     status: 'QUEUED',
     sourceFile: {
       filePath: '/downloads/episode.mkv',
-      mediaSource: { id: 11, kind: 'TORRENT_SEARCH', infoHash: 'def', downloadPath: null },
+      mediaSource: {
+        id: 11,
+        kind: 'TORRENT_SEARCH',
+        infoHash: 'def',
+        downloadPath: null,
+      },
     },
     movie: null,
     episode: {
@@ -191,10 +271,16 @@ describe('ProcessJobsService', () => {
     globalTags: string[] = globalIso3s,
     globalKind: 'AUDIO' | 'SUBTITLE' = 'AUDIO',
   ) => ({
-    languages: titleIso3s.map((iso3, i) => ({ kind, language: { iso3, tag: tags[i] } })),
+    languages: titleIso3s.map((iso3, i) => ({
+      kind,
+      language: { iso3, tag: tags[i] },
+    })),
     user: {
       audioVariantDetection: false,
-      languages: globalIso3s.map((iso3, i) => ({ kind: globalKind, language: { iso3, tag: globalTags[i] } })),
+      languages: globalIso3s.map((iso3, i) => ({
+        kind: globalKind,
+        language: { iso3, tag: globalTags[i] },
+      })),
     },
   });
 
@@ -222,7 +308,9 @@ describe('ProcessJobsService', () => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
       mediaRoots.resolveFromRoot.mockImplementation((rootId: string) =>
-        Promise.resolve(rootId === 'downloads' ? '/downloads' : '/library/Movies'),
+        Promise.resolve(
+          rootId === 'downloads' ? '/downloads' : '/library/Movies',
+        ),
       );
 
       const details = await service.getEncodeJobDetails(1);
@@ -235,7 +323,9 @@ describe('ProcessJobsService', () => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userShow.findMany.mockResolvedValue([]);
       mediaRoots.resolveFromRoot.mockImplementation((rootId: string) =>
-        Promise.resolve(rootId === 'downloads' ? '/downloads' : '/library/Shows'),
+        Promise.resolve(
+          rootId === 'downloads' ? '/downloads' : '/library/Shows',
+        ),
       );
 
       const details = await service.getEncodeJobDetails(2);
@@ -253,7 +343,10 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -264,7 +357,11 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', compression_enabled: 'true' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        compression_enabled: 'true',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -275,7 +372,11 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', compression_enabled: 'false' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        compression_enabled: 'false',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -286,7 +387,11 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', compression_enabled: 'maybe' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        compression_enabled: 'maybe',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -297,7 +402,11 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(episodeProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userShow.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', compression_enabled: 'false' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        compression_enabled: 'false',
+      });
 
       const details = await service.getEncodeJobDetails(2);
 
@@ -334,7 +443,10 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -395,7 +507,9 @@ describe('ProcessJobsService', () => {
   describe('getEncodeJobDetails — grainMode', () => {
     it("carries the film's own resolved value", async () => {
       prisma.processJob.findUnique.mockResolvedValue(
-        movieProcessJob({ movie: { ...movieProcessJob().movie, grainMode: 'ON' } }),
+        movieProcessJob({
+          movie: { ...movieProcessJob().movie, grainMode: 'ON' },
+        }),
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
@@ -437,7 +551,9 @@ describe('ProcessJobsService', () => {
 
     it('resolves INHERIT to AUTO only when grain_auto_enabled reads true', async () => {
       prisma.processJob.findUnique.mockResolvedValue(
-        movieProcessJob({ movie: { ...movieProcessJob().movie, grainMode: 'INHERIT' } }),
+        movieProcessJob({
+          movie: { ...movieProcessJob().movie, grainMode: 'INHERIT' },
+        }),
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
@@ -454,11 +570,16 @@ describe('ProcessJobsService', () => {
 
     it('resolves INHERIT to OFF when grain_auto_enabled is absent', async () => {
       prisma.processJob.findUnique.mockResolvedValue(
-        movieProcessJob({ movie: { ...movieProcessJob().movie, grainMode: 'INHERIT' } }),
+        movieProcessJob({
+          movie: { ...movieProcessJob().movie, grainMode: 'INHERIT' },
+        }),
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -470,12 +591,21 @@ describe('ProcessJobsService', () => {
   // with no error anywhere. Only the exact string 'true' enables it, and the
   // episode arm must read the same installation value as the film arm.
   describe('getEncodeJobDetails — dubTrimEnabled', () => {
-    const read = async (map: Record<string, string>, kind: 'movie' | 'episode') => {
+    const read = async (
+      map: Record<string, string>,
+      kind: 'movie' | 'episode',
+    ) => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
       prisma.userShow.findMany.mockResolvedValue([]);
-      prisma.processJob.findUnique.mockResolvedValue(kind === 'movie' ? movieProcessJob() : episodeProcessJob());
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', ...map });
+      prisma.processJob.findUnique.mockResolvedValue(
+        kind === 'movie' ? movieProcessJob() : episodeProcessJob(),
+      );
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        ...map,
+      });
       return service.getEncodeJobDetails(kind === 'movie' ? 1 : 2);
     };
 
@@ -485,7 +615,9 @@ describe('ProcessJobsService', () => {
       ['TRUE', false],
       ['1', false],
     ])('reads %j as %s', async (value, expected) => {
-      expect((await read({ dub_trim_enabled: value }, 'movie')).dubTrimEnabled).toBe(expected);
+      expect(
+        (await read({ dub_trim_enabled: value }, 'movie')).dubTrimEnabled,
+      ).toBe(expected);
     });
 
     it('is false when the row is absent', async () => {
@@ -493,7 +625,9 @@ describe('ProcessJobsService', () => {
     });
 
     it('reads the same value on the episode arm', async () => {
-      expect((await read({ dub_trim_enabled: 'true' }, 'episode')).dubTrimEnabled).toBe(true);
+      expect(
+        (await read({ dub_trim_enabled: 'true' }, 'episode')).dubTrimEnabled,
+      ).toBe(true);
       expect((await read({}, 'episode')).dubTrimEnabled).toBe(false);
     });
   });
@@ -504,26 +638,43 @@ describe('ProcessJobsService', () => {
   // The kind matters: a SUBTITLE `es-419` must not qualify, since detection
   // only ever decides audio tracks.
   describe('getEncodeJobDetails — audioVariantDetection', () => {
-    const optedIn = (o: ReturnType<typeof owner>, on = true) => ({ ...o, user: { ...o.user, audioVariantDetection: on } });
+    const optedIn = (o: ReturnType<typeof owner>, on = true) => ({
+      ...o,
+      user: { ...o.user, audioVariantDetection: on },
+    });
 
-    const read = async (owners: unknown[], kind: 'movie' | 'episode' = 'movie') => {
+    const read = async (
+      owners: unknown[],
+      kind: 'movie' | 'episode' = 'movie',
+    ) => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue(owners);
       prisma.userShow.findMany.mockResolvedValue(owners);
-      prisma.processJob.findUnique.mockResolvedValue(kind === 'movie' ? movieProcessJob() : episodeProcessJob());
-      return (await service.getEncodeJobDetails(kind === 'movie' ? 1 : 2)).audioVariantDetection;
+      prisma.processJob.findUnique.mockResolvedValue(
+        kind === 'movie' ? movieProcessJob() : episodeProcessJob(),
+      );
+      return (await service.getEncodeJobDetails(kind === 'movie' ? 1 : 2))
+        .audioVariantDetection;
     };
 
     it('is true for an opted-in owner with a global es-419 audio preference', async () => {
-      expect(await read([optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419']))])).toBe(true);
+      expect(
+        await read([optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419']))]),
+      ).toBe(true);
     });
 
     it('is false for an opted-in owner whose audio languages have no variants', async () => {
-      expect(await read([optedIn(owner([], [], 'AUDIO', ['eng'], ['en']))])).toBe(false);
+      expect(
+        await read([optedIn(owner([], [], 'AUDIO', ['eng'], ['en']))]),
+      ).toBe(false);
     });
 
     it('is false for an owner who has not opted in, even with es-419', async () => {
-      expect(await read([optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419']), false)])).toBe(false);
+      expect(
+        await read([
+          optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419']), false),
+        ]),
+      ).toBe(false);
     });
 
     it('is true when a second owner opted in with es', async () => {
@@ -534,17 +685,28 @@ describe('ProcessJobsService', () => {
 
     it('does not let one owner opt in and another supply the language', async () => {
       const optIn = optedIn(owner([], [], 'AUDIO', ['eng'], ['en']));
-      const language = optedIn(owner([], [], 'AUDIO', ['spa'], ['es-ES']), false);
+      const language = optedIn(
+        owner([], [], 'AUDIO', ['spa'], ['es-ES']),
+        false,
+      );
       expect(await read([optIn, language])).toBe(false);
     });
 
     it('counts a per-title AUDIO es-ES preference', async () => {
-      expect(await read([optedIn(owner(['spa'], ['es-ES'], 'AUDIO'))])).toBe(true);
+      expect(await read([optedIn(owner(['spa'], ['es-ES'], 'AUDIO'))])).toBe(
+        true,
+      );
     });
 
     it('does not count a SUBTITLE es-419 preference, per-title or global', async () => {
-      expect(await read([optedIn(owner(['spa'], ['es-419'], 'SUBTITLE'))])).toBe(false);
-      expect(await read([optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419'], 'SUBTITLE'))])).toBe(false);
+      expect(
+        await read([optedIn(owner(['spa'], ['es-419'], 'SUBTITLE'))]),
+      ).toBe(false);
+      expect(
+        await read([
+          optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419'], 'SUBTITLE')),
+        ]),
+      ).toBe(false);
     });
 
     it('is false for a title with no owners', async () => {
@@ -552,7 +714,12 @@ describe('ProcessJobsService', () => {
     });
 
     it('reads the same on the episode arm', async () => {
-      expect(await read([optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419']))], 'episode')).toBe(true);
+      expect(
+        await read(
+          [optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419']))],
+          'episode',
+        ),
+      ).toBe(true);
       expect(await read([], 'episode')).toBe(false);
     });
   });
@@ -561,18 +728,28 @@ describe('ProcessJobsService', () => {
   // encode. It must follow the SUBTITLE rows only, so an audio-only owner
   // never turns it on and a subtitle-only owner never turns the audio flag on.
   describe('getEncodeJobDetails — subtitleVariantDetection', () => {
-    const optedIn = (o: ReturnType<typeof owner>, on = true) => ({ ...o, user: { ...o.user, audioVariantDetection: on } });
+    const optedIn = (o: ReturnType<typeof owner>, on = true) => ({
+      ...o,
+      user: { ...o.user, audioVariantDetection: on },
+    });
 
-    const read = async (owners: unknown[], kind: 'movie' | 'episode' = 'movie') => {
+    const read = async (
+      owners: unknown[],
+      kind: 'movie' | 'episode' = 'movie',
+    ) => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue(owners);
       prisma.userShow.findMany.mockResolvedValue(owners);
-      prisma.processJob.findUnique.mockResolvedValue(kind === 'movie' ? movieProcessJob() : episodeProcessJob());
+      prisma.processJob.findUnique.mockResolvedValue(
+        kind === 'movie' ? movieProcessJob() : episodeProcessJob(),
+      );
       return service.getEncodeJobDetails(kind === 'movie' ? 1 : 2);
     };
 
     it('is true and leaves audio false for an opted-in subtitle-only owner', async () => {
-      const details = await read([optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419'], 'SUBTITLE'))]);
+      const details = await read([
+        optedIn(owner([], [], 'AUDIO', ['spa'], ['es-419'], 'SUBTITLE')),
+      ]);
       expect(details.subtitleVariantDetection).toBe(true);
       expect(details.audioVariantDetection).toBe(false);
     });
@@ -584,16 +761,25 @@ describe('ProcessJobsService', () => {
     });
 
     it('is false for an owner who has not opted in', async () => {
-      expect((await read([optedIn(owner(['spa'], ['es-419'], 'SUBTITLE'), false)])).subtitleVariantDetection).toBe(false);
+      expect(
+        (await read([optedIn(owner(['spa'], ['es-419'], 'SUBTITLE'), false)]))
+          .subtitleVariantDetection,
+      ).toBe(false);
     });
 
     it('is false for a subtitle language without variants', async () => {
-      expect((await read([optedIn(owner(['eng'], ['en'], 'SUBTITLE'))])).subtitleVariantDetection).toBe(false);
+      expect(
+        (await read([optedIn(owner(['eng'], ['en'], 'SUBTITLE'))]))
+          .subtitleVariantDetection,
+      ).toBe(false);
     });
 
     it('is false for a title with no owners and reads the same on the episode arm', async () => {
       expect((await read([])).subtitleVariantDetection).toBe(false);
-      const on = await read([optedIn(owner(['spa'], ['es'], 'SUBTITLE'))], 'episode');
+      const on = await read(
+        [optedIn(owner(['spa'], ['es'], 'SUBTITLE'))],
+        'episode',
+      );
       expect(on.subtitleVariantDetection).toBe(true);
     });
   });
@@ -603,12 +789,21 @@ describe('ProcessJobsService', () => {
   // enables it, it is independent of dub_trim_enabled, and the episode arm
   // must read the same installation value as the film arm.
   describe('getEncodeJobDetails — streamEndTrimEnabled', () => {
-    const read = async (map: Record<string, string>, kind: 'movie' | 'episode') => {
+    const read = async (
+      map: Record<string, string>,
+      kind: 'movie' | 'episode',
+    ) => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
       prisma.userShow.findMany.mockResolvedValue([]);
-      prisma.processJob.findUnique.mockResolvedValue(kind === 'movie' ? movieProcessJob() : episodeProcessJob());
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', ...map });
+      prisma.processJob.findUnique.mockResolvedValue(
+        kind === 'movie' ? movieProcessJob() : episodeProcessJob(),
+      );
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        ...map,
+      });
       return service.getEncodeJobDetails(kind === 'movie' ? 1 : 2);
     };
 
@@ -618,7 +813,10 @@ describe('ProcessJobsService', () => {
       ['TRUE', false],
       ['1', false],
     ])('reads %j as %s', async (value, expected) => {
-      expect((await read({ stream_end_trim_enabled: value }, 'movie')).streamEndTrimEnabled).toBe(expected);
+      expect(
+        (await read({ stream_end_trim_enabled: value }, 'movie'))
+          .streamEndTrimEnabled,
+      ).toBe(expected);
     });
 
     it('is false when the row is absent', async () => {
@@ -626,12 +824,18 @@ describe('ProcessJobsService', () => {
     });
 
     it('reads the same value on the episode arm', async () => {
-      expect((await read({ stream_end_trim_enabled: 'true' }, 'episode')).streamEndTrimEnabled).toBe(true);
+      expect(
+        (await read({ stream_end_trim_enabled: 'true' }, 'episode'))
+          .streamEndTrimEnabled,
+      ).toBe(true);
       expect((await read({}, 'episode')).streamEndTrimEnabled).toBe(false);
     });
 
     it('leaves each switch independent of the other', async () => {
-      const streamOnly = await read({ stream_end_trim_enabled: 'true' }, 'movie');
+      const streamOnly = await read(
+        { stream_end_trim_enabled: 'true' },
+        'movie',
+      );
       expect(streamOnly.streamEndTrimEnabled).toBe(true);
       expect(streamOnly.dubTrimEnabled).toBe(false);
       const dubOnly = await read({ dub_trim_enabled: 'true' }, 'movie');
@@ -649,7 +853,10 @@ describe('ProcessJobsService', () => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
       prisma.userShow.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+      });
 
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       const movie = await service.getEncodeJobDetails(1);
@@ -657,8 +864,18 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(episodeProcessJob());
       const episode = await service.getEncodeJobDetails(1);
 
-      expect(movie.allowedSubtitleFormats).toEqual(['srt', 'ass', 'webvtt', 'mov_text']);
-      expect(episode.allowedSubtitleFormats).toEqual(['srt', 'ass', 'webvtt', 'mov_text']);
+      expect(movie.allowedSubtitleFormats).toEqual([
+        'srt',
+        'ass',
+        'webvtt',
+        'mov_text',
+      ]);
+      expect(episode.allowedSubtitleFormats).toEqual([
+        'srt',
+        'ass',
+        'webvtt',
+        'mov_text',
+      ]);
     });
   });
 
@@ -671,7 +888,11 @@ describe('ProcessJobsService', () => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
       prisma.userShow.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', ...extra });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        ...extra,
+      });
     };
 
     it('is plex on both branches when plex is configured', async () => {
@@ -732,11 +953,18 @@ describe('ProcessJobsService', () => {
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', path_shorts: 'Shorts' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        path_shorts: 'Shorts',
+      });
 
       await service.getEncodeJobDetails(1);
 
-      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith('library', 'Movies');
+      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith(
+        'library',
+        'Movies',
+      );
     });
 
     it('resolves outputRoot from path_movies when the film is flagged short but shorts are disabled', async () => {
@@ -756,11 +984,18 @@ describe('ProcessJobsService', () => {
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', path_shorts: 'Shorts' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        path_shorts: 'Shorts',
+      });
 
       await service.getEncodeJobDetails(1);
 
-      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith('library', 'Movies');
+      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith(
+        'library',
+        'Movies',
+      );
     });
 
     it('resolves outputRoot from path_movies when the film is not flagged short and shorts are disabled', async () => {
@@ -768,11 +1003,18 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', path_shorts: 'Shorts' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        path_shorts: 'Shorts',
+      });
 
       await service.getEncodeJobDetails(1);
 
-      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith('library', 'Movies');
+      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith(
+        'library',
+        'Movies',
+      );
     });
 
     it('resolves outputRoot from path_shorts only when the film is flagged short AND shorts are effectively enabled', async () => {
@@ -792,11 +1034,18 @@ describe('ProcessJobsService', () => {
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', path_shorts: 'Shorts' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        path_shorts: 'Shorts',
+      });
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith('library', 'Shorts');
+      expect(mediaRoots.resolveFromRoot).toHaveBeenCalledWith(
+        'library',
+        'Shorts',
+      );
       expect(details.outputRoot).toBe('/library/Movies'); // stubbed mediaRoots.resolveFromRoot return value
     });
 
@@ -817,11 +1066,19 @@ describe('ProcessJobsService', () => {
       );
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+      });
 
       await expect(service.getEncodeJobDetails(1)).rejects.toMatchObject({
         status: 404,
-        response: { i18n: { key: ERROR_KEYS.SETTING_MISSING, params: { key: 'path_shorts' } } },
+        response: {
+          i18n: {
+            key: ERROR_KEYS.SETTING_MISSING,
+            params: { key: 'path_shorts' },
+          },
+        },
       });
     });
   });
@@ -841,7 +1098,11 @@ describe('ProcessJobsService', () => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockResolvedValue([]);
       prisma.userShow.findMany.mockResolvedValue([]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', path_shorts: 'Shorts' });
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        path_shorts: 'Shorts',
+      });
     });
 
     it('is true for a short film while shorts are enabled', async () => {
@@ -878,13 +1139,21 @@ describe('ProcessJobsService', () => {
       // resolveDefaultLanguages (default_languages) both call language table
       // methods, so both must be stubbed distinctly.
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.language.findMany.mockResolvedValue([{ tag: 'es', iso2: 'es', iso3: 'spa' }]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', default_languages: 'es' });
+      prisma.language.findMany.mockResolvedValue([
+        { tag: 'es', iso2: 'es', iso3: 'spa' },
+      ]);
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        default_languages: 'es',
+      });
       prisma.userMovie.findMany.mockResolvedValue([owner(['eng'])]);
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(['eng', 'jpn', 'spa'].sort());
+      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(
+        ['eng', 'jpn', 'spa'].sort(),
+      );
     });
 
     it('always includes the original language even with zero preferences and no default set', async () => {
@@ -912,7 +1181,7 @@ describe('ProcessJobsService', () => {
       expect(details.allowedAudioLanguagesIso3).not.toContain('es');
     });
 
-    it('resolves an episode\'s owners through season.show, not through the episode', async () => {
+    it("resolves an episode's owners through season.show, not through the episode", async () => {
       prisma.processJob.findUnique.mockResolvedValue(episodeProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userShow.findMany.mockResolvedValue([owner(['eng'])]);
@@ -926,7 +1195,9 @@ describe('ProcessJobsService', () => {
       // episode.season.showId would silently return an empty owner set for
       // every episode, even when the show has real language preferences.
       expect(args.where).toEqual({ showId: 77 });
-      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(['eng', 'jpn'].sort());
+      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(
+        ['eng', 'jpn'].sort(),
+      );
     });
 
     it('returns exactly one element — the original — for a title with no owners', async () => {
@@ -943,31 +1214,47 @@ describe('ProcessJobsService', () => {
     it('unions default_languages with a per-title preference, original first, no duplicates', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.language.findMany.mockResolvedValue([{ tag: 'es', iso2: 'es', iso3: 'spa' }]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', default_languages: 'es' });
+      prisma.language.findMany.mockResolvedValue([
+        { tag: 'es', iso2: 'es', iso3: 'spa' },
+      ]);
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        default_languages: 'es',
+      });
       prisma.userMovie.findMany.mockResolvedValue([owner(['fra'])]);
 
       const details = await service.getEncodeJobDetails(1);
 
       expect(details.allowedAudioLanguagesIso3[0]).toBe('jpn');
-      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(['fra', 'jpn', 'spa'].sort());
-      expect(new Set(details.allowedAudioLanguagesIso3).size).toBe(details.allowedAudioLanguagesIso3.length);
+      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(
+        ['fra', 'jpn', 'spa'].sort(),
+      );
+      expect(new Set(details.allowedAudioLanguagesIso3).size).toBe(
+        details.allowedAudioLanguagesIso3.length,
+      );
     });
 
     // Spec 030, AC-10 T008
-    it('resolves a Spanish film\'s original language to the base `es` row, never a variant', async () => {
+    it("resolves a Spanish film's original language to the base `es` row, never a variant", async () => {
       prisma.processJob.findUnique.mockResolvedValue(
-        movieProcessJob({ movie: { ...movieProcessJob().movie, originalLanguage: 'es' } }),
+        movieProcessJob({
+          movie: { ...movieProcessJob().movie, originalLanguage: 'es' },
+        }),
       );
       // Only the base row answers a lookup keyed by tag 'es'; a variant row
       // has its own distinct tag ('es-419'/'es-ES') and would never be
       // returned by this query in the first place — which is the point.
-      prisma.language.findUnique.mockResolvedValue(languageRow('es', 'spa', 'es'));
+      prisma.language.findUnique.mockResolvedValue(
+        languageRow('es', 'spa', 'es'),
+      );
       prisma.userMovie.findMany.mockResolvedValue([]);
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(prisma.language.findUnique).toHaveBeenCalledWith({ where: { tag: 'es' } });
+      expect(prisma.language.findUnique).toHaveBeenCalledWith({
+        where: { tag: 'es' },
+      });
       expect(details.originalLanguageIso3).toBe('spa');
       expect(details.allowedAudioLanguagesIso3).toEqual(['spa']);
       expect(details.allowedAudioLanguageTags).toEqual(['es']);
@@ -985,22 +1272,36 @@ describe('ProcessJobsService', () => {
     it('AC-8: with no per-title preference, both pairs are identical to each other and to the single-list case', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.language.findMany.mockResolvedValue([{ tag: 'es', iso2: 'es', iso3: 'spa' }]);
-      settings.getMap.mockResolvedValue({ path_movies: 'Movies', path_shows: 'Shows', default_languages: 'es' });
+      prisma.language.findMany.mockResolvedValue([
+        { tag: 'es', iso2: 'es', iso3: 'spa' },
+      ]);
+      settings.getMap.mockResolvedValue({
+        path_movies: 'Movies',
+        path_shows: 'Shows',
+        default_languages: 'es',
+      });
       prisma.userMovie.findMany.mockResolvedValue([]);
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(['jpn', 'spa'].sort());
-      expect(details.allowedSubtitleLanguagesIso3.sort()).toEqual(details.allowedAudioLanguagesIso3.sort());
-      expect(details.allowedSubtitleLanguageTags.sort()).toEqual(details.allowedAudioLanguageTags.sort());
+      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(
+        ['jpn', 'spa'].sort(),
+      );
+      expect(details.allowedSubtitleLanguagesIso3.sort()).toEqual(
+        details.allowedAudioLanguagesIso3.sort(),
+      );
+      expect(details.allowedSubtitleLanguageTags.sort()).toEqual(
+        details.allowedAudioLanguageTags.sort(),
+      );
     });
 
     // Spec 039, AC-9
     it('AC-9: an audio-only per-title preference reaches only the audio pair, not the subtitle one', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner(['fre'], ['fr'], 'AUDIO')]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner(['fre'], ['fr'], 'AUDIO'),
+      ]);
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -1012,7 +1313,9 @@ describe('ProcessJobsService', () => {
     it('a subtitle-only per-title preference reaches only the subtitle pair, not the audio one', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner(['fre'], ['fr'], 'SUBTITLE')]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner(['fre'], ['fr'], 'SUBTITLE'),
+      ]);
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -1034,19 +1337,25 @@ describe('ProcessJobsService', () => {
     it('AC-9: carries a chosen variant tag, and collapses both Spanish variants to `spa` exactly once', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner(['spa', 'spa'], ['es-419', 'es-ES'])]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner(['spa', 'spa'], ['es-419', 'es-ES']),
+      ]);
 
       const details = await service.getEncodeJobDetails(1);
 
       expect(details.allowedAudioLanguageTags).toContain('es-419');
       expect(details.allowedAudioLanguageTags).toContain('es-ES');
-      expect(details.allowedAudioLanguagesIso3.filter((code) => code === 'spa')).toHaveLength(1);
+      expect(
+        details.allowedAudioLanguagesIso3.filter((code) => code === 'spa'),
+      ).toHaveLength(1);
     });
 
     it('resolves the installation default by `tag`, not `iso2` — a stale `iso2` lookup would silently drop it', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.language.findMany.mockResolvedValue([{ tag: 'es-419', iso2: 'es', iso3: 'spa' }]);
+      prisma.language.findMany.mockResolvedValue([
+        { tag: 'es-419', iso2: 'es', iso3: 'spa' },
+      ]);
       settings.getMap.mockResolvedValue({
         path_movies: 'Movies',
         path_shows: 'Shows',
@@ -1056,15 +1365,19 @@ describe('ProcessJobsService', () => {
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(prisma.language.findMany).toHaveBeenCalledWith({ where: { tag: { in: ['es-419'] } } });
+      expect(prisma.language.findMany).toHaveBeenCalledWith({
+        where: { tag: { in: ['es-419'] } },
+      });
       expect(details.allowedAudioLanguageTags).toContain('es-419');
       expect(details.allowedAudioLanguagesIso3).toContain('spa');
     });
 
-    it('is original-tag-first and deduplicated, mirroring allowedAudioLanguagesIso3\'s ordering exactly', async () => {
+    it("is original-tag-first and deduplicated, mirroring allowedAudioLanguagesIso3's ordering exactly", async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner(['eng', 'eng'], ['en', 'en'])]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner(['eng', 'eng'], ['en', 'en']),
+      ]);
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -1094,7 +1407,9 @@ describe('ProcessJobsService', () => {
     it('AC-1: a global-only audio preference reaches both the iso3 and the tag list', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO')]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO'),
+      ]);
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -1106,7 +1421,9 @@ describe('ProcessJobsService', () => {
     it('AC-2: a global AUDIO-only preference does not leak into either subtitle list', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner([], [], 'AUDIO', ['spa'], ['es-419'], 'AUDIO')]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner([], [], 'AUDIO', ['spa'], ['es-419'], 'AUDIO'),
+      ]);
 
       const details = await service.getEncodeJobDetails(1);
 
@@ -1126,7 +1443,9 @@ describe('ProcessJobsService', () => {
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(prisma.userMovie.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { movieId: 42 } }));
+      expect(prisma.userMovie.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { movieId: 42 } }),
+      );
       expect(details.allowedAudioLanguagesIso3).not.toContain('fra');
       expect(details.allowedAudioLanguageTags).not.toContain('fr');
       expect(details.allowedSubtitleLanguagesIso3).not.toContain('fra');
@@ -1138,22 +1457,39 @@ describe('ProcessJobsService', () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       const ownerA = owner([], [], 'AUDIO', ['spa'], ['es-419'], 'AUDIO');
-      const ownerB = owner(['spa'], ['es-419'], 'AUDIO', ['por'], ['pt'], 'AUDIO');
+      const ownerB = owner(
+        ['spa'],
+        ['es-419'],
+        'AUDIO',
+        ['por'],
+        ['pt'],
+        'AUDIO',
+      );
       prisma.userMovie.findMany.mockResolvedValue([ownerA, ownerB]);
 
       const details = await service.getEncodeJobDetails(1);
 
-      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(['jpn', 'por', 'spa'].sort());
-      expect(details.allowedAudioLanguagesIso3.filter((code) => code === 'spa')).toHaveLength(1);
-      expect(details.allowedAudioLanguageTags.sort()).toEqual(['es-419', 'ja', 'pt'].sort());
-      expect(details.allowedAudioLanguageTags.filter((tag) => tag === 'es-419')).toHaveLength(1);
+      expect(details.allowedAudioLanguagesIso3.sort()).toEqual(
+        ['jpn', 'por', 'spa'].sort(),
+      );
+      expect(
+        details.allowedAudioLanguagesIso3.filter((code) => code === 'spa'),
+      ).toHaveLength(1);
+      expect(details.allowedAudioLanguageTags.sort()).toEqual(
+        ['es-419', 'ja', 'pt'].sort(),
+      );
+      expect(
+        details.allowedAudioLanguageTags.filter((tag) => tag === 'es-419'),
+      ).toHaveLength(1);
     });
 
     // Spec 042, REQ-5
     it('REQ-5: a global preference reaches the episode branch too', async () => {
       prisma.processJob.findUnique.mockResolvedValue(episodeProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userShow.findMany.mockResolvedValue([owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO')]);
+      prisma.userShow.findMany.mockResolvedValue([
+        owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO'),
+      ]);
 
       const details = await service.getEncodeJobDetails(2);
 
@@ -1165,14 +1501,18 @@ describe('ProcessJobsService', () => {
     it('NFR-2: userMovie.findMany / userShow.findMany stay at exactly one call each with the global fold in place', async () => {
       prisma.processJob.findUnique.mockResolvedValue(movieProcessJob());
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
-      prisma.userMovie.findMany.mockResolvedValue([owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO')]);
+      prisma.userMovie.findMany.mockResolvedValue([
+        owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO'),
+      ]);
 
       await service.getEncodeJobDetails(1);
 
       expect(prisma.userMovie.findMany).toHaveBeenCalledTimes(1);
 
       prisma.processJob.findUnique.mockResolvedValue(episodeProcessJob());
-      prisma.userShow.findMany.mockResolvedValue([owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO')]);
+      prisma.userShow.findMany.mockResolvedValue([
+        owner([], [], 'AUDIO', ['kor'], ['ko'], 'AUDIO'),
+      ]);
 
       await service.getEncodeJobDetails(2);
 
@@ -1187,7 +1527,11 @@ describe('ProcessJobsService', () => {
   describe('encodeStarted', () => {
     it('recomputes the movie once the job is marked ENCODING', async () => {
       prisma.processJob.updateMany.mockResolvedValue({ count: 1 });
-      prisma.processJob.findUnique.mockResolvedValue({ status: 'ENCODING', movieId: 9, episodeId: null });
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'ENCODING',
+        movieId: 9,
+        episodeId: null,
+      });
 
       await service.encodeStarted(1);
 
@@ -1197,7 +1541,11 @@ describe('ProcessJobsService', () => {
 
     it('recomputes the episode, not the movie, for an episode job', async () => {
       prisma.processJob.updateMany.mockResolvedValue({ count: 1 });
-      prisma.processJob.findUnique.mockResolvedValue({ status: 'ENCODING', movieId: null, episodeId: 21 });
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'ENCODING',
+        movieId: null,
+        episodeId: 21,
+      });
 
       await service.encodeStarted(2);
 
@@ -1217,7 +1565,9 @@ describe('ProcessJobsService', () => {
   describe('encodeCompleted — cleanup verdict', () => {
     // The completed job's own update() result, shaped like a single-job
     // (film/episode) source unless overridden.
-    const completedJob = (overrides: Partial<Record<string, unknown>> = {}) => ({
+    const completedJob = (
+      overrides: Partial<Record<string, unknown>> = {},
+    ) => ({
       id: 1,
       movieId: 42,
       episodeId: null,
@@ -1240,10 +1590,18 @@ describe('ProcessJobsService', () => {
 
     it('single-job source: (removeTorrent: true, deleteInputFile: false, deleteDownloadPath: true)', async () => {
       prisma.processJob.update.mockResolvedValue(completedJob());
-      prisma.processJob.findMany.mockResolvedValue([{ id: 1, status: 'COMPLETED' }]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.processJob.findMany.mockResolvedValue([
+        { id: 1, status: 'COMPLETED' },
+      ]);
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
 
-      const result = await service.encodeCompleted(1, '/library/movie.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        1,
+        '/library/movie.mkv',
+        'ffmpeg …',
+      );
 
       expect(result.removeTorrent).toBe(true);
       expect(result.deleteInputFile).toBe(false);
@@ -1251,15 +1609,23 @@ describe('ProcessJobsService', () => {
     });
 
     it('a middle job of a three-episode pack: (false, true, false)', async () => {
-      prisma.processJob.update.mockResolvedValue(completedJob({ movieId: null, episodeId: 2 }));
+      prisma.processJob.update.mockResolvedValue(
+        completedJob({ movieId: null, episodeId: 2 }),
+      );
       prisma.processJob.findMany.mockResolvedValue([
         { id: 1, status: 'COMPLETED' },
         { id: 2, status: 'COMPLETED' },
         { id: 3, status: 'ENCODING' },
       ]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
 
-      const result = await service.encodeCompleted(2, '/library/ep2.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        2,
+        '/library/ep2.mkv',
+        'ffmpeg …',
+      );
 
       expect(result.removeTorrent).toBe(false);
       expect(result.deleteInputFile).toBe(true);
@@ -1267,15 +1633,23 @@ describe('ProcessJobsService', () => {
     });
 
     it('last job of a pack with every sibling COMPLETED: (true, true, true)', async () => {
-      prisma.processJob.update.mockResolvedValue(completedJob({ movieId: null, episodeId: 3 }));
+      prisma.processJob.update.mockResolvedValue(
+        completedJob({ movieId: null, episodeId: 3 }),
+      );
       prisma.processJob.findMany.mockResolvedValue([
         { id: 1, status: 'COMPLETED' },
         { id: 2, status: 'COMPLETED' },
         { id: 3, status: 'COMPLETED' },
       ]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
 
-      const result = await service.encodeCompleted(3, '/library/ep3.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        3,
+        '/library/ep3.mkv',
+        'ffmpeg …',
+      );
 
       expect(result.removeTorrent).toBe(true);
       expect(result.deleteInputFile).toBe(true);
@@ -1283,15 +1657,23 @@ describe('ProcessJobsService', () => {
     });
 
     it('last job to finish, but a sibling ended in ERROR: (true, true, false)', async () => {
-      prisma.processJob.update.mockResolvedValue(completedJob({ movieId: null, episodeId: 3 }));
+      prisma.processJob.update.mockResolvedValue(
+        completedJob({ movieId: null, episodeId: 3 }),
+      );
       prisma.processJob.findMany.mockResolvedValue([
         { id: 1, status: 'COMPLETED' },
         { id: 2, status: 'ERROR' },
         { id: 3, status: 'COMPLETED' },
       ]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
 
-      const result = await service.encodeCompleted(3, '/library/ep3.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        3,
+        '/library/ep3.mkv',
+        'ffmpeg …',
+      );
 
       expect(result.removeTorrent).toBe(true);
       expect(result.deleteInputFile).toBe(true);
@@ -1299,15 +1681,23 @@ describe('ProcessJobsService', () => {
     });
 
     it('last job to finish, every sibling COMPLETED, but hasUnmatchedFiles: (true, true, false)', async () => {
-      prisma.processJob.update.mockResolvedValue(completedJob({ movieId: null, episodeId: 3 }));
+      prisma.processJob.update.mockResolvedValue(
+        completedJob({ movieId: null, episodeId: 3 }),
+      );
       prisma.processJob.findMany.mockResolvedValue([
         { id: 1, status: 'COMPLETED' },
         { id: 2, status: 'COMPLETED' },
         { id: 3, status: 'COMPLETED' },
       ]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: true });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: true,
+      });
 
-      const result = await service.encodeCompleted(3, '/library/ep3.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        3,
+        '/library/ep3.mkv',
+        'ffmpeg …',
+      );
 
       expect(result.removeTorrent).toBe(true);
       expect(result.deleteInputFile).toBe(true);
@@ -1326,8 +1716,12 @@ describe('ProcessJobsService', () => {
     beforeEach(() => {
       prisma.movie.update.mockResolvedValue({});
       prisma.episode.update.mockResolvedValue({});
-      prisma.processJob.findMany.mockResolvedValue([{ id: 1, status: 'COMPLETED' }]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.processJob.findMany.mockResolvedValue([
+        { id: 1, status: 'COMPLETED' },
+      ]);
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
     });
 
     // Spec 038, AC-8
@@ -1345,7 +1739,11 @@ describe('ProcessJobsService', () => {
         sourceFile: { mediaSourceId: 10 },
       });
 
-      const result = await service.encodeCompleted(1, '/library/movie.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        1,
+        '/library/movie.mkv',
+        'ffmpeg …',
+      );
 
       expect(mediaServer.notifyCreated).not.toHaveBeenCalled();
       expect(prisma.movie.update).not.toHaveBeenCalled();
@@ -1370,7 +1768,11 @@ describe('ProcessJobsService', () => {
         sourceFile: { mediaSourceId: 10 },
       });
 
-      const result = await service.encodeCompleted(1, '/library/episode.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        1,
+        '/library/episode.mkv',
+        'ffmpeg …',
+      );
 
       expect(prisma.episode.update).not.toHaveBeenCalled();
       expect(prisma.movie.update).not.toHaveBeenCalled();
@@ -1378,7 +1780,9 @@ describe('ProcessJobsService', () => {
       // alone. The worker must not be able to tell a demoted source's report
       // apart from an ordinary one by this return shape.
       expect(prisma.processJob.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: 'COMPLETED' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'COMPLETED' }),
+        }),
       );
       expect(result.message).toContain('completado');
     });
@@ -1390,14 +1794,25 @@ describe('ProcessJobsService', () => {
         sourceFile: { mediaSource: { status: 'ERROR' } },
       };
       prisma.processJob.findUnique.mockResolvedValue(existing);
-      prisma.processJob.update.mockResolvedValue({ id: 1, movieId: null, episodeId: 5 });
+      prisma.processJob.update.mockResolvedValue({
+        id: 1,
+        movieId: null,
+        episodeId: 5,
+      });
 
-      await service.encodeFailed(1, 'error.encode.corrupt_input', undefined, 'ffmpeg exited 1');
+      await service.encodeFailed(
+        1,
+        'error.encode.corrupt_input',
+        undefined,
+        'ffmpeg exited 1',
+      );
 
       expect(prisma.episode.update).not.toHaveBeenCalled();
       expect(prisma.movie.update).not.toHaveBeenCalled();
       expect(prisma.processJob.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: 'ERROR' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'ERROR' }),
+        }),
       );
     });
   });
@@ -1409,42 +1824,75 @@ describe('ProcessJobsService', () => {
     beforeEach(() => {
       prisma.movie.update.mockResolvedValue({});
       prisma.episode.update.mockResolvedValue({});
-      prisma.processJob.findMany.mockResolvedValue([{ id: 1, status: 'COMPLETED' }]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.processJob.findMany.mockResolvedValue([
+        { id: 1, status: 'COMPLETED' },
+      ]);
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
     });
 
     const deliver = async (
-      existing: { status: string; outputFilePath: string | null; sourceStatus: string },
+      existing: {
+        status: string;
+        outputFilePath: string | null;
+        sourceStatus: string;
+      },
       updated: { movieId: number | null; episodeId: number | null },
     ) => {
       prisma.processJob.findUnique.mockResolvedValue({
         status: existing.status,
         outputFilePath: existing.outputFilePath,
-        sourceFile: { mediaSourceId: 10, mediaSource: { status: existing.sourceStatus } },
+        sourceFile: {
+          mediaSourceId: 10,
+          mediaSource: { status: existing.sourceStatus },
+        },
       });
-      prisma.processJob.update.mockResolvedValue({ id: 1, ...updated, sourceFile: { mediaSourceId: 10 } });
+      prisma.processJob.update.mockResolvedValue({
+        id: 1,
+        ...updated,
+        sourceFile: { mediaSourceId: 10 },
+      });
       return service.encodeCompleted(1, '/library/out.mkv', 'ffmpeg');
     };
 
     it('requests a search once for a real film delivery, after the media server was notified', async () => {
-      await deliver({ status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' }, { movieId: 42, episodeId: null });
+      await deliver(
+        { status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' },
+        { movieId: 42, episodeId: null },
+      );
 
       expect(subtitleSearchRequest.requestFor).toHaveBeenCalledTimes(1);
-      expect(subtitleSearchRequest.requestFor).toHaveBeenCalledWith({ kind: 'movie', id: 42 });
-      expect(mediaServer.notifyCreated.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(subtitleSearchRequest.requestFor).toHaveBeenCalledWith({
+        kind: 'movie',
+        id: 42,
+      });
+      expect(
+        mediaServer.notifyCreated.mock.invocationCallOrder[0],
+      ).toBeLessThan(
         subtitleSearchRequest.requestFor.mock.invocationCallOrder[0],
       );
     });
 
     it('requests an episode search for an episode delivery', async () => {
-      await deliver({ status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' }, { movieId: null, episodeId: 7 });
+      await deliver(
+        { status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' },
+        { movieId: null, episodeId: 7 },
+      );
 
-      expect(subtitleSearchRequest.requestFor).toHaveBeenCalledWith({ kind: 'episode', id: 7 });
+      expect(subtitleSearchRequest.requestFor).toHaveBeenCalledWith({
+        kind: 'episode',
+        id: 7,
+      });
     });
 
     it('does not request a search on a repeated report of the same delivery', async () => {
       await deliver(
-        { status: 'COMPLETED', outputFilePath: '/library/out.mkv', sourceStatus: 'READY' },
+        {
+          status: 'COMPLETED',
+          outputFilePath: '/library/out.mkv',
+          sourceStatus: 'READY',
+        },
         { movieId: 42, episodeId: null },
       );
 
@@ -1453,21 +1901,40 @@ describe('ProcessJobsService', () => {
 
     // Spec 108, REQ-3
     it('requests a library track read for a real delivery, and not for a repeat or a demoted source', async () => {
-      await deliver({ status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' }, { movieId: 42, episodeId: null });
+      await deliver(
+        { status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' },
+        { movieId: 42, episodeId: null },
+      );
       expect(libraryProbeQueue.request).toHaveBeenCalledWith({ movieId: 42 });
 
       libraryProbeQueue.request.mockClear();
-      await deliver({ status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' }, { movieId: null, episodeId: 7 });
+      await deliver(
+        { status: 'ENCODING', outputFilePath: null, sourceStatus: 'READY' },
+        { movieId: null, episodeId: 7 },
+      );
       expect(libraryProbeQueue.request).toHaveBeenCalledWith({ episodeId: 7 });
 
       libraryProbeQueue.request.mockClear();
-      await deliver({ status: 'COMPLETED', outputFilePath: '/library/out.mkv', sourceStatus: 'READY' }, { movieId: 42, episodeId: null });
-      await deliver({ status: 'ENCODING', outputFilePath: null, sourceStatus: 'ERROR' }, { movieId: 42, episodeId: null });
+      await deliver(
+        {
+          status: 'COMPLETED',
+          outputFilePath: '/library/out.mkv',
+          sourceStatus: 'READY',
+        },
+        { movieId: 42, episodeId: null },
+      );
+      await deliver(
+        { status: 'ENCODING', outputFilePath: null, sourceStatus: 'ERROR' },
+        { movieId: 42, episodeId: null },
+      );
       expect(libraryProbeQueue.request).not.toHaveBeenCalled();
     });
 
     it('does not request a search for a demoted source', async () => {
-      await deliver({ status: 'ENCODING', outputFilePath: null, sourceStatus: 'ERROR' }, { movieId: 42, episodeId: null });
+      await deliver(
+        { status: 'ENCODING', outputFilePath: null, sourceStatus: 'ERROR' },
+        { movieId: 42, episodeId: null },
+      );
 
       expect(subtitleSearchRequest.requestFor).not.toHaveBeenCalled();
     });
@@ -1480,7 +1947,11 @@ describe('ProcessJobsService', () => {
   describe('reports for a DISCARDED job (095)', () => {
     it('encodeStarted refuses a DISCARDED job with error.encode.discarded and leaves the row', async () => {
       prisma.processJob.updateMany.mockResolvedValue({ count: 0 });
-      prisma.processJob.findUnique.mockResolvedValue({ status: 'DISCARDED', movieId: null, episodeId: 5 });
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'DISCARDED',
+        movieId: null,
+        episodeId: 5,
+      });
 
       await expect(service.encodeStarted(1)).rejects.toMatchObject({
         response: { i18n: { key: 'error.encode.discarded' } },
@@ -1510,7 +1981,12 @@ describe('ProcessJobsService', () => {
         sourceFile: { mediaSource: { status: 'SCANNED' } },
       });
 
-      await service.encodeFailed(1, 'error.encode.corrupt_input', undefined, 'ffmpeg exited 1');
+      await service.encodeFailed(
+        1,
+        'error.encode.corrupt_input',
+        undefined,
+        'ffmpeg exited 1',
+      );
 
       expect(prisma.processJob.update).not.toHaveBeenCalled();
       expect(prisma.processJob.updateMany).not.toHaveBeenCalled();
@@ -1531,13 +2007,19 @@ describe('ProcessJobsService', () => {
         sourceFile: { mediaSourceId: 10 },
       });
       prisma.episode.update.mockResolvedValue({});
-      prisma.processJob.findMany.mockResolvedValue([{ id: 1, status: 'COMPLETED' }]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.processJob.findMany.mockResolvedValue([
+        { id: 1, status: 'COMPLETED' },
+      ]);
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
 
       await service.encodeCompleted(1, '/library/ep.mkv', 'ffmpeg …');
 
       expect(prisma.processJob.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: 'COMPLETED' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'COMPLETED' }),
+        }),
       );
     });
 
@@ -1558,9 +2040,15 @@ describe('ProcessJobsService', () => {
         { id: 1, status: 'COMPLETED' },
         { id: 2, status: 'DISCARDED' },
       ]);
-      prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
 
-      const result = await service.encodeCompleted(1, '/library/ep.mkv', 'ffmpeg …');
+      const result = await service.encodeCompleted(
+        1,
+        '/library/ep.mkv',
+        'ffmpeg …',
+      );
 
       expect(result.removeTorrent).toBe(true);
       expect(result.deleteDownloadPath).toBe(true);
@@ -1601,53 +2089,68 @@ describe('ProcessJobsService', () => {
   // dequeued it before the cancel landed, a late failure report turning it into ERROR, and a late
   // completion being thrown away although the file is already in the library. None of these throws.
   describe('reports for a STOPPED job (097)', () => {
-      it('encodeStarted refuses a STOPPED job with error.encode.stopped and leaves the row', async () => {
-        prisma.processJob.updateMany.mockResolvedValue({ count: 0 });
-        prisma.processJob.findUnique.mockResolvedValue({ status: 'STOPPED', movieId: 9, episodeId: null });
-
-        await expect(service.encodeStarted(1)).rejects.toMatchObject({
-          response: { i18n: { key: 'error.encode.stopped' } },
-        });
-
-        expect(prisma.processJob.update).not.toHaveBeenCalled();
-        expect(titleStatus.recomputeMovie).not.toHaveBeenCalled();
+    it('encodeStarted refuses a STOPPED job with error.encode.stopped and leaves the row', async () => {
+      prisma.processJob.updateMany.mockResolvedValue({ count: 0 });
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'STOPPED',
+        movieId: 9,
+        episodeId: null,
       });
 
-      it('encodeFailed on a STOPPED job writes nothing and recomputes nothing', async () => {
-        prisma.processJob.findUnique.mockResolvedValue({
-          status: 'STOPPED',
-          sourceFile: { mediaSource: { status: 'SCANNED' } },
-        });
-
-        await service.encodeFailed(1, 'error.encode.corrupt_input', undefined, 'ffmpeg exited 1');
-
-        expect(prisma.processJob.update).not.toHaveBeenCalled();
-        expect(prisma.processJob.updateMany).not.toHaveBeenCalled();
-        expect(titleStatus.recomputeMovie).not.toHaveBeenCalled();
+      await expect(service.encodeStarted(1)).rejects.toMatchObject({
+        response: { i18n: { key: 'error.encode.stopped' } },
       });
 
-      it('encodeCompleted on a STOPPED job lands COMPLETED', async () => {
-        prisma.processJob.findUnique.mockResolvedValue({
-          status: 'STOPPED',
-          outputFilePath: null,
-          sourceFile: { mediaSourceId: 10, mediaSource: { status: 'SCANNED' } },
-        });
-        prisma.processJob.update.mockResolvedValue({
-          id: 1,
-          movieId: null,
-          episodeId: 5,
-          sourceFile: { mediaSourceId: 10 },
-        });
-        prisma.episode.update.mockResolvedValue({});
-        prisma.processJob.findMany.mockResolvedValue([{ id: 1, status: 'COMPLETED' }]);
-        prisma.mediaSource.findUnique.mockResolvedValue({ hasUnmatchedFiles: false });
+      expect(prisma.processJob.update).not.toHaveBeenCalled();
+      expect(titleStatus.recomputeMovie).not.toHaveBeenCalled();
+    });
 
-        await service.encodeCompleted(1, '/library/ep.mkv', 'ffmpeg …');
-
-        expect(prisma.processJob.update).toHaveBeenCalledWith(
-          expect.objectContaining({ data: expect.objectContaining({ status: 'COMPLETED' }) }),
-        );
+    it('encodeFailed on a STOPPED job writes nothing and recomputes nothing', async () => {
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'STOPPED',
+        sourceFile: { mediaSource: { status: 'SCANNED' } },
       });
+
+      await service.encodeFailed(
+        1,
+        'error.encode.corrupt_input',
+        undefined,
+        'ffmpeg exited 1',
+      );
+
+      expect(prisma.processJob.update).not.toHaveBeenCalled();
+      expect(prisma.processJob.updateMany).not.toHaveBeenCalled();
+      expect(titleStatus.recomputeMovie).not.toHaveBeenCalled();
+    });
+
+    it('encodeCompleted on a STOPPED job lands COMPLETED', async () => {
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'STOPPED',
+        outputFilePath: null,
+        sourceFile: { mediaSourceId: 10, mediaSource: { status: 'SCANNED' } },
+      });
+      prisma.processJob.update.mockResolvedValue({
+        id: 1,
+        movieId: null,
+        episodeId: 5,
+        sourceFile: { mediaSourceId: 10 },
+      });
+      prisma.episode.update.mockResolvedValue({});
+      prisma.processJob.findMany.mockResolvedValue([
+        { id: 1, status: 'COMPLETED' },
+      ]);
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        hasUnmatchedFiles: false,
+      });
+
+      await service.encodeCompleted(1, '/library/ep.mkv', 'ffmpeg …');
+
+      expect(prisma.processJob.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'COMPLETED' }),
+        }),
+      );
+    });
   });
 
   // downloadRemove is the only path that reaches the torrent client's own
@@ -1657,7 +2160,10 @@ describe('ProcessJobsService', () => {
   // like a regression" note in plan.md.
   describe('downloadRemove — deleteFiles forwarding', () => {
     it('forwards deleteFiles: false to torrentClient.remove unchanged', async () => {
-      prisma.mediaSource.findUnique.mockResolvedValue({ id: 10, infoHash: 'abc123' });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        id: 10,
+        infoHash: 'abc123',
+      });
 
       await service.downloadRemove(10, false);
 
@@ -1665,7 +2171,10 @@ describe('ProcessJobsService', () => {
     });
 
     it('defaults deleteFiles to true when the caller omits it', async () => {
-      prisma.mediaSource.findUnique.mockResolvedValue({ id: 10, infoHash: 'abc123' });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        id: 10,
+        infoHash: 'abc123',
+      });
 
       await service.downloadRemove(10);
 
@@ -1680,23 +2189,39 @@ describe('ProcessJobsService', () => {
   // Spec 091 closes: an upload winner used to never reach the sweep at all.
   describe('downloadRemove — delegates the loser sweep to DownloadsService', () => {
     it('calls unwindLosingSiblings and still answers the not-a-torrent string for a LOCAL_FILE winner', async () => {
-      prisma.mediaSource.findUnique.mockResolvedValue({ id: 20, infoHash: null, movieId: 8 });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        id: 20,
+        infoHash: null,
+        movieId: 8,
+      });
 
       const result = await service.downloadRemove(20, false);
 
       expect(result).toBe('omitido: mediaSource 20 no es un torrent');
       expect(torrentClient.remove).not.toHaveBeenCalled();
-      expect(downloads.unwindLosingSiblings).toHaveBeenCalledWith({ id: 20, infoHash: null, movieId: 8 });
+      expect(downloads.unwindLosingSiblings).toHaveBeenCalledWith({
+        id: 20,
+        infoHash: null,
+        movieId: 8,
+      });
     });
 
     it('calls unwindLosingSiblings for a torrent winner too, after its own remove', async () => {
-      prisma.mediaSource.findUnique.mockResolvedValue({ id: 10, infoHash: 'winner-hash', movieId: 7 });
+      prisma.mediaSource.findUnique.mockResolvedValue({
+        id: 10,
+        infoHash: 'winner-hash',
+        movieId: 7,
+      });
 
       const result = await service.downloadRemove(10, false);
 
       expect(result).toBe('removido: mediaSource 10');
       expect(torrentClient.remove).toHaveBeenCalledWith('winner-hash', false);
-      expect(downloads.unwindLosingSiblings).toHaveBeenCalledWith({ id: 10, infoHash: 'winner-hash', movieId: 7 });
+      expect(downloads.unwindLosingSiblings).toHaveBeenCalledWith({
+        id: 10,
+        infoHash: 'winner-hash',
+        movieId: 7,
+      });
     });
   });
 
@@ -1738,16 +2263,24 @@ describe('ProcessJobsService', () => {
       it('removes the stale probe before adding it again for a search with probeCount 1', async () => {
         prisma.subtitleSearch.findMany.mockResolvedValue([{ id: 7 }]);
         const order: string[] = [];
-        probeQueue.removeProbe.mockImplementation(async () => { order.push('remove'); });
-        probeQueue.addProbe.mockImplementation(async () => { order.push('add'); });
+        probeQueue.removeProbe.mockImplementation(async () => {
+          order.push('remove');
+        });
+        probeQueue.addProbe.mockImplementation(async () => {
+          order.push('add');
+        });
 
         await service.reconcileOrphanedEncodes();
 
         expect(prisma.subtitleSearch.findMany).toHaveBeenCalledWith(
-          expect.objectContaining({ where: { status: 'WAITING', probeCount: 1 } }),
+          expect.objectContaining({
+            where: { status: 'WAITING', probeCount: 1 },
+          }),
         );
         expect(probeQueue.removeProbe).toHaveBeenCalledWith(7);
-        expect(probeQueue.addProbe).toHaveBeenCalledWith({ subtitleSearchId: 7 });
+        expect(probeQueue.addProbe).toHaveBeenCalledWith({
+          subtitleSearchId: 7,
+        });
         expect(order).toEqual(['remove', 'add']);
       });
 
@@ -1804,7 +2337,9 @@ describe('ProcessJobsService', () => {
     // queued against a queue that never received it.
     it('leaves a job WAITING, never QUEUED, when addEncode throws', async () => {
       prisma.processJob.findMany.mockResolvedValue([orphan({ id: 7 })]);
-      encodeQueue.addEncode.mockRejectedValueOnce(new Error('redis unreachable'));
+      encodeQueue.addEncode.mockRejectedValueOnce(
+        new Error('redis unreachable'),
+      );
 
       await service.reconcileOrphanedEncodes();
 
@@ -1821,7 +2356,9 @@ describe('ProcessJobsService', () => {
     });
 
     it('resets progress/encodeSpeed and increments recoveryCount for a requeued job (REQ-3)', async () => {
-      prisma.processJob.findMany.mockResolvedValue([orphan({ id: 5, recoveryCount: 0 })]);
+      prisma.processJob.findMany.mockResolvedValue([
+        orphan({ id: 5, recoveryCount: 0 }),
+      ]);
 
       await service.reconcileOrphanedEncodes();
 
@@ -1838,7 +2375,14 @@ describe('ProcessJobsService', () => {
 
     // Spec 054, REQ-4
     it('fails a job at the allowance with the exhaustion key instead of requeuing it, and does not grow its counter', async () => {
-      prisma.processJob.findMany.mockResolvedValue([orphan({ id: 9, recoveryCount: 1, movieId: 3, movie: { status: 'ENCODING' } })]);
+      prisma.processJob.findMany.mockResolvedValue([
+        orphan({
+          id: 9,
+          recoveryCount: 1,
+          movieId: 3,
+          movie: { status: 'ENCODING' },
+        }),
+      ]);
 
       const result = await service.reconcileOrphanedEncodes();
 
@@ -1894,7 +2438,13 @@ describe('ProcessJobsService', () => {
     // Spec 054, REQ-5
     it('skips a job whose target is already possessed, without consuming the allowance', async () => {
       prisma.processJob.findMany.mockResolvedValue([
-        orphan({ id: 3, movie: { filePath: '/media/movies/x.mkv', mediaServerPresentAt: null } }),
+        orphan({
+          id: 3,
+          movie: {
+            filePath: '/media/movies/x.mkv',
+            mediaServerPresentAt: null,
+          },
+        }),
       ]);
 
       const result = await service.reconcileOrphanedEncodes();
@@ -1906,7 +2456,13 @@ describe('ProcessJobsService', () => {
 
     it('skips an episode-owned job whose target is already possessed', async () => {
       prisma.processJob.findMany.mockResolvedValue([
-        orphan({ id: 4, movieId: null, movie: null, episodeId: 8, episode: { filePath: null, mediaServerPresentAt: new Date() } }),
+        orphan({
+          id: 4,
+          movieId: null,
+          movie: null,
+          episodeId: 8,
+          episode: { filePath: null, mediaServerPresentAt: new Date() },
+        }),
       ]);
 
       const result = await service.reconcileOrphanedEncodes();

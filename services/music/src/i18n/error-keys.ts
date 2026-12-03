@@ -1,0 +1,5 @@
+// Spec 126, REQ-4 REQ-13
+export const ERROR_MUSIC_YOUTUBE_BLOCKED = 'error.music.youtube_blocked';
+export const ERROR_MUSIC_VIDEO_UNAVAILABLE = 'error.music.video_unavailable';
+export const ERROR_MUSIC_DOWNLOAD_FAILED = 'error.music.download_failed';
+export const ERROR_MUSIC_DOWNLOAD_GONE = 'error.music.download_gone';

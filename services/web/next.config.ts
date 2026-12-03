@@ -20,6 +20,26 @@ const nextConfig: NextConfig = {
         hostname: "image.tmdb.org",
         pathname: "/t/p/**",
       },
+      {
+        protocol: "https",
+        hostname: "coverartarchive.org",
+      },
+      {
+        protocol: "https",
+        hostname: "archive.org",
+      },
+      {
+        protocol: "https",
+        hostname: "*.archive.org",
+      },
+      {
+        protocol: "https",
+        hostname: "assets.fanart.tv",
+      },
+      {
+        protocol: "https",
+        hostname: "r2.theaudiodb.com",
+      },
     ],
   },
 };

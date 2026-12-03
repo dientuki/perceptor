@@ -4,6 +4,14 @@ import { Download } from '@/downloads/entities/download.entity';
 import { AllowService } from '@/auth/decorators/allow-service.decorator';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
+import { i18nError } from '@/i18n/i18n-error';
+import { ERROR_KEYS } from '@/i18n/error-keys';
+
+function assertService(principal: AuthPrincipal): void {
+  if (principal.type !== 'service') {
+    throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
+  }
+}
 
 @Resolver()
 export class DownloadsResolver {
@@ -16,8 +24,13 @@ export class DownloadsResolver {
     name: 'torrentCompleted',
     description: 'Aviso del cliente de torrents de que una descarga terminó',
   })
-  async torrentCompleted(@Args('infoHash') infoHash: string): Promise<string> {
-    return this.downloadsService.handleTorrentCompleted(infoHash);
+  torrentCompleted(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('infoHash') infoHash: string,
+  ): Promise<string> {
+    // Spec 135, REQ-1
+    assertService(principal);
+    return this.downloadsService.handleHookCompletion(infoHash);
   }
 
   // Spec 022, REQ-17

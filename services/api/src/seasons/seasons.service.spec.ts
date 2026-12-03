@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SeasonsService } from './seasons.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { QbittorrentClient, TorrentClientError } from '@/clients/torrent/client';
+import {
+  QbittorrentClient,
+  TorrentClientError,
+} from '@/clients/torrent/client';
 import { DownloadsService } from '@/downloads/downloads.service';
 import { SettingsService } from '@/settings/settings.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
@@ -20,7 +23,9 @@ import { join } from 'node:path';
 jest.mock('@/clients/indexer/resolve-info-hash');
 jest.mock('@tus/server', () => ({ Server: class {} }));
 jest.mock('@tus/file-store', () => ({ FileStore: class {} }));
-const mockResolveInfoHash = resolveInfoHash as jest.MockedFunction<typeof resolveInfoHash>;
+const mockResolveInfoHash = resolveInfoHash as jest.MockedFunction<
+  typeof resolveInfoHash
+>;
 
 // This suite mirrors episodes.service.spec.ts's central concern one relation
 // shallower: a season-pack acquisition is the entry point Spec 013, REQ-14
@@ -53,6 +58,7 @@ describe('SeasonsService', () => {
       findFirst: jest.Mock;
       findUniqueOrThrow: jest.Mock;
     };
+    musicTorrent: { findFirst: jest.Mock };
     mediaSource: {
       findFirst: jest.Mock;
       findUnique: jest.Mock;
@@ -89,6 +95,7 @@ describe('SeasonsService', () => {
         findFirst: jest.fn(),
         findUniqueOrThrow: jest.fn(),
       },
+      musicTorrent: { findFirst: jest.fn().mockResolvedValue(null) },
       mediaSource: {
         findFirst: jest.fn(),
         findUnique: jest.fn(),
@@ -120,12 +127,20 @@ describe('SeasonsService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: QbittorrentClient, useValue: qbittorrent },
         { provide: DownloadsService, useValue: downloads },
-        { provide: SettingsService, useValue: { getMap: jest.fn().mockResolvedValue({}) } },
+        {
+          provide: SettingsService,
+          useValue: { getMap: jest.fn().mockResolvedValue({}) },
+        },
         { provide: MediaRootsService, useValue: mediaRoots },
         { provide: ProcessQueueService, useValue: queue },
         { provide: SessionService, useValue: sessions },
         { provide: UploadsService, useValue: uploads },
-        { provide: ActiveEmbedGuard, useValue: { assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined) } },
+        {
+          provide: ActiveEmbedGuard,
+          useValue: {
+            assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: TitleStatusService, useValue: titleStatus },
       ],
     }).compile();
@@ -165,10 +180,16 @@ describe('SeasonsService', () => {
 
     // Spec 059, AC-4
     it('propagates a resolveInfoHash failure without calling qbittorrent.add or writing a MediaSource', async () => {
-      mockResolveInfoHash.mockRejectedValue(new Error('No se pudo determinar el infoHash de este release'));
+      mockResolveInfoHash.mockRejectedValue(
+        new Error('No se pudo determinar el infoHash de este release'),
+      );
 
       await expect(
-        service.addTorrentToSeason(42, { ...validInput, infoHash: null }, 'user-1'),
+        service.addTorrentToSeason(
+          42,
+          { ...validInput, infoHash: null },
+          'user-1',
+        ),
       ).rejects.toThrow('No se pudo determinar el infoHash de este release');
 
       expect(qbittorrent.add).not.toHaveBeenCalled();
@@ -183,7 +204,10 @@ describe('SeasonsService', () => {
       prisma.mediaSource.findUnique.mockResolvedValue(null); // infoHash unused
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s02');
       prisma.mediaSource.create.mockResolvedValue({ id: 100, seasonId: 42 });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
       await service.addTorrentToSeason(42, validInput, 'user-1');
 
@@ -208,9 +232,9 @@ describe('SeasonsService', () => {
     it('throws error.season.not_found for a missing or unowned season, and creates no source', async () => {
       prisma.season.findFirst.mockResolvedValue(null);
 
-      await expect(service.addMagnetToSeason(42, { magnet, force: false }, 'user-2')).rejects.toThrow(
-        'Season 42 does not exist',
-      );
+      await expect(
+        service.addMagnetToSeason(42, { magnet, force: false }, 'user-2'),
+      ).rejects.toThrow('Season 42 does not exist');
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
     });
@@ -221,7 +245,10 @@ describe('SeasonsService', () => {
       prisma.mediaSource.findUnique.mockResolvedValue(null); // infoHash unused
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s02');
       prisma.mediaSource.create.mockResolvedValue({ id: 100, seasonId: 42 });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
       await service.addMagnetToSeason(42, { magnet, force: false }, 'user-1');
 
@@ -239,12 +266,19 @@ describe('SeasonsService', () => {
     // Spec 022, REQ-7 REQ-6
     it('no longer conflicts for a merely-busy season without force', async () => {
       prisma.season.findFirst.mockResolvedValue(season);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.episode.count.mockResolvedValue(0); // no COMPLETED episode — merely busy
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s02-v2');
       prisma.mediaSource.create.mockResolvedValue({ id: 101, seasonId: 42 });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
       await service.addMagnetToSeason(42, { magnet, force: false }, 'user-1');
 
@@ -261,17 +295,26 @@ describe('SeasonsService', () => {
     // already-downloaded episodes, with nothing failing anywhere.
     it('rejects with error.season.already_completed when at least one episode is COMPLETED', async () => {
       prisma.season.findFirst.mockResolvedValue(season);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.episode.count.mockResolvedValue(1);
 
       await expect(
         service.addMagnetToSeason(42, { magnet, force: false }, 'user-1'),
-      ).rejects.toThrow('This season already has downloaded episodes. Confirm to replace the current files.');
+      ).rejects.toThrow(
+        'This season already has downloaded episodes. Confirm to replace the current files.',
+      );
 
       expect(prisma.episode.count).toHaveBeenCalledWith({
         where: {
           seasonId: 42,
-          OR: [{ filePath: { not: null } }, { mediaServerPresentAt: { not: null } }],
+          OR: [
+            { filePath: { not: null } },
+            { mediaServerPresentAt: { not: null } },
+          ],
         },
       });
       expect(qbittorrent.add).not.toHaveBeenCalled();
@@ -285,26 +328,41 @@ describe('SeasonsService', () => {
     // Spec 087, REQ-2
     it('rejects with error.season.already_completed when no episode is COMPLETED but a delivered source survives', async () => {
       prisma.season.findFirst.mockResolvedValue(season);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.episode.count.mockResolvedValue(0);
       downloads.hasDeliveredSource.mockResolvedValue(true);
 
       await expect(
         service.addMagnetToSeason(42, { magnet, force: false }, 'user-1'),
-      ).rejects.toThrow('This season already has downloaded episodes. Confirm to replace the current files.');
+      ).rejects.toThrow(
+        'This season already has downloaded episodes. Confirm to replace the current files.',
+      );
 
-      expect(downloads.hasDeliveredSource).toHaveBeenCalledWith({ seasonId: 42 });
+      expect(downloads.hasDeliveredSource).toHaveBeenCalledWith({
+        seasonId: 42,
+      });
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
     });
 
     it('with force, accepts the torrent then demotes the previously active source before creating the replacement', async () => {
       prisma.season.findFirst.mockResolvedValue(season);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s02-v2');
       prisma.mediaSource.create.mockResolvedValue({ id: 101, seasonId: 42 });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
       await service.addMagnetToSeason(42, { magnet, force: true }, 'user-1');
 
@@ -314,7 +372,8 @@ describe('SeasonsService', () => {
       // rejected add() would leave the previously active source wrongly
       // demoted with no replacement.
       const addOrder = qbittorrent.add.mock.invocationCallOrder[0];
-      const demoteOrder = downloads.demoteDeliveredSources.mock.invocationCallOrder[0];
+      const demoteOrder =
+        downloads.demoteDeliveredSources.mock.invocationCallOrder[0];
       const createOrder = prisma.mediaSource.create.mock.invocationCallOrder[0];
       expect(addOrder).toBeLessThan(demoteOrder);
       expect(demoteOrder).toBeLessThan(createOrder);
@@ -333,11 +392,18 @@ describe('SeasonsService', () => {
     // Spec 087, REQ-4
     it('with force, demotes only the season-scoped delivered sources, leaving an in-flight sibling alone', async () => {
       prisma.season.findFirst.mockResolvedValue(season);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s02-v2');
       prisma.mediaSource.create.mockResolvedValue({ id: 101, seasonId: 42 });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
       await service.addMagnetToSeason(42, { magnet, force: true }, 'user-1');
 
@@ -362,9 +428,9 @@ describe('SeasonsService', () => {
         season: null,
       });
 
-      await expect(service.addMagnetToSeason(42, { magnet, force: false }, 'user-1')).rejects.toThrow(
-        'That magnet is already attached to «Dune»',
-      );
+      await expect(
+        service.addMagnetToSeason(42, { magnet, force: false }, 'user-1'),
+      ).rejects.toThrow('That magnet is already attached to «Dune»');
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
       expect(prisma.mediaSource.update).not.toHaveBeenCalled();
@@ -376,13 +442,16 @@ describe('SeasonsService', () => {
       prisma.mediaSource.findUnique.mockResolvedValue({
         id: 8,
         movie: null,
-        episode: { episodeNumber: 1, season: { seasonNumber: 3, show: { title: 'Reacher' } } },
+        episode: {
+          episodeNumber: 1,
+          season: { seasonNumber: 3, show: { title: 'Reacher' } },
+        },
         season: null,
       });
 
-      await expect(service.addMagnetToSeason(42, { magnet, force: false }, 'user-1')).rejects.toThrow(
-        'That magnet is already attached to «Reacher S03E01»',
-      );
+      await expect(
+        service.addMagnetToSeason(42, { magnet, force: false }, 'user-1'),
+      ).rejects.toThrow('That magnet is already attached to «Reacher S03E01»');
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
     });
@@ -397,7 +466,9 @@ describe('SeasonsService', () => {
         season: { id: 7, seasonNumber: 1, show: { title: 'Reacher' } },
       });
 
-      await expect(service.addMagnetToSeason(42, { magnet, force: false }, 'user-1')).rejects.toThrow(
+      await expect(
+        service.addMagnetToSeason(42, { magnet, force: false }, 'user-1'),
+      ).rejects.toThrow(
         'That magnet is already attached to «Reacher Season 1»',
       );
       expect(qbittorrent.add).not.toHaveBeenCalled();
@@ -418,7 +489,10 @@ describe('SeasonsService', () => {
       qbittorrent.info.mockResolvedValue([]);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s02');
       prisma.mediaSource.update.mockResolvedValue({ id: 5, seasonId: 42 });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
       await service.addMagnetToSeason(42, { magnet, force: false }, 'user-1');
 
@@ -428,7 +502,11 @@ describe('SeasonsService', () => {
 
     it('rejects a malformed magnet before touching qBittorrent or the database', async () => {
       await expect(
-        service.addMagnetToSeason(42, { magnet: 'not-a-magnet', force: false }, 'user-1'),
+        service.addMagnetToSeason(
+          42,
+          { magnet: 'not-a-magnet', force: false },
+          'user-1',
+        ),
       ).rejects.toThrow();
 
       expect(prisma.season.findFirst).not.toHaveBeenCalled();
@@ -439,9 +517,15 @@ describe('SeasonsService', () => {
       prisma.season.findFirst.mockResolvedValue(season);
       prisma.mediaSource.findFirst.mockResolvedValue(null);
       prisma.mediaSource.findUnique.mockResolvedValue(null);
-      qbittorrent.add.mockRejectedValue(new TorrentClientError('qBittorrent rechazó el torrent (500)', 500));
+      qbittorrent.add.mockRejectedValue(
+        new TorrentClientError('qBittorrent rechazó el torrent (500)', 500),
+      );
 
-      await expect(service.addMagnetToSeason(42, { magnet, force: false }, 'user-1')).rejects.toMatchObject({ response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } } });
+      await expect(
+        service.addMagnetToSeason(42, { magnet, force: false }, 'user-1'),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } },
+      });
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
       expect(prisma.mediaSource.update).not.toHaveBeenCalled();
     });
@@ -512,7 +596,9 @@ describe('SeasonsService', () => {
 
     it('starts a held, unfinished ERROR duplicate and keeps its path and url', async () => {
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
-      qbittorrent.info.mockResolvedValue([{ hash: HASH.toUpperCase(), state: 'PAUSED' }]);
+      qbittorrent.info.mockResolvedValue([
+        { hash: HASH.toUpperCase(), state: 'PAUSED' },
+      ]);
 
       const result = await service.addMagnetToSeason(
         42,
@@ -534,7 +620,11 @@ describe('SeasonsService', () => {
     });
 
     it('demotes an active sibling after start and before the row update when force reactivates', async () => {
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 6, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 6,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
       qbittorrent.info.mockResolvedValue([{ hash: HASH, state: 'PAUSED' }]);
 
@@ -543,9 +633,9 @@ describe('SeasonsService', () => {
       expect(qbittorrent.start.mock.invocationCallOrder[0]).toBeLessThan(
         downloads.demoteDeliveredSources.mock.invocationCallOrder[0],
       );
-      expect(downloads.demoteDeliveredSources.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.mediaSource.update.mock.invocationCallOrder[0],
-      );
+      expect(
+        downloads.demoteDeliveredSources.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.mediaSource.update.mock.invocationCallOrder[0]);
     });
 
     it('runs the completion path after the row update for a held, finished ERROR duplicate', async () => {
@@ -556,14 +646,18 @@ describe('SeasonsService', () => {
 
       expect(qbittorrent.start).not.toHaveBeenCalled();
       expect(downloads.handleTorrentCompleted).toHaveBeenCalledWith(HASH);
-      expect(prisma.mediaSource.update.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(
+        prisma.mediaSource.update.mock.invocationCallOrder[0],
+      ).toBeLessThan(
         downloads.handleTorrentCompleted.mock.invocationCallOrder[0],
       );
     });
 
     it('performs a genuine add for an ERROR duplicate qBittorrent no longer holds', async () => {
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
-      qbittorrent.info.mockResolvedValue([{ hash: 'f'.repeat(40), state: 'READY' }]);
+      qbittorrent.info.mockResolvedValue([
+        { hash: 'f'.repeat(40), state: 'READY' },
+      ]);
       qbittorrent.add.mockResolvedValue('/downloads/new');
 
       await service.addMagnetToSeason(42, { magnet, force: false }, 'user-1');
@@ -578,14 +672,20 @@ describe('SeasonsService', () => {
     });
 
     it('propagates an unreachable client from an ERROR duplicate before any write', async () => {
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 6, seasonId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 6,
+        seasonId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
       const failure = new TorrentClientError('down', 503);
       qbittorrent.info.mockRejectedValue(failure);
 
       await expect(
         service.addMagnetToSeason(42, { magnet, force: true }, 'user-1'),
-      ).rejects.toMatchObject({ response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } } });
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } },
+      });
 
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expectNoWrites();
@@ -626,7 +726,9 @@ describe('SeasonsService', () => {
       it('refuses a season with a COMPLETED episode without force and creates nothing', async () => {
         prisma.episode.count.mockResolvedValue(1);
 
-        await expect(service.startSeasonUpload(42, false, 'user-1')).rejects.toMatchObject({
+        await expect(
+          service.startSeasonUpload(42, false, 'user-1'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.season.already_completed' } },
         });
 
@@ -640,11 +742,15 @@ describe('SeasonsService', () => {
         prisma.episode.count.mockResolvedValue(0);
         downloads.hasDeliveredSource.mockResolvedValue(true);
 
-        await expect(service.startSeasonUpload(42, false, 'user-1')).rejects.toMatchObject({
+        await expect(
+          service.startSeasonUpload(42, false, 'user-1'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.season.already_completed' } },
         });
 
-        expect(downloads.hasDeliveredSource).toHaveBeenCalledWith({ seasonId: 42 });
+        expect(downloads.hasDeliveredSource).toHaveBeenCalledWith({
+          seasonId: 42,
+        });
         expect(prisma.mediaSource.create).not.toHaveBeenCalled();
       });
 
@@ -659,9 +765,9 @@ describe('SeasonsService', () => {
           { seasonId: 42 },
           expect.any(String),
         );
-        expect(downloads.demoteDeliveredSources.mock.invocationCallOrder[0]).toBeLessThan(
-          prisma.mediaSource.create.mock.invocationCallOrder[0],
-        );
+        expect(
+          downloads.demoteDeliveredSources.mock.invocationCallOrder[0],
+        ).toBeLessThan(prisma.mediaSource.create.mock.invocationCallOrder[0]);
         expect(prisma.mediaSource.create.mock.calls[0][0].data).toMatchObject({
           kind: 'LOCAL_FOLDER',
           status: 'PENDING',
@@ -692,17 +798,27 @@ describe('SeasonsService', () => {
       const open = () => ({ id: 900, seasonId: 42, downloadPath: dir });
 
       beforeEach(() => {
-        prisma.season.findUniqueOrThrow.mockResolvedValue({ id: 42, episodes: [] });
+        prisma.season.findUniqueOrThrow.mockResolvedValue({
+          id: 42,
+          episodes: [],
+        });
       });
 
       it('refuses a second close without enqueueing a second scan', async () => {
         await writeFile(join(dir, 'e01.mkv'), 'x');
-        sessions.findOpenSeasonSession.mockResolvedValueOnce(open()).mockResolvedValueOnce(null);
-        downloads.resolveRace.mockResolvedValue({ outcome: 'WON', message: 'ganador: mediaSource 900, 0 pausado(s)' });
+        sessions.findOpenSeasonSession
+          .mockResolvedValueOnce(open())
+          .mockResolvedValueOnce(null);
+        downloads.resolveRace.mockResolvedValue({
+          outcome: 'WON',
+          message: 'ganador: mediaSource 900, 0 pausado(s)',
+        });
         prisma.mediaSource.updateMany.mockResolvedValue({ count: 1 });
 
         await service.finishSeasonUpload(900, 'user-1');
-        await expect(service.finishSeasonUpload(900, 'user-1')).rejects.toMatchObject({
+        await expect(
+          service.finishSeasonUpload(900, 'user-1'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.upload.session_not_open' } },
         });
 
@@ -713,10 +829,17 @@ describe('SeasonsService', () => {
       it('recomputes the season before enqueueing the scan', async () => {
         await writeFile(join(dir, 'e01.mkv'), 'x');
         const order: string[] = [];
-        titleStatus.recomputeSeason.mockImplementation(async () => void order.push('recompute'));
-        queue.addSourceReady.mockImplementation(async () => void order.push('add'));
+        titleStatus.recomputeSeason.mockImplementation(
+          async () => void order.push('recompute'),
+        );
+        queue.addSourceReady.mockImplementation(
+          async () => void order.push('add'),
+        );
         sessions.findOpenSeasonSession.mockResolvedValue(open());
-        downloads.resolveRace.mockResolvedValue({ outcome: 'WON', message: 'ganador: mediaSource 900, 0 pausado(s)' });
+        downloads.resolveRace.mockResolvedValue({
+          outcome: 'WON',
+          message: 'ganador: mediaSource 900, 0 pausado(s)',
+        });
         prisma.mediaSource.updateMany.mockResolvedValue({ count: 1 });
 
         await service.finishSeasonUpload(900, 'user-1');
@@ -728,10 +851,15 @@ describe('SeasonsService', () => {
       it('does not enqueue when a concurrent close already flipped the row', async () => {
         await writeFile(join(dir, 'e01.mkv'), 'x');
         sessions.findOpenSeasonSession.mockResolvedValue(open());
-        downloads.resolveRace.mockResolvedValue({ outcome: 'WON', message: 'ganador: mediaSource 900, 0 pausado(s)' });
+        downloads.resolveRace.mockResolvedValue({
+          outcome: 'WON',
+          message: 'ganador: mediaSource 900, 0 pausado(s)',
+        });
         prisma.mediaSource.updateMany.mockResolvedValue({ count: 0 });
 
-        await expect(service.finishSeasonUpload(900, 'user-1')).rejects.toMatchObject({
+        await expect(
+          service.finishSeasonUpload(900, 'user-1'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.upload.session_not_open' } },
         });
 
@@ -742,7 +870,9 @@ describe('SeasonsService', () => {
         await mkdir(join(dir, 'nested'));
         sessions.findOpenSeasonSession.mockResolvedValue(open());
 
-        await expect(service.finishSeasonUpload(900, 'user-1')).rejects.toMatchObject({
+        await expect(
+          service.finishSeasonUpload(900, 'user-1'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.upload.session_empty' } },
         });
 
@@ -760,7 +890,9 @@ describe('SeasonsService', () => {
           message: 'mediaSource 900 superado, el target ya tiene un ganador',
         });
 
-        await expect(service.finishSeasonUpload(900, 'user-1')).rejects.toMatchObject({
+        await expect(
+          service.finishSeasonUpload(900, 'user-1'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.upload.superseded' } },
         });
 
@@ -798,11 +930,17 @@ describe('SeasonsService', () => {
         processJobs: [],
         season: { showId: 1, mediaSources: [] as { status: string }[] },
       };
-      const showRow = { status: 'MISSING', seasons: [{ episodes: [episodeRow] }] };
+      const showRow = {
+        status: 'MISSING',
+        seasons: [{ episodes: [episodeRow] }],
+      };
 
       const realPrisma: any = {
         season: {
-          findUnique: jest.fn(async () => ({ showId: 1, episodes: [{ id: episodeRow.id }] })),
+          findUnique: jest.fn(async () => ({
+            showId: 1,
+            episodes: [{ id: episodeRow.id }],
+          })),
         },
         episode: {
           findUnique: jest.fn(async () => episodeRow),
@@ -812,7 +950,10 @@ describe('SeasonsService', () => {
           }),
         },
         show: {
-          findUnique: jest.fn(async () => ({ ...showRow, seasons: [{ episodes: [episodeRow] }] })),
+          findUnique: jest.fn(async () => ({
+            ...showRow,
+            seasons: [{ episodes: [episodeRow] }],
+          })),
           updateMany: jest.fn(async () => ({ count: 1 })),
         },
       };
@@ -829,32 +970,49 @@ describe('SeasonsService', () => {
         episodeRow.season.mediaSources.push({ status: 'QUEUED' });
         return { id: 100, seasonId: 42 };
       });
-      prisma.season.findUniqueOrThrow.mockResolvedValue({ ...season, episodes: [] });
+      prisma.season.findUniqueOrThrow.mockResolvedValue({
+        ...season,
+        episodes: [],
+      });
 
-      const moduleWithRealTitleStatus: TestingModule = await Test.createTestingModule({
-        providers: [
-          SeasonsService,
-          AttachSourceService,
-          { provide: PrismaService, useValue: prisma },
-          { provide: QbittorrentClient, useValue: qbittorrent },
-          { provide: DownloadsService, useValue: downloads },
-          { provide: SettingsService, useValue: { getMap: jest.fn().mockResolvedValue({}) } },
-          { provide: MediaRootsService, useValue: mediaRoots },
-          { provide: ProcessQueueService, useValue: queue },
-          { provide: SessionService, useValue: sessions },
-          { provide: UploadsService, useValue: uploads },
-          { provide: ActiveEmbedGuard, useValue: { assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined) } },
-          { provide: TitleStatusService, useValue: realTitleStatus },
-        ],
-      }).compile();
-      const serviceWithRealTitleStatus = moduleWithRealTitleStatus.get<SeasonsService>(SeasonsService);
+      const moduleWithRealTitleStatus: TestingModule =
+        await Test.createTestingModule({
+          providers: [
+            SeasonsService,
+            AttachSourceService,
+            { provide: PrismaService, useValue: prisma },
+            { provide: QbittorrentClient, useValue: qbittorrent },
+            { provide: DownloadsService, useValue: downloads },
+            {
+              provide: SettingsService,
+              useValue: { getMap: jest.fn().mockResolvedValue({}) },
+            },
+            { provide: MediaRootsService, useValue: mediaRoots },
+            { provide: ProcessQueueService, useValue: queue },
+            { provide: SessionService, useValue: sessions },
+            { provide: UploadsService, useValue: uploads },
+            {
+              provide: ActiveEmbedGuard,
+              useValue: {
+                assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined),
+              },
+            },
+            { provide: TitleStatusService, useValue: realTitleStatus },
+          ],
+        }).compile();
+      const serviceWithRealTitleStatus =
+        moduleWithRealTitleStatus.get<SeasonsService>(SeasonsService);
 
       expect(episodeRow.status).toBe('MISSING');
 
       // The pack attaches: the aired episode, with nothing else backing it,
       // lifts off MISSING because a non-ERROR, non-SCANNED season source now
       // exists (isLiftedBySeasonPack).
-      await serviceWithRealTitleStatus.addTorrentToSeason(42, validSeasonTorrentInput, 'user-1');
+      await serviceWithRealTitleStatus.addTorrentToSeason(
+        42,
+        validSeasonTorrentInput,
+        'user-1',
+      );
       expect(episodeRow.status).toBe('QUEUED');
 
       // The pack is gone (deleted, scanned or errored) — the season has no

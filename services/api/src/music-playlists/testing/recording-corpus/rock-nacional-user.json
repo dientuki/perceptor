@@ -1,0 +1,220 @@
+{
+  "playlist": {"name": "LO MEJOR DEL ROCK NACIONAL ARGENTINO", "spotifyId": "1GBwfEyXm5HCpy3DCmKO6n"},
+  "entries": [
+    {
+      "spotifyTrackId": "1MRhIdcloOD0uiiG3ybXGX",
+      "title": "Un Poco de Amor Francés",
+      "artistLine": "Patricio Rey y sus Redonditos de Ricota",
+      "durationMs": 206200,
+      "expected": {"releaseGroupMbid": "53a96cee-0d60-3d7f-92ac-e5c0252e3b90", "title": "La mosca y la sopa"},
+      "search": {
+        "title": "Un Poco de Amor Francés",
+        "artist": "Patricio Rey y sus Redonditos de Ricota",
+        "recordings": [
+          {"id": "f260f46b-c429-4b77-af89-8506955ea652", "title": "Un Poco De Amor Francés", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "7d02b087-954b-4dbf-afd6-4aa12dd95d8f", "title": "Autopista Center (22 de Noviembre, 1991)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1991-11-22"}]},
+          {"id": "1779b7ac-b9fa-4188-964f-775d8c0aa92c", "title": "Un Poco de Amor Francés", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "e9886012-a7b3-493f-a890-f6d9257bf16f", "title": "Centro Municipal de Exposiciones (03 de Octubre, 1992)", "primary-type": "Album", "secondary-types": ["Live"]}}]},
+          {"id": "b3a94319-c088-42e3-b58f-749c6b8a603b", "title": "Un poco de amor francés", "length": 207600, "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Official", "release-group": {"id": "53a96cee-0d60-3d7f-92ac-e5c0252e3b90", "title": "La mosca y la sopa", "primary-type": "Album"}, "date": "1991"}, {"status": "Bootleg", "release-group": {"id": "794a803a-eb3d-42ca-80eb-80d58f8d8e48", "title": "Rolling Stone y MTV presentan: Los 100 Hits del Rock Argentino", "primary-type": "Other", "secondary-types": ["Compilation"]}}]},
+          {"id": "0708ec86-77ae-4273-8af8-9e445333eb08", "title": "Un Poco De Amor Francés", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "32a1adfb-5aff-4727-afa7-791ff012edfc", "title": "Autopista Center (24 de Noviembre, 1991)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1991-11-24"}]},
+          {"id": "f9b34fd7-881e-4e8d-822d-9464968fd94d", "title": "Un Poco De Amor Francés", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "8ec1bdbe-1c57-4ce9-975f-a268dc815975", "title": "Autopista Center (23 de Noviembre, 1991)", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "1991-11-23"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "0PRKHMMl54aCQi2PZSqxYg",
+      "title": "Rebelión en la jaula",
+      "artistLine": "Skay Beilinson",
+      "durationMs": 160383,
+      "expected": {"releaseGroupMbid": "1018c32b-8453-4f85-850b-62e76acbe803", "title": "Rebelión en la jaula"},
+      "search": {
+        "title": "Rebelión en la jaula",
+        "artist": "Skay Beilinson",
+        "recordings": [
+          {"id": "b4b26dbc-8edd-43b9-adff-36bf3d5bcc62", "title": "Rebelión en la jaula", "length": 160384, "artist-credit": [{"name": "Skay Beilinson", "artist": {"id": "98577043-3c1e-47c6-a0c2-058aaba1551a", "name": "Skay Beilinson"}}], "releases": [{"status": "Official", "release-group": {"id": "1018c32b-8453-4f85-850b-62e76acbe803", "title": "Rebelión en la jaula", "primary-type": "Single"}, "date": "2026-10-07"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6vNaGz1KH44XJ9zRyCE81I",
+      "title": "Tan Solo",
+      "artistLine": "Los Piojos",
+      "durationMs": 240013,
+      "expected": null,
+      "ambiguous": true,
+      "note": "not sure which Los Piojos album holds this recording",
+      "search": {
+        "title": "Tan Solo",
+        "artist": "Los Piojos",
+        "recordings": [
+          {"id": "8b86c851-d6b5-4564-9673-ba559ffe2a67", "title": "Tan Solo", "length": 258413, "artist-credit": [{"name": "Los Piojos", "artist": {"id": "3311ad1f-a411-420b-9071-d7300095fceb", "name": "Los Piojos"}}], "releases": [{"status": "Official", "release-group": {"id": "934c56c9-0df7-38b4-8f1a-a43e9a6a6524", "title": "Ritual", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "1999-08-01"}]},
+          {"id": "dbd063c7-1dee-4c66-896a-5eed81b70205", "title": "Tan Solo", "length": 237040, "artist-credit": [{"name": "Los Piojos", "artist": {"id": "3311ad1f-a411-420b-9071-d7300095fceb", "name": "Los Piojos"}}], "releases": [{"status": "Official", "release-group": {"id": "5542e3f4-b55b-496f-b28e-d11f99dc1b71", "title": "blues de aca", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1993"}]},
+          {"id": "e64818cb-736c-4905-997f-9d17680684e9", "title": "Tan solo", "length": 238021, "artist-credit": [{"name": "Los Piojos", "artist": {"id": "3311ad1f-a411-420b-9071-d7300095fceb", "name": "Los Piojos"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "794a803a-eb3d-42ca-80eb-80d58f8d8e48", "title": "Rolling Stone y MTV presentan: Los 100 Hits del Rock Argentino", "primary-type": "Other", "secondary-types": ["Compilation"]}}, {"status": "Official", "release-group": {"id": "baa1515c-4833-3377-a9e4-05604192db10", "title": "Chac tu chac", "primary-type": "Album"}, "date": "1993"}]},
+          {"id": "c8fce703-6fbd-4e62-b0cf-c172aae9eb90", "title": "Tan solo (Vivo)", "length": 258000, "artist-credit": [{"name": "Los Piojos", "artist": {"id": "3311ad1f-a411-420b-9071-d7300095fceb", "name": "Los Piojos"}}], "releases": [{"status": null, "release-group": {"id": "32b74e7e-aa6f-4332-ae98-f3377e488e36", "title": "Los Piojos", "primary-type": "Album", "secondary-types": ["Compilation", "Live"]}, "date": "2008"}]},
+          {"id": "deb584b6-33fd-4c9a-87d6-7adc667f0ffc", "title": "Tan solo (En vivo)", "length": 258000, "artist-credit": [{"name": "Los Piojos", "artist": {"id": "3311ad1f-a411-420b-9071-d7300095fceb", "name": "Los Piojos"}}], "releases": [{"status": "Official", "release-group": {"id": "832b5e25-f2d7-4ad8-aa28-9dcd9226fc9f", "title": "1989 - 2002", "primary-type": "Album", "secondary-types": ["Compilation", "Live"]}, "date": "2002"}]},
+          {"id": "862ff3d9-a29e-478a-ada6-af0848579b8c", "title": "Tan solo (en vivo)", "length": 394000, "artist-credit": [{"name": "Los Piojos", "artist": {"id": "3311ad1f-a411-420b-9071-d7300095fceb", "name": "Los Piojos"}}], "releases": [{"status": "Official", "release-group": {"id": "446eb535-fc88-4148-8acd-8a2699840d6d", "title": "Desde lejos no se ve (en vivo)", "primary-type": "Album", "secondary-types": ["Live"]}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2WdUGOhRfNTueQAWpmmyh6",
+      "title": "Caminando",
+      "artistLine": "Ciro y los Persas",
+      "durationMs": 280192,
+      "expected": {"releaseGroupMbid": "28788edc-b29f-4ac8-a52e-56b0d44aa273", "title": "27"},
+      "search": {
+        "title": "Caminando",
+        "artist": "Ciro y los Persas",
+        "recordings": [
+          {"id": "15e42389-e35b-4c65-a901-75563ad7c549", "title": "Caminando", "length": 279000, "artist-credit": [{"name": "Ciro y Los Persas", "artist": {"id": "c10c6e60-a1bc-493c-8eb5-05136b1aa126", "name": "Ciro y Los Persas"}}], "releases": [{"status": "Official", "release-group": {"id": "28788edc-b29f-4ac8-a52e-56b0d44aa273", "title": "27", "primary-type": "Album"}, "date": "2012-11-14"}]},
+          {"id": "28f38f42-7827-47f1-9c85-a646063cf488", "title": "Caminando (Antes Ferro 2014 en Vivo)", "length": 297000, "artist-credit": [{"name": "Ciro y Los Persas", "artist": {"id": "c10c6e60-a1bc-493c-8eb5-05136b1aa126", "name": "Ciro y Los Persas"}}], "releases": [{"status": "Official", "release-group": {"id": "8c89252c-3dab-49c8-9e62-c079831133f1", "title": "Qué placer verte otra vez", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2015-08-28"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "0VWBsKl936U9OO0zypvRCZ",
+      "title": "Ji Ji Ji",
+      "artistLine": "Patricio Rey y sus Redonditos de Ricota",
+      "durationMs": 334600,
+      "expected": {"releaseGroupMbid": "8b916008-5ced-3e29-a69b-73ecd2fd915c", "title": "Oktubre"},
+      "search": {
+        "title": "Ji Ji Ji",
+        "artist": "Patricio Rey y sus Redonditos de Ricota",
+        "recordings": [
+          {"id": "b07f2c93-bc1d-44b9-a5c6-482a4dea2e0b", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "58776d89-3523-4d93-bb60-7405b537c541", "title": "Estadio Centenario de Montevideo, Uruguay (22 de Abril, 2001)", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2001-04-22"}]},
+          {"id": "7b74fcca-841a-4691-8172-f5c0408d9355", "title": "Ji ji ji", "disambiguation": "live, 1988-07-09: Teatro Tronador, Mar del Plata, Buenos Aires, Argentina", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "7fd101e3-03c1-4ea9-be84-960bc6ec18cb", "title": "Teatro Tronador (9 de julio, 1988)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1988-07-09"}]},
+          {"id": "f3768322-a58b-4a6a-8758-9a71d5c022da", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "e9886012-a7b3-493f-a890-f6d9257bf16f", "title": "Centro Municipal de Exposiciones (03 de Octubre, 1992)", "primary-type": "Album", "secondary-types": ["Live"]}}]},
+          {"id": "2b88b2e9-1b01-43de-a355-c3627f956acf", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "111c24d1-5d1d-445b-8521-c42571648514", "title": "Estadio Club Atlético Huracán (14 de Mayo, 1994)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1994-05-14"}]},
+          {"id": "10ad31f4-1d7a-4c91-a1e1-ebea746909ed", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "aab1d535-2553-49c9-ae71-ed50f95ab37d", "title": "Estadio Club Atlético River Plate (15 de Abril, 2000)", "primary-type": null, "secondary-types": ["Live"]}, "date": "2000"}]},
+          {"id": "0be01a91-1b94-4b13-85ce-d2286e647efc", "title": "Ji ji ji", "length": 341000, "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "2d66aa2f-179e-43a4-ad19-398798b622f8", "title": "Estadio Chateau Carreras, Córdoba (04 de Agosto, 2001)", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2001-08-04"}]},
+          {"id": "0c308879-28e2-4341-a3a5-50b21cc89da0", "title": "Ji ji ji", "disambiguation": "live, 1989-12-03: Estadio Obras Sanitarias, Buenos Aires, Argentina", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "4f6e36f4-bd46-340a-8f7f-59f7a479270d", "title": "Estadio Obras Sanitarias (03 de Diciembre, 1989)", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "1989-12-03"}]},
+          {"id": "53daca8f-3757-4c6a-a7de-fcb07926501e", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "2afd8e20-66ff-41fe-bdfb-5d69a4de17bd", "title": "Estadio Club Atlético River Plate (16 de Abril, 2000)", "primary-type": null, "secondary-types": ["Live"]}, "date": "2000"}]},
+          {"id": "14b7ff1e-5f7a-4b3b-b522-000dcfe78434", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "3a7a470a-7aae-4b93-9bf2-4949ca8da130", "title": "Palacio Peñarol de Montevideo, Uruguay (22 de Julio, 1989)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1989"}]},
+          {"id": "465f1372-3831-4c49-a1cd-6088618ef547", "title": "Ji ji ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": []},
+          {"id": "cafe60d4-5103-4959-a480-737f6cb7aa53", "title": "Ji ji ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": []},
+          {"id": "3d3b87af-6980-4b98-96fe-6311ed5e8ddb", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "32a1adfb-5aff-4727-afa7-791ff012edfc", "title": "Autopista Center (24 de Noviembre, 1991)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1991-11-24"}]},
+          {"id": "61314f25-9cd0-48dd-9aae-37757de7a4b1", "title": "Ji ji ji", "disambiguation": "live, 1986-10: Paladium, Buenos Aires, Argentina", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "de0e1929-046f-34e5-8aa5-38900078f83d", "title": "Paladium (18 de Octubre, 1986)", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "1986-10-18"}]},
+          {"id": "643afc41-4e84-4b57-8f89-c4c1945ff2f4", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "83e4f9ee-184e-4dda-addc-d66c4dd5e5fb", "title": "Patinodromo de Mar del Plata (19 de Junio, 1999)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1999"}]},
+          {"id": "db19c22b-7df3-4639-b4a1-fc31ea628d86", "title": "Ji Ji Ji", "artist-credit": [{"name": "Patricio Rey y sus Redonditos de Ricota", "artist": {"id": "956301d0-4b3c-4ffc-9898-b39305d25112", "name": "Patricio Rey y sus Redonditos de Ricota"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "7d02b087-954b-4dbf-afd6-4aa12dd95d8f", "title": "Autopista Center (22 de Noviembre, 1991)", "primary-type": null, "secondary-types": ["Live"]}, "date": "1991-11-22"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "3QpGKiFdfdI6saJKtdpkeo",
+      "title": "Locura",
+      "artistLine": "Ale Kurz, Jóvenes Pordioseros",
+      "durationMs": 180064,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Locura",
+        "artist": "Ale Kurz",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "0ZAJ660VP57lLK4U7NlGOy",
+      "title": "Nunca quise",
+      "artistLine": "Intoxicados",
+      "durationMs": 260371,
+      "expected": {"releaseGroupMbid": "4daee902-8470-3632-a5ec-4eafb50acd18", "title": "Otro día en el planeta Tierra"},
+      "search": {
+        "title": "Nunca quise",
+        "artist": "Intoxicados",
+        "recordings": [
+          {"id": "d7469c11-ecc7-444b-b31f-c27f13ad6c8e", "title": "Nunca quise", "disambiguation": "live: Luna Park, Buenos Aires, Argentina", "artist-credit": [{"name": "Intoxicados", "artist": {"id": "a60761b5-3aa0-4cd3-b61e-49ee458886fa", "name": "Intoxicados"}}], "releases": [{"status": "Official", "release-group": {"id": "4daee902-8470-3632-a5ec-4eafb50acd18", "title": "Otro día en el planeta Tierra", "primary-type": "Album"}, "date": "2006-11-29"}]},
+          {"id": "f4dfd9a4-b74c-49ed-9f1f-01d9c3278bc5", "title": "Nunca quise", "length": 260373, "artist-credit": [{"name": "Intoxicados", "artist": {"id": "a60761b5-3aa0-4cd3-b61e-49ee458886fa", "name": "Intoxicados"}}], "releases": [{"status": "Official", "release-group": {"id": "4daee902-8470-3632-a5ec-4eafb50acd18", "title": "Otro día en el planeta Tierra", "primary-type": "Album"}, "date": "2005-09-29"}]},
+          {"id": "7e40f0d2-2efb-42b9-bb39-54ab49eaf6fa", "title": "Nunca quise", "length": 260413, "artist-credit": [{"name": "Intoxicados", "artist": {"id": "a60761b5-3aa0-4cd3-b61e-49ee458886fa", "name": "Intoxicados"}}], "releases": [{"status": "Official", "release-group": {"id": "70c3bbc7-8267-4909-8a4f-191194c837f7", "title": "Cuatro décadas de rock nacional. Cuarta Década 1996-2006", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "2006"}]},
+          {"id": "91574f05-0f22-4340-addd-23eb5d596ad8", "title": "Nunca quise", "length": 228000, "disambiguation": "live: Luna Park, Buenos Aires, Argentina", "artist-credit": [{"name": "Intoxicados", "artist": {"id": "a60761b5-3aa0-4cd3-b61e-49ee458886fa", "name": "Intoxicados"}}], "releases": [{"status": "Official", "release-group": {"id": "4daee902-8470-3632-a5ec-4eafb50acd18", "title": "Otro día en el planeta Tierra", "primary-type": "Album"}, "date": "2006-11-29"}]},
+          {"id": "cb1aba58-1e84-46de-9e0b-04ef3f9eda99", "title": "Nunca quise (en vivo Luna Park)", "length": 261000, "artist-credit": [{"name": "Intoxicados", "artist": {"id": "a60761b5-3aa0-4cd3-b61e-49ee458886fa", "name": "Intoxicados"}}], "releases": [{"status": "Official", "release-group": {"id": "af08ea75-8173-4ec7-91a0-a7a8309e1c50", "title": "Otra noche en la luna (Episodio I)", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2020-11-13"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "07VSJ08wRdi2jfY4wSJXdP",
+      "title": "Fuego en la Herida",
+      "artistLine": "Wasofuentes",
+      "durationMs": 240000,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Fuego en la Herida",
+        "artist": "Wasofuentes",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "2k1cLb4rfmim4LYdd4qXdA",
+      "title": "Desprevenido",
+      "artistLine": "EDECÀN, Skay Beilinson",
+      "durationMs": 269719,
+      "expected": {"releaseGroupMbid": "ad39bf1e-9a0f-4c20-9158-40ca04b429fe", "title": "El síndrome de la cueva"},
+      "search": {
+        "title": "Desprevenido",
+        "artist": "EDECÀN",
+        "recordings": [
+          {"id": "d61560d8-5fdb-4e34-bc17-87aad1cdfa18", "title": "Desprevenido", "length": 269000, "artist-credit": [{"name": "Edecán", "joinphrase": " feat. ", "artist": {"id": "c040a373-4240-45e5-8829-99751abe2dc8", "name": "Edecán"}}, {"name": "Skay Beilinson", "artist": {"id": "98577043-3c1e-47c6-a0c2-058aaba1551a", "name": "Skay Beilinson"}}], "releases": [{"status": "Official", "release-group": {"id": "ad39bf1e-9a0f-4c20-9158-40ca04b429fe", "title": "El síndrome de la cueva", "primary-type": "Album"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2kjmc4T50b7JHGeLRsQoUO",
+      "title": "Paraiso Criminal",
+      "artistLine": "LEVY BAND",
+      "durationMs": 225830,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Paraiso Criminal",
+        "artist": "LEVY BAND",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "0uuEqOyKlABOB7hzWKcEeG",
+      "title": "A las Nueve",
+      "artistLine": "No Te Va Gustar",
+      "durationMs": 207866,
+      "expected": {"releaseGroupMbid": "66ed995e-506c-45e8-8bfa-b16f4879c864", "title": "El calor del pleno invierno"},
+      "search": {
+        "title": "A las Nueve",
+        "artist": "No Te Va Gustar",
+        "recordings": [
+          {"id": "cd7d17b5-9ed6-4229-9ae7-15f6c0990ea3", "title": "A las nueve", "length": 207533, "artist-credit": [{"name": "No Te Va Gustar", "artist": {"id": "bbd05acc-33f0-4db6-bc01-41c8b4bfe2df", "name": "No Te Va Gustar"}}], "releases": [{"status": "Official", "release-group": {"id": "66ed995e-506c-45e8-8bfa-b16f4879c864", "title": "El calor del pleno invierno", "primary-type": "Album"}, "date": "2012-10-18"}]},
+          {"id": "04f0ddac-ea48-48f2-8105-e84eae080b5a", "title": "A las nueve", "length": 207016, "artist-credit": [{"name": "No Te Va Gustar", "artist": {"id": "bbd05acc-33f0-4db6-bc01-41c8b4bfe2df", "name": "No Te Va Gustar"}}], "releases": [{"status": "Official", "release-group": {"id": "260d42d7-f70a-4a90-be73-c73f07c91aeb", "title": "Desde acá qué cerca queda el cielo: En vivo en Bogotá", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2024-10-14"}]},
+          {"id": "5f509bce-5f24-47df-9460-d1389064acc2", "title": "A las nueve", "length": 202000, "artist-credit": [{"name": "No Te Va Gustar", "artist": {"id": "bbd05acc-33f0-4db6-bc01-41c8b4bfe2df", "name": "No Te Va Gustar"}}], "releases": [{"status": "Official", "release-group": {"id": "c284f92a-dc91-4ac8-a3ca-3cb593f6e9a4", "title": "Otras canciones", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2019-04-12"}]},
+          {"id": "97a91835-d6e2-4504-82fb-0facf040bc79", "title": "A las nueve", "length": 204000, "disambiguation": "live, 2013-04-06: Costanera Sur, Buenos Aires, Argentina", "artist-credit": [{"name": "No Te Va Gustar", "artist": {"id": "bbd05acc-33f0-4db6-bc01-41c8b4bfe2df", "name": "No Te Va Gustar"}}], "releases": [{"status": "Official", "release-group": {"id": "7e6eea08-bae2-42ef-b2ef-85fa5e445def", "title": "NTVG en vivo: Buenos Aires", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2014-01-13"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "76XKHBfatLmrZBAQnAVXQA",
+      "title": "Intocable",
+      "artistLine": "Ale Kurz",
+      "durationMs": 209674,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Intocable",
+        "artist": "Ale Kurz",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "5kRFlfWSTdQXl6AATz3xn8",
+      "title": "Costumbres Argentinas - En Vivo",
+      "artistLine": "Los Abuelos De La Nada",
+      "durationMs": 197933,
+      "expected": null,
+      "ambiguous": true,
+      "note": "live 1985 recording; which live release Spotify carries is unclear",
+      "search": {
+        "title": "Costumbres Argentinas",
+        "artist": "Los Abuelos De La Nada",
+        "recordings": [
+          {"id": "64d8ce20-0787-4d4f-b1dc-a883c1929c2a", "title": "Costumbres argentinas", "length": 195506, "disambiguation": "live, 1985-05: Teatro Ópera, Buenos Aires, Argentina", "artist-credit": [{"name": "Los Abuelos de la Nada", "artist": {"id": "4a8caef2-56e4-4358-a66a-f2346bd7dfa5", "name": "Los Abuelos de la Nada"}}], "releases": [{"status": "Official", "release-group": {"id": "f361c70f-c120-3021-bdd5-01e4ef464076", "title": "Los Abuelos de la Nada 1", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1994"}, {"status": "Official", "release-group": {"id": "25e1a11c-3781-4068-88ae-3a304a7ea0c0", "title": "Oro: Grandes éxitos", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "2002"}, {"status": "Official", "release-group": {"id": "d6ae9784-0153-32bd-8dc7-68f8700b9342", "title": "Oro", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1996"}, {"status": "Official", "release-group": {"id": "5350bf77-fcd9-3764-85d9-0fe2fef05a43", "title": "En el Ópera", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "1985"}, {"status": "Official", "release-group": {"id": "a173d974-322b-32cf-8937-29b1ce9b7929", "title": "Himno de mi corazón", "primary-type": "Album"}, "date": "2002"}, {"status": "Official", "release-group": {"id": "ca0fbd45-16d5-3b0e-ab2b-f0b48fdf3439", "title": "Completo", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1997"}, {"status": "Official", "release-group": {"id": "7ed2ba7f-b6a3-4ce9-bc92-a9981aed29e7", "title": "'81-'91", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "2001"}, {"status": "Official", "release-group": {"id": "1b6ebce2-a84d-38fc-9d97-82bbfc39dec5", "title": "Clásicos del rock en español", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1998-07-14"}, {"status": "Official", "release-group": {"id": "6fd316d1-2539-303f-9c0e-094bda53de5d", "title": "Oro", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "2004"}, {"status": "Official", "release-group": {"id": "ad217d8b-69f8-3296-8f03-693817577c64", "title": "El álbum", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1994"}]},
+          {"id": "eb08fe32-2e17-4609-8576-9c50eef69435", "title": "Costumbres argentinas (en vivo)", "length": 182986, "artist-credit": [{"name": "Los Abuelos de la Nada", "artist": {"id": "4a8caef2-56e4-4358-a66a-f2346bd7dfa5", "name": "Los Abuelos de la Nada"}}], "releases": [{"status": "Official", "release-group": {"id": "789e8759-b6fb-3b83-9f11-4ac08d4b8bbe", "title": "1982-1987: Himnos del corazón", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "1999"}]},
+          {"id": "1d6f444b-c2b1-411d-8d90-b6faa502a206", "title": "Costumbres argentinas", "length": 161000, "artist-credit": [{"name": "Los Abuelos de la Nada", "joinphrase": " feat. ", "artist": {"id": "4a8caef2-56e4-4358-a66a-f2346bd7dfa5", "name": "Los Abuelos de la Nada"}}, {"name": "Benjamín Amadeo", "artist": {"id": "846fd3ad-b782-496c-b65f-8db615bbd72d", "name": "Benjamín Amadeo"}}], "releases": [{"status": "Official", "release-group": {"id": "a9b555f1-e696-4782-8235-37e7193e2c52", "title": "Y amigos", "primary-type": "Album"}, "date": "2021-08-18"}]}
+        ]
+      }
+    }
+  ]
+}
