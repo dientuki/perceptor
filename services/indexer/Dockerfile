@@ -1,4 +1,4 @@
-FROM lscr.io/linuxserver/prowlarr:3.0.2
+FROM lscr.io/linuxserver/prowlarr:3.1.0
 
 # jq edits the JSON of /api/v1/config/host; curl already ships in the base image
 # (docker-compose.yaml's healthcheck uses it).
