@@ -22,8 +22,8 @@ Mirror the task list into the session task tracker so progress is visible.
 Walk the groups in order. Within a group, dispatch every unblocked task; run the `[P]` ones in
 parallel by putting multiple Agent calls in a single message.
 
-Route by tag: `[api]` → the `api` agent, `[web]` → `web`, `[worker]` → `worker`, `[infra]` →
-`infra`. `[docs]` you do yourself.
+Route by tag: `[api]` → the `api` agent, `[web]` → `web`, `[worker]` → `worker`, `[music]` →
+`music`, `[infra]` → `infra`. `[docs]` you do yourself.
 
 **Never dispatch an `[infra]` task to a service agent.** Those tasks live in
 `docker-compose.yaml`, `.env.example`, `bin/` and `services/*/Dockerfile` — outside every service

@@ -6,6 +6,7 @@ import type { DownloadError } from "@/types/downloads";
 
 interface DownloadErrorLineProps {
   error: DownloadError;
+  hideStage?: boolean;
 }
 
 const KNOWN_STAGES = ["DOWNLOAD", "SCAN", "ENCODE", "REPLACED"];
@@ -25,7 +26,10 @@ function parseParams(raw: string | null): Record<string, unknown> | undefined {
   }
 }
 
-export default function DownloadErrorLine({ error }: DownloadErrorLineProps) {
+export default function DownloadErrorLine({
+  error,
+  hideStage = false,
+}: DownloadErrorLineProps) {
   const t = useTranslations("downloads.panel");
   const tErrors = useTranslations("errors");
 
@@ -35,9 +39,10 @@ export default function DownloadErrorLine({ error }: DownloadErrorLineProps) {
     parseParams(error.params),
     error.message,
   );
-  const stageLabel = KNOWN_STAGES.includes(error.stage)
-    ? t(`stage.${error.stage}`)
-    : null;
+  const stageLabel =
+    !hideStage && KNOWN_STAGES.includes(error.stage)
+      ? t(`stage.${error.stage}`)
+      : null;
 
   return (
     <div className="mt-1 text-base text-error-500">

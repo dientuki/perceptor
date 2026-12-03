@@ -14,6 +14,7 @@ import { getTorrentGroups } from "@/actions/preferences";
 import { getScheduledTasks } from "@/actions/scheduler";
 import { getSettings } from "@/actions/settings";
 import { getSubtitleProviders } from "@/actions/subtitle-providers";
+import { getYoutubeCookiesStatus } from "@/actions/youtube-cookies";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import SettingsForm from "@/components/settings/SettingsForm";
 
@@ -50,6 +51,7 @@ export default async function SettingsPage() {
     subtitleProviders,
     languages,
     libraryTagMigration,
+    youtubeCookies,
   ] = await Promise.all([
     getSettings(),
     getMediaRoots(),
@@ -61,6 +63,7 @@ export default async function SettingsPage() {
     getSubtitleProviders(),
     getLanguages(),
     getLibraryTagMigration(),
+    getYoutubeCookiesStatus(),
   ]);
 
   // web's own values, never fetched from api — see 055-environment-panel's
@@ -88,6 +91,7 @@ export default async function SettingsPage() {
               uploadEndpoint={uploadEndpoint}
               webDomain={webDomain}
               libraryTagMigration={libraryTagMigration}
+              youtubeCookies={youtubeCookies}
             />
           </div>
         </div>

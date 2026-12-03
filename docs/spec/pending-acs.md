@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-11-20**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-03**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 51 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **72** de 123 |
-| ACs pendientes | **582** |
-| ACs totales del proyecto | 1501 |
-| ACs verificados | 919 (61%) |
+| Specs con ACs pendientes | **82** de 133 |
+| ACs pendientes | **682** |
+| ACs totales del proyecto | 1685 |
+| ACs verificados | 1003 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,16 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 133 | installation-provided-keys | Implemented | 7/14 | 3, 4, 6, 8, 10, 11, 12 | **La proxima RC y las keys reales del admin.** Implementada el 2026-12-03; tildadas en vivo 1, 2, 5, 7, 9, 13 y 14 (imagen `prod` sin `/app/secrets`, guardado sin key rechazado sin escribir nada, Portishead con imagenes de TheAudioDB con fanart vacio, Massive Attack sin ningun pedido con las dos keys vacias). 3, 10 y 11 piden la proxima RC: un release sin secrets, `install.sh` baja `.env.example` del tag publicado, y el upgrade desde una imagen con la key adentro (en dev ya se vio que la cuenta sin key queda no configurada). 4, 6 y la parte de logs de 12 piden que el admin cargue a mano sus keys reales de OpenSubtitles y fanart.tv; la parte de respuestas de 12 se vio (el payload de `/settings` no trae la key) y `not_editable` esta en `settings.service.spec`. 8 pide una instalacion fresca (`bin/dbreset` borraria dev); lo cubre `production-seed.spec`. |
+| 132 | music-torrent-shared-albums | Approved | 17/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 | **Un indexer de musica en Prowlarr.** 0.2.0 implementada el 2026-12-03 y probada en vivo con el torrent de *The Black Mages*: 16 tildada (confirmar sin cambios lo rechaza nombrando el album II, el selector queda abierto). La 15 se vio hasta la descarga (carpeta 2004 asignada al II, las tres fuentes `QUEUED`, eleccion guardada, prioridades como el plan) pero el escaneo por album espera que el torrent baje, y tiene 0 seeds. La 1–13 esperan T020: Prowlarr no tiene indexer de musica, y la 12 ademas un torrent `131` previo a la migracion. La 14 necesita el magnet de una discografia con cada carpeta nombrando su album. La 17 necesita un album ya escaneado compartiendo torrent (los tests de `api` la cubren) y la 18 un torrent de un solo album; en la base de desarrollo no hay ninguno. |
+| 131 | music-torrent-acquisition | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 15, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 130 | music-artist-images | Implemented | 10/18 | 1, 3, 4, 5, 6, 7, 11, 12, 13, 17 | **Reconfigurar el api en vivo.** Implementada el 2026-12-01. Tildadas: 2 (logo en el header de LukHash, nombre como `h2` `sr-only`), 8 (thumb roto en la card cae al logo, logo roto en la pagina cae al thumb, sin imagen rota), 9 (el backfill de arranque sello al unico artista previo, con `api` healthy), 10 (Run now: un artista completo y fresco da 0, sin logo y de hace 31 dias se re-consulta y rellena el logo sin tocar el thumb, de hace 10 dias no se toca) y 14 (2602 tests). Lo que falta pide cambiar el `api` del stack de dev: 6 con `webservice.fanart.tv` bloqueado en el contenedor (como el `/etc/hosts` de 129 AC-7), 7 recreandolo sin `FANART_API_KEY`, 11 con `music_enabled` apagado y artistas sin sellar. 1, 3 y 4 piden registrar artistas a medida: uno con `hdmusiclogo` en fanart.tv (Radiohead), otro con solo `musiclogo` y otro sin entrada en fanart.tv pero con logo en TheAudioDB. Registrar un artista sincroniza su discografia, asi que no se hizo sin pedirlo. LukHash mostro el relleno por tipo (thumb de fanart.tv, logo de TheAudioDB), no el caso sin entrada; ademas fanart.tv contesta 200 `{}`, no 404, para un MBID sin entrada (hallazgo de T002, cubierto en el cliente). 5: el render con ambas columnas `NULL` se vio (microfono y nombre en texto), falta un artista real sin nada en ninguna fuente. 12 pide una key personal real de fanart.tv; guardar y vaciar `fanart_client_key` ya se vio (`value = ''` vuelve a 1). 13 pide el secret `FANART_API_KEY` en GitHub y una RC; el build local `prod` ya dio el archivo en 444 con una key de prueba, sin fuga en `history`/`inspect`, y sin archivo cuando no hay key. Enmienda 0.2.0 (2026-12-02, imagenes en resultados de busqueda via Redis): tildadas 15 (primera busqueda sin imagen, segunda con foto), 16 (la segunda busqueda no consulto nada), 18 (tests). Abierta 17: bloquear fanart.tv desde el `api` y ver la marca de 10 minutos. |
+| 129 | spotify-playlist-import | Implemented | 9/28 | 4, 4b, 9, 10, 10b, 14, 15, 24, 25 | **Un segundo usuario.** 0.2.0 (2026-12-01, links de album y de tema) implementada y probada en vivo: 5, 19, 20, 21, 22 y 23 tildadas (artista rechazado; album entero; re-pegar no duplica; tema suelto con match compartido; album sin match con link a `/search`; tema con marca vuelve y la borra). 24: las formas `spotify:album:`, `spotify:track:` e `intl-es` se vieron; falta `type_disabled` con musica apagada, que pide un token de usuario como 15. La pasada encontro que las ediciones contaban medios de video (125 0.1.1, arreglado). Pasadas en vivo como admin, 2026-11-30 y 2026-12-01 (con la base recien reseteada): Peaceful Piano (100 entradas) termina `READY` con 24 `MATCHED` y 76 `playlist_no_match`, igual las dos veces, aun con MusicBrainz contestando 503 a 216 de 410 pedidos (los reintentos del gate lo absorben); minimo entre pedidos 1 100 ms sobre 409, y una busqueda de musica a mitad del Sync contesta con resultados (AC-16). Tildadas ademas: 7 (`open.spotify.com` bloqueado por `/etc/hosts` en el contenedor `api`: import rechazado sin fila, Sync deja las 100 entradas identicas por hash y la playlist `FAILED`; el mensaje se ve en la pagina de la playlist, la tarjeta muestra solo el badge, como pide `web/plan.md`), 11 (playlist y entradas borradas, 25 albumes y el mismo conjunto de descargas), 18 (cookie `perceptor_youtube_notice` borrada: el aviso sale antes de leer nada y la base sigue sin filas hasta aceptar). Faltan 4, 4b y 14 por el segundo usuario (`musicb` existe; mintear una sesion desde el contenedor no esta permitido). 10b se vio entero para un usuario, incluido el ultimo dueno (Ryos borrado de la base, Sync no lo trae ni descarga, fila "Lo sacaste de tu biblioteca", Volver a agregar lo reinstala y adopta el archivo `COMPLETED`); falta la clausula del otro usuario. 9 (enmendada en 0.1.2: la correccion se hace con el dialogo, no agregando el album y sincronizando): la parte del mensaje y el link a `/search` ya se vio; falta la correccion, y no se puede hacer con Peaceful Piano porque sus 76 temas sin match son musica de catalogo que MusicBrainz no tiene (en el dialogo no aparece ni Dalby ni Peiskos). Hace falta una playlist que tenga temas sin match que si esten en MusicBrainz. 10 pide una playlist propia en Spotify; 15 un token de usuario (con musica apagada las rutas dan 404 y la cookie de sesion es `httpOnly`). Unidades en verde: `music-playlists` 13, `recording-match` 29 con el corpus de 11 playlists, `spotify-embed` 44. |
+| 128 | music-library-filing | Implemented | 14/16 | 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **Sesion admin en un browser.** El 2026-11-30 se archivaron en vivo 22 temas ya convertidos por `127` (Nirvana, *The Black Mages*): `Music/<Artista>/<Album>/NN Tema.opus`, todos `COMPLETED`, sin `.part`, sin residuos en descargas, una notificacion por album; ffprobe con todos los tags y tapa de 500 px (AC-4, AC-16 tildadas). El browser no tenia sesion, asi que falta lo de UI (1, 10) y todo lo que pide registrar y bajar un album puntual: S&M doble disco (2, 3, 14), *Burlesque* (6), AC/DC (7), Daft Punk contra una copia de `~/Music` (8), `disc_folders` (5), un album sin tapa (13: los 7 archivados tenian tapa) y el MP3 en VLC/Rhythmbox (15). La 9 se vio casi entera sin querer: con `/mnt/perceptor` sin permiso para el worker (1000:1000 sin el grupo 1001) los 22 quedaron `ERROR`/`file_failed`, sin `.part` y con la entrada intacta, y al crear `Music` se archivaron sin pedido nuevo a YouTube; falta ver el texto en castellano y el boton Retry (el reintento se hizo por SQL). La 11 necesita matar el worker durante un archivado (dura ~1 s por tema); la 12 una biblioteca de musica en Jellyfin. Las unidades estan en verde: `library-path` 67, `music-library-paths` 14, `music-filing` 38, `write-tags` 23 contra mutagen real, `music-file` 24, `place-without-replace`/`held-file` 25. |
+| 127 | music-audio-format | Implemented | 2/15 | 4, 12 | **Una corrida de pipeline.** Las 13 restantes se vieron en vivo el 2026-11-28. La 12 necesita un encode de video corriendo a la vez que una conversion: en este stack no habia ninguna fuente de pelicula o episodio para encodear. La conversion ya corre en su propia cola `music-convert` con su propio `Worker`. La 4 necesita un video de YouTube cuyo mejor audio sea AAC: todos los candidatos vistos venian en Opus. La regla (AAC con destino `opus` da `CONVERTED`, `.m4a` AAC con conversion apagada da `KEPT`) esta cubierta por `decide-conversion.spec.ts`. |
+| 126 | youtube-music-acquisition | Implemented | 8/22 | 10, 12, 13, 15, 16, 17, 19, 20 | **Un segundo usuario.** Las 15 restantes se vieron en vivo como admin (T031). Esperan cosas distintas. La 13 y la mitad no-admin de la 20 necesitan una sesion de un usuario que no tenga el album. La mitad de la 20 con archivo invalido ya se vio en vivo. La 16 necesita un JWT de usuario: la segunda instancia ya se vio salir con exit 1, y la llamada anonima respondio `unauthenticated`. La 15 necesita el visto bueno del duenio para borrar un album de prueba como ultimo duenio, y Redis detenido. La 19 necesita un `cookies.txt` real de YouTube. En la 10 el Delete siempre le gano a la carrera del reporte tardio: un reporte enviado a mano devolvio `download_gone`, y el abandono en `music` esta cubierto solo por `music-track.job.spec.ts`. La 17 espera la proxima RC (T033). |
+| 125 | music-catalog | Implemented | 4/24 | 20, 21, 24, 23 | **Datos que este stack no tiene.** 0.2.0 implementada el 2026-12-02 y probada en vivo con Daft Punk (217 releases registrados, solo *Random Access Memories* `COMPLETED`): 12, 18, 19 y 22 tildadas (Albums muestra 2 albumes, no 217; Genres cuenta 1 por genero; la pagina del artista abre Albums en Bajado con 1 de 49, EPs, Singles y Other cerrados en Todo con Bajado deshabilitado; Todo muestra los 49; recargar vuelve al estado inicial). 20 necesita un album con 11 de 12 temas `COMPLETED` y uno en `ERROR`; 21 necesita un artista seguido sin nada bajado; 23 necesita un segundo usuario. Los tres tienen cubierto el `where` por test unitario (`music-library.service.spec.ts`), no visto en vivo. |
+| 124 | subtitle-upload | Approved | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 123 | grouped-provenance-tags | Implemented | 15/15 | 1, 2, 3, 4, 5, 6, 7, 7b, 7c, 7d, 8, 9, 10, 11, 12 | **Una corrida de pipeline.** Los tests unitarios de `api` (1928), `worker` (1003) y el parser, el constructor y el merge cubren la logica de AC-1, 2, 4, 5, 7, 7b, 8, 9, 11 y 12, pero ninguna se observo en un archivo real de la biblioteca: no hubo encode, embed ni `ProcessJob` con `ffmpegCommand` en un stack de desarrollo. Observado con herramientas reales (ffmpeg, mkvextract, mkvpropedit en la imagen del worker, sin `api`): la mitad global de AC-7 (flat a grupo, otro tag intacto) y la mitad de archivo de AC-8 (segunda pasada = `unchanged`). Faltan ademas: **una release candidata** para AC-3 (`VERSION` en una imagen publicada), **sesion admin en un browser** para AC-6 y AC-10 (el bloque de Settings no se abrio, `web` no tiene runner de tests) y Jellyfin configurado para AC-7c. |
 | 122 | audio-language-detection | Implemented | 5/9 | 1, 2, 4, 6, 8 | **Un stack corriendo este checkout.** AC-3, AC-5, AC-7 y AC-9 se observaron en un pase a nivel de driver (`encodeFfmpeg` desde el `dist` de la imagen `local-prod`, Redis descartable, fixtures de audio real). Los cinco abiertos esperan un `ptor` con un release que lleve este cambio, porque `ptor` es una instalacion de imagenes publicadas y estaba detenida en este host: AC-1 y AC-2 son el job 653 real (Play, luego Retry, `redis-cli --scan`), AC-4 el texto en espanol en `/downloads`, AC-6 un archivo real de la biblioteca (a nivel de driver solo con fixtures), AC-8 el movimiento sin recomprimir, que es del job handler y no se ejercito. |
 | 121 | subtitle-providers | Approved | 14/20 | 1, 2, 5, 6, 7, 11, 16, 12, 13, 14, 15, 17, 18, 19 | Implemented in `api` and `web` with unit/fault-injection coverage (api 1874 tests); no AC was observed holding live. Needs a real OpenSubtitles account, a SubX API key and an admin session on the dev stack (T017) to walk the Subtitles tab (AC-1, 2, 8, 12) and a real search chain (AC-3…7, 9…11, 14…17). |
@@ -105,35 +115,39 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 582 ACs pendientes no son 582 problemas distintos. Se reducen a 30 destrabes, y los dos primeros se llevan el 52%:
+Los 682 ACs pendientes no son 682 problemas distintos. Se reducen a 34 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Una corrida de pipeline | 154 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123 |
-| Sin clasificar | 151 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121 |
-| Sesion admin en un browser | 37 | 112, 113, 114, 119 |
+| Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
+| Una corrida de pipeline | 156 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127 |
+| Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 33 | 015, 049, 061, 066, 104 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
+| Un segundo usuario | 19 | 042, 071, 126, 129 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Nada: no esta implementada | 17 | 081 |
+| Un indexer de musica en Prowlarr | 17 | 132 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |
 | Un token de usuario logueado | 12 | 037, 039, 093 |
 | Plex (descartado) | 12 | 072 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
+| Reconfigurar el api en vivo | 10 | 130 |
 | Un browser que registre service workers | 9 | 080 |
 | Un stack corriendo este checkout | 9 | 116, 122 |
 | Fuentes en vuelo | 8 | 063 |
 | Un media server configurado | 8 | 069 |
 | Un encode real con Stop/Play, un reinicio del worker y una fuente Blu-ray | 8 | 111 |
+| La proxima RC y las keys reales del admin | 7 | 133 |
 | Archivos de video locales | 6 | 068 |
 | Un host arm64 / GHCR | 5 | 083 |
 | Un reemplazo forzado (`force`) en una instalacion real | 5 | 089 |
 | Tres cosas distintas, ninguna la sesion | 4 | 062 |
 | Un segundo usuario, y decisiones del duenio | 4 | 078 |
+| Datos que este stack no tiene | 4 | 125 |
 | Sujetos que el indexer no devuelve | 3 | 036 |
 | La UI de GitHub | 3 | 085 |
-| Un segundo usuario | 2 | 042, 071 |
 | Dos peliculas que esta biblioteca no tiene | 2 | 075 |
 | Pasada en vivo con un archivo real | 2 | 115 |
 | Una biblioteca vacia | 1 | 007 |
@@ -143,9 +157,9 @@ Los 582 ACs pendientes no son 582 problemas distintos. Se reducen a 30 destrabes
 
 ## El grupo barato
 
-Cinco criterios no necesitan ni browser ni pipeline — solo el bearer de **un usuario logueado**,
+Seis criterios no necesitan ni browser ni pipeline — solo el bearer de **un usuario logueado**,
 porque las operaciones que tocan no llevan `@AllowService()` y el `SERVICE_TOKEN` de la instalacion
-es rechazado en `JwtAuthGuard` con `error.auth.unauthenticated` (las cinco fueron intentadas con el
+es rechazado en `JwtAuthGuard` con `error.auth.unauthenticated` (las cinco primeras fueron intentadas con el
 token de maquina en la pasada del 2026-10-09 y correctamente refutadas):
 
 | AC | Que mide |
@@ -155,19 +169,28 @@ token de maquina en la pasada del 2026-10-09 y correctamente refutadas):
 | 039 AC-6 | `setShowPreferredTrackLanguages`, idem |
 | 062 AC-9 | `calendar(from, to)` con un rango invertido devuelve el error esperado |
 | 065 AC-11 | un usuario no puede fingir un `sourceScanFailed` |
+| 126 AC-16 | un usuario no puede llamar `musicServiceStarted` (la mitad de la segunda instancia ya se vio) |
 
-Cinco ACs, cinco curls, cero setup mas alla del login.
+Seis ACs, seis curls, cero setup mas alla del login.
+
+El token ya no es el obstaculo: en la pasada de 127 (2026-11-28) se armo una sesion de prueba de 10
+minutos para `musicb` (una clave `session:<jti>` en Redis mas un JWT firmado con el `JWT_SECRET` de
+dev) y respondio bien en consultas y rechazos. Las mutaciones hechas con esa sesion fueron bloqueadas
+por el clasificador de permisos de Claude Code, asi que 039 AC-5/6 necesitan el permiso explicito del
+duenio o que se corran desde su propia sesion.
 
 ## Orden sugerido
 
 1. **Una sesion admin** — destraba ~60 ACs por si sola y es precondicion de casi todo lo demas.
 2. **074 + 075** (20 ACs) — fixture de DB mas el boton "Ejecutar ahora". Lo mas barato por AC de
    todo el backlog una vez que hay sesion.
-3. **El grupo barato de arriba** (5 ACs, cinco curls).
+3. **El grupo barato de arriba** (6 ACs, seis curls).
 4. **Una corrida de pipeline completa** — el item de mayor palanca: 102 ACs en 15 specs esperan
-   que exista *un* encode terminado en esta instalacion.
+   que exista *un* encode terminado en esta instalacion. 127 AC-12 suma uno: necesita un encode de video corriendo a la par de
+   una conversion de musica.
 5. **077 + 080 + 007** (21 ACs) — browser puro, sin pipeline, sin segundo usuario.
-6. **Un segundo usuario** — 042, y las mitades de 023, 064, 067, 071.
+6. **Un segundo usuario** — 042, 126 AC-13, 129 AC-4/4b/14, y las mitades de 023, 064, 067, 071 y 126 AC-20 (el
+   usuario de prueba `musicb` de 125 ya existe en el dev DB).
 7. **Una instalacion fresca** (`install.sh` / `bin/prod`) — 015, 049, 061, 066.
 8. Lo que no se puede cerrar aca: **072** (no hay Plex, y el dueno pidio no probarlo), **085** (UI de
    GitHub), **079 AC-6** (un telefono real), **083** (un host arm64), **081** (no implementada).

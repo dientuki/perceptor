@@ -30,7 +30,8 @@ async function viaTorrentClient<R>(action: () => Promise<R>): Promise<R> {
 // Spec 088, REQ-1
 export type AttachOutcome = 'UNCHANGED' | 'ATTACHED';
 
-type DeliveryTarget = { movieId: number } | { episodeId: number } | { seasonId: number };
+type DeliveryTarget =
+  { movieId: number } | { episodeId: number } | { seasonId: number };
 
 function deliveryTargetFor<T extends { id: number }>(
   targetDef: AttachTarget<T>,
@@ -99,6 +100,9 @@ export class AttachSourceService {
       }
     }
 
+    // Spec 132, AC-9
+    await this.refuseMusicHeldHash(infoHash);
+
     // Spec 090, REQ-6
     if (
       existingSource &&
@@ -110,7 +114,9 @@ export class AttachSourceService {
     }
 
     // Spec 101, REQ-16
-    await this.activeEmbed.assertNoActiveEmbed(deliveryTargetFor(targetDef, target));
+    await this.activeEmbed.assertNoActiveEmbed(
+      deliveryTargetFor(targetDef, target),
+    );
 
     // Spec 087, REQ-2
     await targetDef.refuse(target, input.force);
@@ -124,7 +130,8 @@ export class AttachSourceService {
 
       if (held) {
         const finished = held.state === 'READY';
-        if (!finished) await viaTorrentClient(() => this.qbittorrent.start(hash));
+        if (!finished)
+          await viaTorrentClient(() => this.qbittorrent.start(hash));
 
         // Spec 087, REQ-3 REQ-4
         if (input.force) {
@@ -197,5 +204,24 @@ export class AttachSourceService {
         });
 
     return 'ATTACHED';
+  }
+
+  // Spec 132, AC-9
+  private async refuseMusicHeldHash(infoHash: string): Promise<void> {
+    const torrent = await this.prisma.musicTorrent.findFirst({
+      where: { infoHash: infoHash.toLowerCase(), retiredAt: null },
+      select: {
+        sources: {
+          where: { musicAlbumId: { not: null } },
+          orderBy: { id: 'asc' },
+          take: 1,
+          select: { musicAlbum: { select: { title: true } } },
+        },
+      },
+    });
+    if (!torrent) return;
+    throw i18nError.conflict(ERROR_KEYS.MAGNET_ALREADY_ATTACHED, {
+      title: torrent.sources[0]?.musicAlbum?.title ?? '',
+    });
   }
 }

@@ -21,6 +21,7 @@ const SETTINGS_SELECTION = `
     isDefault
     username
     secretSet
+    appKeySet
     languageTags
   }
   languages {
@@ -111,14 +112,15 @@ async function runMutation<K extends string>(
   return { settings: data[field] };
 }
 
-// Spec 121, REQ-3 REQ-4
+// Spec 121, REQ-3 REQ-4; Spec 133, REQ-1 REQ-3
 export async function saveSubtitleProviderAction(
   kind: SubtitleProviderKind,
   username: string | null,
   secret: string | null,
+  appKey: string | null,
 ): Promise<SubtitleProviderActionResult> {
   return runMutation(SAVE_SUBTITLE_PROVIDER_MUTATION, "saveSubtitleProvider", {
-    input: { kind, username, secret },
+    input: { kind, username, secret, appKey },
   });
 }
 

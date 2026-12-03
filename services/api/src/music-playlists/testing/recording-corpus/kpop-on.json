@@ -1,0 +1,272 @@
+{
+  "playlist": {"name": "K-Pop ON! (온)", "spotifyId": "37i9dQZF1DX9tPFwDMOaN1"},
+  "entries": [
+    {
+      "spotifyTrackId": "62pmQMfcm1leFyeKRfSaDq",
+      "title": "Angel Bite",
+      "artistLine": "TOMORROW X TOGETHER",
+      "durationMs": 153000,
+      "expected": {"releaseGroupMbid": "a8e12bfe-ef80-4910-ba7d-ec5ddf164a45", "title": "PERFECT STORM"},
+      "search": {
+        "title": "Angel Bite",
+        "artist": "TOMORROW X TOGETHER",
+        "recordings": [
+          {"id": "8e29f4fa-6759-40b5-bd92-25ea0e802550", "title": "Angel Bite", "length": 153000, "artist-credit": [{"name": "TOMORROW X TOGETHER", "artist": {"id": "9d027d72-790e-40ec-bbb7-61aa613457de", "name": "TOMORROW X TOGETHER"}}], "releases": [{"status": "Official", "release-group": {"id": "a8e12bfe-ef80-4910-ba7d-ec5ddf164a45", "title": "PERFECT STORM", "primary-type": "EP"}, "date": "2026-11-16"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5P7LMsQ1c3zMO5GhPBKzJn",
+      "title": "Lowkey",
+      "artistLine": "PLAVE, RIIZE",
+      "durationMs": 188000,
+      "expected": {"releaseGroupMbid": "3db48439-8284-4eb0-ab2f-dbb998a4fe04", "title": "Lowkey"},
+      "search": {
+        "title": "Lowkey",
+        "artist": "PLAVE",
+        "recordings": [
+          {"id": "e609d91f-38f7-4582-a1f7-1a6d949acdf4", "title": "Lowkey", "length": 188000, "artist-credit": [{"name": "PLAVE", "joinphrase": " & ", "artist": {"id": "aab90af9-fde7-4988-b26b-b2c3c8e2d8e6", "name": "PLAVE"}}, {"name": "RIIZE", "artist": {"id": "f3eaa943-71b3-44b6-8b66-74c787742aae", "name": "RIIZE"}}], "releases": [{"status": "Official", "release-group": {"id": "3db48439-8284-4eb0-ab2f-dbb998a4fe04", "title": "Lowkey", "primary-type": "Single"}, "date": "2026-11-30"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5F4jHplEDoigl1aGuBQMCb",
+      "title": "Magic - From \"Hexed\"/Korean Single Version",
+      "artistLine": "RESCENE",
+      "durationMs": 227020,
+      "expected": {"releaseGroupMbid": "1758523f-9f91-4029-935f-db915cd42e72", "title": "Magic (From \"Hexed\"/Korean Single Version)"},
+      "search": {
+        "title": "Magic",
+        "artist": "RESCENE",
+        "recordings": [
+          {"id": "4a47833a-9793-41b5-944c-5c8f65858938", "title": "Magic (From \"Hexed\"/Korean Single Version)", "length": 227020, "artist-credit": [{"name": "RESCENE", "artist": {"id": "a54fd8e2-d319-44a6-aa60-21adf17751bf", "name": "RESCENE"}}], "releases": [{"status": "Official", "release-group": {"id": "1758523f-9f91-4029-935f-db915cd42e72", "title": "Magic (From \"Hexed\"/Korean Single Version)", "primary-type": "Single", "secondary-types": ["Soundtrack"]}, "date": "2026-11-24"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "4i115Ijs5MbfNBYpNsM0Sq",
+      "title": "GiiiRIP",
+      "artistLine": "BIGBANG",
+      "durationMs": 164145,
+      "expected": {"releaseGroupMbid": "44ea7790-8ba2-4911-9aa0-f6f7317730c2", "title": "기립 (GiiiRIP)"},
+      "search": {
+        "title": "GiiiRIP",
+        "artist": "BIGBANG",
+        "recordings": [
+          {"id": "0908b73f-1d25-42b2-9b5f-e032cf86b649", "title": "기립 (GiiiRIP)", "length": 164145, "artist-credit": [{"name": "BIGBANG", "artist": {"id": "ec2bcb77-b9a1-49e2-bfe7-419586bbef48", "name": "BIGBANG"}}], "releases": [{"status": "Official", "release-group": {"id": "44ea7790-8ba2-4911-9aa0-f6f7317730c2", "title": "기립 (GiiiRIP)", "primary-type": "Single"}, "date": "2026-11-20"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "4ZkM1Zy8NYBP9Jsi9b3IKd",
+      "title": "Before Sunrise",
+      "artistLine": "WENDY",
+      "durationMs": 200000,
+      "expected": {"releaseGroupMbid": "4a23a673-78a1-4a48-8acb-4d17e8ee9e2c", "title": "Gleam Hour"},
+      "search": {
+        "title": "Before Sunrise",
+        "artist": "WENDY",
+        "recordings": [
+          {"id": "aa9d1225-9342-45e1-be94-edc31ce792e1", "title": "Before Sunrise", "length": 200000, "artist-credit": [{"name": "WENDY", "artist": {"id": "c27f4400-6fc4-41bc-bdb9-e847e8370ea5", "name": "WENDY"}}], "releases": [{"status": "Official", "release-group": {"id": "4a23a673-78a1-4a48-8acb-4d17e8ee9e2c", "title": "Gleam Hour", "primary-type": "EP"}, "date": "2026-11-23"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "02mxq1f8AdvNObgCS6GSId",
+      "title": "ICONIC",
+      "artistLine": "CL",
+      "durationMs": 142870,
+      "expected": {"releaseGroupMbid": "8348e2b2-19c1-42b1-a2e2-55b2771d9854", "title": "ICONIC"},
+      "search": {
+        "title": "ICONIC",
+        "artist": "CL",
+        "recordings": [
+          {"id": "b581dcde-3947-4411-a9f9-df94a2944114", "title": "ICONIC", "length": 142870, "artist-credit": [{"name": "CL", "artist": {"id": "549c659d-bd39-4acd-b664-d0691036e71a", "name": "CL"}}], "releases": [{"status": "Official", "release-group": {"id": "8348e2b2-19c1-42b1-a2e2-55b2771d9854", "title": "ICONIC", "primary-type": "Single"}, "date": "2026-11-20"}]},
+          {"id": "d0c77f0b-09c9-4be4-9085-a5a8c2f11e60", "title": "ICONIC", "length": 160640, "artist-credit": [{"name": "CL", "artist": {"id": "549c659d-bd39-4acd-b664-d0691036e71a", "name": "CL"}}], "releases": [{"status": "Official", "release-group": {"id": "8348e2b2-19c1-42b1-a2e2-55b2771d9854", "title": "ICONIC", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6GNvsmhrkdPp5skYLq42nY",
+      "title": "With",
+      "artistLine": "RESCENE",
+      "durationMs": 191000,
+      "expected": {"releaseGroupMbid": "0469af8f-ecf2-4766-9009-97b64d155b43", "title": "PULSE"},
+      "search": {
+        "title": "With",
+        "artist": "RESCENE",
+        "recordings": [
+          {"id": "ef977911-0feb-4fa7-8eaa-0e70514b4e9f", "title": "With", "length": 191000, "artist-credit": [{"name": "RESCENE", "artist": {"id": "a54fd8e2-d319-44a6-aa60-21adf17751bf", "name": "RESCENE"}}], "releases": [{"status": "Official", "release-group": {"id": "0469af8f-ecf2-4766-9009-97b64d155b43", "title": "PULSE", "primary-type": "EP"}, "date": "2026-11-03"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2C9poZVeujCvZsZ7RmI0gZ",
+      "title": "I Want You",
+      "artistLine": "ENHYPEN",
+      "durationMs": 210000,
+      "expected": {"releaseGroupMbid": "895fe6d6-7cc8-43fe-b409-0a94213d62a3", "title": "THE SIN : PARALLEL WORLD"},
+      "note": "original single; the remix EP that also carries it ranks above it as an EP",
+      "search": {
+        "title": "I Want You",
+        "artist": "ENHYPEN",
+        "recordings": [
+          {"id": "bf955316-d222-41d3-828d-b97925dc5799", "title": "I Want You", "length": 210000, "artist-credit": [{"name": "ENHYPEN", "artist": {"id": "95663592-1447-4579-90f7-c94733476667", "name": "ENHYPEN"}}], "releases": [{"status": "Official", "release-group": {"id": "38712434-71d0-4e9b-9144-f817e28061cb", "title": "I Want You (Remix)", "primary-type": "EP", "secondary-types": ["Remix"]}, "date": "2026-11-23"}, {"status": "Official", "release-group": {"id": "895fe6d6-7cc8-43fe-b409-0a94213d62a3", "title": "THE SIN : PARALLEL WORLD", "primary-type": "Single"}, "date": "2026-11-20"}]},
+          {"id": "0ef957e5-4212-44a4-81be-b47dc76c4a45", "title": "I Want You (instrumental)", "length": 210000, "artist-credit": [{"name": "ENHYPEN", "artist": {"id": "95663592-1447-4579-90f7-c94733476667", "name": "ENHYPEN"}}], "releases": [{"status": "Official", "release-group": {"id": "38712434-71d0-4e9b-9144-f817e28061cb", "title": "I Want You (Remix)", "primary-type": "EP", "secondary-types": ["Remix"]}, "date": "2026-11-23"}]},
+          {"id": "2401c8d7-e0e8-4858-ae03-4b8dd8277cb5", "title": "I Want You (holiday ver.)", "length": 186000, "artist-credit": [{"name": "ENHYPEN", "artist": {"id": "95663592-1447-4579-90f7-c94733476667", "name": "ENHYPEN"}}], "releases": [{"status": "Official", "release-group": {"id": "38712434-71d0-4e9b-9144-f817e28061cb", "title": "I Want You (Remix)", "primary-type": "EP", "secondary-types": ["Remix"]}, "date": "2026-11-23"}]},
+          {"id": "9aaaa903-9b22-4e4d-bfc9-a7cc624db492", "title": "I Want You (slowed ver.)", "length": 250000, "artist-credit": [{"name": "ENHYPEN", "artist": {"id": "95663592-1447-4579-90f7-c94733476667", "name": "ENHYPEN"}}], "releases": [{"status": "Official", "release-group": {"id": "38712434-71d0-4e9b-9144-f817e28061cb", "title": "I Want You (Remix)", "primary-type": "EP", "secondary-types": ["Remix"]}, "date": "2026-11-23"}]},
+          {"id": "b69d67c4-7d9a-4345-8a88-12a395b0c9cf", "title": "I Want You (sped up ver.)", "length": 143000, "artist-credit": [{"name": "ENHYPEN", "artist": {"id": "95663592-1447-4579-90f7-c94733476667", "name": "ENHYPEN"}}], "releases": [{"status": "Official", "release-group": {"id": "38712434-71d0-4e9b-9144-f817e28061cb", "title": "I Want You (Remix)", "primary-type": "EP", "secondary-types": ["Remix"]}, "date": "2026-11-23"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "1cyE4XiRueT0ANCp3CuJOK",
+      "title": "Power Trip (from GTAVI: The Album)",
+      "artistLine": "JENNIE, Grand Theft Auto VI",
+      "durationMs": 196739,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Power Trip (from GTAVI: The Album)",
+        "artist": "JENNIE",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "7JXoLRWkHwObCvM7jpPcjL",
+      "title": "BABY ANGEL",
+      "artistLine": "NAYEON",
+      "durationMs": 135000,
+      "expected": {"releaseGroupMbid": "711d892b-42c2-47e6-8799-d1d2df8649fa", "title": "NA‐sty"},
+      "search": {
+        "title": "BABY ANGEL",
+        "artist": "NAYEON",
+        "recordings": [
+          {"id": "336c7f4f-fbb4-475e-ba76-923e8354c08a", "title": "BABY ANGEL", "length": 135000, "artist-credit": [{"name": "NAYEON", "artist": {"id": "e107bde8-78f0-4646-8925-68007a15880e", "name": "NAYEON"}}], "releases": [{"status": "Official", "release-group": {"id": "711d892b-42c2-47e6-8799-d1d2df8649fa", "title": "NA‐sty", "primary-type": "Single"}, "date": "2026-11-20"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2DpMn9r9LPpa5PaR4XGFBP",
+      "title": "UP",
+      "artistLine": "ATEEZ",
+      "durationMs": 206320,
+      "expected": {"releaseGroupMbid": "d0ad782d-6a42-4a86-bee8-545e88b88f5a", "title": "GOLDEN HOUR : Part.6"},
+      "search": {
+        "title": "UP",
+        "artist": "ATEEZ",
+        "recordings": [
+          {"id": "a24c28c8-094a-4c09-89f1-beed5a278950", "title": "UP", "length": 206000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "d0ad782d-6a42-4a86-bee8-545e88b88f5a", "title": "GOLDEN HOUR : Part.6", "primary-type": "EP"}, "date": "2026-11-13"}]},
+          {"id": "b10c14a3-3985-4665-9960-45fb5ea18a71", "title": "UP", "length": 206000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "d0ad782d-6a42-4a86-bee8-545e88b88f5a", "title": "GOLDEN HOUR : Part.6", "primary-type": "EP"}, "date": "2026-11-13"}]},
+          {"id": "bf5db3b8-73b0-4cc6-ae59-dda0ec23a5c8", "title": "UP (Speed Up Ver.)", "length": 180000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "86f54c2c-79cf-4d9a-bcee-c9ed85ef4742", "title": "UP (Remix 1)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-16"}]},
+          {"id": "6432f1d5-8900-48cc-b832-3b8c095ef0c5", "title": "Wake Up", "length": 186434, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "a3f62d57-e119-4d4d-b0ad-273a9c52cbd5", "title": "THE WORLD EP.2 : OUTLAW", "primary-type": "EP"}, "date": "2023-06-16"}]},
+          {"id": "28a05338-e336-4b5f-b9cd-ae42a3be8b4f", "title": "UP (Spray Ver.)", "length": 221000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "4a17ecfb-7faa-42d0-aefe-fdde29cd8c37", "title": "UP (Remix 2)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-18"}]},
+          {"id": "9bea9c4e-3adc-4aad-ad91-97dbd35a30a8", "title": "UP (h4rdy Ver.)", "length": 207000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "4a17ecfb-7faa-42d0-aefe-fdde29cd8c37", "title": "UP (Remix 2)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-18"}]},
+          {"id": "76bc7230-5bbd-44f1-9759-3f84e1a84123", "title": "UP (Orchestra Ver.)", "length": 215000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "86f54c2c-79cf-4d9a-bcee-c9ed85ef4742", "title": "UP (Remix 1)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-16"}]},
+          {"id": "04028d9a-b417-47af-b68c-7bf2324508c5", "title": "UP (Speed Down Ver.)", "length": 243000, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "86f54c2c-79cf-4d9a-bcee-c9ed85ef4742", "title": "UP (Remix 1)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-16"}]},
+          {"id": "3cb6a43c-eadc-44ca-8757-acc22f3b6fc2", "title": "Adrenaline (speed up ver.)", "length": 189608, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "fe18f444-a384-4adb-bb04-27a1859dc0c3", "title": "Adrenaline (Remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-02-09"}]},
+          {"id": "ce33b5e5-6c4a-48f7-8db2-fb90477a2aa5", "title": "Lemon Drop (speed up ver.)", "length": 156798, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "1456080a-6d06-4b3b-9bba-0a8590125a98", "title": "Lemon Drop (remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2025-06-16"}]},
+          {"id": "2b75c6f4-010d-41d1-b6ef-268f0e7b6215", "title": "In Your Fantasy (Speed Up ver.)", "length": 162250, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "fea6b4f6-3934-4624-aea0-118441a026e9", "title": "In Your Fantasy (Remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2025-07-14"}]},
+          {"id": "ddad7fe6-32b1-440c-abf7-3b99bfdd4765", "title": "This World + Pulse + Wake Up", "length": 291680, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "8afced0b-2ac1-43eb-b2e8-3cd365314adf", "title": "2024 ATEEZ WORLD TOUR [TOWARDS THE LIGHT : WILL TO POWER] LIVE", "primary-type": "Album", "secondary-types": ["Live"]}, "date": "2024"}]},
+          {"id": "dd952a07-5aa0-4d98-8f20-efbcca632baa", "title": "Ice On My Teeth (Speed Up Ver.)", "length": 171500, "artist-credit": [{"name": "ATEEZ", "artist": {"id": "cf0dbc16-4e24-4957-b5b4-955c8978f690", "name": "ATEEZ"}}], "releases": [{"status": "Official", "release-group": {"id": "0bcc059c-4baf-40d1-a53d-268c92bcf729", "title": "Ice On My Teeth (Festa Remixes 1)", "primary-type": "EP", "secondary-types": ["Remix"]}}]},
+          {"id": "c977e2f8-fbf6-4bf0-b84e-79d1b3f82bf1", "title": "Hit Me Up", "length": 138293, "artist-credit": [{"name": "Mirani", "joinphrase": " feat. ", "artist": {"id": "8fabf81c-564b-45d1-b71a-30b2f25b5e8a", "name": "Mirani"}}, {"name": "MINGI of ATEEZ", "artist": {"id": "73635d0c-c8ff-47e8-b1c5-d66fdaa30e72", "name": "송민기"}}], "releases": [{"status": "Official", "release-group": {"id": "a29a5138-dd7e-4ee5-8a95-76c2302efa48", "title": "ME TIME", "primary-type": "EP"}, "date": "2024-09-11"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "31Gndi8mnwk7l2iVp2B82c",
+      "title": "Bananas",
+      "artistLine": "LNGSHOT",
+      "durationMs": 165948,
+      "expected": {"releaseGroupMbid": "04314537-c5a0-4668-b0e9-4745322e3ec4", "title": "S.W.I.S.H."},
+      "search": {
+        "title": "Bananas",
+        "artist": "LNGSHOT",
+        "recordings": [
+          {"id": "6894ff07-5dbe-4f9a-ae4b-357b6106dc3c", "title": "Bananas", "length": 165000, "artist-credit": [{"name": "LNGSHOT", "artist": {"id": "31e181a5-a927-4e9a-b97b-301002ddd9e0", "name": "LNGSHOT"}}], "releases": [{"status": "Official", "release-group": {"id": "04314537-c5a0-4668-b0e9-4745322e3ec4", "title": "S.W.I.S.H.", "primary-type": "EP"}, "date": "2026-11-10"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "25aPAxdjuY65ndMA0Q4O8X",
+      "title": "Boogie Woogie",
+      "artistLine": "NCT DREAM",
+      "durationMs": 192133,
+      "expected": {"releaseGroupMbid": "f5f665e0-c121-4b2a-8331-60f08a872829", "title": "DREAM AFTER DREAM"},
+      "search": {
+        "title": "Boogie Woogie",
+        "artist": "NCT DREAM",
+        "recordings": [
+          {"id": "68f6851a-0cec-4729-8f91-addaaacba4b2", "title": "Boogie Woogie", "length": 192000, "artist-credit": [{"name": "NCT DREAM", "artist": {"id": "dc7c8277-d4b6-4bca-bdfe-50eee42536ac", "name": "NCT DREAM"}}], "releases": [{"status": "Official", "release-group": {"id": "f5f665e0-c121-4b2a-8331-60f08a872829", "title": "DREAM AFTER DREAM", "primary-type": "Album"}, "date": "2026-11-09"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "39sjfpQLGBJnvwTox6LLkn",
+      "title": "Looks Can Kill",
+      "artistLine": "IVE",
+      "durationMs": 195559,
+      "expected": {"releaseGroupMbid": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill"},
+      "search": {
+        "title": "Looks Can Kill",
+        "artist": "IVE",
+        "recordings": [
+          {"id": "6e54d008-e2dc-4b84-9cb8-58866f46ae2d", "title": "Looks Can Kill", "length": 242918, "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "f96c5e2d-17d2-4498-b969-6892dbb11232", "title": "Looks Can Kill", "primary-type": "Single"}}]},
+          {"id": "a56cec63-9d50-4e9a-b8c9-41e12bfc7a38", "title": "Looks Can Kill", "length": 225282, "disambiguation": "live, 2026‐10‐19: Spotify DIVE ACADEMY LIVE, ARC GANGNAM, Seoul, South Korea", "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "99620808-7a4e-4634-aa84-fe1f341fb874", "title": "Looks Can Kill (Spotify DIVE ACADEMY LIVE)", "primary-type": "Other", "secondary-types": ["Live"]}}]},
+          {"id": "fc0f02a0-06fa-470b-829c-7b1daa418c95", "title": "Looks Can Kill", "length": 195559, "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill", "primary-type": "EP"}, "date": "2026-10-26"}, {"status": "Official", "release-group": {"id": "f96c5e2d-17d2-4498-b969-6892dbb11232", "title": "Looks Can Kill", "primary-type": "Single"}, "date": "2026-10-19"}]},
+          {"id": "b82513b9-3fc7-4dc1-a061-d00b2070918f", "title": "Let’s Looks Can Kill", "length": 184000, "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill", "primary-type": "EP"}, "date": "2026-10-26"}]},
+          {"id": "92fbe4c4-1502-40f5-9d39-0564484a812f", "title": "Looks Can Kill (Inverness remix)", "length": 128000, "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "ca98f5fb-d877-4b39-a90e-f61aaa322949", "title": "Looks Can Kill (Inverness remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-02"}, {"status": "Official", "release-group": {"id": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill", "primary-type": "EP"}, "date": "2026-11-02"}]},
+          {"id": "c398e54e-ba4c-4478-a45c-f26049593546", "title": "Looks Can Kill (sped up)", "length": 174246, "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "7d4ad4b8-356f-4b83-a322-82e4117da5a6", "title": "Looks Can Kill (sped up)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-10-31"}, {"status": "Official", "release-group": {"id": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill", "primary-type": "EP"}, "date": "2026-10-31"}]},
+          {"id": "7ca97362-adaa-4c41-b54f-c32e8af1e76f", "title": "Looks Can Kill (Captain Cuts remix)", "length": 193000, "artist-credit": [{"name": "IVE", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}], "releases": [{"status": "Official", "release-group": {"id": "a80e3570-c680-4a36-8361-ecb418316c99", "title": "Looks Can Kill (Captain Cuts remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-04"}, {"status": "Official", "release-group": {"id": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill", "primary-type": "EP"}, "date": "2026-11-04"}]},
+          {"id": "8ae29689-81d2-4d09-bf80-5edec5d54f72", "title": "Looks Can Kill (Alawn remix)", "length": 145000, "artist-credit": [{"name": "IVE", "joinphrase": " feat. ", "artist": {"id": "b2f2216a-d7a9-4ce0-8b8f-f494d9a8c196", "name": "IVE"}}, {"name": "Tiger JK", "artist": {"id": "e6ac2d77-315e-4f92-9513-8b277342534e", "name": "Tiger JK"}}], "releases": [{"status": "Official", "release-group": {"id": "41f2ee80-a045-4748-b2ab-15029fbb2b86", "title": "Looks Can Kill (Alawn remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-10-30"}, {"status": "Official", "release-group": {"id": "01ac39b1-0fd9-4878-9fdf-f5949bf11e2c", "title": "Looks Can Kill", "primary-type": "EP"}, "date": "2026-10-30"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "57s8MbRMoOsGl5WPdBw7k5",
+      "title": "Darling",
+      "artistLine": "D.O.",
+      "durationMs": 248000,
+      "expected": {"releaseGroupMbid": "7edf603e-0d8c-4c34-aaf6-869e26c06dd3", "title": "Darling"},
+      "search": {
+        "title": "Darling",
+        "artist": "D.O.",
+        "recordings": [
+          {"id": "a4387124-f938-47f2-afde-7d733966251c", "title": "Darling", "length": 248000, "artist-credit": [{"name": "D.O.", "artist": {"id": "1fed07c6-adf1-4668-b34b-434ae9741763", "name": "D.O."}}], "releases": [{"status": "Official", "release-group": {"id": "7edf603e-0d8c-4c34-aaf6-869e26c06dd3", "title": "Darling", "primary-type": "Single"}, "date": "2026-11-11"}]},
+          {"id": "a23a4321-02eb-4cb5-bbc0-ac9533980913", "title": "Darling (English Ver.)", "length": 248000, "artist-credit": [{"name": "D.O.", "artist": {"id": "1fed07c6-adf1-4668-b34b-434ae9741763", "name": "D.O."}}], "releases": [{"status": "Official", "release-group": {"id": "7edf603e-0d8c-4c34-aaf6-869e26c06dd3", "title": "Darling", "primary-type": "Single"}, "date": "2026-11-11"}]},
+          {"id": "4d0afcc8-ca22-4350-a8b8-1cba3b3bdb19", "title": "My Darling♡ 〜I Love You〜", "length": 216120, "artist-credit": [{"name": "BRIGHT", "joinphrase": " feat. ", "artist": {"id": "399c8f08-35ec-4c3a-82d8-3b8b98f874e9", "name": "BRIGHT"}}, {"name": "Scoobie Do", "artist": {"id": "90952072-a2a5-44cc-afb6-f7cf5808e215", "name": "SCOOBIE DO"}}], "releases": [{"status": "Official", "release-group": {"id": "6091a50e-b84f-4ad6-af8d-9804346a0343", "title": "Notes 4 You", "primary-type": "Album"}, "date": "2009-01-14"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2O9bMJticxbQ8FH3NiQ7Xh",
+      "title": "Catch Catch",
+      "artistLine": "YENA",
+      "durationMs": 180000,
+      "expected": null,
+      "note": "only the Chinese version is in MusicBrainz; the Korean original is not",
+      "search": {
+        "title": "Catch Catch",
+        "artist": "YENA",
+        "recordings": [
+          {"id": "7186d1fe-3d37-4992-bb9b-8971ac8e07d1", "title": "Catch Catch (Chinese ver.)", "length": 180000, "artist-credit": [{"name": "YENA", "artist": {"id": "745c5b92-325f-451d-bd52-e6b95229c776", "name": "YENA"}}], "releases": [{"status": "Official", "release-group": {"id": "bbd1c2d5-717a-498a-9332-23b8ed16e531", "title": "Catch Catch (Chinese ver.)", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6F0vhKF4fy9WQi39JPQnCv",
+      "title": "긴 소원 (Birthday Wish)",
+      "artistLine": "NMIXX",
+      "durationMs": 200000,
+      "expected": {"releaseGroupMbid": "66aa4c51-797c-405d-bbb2-b116f4c91c93", "title": "Strange Muse"},
+      "search": {
+        "title": "긴 소원 (Birthday Wish)",
+        "artist": "NMIXX",
+        "recordings": [
+          {"id": "fb2d7a98-02f2-4b02-a59b-5e53fa918622", "title": "긴 소원 (Birthday Wish)", "length": 209950, "artist-credit": [{"name": "NMIXX", "artist": {"id": "2d623e82-73e2-4179-9c44-e963980f2d58", "name": "NMIXX"}}], "releases": [{"status": "Official", "release-group": {"id": "659e8180-a7c7-4e31-aeac-ef68048c9ae5", "title": "Birthday Wish", "primary-type": "Other"}}]},
+          {"id": "b309218c-c087-4260-8112-687182d84dd4", "title": "긴 소원 (Birthday Wish)", "length": 200000, "artist-credit": [{"name": "NMIXX", "artist": {"id": "2d623e82-73e2-4179-9c44-e963980f2d58", "name": "NMIXX"}}], "releases": [{"status": "Official", "release-group": {"id": "311ef66b-9cf7-4516-82c7-e97223251547", "title": "N=MIXX", "primary-type": "Album", "secondary-types": ["Compilation"]}, "date": "2026-12-09"}, {"status": "Official", "release-group": {"id": "66aa4c51-797c-405d-bbb2-b116f4c91c93", "title": "Strange Muse", "primary-type": "EP"}, "date": "2026-10-19"}]}
+        ]
+      }
+    }
+  ]
+}

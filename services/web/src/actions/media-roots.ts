@@ -1,9 +1,9 @@
-'use server'
+"use server";
 
-import { redirectToClearSession } from '@/lib/auth-session';
-import { fetchGraphQL } from '@/lib/graphql-client';
-import { translateGraphQLError } from '@/lib/graphql-error';
-import { MediaRoot } from '@/types/media-roots';
+import { redirectToClearSession } from "@/lib/auth-session";
+import { fetchGraphQL } from "@/lib/graphql-client";
+import { translateGraphQLError } from "@/lib/graphql-error";
+import { MediaRoot } from "@/types/media-roots";
 
 const MEDIA_ROOTS_QUERY = `
   query MediaRoots {
@@ -17,7 +17,9 @@ const MEDIA_ROOTS_QUERY = `
 `;
 
 export async function getMediaRoots(): Promise<MediaRoot[]> {
-  const { data, errors } = await fetchGraphQL<{ mediaRoots: MediaRoot[] }>(MEDIA_ROOTS_QUERY);
+  const { data, errors } = await fetchGraphQL<{ mediaRoots: MediaRoot[] }>(
+    MEDIA_ROOTS_QUERY,
+  );
 
   if (errors && errors.length > 0) {
     // Called directly from SettingsPage's Server Component render — cookie

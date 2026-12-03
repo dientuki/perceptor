@@ -39,7 +39,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..");
 
-const ALL_SERVICES = ["api", "web", "worker"];
+const ALL_SERVICES = ["api", "web", "worker", "music"];
 
 // REQ-1b exception-3: a short, hardcoded list naming where an already-sanctioned Article XI
 // guard-doc-comment exception lives. This names the exception, it does not excuse a new one.

@@ -1,0 +1,591 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { getTranslations } from "next-intl/server";
+import {
+  redirectIfUnauthenticated,
+  redirectToClearSession,
+} from "@/lib/auth-session";
+import { DOWNLOAD_FIELDS } from "@/lib/download-fields";
+import { fetchGraphQL } from "@/lib/graphql-client";
+import { toActionError, translateGraphQLError } from "@/lib/graphql-error";
+import { PAGE_SIZES } from "@/lib/library-params";
+import {
+  MUSIC_DISPLAY_COOKIE,
+  parseMusicDisplayCookie,
+  serializeMusicDisplayCookie,
+} from "@/lib/music-params";
+import type { Download } from "@/types/downloads";
+import type {
+  MusicAcquireArtistResult,
+  MusicAcquireResult,
+  MusicActionError,
+  MusicAddResult,
+  MusicAlbum,
+  MusicAlbumSort,
+  MusicArtist,
+  MusicCandidatesResult,
+  MusicEdition,
+  MusicEditionSwitchResult,
+  MusicEditionsResult,
+  MusicLibraryPage,
+  MusicLibraryView,
+  MusicRemovalResult,
+  MusicSearchOutcome,
+  MusicSearchResults,
+  MusicTrack,
+  MusicTrackCandidate,
+  MusicTrackCorrectionResult,
+} from "@/types/music";
+
+const TYPE_DISABLED_KEY = "error.media.type_disabled";
+const NOT_AVAILABLE_KEY = "error.music.not_available";
+
+const ALBUM_SUMMARY_FIELDS = `
+  id
+  mbid
+  title
+  primaryType
+  secondaryTypes
+  year
+  coverUrl
+  inLibrary
+  status
+  artist { id name }
+`;
+
+const TRACK_FIELDS = `
+  id
+  recordingMbid
+  discNumber
+  position
+  title
+  durationMs
+  isrcs
+  status
+  youtubeVideoId
+  youtubeChosenByUser
+  audioContainer
+  audioCodec
+  audioBitrateKbps
+  artistCredit
+  source
+  lastError {
+    stage
+    key
+    params
+    message
+  }
+`;
+
+const SEARCH_MUSIC_QUERY = `
+  query SearchMusic($query: String!) {
+    searchMusic(query: $query) {
+      artists {
+        mbid
+        name
+        disambiguation
+        artistType
+        country
+        artistId
+        logoUrl
+        thumbUrl
+        inLibrary
+      }
+      albums {
+        mbid
+        title
+        artistName
+        artistMbid
+        primaryType
+        secondaryTypes
+        year
+        coverUrl
+        albumId
+        inLibrary
+      }
+    }
+  }
+`;
+
+const MUSIC_LIBRARY_PAGE_QUERY = `
+  query MusicLibraryPage($view: MusicLibraryView!, $sort: MusicAlbumSort!, $genre: String, $page: Int!, $pageSize: Int!) {
+    musicLibraryPage(view: $view, sort: $sort, genre: $genre, page: $page, pageSize: $pageSize) {
+      view
+      artists {
+        id
+        mbid
+        name
+        disambiguation
+        artistType
+        country
+        logoUrl
+        thumbUrl
+      }
+      albums {
+        ${ALBUM_SUMMARY_FIELDS}
+      }
+      genres {
+        name
+        albumCount
+      }
+      totalCount
+      page
+      pageSize
+      totalPages
+    }
+  }
+`;
+
+const MUSIC_ARTIST_QUERY = `
+  query MusicArtist($id: Int!) {
+    musicArtist(id: $id) {
+      id
+      mbid
+      name
+      disambiguation
+      artistType
+      country
+      logoUrl
+      thumbUrl
+      genres
+      followed
+      discographyPending
+      albums {
+        ${ALBUM_SUMMARY_FIELDS}
+      }
+    }
+  }
+`;
+
+const MUSIC_ALBUM_QUERY = `
+  query MusicAlbum($id: Int!) {
+    musicAlbum(id: $id) {
+      ${ALBUM_SUMMARY_FIELDS}
+      firstReleaseDate
+      genres
+      editionMbid
+      barcode
+      status
+      downloadedTrackCount
+      otherOwners
+      tracks {
+        ${TRACK_FIELDS}
+      }
+    }
+  }
+`;
+
+const MUSIC_ALBUM_EDITIONS_QUERY = `
+  query MusicAlbumEditions($albumId: Int!) {
+    musicAlbumEditions(albumId: $albumId) {
+      mbid
+      title
+      date
+      country
+      format
+      trackCount
+      disambiguation
+      selected
+    }
+  }
+`;
+
+const ADD_MUSIC_ARTIST_MUTATION = `
+  mutation AddMusicArtist($mbid: String!) {
+    addMusicArtist(mbid: $mbid) {
+      id
+    }
+  }
+`;
+
+const ADD_MUSIC_ALBUM_MUTATION = `
+  mutation AddMusicAlbum($mbid: String!) {
+    addMusicAlbum(mbid: $mbid) {
+      id
+    }
+  }
+`;
+
+const SET_MUSIC_ALBUM_EDITION_MUTATION = `
+  mutation SetMusicAlbumEdition($albumId: Int!, $editionMbid: String!) {
+    setMusicAlbumEdition(albumId: $albumId, editionMbid: $editionMbid) {
+      id
+    }
+  }
+`;
+
+const REMOVE_MUSIC_ARTIST_MUTATION = `
+  mutation RemoveMusicArtist($id: Int!) {
+    removeMusicArtist(id: $id) {
+      deleted
+      remainingOwners
+    }
+  }
+`;
+
+const REMOVE_MUSIC_ALBUM_MUTATION = `
+  mutation RemoveMusicAlbum($id: Int!) {
+    removeMusicAlbum(id: $id) {
+      deleted
+      remainingOwners
+    }
+  }
+`;
+
+// Spec 126, REQ-6
+const MUSIC_TRACK_CANDIDATES_QUERY = `
+  query MusicTrackCandidates($trackId: Int!) {
+    musicTrackCandidates(trackId: $trackId) {
+      videoId
+      title
+      channel
+      durationMs
+      kind
+      score
+      passed
+      thumbnailUrl
+      watchUrl
+      selected
+    }
+  }
+`;
+
+// Spec 126, REQ-2
+const ACQUIRE_MUSIC_ALBUM_MUTATION = `
+  mutation AcquireMusicAlbum($albumId: Int!) {
+    acquireMusicAlbum(albumId: $albumId) {
+      ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 126, REQ-2
+const ACQUIRE_MUSIC_TRACK_MUTATION = `
+  mutation AcquireMusicTrack($trackId: Int!) {
+    acquireMusicTrack(trackId: $trackId) {
+      ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 126, REQ-2
+const ACQUIRE_MUSIC_ARTIST_MUTATION = `
+  mutation AcquireMusicArtist($artistId: Int!) {
+    acquireMusicArtist(artistId: $artistId) {
+      ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 126, REQ-6
+const SET_MUSIC_TRACK_YOUTUBE_MUTATION = `
+  mutation SetMusicTrackYoutube($trackId: Int!, $youtube: String!) {
+    setMusicTrackYoutube(trackId: $trackId, youtube: $youtube) {
+      ${TRACK_FIELDS}
+    }
+  }
+`;
+
+async function connectionFailed(): Promise<MusicActionError> {
+  const t = await getTranslations("errors");
+  return { error: t("network.connectionFailed") };
+}
+
+async function runMutation<T>(
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<{ data: T } | MusicActionError> {
+  let result: Awaited<ReturnType<typeof fetchGraphQL<T>>>;
+  try {
+    result = await fetchGraphQL<T>(query, variables);
+  } catch (_err) {
+    return connectionFailed();
+  }
+
+  const { data, errors } = result;
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return toActionError(errors[0]);
+  }
+
+  if (!data) return connectionFailed();
+
+  return { data };
+}
+
+// Spec 125, REQ-5
+export async function searchMusicForPage(
+  query: string,
+): Promise<MusicSearchOutcome> {
+  if (!query.trim()) return { results: { artists: [], albums: [] } };
+
+  const { data, errors } = await fetchGraphQL<{
+    searchMusic: MusicSearchResults;
+  }>(SEARCH_MUSIC_QUERY, { query });
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    return toActionError(errors[0]);
+  }
+
+  return { results: data?.searchMusic ?? { artists: [], albums: [] } };
+}
+
+// Spec 125, REQ-12
+export async function getMusicLibraryPage(
+  view: MusicLibraryView,
+  sort: MusicAlbumSort,
+  genre: string | null,
+  page: number,
+  pageSize: number,
+): Promise<MusicLibraryPage | null> {
+  const empty: MusicLibraryPage = {
+    view,
+    artists: [],
+    albums: [],
+    genres: [],
+    totalCount: 0,
+    page: 1,
+    pageSize,
+    totalPages: 1,
+  };
+
+  const { data, errors } = await fetchGraphQL<{
+    musicLibraryPage: MusicLibraryPage;
+  }>(MUSIC_LIBRARY_PAGE_QUERY, { view, sort, genre, page, pageSize });
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    if (errors[0]?.extensions?.i18n?.key === TYPE_DISABLED_KEY) return null;
+    console.error(
+      "Error al obtener la biblioteca de música:",
+      errors[0]?.message,
+    );
+    return empty;
+  }
+
+  return data?.musicLibraryPage ?? empty;
+}
+
+// Spec 125, REQ-13 REQ-15
+export async function getMusicArtist(id: number): Promise<MusicArtist | null> {
+  const { data, errors } = await fetchGraphQL<{
+    musicArtist: MusicArtist | null;
+  }>(MUSIC_ARTIST_QUERY, { id });
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    const key = errors[0]?.extensions?.i18n?.key;
+    if (key === NOT_AVAILABLE_KEY || key === TYPE_DISABLED_KEY) return null;
+    throw new Error(await translateGraphQLError(errors[0]));
+  }
+
+  return data?.musicArtist ?? null;
+}
+
+// Spec 125, REQ-14 REQ-15
+export async function getMusicAlbum(id: number): Promise<MusicAlbum | null> {
+  const { data, errors } = await fetchGraphQL<{
+    musicAlbum: MusicAlbum | null;
+  }>(MUSIC_ALBUM_QUERY, { id });
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    const key = errors[0]?.extensions?.i18n?.key;
+    if (key === NOT_AVAILABLE_KEY || key === TYPE_DISABLED_KEY) return null;
+    throw new Error(await translateGraphQLError(errors[0]));
+  }
+
+  return data?.musicAlbum ?? null;
+}
+
+// Spec 125, REQ-8
+export async function getMusicAlbumEditionsAction(
+  albumId: string,
+): Promise<MusicEditionsResult> {
+  const result = await runMutation<{ musicAlbumEditions: MusicEdition[] }>(
+    MUSIC_ALBUM_EDITIONS_QUERY,
+    { albumId: Number(albumId) },
+  );
+  if ("error" in result) return result;
+  return { editions: result.data.musicAlbumEditions ?? [] };
+}
+
+// Spec 125, REQ-6
+export async function addMusicArtistAction(
+  mbid: string,
+): Promise<MusicAddResult> {
+  const result = await runMutation<{ addMusicArtist: { id: number } | null }>(
+    ADD_MUSIC_ARTIST_MUTATION,
+    { mbid },
+  );
+  if ("error" in result) return result;
+  const id = result.data.addMusicArtist?.id;
+  if (id === undefined || id === null) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true, id: String(id) };
+}
+
+// Spec 125, REQ-7
+export async function addMusicAlbumAction(
+  mbid: string,
+): Promise<MusicAddResult> {
+  const result = await runMutation<{ addMusicAlbum: { id: number } | null }>(
+    ADD_MUSIC_ALBUM_MUTATION,
+    { mbid },
+  );
+  if ("error" in result) return result;
+  const id = result.data.addMusicAlbum?.id;
+  if (id === undefined || id === null) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true, id: String(id) };
+}
+
+// Spec 125, REQ-8
+export async function setMusicAlbumEditionAction(
+  albumId: string,
+  editionMbid: string,
+): Promise<MusicEditionSwitchResult> {
+  const result = await runMutation<{
+    setMusicAlbumEdition: { id: number } | null;
+  }>(SET_MUSIC_ALBUM_EDITION_MUTATION, {
+    albumId: Number(albumId),
+    editionMbid,
+  });
+  if ("error" in result) return result;
+  if (!result.data.setMusicAlbumEdition) return connectionFailed();
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
+}
+
+// Spec 125, REQ-16
+export async function removeMusicArtistAction(
+  id: string,
+): Promise<MusicRemovalResult> {
+  const result = await runMutation<{
+    removeMusicArtist: { deleted: boolean; remainingOwners: number } | null;
+  }>(REMOVE_MUSIC_ARTIST_MUTATION, { id: Number(id) });
+  if ("error" in result) return { error: result.error };
+  const removal = result.data.removeMusicArtist;
+  if (!removal) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return {
+    success: true,
+    deleted: removal.deleted,
+    remainingOwners: removal.remainingOwners,
+  };
+}
+
+// Spec 125, REQ-16
+export async function removeMusicAlbumAction(
+  id: string,
+): Promise<MusicRemovalResult> {
+  const result = await runMutation<{
+    removeMusicAlbum: { deleted: boolean; remainingOwners: number } | null;
+  }>(REMOVE_MUSIC_ALBUM_MUTATION, { id: Number(id) });
+  if ("error" in result) return { error: result.error };
+  const removal = result.data.removeMusicAlbum;
+  if (!removal) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return {
+    success: true,
+    deleted: removal.deleted,
+    remainingOwners: removal.remainingOwners,
+  };
+}
+
+// Spec 125, REQ-12
+export async function setMusicDisplay(
+  view: string,
+  sort: string,
+  pageSize: number,
+): Promise<void> {
+  const size = PAGE_SIZES.find((s) => s === pageSize);
+  const display = parseMusicDisplayCookie(`${view}:${sort}:${size ?? ""}`);
+  const cookieStore = await cookies();
+  cookieStore.set(MUSIC_DISPLAY_COOKIE, serializeMusicDisplayCookie(display), {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: true,
+    maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
+// Spec 126, REQ-2
+export async function acquireMusicAlbumAction(
+  albumId: string,
+): Promise<MusicAcquireResult> {
+  const result = await runMutation<{ acquireMusicAlbum: Download | null }>(
+    ACQUIRE_MUSIC_ALBUM_MUTATION,
+    { albumId: Number(albumId) },
+  );
+  if ("error" in result) return result;
+  const download = result.data.acquireMusicAlbum;
+  if (!download) return connectionFailed();
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true, download };
+}
+
+// Spec 126, REQ-2
+export async function acquireMusicTrackAction(
+  trackId: string,
+): Promise<MusicAcquireResult> {
+  const result = await runMutation<{ acquireMusicTrack: Download | null }>(
+    ACQUIRE_MUSIC_TRACK_MUTATION,
+    { trackId: Number(trackId) },
+  );
+  if ("error" in result) return result;
+  const download = result.data.acquireMusicTrack;
+  if (!download) return connectionFailed();
+  if (download.musicAlbumId !== null) {
+    revalidatePath(`/music/albums/${download.musicAlbumId}`);
+  }
+  return { success: true, download };
+}
+
+// Spec 126, REQ-2
+export async function acquireMusicArtistAction(
+  artistId: string,
+): Promise<MusicAcquireArtistResult> {
+  const result = await runMutation<{ acquireMusicArtist: Download[] | null }>(
+    ACQUIRE_MUSIC_ARTIST_MUTATION,
+    { artistId: Number(artistId) },
+  );
+  if ("error" in result) return result;
+  const downloads = result.data.acquireMusicArtist;
+  if (!downloads) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true, downloads };
+}
+
+// Spec 126, REQ-6
+export async function getMusicTrackCandidatesAction(
+  trackId: string,
+): Promise<MusicCandidatesResult> {
+  const result = await runMutation<{
+    musicTrackCandidates: MusicTrackCandidate[] | null;
+  }>(MUSIC_TRACK_CANDIDATES_QUERY, { trackId: Number(trackId) });
+  if ("error" in result) return result;
+  return { candidates: result.data.musicTrackCandidates ?? [] };
+}
+
+// Spec 126, REQ-6
+export async function setMusicTrackYoutubeAction(
+  trackId: string,
+  youtube: string,
+): Promise<MusicTrackCorrectionResult> {
+  const result = await runMutation<{
+    setMusicTrackYoutube: MusicTrack | null;
+  }>(SET_MUSIC_TRACK_YOUTUBE_MUTATION, {
+    trackId: Number(trackId),
+    youtube,
+  });
+  if ("error" in result) return result;
+  const track = result.data.setMusicTrackYoutube;
+  if (!track) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true, track };
+}

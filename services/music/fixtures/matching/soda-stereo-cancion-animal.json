@@ -1,0 +1,1123 @@
+{
+  "artist": "Soda Stereo",
+  "album": "Canción animal",
+  "musicbrainzReleaseId": "43500162-0628-431f-90e4-8417eec3b6b5",
+  "recordedAt": "2026-11-28",
+  "note": "Accents and \"(Remasterizado 2007)\"; live takes from Gira Me Verás Volver, El Último Concierto and MTV Unplugged.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "(En) el séptimo día",
+        "albumTitle": "Canción animal",
+        "durationMs": 265626
+      },
+      "candidates": [
+        {
+          "videoId": "BxDciewLqAU",
+          "title": "(En) El Séptimo Día (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DdKuADIqQBE",
+          "title": "En el Séptimo Día (SEP7IMO DIA)",
+          "channel": "Soda Stereo",
+          "durationMs": 185000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wHYR2UrvotUcdjwTB2cdhq5iTPW_KAD-AA1SATfsTq4xGZziTROrizTxuVvCVG59QlhMV9FWOD-uzPe5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TpYzWwZPUxY",
+          "title": "En El Séptimo Día (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 298000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/F1MsFPNh9h4h_L3gKoQoM87qHY6-z-nYDmCCuYB5EbGnREZc61tessoarrPzcdh09-6N3V7VOno7wA4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "w3jSWM-N1BU",
+          "title": "En El Séptimo Dia (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 281000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5xbbwofwXQtbCqMim2TbTdQFcO_JPUQzRefOAcBSqLFU2icW_byWsIzXvrYzz5sGl79PmOhXhhVngG5lLQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "lOyhpNGlaQE",
+          "title": "Languis (Version 1989)",
+          "channel": "Soda Stereo",
+          "durationMs": 344000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/psHs2R3zb15HHEBTUj7eTkQreMkT_JBlEfAkUTu1pm3Myko2KXDtR918-wC00KTzRDXPqomtW9OdqvEE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7_2KAE3k-uc",
+          "title": "Cae El Sol (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 263000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OX-us7PEfkc",
+          "title": "De Musica Ligera (El Último Concierto)",
+          "channel": "Soda Stereo",
+          "durationMs": 290000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OX-us7PEfkc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nXQsQXbMiJooNl8ebt8oDR8Uzwqw"
+        },
+        {
+          "videoId": "YO9_jpxk4n8",
+          "title": "Planeador (El Último Concierto)",
+          "channel": "Soda Stereo",
+          "durationMs": 268000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YO9_jpxk4n8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kymMm0qQf2UisDeeiT8yiBOq_zIA"
+        },
+        {
+          "videoId": "5nALY734VmQ",
+          "title": "Soda Stereo - Algún Día",
+          "channel": "Cesar Rivas",
+          "durationMs": 251000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5nALY734VmQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nWyxhdxefVU2QNAQgXK8ULbfN4uA"
+        },
+        {
+          "videoId": "xk7fSD6MZeg",
+          "title": "Soda Stereo - El Último Concierto (Completo HD)",
+          "channel": "R O D R I X X D",
+          "durationMs": 9796000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xk7fSD6MZeg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l2P42deq2fbJYJBt8-1o8r63Qfgg"
+        },
+        {
+          "videoId": "QCmosflE5P4",
+          "title": "En El Séptimo Día (Gira Me Verás Volver)",
+          "channel": "Soda Stereo",
+          "durationMs": 282000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QCmosflE5P4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l3sq1DUouoUovtnVBY5sfJH7J-LQ"
+        },
+        {
+          "videoId": "EpPTNtCzrpk",
+          "title": "(En) El Séptimo Día (El Último Concierto)",
+          "channel": "Soda Stereo",
+          "durationMs": 298000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EpPTNtCzrpk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m77boCs4I2IZrQluTs0L-ihhl1zw"
+        }
+      ],
+      "acceptable": [
+        "BxDciewLqAU"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Un millón de años luz",
+        "albumTitle": "Canción animal",
+        "durationMs": 305266
+      },
+      "candidates": [
+        {
+          "videoId": "k1GbPYtRQbI",
+          "title": "Un Millón De Años Luz (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 305000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QzuoC_4q0dA",
+          "title": "Un Millón De Años Luz (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 360000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yyGpj4n49_Oy_n-YwnXqZ7tuoTRSrrdIQiCCutwjmXZDdlecg0Nhba2PKkcTklPh6th2Wm3EoK0sMF8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YILjmCKvGmM",
+          "title": "Un Millon De Años Luz (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 411000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5xbbwofwXQtbCqMim2TbTdQFcO_JPUQzRefOAcBSqLFU2icW_byWsIzXvrYzz5sGl79PmOhXhhVngG5lLQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "1ZtfMUGeGUY",
+          "title": "Un Millón de Años Luz",
+          "channel": "Gustavo Cerati",
+          "durationMs": 320000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LlF0uc8zdfqsFim4leyP58iO5qtu6JB8KpO5t7hMm4WkTUK51hMxCRQiY3paAwlSa51JugLi1ThZMVQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sOrwlKr-yFs",
+          "title": "Un Millón de Años Luz (SEP7IMO DIA)",
+          "channel": "Soda Stereo",
+          "durationMs": 258000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wHYR2UrvotUcdjwTB2cdhq5iTPW_KAD-AA1SATfsTq4xGZziTROrizTxuVvCVG59QlhMV9FWOD-uzPe5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "SmGlnYo8D7g",
+          "title": "1990 (Mil Nueve Noventa)",
+          "channel": "Soda Stereo",
+          "durationMs": 220000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/uzhrjBv4JPV5bnc9GRNKTsxGRm9RtXi1KKv_Sc53tRcbC4LGo1nO3l15SrlHstYMWlSwjh7u2Lkow6A=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Kql2tjIQy0A",
+          "title": "Un Millón de Años Luz",
+          "channel": "Soda Stereo",
+          "durationMs": 305000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Kql2tjIQy0A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mwk_2gf8Ns-MDwdy7C639IITjFeA"
+        },
+        {
+          "videoId": "sQybAYXh8Nc",
+          "title": "Soda Stereo - Un Millón de Años Luz - La Plata - 1990",
+          "channel": "Charly Alberti",
+          "durationMs": 421000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sQybAYXh8Nc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mwv6dnp-KlTdPA6Kz1JuLbLxzbPg"
+        },
+        {
+          "videoId": "dXOb3iR3D60",
+          "title": "Un Millon De Años Luz (Gira Me Verás Volver)",
+          "channel": "Soda Stereo",
+          "durationMs": 410000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dXOb3iR3D60/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m67-kE7Qdu4LeyEkT3u0uTqy-xzA"
+        },
+        {
+          "videoId": "aci2FAgQULU",
+          "title": "Soda Stereo (Un Millón de Años Luz) - 1990 - Tablatura - Cómo Tocar",
+          "channel": "Alfonso Bekes",
+          "durationMs": 142000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/aci2FAgQULU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kUBVPz7EoU8RcPsjre16M751-yLg"
+        },
+        {
+          "videoId": "C_fjju3mk0U",
+          "title": "un millon de años luz  soda stereo audio  e imagen HQ",
+          "channel": "Francisco Zimmerman",
+          "durationMs": 300000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/C_fjju3mk0U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m5H7kQr5a47vUfjPV1YUXFEoI-qw"
+        },
+        {
+          "videoId": "5Bl-zwlgT8Q",
+          "title": "Un Millon De Años Luz (El Último Concierto)",
+          "channel": "Soda Stereo",
+          "durationMs": 361000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5Bl-zwlgT8Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n60F-RfEH17es-sN4kzxvB728M0w"
+        }
+      ],
+      "acceptable": [
+        "k1GbPYtRQbI",
+        "Kql2tjIQy0A"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Canción animal",
+        "albumTitle": "Canción animal",
+        "durationMs": 248666
+      },
+      "candidates": [
+        {
+          "videoId": "NGOyLUiCPCM",
+          "title": "Canción Animal (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "prW-duNfEvg",
+          "title": "Canción Animal",
+          "channel": "Soda Stereo",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/psHs2R3zb15HHEBTUj7eTkQreMkT_JBlEfAkUTu1pm3Myko2KXDtR918-wC00KTzRDXPqomtW9OdqvEE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "rgw-l2gxAHM",
+          "title": "Canción Animal (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 258000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/F1MsFPNh9h4h_L3gKoQoM87qHY6-z-nYDmCCuYB5EbGnREZc61tessoarrPzcdh09-6N3V7VOno7wA4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "gWKSmcg3blQ",
+          "title": "Lejos de casa",
+          "channel": "A.N.I.M.A.L.",
+          "durationMs": 211000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/xLe0ndNu4OeWnogCTIRYYvPMxCwBQuYq3o8PnaXgCX8_nIeQdKuziqTxgas6KKp2hX_46HuOWzrTuFMs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HBA0m9bqiTM",
+          "title": "Hombre Al Agua (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WDzsAqK3V4ekz72ktwKaFCgGTU1vi34zA3c7hcIjp9zE7YOlufNnwGzk58Y4fEFX1l9gexuCVCjsSUbr0g=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "RgqzOF9cfcg",
+          "title": "Entre Caníbales",
+          "channel": "Soda Stereo",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/uzhrjBv4JPV5bnc9GRNKTsxGRm9RtXi1KKv_Sc53tRcbC4LGo1nO3l15SrlHstYMWlSwjh7u2Lkow6A=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "_TjJZpX7iLg",
+          "title": "Canción Animal (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 251000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_TjJZpX7iLg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lP244jM8CyO7mx77Cbpt5BiQVY0A"
+        },
+        {
+          "videoId": "2FvmY7ckClM",
+          "title": "Canción Animal",
+          "channel": "Soda Stereo",
+          "durationMs": 254000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2FvmY7ckClM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mfltuQbsqt9BVZLVpxwgpXD6VfYg"
+        },
+        {
+          "videoId": "k1p0vUEpQyg",
+          "title": "soda stereo  cancion animal (martes 13 )",
+          "channel": "Martin Vasquez",
+          "durationMs": 249000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/k1p0vUEpQyg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lS5s2ab232IHMEXe2puNk8DPdVUw"
+        },
+        {
+          "videoId": "ikkpd8PWJ6o",
+          "title": "Soda Stereo - Canción Animal",
+          "channel": "alfrecatorce",
+          "durationMs": 241000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ikkpd8PWJ6o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mOrXyuHcNBebcOPdjaQqj6d2hn5g"
+        },
+        {
+          "videoId": "5YbHX9nWm1Y",
+          "title": "Soda Stereo - Canción Animal (Letra)",
+          "channel": "Olympus Subs",
+          "durationMs": 251000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5YbHX9nWm1Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k5rLWvNvtF30KuldwpIgSprteM7A"
+        },
+        {
+          "videoId": "k8V6u4MqdSw",
+          "title": "soda stereo - canción animal // letra",
+          "channel": "purpurinetears",
+          "durationMs": 241000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/k8V6u4MqdSw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kmD_fm_K_q-B4S7IVCr6vXkfhreg"
+        }
+      ],
+      "acceptable": [
+        "NGOyLUiCPCM",
+        "prW-duNfEvg",
+        "_TjJZpX7iLg"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "1990",
+        "albumTitle": "Canción animal",
+        "durationMs": 220440
+      },
+      "candidates": [
+        {
+          "videoId": "bmlfxS1S9-Y",
+          "title": "1990 (Mil Nueve Noventa) (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 219000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YtKTyFNbE58",
+          "title": "Estrechez De Corazón",
+          "channel": "Los Prisioneros",
+          "durationMs": 384000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/UnNbzOI4uFOuy_2Dquui3xGDGDcWJ3rfLzn9w1XvHn3wbb8SN91ZMFavE60jDOFzPfg0S2lQJDp8cqpJ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NgEJ9gMxP90",
+          "title": "Tren Al Sur",
+          "channel": "Los Prisioneros",
+          "durationMs": 337000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/UnNbzOI4uFOuy_2Dquui3xGDGDcWJ3rfLzn9w1XvHn3wbb8SN91ZMFavE60jDOFzPfg0S2lQJDp8cqpJ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "C0U1d2ecob4",
+          "title": "Entre dos tierras",
+          "channel": "Héroes del Silencio",
+          "durationMs": 369000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nwqYy3LkBFN2VJCrg_M0Ig1v-MipkiTyepkG9pHIp-f7UTlNqsWFjzEgOXrOoIRwnqzouUEA9ygJozA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "WXthANus1YM",
+          "title": "La Célula Que Explota",
+          "channel": "Caifanes",
+          "durationMs": 216000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/QELlkw3W7U26WFUXUM4FXPhzbwusSPAwR4T-8EEeRBvOmnKoFl6Ol9ZHqLFkBs86LoeNpmAXVFbxzTLu=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "GoMg-IUetzk",
+          "title": "Hacelo por Mí",
+          "channel": "Attaque 77",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/H4dq30zfD8B49G3ibDitn8UID79DKvErryV9T5RDAX58hEVHB9XJWX4K39QS1H7kVURKkRhJimVOCVRW=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "W7CSB_acwHo",
+          "title": "1990 (Mil Nueve Noventa) (Official Audio)",
+          "channel": "Soda Stereo",
+          "durationMs": 221000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/W7CSB_acwHo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mWL30cRWs8C5QxD5Q-n2wqCTEs8Q"
+        },
+        {
+          "videoId": "jbk1WktHJ8I",
+          "title": "SODA STEREO 30 ÉXITOS CLÁSICOS DEL ROCK EN ESPAÑOL ~ SODA STEREO LO MEJOR DE LO MEJOR DEL ROCK LATIN",
+          "channel": "Rock Español",
+          "durationMs": 8969000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jbk1WktHJ8I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nRPDorWF-Hl2ZquPiRHict8GSKIA"
+        },
+        {
+          "videoId": "BT8K9zi_-Pw",
+          "title": "Soda Stereo - Estadio Vélez Sarsfield (22 de Diciembre,1990) [Completo | Audio Consola 1080p50]",
+          "channel": "Luciano en VHS",
+          "durationMs": 6819000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BT8K9zi_-Pw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-izieQwuhOOkfNBlzN9xD3YzxwQ"
+        },
+        {
+          "videoId": "glCvzpZ5tPY",
+          "title": "Soda Stereo - 1990 ( Mil Nueve Noventa) (Doomer)",
+          "channel": "doomer boy at 16",
+          "durationMs": 252000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/glCvzpZ5tPY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kNAfkurUe7jWUAM2J970pUH1QlYQ"
+        },
+        {
+          "videoId": "6buN6Vy1Tuw",
+          "title": "Soda Stereo - 1990 (Mil Nueve Noventa)",
+          "channel": "Ezekiel Stereo",
+          "durationMs": 219000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6buN6Vy1Tuw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kO3n51H65TQgXkHIoc-nOrZgO_hQ"
+        },
+        {
+          "videoId": "XRkoH2nDwFA",
+          "title": "Soda Stereo - Festival Derby Rock, Vélez (23 de Enero, 1990) [Completo, 1080p60]",
+          "channel": "Luciano en VHS",
+          "durationMs": 2844000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XRkoH2nDwFA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lCqzopIetMnbdI9ZXs71Wns60e7w"
+        }
+      ],
+      "acceptable": [
+        "bmlfxS1S9-Y",
+        "W7CSB_acwHo"
+      ],
+      "note": "YouTube titles it \"1990 (Mil Nueve Noventa)\"; MusicBrainz only \"1990\"."
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Sueles dejarme solo",
+        "albumTitle": "Canción animal",
+        "durationMs": 229266
+      },
+      "candidates": [
+        {
+          "videoId": "sXIgUQa0pn8",
+          "title": "Sueles Dejarme Solo (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 227000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9IWlHgv8t6g",
+          "title": "Sueles Dejarme Solo (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 262000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5xbbwofwXQtbCqMim2TbTdQFcO_JPUQzRefOAcBSqLFU2icW_byWsIzXvrYzz5sGl79PmOhXhhVngG5lLQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "ENFz1Vbf3uI",
+          "title": "Sueles Dejarme Solo",
+          "channel": "Soda Infinito",
+          "durationMs": 228000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bn5cHp0ufgzoa22ncyEsA2lBaAAxhfc9tXcZhSqYxE8wPGSGpdoiy9XFv9sdvtoaWLxZ7v0lTwnBjadx=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BOByNzymvq0",
+          "title": "Génesis (MTV Unplugged)",
+          "channel": "Soda Stereo",
+          "durationMs": 516000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8ylcU7z-A_GMXRckGrlIPOabNFHl6IzR3lM5nERtg9xhmkgZH_yG5nR3WnRirKB7JkuNqUoP6ZmHdw0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "A_ZBJgedYrE",
+          "title": "Solo Una Palabra",
+          "channel": "Ressakados",
+          "durationMs": 196000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/sWVotDXyd0dQCYIkCrNrOanwhfWSaOGEkEsXc8B_aBMfbB8c41PQNIoLYldaX14U4KfFJnm_1dN3yYY=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "prW-duNfEvg",
+          "title": "Canción Animal",
+          "channel": "Soda Stereo",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/psHs2R3zb15HHEBTUj7eTkQreMkT_JBlEfAkUTu1pm3Myko2KXDtR918-wC00KTzRDXPqomtW9OdqvEE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "1XVZDB6feFQ",
+          "title": "Sueles Dejarme Solo (Official Audio)",
+          "channel": "Soda Stereo",
+          "durationMs": 229000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1XVZDB6feFQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nuPBBFLok7TlMCWa7BxLPHyyaTng"
+        },
+        {
+          "videoId": "iWJNKrXnm-Y",
+          "title": "Sueles Dejarme Solo (Gira Me Verás Volver)",
+          "channel": "Soda Stereo",
+          "durationMs": 263000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/iWJNKrXnm-Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOZgbNhccx397R6a0UYQDQAbXXaQ"
+        },
+        {
+          "videoId": "SsBDYPmByAQ",
+          "title": "Soda Stereo - Sueles Dejarme Solo (Gira Me Verás Volver)(Versión Completa)(21-12-07)",
+          "channel": "Material Stereo",
+          "durationMs": 336000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SsBDYPmByAQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mgdVAibA29VA5gNLyq2hPEXZyk5A"
+        },
+        {
+          "videoId": "Ei6cyaEXg6o",
+          "title": "Sueles Dejarme Solo | Soda Stereo - Guitar Cover Tutorial con Tablatura",
+          "channel": "Jesús Herreros Ríos",
+          "durationMs": 242000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ei6cyaEXg6o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nkjusPN6v5XDk5EUaq_TWbPQkBzg"
+        },
+        {
+          "videoId": "1HDiYATjT8s",
+          "title": "Soda Stereo - Sueles Dejarme Solo (El Último Concierto)",
+          "channel": "R O D R I X X D",
+          "durationMs": 258000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1HDiYATjT8s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kHoh0f-UQsUjyUSU34bvZZxKvlGQ"
+        },
+        {
+          "videoId": "p7aA8lN3QJk",
+          "title": "Soda Stereo | Sueles dejarme solo.",
+          "channel": "stereotiposHQ",
+          "durationMs": 298000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/p7aA8lN3QJk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mS0BcWenpP2p-lelBOomBJRoiFxA"
+        }
+      ],
+      "acceptable": [
+        "sXIgUQa0pn8",
+        "1XVZDB6feFQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "De música ligera",
+        "albumTitle": "Canción animal",
+        "durationMs": 213626
+      },
+      "candidates": [
+        {
+          "videoId": "sWft4cMiwXQ",
+          "title": "De Música Ligera (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 213000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "RdVc6LEEIL0",
+          "title": "De Música Ligera (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 292000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yyGpj4n49_Oy_n-YwnXqZ7tuoTRSrrdIQiCCutwjmXZDdlecg0Nhba2PKkcTklPh6th2Wm3EoK0sMF8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MiPCxGiHTtk",
+          "title": "De Música Ligera (SEP7IMO DIA)",
+          "channel": "Soda Stereo",
+          "durationMs": 350000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wHYR2UrvotUcdjwTB2cdhq5iTPW_KAD-AA1SATfsTq4xGZziTROrizTxuVvCVG59QlhMV9FWOD-uzPe5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7PHqjNbwnwU",
+          "title": "Cuando Pase El Temblor (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/y221So-aBTqFkuF3XPrSAs6xazGx4ou-Qsic0ybEW1_2lZQR11NYqJUuw_Y-rXGuSj3PFS7HllgTY_w=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "d0rUj6k0tic",
+          "title": "De Música Ligera (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 222000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5xbbwofwXQtbCqMim2TbTdQFcO_JPUQzRefOAcBSqLFU2icW_byWsIzXvrYzz5sGl79PmOhXhhVngG5lLQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "0H168injC-c",
+          "title": "De Música Ligera",
+          "channel": null,
+          "durationMs": 244000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Le06aFFcfNAcKZL7MgDdglGxLtL3-bWxjQF4tIoVc3mSzM8Nfk-Nzx2UERS3vdjqiW4adeUOrv_LrriK=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "T_FkEw27XJ0",
+          "title": "De Música Ligera (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 211000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/T_FkEw27XJ0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lxEjin8jponl8SEvLxSz9Fo61JPA"
+        },
+        {
+          "videoId": "OX-us7PEfkc",
+          "title": "De Musica Ligera (El Último Concierto)",
+          "channel": "Soda Stereo",
+          "durationMs": 290000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OX-us7PEfkc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nXQsQXbMiJooNl8ebt8oDR8Uzwqw"
+        },
+        {
+          "videoId": "VwTQ6Mt2kt4",
+          "title": "De Música Ligera",
+          "channel": "Soda Stereo",
+          "durationMs": 214000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VwTQ6Mt2kt4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nr15vkIYH35wn9YumGiaNclVD5sQ"
+        },
+        {
+          "videoId": "iYlvtcjnpZk",
+          "title": "De Música Ligera (Gira Me Verás Volver)",
+          "channel": "Soda Stereo",
+          "durationMs": 220000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/iYlvtcjnpZk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kcMHK3WClXfB2j6e9w9eoyu8FcMA"
+        },
+        {
+          "videoId": "zly6DCfVtkI",
+          "title": "De Música Ligera",
+          "channel": "Soda Stereo",
+          "durationMs": 213000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/zly6DCfVtkI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l93SqkPA-Kz42MVvW0yenRJ8M0_Q"
+        },
+        {
+          "videoId": "Dbrtmo_7HY8",
+          "title": "Soda Stereo - De Música Ligera (Demo Edit) [2026]",
+          "channel": "agbmashups",
+          "durationMs": 232000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Dbrtmo_7HY8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lXp4JsZNKBKop-R1Xoznx-Um5HWg"
+        }
+      ],
+      "acceptable": [
+        "sWft4cMiwXQ",
+        "T_FkEw27XJ0",
+        "VwTQ6Mt2kt4",
+        "zly6DCfVtkI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Hombre al agua",
+        "albumTitle": "Canción animal",
+        "durationMs": 355200
+      },
+      "candidates": [
+        {
+          "videoId": "zgwwkR3r2-Q",
+          "title": "Hombre Al Agua (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 356000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HBA0m9bqiTM",
+          "title": "Hombre Al Agua (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WDzsAqK3V4ekz72ktwKaFCgGTU1vi34zA3c7hcIjp9zE7YOlufNnwGzk58Y4fEFX1l9gexuCVCjsSUbr0g=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "ncGHMypbtww",
+          "title": "Hombre Al Agua (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 390000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/F1MsFPNh9h4h_L3gKoQoM87qHY6-z-nYDmCCuYB5EbGnREZc61tessoarrPzcdh09-6N3V7VOno7wA4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "xeIUoiPEYW8",
+          "title": "Hombre al Agua (SEP7IMO DIA)",
+          "channel": "Soda Stereo",
+          "durationMs": 354000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wHYR2UrvotUcdjwTB2cdhq5iTPW_KAD-AA1SATfsTq4xGZziTROrizTxuVvCVG59QlhMV9FWOD-uzPe5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "n5RA2RkJUEI",
+          "title": "Hombre Al Agua (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/0D_bxSyaggdTXgVlFrWCVrit8zuOJcFcMtKfWQrML3rEsZoY3GmxrUY4hXQOmomcfhn1IO-SeEUmbUwwrw=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "CRUkLRgL6QE",
+          "title": "Hombre al Agua (Live)",
+          "channel": "Soda Stereo",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/psHs2R3zb15HHEBTUj7eTkQreMkT_JBlEfAkUTu1pm3Myko2KXDtR918-wC00KTzRDXPqomtW9OdqvEE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KP2iIkQNM9w",
+          "title": "Hombre Al Agua (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 357000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KP2iIkQNM9w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lOiDuV693H7GD_EQ_a7eBGqauQhA"
+        },
+        {
+          "videoId": "j2peyqGHhzA",
+          "title": "Hombre al agua",
+          "channel": "Soda Stereo",
+          "durationMs": 401000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/j2peyqGHhzA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ku0r21Pw3AO62-zKxbhUBkIPmMRg"
+        },
+        {
+          "videoId": "GusKDouFHxc",
+          "title": "Hombre al Agua",
+          "channel": "Soda Stereo",
+          "durationMs": 393000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/GusKDouFHxc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lA-kzjBdaQ6GoSn7fXYmozN8x6Ag"
+        },
+        {
+          "videoId": "Wb4S6kx6uu4",
+          "title": "Hombre Al Agua - Soda Stereo // Letra",
+          "channel": "Chase",
+          "durationMs": 386000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Wb4S6kx6uu4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ljDSJS6oy6-DE5_306-cNC5zdRQg"
+        },
+        {
+          "videoId": "QbLNzyp1pqA",
+          "title": "Hombre al agua",
+          "channel": "Soda Stereo",
+          "durationMs": 355000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QbLNzyp1pqA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mMaFo21l63LnQRuN0V9rL7ArpQvQ"
+        },
+        {
+          "videoId": "ZR1y34jPUN4",
+          "title": "Soda Stereo - Hombre al agua Version 3 (Backing Track)",
+          "channel": "Mariano La entidad (Backing Tracks)",
+          "durationMs": 384000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZR1y34jPUN4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m7m3tCJZ7SnBnNe126vC8oLDypNQ"
+        }
+      ],
+      "acceptable": [
+        "zgwwkR3r2-Q",
+        "KP2iIkQNM9w",
+        "QbLNzyp1pqA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Entre caníbales",
+        "albumTitle": "Canción animal",
+        "durationMs": 249266
+      },
+      "candidates": [
+        {
+          "videoId": "tIphdDd3NAk",
+          "title": "Entre Caníbales (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Tbm6aDymg8o",
+          "title": "Entre Canibales (MTV Unplugged)",
+          "channel": "Soda Stereo",
+          "durationMs": 295000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/v9VU40h0xI3paS-MXwOae5lf4Wq4vFrlBTC0m8m3xAOp8eK1nB2PI6FxZc4dhEB66YZvMLNUv2XhU7zCeg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "vo7jBHB66q4",
+          "title": "En la Ciudad de la Furia",
+          "channel": "Soda Stereo",
+          "durationMs": 346000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/psHs2R3zb15HHEBTUj7eTkQreMkT_JBlEfAkUTu1pm3Myko2KXDtR918-wC00KTzRDXPqomtW9OdqvEE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NGOyLUiCPCM",
+          "title": "Canción Animal (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "VbFfuHxyGEI",
+          "title": "Trátame Suavemente (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 201000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6Ft5PD2tnbp5B2VNDSVyDYtrR5sBrNiOpUuTNFzrjqkXN0ByUVjBD90_ImbybxOZngKpDVDdaKthedoFrA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Yjg2WwT3Xv4",
+          "title": "Un Misil En Mi Placard (MTV Unplugged)",
+          "channel": "Soda Stereo",
+          "durationMs": 275000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/v9VU40h0xI3paS-MXwOae5lf4Wq4vFrlBTC0m8m3xAOp8eK1nB2PI6FxZc4dhEB66YZvMLNUv2XhU7zCeg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "4OvhrzXu4Yo",
+          "title": "Entre Caníbales (Official Visualizer)",
+          "channel": "Soda Stereo",
+          "durationMs": 248000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4OvhrzXu4Yo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mgNf3D9I1MbAMmPYObgs1x7hCRWA"
+        },
+        {
+          "videoId": "v-n9BCC9J5c",
+          "title": "Entre Canibales - Soda Stereo [Versión inedita, audio sin retocar] MTV Unplugged - HQ",
+          "channel": "Lookmisvideos",
+          "durationMs": 297000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/v-n9BCC9J5c/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nYdKT-EMQt0yXcKKTb4SdfdfG1Dg"
+        },
+        {
+          "videoId": "SKr6wy54Lic",
+          "title": "Tratame Suavemente (Gira Me Verás Volver - Extras)",
+          "channel": "Soda Stereo",
+          "durationMs": 238000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SKr6wy54Lic/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kUVbcAVmbaleuXiQSY98nZQ_8CzQ"
+        },
+        {
+          "videoId": "VoGwvVoaoCw",
+          "title": "En La Ciudad De La Furia (Gira Me Verás Volver)",
+          "channel": "Soda Stereo",
+          "durationMs": 401000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VoGwvVoaoCw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lO6TR3E2jZBdyJ8kXuoGmZfYAyAg"
+        },
+        {
+          "videoId": "Zw_QOP-hq78",
+          "title": "Soda Stereo | Entre Caníbales. [432HZ/HQ]",
+          "channel": "Maxy Ruiz737",
+          "durationMs": 250000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Zw_QOP-hq78/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzlu8ONDdy7Or424nN19Wz0oUg1w"
+        },
+        {
+          "videoId": "cuJAANY6FIw",
+          "title": "soda stereo — entre caníbales (letra)",
+          "channel": "carorawr",
+          "durationMs": 254000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/cuJAANY6FIw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m8TMXEiWSTylTA3RTU2U461BSQSw"
+        }
+      ],
+      "acceptable": [
+        "tIphdDd3NAk",
+        "4OvhrzXu4Yo"
+      ],
+      "note": "The video is the official audio with a visualizer."
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Té para 3",
+        "albumTitle": "Canción animal",
+        "durationMs": 148066
+      },
+      "candidates": [
+        {
+          "videoId": "KKxlkJkVULM",
+          "title": "Te Para 3 (MTV Unplugged)",
+          "channel": "Soda Stereo",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/v9VU40h0xI3paS-MXwOae5lf4Wq4vFrlBTC0m8m3xAOp8eK1nB2PI6FxZc4dhEB66YZvMLNUv2XhU7zCeg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "rPPtASnaj_g",
+          "title": "Té para Tres",
+          "channel": "Soda Stereo",
+          "durationMs": 145000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/psHs2R3zb15HHEBTUj7eTkQreMkT_JBlEfAkUTu1pm3Myko2KXDtR918-wC00KTzRDXPqomtW9OdqvEE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JuouQCdMmFQ",
+          "title": "Té Para Tres (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 153000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yyGpj4n49_Oy_n-YwnXqZ7tuoTRSrrdIQiCCutwjmXZDdlecg0Nhba2PKkcTklPh6th2Wm3EoK0sMF8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "bcMab6G0qwo",
+          "title": "Té para Tres (En Vivo Estadio Vélez Sarsfield) (feat. Gustavo Cerati)",
+          "channel": "Luis Alberto Spinetta",
+          "durationMs": 197000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TIsRuMdNrmBFzIvDlZDgaonDZQubAQbE_d7XWg4qZN5FXFwn0Q72DS-FiKVmX-s4JhVL_bjpE0vzqRDpog=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tIphdDd3NAk",
+          "title": "Entre Caníbales (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "FEzSxNOU6uk",
+          "title": "En la Ciudad de la Furia (MTV Unplugged)",
+          "channel": "Soda Stereo",
+          "durationMs": 522000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/v9VU40h0xI3paS-MXwOae5lf4Wq4vFrlBTC0m8m3xAOp8eK1nB2PI6FxZc4dhEB66YZvMLNUv2XhU7zCeg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "qt11aXRwMiA",
+          "title": "Té Para 3",
+          "channel": "Soda Stereo",
+          "durationMs": 250000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qt11aXRwMiA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kFnIXSv-7G81T0ieu-tZB8p2TgXg"
+        },
+        {
+          "videoId": "spvWfRRUW-I",
+          "title": "Soda Stereo - Té para tres (MTV Unplugged 1996). HD",
+          "channel": "Danielfeliperemolina",
+          "durationMs": 281000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/spvWfRRUW-I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lO7gv-42Gu5F81byfviOsBEh_J0w"
+        },
+        {
+          "videoId": "k0vLxG7O9j0",
+          "title": "Te para tres - Soda Stereo",
+          "channel": "Angie Navarro",
+          "durationMs": 239000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/k0vLxG7O9j0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lDKKt-JDVGf3nSX-IFwlwvAp-New"
+        },
+        {
+          "videoId": "3d-OliR196w",
+          "title": "Té Para Tres - Soda Stereo (Subtitulado)",
+          "channel": "Rippedsongs",
+          "durationMs": 245000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3d-OliR196w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nIgB9Wa-aSMW1PkbLh_wzwDPNvMQ"
+        },
+        {
+          "videoId": "K5be8fHR8UI",
+          "title": "Soda Stereo - Té para tres (unplugged)",
+          "channel": "Agustin Hodge",
+          "durationMs": 240000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/K5be8fHR8UI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSvWJ9pReN9uodXGFmw9TYx-OURQ"
+        },
+        {
+          "videoId": "KGG78xZtnnc",
+          "title": "Soda Stereo - Te Para 3 vinilo",
+          "channel": "CLUBMAIZ",
+          "durationMs": 150000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KGG78xZtnnc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kacSkpsLcTAOE9L5aw4KBNnEraHQ"
+        }
+      ],
+      "acceptable": [
+        "rPPtASnaj_g",
+        "JuouQCdMmFQ"
+      ],
+      "note": "MusicBrainz writes \"3\", YouTube writes \"Tres\"."
+    },
+    {
+      "track": {
+        "artistName": "Soda Stereo",
+        "trackTitle": "Cae el sol",
+        "albumTitle": "Canción animal",
+        "durationMs": 262533
+      },
+      "candidates": [
+        {
+          "videoId": "7_2KAE3k-uc",
+          "title": "Cae El Sol (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 263000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fqzemW0CAQ7WkgOlJfUkW-WT7eWe1SFjoOnSAkqty0VGV-zQF_6CRxhvNJ0xCg1jRJPayvSrKI7A5R8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Z-GZmY37DfI",
+          "title": "Cae El Sol (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 292000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yyGpj4n49_Oy_n-YwnXqZ7tuoTRSrrdIQiCCutwjmXZDdlecg0Nhba2PKkcTklPh6th2Wm3EoK0sMF8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UNBDcLWFMTM",
+          "title": "Cae El Sol (Me Verás Volver Gira 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5xbbwofwXQtbCqMim2TbTdQFcO_JPUQzRefOAcBSqLFU2icW_byWsIzXvrYzz5sGl79PmOhXhhVngG5lLQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "DOaQTpXISuA",
+          "title": "Cae el Sol / Planta (SEP7IMO DIA)",
+          "channel": "Soda Stereo",
+          "durationMs": 321000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wHYR2UrvotUcdjwTB2cdhq5iTPW_KAD-AA1SATfsTq4xGZziTROrizTxuVvCVG59QlhMV9FWOD-uzPe5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "eiTQzaCJfOc",
+          "title": "Sale el Sol",
+          "channel": "Shakira",
+          "durationMs": 201000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4sX4AeK_ZYEsn2lKRmQvLSV1rTlIbLL34_K4t5J_4Kr6aSzoQqYDzcjmv87Wczu-8u9J_wGBWmJqgGna=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HZAO8k9nWvE",
+          "title": "Lago en el Cielo",
+          "channel": "Gustavo Cerati",
+          "durationMs": 309000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/onGJebrbPGXuVdhWUFrnzBWdIrnDzxbAC5BjSMqoaAWjW4dNO0IS55iOwiVKPCej5V4cKfF8qazy5c3b=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7oh0y80wDY8",
+          "title": "Cae El Sol (Remasterizado 2007)",
+          "channel": "Soda Stereo",
+          "durationMs": 265000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7oh0y80wDY8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lKAMajAb8NQbuRWx6mkmG8xGui5g"
+        },
+        {
+          "videoId": "2TViL8wKiEA",
+          "title": "Cae el sol",
+          "channel": "Soda Stereo",
+          "durationMs": 259000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2TViL8wKiEA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lrxRTzsNyD9tJQU3y3BbqDK-kmvw"
+        },
+        {
+          "videoId": "wzQngYPBzWU",
+          "title": "Cae el Sol (Official Video)",
+          "channel": "Soda Stereo",
+          "durationMs": 256000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wzQngYPBzWU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mu3WM9ruZrM_M1O2ge96f1AM62uA"
+        },
+        {
+          "videoId": "u6_V9YtHoWk",
+          "title": "Cae el Sol (En Vivo)",
+          "channel": "Soda Stereo",
+          "durationMs": 292000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/u6_V9YtHoWk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kSPVvRpJ8FaxJT6YFlLDelvMzQGQ"
+        },
+        {
+          "videoId": "USah_Yi3jPA",
+          "title": "Soda Stereo - Cae El Sol (Letra)",
+          "channel": "Olympus Subs",
+          "durationMs": 265000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/USah_Yi3jPA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3koMKO9M3I8IFjLO9UQ9Cn5na1z8Q"
+        },
+        {
+          "videoId": "IVZzzAYiPUI",
+          "title": "Soda Stereo - Cae El Sol (Gira Me Verás Volver Perú) HD",
+          "channel": "Material Stereo",
+          "durationMs": 307000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IVZzzAYiPUI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lFTckzBmBRi3sKzOjYECSZPKzFmw"
+        }
+      ],
+      "acceptable": [
+        "7_2KAE3k-uc",
+        "7oh0y80wDY8",
+        "2TViL8wKiEA"
+      ],
+      "note": ""
+    }
+  ]
+}

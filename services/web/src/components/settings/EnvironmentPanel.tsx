@@ -131,6 +131,14 @@ export default function EnvironmentPanel({
         </div>
       </div>
 
+      {/* Spec 126, NFR-5 */}
+      <div className="space-y-2">
+        <Label>{t("ytDlpLabel")}</Label>
+        <p className="text-gray-700 dark:text-gray-300">
+          {environment.ytDlpVersion ?? t("ytDlpUnknown")}
+        </p>
+      </div>
+
       <div className="space-y-2">
         <Label>{t("uploadEndpointLabel")}</Label>
         <div className="flex flex-wrap items-center gap-3 text-gray-700 dark:text-gray-300">

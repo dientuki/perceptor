@@ -1,0 +1,236 @@
+import base64
+import json
+import sys
+
+import mutagen.id3
+from mutagen.flac import FLAC, Picture
+from mutagen.id3 import (
+    APIC,
+    ID3,
+    TALB,
+    TCMP,
+    TCON,
+    TYER,
+    TIT2,
+    TPE1,
+    TPE2,
+    TPOS,
+    TRCK,
+    TSRC,
+    TXXX,
+    UFID,
+)
+from mutagen.mp4 import MP4, MP4Cover, MP4FreeForm
+from mutagen.oggopus import OggOpus
+from mutagen.oggvorbis import OggVorbis
+
+MUSICBRAINZ_UFID_OWNER = "http://musicbrainz.org"
+ITUNES_FREEFORM = "----:com.apple.iTunes:"
+FRONT_COVER = 3
+
+
+def present(value):
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return value.strip() != ""
+    if isinstance(value, list):
+        return len(value) > 0
+    return True
+
+
+def text(value):
+    return str(value)
+
+
+def strings(values):
+    return [str(v) for v in values if present(v)]
+
+
+def read_cover(cover_path):
+    if not present(cover_path):
+        return None
+    with open(cover_path, "rb") as handle:
+        return handle.read()
+
+
+def flac_picture(data):
+    picture = Picture()
+    picture.type = FRONT_COVER
+    picture.mime = "image/jpeg"
+    picture.desc = ""
+    picture.data = data
+    return picture
+
+
+def vorbis_entries(tags):
+    entries = []
+
+    def put(key, value):
+        if present(value):
+            entries.append((key, text(value)))
+
+    put("TITLE", tags.get("title"))
+    put("ARTIST", tags.get("artist"))
+    put("ALBUMARTIST", tags.get("albumArtist"))
+    put("ALBUM", tags.get("album"))
+    put("TRACKNUMBER", tags.get("trackNumber"))
+    put("TRACKTOTAL", tags.get("trackTotal"))
+    put("DISCNUMBER", tags.get("discNumber"))
+    put("DISCTOTAL", tags.get("discTotal"))
+    put("DATE", tags.get("year"))
+    for genre in strings(tags.get("genres") or []):
+        entries.append(("GENRE", genre))
+    put("ISRC", tags.get("isrc"))
+    if tags.get("compilation") is True:
+        entries.append(("COMPILATION", "1"))
+    put("MUSICBRAINZ_TRACKID", tags.get("recordingMbid"))
+    put("MUSICBRAINZ_ALBUMID", tags.get("releaseMbid"))
+    put("MUSICBRAINZ_RELEASEGROUPID", tags.get("releaseGroupMbid"))
+    for mbid in strings(tags.get("artistMbids") or []):
+        entries.append(("MUSICBRAINZ_ARTISTID", mbid))
+    put("MUSICBRAINZ_ALBUMARTISTID", tags.get("albumArtistMbid"))
+    return entries
+
+
+def numbered(number, total):
+    if not present(number):
+        return None
+    if present(total):
+        return "%s/%s" % (number, total)
+    return text(number)
+
+
+def write_ogg(path, tags, cover):
+    audio = OggOpus(path) if path_is_opus(path) else OggVorbis(path)
+    if audio.tags is None:
+        audio.add_tags()
+    audio.tags.clear()
+    for key, value in vorbis_entries(tags):
+        audio.tags.append((key, value))
+    if cover is not None:
+        encoded = base64.b64encode(flac_picture(cover).write()).decode("ascii")
+        audio.tags.append(("METADATA_BLOCK_PICTURE", encoded))
+    audio.save()
+
+
+def path_is_opus(path):
+    with open(path, "rb") as handle:
+        head = handle.read(64 * 1024)
+    return b"OpusHead" in head
+
+
+def write_flac(path, tags, cover):
+    audio = FLAC(path)
+    audio.clear_pictures()
+    if audio.tags is None:
+        audio.add_tags()
+    audio.tags.clear()
+    for key, value in vorbis_entries(tags):
+        audio.tags.append((key, value))
+    if cover is not None:
+        audio.add_picture(flac_picture(cover))
+    audio.save(deleteid3=True)
+
+
+def write_mp3(path, tags, cover):
+    mutagen.id3.delete(path, delete_v1=True, delete_v2=True)
+    id3 = ID3()
+
+    def put(frame, value):
+        if present(value):
+            id3.add(frame(encoding=3, text=[text(value)]))
+
+    put(TIT2, tags.get("title"))
+    put(TPE1, tags.get("artist"))
+    put(TPE2, tags.get("albumArtist"))
+    put(TALB, tags.get("album"))
+    put(TRCK, numbered(tags.get("trackNumber"), tags.get("trackTotal")))
+    put(TPOS, numbered(tags.get("discNumber"), tags.get("discTotal")))
+    put(TYER, tags.get("year"))
+    genres = strings(tags.get("genres") or [])
+    if genres:
+        id3.add(TCON(encoding=3, text=[genres[0]]))
+    put(TSRC, tags.get("isrc"))
+    if tags.get("compilation") is True:
+        id3.add(TCMP(encoding=3, text=["1"]))
+    if present(tags.get("recordingMbid")):
+        id3.add(UFID(owner=MUSICBRAINZ_UFID_OWNER, data=text(tags["recordingMbid"]).encode("ascii")))
+
+    def txxx(desc, value):
+        if present(value):
+            id3.add(TXXX(encoding=3, desc=desc, text=[text(value)]))
+
+    txxx("MusicBrainz Album Id", tags.get("releaseMbid"))
+    txxx("MusicBrainz Release Group Id", tags.get("releaseGroupMbid"))
+    artist_mbids = strings(tags.get("artistMbids") or [])
+    if artist_mbids:
+        txxx("MusicBrainz Artist Id", "/".join(artist_mbids))
+    txxx("MusicBrainz Album Artist Id", tags.get("albumArtistMbid"))
+    if cover is not None:
+        id3.add(APIC(encoding=3, mime="image/jpeg", type=FRONT_COVER, desc="", data=cover))
+    id3.save(path, v1=0, v2_version=3)
+
+
+def write_mp4(path, tags, cover):
+    audio = MP4(path)
+    if audio.tags is not None:
+        audio.delete()
+        audio = MP4(path)
+    if audio.tags is None:
+        audio.add_tags()
+    atoms = audio.tags
+
+    def put(key, value):
+        if present(value):
+            atoms[key] = [text(value)]
+
+    def freeform(name, values):
+        values = strings(values)
+        if values:
+            atoms[ITUNES_FREEFORM + name] = [MP4FreeForm(v.encode("utf-8")) for v in values]
+
+    put("\xa9nam", tags.get("title"))
+    put("\xa9ART", tags.get("artist"))
+    put("aART", tags.get("albumArtist"))
+    put("\xa9alb", tags.get("album"))
+    if present(tags.get("trackNumber")):
+        atoms["trkn"] = [(int(tags["trackNumber"]), int(tags.get("trackTotal") or 0))]
+    if present(tags.get("discNumber")):
+        atoms["disk"] = [(int(tags["discNumber"]), int(tags.get("discTotal") or 0))]
+    put("\xa9day", tags.get("year"))
+    genres = strings(tags.get("genres") or [])
+    if genres:
+        atoms["\xa9gen"] = genres
+    if tags.get("compilation") is True:
+        atoms["cpil"] = True
+    freeform("ISRC", [tags.get("isrc")])
+    freeform("MusicBrainz Track Id", [tags.get("recordingMbid")])
+    freeform("MusicBrainz Album Id", [tags.get("releaseMbid")])
+    freeform("MusicBrainz Release Group Id", [tags.get("releaseGroupMbid")])
+    freeform("MusicBrainz Artist Id", tags.get("artistMbids") or [])
+    freeform("MusicBrainz Album Artist Id", [tags.get("albumArtistMbid")])
+    if cover is not None:
+        atoms["covr"] = [MP4Cover(cover, imageformat=MP4Cover.FORMAT_JPEG)]
+    audio.save()
+
+
+WRITERS = {
+    "mp3": write_mp3,
+    "ogg": write_ogg,
+    "flac": write_flac,
+    "mp4": write_mp4,
+}
+
+
+def main():
+    request = json.loads(sys.stdin.read())
+    container = request["container"]
+    if container not in WRITERS:
+        raise ValueError("unknown container: %r" % (container,))
+    cover = read_cover(request.get("coverPath"))
+    WRITERS[container](request["path"], request["tags"], cover)
+
+
+if __name__ == "__main__":
+    main()

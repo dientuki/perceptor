@@ -52,11 +52,90 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MEDIA_UNSUPPORTED_TYPE]: 'Unsupported media type: {type}',
   [ERROR_KEYS.MEDIA_CATALOG_UNAVAILABLE]:
     'Could not reach the catalog. Check the TMDB API key.',
-  [ERROR_KEYS.MEDIA_CATALOG_UNAUTHORIZED]: 'TMDB rejected the configured API key.',
+  [ERROR_KEYS.MEDIA_CATALOG_UNAUTHORIZED]:
+    'TMDB rejected the configured API key.',
   [ERROR_KEYS.MEDIA_TYPE_DISABLED]: '{type} is disabled on this system',
   [ERROR_KEYS.MEDIA_SEARCH_UNAVAILABLE]: 'Search is disabled on this system',
   [ERROR_KEYS.MEDIA_SHORTS_DISABLED]: 'Shorts are disabled on this system',
-  [ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS]: 'This title is already being refreshed, try again in a moment',
+  [ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS]:
+    'This title is already being refreshed, try again in a moment',
+  [ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE]:
+    'Could not reach MusicBrainz. Try again in a while.',
+  [ERROR_KEYS.MUSIC_NOT_FOUND]: 'MusicBrainz has no such artist or album.',
+  [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
+    'That edition does not belong to this album.',
+  [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',
+  [ERROR_KEYS.MUSIC_NOT_MATCHED_YET]:
+    'This track has not been searched on YouTube Music yet.',
+  [ERROR_KEYS.MUSIC_EDITION_LOCKED]:
+    'The album started downloading while you switched its edition. Try again.',
+  [ERROR_KEYS.MUSIC_DOWNLOAD_GONE]:
+    'This track download was discarded, deleted or replaced.',
+  [ERROR_KEYS.MUSIC_INVALID_COOKIES]:
+    'The file is not a valid YouTube cookies.txt.',
+  [ERROR_KEYS.MUSIC_NO_MATCH]:
+    'This track was not found on YouTube Music. Pick a candidate or paste a link.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED]:
+    'YouTube is blocking downloads from this installation. Try again later.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES]:
+    'YouTube is blocking downloads even with cookies uploaded. They may have expired: upload new ones in Settings → Music.',
+  [ERROR_KEYS.MUSIC_VIDEO_UNAVAILABLE]:
+    'The chosen video is no longer available.',
+  [ERROR_KEYS.MUSIC_DOWNLOAD_FAILED]: 'The track download failed.',
+  [ERROR_KEYS.MUSIC_INTERRUPTED]:
+    'The download was interrupted twice in a row.',
+  [ERROR_KEYS.MUSIC_CONVERT_FAILED]:
+    'The track could not be converted. Try again.',
+  [ERROR_KEYS.MUSIC_CONVERT_UNREADABLE]:
+    'The downloaded file has no readable audio. Retry to download it again.',
+  [ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED]:
+    'The conversion was interrupted twice in a row.',
+  [ERROR_KEYS.MUSIC_FILE_FAILED]:
+    'The track could not be saved to the library. Try again.',
+  [ERROR_KEYS.MUSIC_FILE_INPUT_MISSING]:
+    'The downloaded file was not found. Retry to download it again.',
+  [ERROR_KEYS.MUSIC_FILE_INTERRUPTED]:
+    'Saving to the library was interrupted twice in a row.',
+  [ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID]:
+    'Paste a Spotify link to a playlist, an album or a track (open.spotify.com/…).',
+  [ERROR_KEYS.MUSIC_PLAYLIST_NOT_FOUND]:
+    'Spotify does not show that link. It has to be public.',
+  [ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE]:
+    'The link could not be read from Spotify. Try again later.',
+  [ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND]:
+    'That track is no longer in the playlist. Sync and try again.',
+  [ERROR_KEYS.MUSIC_PLAYLIST_NO_MATCH]:
+    'This track was not found on MusicBrainz.',
+  [ERROR_KEYS.MUSIC_PLAYLIST_TRACK_NOT_IN_ALBUM]:
+    'The album does not have this track in the chosen edition.',
+  [ERROR_KEYS.MUSIC_SPOTIFY_ALBUM_NO_MATCH]:
+    'This album was not found on MusicBrainz.',
+  [ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY]:
+    'This album is already downloading. If you continue, that download is deleted and this torrent is used.',
+  [ERROR_KEYS.MUSIC_ALBUMS_REQUIRED]: 'Choose at least one album.',
+  [ERROR_KEYS.MUSIC_ALBUMS_SOURCE_BUSY]:
+    'Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used.',
+  [ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE]:
+    'This album is downloading by torrent. Wait for it to finish or delete that download.',
+  [ERROR_KEYS.MUSIC_TORRENT_SELECTION_CLOSED]:
+    'This torrent is no longer waiting for you to choose files.',
+  [ERROR_KEYS.MUSIC_TORRENT_NO_AUDIO_SELECTED]:
+    'Choose at least one audio file from the torrent.',
+  [ERROR_KEYS.MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO]:
+    'No chosen audio file belongs to: {albums}. Assign its folder to that album or remove it from this torrent.',
+  [ERROR_KEYS.MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID]:
+    'That folder cannot be assigned to that album.',
+  [ERROR_KEYS.MUSIC_TORRENT_NO_METADATA]:
+    'The torrent did not get its metadata within 10 minutes. Try again or pick another one.',
+  [ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED]:
+    'This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.',
+  [ERROR_KEYS.MUSIC_TORRENT_NO_MATCH]:
+    'No file in the torrent matches the album tracks.',
+  [ERROR_KEYS.MUSIC_SCAN_FAILED]: 'Reading the torrent files failed.',
+  [ERROR_KEYS.MUSIC_SCAN_INTERRUPTED]:
+    'Reading the files was interrupted twice in a row.',
+  [ERROR_KEYS.MUSIC_NOT_IN_TORRENT]: 'This track is not in the torrent.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',
@@ -90,8 +169,9 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.SETTING_EXPECTED_ENUM_LIST]: '{key} may only contain: {options}',
   [ERROR_KEYS.SETTING_MISSING]:
     'Setting "{key}" is missing — configure it in Settings before encoding',
-  [ERROR_KEYS.SETTING_EXPECTED_CRON]:
-    '"{key}" must be a valid cron expression',
+  [ERROR_KEYS.SETTING_EXPECTED_CRON]: '"{key}" must be a valid cron expression',
+  [ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME]:
+    '"{key}" must be a valid folder name, with no slashes',
   [ERROR_KEYS.LANGUAGE_DUPLICATE]: 'Language {tag} is repeated',
   [ERROR_KEYS.LANGUAGE_UNAVAILABLE]: 'Language {tag} is not available',
   [ERROR_KEYS.TORRENT_GROUP_NOT_FOUND]: 'Torrent group {id} does not exist',
@@ -125,12 +205,14 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.SOURCE_NO_DOWNLOAD_PATH]:
     'Completed with no download path recorded — cannot enqueue',
   [ERROR_KEYS.SOURCE_REPLACED]: 'Replaced by a new download',
-  [ERROR_KEYS.SOURCE_SUPERSEDED]: 'Another source of this title was already processing',
+  [ERROR_KEYS.SOURCE_SUPERSEDED]:
+    'Another source of this title was already processing',
   [ERROR_KEYS.PROCESS_JOB_NOT_FOUND]: 'Process job {id} does not exist',
   [ERROR_KEYS.PROCESS_JOB_RECOVERY_EXHAUSTED]:
     'Automatic recovery for this encode has already been used once and failed again',
   [ERROR_KEYS.PROCESS_JOB_NOT_RESUMABLE]: 'This file cannot be retried',
-  [ERROR_KEYS.PROCESS_JOB_NOT_DISCARDABLE]: 'This file can no longer be discarded',
+  [ERROR_KEYS.PROCESS_JOB_NOT_DISCARDABLE]:
+    'This file can no longer be discarded',
   [ERROR_KEYS.PROCESS_JOB_NOT_RUNNING]: 'This file is not being encoded',
   [ERROR_KEYS.ENCODE_DISCARDED]: 'Encode was discarded by the user',
   [ERROR_KEYS.ENCODE_STOPPED]: 'Encode was stopped by the user',
@@ -171,20 +253,17 @@ export const MESSAGES_EN: Record<string, string> = {
     'Embedding subtitles requires Jellyfin as the media server.',
   [ERROR_KEYS.SUBTITLE_EMBED_MEDIA_SERVER_UNAVAILABLE]:
     'Could not reach Jellyfin. Try again in a while.',
-  [ERROR_KEYS.SUBTITLE_EMBED_NO_FILE]:
-    'This title has no file in the library.',
+  [ERROR_KEYS.SUBTITLE_EMBED_NO_FILE]: 'This title has no file in the library.',
   [ERROR_KEYS.SUBTITLE_EMBED_NOT_MKV]:
     'Subtitles can only be embedded in MKV files.',
   [ERROR_KEYS.SUBTITLE_EMBED_OUTSIDE_LIBRARY]:
     "The file is not inside Perceptor's library.",
-  [ERROR_KEYS.SUBTITLE_EMBED_EMPTY_SELECTION]:
-    'Choose at least one subtitle.',
+  [ERROR_KEYS.SUBTITLE_EMBED_EMPTY_SELECTION]: 'Choose at least one subtitle.',
   [ERROR_KEYS.SUBTITLE_EMBED_MULTIPLE_DEFAULTS]:
     'Only one subtitle can be the default.',
   [ERROR_KEYS.SUBTITLE_EMBED_DUPLICATE_SUBTITLE]:
     'The same subtitle was chosen twice.',
-  [ERROR_KEYS.SUBTITLE_EMBED_UNKNOWN_LANGUAGE]:
-    'Unknown language: {language}.',
+  [ERROR_KEYS.SUBTITLE_EMBED_UNKNOWN_LANGUAGE]: 'Unknown language: {language}.',
   [ERROR_KEYS.SUBTITLE_EMBED_OFFSET_OUT_OF_RANGE]:
     'The offset must be between -600000 and 600000 ms.',
   [ERROR_KEYS.SUBTITLE_EMBED_STALE_LISTING]:
@@ -270,8 +349,7 @@ export const MESSAGES_EN: Record<string, string> = {
     'The subtitle does not cover the whole file.',
   [ERROR_KEYS.SUBTITLE_SEARCH_LOW_SCORE]:
     'The subtitle does not match this file.',
-  [ERROR_KEYS.SUBTITLE_SEARCH_INTERRUPTED]:
-    'The search was interrupted.',
+  [ERROR_KEYS.SUBTITLE_SEARCH_INTERRUPTED]: 'The search was interrupted.',
   [ERROR_KEYS.SUBTITLE_SEARCH_SUPERSEDED]:
     'A newer delivery replaced this search.',
   [ERROR_KEYS.SUBTITLE_SEARCH_IN_PROGRESS]:
@@ -311,7 +389,7 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED]:
     'That field does not apply to this provider.',
   [ERROR_KEYS.SUBTITLE_PROVIDER_APP_KEY_MISSING]:
-    "This installation has no OpenSubtitles application key.",
+    'The OpenSubtitles API key is missing.',
   [ERROR_KEYS.SUBTITLE_PROVIDER_NOT_CONFIGURED]:
     'That provider is not configured.',
   [ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_UNSUPPORTED]:

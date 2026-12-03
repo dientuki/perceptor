@@ -1,0 +1,113 @@
+{
+  "playlist": {"name": "Peaceful Piano", "spotifyId": "37i9dQZF1DX4sWSpwq3LiO"},
+  "entries": [
+    {
+      "spotifyTrackId": "5XaDdPqb8MTApJ5kqReqgg",
+      "title": "New Light",
+      "artistLine": "Dalby",
+      "durationMs": 146801,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "New Light",
+        "artist": "Dalby",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "1zTqMY0pncDuHkLsQp9JHr",
+      "title": "Ryos",
+      "artistLine": "Xaverius Love",
+      "durationMs": 129444,
+      "expected": {"releaseGroupMbid": "46851f91-c7a4-47e1-b43a-53ec1e7f361f", "title": "Ryos"},
+      "search": {
+        "title": "Ryos",
+        "artist": "Xaverius Love",
+        "recordings": [
+          {"id": "adc7500e-c5ab-4f9d-a58d-84afb572832e", "title": "Ryos", "length": 129444, "artist-credit": [{"name": "Xaverius Love", "artist": {"id": "5740151c-87f0-420b-abcb-3d13e2c046cf", "name": "Xaverius Love"}}], "releases": [{"status": "Official", "release-group": {"id": "46851f91-c7a4-47e1-b43a-53ec1e7f361f", "title": "Ryos", "primary-type": "Single"}, "date": "2025-03-21"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6niIx0QbmKwJFk5H2vv9DT",
+      "title": "Light in Silence",
+      "artistLine": "Isidorus",
+      "durationMs": 124632,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Light in Silence",
+        "artist": "Isidorus",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "1sMKl4w5GEbLJaSjlIy75I",
+      "title": "Still Unbroken",
+      "artistLine": "Eternalistic",
+      "durationMs": 147971,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Still Unbroken",
+        "artist": "Eternalistic",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "12CHYifZr1nmh6andRykpi",
+      "title": "Prato Di Girasoli",
+      "artistLine": "Nascondiglio",
+      "durationMs": 158079,
+      "expected": {"releaseGroupMbid": "385a71b0-23b5-46f8-a7a3-d9fc27e1b876", "title": "Prato Di Girasoli"},
+      "search": {
+        "title": "Prato Di Girasoli",
+        "artist": "Nascondiglio",
+        "recordings": [
+          {"id": "8afc7d61-a3fd-4f8a-869a-929b229a9a86", "title": "Prato Di Girasoli", "length": 158079, "artist-credit": [{"name": "Nascondiglio", "artist": {"id": "288c9d93-1673-4c66-84e2-6548b22a8a5a", "name": "Nascondiglio"}}], "releases": [{"status": "Official", "release-group": {"id": "385a71b0-23b5-46f8-a7a3-d9fc27e1b876", "title": "Prato Di Girasoli", "primary-type": "Single"}, "date": "2024-05-03"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2brRgCl1LHEDuwMjFxp8s5",
+      "title": "Éveil",
+      "artistLine": "Floyd Nova",
+      "durationMs": 174375,
+      "expected": {"releaseGroupMbid": "bf43373d-8833-4329-ae17-b0acd02bd860", "title": "Éveil"},
+      "search": {
+        "title": "Éveil",
+        "artist": "Floyd Nova",
+        "recordings": [
+          {"id": "f5b50ef0-27ad-4acb-b03e-0fff54b48fe2", "title": "Éveil", "length": 174375, "artist-credit": [{"name": "Floyd Nova", "artist": {"id": "2261044a-6a5b-4983-8848-b54dd51a63bf", "name": "Floyd Nova"}}], "releases": [{"status": "Official", "release-group": {"id": "bf43373d-8833-4329-ae17-b0acd02bd860", "title": "Éveil", "primary-type": "Single"}, "date": "2025-09-12"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2SV6rrWHkmxOgV4FwrGxl5",
+      "title": "As It Is",
+      "artistLine": "Aurelian Juno",
+      "durationMs": 140000,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "As It Is",
+        "artist": "Aurelian Juno",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "3KCoT5LkFQKWoHV1rTCjkP",
+      "title": "Arabesco",
+      "artistLine": "Lorenzo Fiore",
+      "durationMs": 155943,
+      "expected": {"releaseGroupMbid": "7ca447b3-13fc-48ee-86e0-62e7eb6006bb", "title": "Arabesco"},
+      "search": {
+        "title": "Arabesco",
+        "artist": "Lorenzo Fiore",
+        "recordings": [
+          {"id": "73057e43-da7a-4cc0-af49-24f6fa6c6918", "title": "Arabesco", "length": 155943, "artist-credit": [{"name": "Lorenzo Fiore", "artist": {"id": "d587e29c-ffa9-4bf9-b085-7a428062c56f", "name": "Lorenzo Fiore"}}], "releases": [{"status": "Official", "release-group": {"id": "7ca447b3-13fc-48ee-86e0-62e7eb6006bb", "title": "Arabesco", "primary-type": "Single"}, "date": "2024-04-26"}]}
+        ]
+      }
+    }
+  ]
+}

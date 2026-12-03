@@ -68,3 +68,25 @@ export const LIBRARY_TAGS_JOB = 'library-tags';
 export type LibraryTagsJob = {
   itemId: number;
 };
+
+// Spec 126, REQ-12
+export const MUSIC_QUEUE = 'music';
+export const MUSIC_TRACK_JOB = 'music-track';
+export type MusicTrackJob = { trackDownloadId: number };
+export const MUSIC_CANCEL_CHANNEL = 'music:cancel';
+export type MusicCancelMessage = { trackDownloadId: number };
+
+// Spec 127, REQ-7 NFR-2
+export const MUSIC_CONVERT_QUEUE = 'music-convert';
+export const MUSIC_CONVERT_JOB = 'music-convert';
+export type MusicConvertJob = { trackDownloadId: number };
+export const MUSIC_CONVERT_CANCEL_CHANNEL = 'music-convert:cancel';
+export type MusicConvertCancelMessage = { trackDownloadId: number };
+
+// Spec 128, REQ-2 NFR-4
+export const MUSIC_FILE_JOB = 'music-file';
+export type MusicFileJob = { trackDownloadId: number };
+
+// Spec 131, REQ-8 NFR-3
+export const MUSIC_TORRENT_SCAN_JOB = 'music-torrent-scan';
+export type MusicTorrentScanJob = { mediaSourceId: number };

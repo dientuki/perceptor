@@ -12,12 +12,12 @@ target_service: api, web, worker
 
 ## Context & Goal
 
-GraphQL is the only way `web` and `worker` reach `api` (Constitution, Article II). It is also the
-only thing the three services share: they have separate `package.json` files, separate toolchains,
+GraphQL is the only way `web`, `worker` and `music` reach `api` (Constitution, Article II). It is
+also the only thing the four services share: they have separate `package.json` files, separate toolchains,
 separate containers, and no common package.
 
 That makes the schema the single seam of the whole system — and it is a seam **without a
-compiler across it**. `api` generates its schema from decorators; `web` and `worker` retype the
+compiler across it**. `api` generates its schema from decorators; `web`, `worker` and `music` retype the
 parts they use, by hand, in TypeScript. Nothing checks that the two halves agree.
 
 This document is what an implementer or agent reads before touching that seam. It exists because
@@ -3274,8 +3274,8 @@ and `REPLACED`. A blank `secret` keeps the stored one. Because an older `web` wo
 | Condition | Error |
 | :-- | :-- |
 | `saveSubtitleProvider` leaves the provider incomplete | `BadRequest` `error.subtitleProvider.incomplete` |
-| `username` sent for `SUBDIVX` | `BadRequest` `error.subtitleProvider.field_not_allowed` |
-| `saveSubtitleProvider(OPENSUBTITLES)` with no application key | `BadRequest` `error.subtitleProvider.app_key_missing` |
+| `username` (or, since `133`, a non-empty `appKey`) sent for `SUBDIVX` | `BadRequest` `error.subtitleProvider.field_not_allowed` |
+| `saveSubtitleProvider(OPENSUBTITLES)` with no `appKey` given and none stored (since `133`: the administrator entered no API key) | `BadRequest` `error.subtitleProvider.app_key_missing` |
 | `removeSubtitleProvider` of an unconfigured kind, or a default that is not configured | `NotFound` / `BadRequest` `error.subtitleProvider.not_configured` |
 | A language entry to a provider that does not serve its language | `BadRequest` `error.subtitleProvider.language_unsupported` |
 | A language entry to the default or to an unconfigured provider | `BadRequest` `error.subtitleProvider.language_invalid` |
@@ -3286,6 +3286,28 @@ and `REPLACED`. A blank `secret` keeps the stored one. Because an older `web` wo
 Search outcome keys (never thrown): `error.subtitleSearch.no_provider` and
 `error.subtitleSearch.archive_unusable`. Subdivx is reached through the SubX API
 (`https://subx-api.duckdns.org/`); `web` and `worker` never call it.
+
+#### Amendment — the OpenSubtitles API key is a Setting (`133-installation-provided-keys`)
+
+```graphql
+type SubtitleProvider {
+  """OPENSUBTITLES only: true when its API key is stored. Never the value. False for SUBDIVX."""
+  appKeySet: Boolean!
+}
+
+input SubtitleProviderInput {
+  """OPENSUBTITLES only. The API key; null or empty keeps the stored value."""
+  appKey: String
+}
+```
+
+The OpenSubtitles API key is no longer baked into the `api` image (constitution Article XIII): the
+administrator enters it beside the username and password, stored as `opensubtitles_api_key`.
+OpenSubtitles reads as configured only with all three. `opensubtitles_api_key` stays outside the
+Settings catalog, so `settings` never returns it and `updateSettings` refuses it with
+`error.setting.not_editable`. `removeSubtitleProvider(OPENSUBTITLES)` clears it too. `web` shows
+`app_key_missing` as `Falta la clave de API de OpenSubtitles.` / `The OpenSubtitles API key is
+missing.`
 
 ## 124 — Subtitle upload
 
@@ -3311,6 +3333,554 @@ uploadEpisodeSubtitles(episodeId: Int!, subtitles: [SubtitleUploadInput!]!): Sub
   New keys: `error.subtitleEmbed.{upload_too_many,upload_not_srt,upload_too_large,replace_forced,upload_staging_failed}`.
 - The worker surface is unchanged: no new field on `SubtitleEmbedDetails`, `SubtitleEmbedTrack` or
   `SubtitleEmbedSyncDetails`.
+
+## 125 — Music catalog and registration
+
+Music is a sibling of films and series, not a third `MediaType`: its ids are MusicBrainz UUIDs
+(`mbid`) and it has its own types and operations. The full SDL is
+`features/125-music-catalog/spec.md` § GraphQL Contract Delta.
+
+```graphql
+enum MusicLibraryView { ARTISTS ALBUMS GENRES }
+enum MusicAlbumSort { ARTIST TITLE YEAR }
+type MediaCapabilities { musicEnabled: Boolean! }   # added field
+searchMusic(query: String!): MusicSearchResults!
+musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!   # 0.2.0: only the caller's downloaded (COMPLETED) albums, and the artists and genre counts derived from them; no SDL change
+musicArtist(id: Int!): MusicArtist
+musicAlbum(id: Int!): MusicAlbum
+musicAlbumEditions(albumId: Int!): [MusicEdition!]!
+addMusicArtist(mbid: String!): MusicArtist!
+addMusicAlbum(mbid: String!): MusicAlbum!
+setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+removeMusicArtist(id: Int!): TitleRemoval!
+removeMusicAlbum(id: Int!): TitleRemoval!
+```
+
+- **Ids.** `add…` takes a MusicBrainz `mbid`. `remove…`, `setMusicAlbumEdition` and the reads take
+  Perceptor ids. `web` sends ids as `Number(...)` for `Int!` and never mixes the two.
+- **Gate.** Every operation except the two removals refuses with `error.media.type_disabled`
+  `{ type: "music" }` while `music_enabled` is off.
+- **Scope.** `musicArtist`/`musicAlbum` return `null` for an id the caller does not hold. A caller
+  holds an artist they follow or one of whose albums they own. Mutations on such an id answer
+  `error.music.not_available`.
+- **Search.** Raw MusicBrainz rows are cached for 600 s under `music:search:<normalized query>`, and
+  `inLibrary`/`artistId`/`albumId` are computed per caller after the cache. An empty query returns
+  empty lists without a request. A release group with no artist credit is dropped, because
+  `artistMbid` is non-null.
+- **Discography.** `addMusicArtist` returns at once with `discographyPending: true`. A detached fetch
+  registers every release group except those with a `Spokenword`/`Interview`/`Audiobook`/
+  `Audio drama` secondary type, and links each album to every current follower.
+  `discographyPending` is true while `discographySyncedAt` is null and someone follows the artist.
+- **Edition.** One per album, shared by every owner: `Official` first, then most tracks, then
+  earliest date, then lowest mbid. `MusicAlbum.tracks` is a plain list grouped by `discNumber`, not
+  paginated.
+- **No status.** `125` itself adds no acquisition status. `126` (below) does.
+- **Edition switch (`126` 0.1.3).** `setMusicAlbumEdition` deletes the album's music source before
+  replacing its tracks instead of refusing. `error.music.edition_locked` remains only for a download
+  that started during the switch.
+- **New keys:** `error.music.catalog_unavailable` (`ServiceUnavailable`), `error.music.not_found`,
+  `error.music.not_available`, `error.music.edition_not_in_album` (`BadRequest`). An empty query
+  is not an error.
+
+## 126 — Music acquisition from YouTube Music
+
+This is an additive change. The full SDL and error table are in
+`features/126-youtube-music-acquisition/spec.md` § GraphQL Contract Delta.
+
+The `music` service is a third GraphQL consumer, beside `web` and `worker` (constitution
+Articles II and VIII, v1.10.0). It retypes its own slice of the schema by hand.
+
+```graphql
+type MusicTrack    { status: String!  youtubeVideoId: String  youtubeChosenByUser: Boolean!  audioContainer/audioCodec: String  audioBitrateKbps: Int  lastError: DownloadError }   # added fields
+type MusicAlbum    { status: String!  otherOwners: Int! }                                    # status derived from its tracks; otherOwners advisory (0.1.3)
+enum MusicCandidateKind { SONG VIDEO UPLOAD }
+type Download      { musicAlbumId: Int  musicTracks: [MusicTrackDownload!]! … }             # film/series fields null, jobs []
+type EnvironmentInfo { ytDlpVersion: String }
+musicTrackCandidates(trackId: Int!): [MusicTrackCandidate!]!
+youtubeCookiesStatus: YoutubeCookiesStatus!                       # admin
+acquireMusicAlbum(albumId: Int!): Download!
+acquireMusicTrack(trackId: Int!): Download!
+acquireMusicArtist(artistId: Int!): [Download!]!
+setMusicTrackYoutube(trackId: Int!, youtube: String!): MusicTrack!
+musicTrackDownloadRetry(id: Int!): Download!
+musicTrackDownloadDiscard(id: Int!): Download!
+setYoutubeCookies(content: String!): YoutubeCookiesStatus!        # admin
+clearYoutubeCookies: YoutubeCookiesStatus!                        # admin
+```
+
+**Status as a string.** Every status field is `String!`, never a `MediaStatus` enum, the same as
+`Movie`, `Show`, `Episode` and `Download` (spec Amendments 0.1.1). A track uses `MISSING`, `QUEUED`,
+`DOWNLOADING`, `PAUSED`, `DOWNLOADED` and `ERROR`; `COMPLETED` waits for M4.
+
+**One source per album.** An album has one `MediaSource`, with one `MusicTrackDownload` per track.
+`downloadStart`, `downloadStop` and `downloadDelete` keep their signatures and accept that source.
+`downloads` and `activeDownloadCount` now include music sources.
+
+**Service-only operations.** There are eight. Each one rejects a signed-in user with
+`error.auth.unauthenticated`:
+
+- `musicTrackDownloadDetails(id)`. It carries the artist, album, title and duration, the
+  `youtubeVideoId`, the `outputDir` (a resolved container path inside the downloads root) and
+  `youtubeCookies`.
+- `musicServiceStarted(ytDlpVersion): Int!`. It requeues every track still `DOWNLOADING` and
+  returns how many it requeued.
+- `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice means no match, and `api`
+  writes `error.music.no_match` itself.
+- `musicTrackDownloadStarted` and `musicTrackDownloadProgress`.
+- `musicTrackDownloaded(id, relativePath, container, codec, bitrateKbps, durationMs)`.
+- `musicTrackDownloadFailed(id, errorKey, retryable)`.
+- `musicServiceBlocked(id, errorKey)`. It holds the whole queue at `PAUSED`.
+
+Every report is idempotent. A report about a row that was discarded, deleted or superseded is
+answered `error.music.download_gone` (`Gone`), and `music` abandons that job silently.
+
+**The second contract: the queue.** It runs between `api` and `music`. It is hand-copied on both
+sides (`services/api/src/queue/types.ts` and `services/music/src/queue/types.ts`), and it changes
+only through a spec:
+
+| Queue / channel | Job | Payload |
+| :-- | :-- | :-- |
+| `music` | `music-track` (`jobId` `music-track-<id>`, one attempt) | `{ trackDownloadId: number }` |
+| Redis pub/sub `music:cancel` | — | `{ trackDownloadId: number }`, published on Stop, Delete and Discard |
+
+**New keys.**
+
+- Thrown: `error.music.invalid_youtube_link`, `error.music.not_matched_yet`,
+  `error.music.edition_locked` (thrown by `125`'s `setMusicAlbumEdition` while the album has a
+  source), `error.music.invalid_cookies` and `error.music.download_gone`.
+- Stored on a track: `error.music.no_match`, `error.music.youtube_blocked`,
+  `error.music.youtube_blocked_with_cookies`, `error.music.video_unavailable`,
+  `error.music.download_failed` and `error.music.interrupted`.
+
+`error.media.type_disabled` (`type: "music"`) also covers the acquisition operations. It does not
+cover Stop, Delete or Discard.
+
+## 127 — Music audio format
+
+This is an additive change. The full SDL and error table are in
+`features/127-music-audio-format/spec.md` § GraphQL Contract Delta.
+
+A downloaded music track is no longer final. The `worker` converts it downward-only, in the
+downloads root, to the installation's chosen format, and the track reads `ENCODING` until the final
+file is in place. `music` is unchanged.
+
+```graphql
+type MusicTrack { audioConversion: String }   # CONVERTED | REMUXED | KEPT; null while no final file; admin-only, null for other callers
+type MusicConvertDetails { id: Int!  inputPath: String!  targetFormat: String!  conversionEnabled: Boolean! }   # service-only
+musicConvertDetails(id: Int!): MusicConvertDetails!
+musicConvertStarted(id: Int!): Boolean!
+musicTrackConverted(id: Int!, relativePath: String!, conversion: String!, container: String!, codec: String!, bitrateKbps: Int, durationMs: Int): Boolean!
+musicConvertFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+```
+
+**Settings.** Two catalog keys, read and written through the existing `settings`/`updateSettings`
+(admin-only): `music_format` (enum `flac`/`opus`/`mp3`, default `opus`, `error.setting.expected_enum`
+otherwise) and `music_conversion_enabled` (boolean, default `"false"`,
+`error.setting.expected_boolean` otherwise). `web` sends both on every save of the Música tab.
+
+**Status.** `MusicTrack.status`, `MusicAlbum.status` and `MusicTrackDownload.status` stay `String!`
+and may now read `ENCODING`, shown with the same label films use. `DOWNLOADED` now means "in its
+final format". `audioContainer`/`audioCodec`/`audioBitrateKbps` describe the final file.
+
+**Service-only operations.** The four above reject a signed-in user with
+`error.auth.unauthenticated`. `musicConvertDetails` does not check `music_enabled`, so a track never
+stays in `ENCODING` because music was turned off. `inputPath` is a resolved container path inside the
+downloads root. `relativePath` is relative to the directory of `inputPath`. Every report is
+idempotent, and a report about a row discarded, deleted or superseded is answered
+`error.music.download_gone`, which the worker takes as "abandon and delete what it wrote".
+
+Two cross-service rules are not in the SDL:
+
+- the worker writes to `<input file name>.convert.part` beside the input and renames it into place;
+  `api` deletes that name on requeue, Discard and Delete;
+- the worker never deletes the downloaded input: `api` does, inside `musicTrackConverted`, after
+  recording the final file.
+
+**The queue.** Hand-copied in `services/api/src/queue/types.ts` and `services/worker/src/queue/types.ts`:
+
+| Queue / channel | Job | Payload |
+| :-- | :-- | :-- |
+| `music-convert` | `music-convert` (`jobId` `music-convert-<id>`) | `{ trackDownloadId: number }` |
+| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, published on Delete, Discard and correction |
+
+**New keys**, stored on a track as `lastError`, all `retryable: true`:
+
+- `error.music.convert_failed`: FFmpeg failed. Retry converts again.
+- `error.music.convert_unreadable`: the downloaded file has no readable audio. Retry downloads again.
+- `error.music.convert_interrupted`: orphaned by a worker crash twice in a row. Retry converts again.
+
+`api`, not `web`, decides from the key whether Retry converts or downloads again.
+
+## 128 — Music library filing
+
+This is an additive change. The full SDL and error table are in
+`features/128-music-library-filing/spec.md` § GraphQL Contract Delta.
+
+After `127`'s conversion, the `worker` tags the final file, embeds the album cover and places it in
+the music library under the destinations root. The track reads `COMPLETED` once filed. `api`
+computes every path; the worker knows no layout. `music` is unchanged.
+
+```graphql
+type MusicTrack {
+  libraryPath: String    # host path of the filed or adopted file; admin-only, null for other callers
+  artistCredit: String   # MusicBrainz artist credit; null when the catalog has none
+  source: String         # YOUTUBE | TORRENT: where the held file was downloaded from (the download row's videoId); null with no file or for an adopted track; any caller. Additive, no spec (web album page icon)
+}
+type MusicFileDetails { id: Int!  inputPath: String!  outputRoot: String!  relativeStem: String!  heldPrefixes: [String!]!  coverPath: String  tags: MusicFileTags! }   # service-only
+type MusicFileTags { title: String!  artist: String!  albumArtist: String!  album: String!  trackNumber: Int!  trackTotal: Int!  discNumber: Int!  discTotal: Int!  year: Int  genres: [String!]!  isrc: String  compilation: Boolean!  recordingMbid: String!  releaseMbid: String!  releaseGroupMbid: String!  artistMbids: [String!]!  albumArtistMbid: String! }   # service-only
+musicFileDetails(id: Int!): MusicFileDetails!
+musicFileStarted(id: Int!): Boolean!
+musicTrackFiled(id: Int!, relativePath: String!, adopted: Boolean!): Boolean!
+musicFileFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+```
+
+**Settings.** Three catalog keys, read and written through the existing `settings`/`updateSettings`
+(admin-only):
+
+- `path_music`: a path segment relative to the library root, default `Music`, with the existing
+  path-setting errors;
+- `music_library_layout`: enum `perceptor`/`album_year`/`disc_folders`, default `perceptor`,
+  `error.setting.expected_enum` otherwise;
+- `music_compilations_folder`: a new `folder_name` kind, default `Recopilaciones`. It must be one
+  segment with no `/` or `\`, not `.`/`..`, with no leading or trailing spaces and at most 255 bytes,
+  else `error.setting.expected_folder_name` (`{ key }`).
+
+`web` sends the layout and the compilations folder on every save of the Música tab, and `path_music`
+with the other folder paths. A changed layout or folder applies only to albums with nothing filed
+yet.
+
+**Status.** `MusicTrack.status` and `MusicAlbum.status` stay `String!` and may now read `COMPLETED`,
+shown with the label films use. A track whose file is already in the library (filed or adopted)
+reads `COMPLETED` whatever its download rows say.
+
+**Service-only operations.** The four above reject a signed-in user with
+`error.auth.unauthenticated`. `inputPath`, `outputRoot` and `coverPath` are resolved container
+paths; `relativeStem` is relative to `outputRoot`, already safe, with no extension, and starts with
+the album's library folder. `relativePath` in `musicTrackFiled` is relative to `outputRoot`, with the
+extension. `adopted: true` means a held file was kept and nothing was written. Every report is
+idempotent, and a report about a row discarded, deleted or superseded is answered
+`error.music.download_gone`, which the worker takes as "abandon and remove its `.part`".
+
+Cross-service rules not in the SDL:
+
+- the worker writes `<final>.part.<ext>` beside the destination and places it with a rename that
+  never replaces an existing file (constitution Article XII);
+- the worker never deletes the converted input or the staged cover: `api` does, inside
+  `musicTrackFiled`;
+- the worker never computes a path or a folder name.
+
+**The queue.** Hand-copied in `services/api/src/queue/types.ts` and `services/worker/src/queue/types.ts`:
+
+| Queue / channel | Job | Payload |
+| :-- | :-- | :-- |
+| `music-convert` | `music-file` (`jobId` `music-file-<id>`) | `{ trackDownloadId: number }` |
+| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, also cancels a running `music-file` |
+
+**New keys**, stored on a track as `lastError`, all `retryable: true`:
+
+- `error.music.file_failed`: writing, tagging or renaming failed. Retry files again.
+- `error.music.file_input_missing`: the converted input is gone. Retry downloads again.
+- `error.music.file_interrupted`: orphaned by a worker crash twice in a row. Retry files again.
+
+`api`, not `web`, decides from the key whether Retry files or downloads again.
+
+## 129 — Spotify playlist import
+
+This is an additive change. The full SDL and error table are in
+`features/129-spotify-playlist-import/spec.md` § GraphQL Contract Delta.
+
+A user pastes a public Spotify playlist link. `api` reads Spotify's public embed page once (no
+OAuth, no Web API, at most 100 entries), stores the list, and in the background matches each entry
+to a MusicBrainz recording, registers and owns its album (`125`) and acquires only that track
+(`126`). `web` is the only consumer; `worker` and `music` consume nothing here.
+
+```graphql
+enum MusicPlaylistSyncState { SYNCING  READY  FAILED }
+enum MusicPlaylistEntryMatch { PENDING  MATCHED  UNMATCHED }
+type MusicPlaylistEntry { position: Int!  spotifyTrackId: String!  title: String!  artistLine: String!  durationMs: Int  match: MusicPlaylistEntryMatch!  track: MusicTrack  album: MusicAlbum  lastError: DownloadError  matchChosenByUser: Boolean!  removedFromLibrary: Boolean! }
+type MusicPlaylist { id: Int!  spotifyId: String!  spotifyUrl: String!  name: String!  ownerName: String  coverUrl: String  syncState: MusicPlaylistSyncState!  possiblyTruncated: Boolean!  entryCount: Int!  matchedCount: Int!  completedCount: Int!  lastSyncedAt: DateTime  lastError: DownloadError  entries: [MusicPlaylistEntry!]! }
+musicPlaylists: [MusicPlaylist!]!
+musicPlaylist(id: Int!): MusicPlaylist
+importMusicPlaylist(url: String!): MusicPlaylist!
+syncMusicPlaylist(id: Int!): MusicPlaylist!
+removeMusicPlaylist(id: Int!): Boolean!
+setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
+restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
+```
+
+Cross-service rules not in the SDL:
+
+- **An entry is named by `position` and `spotifyTrackId` together.** A Sync between page load and
+  click can shift positions, and a correction (`setMusicPlaylistEntryTrack`) replaces the shared
+  match for **every** user, so a pair that no longer agrees is refused with
+  `error.music.playlist_entry_not_found`, never applied to whatever entry now sits there. `web`
+  always sends the `spotifyTrackId` of the row the user clicked.
+- **`match` is derived**, never stored: `MATCHED` when a shared match exists for the entry's
+  Spotify track, `UNMATCHED` when none exists and the entry's key is `playlist_no_match` or
+  `playlist_track_not_in_album`, `PENDING` otherwise (including `catalog_unavailable`). A
+  `MATCHED` entry whose `track`/`album` resolves `null` (a removal race) is rendered as `PENDING`.
+- **`musicPlaylists` returns `entries: []`**; `web` reads entries only from `musicPlaylist(id)`.
+- `track` and `album` resolve while the album row exists even after the caller removed it;
+  `removedFromLibrary` is then true and `web` shows the album with no link.
+- `matchChosenByUser` is true when the shared match was set by hand; an automatic match never
+  overwrites it.
+- `syncState` is `SYNCING` while the background run holds the playlist; nothing pushes — `web`
+  offers a manual refresh.
+
+**New keys** (`api` English + `web` catalogs):
+
+| Key | Raised by | `web` does |
+| :-- | :-- | :-- |
+| `error.music.playlist_url_invalid` | `importMusicPlaylist` | inline under the paste bar, text kept |
+| `error.music.playlist_not_found` | import / sync, or `MusicPlaylist.lastError` | inline under the bar or the Sync button |
+| `error.music.playlist_unavailable` | import / sync, or `MusicPlaylist.lastError` | inline; stored entries stay on screen |
+| `error.music.playlist_entry_not_found` | both entry mutations | inside the correction dialog, which offers Sync |
+| `error.music.playlist_no_match` | entry `lastError` | on the row, with a `/search` prefill link |
+| `error.music.playlist_track_not_in_album` | entry `lastError` | on the row, plain text |
+
+Reused: `error.music.not_available` (a playlist or track the caller does not hold; the query answers
+`null`), `error.music.catalog_unavailable` (an entry stays `PENDING`), and
+`error.media.type_disabled` (`type: "music"`, every operation except `removeMusicPlaylist`).
+
+### 0.2.0 — album and track links
+
+The paste bar takes a Spotify playlist, album or track link through one more mutation.
+`importMusicPlaylist` is unchanged and still refuses anything but a playlist.
+
+```graphql
+enum SpotifyLinkKind { PLAYLIST  ALBUM  TRACK }
+type SpotifyLinkImport { kind: SpotifyLinkKind!  playlist: MusicPlaylist  album: MusicAlbum  track: MusicTrack }
+importSpotifyLink(url: String!): SpotifyLinkImport!
+```
+
+- **Filled by kind.** `PLAYLIST` fills `playlist` only (exactly what `importMusicPlaylist` returns,
+  and it returns at once); `ALBUM` fills `album` only; `TRACK` fills `album` and `track`. `web`
+  opens the playlist page for `PLAYLIST` and the album page otherwise.
+- **Album and track answer inside the request** (they cost a handful of MusicBrainz requests): an
+  album is registered and every track of its edition acquired (`acquireMusicAlbum`); a track goes
+  through the same per-track path as a playlist entry, shares `SpotifyTrackMatch`, and clears the
+  caller's removal mark for it. Nothing is stored about a Spotify album.
+- **Artist links are refused** with `playlist_url_invalid`.
+- **No-match params.** When raised by `importSpotifyLink`, `error.music.spotify_album_no_match`
+  and `error.music.playlist_no_match` carry `extensions.i18n.params = { artist, name }`, verbatim
+  from Spotify. `web` builds the `/search` link from them, never from the pasted URL.
+
+| Key | Raised by | `web` does |
+| :-- | :-- | :-- |
+| `error.music.spotify_album_no_match` (new) | `importSpotifyLink`, album with no qualifying release group | inline under the bar, with a `/search` link from `params` |
+| `error.music.playlist_no_match` | also `importSpotifyLink`, track | same, with a `/search` link from `params` |
+| `error.music.playlist_track_not_in_album` | also `importSpotifyLink`, track | inline, plain text |
+| `error.music.catalog_unavailable` | also `importSpotifyLink`, album or track | inline |
+
+The copy of `playlist_url_invalid`, `playlist_not_found` and `playlist_unavailable` now speaks of a
+link rather than a playlist; the keys keep their names.
+
+## 130 — Music artist images
+
+This is an additive change. The full SDL is in `features/130-music-artist-images/spec.md`
+§ GraphQL Contract Delta.
+
+`api` looks up an artist's band logo and photo by its MBID, from fanart.tv first and TheAudioDB
+only for a kind fanart.tv lacked, and stores the URLs. The browser hotlinks them; nothing is
+downloaded. `web` is the only consumer; `worker` and `music` consume nothing here.
+
+```graphql
+type MusicArtist { … logoUrl: String  thumbUrl: String }
+type MusicArtistSearchResult { … logoUrl: String  thumbUrl: String }  # 0.2.0
+```
+
+Cross-service rules not in the SDL:
+
+- **`logoUrl` / `thumbUrl` are `null` or an `https` URL on `assets.fanart.tv` or
+  `r2.theaudiodb.com`, never `""`.** `null` means "unknown", whether the lookup has not run yet
+  (`addMusicArtist` always returns `null` for both) or found nothing.
+- **`web` treats `null`, a URL on any other host and a URL that fails to load the same way:** skip
+  to the next candidate. The artist card tries thumb → logo → microphone placeholder; the artist
+  page header tries logo → thumb beside the name → the name alone. The name always stays the
+  heading's text. A search result's artist card follows the same thumb → logo → placeholder order (0.2.0): `api` fills the two fields from the stored artist when registered, else from a Redis cache keyed by MBID (90 days with an image, 7 without, a 10-minute marker after a failed lookup), and `null` until that lookup finishes, so `web` never waits or polls for them.
+- **The Settings key `fanart_client_key`** (kind `secret`, default `''`, admin) is an optional
+  personal fanart.tv key, read and written through `settings` / `updateSettings` like
+  `movie_db_api_key`, and clearable to `''`.
+- **The task id `refresh_artist_images`** joins the scheduler, with
+  `schedule_refresh_artist_images_enabled` (default `false`) and
+  `schedule_refresh_artist_images_cron` (default `0 7 * * *`).
+- The internal `imagesCheckedAt` column never crosses the boundary.
+
+**No new error key.** Every image failure is absorbed and logged in `api`.
+
+## 131 — Music acquisition by torrent
+
+This is an additive change. The full SDL and error table are in
+`features/131-music-torrent-acquisition/spec.md` § GraphQL Contract Delta.
+
+An owner can search the indexers for a music release from the album page, or paste a magnet, and
+the album then downloads by torrent instead of YouTube. `api` ranks releases by audio format, picks
+the files, matches the downloaded files to tracks and enqueues `127`'s conversion and `128`'s filing
+per matched track. The `worker` gains one read-only scan job. An opt-in fallback sends an album
+YouTube cannot cover fully to the best torrent automatically.
+
+```graphql
+enum IndexerMediaCategory { MOVIES  TV  ANIME  MUSIC }
+enum MusicReleaseFormat { LOSSLESS_HIRES  LOSSLESS  MP3_320  MP3_V0  LOSSY_OTHER  UNKNOWN }
+type MusicTorrentResult { id: String!  infoHash: String  title: String  size: Float  seeders: Int!  leechers: Int!  items: [TorrentLink!]!  infoUrl: [TorrentLink!]!  format: MusicReleaseFormat!  pack: Boolean!  candidate: Boolean!  candidateRank: Int }
+type MusicTorrentFile { path: String!  sizeBytes: Float!  audio: Boolean!  selected: Boolean! }
+type Download {
+  awaitingFileSelection: Boolean!   # a music torrent waits for the user's file selection
+  unmatchedFiles: [String!]!        # music torrent files that matched no track; empty otherwise
+}
+type MusicTrackDownloadDetails { matchOnly: Boolean! }
+type MusicTorrentScanDetails { mediaSourceId: Int!  inputDir: String!  files: [String!]! }   # service-only
+input MusicScannedFileInput { relativePath: String!  readable: Boolean!  durationMs: Int  codec: String  discTag: Int  trackTag: Int  titleTag: String  cueTrackCount: Int }
+searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
+musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
+addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
+setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!): Download!
+musicTorrentScanDetails(mediaSourceId: Int!): MusicTorrentScanDetails!   # service-only
+musicTorrentScanStarted(mediaSourceId: Int!): Boolean!                   # service-only
+musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!   # service-only
+musicTorrentScanFailed(mediaSourceId: Int!, errorKey: String!): Boolean!               # service-only
+```
+
+**`Download`.** A music torrent source fills the music fields of `126` (`musicAlbumId`,
+`musicAlbumTitle`, `musicArtistName`, `musicTracks`) plus the existing torrent fields (`infoHash`,
+`releaseTitle`, `torrentState`, `downloadProgress`, `downloadSpeed`), and `kind` reads
+`TORRENT_SEARCH` or `TORRENT_FILE`. `web` tells it from a YouTube album by `infoHash != null`.
+`downloadStart`/`downloadStop`/`downloadDelete`, `musicTrackDownloadRetry`/`Discard` and
+`torrentCompleted` keep their signatures and accept it.
+
+**Ranking.** `api` computes `format`, `pack`, `candidate` and `candidateRank`; `web` only displays
+them and filters on `candidate` for "Mejores candidatos". `paths` in `setMusicTorrentFiles` are as
+`musicTorrentFiles` lists them; `web` never sends a file index.
+
+**One active source per album.** `add*ToMusicAlbum` without `force` on an album with an active
+source answers `album_source_busy`; `force` (sent only by `web`, after the user accepted the
+replacement warning) unwinds the active source first. While a torrent source is active, the YouTube
+entry points (`acquireMusicAlbum`, `acquireMusicTrack`, `setMusicTrackYoutube`) answer
+`album_torrent_active`.
+
+**`matchOnly`.** For `music`, `matchOnly: true` means "search, report `musicTrackMatched`, then end
+the job": no yt-dlp, no progress, no `musicTrackDownloadStarted`/`Downloaded`/`Failed`. `api`
+decides what follows. A `music` build that ignores the flag downloads the album from YouTube while
+the torrent covers it too, so `music` ships in the same release. Torrent rows never reach `music`:
+their details answer `error.music.download_gone`.
+
+**Service-only operations.** The four above reject a signed-in user with
+`error.auth.unauthenticated`. `inputDir` is a resolved container directory inside the downloads
+root; `files` (the selected audio files and the `.cue` files, `.cue` by extension,
+case-insensitive) and every `relativePath` are relative to it. The worker reports facts only: it
+sends `null`, never `0`, for anything unknown, never omits a field, and writes, moves and deletes
+nothing. `musicTorrentScanned` is where `api` refuses CUE images and matches files to tracks. Every
+report is idempotent, and one about a deleted or replaced source is answered
+`error.music.download_gone`.
+
+**Setting.** `music_torrent_fallback_enabled` joins the catalog read and written through
+`settings`/`updateSettings` (admin-only): kind boolean, `"true"`/`"false"`, default `"false"`.
+`web` sends it on every save of the Música tab.
+
+**The queue.** Hand-copied in `services/api/src/queue/types.ts` and
+`services/worker/src/queue/types.ts`:
+
+| Queue | Job | Payload | Job id |
+| :-- | :-- | :-- | :-- |
+| `music-convert` | `music-torrent-scan` | `{ mediaSourceId: number }` | `music-torrent-scan-<mediaSourceId>` |
+
+There is no cancel channel: the scan only reads. `music`'s queue and payload are unchanged.
+
+**New thrown keys:**
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.album_source_busy` | `add*ToMusicAlbum` without `force` | `web` shows the replacement warning and repeats with `force: true` |
+| `error.music.album_torrent_active` | the YouTube entry points | `web` toast on the buttons, inline in the correction modal |
+| `error.music.torrent_selection_closed` | `musicTorrentFiles`/`setMusicTorrentFiles` | `web` closes the picker and refreshes |
+| `error.music.torrent_no_audio_selected` | `setMusicTorrentFiles` | `web` inline, the picker stays open |
+
+Existing keys also thrown here: `error.media.type_disabled`, `error.music.not_available`,
+`error.indexer.unavailable`, the three `error.magnet.*` keys, `torrent_client_rejected`/
+`unauthorized`, `error.music.download_gone`, `error.auth.unauthenticated`.
+
+**New stored keys** (`lastError`, never thrown), rendered by `web` with Retry only when `retryable`:
+
+| Key | On | Retryable |
+| :-- | :-- | :-- |
+| `error.music.torrent_no_metadata` | source | yes (re-adds) |
+| `error.music.cue_image_unsupported` | source | no |
+| `error.music.torrent_no_match` | source | no |
+| `error.music.scan_failed` | source | yes (re-scans); the only key the worker sends |
+| `error.music.scan_interrupted` | source | yes (re-scans) |
+| `error.music.not_in_torrent` | track | no |
+
+The worker abandons the scan on `download_gone`, retries a report on a network error or a 5xx, and
+on any other error logs and fails the job without retrying.
+
+## 132 — Music torrents from the artist page, shared across albums
+
+This is an additive change. The full SDL and error table are in
+`features/132-music-torrent-shared-albums/spec.md` § GraphQL Contract Delta (with § Amendments
+0.1.1, which changes no contract, and 0.2.0, which adds the folder choices below).
+
+An owner can search the indexers from a followed artist's page, pick a release (a discography
+included) and tick the albums it should feed. One torrent then backs several albums, one
+`MediaSource` per album. `131`'s singular mutations keep their signatures but now **join** a music
+torrent already live for another album instead of answering `error.magnet.already_attached`.
+
+```graphql
+type MusicTorrentFile { albumId: Int  albumTitle: String }   # assigned by folder; null when unassigned
+type Download { sharedWithAlbums: [String!]! }               # the other albums sharing this torrent, by title; empty otherwise
+searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
+addTorrentToMusicAlbums(albumIds: [Int!]!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): [Download!]!
+addMagnetToMusicAlbums(albumIds: [Int!]!, magnet: String!, force: Boolean = false): [Download!]!
+```
+
+**Shared torrent.** `musicTorrentFiles`/`setMusicTorrentFiles` called with any sharing album's
+`mediaSourceId` act on the torrent's one selection; `paths` are still as `musicTorrentFiles` lists
+them. Stop/Play on any sharing row act on the torrent for every album; Delete removes only that
+album's source until the last one, which removes the torrent. `musicTorrentScanDetails.files` holds
+the album's assigned files plus the unassigned ones; the scan payload and the worker are unchanged.
+
+**`Download.infoHash`.** A music torrent's hash now comes from the torrent, and reads `null` once
+that torrent is retired (finished and removed from the client). `web` tells a music torrent row from
+a YouTube album by `kind` (`TORRENT_SEARCH`/`TORRENT_FILE`), no longer by `infoHash != null`;
+controllability still follows `infoHash != null`.
+
+**Ordering.** `add*ToMusicAlbums` returns one `Download` per album, in `albumIds` order; with one id
+it behaves as the singular mutation except that busy albums are refused with the plural key.
+
+**New thrown keys:**
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.albums_required` | `add*ToMusicAlbums` with an empty `albumIds` or a duplicate id | `web` prevents it (Add disabled), inline if it arrives |
+| `error.music.albums_source_busy` (`{ albums }`, the busy titles comma-separated) | `add*ToMusicAlbums` without `force` | `web` shows the replacement warning naming `{albums}` and repeats with `force: true` |
+
+Existing keys also thrown here: `error.media.type_disabled`, `error.music.not_available`,
+`error.indexer.unavailable`, `error.magnet.already_attached`/`already_attached_season` (also when a
+film, episode or season add names a hash a live music torrent holds), the three invalid-magnet keys,
+`torrent_client_rejected`/`unauthorized`. No new stored key.
+
+**0.2.0: automatic selection and folder choices.** A torrent backing more than one album selects
+its files by itself when every unscanned album has its folder; otherwise the picker opens and lets
+the user assign each folder holding audio to an album, or to "Sin asignar".
+
+```graphql
+musicTorrentAlbums(mediaSourceId: Int!): [MusicTorrentAlbum!]!   # the albums sharing this source's torrent, by title
+type MusicTorrentAlbum { id: Int!  title: String!  trackCount: Int!  scanned: Boolean! }   # scanned: no folder can be assigned to or taken from it
+input MusicTorrentFolderAlbumInput { folder: String!  albumId: Int }   # folder as it prefixes MusicTorrentFile.path, no trailing slash; null albumId = unassigned
+setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
+```
+
+`folderAlbums` omitted or empty keeps the stored choices; a folder listed replaces its earlier
+choice, and the choices apply before the selection is checked. `MusicTorrentFile.albumId`/
+`albumTitle` reflect the stored choices, so the picker reopens showing them.
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.torrent_albums_without_audio` (`{ albums }`, comma-separated titles) | `setMusicTorrentFiles`: audio selected, but some unscanned sharing album gets none | `web` inline, the picker stays open |
+| `error.music.torrent_folder_assignment_invalid` | `setMusicTorrentFiles`: a folder not in the torrent, an album not sharing it, an album already scanned, or a folder held by a scanned album | `web` inline, the picker stays open |
+
+`musicTorrentAlbums` on a source the caller cannot see, or not a music torrent, answers
+`error.music.not_available`. Both new keys are thrown only, never stored.
 
 ## Known debt
 

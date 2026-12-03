@@ -6,7 +6,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(grep:*), Bash(ls:*), AskUserQ
 
 Read `docs/constitution.md`.
 
-**With no arguments**: summarise the nine articles and, for each, say whether it currently holds.
+**With no arguments**: summarise every article and, for each, say whether it currently holds.
 Run the `Check` line where it is mechanical — `grep -rn "@prisma/client" services/web/src
 services/worker/src` for Article II, and so on. Report any article the codebase is already
 violating. That list is more useful than the summary.

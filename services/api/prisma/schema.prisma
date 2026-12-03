@@ -18,6 +18,7 @@ enum SourceKind {
   TORRENT_FILE // El usuario pegó un magnet o subió un .torrent
   LOCAL_FILE // El usuario pasó la ruta de un archivo
   LOCAL_FOLDER // El usuario pasó la ruta de una carpeta
+  YOUTUBE_MUSIC // Spec 126, REQ-2
 }
 
 enum SourceStatus {
@@ -127,6 +128,13 @@ model User {
   languages     UserLanguagePreference[]
   torrentGroups UserTorrentGroup[]
   tmdbLists     UserTmdbList[]
+
+  musicArtists UserMusicArtist[]
+  musicAlbums  UserMusicAlbum[]
+
+  // Spec 129, Data Model Changes
+  musicPlaylists        UserMusicPlaylist[]
+  musicPlaylistRemovals UserMusicPlaylistRemoval[]
 
   @@map("users")
 }
@@ -289,8 +297,12 @@ model MediaSource {
   season    Season?  @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   episodeId Int?
   episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  // Spec 126, REQ-2
+  musicAlbumId Int?
+  musicAlbum   MusicAlbum? @relation(fields: [musicAlbumId], references: [id], onDelete: Cascade)
 
-  sourceFiles SourceFile[]
+  sourceFiles         SourceFile[]
+  musicTrackDownloads MusicTrackDownload[]
 
   errorMessage String?  @db.Text
   // Translation key for the failure, e.g. "error.source.scan_no_video". Null on rows written before 018.
@@ -310,9 +322,39 @@ model MediaSource {
   // live or failed source; `status` is left unchanged so a retired row still derives COMPLETED.
   retiredAt DateTime?
 
+  // Spec 131, REQ-8 REQ-10 NFR-3
+  unmatchedFiles  Json?
+  scanStartedAt   DateTime?
+  scanOrphanCount Int       @default(0)
+  autoAdded       Boolean   @default(false)
+
+  // Spec 132, REQ-3 NFR-2
+  musicTorrentId Int?
+  musicTorrent   MusicTorrent? @relation(fields: [musicTorrentId], references: [id], onDelete: SetNull)
+
   @@index([status])
   @@index([movieId])
+  @@index([musicAlbumId])
+  @@index([musicTorrentId])
   @@map("media_sources")
+}
+
+// Spec 132, REQ-3 REQ-5 NFR-5
+model MusicTorrent {
+  id                    Int       @id @default(autoincrement())
+  infoHash              String?   @unique @db.VarChar(40)
+  downloadUrl           String?   @db.Text
+  releaseTitle          String?   @db.Text
+  downloadPath          String    @db.VarChar(500)
+  awaitingFileSelection Boolean   @default(false)
+  folderAlbums          Json?
+  retiredAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  sources MediaSource[]
+
+  @@map("music_torrents")
 }
 
 // El archivo de video de un MediaSource, ya resuelto a qué película/episodio pertenece
@@ -803,4 +845,286 @@ model LibraryTagMigrationItem {
   @@index([movieId])
   @@index([episodeId])
   @@map("library_tag_migration_items")
+}
+
+// Spec 125, REQ-11
+model MusicArtist {
+  id                  Int       @id @default(autoincrement())
+  mbid                String    @unique @db.VarChar(36)
+  name                String    @db.VarChar(512)
+  sortName            String    @db.VarChar(512)
+  disambiguation      String?   @db.VarChar(512)
+  artistType          String?   @db.VarChar(50)
+  country             String?   @db.VarChar(10)
+  discographySyncedAt DateTime?
+  // Spec 130, REQ-4 NFR-3
+  logoUrl             String?   @db.VarChar(512)
+  thumbUrl            String?   @db.VarChar(512)
+  imagesCheckedAt     DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  albums MusicAlbum[]
+  genres MusicArtistGenre[]
+  users  UserMusicArtist[]
+
+  @@map("music_artists")
+}
+
+// Spec 125, REQ-8 REQ-9
+model MusicAlbum {
+  id               Int         @id @default(autoincrement())
+  mbid             String      @unique @db.VarChar(36)
+  artistId         Int
+  artist           MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title            String      @db.VarChar(512)
+  primaryType      String?     @db.VarChar(50)
+  secondaryTypes   Json
+  firstReleaseDate String?     @db.VarChar(10)
+  coverUrl         String?     @db.VarChar(255)
+  editionMbid      String      @db.VarChar(36)
+  barcode          String?     @db.VarChar(64)
+  tracksSyncedAt   DateTime?
+  // Spec 126, REQ-1
+  status           MediaStatus @default(MISSING)
+  // Spec 128, REQ-6 NFR-6
+  libraryFolder        String?   @db.VarChar(1000)
+  metadataBackfilledAt DateTime?
+  // Spec 131, REQ-10
+  torrentFallbackAt DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  tracks       MusicTrack[]
+  genres       MusicAlbumGenre[]
+  users        UserMusicAlbum[]
+  mediaSources MediaSource[]
+
+  @@index([artistId])
+  @@map("music_albums")
+}
+
+// Spec 125, REQ-9
+model MusicTrack {
+  id            Int        @id @default(autoincrement())
+  albumId       Int
+  album         MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  recordingMbid String     @db.VarChar(36)
+  discNumber    Int
+  position      Int
+  title         String     @db.VarChar(1024)
+  durationMs    Int?
+  isrcs         Json
+  // Spec 126, REQ-1 REQ-6
+  status              MediaStatus @default(MISSING)
+  youtubeVideoId      String?     @db.VarChar(16)
+  youtubeChosenByUser Boolean     @default(false)
+  // Spec 128, REQ-2 REQ-12
+  artistCredit        String?     @db.VarChar(1024)
+  artistMbids         Json        @default("[]")
+  filePath            String?     @db.VarChar(1000)
+
+  downloads  MusicTrackDownload[]
+  candidates MusicTrackCandidate[]
+  // Spec 129, REQ-8
+  spotifyMatches SpotifyTrackMatch[]
+
+  @@unique([albumId, discNumber, position])
+  @@map("music_tracks")
+}
+
+// Spec 125, REQ-10
+model MusicGenre {
+  id   Int    @id @default(autoincrement())
+  name String @unique @db.VarChar(191)
+
+  albums  MusicAlbumGenre[]
+  artists MusicArtistGenre[]
+
+  @@map("music_genres")
+}
+
+model MusicAlbumGenre {
+  albumId Int
+  album   MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  genreId Int
+  genre   MusicGenre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  // Spec 128, REQ-12
+  votes   Int        @default(0)
+
+  @@id([albumId, genreId])
+  @@index([genreId])
+  @@map("music_album_genres")
+}
+
+model MusicArtistGenre {
+  artistId Int
+  artist   MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  genreId  Int
+  genre    MusicGenre  @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  // Spec 128, REQ-12
+  votes    Int         @default(0)
+
+  @@id([artistId, genreId])
+  @@index([genreId])
+  @@map("music_artist_genres")
+}
+
+// Spec 125, REQ-6 REQ-11
+model UserMusicArtist {
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistId  Int
+  artist    MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@id([userId, artistId])
+  @@index([artistId])
+  @@map("user_music_artists")
+}
+
+// Spec 125, REQ-7 REQ-11
+model UserMusicAlbum {
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albumId   Int
+  album     MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@id([userId, albumId])
+  @@index([albumId])
+  @@map("user_music_albums")
+}
+
+// Spec 126, REQ-3
+enum MusicCandidateKind {
+  SONG
+  VIDEO
+  UPLOAD
+}
+
+// Spec 126, REQ-5 REQ-7 NFR-3 NFR-4
+model MusicTrackDownload {
+  id               Int          @id @default(autoincrement())
+  mediaSourceId    Int
+  mediaSource      MediaSource  @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
+  trackId          Int
+  track            MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status           SourceStatus @default(QUEUED)
+  progress         Float        @default(0)
+  relativePath     String?      @db.VarChar(1000)
+  audioContainer   String?      @db.VarChar(16)
+  audioCodec       String?      @db.VarChar(64)
+  audioBitrateKbps Int?
+  durationMs       Int?
+  videoId          String?      @db.VarChar(16)
+  errorKey         String?      @db.VarChar(100)
+  retryable        Boolean      @default(false)
+  orphanCount      Int          @default(0)
+  // Spec 127, REQ-3 REQ-7 NFR-2
+  conversion         String?   @db.VarChar(16)
+  convertedAt        DateTime?
+  convertStartedAt   DateTime?
+  convertOrphanCount Int       @default(0)
+  // Spec 128, REQ-2 NFR-4
+  fileStartedAt   DateTime?
+  fileOrphanCount Int       @default(0)
+  filedAt         DateTime?
+  // Spec 131, REQ-10
+  matchOnly       Boolean   @default(false)
+  discardedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([mediaSourceId, trackId])
+  @@index([trackId])
+  @@index([status])
+  @@map("music_track_downloads")
+}
+
+// Spec 126, REQ-3 REQ-6
+model MusicTrackCandidate {
+  id           Int                @id @default(autoincrement())
+  trackId      Int
+  track        MusicTrack         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  videoId      String             @db.VarChar(16)
+  title        String             @db.VarChar(1024)
+  channel      String?            @db.VarChar(512)
+  durationMs   Int?
+  kind         MusicCandidateKind
+  score        Float
+  passed       Boolean
+  thumbnailUrl String?            @db.VarChar(1000)
+  createdAt    DateTime           @default(now())
+
+  @@index([trackId])
+  @@map("music_track_candidates")
+}
+
+// Spec 129, Data Model Changes
+enum MusicPlaylistSyncState {
+  SYNCING
+  READY
+  FAILED
+}
+
+// Spec 129, REQ-2 REQ-3 REQ-12
+model UserMusicPlaylist {
+  id                Int                    @id @default(autoincrement())
+  userId            String
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spotifyId         String                 @db.VarChar(22)
+  name              String                 @db.VarChar(512)
+  ownerName         String?                @db.VarChar(512)
+  coverUrl          String?                @db.VarChar(1000)
+  syncState         MusicPlaylistSyncState @default(SYNCING)
+  possiblyTruncated Boolean                @default(false)
+  lastSyncedAt      DateTime?
+  lastErrorKey      String?                @db.VarChar(100)
+  createdAt         DateTime               @default(now())
+
+  entries UserMusicPlaylistEntry[]
+
+  @@unique([userId, spotifyId])
+  @@map("user_music_playlists")
+}
+
+// Spec 129, REQ-3 REQ-7
+model UserMusicPlaylistEntry {
+  playlistId     Int
+  playlist       UserMusicPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  position       Int
+  spotifyTrackId String            @db.VarChar(22)
+  title          String            @db.VarChar(1024)
+  artistLine     String            @db.VarChar(1024)
+  durationMs     Int?
+  errorKey       String?           @db.VarChar(100)
+
+  @@id([playlistId, position])
+  @@index([spotifyTrackId])
+  @@map("user_music_playlist_entries")
+}
+
+// Spec 129, REQ-8 REQ-8b
+model SpotifyTrackMatch {
+  id             Int        @id @default(autoincrement())
+  spotifyTrackId String     @unique @db.VarChar(22)
+  trackId        Int
+  track          MusicTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  chosenByUser   Boolean    @default(false)
+  matchedAt      DateTime   @default(now())
+
+  @@index([trackId])
+  @@map("spotify_track_matches")
+}
+
+// Spec 129, REQ-10b
+model UserMusicPlaylistRemoval {
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spotifyTrackId String   @db.VarChar(22)
+  createdAt      DateTime @default(now())
+
+  @@id([userId, spotifyTrackId])
+  @@map("user_music_playlist_removals")
 }

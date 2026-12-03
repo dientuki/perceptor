@@ -1,0 +1,89 @@
+import type { MusicFileTags } from '../music/write-tags';
+import { deliverReport } from './deliver-report';
+import { fetchGraphQL } from './graphql-client';
+
+export interface MusicFileDetails {
+  id: number;
+  inputPath: string;
+  outputRoot: string;
+  relativeStem: string;
+  heldPrefixes: string[];
+  coverPath: string | null;
+  tags: MusicFileTags;
+}
+
+// Spec 128, NFR-1 NFR-5
+export function musicFileDetails(id: number): Promise<MusicFileDetails> {
+  return deliverReport(`musicFileDetails(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicFileDetails: MusicFileDetails }>(
+      `query ($id: Int!) {
+        musicFileDetails(id: $id) {
+          id
+          inputPath
+          outputRoot
+          relativeStem
+          heldPrefixes
+          coverPath
+          tags {
+            title
+            artist
+            albumArtist
+            album
+            trackNumber
+            trackTotal
+            discNumber
+            discTotal
+            year
+            genres
+            isrc
+            compilation
+            recordingMbid
+            releaseMbid
+            releaseGroupMbid
+            artistMbids
+            albumArtistMbid
+          }
+        }
+      }`,
+      { id },
+    );
+    return data.musicFileDetails;
+  });
+}
+
+// Spec 128, NFR-4 NFR-5
+export function musicFileStarted(id: number): Promise<boolean> {
+  return deliverReport(`musicFileStarted(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicFileStarted: boolean }>(
+      `mutation ($id: Int!) { musicFileStarted(id: $id) }`,
+      { id },
+    );
+    return data.musicFileStarted;
+  });
+}
+
+// Spec 128, REQ-2 REQ-10 NFR-5
+export function musicTrackFiled(id: number, relativePath: string, adopted: boolean): Promise<boolean> {
+  return deliverReport(`musicTrackFiled(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicTrackFiled: boolean }>(
+      `mutation ($id: Int!, $relativePath: String!, $adopted: Boolean!) {
+        musicTrackFiled(id: $id, relativePath: $relativePath, adopted: $adopted)
+      }`,
+      { id, relativePath, adopted },
+    );
+    return data.musicTrackFiled;
+  });
+}
+
+// Spec 128, REQ-2 NFR-5
+export function musicFileFailed(id: number, errorKey: string, retryable: boolean): Promise<boolean> {
+  return deliverReport(`musicFileFailed(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicFileFailed: boolean }>(
+      `mutation ($id: Int!, $errorKey: String!, $retryable: Boolean!) {
+        musicFileFailed(id: $id, errorKey: $errorKey, retryable: $retryable)
+      }`,
+      { id, errorKey, retryable },
+    );
+    return data.musicFileFailed;
+  });
+}

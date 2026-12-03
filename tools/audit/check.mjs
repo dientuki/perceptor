@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..");
 
-const ALL_SERVICES = ["api", "web", "worker"];
+const ALL_SERVICES = ["api", "web", "worker", "music"];
 const GATE_THRESHOLD = ["high", "critical"];
 
 const requested = process.argv[2];

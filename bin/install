@@ -170,7 +170,7 @@ COMPOSE_FILES="-f docker-compose.yaml -f docker-compose.build.yaml -f docker-com
 
 echo
 echo "Starting services... this can take a minute the first time the containers are created."
-if ! BUILD_TARGET=dev docker compose $COMPOSE_FILES up -d --wait --wait-timeout 180 db redis api web torrent indexer flaresolverr torrent worker; then
+if ! BUILD_TARGET=dev docker compose $COMPOSE_FILES up -d --wait --wait-timeout 180 db redis api web torrent indexer flaresolverr torrent worker music; then
   # Sin este mensaje, `set -e` corta acá con sólo el error crudo de compose. `up -d` ya lanzó
   # los containers antes de fallar el --wait, así que pueden seguir corriendo de fondo; y este
   # script es reentrante (no pisa nada ya configurado), así que la salida es correrlo de nuevo.
@@ -222,7 +222,7 @@ if [ -z "$current_service_token" ]; then
     echo "ERROR: minting SERVICE_TOKEN returned nothing. Retry manually with:" >&2
     echo "  docker compose exec api npm run --silent token:service" >&2
     echo "and paste the result into SERVICE_TOKEN in .env, then run:" >&2
-    echo "  docker compose up -d torrent worker" >&2
+    echo "  docker compose up -d torrent worker music" >&2
     exit 1
   fi
   ensure_env_var SERVICE_TOKEN "$service_token"

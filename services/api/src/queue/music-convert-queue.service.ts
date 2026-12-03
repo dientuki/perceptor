@@ -1,0 +1,120 @@
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Queue } from 'bullmq';
+import {
+  MUSIC_CONVERT_CANCEL_CHANNEL,
+  MUSIC_CONVERT_JOB,
+  MUSIC_CONVERT_QUEUE,
+  MUSIC_FILE_JOB,
+  MusicConvertCancelMessage,
+  MusicConvertJob,
+  MusicFileJob,
+  MUSIC_TORRENT_SCAN_JOB,
+  MusicTorrentScanJob,
+} from '@/queue/types';
+import { redisConnection } from '@/queue/connection';
+import { RedisService } from '@/redis/redis.service';
+
+export const musicConvertJobId = (trackDownloadId: number) =>
+  `music-convert-${trackDownloadId}`;
+
+// Spec 128, REQ-2 NFR-4
+export const musicFileJobId = (trackDownloadId: number) =>
+  `music-file-${trackDownloadId}`;
+
+// Spec 131, REQ-7 NFR-1
+export const musicTorrentScanJobId = (mediaSourceId: number) =>
+  `music-torrent-scan-${mediaSourceId}`;
+
+// Spec 127, REQ-11 NFR-1 NFR-2
+@Injectable()
+export class MusicConvertQueueService implements OnModuleDestroy {
+  private readonly logger = new Logger(MusicConvertQueueService.name);
+  private readonly queue = new Queue<
+    MusicConvertJob | MusicFileJob | MusicTorrentScanJob
+  >(MUSIC_CONVERT_QUEUE, {
+    connection: redisConnection(),
+  });
+
+  constructor(private readonly redis: RedisService) {}
+
+  enqueue(trackDownloadId: number): Promise<boolean> {
+    return this.add(
+      MUSIC_CONVERT_JOB,
+      musicConvertJobId(trackDownloadId),
+      trackDownloadId,
+    );
+  }
+
+  withdraw(trackDownloadId: number): Promise<boolean> {
+    return this.remove(musicConvertJobId(trackDownloadId));
+  }
+
+  // Spec 128, REQ-2 NFR-4
+  enqueueFiling(trackDownloadId: number): Promise<boolean> {
+    return this.add(
+      MUSIC_FILE_JOB,
+      musicFileJobId(trackDownloadId),
+      trackDownloadId,
+    );
+  }
+
+  // Spec 128, REQ-14 NFR-4
+  withdrawFiling(trackDownloadId: number): Promise<boolean> {
+    return this.remove(musicFileJobId(trackDownloadId));
+  }
+
+  // Spec 131, REQ-7 NFR-1
+  enqueueScan(mediaSourceId: number): Promise<boolean> {
+    return this.add(
+      MUSIC_TORRENT_SCAN_JOB,
+      musicTorrentScanJobId(mediaSourceId),
+      { mediaSourceId },
+    );
+  }
+
+  // Spec 131, REQ-12 NFR-3
+  withdrawScan(mediaSourceId: number): Promise<boolean> {
+    return this.remove(musicTorrentScanJobId(mediaSourceId));
+  }
+
+  async publishCancel(trackDownloadId: number): Promise<void> {
+    const message: MusicConvertCancelMessage = { trackDownloadId };
+    await this.redis.publish(
+      MUSIC_CONVERT_CANCEL_CHANNEL,
+      JSON.stringify(message),
+    );
+  }
+
+  private async add(
+    name: string,
+    jobId: string,
+    payload: number | MusicTorrentScanJob,
+  ): Promise<boolean> {
+    try {
+      const existing = await this.queue.getJob(jobId);
+      if (existing) await existing.remove().catch(() => undefined);
+      await this.queue.add(
+        name,
+        typeof payload === 'number' ? { trackDownloadId: payload } : payload,
+        { jobId, removeOnComplete: true, removeOnFail: true },
+      );
+      return true;
+    } catch (err) {
+      this.logger.warn(
+        `music ${name} enqueue failed for ${jobId}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  private async remove(jobId: string): Promise<boolean> {
+    await this.queue.remove(jobId);
+    return (await this.queue.getJob(jobId)) == null;
+  }
+
+  async onModuleDestroy() {
+    await this.queue.close();
+  }
+}

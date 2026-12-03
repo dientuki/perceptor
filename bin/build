@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds images from the target Dockerfile stage given as $1 (dev or prod),
 # without starting containers. Accepts an optional service between
-# web/api/worker/torrent/indexer as $2; with no service, builds all five.
+# web/api/worker/music/torrent/indexer as $2; with no service, builds all six.
 # db, redis, traefik and flaresolverr have no build: in the compose and are
 # not valid targets.
 set -e
@@ -18,13 +18,13 @@ fi
 set -a; . ./.env; set +a
 
 TARGETS_ALLOWED="dev prod"
-BUILDABLE="web api worker torrent indexer"
+BUILDABLE="web api worker music torrent indexer"
 
 case " $TARGETS_ALLOWED " in
   *" $1 "*)
     ;;
   *)
-    echo "Uso: bin/build <dev|prod> [web|api|worker|torrent|indexer]"
+    echo "Uso: bin/build <dev|prod> [web|api|worker|music|torrent|indexer]"
     exit 1
     ;;
 esac
@@ -35,7 +35,7 @@ if [ -n "$2" ]; then
       TARGETS="$2"
       ;;
     *)
-      echo "Uso: bin/build <dev|prod> [web|api|worker|torrent|indexer]"
+      echo "Uso: bin/build <dev|prod> [web|api|worker|music|torrent|indexer]"
       exit 1
       ;;
   esac

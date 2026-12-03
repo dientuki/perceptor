@@ -13,6 +13,8 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'path_movies', value: 'Movies' },
     { key: 'path_shows', value: 'Shows' },
     { key: 'path_shorts', value: 'Shorts' },
+    // Spec 128, REQ-1
+    { key: 'path_music', value: 'Music' },
     { key: 'path_downloads', value: '.' },
 
     { key: 'torrent_client', value: 'qbittorrent' },
@@ -37,6 +39,8 @@ export async function seedSettings(prisma: PrismaClient) {
 
     { key: 'opensubtitles_username', value: '' },
     { key: 'opensubtitles_password', value: '' },
+    // Spec 133, REQ-1 NFR-1: outside the catalog, written by the subtitle-providers module only.
+    { key: 'opensubtitles_api_key', value: '' },
 
     // Spec 121, REQ-1, REQ-5: outside the catalog, written by the subtitle-providers module only.
     { key: 'subdivx_api_key', value: '' },
@@ -48,12 +52,28 @@ export async function seedSettings(prisma: PrismaClient) {
 
     { key: 'movie_db_client', value: 'tmdb' },
     { key: 'movie_db_host', value: 'https://api.themoviedb.org' },
-    { key: 'movie_db_api_key', value: process.env.TMDB_API_KEY ?? '' },
+    // Spec 133, REQ-6
+    { key: 'movie_db_api_key', value: '' },
     { key: 'movie_db_api_version', value: '3' },
 
     { key: 'movies_enabled', value: 'true' },
     { key: 'shows_enabled', value: 'false' },
     { key: 'shorts_enabled', value: 'false' },
+    // Spec 125, REQ-1 REQ-3 NFR-7
+    { key: 'music_enabled', value: 'false' },
+    { key: 'musicbrainz_contact', value: '' },
+    // Spec 130, REQ-12
+    { key: 'fanart_client_key', value: '' },
+    // Spec 133, REQ-9
+    { key: 'theaudiodb_api_key', value: '123', backfillEmpty: false },
+    // Spec 127, REQ-1
+    { key: 'music_format', value: 'opus' },
+    { key: 'music_conversion_enabled', value: 'false' },
+    // Spec 128, REQ-1
+    { key: 'music_library_layout', value: 'perceptor' },
+    { key: 'music_compilations_folder', value: 'Recopilaciones' },
+    // Spec 131, REQ-10
+    { key: 'music_torrent_fallback_enabled', value: 'false' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not
@@ -90,6 +110,9 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'schedule_acquire_movies_cron', value: '0 2 * * *' },
     { key: 'schedule_import_lists_enabled', value: 'false' },
     { key: 'schedule_import_lists_cron', value: '0 */6 * * *' },
+    // Spec 130, REQ-10
+    { key: 'schedule_refresh_artist_images_enabled', value: 'false' },
+    { key: 'schedule_refresh_artist_images_cron', value: '0 7 * * *' },
 
     // State the system writes about the media-server index rebuild (034), not
     // configuration a person sets — deliberately absent from
@@ -98,6 +121,11 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'media_server_index_state', value: 'never' },
     { key: 'media_server_index_synced_at', value: '' },
     { key: 'media_server_index_count', value: '0' },
+
+    // Spec 126, REQ-14 NFR-5
+    { key: 'youtube_cookies', value: '' },
+    { key: 'youtube_cookies_uploaded_at', value: '' },
+    { key: 'yt_dlp_version', value: '' },
   ];
 
   // Create-only: unlike an upsert, this never overwrites a real value already

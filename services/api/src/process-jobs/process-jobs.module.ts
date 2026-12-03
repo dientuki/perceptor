@@ -11,6 +11,7 @@ import { DownloadsModule } from '@/downloads/downloads.module';
 import { LanguagesModule } from '@/languages/languages.module';
 import { SubtitleSearchRequestModule } from '@/subtitle-search/subtitle-search-request.module';
 import { LibraryTagsModule } from '@/library-tags/library-tags.module';
+import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { LibraryTagsModule } from '@/library-tags/library-tags.module';
     SubtitleSearchRequestModule,
     LanguagesModule,
     LibraryTagsModule,
+    MusicAcquisitionModule,
   ],
   providers: [ProcessJobsResolver, ProcessJobsService],
 })
