@@ -413,7 +413,7 @@
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
         <h3>Servicios externos que elegís vos, con tus propias keys</h3>
-        <p>Perceptor le pide a TMDB títulos, posters y fechas de emisión con una key que creás vos mismo y, solo si configurás la búsqueda de subtítulos, a OpenSubtitles o a Subdivx, con tu propia cuenta o key. Esa es toda la lista de salidas. Tus indexers, tu downloader y tu media server son todas cosas que ya corrés vos.</p>
+        <p>Perceptor le pide a TMDB títulos, posters y fechas de emisión con una key que creás vos mismo y, solo si los configurás, a OpenSubtitles o a Subdivx los subtítulos y a MusicBrainz, YouTube Music y compañía la música. Cada key es tuya y se carga en Configuración — ninguna viene dentro del software. Tus indexers, tu downloader y tu media server son todas cosas que ya corrés vos.</p>
       </div>
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3M9 13h6"/></svg></div>
@@ -563,6 +563,21 @@
         <h3>Audio sin etiqueta, reconocido</h3>
         <p>Una pista que no dice en qué idioma está no se descarta. Perceptor escucha algunos fragmentos, sin conexión, y la etiqueta — así una pista en el idioma original sin tag igual llega a tu archivo.</p>
       </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+        <h3>Música, también</h3>
+        <p>Activala y los artistas y álbumes aparecen en la misma caja de búsqueda, desde MusicBrainz. Seguí a un artista para traer toda su discografía, agregá un solo álbum, o pegá un link de Spotify a una playlist, un álbum o un tema — sin cuenta de Spotify.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 14v6l4-3z"/></svg></div>
+        <h3>Cada tema encontrado, etiquetado y guardado</h3>
+        <p>Los temas vienen de YouTube Music, con un emparejamiento cuidadoso, o de un torrent ordenado por formato de audio. Se convierten solo hacia abajo — FLAC, Opus o MP3 —, se etiquetan desde MusicBrainz con la tapa del álbum y se guardan en tu carpeta de música. Lo que ya tenés se adopta, nunca se pisa.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+        <h3>Auditado, y arreglado a la vista</h3>
+        <p>Tres auditorías de seguridad, cada hallazgo escrito en el repositorio y arreglado de a una spec. Las imágenes publicadas no llevan ninguna key: cada key que usás es una que cargaste vos.</p>
+      </div>
     </div>
     <figure class="figure">
       <img src="../shots/calendar.webp" width="2000" height="1250" loading="lazy"
@@ -582,7 +597,7 @@
       <div class="t mono"><span class="p">$</span> curl -fsSL https://raw.githubusercontent.com/dientuki/perceptor/master/install.sh | bash</div>
       <button id="copy" type="button" data-label="Copiar" data-copied-label="Copiado">Copiar</button>
     </div>
-    <p class="note" style="margin-top:14px">Carpeta de descargas, carpeta de biblioteca, usuario y contraseña de admin, dominio — y nada más. Puertos, permisos, zona horaria y cada secreto se resuelven solos.</p>
+    <p class="note" style="margin-top:14px">Carpeta de descargas, carpeta de biblioteca, usuario y contraseña de admin, dominio — y nada más. Puertos, permisos, zona horaria y cada secreto se resuelven solos; las API keys van en Configuración, nunca en un archivo.</p>
 
     <div class="grid g3" style="text-align:left;margin-top:48px">
       <div class="card">
@@ -623,11 +638,11 @@
       </details>
       <details>
         <summary>¿Con qué se integra?</summary>
-        <p>qBittorrent y Prowlarr vienen incluidos en el stack — no los instalás ni configurás por separado. TMDB provee el catálogo, y Jellyfin o Plex se enteran cuando llega algo nuevo. Todo lo demás corre en tu máquina.</p>
+        <p>qBittorrent y Prowlarr vienen incluidos en el stack — no los instalás ni configurás por separado. TMDB provee el catálogo, y Jellyfin o Plex se enteran cuando llega algo nuevo. Con la música activada, MusicBrainz provee el catálogo y YouTube Music o tus indexers los temas. Todo lo demás corre en tu máquina.</p>
       </details>
       <details>
         <summary>¿Qué información manda sobre mí?</summary>
-        <p>Los títulos que buscás van a TMDB, porque ahí está el catálogo — con una API key que creaste vos, no una compartida por todos. Las búsquedas de releases van a los indexers que configuraste. Si está configurada la búsqueda de subtítulos, a OpenSubtitles o a Subdivx se le piden los idiomas que faltan, con la cuenta o la key que cargó tu admin y sin decir qué usuario lo pidió. Esa es la lista completa: no hay servidor de Perceptor, ni cuenta, ni telemetría, ni script de analítica en ninguna pantalla. Tu biblioteca, tu historial y tus archivos se quedan en tu hardware.</p>
+        <p>Los títulos que buscás van a TMDB, porque ahí está el catálogo — con una API key que creaste vos, no una compartida por todos. Las búsquedas de releases van a los indexers que configuraste. Si está configurada la búsqueda de subtítulos, a OpenSubtitles o a Subdivx se le piden los idiomas que faltan, con la cuenta o la key que cargó tu admin y sin decir qué usuario lo pidió. Con la música activada, a MusicBrainz, al Cover Art Archive, a fanart.tv y a TheAudioDB se les pregunta por artistas y álbumes, a YouTube Music por los temas, y un link de Spotify que pegues se lee una vez de la página pública de Spotify. Esa es la lista completa: no hay servidor de Perceptor, ni cuenta, ni telemetría, ni script de analítica en ninguna pantalla. Tu biblioteca, tu historial y tus archivos se quedan en tu hardware.</p>
       </details>
       <details>
         <summary>¿Lo puede usar más de una persona?</summary>

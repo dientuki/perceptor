@@ -423,7 +423,7 @@
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
         <h3>Outside services you choose, with your own keys</h3>
-        <p>Perceptor asks TMDB for titles, posters and air dates with a key you create yourself, and — only if you set up subtitle search — OpenSubtitles or Subdivx, with your own account or key. That's the whole outbound list. Your indexers, your downloader and your media server are all things you already run.</p>
+        <p>Perceptor asks TMDB for titles, posters and air dates with a key you create yourself and, only if you set them up, OpenSubtitles or Subdivx for subtitles and MusicBrainz, YouTube Music and friends for music. Every key is yours, entered in Settings — none ships in the software. Your indexers, your downloader and your media server are all things you already run.</p>
       </div>
       <div class="card">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4z"/><path d="M9 7V4h6v3M9 13h6"/></svg></div>
@@ -573,6 +573,21 @@
         <h3>Unlabelled audio, identified</h3>
         <p>A track that doesn't say what language it's in isn't thrown away. Perceptor listens to a few stretches, offline, and labels it — so an original-language track with no tag still makes it into your file.</p>
       </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+        <h3>Music, too</h3>
+        <p>Turn it on and artists and albums show up in the same search box, from MusicBrainz. Follow an artist for the whole discography, add one album, or paste a Spotify playlist, album or track link — no Spotify account needed.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 14v6l4-3z"/></svg></div>
+        <h3>Every track found, tagged and filed</h3>
+        <p>Tracks come from YouTube Music, carefully matched, or from a torrent ranked by audio format. They're converted downward only — FLAC, Opus or MP3 — tagged from MusicBrainz with the album cover, and filed in your music folder. What you already have is adopted, never overwritten.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+        <h3>Audited, and fixed in the open</h3>
+        <p>Three security audits, every finding written down in the repository and fixed one spec at a time. The published images carry no keys at all: every key you use is one you entered yourself.</p>
+      </div>
     </div>
     <figure class="figure">
       <img src="shots/calendar.webp" width="2000" height="1250" loading="lazy"
@@ -592,7 +607,7 @@
       <div class="t mono"><span class="p">$</span> curl -fsSL https://raw.githubusercontent.com/dientuki/perceptor/master/install.sh | bash</div>
       <button id="copy" type="button" data-label="Copy" data-copied-label="Copied">Copy</button>
     </div>
-    <p class="note" style="margin-top:14px">Download folder, library folder, admin user and password, domain — that's it. Ports, permissions, timezone and every secret are worked out for you.</p>
+    <p class="note" style="margin-top:14px">Download folder, library folder, admin user and password, domain — that's it. Ports, permissions, timezone and every secret are worked out for you; API keys go in Settings, never in a file.</p>
 
     <div class="grid g3" style="text-align:left;margin-top:48px">
       <div class="card">
@@ -633,11 +648,11 @@
       </details>
       <details>
         <summary>What does it plug into?</summary>
-        <p>qBittorrent and Prowlarr ship inside the stack — you don't install or configure them separately. TMDB provides the catalog, and Jellyfin or Plex gets told when something new lands. Everything else runs on your machine.</p>
+        <p>qBittorrent and Prowlarr ship inside the stack — you don't install or configure them separately. TMDB provides the catalog, and Jellyfin or Plex gets told when something new lands. With music on, MusicBrainz provides the catalog and YouTube Music or your indexers the tracks. Everything else runs on your machine.</p>
       </details>
       <details>
         <summary>What does it send out about me?</summary>
-        <p>Titles you search for go to TMDB, because that's where the catalogue is — with an API key you created, not one shared by everyone. Release searches go to the indexers you configured. If subtitle search is set up, OpenSubtitles or Subdivx is asked for the missing languages, with the account or key your admin entered and nothing about which user asked. That's the complete list: there's no Perceptor server, no account, no telemetry and no analytics script on any screen. Your library, your history and your files stay on your hardware.</p>
+        <p>Titles you search for go to TMDB, because that's where the catalogue is — with an API key you created, not one shared by everyone. Release searches go to the indexers you configured. If subtitle search is set up, OpenSubtitles or Subdivx is asked for the missing languages, with the account or key your admin entered and nothing about which user asked. With music on, MusicBrainz, the Cover Art Archive, fanart.tv and TheAudioDB are asked about artists and albums, YouTube Music for the tracks, and a Spotify link you paste is read once from Spotify's public page. That's the complete list: there's no Perceptor server, no account, no telemetry and no analytics script on any screen. Your library, your history and your files stay on your hardware.</p>
       </details>
       <details>
         <summary>Can several people use it?</summary>
