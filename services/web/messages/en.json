@@ -35,7 +35,7 @@
       "catalog_unavailable": "Could not query the catalog. Check the TMDB API key.",
       "unsupported_type": "Unsupported media type: {type}",
       "refresh_in_progress": "This title is already being refreshed, try again in a moment",
-      "type_disabled": "{type, select, movie {Movies are disabled on this system} show {Series are disabled on this system} other {This media type is disabled on this system}}",
+      "type_disabled": "{type, select, movie {Movies are disabled on this system} show {Series are disabled on this system} music {Music is disabled on this installation.} other {This media type is disabled on this system}}",
       "search_unavailable": "Search is disabled on this system",
       "shorts_disabled": "Shorts are disabled on this system",
       "catalog_unauthorized": "TMDB rejected the configured API key."
@@ -128,7 +128,8 @@
     },
     "setting": {
       "expected_cron": "The value of {key} must be a valid cron expression",
-      "expected_enum_list": "{key} may only contain: {options}"
+      "expected_enum_list": "{key} may only contain: {options}",
+      "expected_folder_name": "{key} must be a valid folder name, with no slashes"
     },
     "calendar": {
       "invalid_date": "Invalid date: {value}",
@@ -156,6 +157,7 @@
     "encode": {
       "no_video_stream": "The input file has no video stream",
       "no_original_audio": "The file has no audio track in the original language ({iso3})",
+      "original_audio_undetermined": "No audio track is tagged with the original language ({iso3}) and the language of the untagged tracks could not be detected",
       "probe_failed": "Could not analyse the video file ({filePath}): {detail}",
       "ffmpeg_failed": "ffmpeg exited with code {code}: {stderr}",
       "no_output": "ffmpeg exited 0 but produced no {path}",
@@ -194,7 +196,12 @@
       "sync_incomplete": "A subtitle only covers part of the file. The file was not touched.",
       "sync_low_score": "A subtitle does not match this file. Try the manual offset. The file was not touched.",
       "sidecar_delete_failed": "Subtitles embedded, but the external .srt could not be deleted. Delete it by hand or from Jellyfin.",
-      "jellyfin_refresh_failed": "Subtitles embedded, but the media server could not be notified. They will appear on its next scan."
+      "jellyfin_refresh_failed": "Subtitles embedded, but the media server could not be notified. They will appear on its next scan.",
+      "upload_too_many": "You can upload up to 8 subtitles at once.",
+      "upload_not_srt": "Only .srt files can be uploaded.",
+      "upload_too_large": "Each subtitle can be up to 2 MB.",
+      "replace_forced": "A forced subtitle cannot replace the others.",
+      "upload_staging_failed": "The uploaded subtitle could not be saved. Try again."
     },
     "subtitleSearch": {
       "replace_language_not_wanted": "That language is not among the ones searched for this title.",
@@ -233,11 +240,62 @@
     "subtitleProvider": {
       "incomplete": "Fill in all the provider details.",
       "field_not_allowed": "That detail does not apply to this provider.",
-      "app_key_missing": "This installation does not have OpenSubtitles' application key.",
+      "app_key_missing": "The OpenSubtitles API key is missing.",
       "not_configured": "That provider is not configured.",
       "language_unsupported": "{provider} has no subtitles in {languageTag}.",
       "language_invalid": "That language entry is not valid: the provider must be configured and not be the default.",
       "language_duplicate": "There are two entries for the same language."
+    },
+    "libraryTags": {
+      "migration_running": "A tag migration is already in progress.",
+      "busy": "This file's tags are being rewritten; try again in a moment.",
+      "file_missing": "The file was not found.",
+      "write_failed": "The file could not be written.",
+      "verify_failed": "The rewritten file does not match the original; it was left unchanged."
+    },
+    "music": {
+      "catalog_unavailable": "Could not query MusicBrainz. Try again in a while.",
+      "not_found": "MusicBrainz has no such artist or album.",
+      "not_available": "Resource not available for this user",
+      "edition_not_in_album": "That edition does not belong to this album.",
+      "invalid_youtube_link": "That is not a valid YouTube link.",
+      "not_matched_yet": "This track has not been searched on YouTube Music yet.",
+      "edition_locked": "The album started downloading while you switched its edition. Try again.",
+      "download_gone": "This track's download no longer exists.",
+      "invalid_cookies": "The file is not a valid YouTube cookies.txt.",
+      "no_match": "This track was not found on YouTube Music. Pick a candidate or paste a link.",
+      "youtube_blocked": "YouTube is blocking downloads from this installation. Try again later.",
+      "youtube_blocked_with_cookies": "YouTube is blocking downloads even though cookies are loaded. They may have expired: upload new ones in Settings → Music.",
+      "video_unavailable": "The chosen video is no longer available.",
+      "download_failed": "The track download failed.",
+      "interrupted": "The download was interrupted twice in a row.",
+      "convert_failed": "The track could not be converted. Try again.",
+      "convert_unreadable": "The downloaded file has no readable audio. Retry to download it again.",
+      "convert_interrupted": "The conversion was interrupted twice in a row.",
+      "file_failed": "The track could not be saved to the library. Try again.",
+      "file_input_missing": "The downloaded file was not found. Retry to download it again.",
+      "file_interrupted": "Saving to the library was interrupted twice in a row.",
+      "playlist_url_invalid": "Paste a Spotify link to a playlist, album or track (open.spotify.com/…).",
+      "playlist_not_found": "Spotify does not show that link. It has to be public.",
+      "playlist_unavailable": "The link could not be read from Spotify. Try again later.",
+      "spotify_album_no_match": "This album was not found on MusicBrainz.",
+      "playlist_entry_not_found": "That track is no longer in the playlist. Sync and try again.",
+      "playlist_no_match": "This track was not found on MusicBrainz.",
+      "playlist_track_not_in_album": "The album does not have this track in the chosen edition.",
+      "album_source_busy": "This album is already downloading. If you continue, that download is deleted and this torrent is used.",
+      "album_torrent_active": "This album is downloading by torrent. Wait for it to finish or delete that download.",
+      "torrent_selection_closed": "This torrent is no longer waiting for you to choose files.",
+      "torrent_no_audio_selected": "Choose at least one audio file from the torrent.",
+      "torrent_albums_without_audio": "No chosen audio file belongs to: {albums}. Assign its folder to that album or remove it from this torrent.",
+      "torrent_folder_assignment_invalid": "That folder cannot be assigned to that album.",
+      "torrent_no_metadata": "The torrent did not get its metadata within 10 minutes. Try again or pick another one.",
+      "cue_image_unsupported": "This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.",
+      "torrent_no_match": "No file in the torrent matches the album's tracks.",
+      "scan_failed": "Reading the torrent's files failed.",
+      "scan_interrupted": "Reading the files was interrupted twice in a row.",
+      "not_in_torrent": "This track is not in the torrent.",
+      "albums_required": "Pick at least one album.",
+      "albums_source_busy": "Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used."
     }
   },
   "landing": {
@@ -262,7 +320,8 @@
     "downloadsBadge": "{count} active downloads",
     "settings": "Settings",
     "users": "Users",
-    "firstStep": "First step"
+    "firstStep": "First step",
+    "music": "My music"
   },
   "userMenu": {
     "editProfile": "Edit profile",
@@ -289,7 +348,8 @@
     "searchPlaceholderMovies": "Search Movies",
     "searchPlaceholderShows": "Search Series",
     "searchUnavailable": "Search is unavailable",
-    "toggleSidebar": "Toggle Sidebar"
+    "toggleSidebar": "Toggle Sidebar",
+    "searchPlaceholderMusic": "Search Music"
   },
   "pages": {
     "billboard": {
@@ -357,7 +417,16 @@
     "search": {
       "title": "Search results",
       "metadataTitle": "Search | Perceptor",
-      "metadataDescription": "Search results across movies and series"
+      "metadataDescription": "Search results across movies and series",
+      "filter": {
+        "legend": "Show results",
+        "moviesAndShows": "Movies & series",
+        "movies": "Movies",
+        "shows": "Series",
+        "artists": "Artists",
+        "albums": "Albums",
+        "nothingSelected": "Pick at least one result type at the top right to see the search."
+      }
     },
     "calendar": {
       "title": "Calendar",
@@ -373,6 +442,11 @@
       "title": "First step",
       "metadataTitle": "First step | Perceptor",
       "metadataDescription": "Connect Perceptor to TMDB and add an indexer so searches return results"
+    },
+    "music": {
+      "title": "Music",
+      "metadataTitle": "Music | Perceptor",
+      "metadataDescription": "Artists, albums and genres in your library"
     }
   },
   "notFound": {
@@ -381,7 +455,9 @@
     "message": "Resource not available for this user",
     "backToMovies": "Back to movies",
     "backToShows": "Back to series",
-    "backToLists": "Back to lists"
+    "backToLists": "Back to lists",
+    "backToMusic": "Back to music",
+    "backToPlaylists": "Back to playlists"
   },
   "import": {
     "replace": {
@@ -605,6 +681,27 @@
       "failed": "The last embed failed: {reason}",
       "warning": "{reason}"
     },
+    "uploadSubtitles": {
+      "button": "Upload subtitles",
+      "busyEmbed": "An embed is in progress",
+      "busySearch": "A subtitle search is in progress",
+      "title": "Upload subtitles",
+      "intro": "Choose one or more .srt files from your computer. They are embedded into the library file.",
+      "addFiles": "Choose .srt files",
+      "duplicateReplaced": "{name} was already in the list; it was replaced.",
+      "language": "Language",
+      "noLanguage": "Choose a language",
+      "forced": "Forced",
+      "default": "Default",
+      "replace": "Replace existing",
+      "replaceHint": "Replacing works per language: non-forced subtitles of the other variants are removed too (for example Latino and Spain).",
+      "offset": "Offset (ms)",
+      "auto": "Automatic",
+      "remove": "Remove",
+      "confirm": "Upload",
+      "cancel": "Cancel",
+      "submitting": "Uploading…"
+    },
     "subtitleSearch": {
       "title": "Subtitle search",
       "failed": "Failed: {reason}",
@@ -726,7 +823,8 @@
       "encodingWarning": "The encode in progress will be stopped.",
       "confirm": "Delete",
       "cancel": "Cancel",
-      "deleting": "Deleting..."
+      "deleting": "Deleting...",
+      "messageMusic": "Are you sure you want to delete the download of <b>{target}</b>? The downloaded tracks will be deleted and go back to missing."
     },
     "discardModal": {
       "title": "Discard file",
@@ -734,6 +832,36 @@
       "confirm": "Discard",
       "cancel": "Cancel",
       "discarding": "Discarding..."
+    },
+    "music": {
+      "label": "{artist} — {album}",
+      "tracksProgress": "{done} of {total}",
+      "expand": "Show tracks",
+      "collapse": "Hide tracks",
+      "trackLabel": "{disc}-{position}. {title}",
+      "retryTitle": "Retry",
+      "discardTitle": "Discard",
+      "retryErrorDefault": "Could not retry the track.",
+      "discardErrorDefault": "Could not discard the track.",
+      "heldReason": "Queue on hold",
+      "unmatchedFiles": "Files with no track ({count})",
+      "sharedWith": "Shared with: {albums}"
+    },
+    "musicDiscardModal": {
+      "title": "Discard track",
+      "message": "Discard <b>{target}</b>? Its downloaded file, if any, will be deleted and the track will go back to missing. The rest of the album is unaffected.",
+      "confirm": "Discard",
+      "cancel": "Cancel",
+      "discarding": "Discarding..."
+    },
+    "musicSharedModal": {
+      "stopTitle": "Stop a shared torrent?",
+      "playTitle": "Resume a shared torrent?",
+      "stopMessage": "This torrent is shared by {count} albums: it is stopped for all of them.",
+      "playMessage": "This torrent is shared by {count} albums: it is resumed for all of them.",
+      "stopConfirm": "Stop",
+      "playConfirm": "Resume",
+      "cancel": "Cancel"
     }
   },
   "settings": {
@@ -746,7 +874,8 @@
       "compression": "Compression",
       "scheduling": "Scheduling",
       "subtitles": "Subtitles",
-      "environment": "Environment"
+      "environment": "Environment",
+      "music": "Music"
     },
     "environment": {
       "routingModeLabel": "Routing mode",
@@ -781,7 +910,33 @@
       "hostGuidanceDescription": "The upload endpoint must carry an address the browser itself can reach — the host's own LAN address, never \"localhost\", since the browser opening this app may be a different machine than the one running the stack. No container can determine that address on its own, so PUBLIC_UPLOAD_URL is set by hand in .env.",
       "installableLabel": "Installable as an app",
       "installableAvailable": "Available",
-      "installableUnavailable": "Unavailable — requires HTTPS"
+      "installableUnavailable": "Unavailable — requires HTTPS",
+      "libraryTags": {
+        "label": "Library tags",
+        "description": "Rewrites the provenance tags of every file already in the library into the grouped format. Files already migrated are left untouched.",
+        "start": "Migrate library tags",
+        "confirmTitle": "Migrate library tags",
+        "confirmMessage": "Every file in the library will be rewritten in place. This can take a while; while a file is rewritten its title cannot be downloaded or embedded.",
+        "confirm": "Migrate",
+        "starting": "Starting…",
+        "cancel": "Cancel",
+        "running": "Migration in progress",
+        "progress": "{processed} / {total} files",
+        "refresh": "Refresh",
+        "startedAt": "Started: {date}",
+        "finishedAt": "Finished: {date}",
+        "counts": {
+          "migrated": "Migrated: {count}",
+          "unchanged": "Unchanged: {count}",
+          "busy": "Busy: {count}",
+          "missing": "Missing: {count}",
+          "failed": "Failed: {count}"
+        },
+        "failuresTitle": "Files with problems",
+        "failureGeneric": "The file could not be migrated."
+      },
+      "ytDlpLabel": "yt-dlp",
+      "ytDlpUnknown": "—"
     },
     "scheduling": {
       "timezoneNote": "Schedules are evaluated in the API container's timezone (UTC unless the host sets TZ). \"03:00\" refers to that timezone, not yours.",
@@ -824,12 +979,18 @@
         "import_lists": {
           "label": "Import lists",
           "description": "Reads each user's attached public TMDB lists and adds the new titles to their library. It never downloads anything on its own."
+        },
+        "refresh_artist_images": {
+          "label": "Refresh artist images",
+          "description": "Looks up again the logo and photo of each artist that is missing one and was last checked more than 30 days ago. It never removes an image already stored."
         }
       }
     },
     "general": {
       "uiLocaleLabel": "App language",
-      "dateFormatLabel": "Date format"
+      "dateFormatLabel": "Date format",
+      "musicbrainzContactLabel": "MusicBrainz contact",
+      "musicbrainzContactHint": "Optional. Sent to MusicBrainz with every request so they can reach you (an email or a URL). Left empty, the project's address is sent instead."
     },
     "download": {
       "defaultLanguagesLabel": "Default download languages"
@@ -903,7 +1064,51 @@
       "mediaServerSection": "Media server",
       "saved": "Settings saved.",
       "saving": "Saving...",
-      "save": "Save"
+      "save": "Save",
+      "musicEnabledLabel": "Enable music",
+      "musicFolderLabel": "Music folder"
+    },
+    "music": {
+      "cookiesLabel": "YouTube cookies",
+      "description": "A Netscape-format cookies.txt, exported from a browser with an extension, lets the music service get past YouTube's bot check. Without cookies, YouTube is reached anonymously.",
+      "configuredAt": "Configured on {date}",
+      "configured": "Configured",
+      "notConfigured": "No cookies",
+      "upload": "Upload cookies.txt",
+      "replace": "Replace",
+      "uploading": "Uploading…",
+      "remove": "Remove",
+      "removing": "Removing…",
+      "removeConfirmTitle": "Remove the cookies",
+      "removeConfirmMessage": "The following downloads will reach YouTube anonymously.",
+      "removeConfirm": "Remove",
+      "cancel": "Cancel",
+      "accountWarning": "The cookies belong to a real Google account, and YouTube can suspend an account used this way. Use a secondary account.",
+      "termsNotice": "Downloading from YouTube is against YouTube's terms of service.",
+      "errorDefault": "Could not save the cookies.",
+      "formatLabel": "Audio format",
+      "formats": {
+        "flac": "FLAC",
+        "opus": "Opus",
+        "mp3": "MP3"
+      },
+      "mp3Hint": "Converting a lossy source (Opus, AAC) to MP3 loses quality.",
+      "conversionLabel": "Convert music to the chosen format",
+      "conversionHint": "Off: the downloaded audio is never re-encoded. On: a source of higher quality than the chosen format is converted down to it, never up. Applies only to tracks downloaded from now on.",
+      "torrentFallbackLabel": "Fall back to a torrent when YouTube Music lacks part of an album",
+      "torrentFallbackHint": "On: an album is matched on YouTube Music first, and if any track is missing the whole album comes from the best torrent instead.",
+      "layoutLabel": "Library layout",
+      "layouts": {
+        "perceptor": "Artist/Album/01 Track",
+        "album_year": "Artist/Album (Year)/01 - Track",
+        "disc_folders": "Artist/Album (Year)/Disc 1/01 - Track"
+      },
+      "compilationsFolderLabel": "Compilations folder",
+      "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved.",
+      "fanartClientKeyLabel": "Fanart.tv API key",
+      "fanartClientKeyHint": "Artist logos and photos come from fanart.tv with this key. Sign in on fanart.tv and copy the personal API key from your profile on <link>its API key page</link>. Leave it empty and fanart.tv is never asked; images then come from TheAudioDB alone.",
+      "theAudioDbApiKeyLabel": "TheAudioDB API key",
+      "theAudioDbApiKeyHint": "TheAudioDB fills in the logos and photos fanart.tv lacks. It ships with TheAudioDB's free public key (123); you can replace it with your own, available from <link>its API page</link>. Leave it empty and TheAudioDB is never asked."
     }
   },
   "preferences": {
@@ -1110,7 +1315,8 @@
       "categories": {
         "MOVIES": "Films",
         "TV": "Series",
-        "ANIME": "Anime"
+        "ANIME": "Anime",
+        "MUSIC": "Music"
       }
     },
     "remove": {
@@ -1131,20 +1337,29 @@
     "empty": "No subtitle provider is configured. Subtitle search stays unavailable until you add one.",
     "row": {
       "username": "User: {username}",
-      "secretSet": "Credentials saved"
+      "secretSet": "Credentials saved",
+      "appKeySet": "API key saved"
     },
     "modal": {
       "addTitle": "Add a provider",
       "editTitle": "Edit {name}",
       "kindLabel": "Provider",
+      "appKeyLabel": "OpenSubtitles API key",
+      "appKeyHint": "Create it on your opensubtitles.com account, on <link>the API consumers page</link>: add a new consumer (for example \"Perceptor\") and copy its API key.",
+      "appKeyStored": "An API key is saved.",
       "usernameLabel": "OpenSubtitles username",
       "passwordLabel": "OpenSubtitles password",
       "apiKeyLabel": "Subdivx API key",
       "secretKeepHint": "Leave blank to keep the stored value.",
-      "openSubtitlesHelp": "This is an opensubtitles.com account (an opensubtitles.org account does not work). Both fields are required. The account's daily download limit is what limits subtitle search.",
+      "openSubtitlesHelp": "This is an opensubtitles.com account (an opensubtitles.org account does not work). All three fields are required. The account's daily download limit is what limits subtitle search.",
       "openSubtitlesSignUp": "Create an account on opensubtitles.com",
       "subdivxHelp": "Subdivx is reached through SubX API with a personal API key. It only has Spanish subtitles.",
-      "subdivxQuickstart": "How to get a key",
+      "subdivxQuickstart": "SubX's authentication guide",
+      "subdivxStepsTitle": "How to get the key",
+      "subdivxStep1": "Sign in (or create an account) at",
+      "subdivxStep2": "Go to Profile → API Keys and press \"Create New API Key\".",
+      "subdivxStep3": "Give it a name (for example \"Perceptor\"), leave the expiration empty unless you want it to lapse, and press \"Generate Key\".",
+      "subdivxStep4": "Copy the key right away — SubX shows it only once — and paste it here. If you lose it, generate a new one and revoke the old one.",
       "cancel": "Cancel",
       "save": "Save",
       "saving": "Saving..."
@@ -1172,6 +1387,332 @@
     "name": {
       "OPENSUBTITLES": "OpenSubtitles",
       "SUBDIVX": "Subdivx"
+    }
+  },
+  "music": {
+    "action": {
+      "go": "Go",
+      "add": "Add",
+      "adding": "Adding..."
+    },
+    "search": {
+      "title": "Music",
+      "artists": "Artists",
+      "albums": "Albums",
+      "emptyArtists": "No artists found",
+      "emptyAlbums": "No albums found",
+      "errorAdd": "Could not add it. Try again.",
+      "errorSearch": "Could not search music. Try again.",
+      "prompt": "Search for an artist or an album to get started"
+    },
+    "type": {
+      "album": "Album",
+      "single": "Single",
+      "ep": "EP",
+      "broadcast": "Broadcast",
+      "other": "Other",
+      "compilation": "Compilation",
+      "soundtrack": "Soundtrack",
+      "spokenword": "Spoken word",
+      "interview": "Interview",
+      "audiobook": "Audiobook",
+      "audiodrama": "Audio drama",
+      "live": "Live",
+      "remix": "Remix",
+      "djmix": "DJ mix",
+      "mixtapestreet": "Mixtape",
+      "demo": "Demo",
+      "fieldrecording": "Field recording"
+    },
+    "library": {
+      "viewLabel": "View",
+      "view": {
+        "ARTISTS": "Artists",
+        "ALBUMS": "Albums",
+        "GENRES": "Genres"
+      },
+      "sortLabel": "Sort by",
+      "sort": {
+        "ARTIST": "Artist",
+        "TITLE": "Title",
+        "YEAR": "Year"
+      },
+      "genreFilter": "Genre: {genre}",
+      "clearGenre": "Clear genre filter",
+      "albumCount": "{count, plural, one {# album} other {# albums}}",
+      "emptyGenre": "No album in your library has this genre",
+      "empty": {
+        "ARTISTS": "No artists with albums in your library yet",
+        "ALBUMS": "You haven't started downloading any album yet",
+        "GENRES": "No genres in your albums yet"
+      },
+      "incomplete": "Incomplete"
+    },
+    "artist": {
+      "follow": "Follow",
+      "following": "Following",
+      "followPending": "Following...",
+      "pending": "The discography is still being fetched from MusicBrainz. It can take a few minutes; meanwhile you see what has arrived.",
+      "refresh": "Refresh",
+      "empty": "No albums of this artist yet",
+      "groups": {
+        "album": "Albums",
+        "ep": "EPs",
+        "single": "Singles",
+        "other": "Other"
+      },
+      "downloadedCount": "{downloaded} of {total} downloaded",
+      "filter": {
+        "label": "Show",
+        "downloaded": "Downloaded",
+        "all": "All"
+      }
+    },
+    "album": {
+      "tracks": "Tracks",
+      "disc": "Disc {number}",
+      "tracksPending": "The track list has not arrived from MusicBrainz yet.",
+      "edition": "Edition",
+      "position": "No.",
+      "title": "Title",
+      "duration": "Duration"
+    },
+    "edition": {
+      "button": "Change edition",
+      "title": "Choose edition",
+      "body": "The edition sets the album's track list for every user who has it.",
+      "download": "If the album has a download, it is deleted before the switch. Files already in the library are not touched.",
+      "shared": "{count, plural, one {Another user has this album} other {# other users have this album}}: the switch affects them too.",
+      "loading": "Loading editions...",
+      "empty": "MusicBrainz has no other editions of this album.",
+      "current": "Current",
+      "trackCount": "{count, plural, one {# track} other {# tracks}}",
+      "confirm": "Change",
+      "saving": "Changing...",
+      "cancel": "Cancel"
+    },
+    "remove": {
+      "artistButton": "Remove artist",
+      "albumButton": "Remove album",
+      "title": "Remove from your library",
+      "messageArtist": "Every album of <b>{target}</b> is removed from your library and you stop following its discography. If no other user has this artist, it is deleted from Perceptor; otherwise it stays for them.",
+      "messageAlbum": "<b>{target}</b> is removed from your library. If no other user has it, it is deleted from Perceptor; otherwise it stays for them. If it was your last album of this artist, you also stop following its discography.",
+      "confirm": "Remove",
+      "cancel": "Cancel",
+      "removing": "Removing..."
+    },
+    "acquisition": {
+      "acquireAlbum": "Download album",
+      "acquireTrack": "Download track",
+      "acquireArtist": "Download everything missing",
+      "acquiring": "Starting…",
+      "notThisOne": "Not this one",
+      "nothingMissing": "Nothing is missing",
+      "artistStarted": "{count, plural, one {Started downloading # album} other {Started downloading # albums}}",
+      "tracksProgress": "{done} of {total}",
+      "statusHeader": "Status",
+      "source": {
+        "YOUTUBE": "YouTube",
+        "TORRENT": "Torrent"
+      },
+      "errorDefault": "Could not start the download."
+    },
+    "notice": {
+      "title": "Downloading from YouTube",
+      "body": "Downloading from YouTube is against YouTube's terms of service. Perceptor looks up each track on YouTube Music and downloads the audio exactly as YouTube serves it. If you go ahead, you do so at your own risk. This notice is not shown again in this browser.",
+      "accept": "I understand, download",
+      "cancel": "Cancel"
+    },
+    "correction": {
+      "title": "Choose another video",
+      "subtitle": "Track: {track}",
+      "loading": "Loading candidates…",
+      "empty": "There are no stored candidates for this track. Paste a YouTube link.",
+      "kindHeader": "Kind",
+      "titleHeader": "Title",
+      "channelHeader": "Channel",
+      "durationHeader": "Duration",
+      "scoreHeader": "Score",
+      "watchHeader": "Watch",
+      "kind": {
+        "SONG": "Song",
+        "VIDEO": "Video",
+        "UPLOAD": "Upload by another channel"
+      },
+      "watch": "Watch on YouTube",
+      "selected": "Chosen",
+      "passed": "Matches",
+      "notPassed": "No match",
+      "pick": "Pick this one",
+      "picking": "Picking…",
+      "pasteLabel": "Or paste a YouTube or YouTube Music link",
+      "pastePlaceholder": "https://music.youtube.com/watch?v=…",
+      "submit": "Use this link",
+      "submitting": "Saving…",
+      "cancel": "Cancel",
+      "errorDefault": "Could not change the track's video."
+    },
+    "playlists": {
+      "link": "Playlists",
+      "title": "Playlists",
+      "metadataTitle": "Playlists | Perceptor",
+      "metadataDescription": "Your imported Spotify playlists",
+      "empty": "You have not imported any playlist yet. Paste a Spotify playlist link on Music.",
+      "import": {
+        "label": "Import a Spotify playlist, album or track",
+        "placeholder": "https://open.spotify.com/…",
+        "submit": "Import",
+        "submitting": "Importing…",
+        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks.",
+        "errorDefault": "The link could not be imported.",
+        "searchByHand": "Search by hand"
+      },
+      "card": {
+        "by": "by {owner}",
+        "entries": "{count, plural, one {# track} other {# tracks}}",
+        "matched": "{count} found",
+        "completed": "{count} downloaded"
+      },
+      "syncState": {
+        "SYNCING": "Syncing",
+        "READY": "Ready",
+        "FAILED": "Failed"
+      },
+      "detail": {
+        "openOnSpotify": "View on Spotify",
+        "truncated": "Spotify shows only the first 100 tracks of a playlist, so later tracks may be missing.",
+        "syncing": "We are still finding and adding this playlist's tracks. It can take a few minutes; meanwhile you see what has arrived.",
+        "empty": "This playlist has no tracks."
+      },
+      "sync": {
+        "button": "Sync",
+        "syncing": "Syncing…",
+        "errorDefault": "The playlist could not be synced."
+      },
+      "remove": {
+        "button": "Remove playlist",
+        "title": "Remove playlist",
+        "message": "<b>{target}</b> is removed from your playlists. The albums it brought in stay in your library and the downloads it started are not touched.",
+        "confirm": "Remove",
+        "cancel": "Cancel",
+        "removing": "Removing…",
+        "errorDefault": "The playlist could not be removed."
+      },
+      "entry": {
+        "pending": "Pending",
+        "chosenByHand": "Chosen by hand",
+        "removedFromLibrary": "You removed it from your library",
+        "restore": "Add back",
+        "restoring": "Adding…",
+        "searchByHand": "Search by hand",
+        "notThisOne": "Not this one",
+        "pick": "Pick the track",
+        "errorDefault": "The track could not be added back."
+      },
+      "correction": {
+        "title": "Pick the right track",
+        "subtitle": "{title} — {artist}",
+        "searchLabel": "Search for the album that has this track",
+        "search": "Search",
+        "searching": "Searching…",
+        "noAlbums": "No albums found.",
+        "pickAlbum": "Show tracks",
+        "addAlbum": "Add and show tracks",
+        "addingAlbum": "Opening…",
+        "inLibrary": "In your library",
+        "back": "Back to results",
+        "tracksPending": "This album's track list has not arrived from MusicBrainz yet. Try again in a moment.",
+        "reloadTracks": "Reload tracks",
+        "albumUnavailable": "The album could not be opened.",
+        "shared": "The track you pick replaces the match for every user who has this track in a playlist, and is downloaded for you.",
+        "submit": "Use this track",
+        "submitting": "Saving…",
+        "cancel": "Cancel",
+        "errorDefault": "The track could not be changed."
+      }
+    },
+    "torrent": {
+      "button": "Search torrent",
+      "modalTitle": "Search torrent",
+      "modalDescription": "Search the indexers for a music release of <b>{target}</b>.",
+      "inputPlaceholder": "Search releases...",
+      "filterPlaceholder": "Filter results by title (e.g. FLAC, 24bit)...",
+      "searchButton": "Search",
+      "rankButton": "Best candidates",
+      "rankButtonReset": "All results",
+      "releaseNameHeader": "Release name ({count})",
+      "formatHeader": "Format",
+      "sizeHeader": "Size",
+      "slHeader": "S/L",
+      "actionHeader": "Action",
+      "add": "Add this torrent",
+      "unknownRelease": "Unknown release",
+      "pack": "Pack",
+      "searching": "Searching trackers...",
+      "noFilterMatch": "No result matches the filter.",
+      "noResults": "No results. Try editing the search.",
+      "rankEmpty": "No result names this artist and album with at least one seeder. Switch to all results to see them.",
+      "searchErrorDefault": "Could not search for releases.",
+      "addErrorDefault": "Could not add the torrent.",
+      "magnetLabel": "Or paste a magnet link",
+      "magnetPlaceholder": "magnet:?xt=urn:btih:...",
+      "magnetSubmit": "Add magnet",
+      "format": {
+        "LOSSLESS_HIRES": "Lossless hi-res",
+        "LOSSLESS": "Lossless",
+        "MP3_320": "MP3 320",
+        "MP3_V0": "MP3 V0",
+        "LOSSY_OTHER": "Other lossy",
+        "UNKNOWN": "Unknown"
+      },
+      "replace": {
+        "title": "Replace the current download?",
+        "message": "<b>{album}</b> is already downloading. If you continue, that download is deleted and this torrent is used instead. Tracks already in the library stay.",
+        "confirm": "Replace",
+        "replacing": "Replacing…",
+        "cancel": "Cancel"
+      },
+      "files": {
+        "button": "Choose files",
+        "title": "Choose files",
+        "description": "Pick which files of the torrent for <b>{target}</b> to download. Audio and .cue files come ticked.",
+        "loading": "Loading the torrent's files...",
+        "empty": "The torrent lists no files.",
+        "audio": "Audio",
+        "folderToggle": "Select every file in {folder}",
+        "summary": "{files} files selected ({audio} audio) · {selected} of {total}",
+        "confirm": "Download selection",
+        "confirming": "Saving…",
+        "cancel": "Cancel",
+        "loadErrorDefault": "Could not load the torrent's files.",
+        "saveErrorDefault": "Could not save the selection.",
+        "albumSelect": "Album for the folder {folder}",
+        "albumPlaceholder": "Choose an album",
+        "unassigned": "Unassigned"
+      },
+      "artist": {
+        "button": "Search torrent",
+        "modalDescription": "Search the indexers for a music release by <b>{target}</b>. A discography can cover several albums.",
+        "rankEmpty": "No result names this artist with at least one seeder. Switch to all results to see them.",
+        "replace": {
+          "title": "Replace the current downloads?",
+          "message": "<b>{albums}</b> are already downloading. If you continue, those downloads are deleted and this torrent is used instead. Tracks already in the library stay."
+        }
+      },
+      "checklist": {
+        "title": "Which albums does this torrent cover?",
+        "description": "Tick the albums of <b>{artist}</b> that <b>{release}</b> includes.",
+        "back": "Back to the results",
+        "loading": "Loading the artist's albums...",
+        "loadErrorDefault": "Could not load the artist's albums.",
+        "empty": "This artist has no pending albums",
+        "noYear": "—",
+        "trackCount": "{count, plural, one {# track} other {# tracks}}",
+        "busy": "Downloading",
+        "selectedCount": "{count, plural, =0 {No album ticked} one {# album ticked} other {# albums ticked}}",
+        "add": "Add to the ticked albums",
+        "adding": "Adding…"
+      }
     }
   }
 }

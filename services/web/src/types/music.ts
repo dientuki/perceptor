@@ -1,0 +1,358 @@
+import type {
+  Download,
+  DownloadError,
+  MusicTorrentAlbum,
+  MusicTorrentFile,
+} from "@/types/downloads";
+import type { MusicTorrentResult } from "@/types/indexer";
+import type { TitleRemovalResult } from "@/types/media";
+
+export type MusicLibraryView = "ARTISTS" | "ALBUMS" | "GENRES";
+
+export type MusicAlbumSort = "ARTIST" | "TITLE" | "YEAR";
+
+export const MUSIC_LIBRARY_VIEWS: readonly MusicLibraryView[] = [
+  "ARTISTS",
+  "ALBUMS",
+  "GENRES",
+] as const;
+
+export const MUSIC_ALBUM_SORTS: readonly MusicAlbumSort[] = [
+  "ARTIST",
+  "TITLE",
+  "YEAR",
+] as const;
+
+export interface MusicArtistSearchResult {
+  mbid: string;
+  name: string;
+  disambiguation: string | null;
+  artistType: string | null;
+  country: string | null;
+  artistId: number | null;
+  logoUrl: string | null;
+  thumbUrl: string | null;
+  inLibrary: boolean;
+}
+
+export interface MusicAlbumSearchResult {
+  mbid: string;
+  title: string;
+  artistName: string;
+  artistMbid: string;
+  primaryType: string | null;
+  secondaryTypes: string[];
+  year: number | null;
+  coverUrl: string | null;
+  albumId: number | null;
+  inLibrary: boolean;
+}
+
+export interface MusicSearchResults {
+  artists: MusicArtistSearchResult[];
+  albums: MusicAlbumSearchResult[];
+}
+
+export interface MusicTrack {
+  id: string;
+  recordingMbid: string;
+  discNumber: number;
+  position: number;
+  title: string;
+  durationMs: number | null;
+  isrcs: string[];
+  // Spec 126, REQ-1
+  status: string;
+  // Spec 126, REQ-6
+  youtubeVideoId: string | null;
+  youtubeChosenByUser: boolean;
+  // Spec 126, REQ-5
+  audioContainer: string | null;
+  audioCodec: string | null;
+  audioBitrateKbps: number | null;
+  lastError: DownloadError | null;
+  // Spec 128, REQ-12
+  artistCredit: string | null;
+  // Spec 126, REQ-2; Spec 131, REQ-2
+  source: string | null;
+}
+
+export interface MusicAlbumSummary {
+  id: string;
+  mbid: string;
+  title: string;
+  primaryType: string | null;
+  secondaryTypes: string[];
+  year: number | null;
+  coverUrl: string | null;
+  inLibrary: boolean;
+  status: string;
+  artist: { id: string; name: string };
+}
+
+export interface MusicArtistSummary {
+  id: string;
+  mbid: string;
+  name: string;
+  disambiguation: string | null;
+  artistType: string | null;
+  country: string | null;
+  // Spec 130, REQ-5
+  logoUrl: string | null;
+  thumbUrl: string | null;
+}
+
+export interface MusicArtist extends MusicArtistSummary {
+  genres: string[];
+  followed: boolean;
+  discographyPending: boolean;
+  albums: MusicAlbumSummary[];
+}
+
+export interface MusicAlbum extends MusicAlbumSummary {
+  firstReleaseDate: string | null;
+  genres: string[];
+  editionMbid: string;
+  otherOwners: number;
+  barcode: string | null;
+  tracks: MusicTrack[];
+  // Spec 126, REQ-1
+  downloadedTrackCount: number;
+}
+
+export interface MusicEdition {
+  mbid: string;
+  title: string;
+  date: string | null;
+  country: string | null;
+  format: string | null;
+  trackCount: number;
+  disambiguation: string | null;
+  selected: boolean;
+}
+
+export interface MusicGenreCount {
+  name: string;
+  albumCount: number;
+}
+
+export interface MusicLibraryPage {
+  view: MusicLibraryView;
+  artists: MusicArtistSummary[];
+  albums: MusicAlbumSummary[];
+  genres: MusicGenreCount[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export type MusicActionError = { error: string; errorKey?: string };
+
+export type MusicSearchOutcome =
+  | { results: MusicSearchResults }
+  | MusicActionError;
+
+export type MusicAddResult = { success: true; id: string } | MusicActionError;
+
+export type MusicEditionsResult =
+  | { editions: MusicEdition[] }
+  | MusicActionError;
+
+export type MusicEditionSwitchResult = { success: true } | MusicActionError;
+
+export type MusicRemovalResult = TitleRemovalResult;
+
+// Spec 126, REQ-3 REQ-6
+export type MusicCandidateKind = "SONG" | "VIDEO" | "UPLOAD";
+
+export interface MusicTrackCandidate {
+  videoId: string;
+  title: string;
+  channel: string | null;
+  durationMs: number | null;
+  kind: MusicCandidateKind;
+  score: number;
+  passed: boolean;
+  thumbnailUrl: string | null;
+  watchUrl: string;
+  selected: boolean;
+}
+
+// Spec 126, REQ-2
+export type MusicAcquireResult =
+  | { success: true; download: Download }
+  | MusicActionError;
+
+export type MusicAcquireArtistResult =
+  | { success: true; downloads: Download[] }
+  | MusicActionError;
+
+// Spec 126, REQ-6
+export type MusicCandidatesResult =
+  | { candidates: MusicTrackCandidate[] }
+  | MusicActionError;
+
+export type MusicTrackCorrectionResult =
+  | { success: true; track: MusicTrack }
+  | MusicActionError;
+
+// Spec 129, GraphQL Contract Delta
+export type MusicPlaylistSyncState = "SYNCING" | "READY" | "FAILED";
+
+export type MusicPlaylistEntryMatch = "PENDING" | "MATCHED" | "UNMATCHED";
+
+export interface MusicPlaylistEntry {
+  position: number;
+  spotifyTrackId: string;
+  title: string;
+  artistLine: string;
+  durationMs: number | null;
+  match: MusicPlaylistEntryMatch;
+  track: Pick<
+    MusicTrack,
+    "id" | "title" | "status" | "discNumber" | "position"
+  > | null;
+  album: Pick<MusicAlbumSummary, "id" | "title" | "coverUrl" | "year"> | null;
+  lastError: DownloadError | null;
+  matchChosenByUser: boolean;
+  removedFromLibrary: boolean;
+}
+
+export interface MusicPlaylistSummary {
+  id: string;
+  spotifyId: string;
+  spotifyUrl: string;
+  name: string;
+  ownerName: string | null;
+  coverUrl: string | null;
+  syncState: MusicPlaylistSyncState;
+  possiblyTruncated: boolean;
+  entryCount: number;
+  matchedCount: number;
+  completedCount: number;
+  lastSyncedAt: string | null;
+  lastError: DownloadError | null;
+}
+
+export interface MusicPlaylist extends MusicPlaylistSummary {
+  entries: MusicPlaylistEntry[];
+}
+
+// Spec 129, GraphQL Contract Delta (error table)
+export const MUSIC_PLAYLIST_ERROR_KEYS = {
+  typeDisabled: "error.media.type_disabled",
+  urlInvalid: "error.music.playlist_url_invalid",
+  notFound: "error.music.playlist_not_found",
+  unavailable: "error.music.playlist_unavailable",
+  notAvailable: "error.music.not_available",
+  entryNotFound: "error.music.playlist_entry_not_found",
+  noMatch: "error.music.playlist_no_match",
+  trackNotInAlbum: "error.music.playlist_track_not_in_album",
+  catalogUnavailable: "error.music.catalog_unavailable",
+  spotifyAlbumNoMatch: "error.music.spotify_album_no_match",
+} as const;
+
+type PlaylistKeys = typeof MUSIC_PLAYLIST_ERROR_KEYS;
+
+export type MusicPlaylistImportErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["urlInvalid"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"];
+
+export type MusicPlaylistSyncErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"]
+  | PlaylistKeys["notAvailable"];
+
+export type MusicPlaylistRemoveErrorKey = PlaylistKeys["notAvailable"];
+
+export type MusicPlaylistEntryErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["notAvailable"]
+  | PlaylistKeys["entryNotFound"];
+
+export type MusicPlaylistActionError<K extends string> = {
+  error: string;
+  errorKey: K | null;
+};
+
+export type MusicPlaylistImportResult =
+  | { success: true; id: string }
+  | MusicPlaylistActionError<MusicPlaylistImportErrorKey>;
+
+export type MusicPlaylistSyncResult =
+  | { success: true; syncState: MusicPlaylistSyncState }
+  | MusicPlaylistActionError<MusicPlaylistSyncErrorKey>;
+
+export type MusicPlaylistRemoveResult =
+  | { success: true }
+  | MusicPlaylistActionError<MusicPlaylistRemoveErrorKey>;
+
+export type MusicPlaylistEntryResult =
+  | { success: true; match: MusicPlaylistEntryMatch }
+  | MusicPlaylistActionError<MusicPlaylistEntryErrorKey>;
+
+// Spec 129, REQ-15 REQ-16
+export type SpotifyLinkKind = "PLAYLIST" | "ALBUM" | "TRACK";
+
+// Spec 129, REQ-15 REQ-16
+export interface SpotifyLinkImport {
+  kind: SpotifyLinkKind;
+  playlist: { id: number } | null;
+  album: { id: number } | null;
+  track: { id: number } | null;
+}
+
+// Spec 129, REQ-1 REQ-15 REQ-16
+export type SpotifyLinkImportErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["urlInvalid"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"]
+  | PlaylistKeys["catalogUnavailable"]
+  | PlaylistKeys["spotifyAlbumNoMatch"]
+  | PlaylistKeys["noMatch"]
+  | PlaylistKeys["trackNotInAlbum"];
+
+// Spec 129, REQ-15 REQ-16
+export type SpotifyLinkImportResult =
+  | { success: true; href: string }
+  | (MusicPlaylistActionError<SpotifyLinkImportErrorKey> & {
+      artist: string | null;
+      name: string | null;
+    });
+
+// Spec 131, GraphQL Contract Delta
+export type MusicTorrentSearchResult =
+  | { results: MusicTorrentResult[] }
+  | MusicActionError;
+
+export type MusicTorrentFilesResult =
+  | { files: MusicTorrentFile[] }
+  | MusicActionError;
+
+// Spec 132, REQ-5
+export type MusicTorrentAlbumsResult =
+  | { albums: MusicTorrentAlbum[] }
+  | MusicActionError;
+
+// Spec 132, REQ-2
+export interface MusicAlbumChecklistItem {
+  id: string;
+  title: string;
+  year: number | null;
+  trackCount: number;
+  busy: boolean;
+}
+
+export type MusicAlbumChecklistResult =
+  | { albums: MusicAlbumChecklistItem[] }
+  | MusicActionError;
+
+// Spec 132, GraphQL Contract Delta
+export type MusicAcquireAlbumsResult =
+  | { success: true; downloads: Download[] }
+  | (MusicActionError & { busyAlbums?: string });

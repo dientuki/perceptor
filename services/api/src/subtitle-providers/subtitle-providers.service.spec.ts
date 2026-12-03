@@ -4,6 +4,7 @@ import { SubtitleProvidersService } from './subtitle-providers.service';
 
 const OS = SubtitleProviderKind.OPENSUBTITLES;
 const SX = SubtitleProviderKind.SUBDIVX;
+const APP_KEY = 'fake-app-key-0123';
 
 // This suite exists because otherwise the provider settings fail with no
 // error anywhere: an existing OpenSubtitles installation stops reading as
@@ -11,8 +12,11 @@ const SX = SubtitleProviderKind.SUBDIVX;
 // a second provider flips which one is the default (searches start going to a
 // provider nobody chose), a blank secret on edit wipes the stored one, or an
 // entry that can never serve its language is stored and the fallback it was
-// meant to give never happens. The store is an in-memory Setting table, so
-// what the service writes is what the next read sees.
+// meant to give never happens. Since spec 133 the OpenSubtitles API key is a
+// third credential in the same table: a provider that read configured without
+// it would fail every search with `unauthorized`, and a key carried in a read
+// would reach `web`. The store is an in-memory Setting table, so what the
+// service writes is what the next read sees.
 describe('SubtitleProvidersService', () => {
   const LANGUAGES = [
     { tag: 'en', iso3: 'eng' },
@@ -24,12 +28,12 @@ describe('SubtitleProvidersService', () => {
   let store: Record<string, string>;
   let service: SubtitleProvidersService;
   let upsert: jest.Mock;
-  const originalKey = process.env.OPENSUBTITLES_API_KEY;
 
   const build = (initial: Record<string, string>) => {
     store = {
       opensubtitles_username: '',
       opensubtitles_password: '',
+      opensubtitles_api_key: '',
       subdivx_api_key: '',
       subtitle_provider_default: '',
       subtitle_provider_languages: '[]',
@@ -66,18 +70,9 @@ describe('SubtitleProvidersService', () => {
     return null;
   };
 
-  beforeEach(() => {
-    process.env.OPENSUBTITLES_API_KEY = 'app-key';
-  });
-
-  afterAll(() => {
-    if (originalKey === undefined) delete process.env.OPENSUBTITLES_API_KEY;
-    else process.env.OPENSUBTITLES_API_KEY = originalKey;
-  });
-
   describe('REQ-17 existing installation', () => {
     it('reads OpenSubtitles rows alone as configured and default, with no languages', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
 
       const result = await service.read();
 
@@ -101,10 +96,31 @@ describe('SubtitleProvidersService', () => {
     });
 
     it('never returns a secret value', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'hunter2', subdivx_api_key: 'subdivx-key' });
-      const json = JSON.stringify(await service.read());
+      build({
+        opensubtitles_username: 'user',
+        opensubtitles_password: 'hunter2',
+        opensubtitles_api_key: APP_KEY,
+        subdivx_api_key: 'subdivx-key',
+      });
+      const result = await service.read();
+      const json = JSON.stringify(result);
       expect(json).not.toContain('hunter2');
       expect(json).not.toContain('subdivx-key');
+      expect(json).not.toContain(APP_KEY);
+      expect(result.providers.map((p) => p.appKeySet)).toEqual([true, false]);
+    });
+
+    // Spec 133, REQ-2 AC-11
+    it('reads OpenSubtitles with username and password but no API key as not configured', async () => {
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      const result = await service.read();
+      expect(result.providers[0]).toMatchObject({
+        kind: OS,
+        configured: false,
+        isDefault: false,
+        secretSet: true,
+        appKeySet: false,
+      });
     });
   });
 
@@ -112,7 +128,7 @@ describe('SubtitleProvidersService', () => {
     it('refuses OpenSubtitles without a username as incomplete and writes nothing', async () => {
       build({});
       await expect(
-        keyOf(service.save({ kind: OS, secret: 'pw' })),
+        keyOf(service.save({ kind: OS, secret: 'pw', appKey: APP_KEY })),
       ).resolves.toMatchObject({ type: 'BadRequestException', key: 'error.subtitleProvider.incomplete' });
       expect(upsert).not.toHaveBeenCalled();
     });
@@ -123,7 +139,7 @@ describe('SubtitleProvidersService', () => {
         keyOf(service.save({ kind: SX, secret: '' })),
       ).resolves.toMatchObject({ key: 'error.subtitleProvider.incomplete' });
       await expect(
-        keyOf(service.save({ kind: OS, username: 'user' })),
+        keyOf(service.save({ kind: OS, username: 'user', appKey: APP_KEY })),
       ).resolves.toMatchObject({ key: 'error.subtitleProvider.incomplete' });
       expect(upsert).not.toHaveBeenCalled();
     });
@@ -136,17 +152,78 @@ describe('SubtitleProvidersService', () => {
       expect(upsert).not.toHaveBeenCalled();
     });
 
-    it('refuses OpenSubtitles while the application key is missing', async () => {
+    // Spec 133, REQ-3 AC-5
+    it.each([undefined, null, '', '   '])(
+      'refuses OpenSubtitles with appKey %p and none stored, writing nothing',
+      async (appKey) => {
+        build({});
+        await expect(
+          keyOf(service.save({ kind: OS, username: 'user', secret: 'pw', appKey })),
+        ).resolves.toMatchObject({
+          type: 'BadRequestException',
+          key: 'error.subtitleProvider.app_key_missing',
+        });
+        expect(upsert).not.toHaveBeenCalled();
+      },
+    );
+
+    it('checks the API key before the username and password', async () => {
       build({});
-      delete process.env.OPENSUBTITLES_API_KEY;
+      await expect(keyOf(service.save({ kind: OS }))).resolves.toMatchObject({
+        key: 'error.subtitleProvider.app_key_missing',
+      });
+    });
+
+    // Spec 133, REQ-3
+    it('refuses an API key for Subdivx before anything else', async () => {
+      build({});
       await expect(
-        keyOf(service.save({ kind: OS, username: 'user', secret: 'pw' })),
-      ).resolves.toMatchObject({ key: 'error.subtitleProvider.app_key_missing' });
+        keyOf(service.save({ kind: SX, appKey: 'k' })),
+      ).resolves.toMatchObject({
+        type: 'BadRequestException',
+        key: 'error.subtitleProvider.field_not_allowed',
+      });
       expect(upsert).not.toHaveBeenCalled();
     });
 
+    it('accepts an empty API key for Subdivx', async () => {
+      build({});
+      await service.save({ kind: SX, secret: 'key', appKey: '' });
+      expect(store.subdivx_api_key).toBe('key');
+      expect(store.opensubtitles_api_key).toBe('');
+    });
+
+    // Spec 133, AC-4
+    it('stores the API key with the account and reads OpenSubtitles as configured', async () => {
+      build({});
+      const result = await service.save({
+        kind: OS,
+        username: 'user',
+        secret: 'pw',
+        appKey: ` ${APP_KEY} `,
+      });
+      expect(store.opensubtitles_api_key).toBe(APP_KEY);
+      expect(result.providers[0]).toMatchObject({ configured: true, appKeySet: true });
+      expect(JSON.stringify(result)).not.toContain(APP_KEY);
+    });
+
+    it('keeps the stored API key when the edit leaves it blank or null', async () => {
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
+
+      await service.save({ kind: OS, username: 'renamed', appKey: '' });
+      await service.save({ kind: OS, username: 'renamed-again', appKey: null });
+
+      expect(store.opensubtitles_api_key).toBe(APP_KEY);
+    });
+
+    it('replaces the API key when one is given', async () => {
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
+      await service.save({ kind: OS, appKey: 'new-key' });
+      expect(store.opensubtitles_api_key).toBe('new-key');
+    });
+
     it('keeps the stored secret when the edit leaves it blank or null', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'stored-pw' });
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'stored-pw', opensubtitles_api_key: APP_KEY });
 
       await service.save({ kind: OS, username: 'renamed', secret: '' });
       await service.save({ kind: OS, username: 'renamed-again', secret: null });
@@ -164,14 +241,14 @@ describe('SubtitleProvidersService', () => {
     it('does not flip the default when OpenSubtitles is added while Subdivx is the derived default', async () => {
       build({ subdivx_api_key: 'key' });
 
-      const result = await service.save({ kind: OS, username: 'user', secret: 'pw' });
+      const result = await service.save({ kind: OS, username: 'user', secret: 'pw', appKey: APP_KEY });
 
       expect(store.subtitle_provider_default).toBe('SUBDIVX');
       expect(result.providers.find((p) => p.isDefault)?.kind).toBe(SX);
     });
 
     it('does not flip the default when Subdivx is added to an OpenSubtitles installation', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
 
       const result = await service.save({ kind: SX, secret: 'key' });
 
@@ -189,7 +266,7 @@ describe('SubtitleProvidersService', () => {
 
   describe('removeSubtitleProvider', () => {
     it('refuses a provider that is not configured', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
       await expect(keyOf(service.remove(SX))).resolves.toMatchObject({
         type: 'NotFoundException',
         key: 'error.subtitleProvider.not_configured',
@@ -201,6 +278,7 @@ describe('SubtitleProvidersService', () => {
       build({
         opensubtitles_username: 'user',
         opensubtitles_password: 'pw',
+        opensubtitles_api_key: APP_KEY,
         subdivx_api_key: 'key',
         subtitle_provider_default: 'SUBDIVX',
         subtitle_provider_languages: JSON.stringify([
@@ -223,11 +301,13 @@ describe('SubtitleProvidersService', () => {
       expect(result.providers.find((p) => p.isDefault)?.kind).toBe(OS);
     });
 
-    it('clears both OpenSubtitles fields', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+    // Spec 133, REQ-4
+    it('clears every OpenSubtitles credential, the API key included', async () => {
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
       const result = await service.remove(OS);
       expect(store.opensubtitles_username).toBe('');
       expect(store.opensubtitles_password).toBe('');
+      expect(store.opensubtitles_api_key).toBe('');
       expect(result.providers.some((p) => p.configured || p.isDefault)).toBe(false);
     });
   });
@@ -236,6 +316,7 @@ describe('SubtitleProvidersService', () => {
     const both = {
       opensubtitles_username: 'user',
       opensubtitles_password: 'pw',
+      opensubtitles_api_key: APP_KEY,
       subdivx_api_key: 'key',
     };
 
@@ -255,7 +336,7 @@ describe('SubtitleProvidersService', () => {
     });
 
     it('refuses a default that is not configured', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
       await expect(keyOf(service.setLanguages(SX, []))).resolves.toMatchObject({
         type: 'BadRequestException',
         key: 'error.subtitleProvider.not_configured',
@@ -290,7 +371,7 @@ describe('SubtitleProvidersService', () => {
     });
 
     it('refuses a entry to a provider that is not configured', async () => {
-      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      build({ opensubtitles_username: 'user', opensubtitles_password: 'pw', opensubtitles_api_key: APP_KEY });
       await expect(
         keyOf(service.setLanguages(OS, [{ languageTag: 'es', provider: SX }])),
       ).resolves.toMatchObject({ key: 'error.subtitleProvider.language_invalid' });
@@ -315,6 +396,7 @@ describe('SubtitleProvidersService', () => {
       build({
         opensubtitles_username: 'user',
         opensubtitles_password: 'pw',
+        opensubtitles_api_key: APP_KEY,
         subdivx_api_key: 'key',
         subtitle_provider_default: 'OPENSUBTITLES',
         subtitle_provider_languages: '[{"languageTag":"es-419","provider":"SUBDIVX"}]',

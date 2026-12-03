@@ -1,11 +1,11 @@
-'use server'
+"use server";
 
 import {
   redirectIfUnauthenticated,
   redirectToClearSession,
-} from '@/lib/auth-session';
-import { fetchGraphQL } from '@/lib/graphql-client';
-import { toActionError, translateGraphQLError } from '@/lib/graphql-error';
+} from "@/lib/auth-session";
+import { fetchGraphQL } from "@/lib/graphql-client";
+import { toActionError, translateGraphQLError } from "@/lib/graphql-error";
 import type {
   ConfiguredIndexer,
   IndexerActionError,
@@ -13,8 +13,8 @@ import type {
   IndexerStatus,
   SearchTarget,
   TorrentResult,
-} from '@/types/indexer';
-import type { AcquisitionResult } from '@/types/media';
+} from "@/types/indexer";
+import type { AcquisitionResult } from "@/types/media";
 
 const INDEXER_STATUS_QUERY = `
   query IndexerStatus {
@@ -79,10 +79,9 @@ export async function searchTorrentsAction(
 ): Promise<TorrentResult[]> {
   if (!query.trim()) return [];
 
-  const { data, errors } = await fetchGraphQL<{ searchTorrents: TorrentResult[] }>(
-    SEARCH_TORRENTS_QUERY,
-    { query, ...target },
-  );
+  const { data, errors } = await fetchGraphQL<{
+    searchTorrents: TorrentResult[];
+  }>(SEARCH_TORRENTS_QUERY, { query, ...target });
 
   if (errors && errors.length > 0) {
     await redirectIfUnauthenticated(errors);
@@ -108,10 +107,9 @@ export async function addTorrentToMovieAction(
   releaseTitle: string | null,
   force = false,
 ): Promise<AcquisitionResult> {
-  const { data, errors } = await fetchGraphQL<{ addTorrentToMovie: { id: number; status: string } }>(
-    ADD_TORRENT_MUTATION,
-    { movieId, infoHash, urls, releaseTitle, force },
-  );
+  const { data, errors } = await fetchGraphQL<{
+    addTorrentToMovie: { id: number; status: string };
+  }>(ADD_TORRENT_MUTATION, { movieId, infoHash, urls, releaseTitle, force });
 
   if (errors && errors.length > 0) {
     await redirectIfUnauthenticated(errors);
@@ -210,7 +208,7 @@ export async function addIndexerAction(
   }
 
   if (!data?.addIndexer) {
-    return { ok: false, error: 'No se pudo agregar el indexer' };
+    return { ok: false, error: "No se pudo agregar el indexer" };
   }
 
   return { ok: true, data: data.addIndexer };

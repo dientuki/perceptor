@@ -25,6 +25,13 @@ export class SubtitleProvider {
   })
   secretSet: boolean;
 
+  // Spec 133, REQ-1
+  @Field({
+    description:
+      'OPENSUBTITLES only: true when its API key is stored. Never the value. False for SUBDIVX.',
+  })
+  appKeySet: boolean;
+
   @Field(() => [String], {
     nullable: true,
     description: 'ISO 639 tags this kind can serve; null means every language.',

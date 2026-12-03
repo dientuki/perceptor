@@ -124,9 +124,6 @@ services:
       # Prowlarr's API key, read by the settings seed as tracker_api_key (014-dev-stack-flaresolverr).
       - INDEXER_API_KEY=${INDEXER_API_KEY}
       - TORRENT_API_KEY=${TORRENT_API_KEY}
-      # Backfills the movie_db_api_key Setting on boot when it is still empty (049, Contract
-      # Freeze) — never a Settings write path beyond that, and never queried by install.sh itself.
-      - TMDB_API_KEY=${TMDB_API_KEY}
       # Opt-out only, default on (049, Contract Freeze): api applies pending Prisma migrations
       # and runs the production seed before it starts listening, unless this is set to false.
       - PERCEPTOR_AUTO_MIGRATE=${PERCEPTOR_AUTO_MIGRATE}
@@ -401,6 +398,38 @@ services:
       - ENCODE_DRIVER=${ENCODE_DRIVER}
       - ENCODE_SAMPLE_SECONDS=${ENCODE_SAMPLE_SECONDS}
       - ENCODE_MOCK_SECONDS=${ENCODE_MOCK_SECONDS}
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - perceptor-net
+
+  music:
+    image: ghcr.io/dientuki/perceptor-music:${PERCEPTOR_TAG:-latest}
+    restart: unless-stopped
+    # Spec 126, NFR-2: exactly one music container. As with worker, this declares the
+    # default and the Redis lease the service takes at boot (perceptor:music:lease) enforces it.
+    deploy:
+      replicas: 1
+    # Enough to kill yt-dlp and remove its .part before Docker escalates to SIGKILL.
+    stop_grace_period: 30s
+    user: "${PUID}:${PGID}"
+    group_add:
+      - "${MEDIA_GID}"
+    # Spec 126, NFR-6: the downloads root only. The destinations root is never mounted, so
+    # this container physically cannot write to the library (constitution Article XII).
+    volumes:
+      - ${HOST_DOWNLOADS_DIR}:${CONTAINER_DOWNLOADS_DIR}
+    # Spec 126, REQ-14: the YouTube cookies file lives in memory only and never survives a restart.
+    tmpfs:
+      - /tmp
+    environment:
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - INTERNAL_GRAPHQL_URL=http://api:${API_PORT}/graphql
+      - SERVICE_TOKEN=${SERVICE_TOKEN}
     depends_on:
       redis:
         condition: service_healthy

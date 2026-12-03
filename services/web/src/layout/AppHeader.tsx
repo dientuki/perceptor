@@ -25,15 +25,17 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const t = useTranslations("header");
   const router = useRouter();
 
-  const { moviesEnabled, showsEnabled } = capabilities;
-  const searchDisabled = !moviesEnabled && !showsEnabled;
+  const { moviesEnabled, showsEnabled, musicEnabled } = capabilities;
+  const searchDisabled = !moviesEnabled && !showsEnabled && !musicEnabled;
   const placeholder = searchDisabled
     ? t("searchUnavailable")
-    : moviesEnabled && showsEnabled
-      ? t("searchPlaceholder")
-      : moviesEnabled
-        ? t("searchPlaceholderMovies")
-        : t("searchPlaceholderShows");
+    : !moviesEnabled && !showsEnabled
+      ? t("searchPlaceholderMusic")
+      : moviesEnabled && showsEnabled
+        ? t("searchPlaceholder")
+        : moviesEnabled
+          ? t("searchPlaceholderMovies")
+          : t("searchPlaceholderShows");
 
   const { isMobileOpen, toggleMobileSidebar } = useSidebar();
 

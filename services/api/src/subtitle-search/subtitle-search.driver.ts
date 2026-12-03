@@ -19,7 +19,6 @@ import {
 import { SubtitleSyncQueueService } from '@/queue/subtitle-sync-queue.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
-import { openSubtitlesApiKey } from '@/clients/opensubtitles/key';
 import { OpenSubtitlesClient } from '@/clients/opensubtitles/client';
 import { SubtitleProviderHttpError } from '@/clients/subtitle-provider-error';
 import { OsSearchParams } from '@/clients/opensubtitles/types';
@@ -27,6 +26,7 @@ import {
   SubdivxCandidateFetchError,
   SubdivxClient,
 } from '@/clients/subdivx/client';
+import { provenanceOf } from './provenance';
 import { ImdbIdsService } from '@/imdb-ids/imdb-ids.service';
 import { SubtitleProvidersService } from '@/subtitle-providers/subtitle-providers.service';
 import { extractSrt } from './archive';
@@ -44,6 +44,7 @@ import {
 import { LanguageRow } from './sidecar-languages';
 import { SubtitleSearchQueueService } from './subtitle-search-queue.service';
 import { SubtitleSearchStaging } from './staging';
+import { NON_TERMINAL_SUBTITLE_SEARCH_STATUSES as NON_TERMINAL } from './non-terminal';
 
 type Search = Prisma.SubtitleSearchGetPayload<{ include: { attempts: true } }>;
 
@@ -81,12 +82,6 @@ const PROVIDER_WIDE_KEYS: string[] = [
 const SYNC_BACKSTOP_MS = 6 * 60 * MINUTE_MS;
 const EMBED_POLL_MS = 2 * MINUTE_MS;
 
-const NON_TERMINAL = [
-  'WAITING',
-  'SEARCHING',
-  'VALIDATING',
-  'EMBEDDING',
-] as const;
 const MAX_RELEASE_NAME_LENGTH = 500;
 
 const strings = (value: unknown): string[] =>
@@ -167,10 +162,20 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
 
   // Spec 103, NFR-4
   async onApplicationBootstrap(): Promise<void> {
-    // Spec 107, REQ-13
-    if (openSubtitlesApiKey() === null) {
+    // Spec 133, NFR-2
+    try {
+      const { providers } = await this.providers.read();
+      const openSubtitles = providers.find(
+        (provider) => provider.kind === SubtitleProviderKind.OPENSUBTITLES,
+      );
+      if (openSubtitles?.secretSet && !openSubtitles.appKeySet) {
+        this.logger.warn(
+          'OpenSubtitles account stored but no OpenSubtitles API key in Settings; the provider is not configured until an administrator enters one',
+        );
+      }
+    } catch (error) {
       this.logger.warn(
-        "OpenSubtitles API key not found (OPENSUBTITLES_API_KEY or the image's key file); subtitle search is unavailable",
+        `Subtitle provider check failed at boot: ${String(error)}`,
       );
     }
     try {
@@ -693,9 +698,11 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
           // Spec 118, REQ-16
           variantTag: attempt.variantTag,
           // Spec 121, REQ-15
-          provenance:
-            attempt.providerFileName ??
-            `${kindOf(attempt).toLowerCase()}:${attempt.providerSubtitleId}`,
+          provenance: provenanceOf(attempt),
+          // Spec 123, REQ-9
+          provider: kindOf(attempt).toLowerCase(),
+          syncScore: attempt.score,
+          framerateRatio: attempt.framerateRatio,
         }));
 
       if (tracks.length === 0) {
@@ -785,7 +792,7 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
           }
           bytes = toUtf8(extracted.srt);
           const named = extracted.entryName || downloaded.fileName;
-          provenance = named ? `subdivx:${named}`.slice(0, 500) : null;
+          provenance = named ? named.slice(0, 500) : null;
         } else {
           const downloaded = await this.openSubtitles.download(
             attempt.providerSubtitleId,

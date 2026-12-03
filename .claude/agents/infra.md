@@ -55,6 +55,9 @@ report** — that is a task for the `api`, `web` or `worker` agent, not somethin
   other's tone. Match it.
 - **Secrets never land in a versioned file.** `.env.example` carries variable *names*, never
   values pulled from a real `.env`.
+- **No credential in an image** (constitution Article XIII). No BuildKit secret mount, no key
+  build-arg, no `/app/secrets`; a third-party key is an administrator Setting (spec `133`). The
+  `PERCEPTOR_VERSION` build-arg is fine: it is not a secret.
 - **A new service in `docker-compose.yaml`** joins `perceptor-net`, declares its `depends_on` with
   `condition: service_healthy` where the dependency has a healthcheck, and gets Traefik labels only
   if it actually needs ingress. The label contract, read off the routed services already in

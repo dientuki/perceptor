@@ -1,4 +1,4 @@
-// Hand-copied from api's schema.gql (spec 121); nothing checks it.
+// Hand-copied from api's schema.gql (spec 121, spec 133); nothing checks it.
 
 export type SubtitleProviderKind = "OPENSUBTITLES" | "SUBDIVX";
 
@@ -8,6 +8,7 @@ export interface SubtitleProvider {
   isDefault: boolean;
   username: string | null;
   secretSet: boolean;
+  appKeySet: boolean;
   languageTags: string[] | null;
 }
 

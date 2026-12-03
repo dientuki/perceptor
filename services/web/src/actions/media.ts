@@ -19,6 +19,7 @@ const MEDIA_CAPABILITIES_QUERY = `
       catalogKeyConfigured
       subtitleSearchAvailable
       listImportEnabled
+      musicEnabled
     }
   }
 `;

@@ -1,9 +1,9 @@
-'use server'
+"use server";
 
-import { redirectIfUnauthenticated } from '@/lib/auth-session';
-import { fetchGraphQL } from '@/lib/graphql-client';
-import { toActionError } from '@/lib/graphql-error';
-import type { AcquisitionResult } from '@/types/media';
+import { redirectIfUnauthenticated } from "@/lib/auth-session";
+import { fetchGraphQL } from "@/lib/graphql-client";
+import { toActionError } from "@/lib/graphql-error";
+import type { AcquisitionResult } from "@/types/media";
 
 const ADD_MAGNET_MUTATION = `
   mutation AddMagnetToMovie($movieId: Int!, $magnet: String!, $force: Boolean) {
@@ -19,10 +19,9 @@ export async function importMagnetAction(
   magnet: string,
   force = false,
 ): Promise<AcquisitionResult> {
-  const { data, errors } = await fetchGraphQL<{ addMagnetToMovie: { id: number; status: string } }>(
-    ADD_MAGNET_MUTATION,
-    { movieId, magnet, force },
-  );
+  const { data, errors } = await fetchGraphQL<{
+    addMagnetToMovie: { id: number; status: string };
+  }>(ADD_MAGNET_MUTATION, { movieId, magnet, force });
 
   if (errors && errors.length > 0) {
     await redirectIfUnauthenticated(errors);

@@ -14,7 +14,9 @@ describe('mapTorrentState', () => {
   const NOT_COMPLETED = -1;
 
   it('maps queuedDL to QUEUED', () => {
-    expect(mapTorrentState('queuedDL', NOT_COMPLETED)).toBe(SourceStatus.QUEUED);
+    expect(mapTorrentState('queuedDL', NOT_COMPLETED)).toBe(
+      SourceStatus.QUEUED,
+    );
   });
 
   it.each([
@@ -25,14 +27,20 @@ describe('mapTorrentState', () => {
     'checkingResumeData',
     'forcedDL',
   ])('maps %s to DOWNLOADING', (state) => {
-    expect(mapTorrentState(state, NOT_COMPLETED)).toBe(SourceStatus.DOWNLOADING);
+    expect(mapTorrentState(state, NOT_COMPLETED)).toBe(
+      SourceStatus.DOWNLOADING,
+    );
   });
 
   it('maps an unrecognised state to DOWNLOADING with a loud log, never ERROR', () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(mapTorrentState('somethingNew', NOT_COMPLETED)).toBe(SourceStatus.DOWNLOADING);
-    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('somethingNew'));
+    expect(mapTorrentState('somethingNew', NOT_COMPLETED)).toBe(
+      SourceStatus.DOWNLOADING,
+    );
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('somethingNew'),
+    );
 
     errorSpy.mockRestore();
   });
@@ -72,7 +80,7 @@ describe('QbittorrentClient authentication', () => {
       json: async () => [],
       text: async () => '',
     }));
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
   });
 
   afterEach(() => {
@@ -89,6 +97,7 @@ describe('QbittorrentClient authentication', () => {
     ['stop', (c) => c.stop('abc')],
     ['remove', (c) => c.remove('abc')],
     ['setSavePath', (c) => c.setSavePath('/downloads')],
+    ['setFilePriority', (c) => c.setFilePriority('abc', [0], 0)],
   ];
 
   it.each(calls)('%s sends the bearer key', async (_name, call) => {
@@ -107,5 +116,134 @@ describe('QbittorrentClient authentication', () => {
 
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect(init.headers).not.toHaveProperty('Authorization');
+  });
+});
+
+// Spec 131, T005. A music torrent is often a whole discography from which
+// only one album is wanted. qBittorrent accepts an add with no stopCondition,
+// an unknown file id list or a stray save path without complaint, so each of
+// these bugs fails with no error anywhere: the magnet starts pulling every
+// file before api has chosen any, a priority lands on the wrong file, or the
+// payload is written outside the downloads root. The fetch boundary is
+// mocked because the form body qBittorrent receives is exactly what is under
+// test here; the live behaviour is checked against the dev stack instead.
+describe('QbittorrentClient music acquisition', () => {
+  const originalFetch = global.fetch;
+  let fetchMock: jest.Mock;
+  let responseOk = true;
+
+  function client() {
+    const settings = {
+      getMap: async () => ({
+        torrent_host: 'torrent',
+        torrent_port: '8080',
+        path_downloads: '.',
+      }),
+    };
+    const mediaRoots = { resolveFromRoot: async () => '/downloads' };
+    return new QbittorrentClient(settings as never, mediaRoots as never);
+  }
+
+  function sentBody(): URLSearchParams {
+    return (fetchMock.mock.calls[0][1] as RequestInit).body as URLSearchParams;
+  }
+
+  beforeEach(() => {
+    responseOk = true;
+    fetchMock = jest.fn(async () => ({
+      ok: responseOk,
+      status: responseOk ? 200 : 409,
+      json: async () => [],
+      text: async () => '',
+    }));
+    global.fetch = fetchMock;
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('sends the stop condition, category and the requested folder', async () => {
+    const savepath = await client().add(
+      ['magnet:?xt=urn:btih:abc'],
+      ['music-album-7'],
+      'music',
+      {
+        folder: 'music-torrent/7-0123456789abcdef',
+        stopCondition: 'MetadataReceived',
+      },
+    );
+
+    expect(savepath).toBe('/downloads/music-torrent/7-0123456789abcdef');
+    const body = sentBody();
+    expect(body.get('stopCondition')).toBe('MetadataReceived');
+    expect(body.get('category')).toBe('music');
+    expect(body.get('tags')).toBe('music-album-7');
+    expect(body.get('savepath')).toBe(
+      '/downloads/music-torrent/7-0123456789abcdef',
+    );
+  });
+
+  it('keeps the existing add unchanged when no options are given', async () => {
+    const savepath = await client().add(
+      ['magnet:?xt=urn:btih:abc'],
+      ['t'],
+      'movie',
+    );
+
+    const body = sentBody();
+    expect(body.has('stopCondition')).toBe(false);
+    expect(savepath).toMatch(/^\/downloads\/[0-9a-f]{16}$/);
+  });
+
+  it.each(['../escape', '/etc', '.', 'a/../..'])(
+    'refuses folder %s before calling qBittorrent',
+    async (folder) => {
+      await expect(
+        client().add(['magnet:?xt=urn:btih:abc'], [], 'music', { folder }),
+      ).rejects.toThrow('escapes the downloads path');
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('sends the file ids pipe-joined against the lowercased hash', async () => {
+    await client().setFilePriority('ABCDEF', [0, 3, 12], 0);
+
+    const [url] = fetchMock.mock.calls[0] as [URL];
+    expect(String(url)).toBe('http://torrent:8080/api/v2/torrents/filePrio');
+    const body = sentBody();
+    expect(body.get('hash')).toBe('abcdef');
+    expect(body.get('id')).toBe('0|3|12');
+    expect(body.get('priority')).toBe('0');
+  });
+
+  it('sends nothing for an empty index list', async () => {
+    await client().setFilePriority('abc', [], 0);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('throws when qBittorrent rejects a file id', async () => {
+    responseOk = false;
+
+    await expect(client().setFilePriority('abc', [99], 0)).rejects.toThrow(
+      'file priority (409)',
+    );
+  });
+
+  it('reports each file with the index filePrio takes', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [
+        { index: 0, name: 'A/01.flac', priority: 1, progress: 0 },
+        { index: 1, name: 'A/cover.jpg', priority: 1, progress: 0 },
+      ],
+      text: async () => '',
+    });
+
+    const files = await client().files('abc');
+
+    expect(files.map((f: { index: number }) => f.index)).toEqual([0, 1]);
   });
 });

@@ -1,6 +1,7 @@
 import { ObjectType, Field, Int, Float } from '@nestjs/graphql';
 import { DownloadError } from './download-error.entity';
 import { DownloadJob } from './download-job.entity';
+import { MusicTrackDownload } from '@/music-acquisition/entities/music-track-download.entity';
 
 // Spec 022, REQ-9 REQ-10 REQ-18 REQ-19
 @ObjectType()
@@ -79,4 +80,39 @@ export class Download {
 
   @Field(() => [DownloadJob])
   jobs: DownloadJob[];
+
+  // Spec 126, REQ-7
+  @Field(() => Int, { nullable: true })
+  musicAlbumId?: number;
+
+  @Field({ nullable: true })
+  musicAlbumTitle?: string;
+
+  @Field({ nullable: true })
+  musicArtistName?: string;
+
+  @Field(() => [MusicTrackDownload], {
+    description: 'Empty for film/series sources.',
+  })
+  musicTracks: MusicTrackDownload[];
+
+  // Spec 131, REQ-6 REQ-8
+  @Field({
+    description:
+      "True while a music torrent waits for the user's file selection (REQ-6).",
+  })
+  awaitingFileSelection: boolean;
+
+  @Field(() => [String], {
+    description:
+      "Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.",
+  })
+  unmatchedFiles: string[];
+
+  // Spec 132, REQ-8
+  @Field(() => [String], {
+    description:
+      'Titles of the other albums sharing this music torrent (REQ-8). Empty otherwise.',
+  })
+  sharedWithAlbums: string[];
 }

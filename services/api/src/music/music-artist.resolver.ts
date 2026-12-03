@@ -1,0 +1,26 @@
+import { Resolver, ResolveField, Parent } from '@nestjs/graphql';
+import { CurrentUser } from '@/auth/decorators/current-user.decorator';
+import type { AuthPrincipal } from '@/auth/auth.types';
+import { MusicLibraryService } from './music-library.service';
+import { MusicArtist } from './entities/music-artist.entity';
+import { MusicAlbum } from './entities/music-album.entity';
+
+@Resolver(() => MusicArtist)
+export class MusicArtistResolver {
+  constructor(private readonly library: MusicLibraryService) {}
+
+  @ResolveField(() => Boolean)
+  async followed(@Parent() artist: MusicArtist, @CurrentUser() principal: AuthPrincipal) {
+    return this.library.isFollowed(artist.id, principal.type === 'user' ? principal.id : '');
+  }
+
+  @ResolveField(() => Boolean)
+  async discographyPending(@Parent() artist: MusicArtist) {
+    return this.library.isDiscographyPending(artist);
+  }
+
+  @ResolveField(() => [MusicAlbum])
+  async albums(@Parent() artist: MusicArtist) {
+    return this.library.albumsOf(artist.id);
+  }
+}

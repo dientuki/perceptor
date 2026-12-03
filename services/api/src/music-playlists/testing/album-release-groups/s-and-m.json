@@ -1,0 +1,561 @@
+{
+  "created": "2026-12-03T01:00:14.809Z",
+  "count": 3,
+  "offset": 0,
+  "release-groups": [
+    {
+      "id": "c88e9623-3002-42cb-b550-f892f19213a4",
+      "type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+      "score": 100,
+      "primary-type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+      "artist-credit-id": "7403167d-416b-3dee-96c6-4725d8c3eed3",
+      "count": 1,
+      "title": "S&M Sampler",
+      "first-release-date": "1999",
+      "primary-type": "EP",
+      "artist-credit": [
+        {
+          "name": "Metallica",
+          "artist": {
+            "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+            "name": "Metallica",
+            "sort-name": "Metallica",
+            "aliases": [
+              {
+                "sort-name": "メタリカ",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "メタリカ",
+                "locale": "ja",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Metalica",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Metalica",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "메탈리카",
+                "name": "메탈리카",
+                "locale": "ko_KR",
+                "type": null,
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Metallica",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "Metallica",
+                "locale": "en",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              }
+            ]
+          }
+        }
+      ],
+      "releases": [
+        {
+          "id": "1db72f6d-17ee-49a3-b7fa-632f41ddc125",
+          "status-id": "518ffc83-5cde-34df-8627-81bff5093d92",
+          "title": "S&M Sampler",
+          "status": "Promotion"
+        }
+      ],
+      "tags": [
+        {
+          "count": 1,
+          "name": "rock"
+        },
+        {
+          "count": 1,
+          "name": "heavy metal"
+        }
+      ]
+    },
+    {
+      "id": "f4bdf04a-4092-48a5-b3e3-6acd8c4fc140",
+      "type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+      "score": 100,
+      "primary-type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+      "artist-credit-id": "7403167d-416b-3dee-96c6-4725d8c3eed3",
+      "count": 1,
+      "title": "S&M Sampler",
+      "first-release-date": "1999",
+      "primary-type": "EP",
+      "secondary-types": [
+        "Live"
+      ],
+      "secondary-type-ids": [
+        "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+      ],
+      "artist-credit": [
+        {
+          "name": "Metallica",
+          "artist": {
+            "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+            "name": "Metallica",
+            "sort-name": "Metallica",
+            "aliases": [
+              {
+                "sort-name": "メタリカ",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "メタリカ",
+                "locale": "ja",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Metalica",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Metalica",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "메탈리카",
+                "name": "메탈리카",
+                "locale": "ko_KR",
+                "type": null,
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Metallica",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "Metallica",
+                "locale": "en",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              }
+            ]
+          }
+        }
+      ],
+      "releases": [
+        {
+          "id": "8fda685b-b233-4239-8fa1-bbafb7b23fd3",
+          "status-id": "518ffc83-5cde-34df-8627-81bff5093d92",
+          "title": "S&M Sampler",
+          "status": "Promotion"
+        }
+      ]
+    },
+    {
+      "id": "49371adc-871d-38f6-bb60-fd9e5af6795f",
+      "type-id": "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0",
+      "score": 81,
+      "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+      "artist-credit-id": "b3412416-d824-3d44-971c-3ea6a2dc614d",
+      "count": 26,
+      "title": "S&M",
+      "first-release-date": "1999-11-22",
+      "primary-type": "Album",
+      "secondary-types": [
+        "Live"
+      ],
+      "secondary-type-ids": [
+        "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+      ],
+      "artist-credit": [
+        {
+          "joinphrase": " with ",
+          "name": "Metallica",
+          "artist": {
+            "id": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+            "name": "Metallica",
+            "sort-name": "Metallica",
+            "aliases": [
+              {
+                "sort-name": "メタリカ",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "メタリカ",
+                "locale": "ja",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Metalica",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Metalica",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "메탈리카",
+                "name": "메탈리카",
+                "locale": "ko_KR",
+                "type": null,
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Metallica",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "Metallica",
+                "locale": "en",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              }
+            ]
+          }
+        },
+        {
+          "joinphrase": " conducting the ",
+          "name": "Michael Kamen",
+          "artist": {
+            "id": "adcc6c98-0bf1-4d54-84aa-2249cf5e46bf",
+            "name": "Michael Kamen",
+            "sort-name": "Kamen, Michael",
+            "disambiguation": "American score composer",
+            "aliases": [
+              {
+                "sort-name": "Kamen, Michael Arnold",
+                "type-id": "d4dcd0c0-b341-3612-a332-c0ce797b25cf",
+                "name": "Michael Arnold Kamen",
+                "locale": null,
+                "type": "Legal name",
+                "primary": null,
+                "begin-date": "1948-04-15",
+                "end-date": null
+              },
+              {
+                "sort-name": "Kamen",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Kamen",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Michael Kamin",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Michael Kamin",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Kamen, Michael",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "Michael Kamen",
+                "locale": null,
+                "type": "Artist name",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Michael Kaman",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Michael Kaman",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Micheal Kamen",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "Micheal Kamen",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "San Francisco Symphony",
+          "artist": {
+            "id": "deebc49a-6e06-418e-860f-8c7f770a8bac",
+            "name": "San Francisco Symphony",
+            "sort-name": "San Francisco Symphony",
+            "aliases": [
+              {
+                "sort-name": "SFS",
+                "type-id": "1937e404-b981-3cb7-8151-4c86ebfc8d8e",
+                "name": "SFS",
+                "locale": null,
+                "type": "Search hint",
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "San Francisco Symphony Orchestra",
+                "name": "San Francisco Symphony Orchestra",
+                "locale": null,
+                "type": null,
+                "primary": null,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "Orchestre symphonique de San Francisco",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "Orchestre symphonique de San Francisco",
+                "locale": "fr",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              },
+              {
+                "sort-name": "San Franciscon sinfoniaorkesteri",
+                "type-id": "894afba6-2816-3c24-8072-eadb66bd04bc",
+                "name": "San Franciscon sinfoniaorkesteri",
+                "locale": "fi",
+                "type": "Artist name",
+                "primary": true,
+                "begin-date": null,
+                "end-date": null
+              }
+            ]
+          }
+        }
+      ],
+      "releases": [
+        {
+          "id": "05ede8d7-f6b8-454d-b2e7-1beb5dab6668",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "8d1fe63c-44e6-48d0-92b0-c711a8437857",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "cb618d41-a06f-40e6-a06d-0e47c327c8c4",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "43e86448-a344-4c1d-ab5e-5babdfeef9c4",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "4b5a49c1-a407-4176-8a55-ca989b1f8177",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "c1f7b05e-b6db-4d5c-b299-8e1aae0f86c8",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "61589a60-3474-4207-a818-dcf9a43ae078",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "41ad70a5-b091-4884-96a0-5d9e65bac7d9",
+          "status-id": "518ffc83-5cde-34df-8627-81bff5093d92",
+          "title": "S&M",
+          "status": "Promotion"
+        },
+        {
+          "id": "436581e4-f5b9-4d60-b423-8e70aa12fa13",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "cee8ff20-519e-49e9-aba2-b4cba507963f",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "7134c243-1038-4022-85ed-37b854a7983f",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "4943881b-cf46-3bb5-a9ad-26d19ab72f21",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "38b18d98-5cc7-4f1c-898b-1dc1678b74ee",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "32ca2023-6bd0-48b8-b2c2-60c08ddf9e3c",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "4d2a3817-33cf-4b04-87c9-90099a396ff3",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "b607a166-ddf9-41d1-a9c1-ca7c1058a6f5",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "554e1ef9-f201-4892-9b92-904251b6b0a2",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "9bb43a9a-d5e8-4341-a49f-d42299e2fe5a",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "31ee5103-4e57-4cd9-b357-993592792260",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "decaf900-b799-453b-9ff5-a750f155a0f7",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "11e3cb32-0f9f-44f4-b561-d6d99ce81898",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "93680559-4b67-4a19-9625-b2342502ad12",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "6032f86f-336d-3f2d-a5d1-3afb16d585ef",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "df98882f-2553-4bba-b8ae-5b624c8bafb5",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "d635de13-ce38-3587-a0c3-7e86cf11074d",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        },
+        {
+          "id": "171f36d0-5aff-4341-bb4e-cbd984ca89a3",
+          "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+          "title": "S&M",
+          "status": "Official"
+        }
+      ],
+      "tags": [
+        {
+          "count": 2,
+          "name": "rock"
+        },
+        {
+          "count": 3,
+          "name": "classical"
+        },
+        {
+          "count": 15,
+          "name": "heavy metal"
+        },
+        {
+          "count": 3,
+          "name": "thrash metal"
+        },
+        {
+          "count": 1,
+          "name": "metal"
+        },
+        {
+          "count": 2,
+          "name": "hard rock"
+        },
+        {
+          "count": 2,
+          "name": "symphonic metal"
+        },
+        {
+          "count": 3,
+          "name": "speed metal"
+        },
+        {
+          "count": 4,
+          "name": "symphonic rock"
+        },
+        {
+          "count": 2,
+          "name": "trash metal"
+        },
+        {
+          "count": 2,
+          "name": "top40"
+        },
+        {
+          "count": 1,
+          "name": "pop/rock"
+        }
+      ]
+    }
+  ]
+}

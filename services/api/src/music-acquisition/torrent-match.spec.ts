@@ -1,0 +1,433 @@
+import {
+  cueImages,
+  matchFiles,
+  MatchableTrack,
+  numbersFromName,
+  ScannedFile,
+} from './torrent-match';
+
+// This suite exists because a wrong file-to-track match files a mislabeled song as COMPLETED, with
+// no error anywhere: the library looks whole and track 6 plays
+// track 11. Every case below is a way a real release names, numbers or times its files that a
+// careless rule would match to the wrong track, or match at all when it should guess nothing.
+// The tracklists and lengths are the real ones (MusicBrainz).
+const OK_COMPUTER: MatchableTrack[] = [
+  [1, 'Airbag', 284_000],
+  [2, 'Paranoid Android', 383_000],
+  [3, 'Subterranean Homesick Alien', 267_000],
+  [4, 'Exit Music (For a Film)', 264_000],
+  [5, 'Let Down', 299_000],
+  [6, 'Karma Police', 261_000],
+  [7, 'Fitter Happier', 117_000],
+  [8, 'Electioneering', 230_000],
+  [9, 'Climbing Up the Walls', 285_000],
+  [10, 'No Surprises', 228_000],
+  [11, 'Lucky', 259_000],
+  [12, 'The Tourist', 324_000],
+].map(([position, title, durationMs]) => ({
+  id: 100 + (position as number),
+  discNumber: 1,
+  position: position as number,
+  title: title as string,
+  durationMs: durationMs as number,
+}));
+
+const THE_WALL: MatchableTrack[] = [
+  {
+    id: 201,
+    discNumber: 1,
+    position: 1,
+    title: 'In the Flesh?',
+    durationMs: 199_000,
+  },
+  {
+    id: 202,
+    discNumber: 1,
+    position: 2,
+    title: 'The Thin Ice',
+    durationMs: 147_000,
+  },
+  {
+    id: 203,
+    discNumber: 1,
+    position: 3,
+    title: 'Another Brick in the Wall, Part 1',
+    durationMs: 201_000,
+  },
+  {
+    id: 211,
+    discNumber: 2,
+    position: 1,
+    title: 'Hey You',
+    durationMs: 280_000,
+  },
+  {
+    id: 212,
+    discNumber: 2,
+    position: 2,
+    title: 'Is There Anybody Out There?',
+    durationMs: 164_000,
+  },
+  {
+    id: 213,
+    discNumber: 2,
+    position: 3,
+    title: 'Nobody Home',
+    durationMs: 206_000,
+  },
+];
+
+function file(
+  relativePath: string,
+  durationMs: number | null,
+  extra: Partial<ScannedFile> = {},
+): ScannedFile {
+  return {
+    relativePath,
+    readable: true,
+    durationMs,
+    discTag: null,
+    trackTag: null,
+    titleTag: null,
+    cueTrackCount: null,
+    ...extra,
+  };
+}
+
+function okComputerFiles(): ScannedFile[] {
+  return OK_COMPUTER.map((t) =>
+    file(
+      `${String(t.position).padStart(2, '0')} - ${t.title}.flac`,
+      (t.durationMs as number) + 400,
+    ),
+  );
+}
+
+function pairs(result: ReturnType<typeof matchFiles>): Record<number, string> {
+  return Object.fromEntries(
+    result.matches.map((m) => [m.trackId, m.file.relativePath]),
+  );
+}
+
+describe('numbersFromName', () => {
+  it.each([
+    [
+      'NN Title',
+      '03 Subterranean Homesick Alien.flac',
+      false,
+      { disc: null, track: 3 },
+    ],
+    [
+      'NN - Title',
+      '03 - Subterranean Homesick Alien.flac',
+      false,
+      { disc: null, track: 3 },
+    ],
+    [
+      'NN. Title',
+      '03. Subterranean Homesick Alien.flac',
+      false,
+      { disc: null, track: 3 },
+    ],
+    [
+      'NN_Title',
+      '03_subterranean_homesick_alien.mp3',
+      false,
+      { disc: null, track: 3 },
+    ],
+    ['a bare number', '03.flac', false, { disc: null, track: 3 }],
+    [
+      'D-NN',
+      '1-03 Another Brick in the Wall, Part 1.flac',
+      true,
+      { disc: 1, track: 3 },
+    ],
+    ['D.NN', '2.03 Nobody Home.flac', true, { disc: 2, track: 3 }],
+    [
+      'CDn/NN',
+      'The Wall/CD2/03 - Nobody Home.flac',
+      true,
+      { disc: 2, track: 3 },
+    ],
+    [
+      'Disc n/NN',
+      'The Wall/Disc 2/03 - Nobody Home.flac',
+      true,
+      { disc: 2, track: 3 },
+    ],
+    [
+      'DNN on a multi-disc album',
+      '203 Nobody Home.flac',
+      true,
+      { disc: 2, track: 3 },
+    ],
+    [
+      'DNN on a single-disc album',
+      '103 Subterranean Homesick Alien.flac',
+      false,
+      { disc: null, track: 103 },
+    ],
+    [
+      'a year prefix',
+      '1997 - OK Computer.flac',
+      false,
+      { disc: null, track: null },
+    ],
+    ['no number', 'Karma Police.flac', false, { disc: null, track: null }],
+    [
+      'a Windows separator',
+      'The Wall\\CD1\\02 The Thin Ice.flac',
+      true,
+      { disc: 1, track: 2 },
+    ],
+  ])('reads %s', (_label, path, multiDisc, expected) => {
+    expect(numbersFromName(path, multiDisc)).toEqual(expected);
+  });
+});
+
+describe('matchFiles', () => {
+  it('matches a whole album named NN - Title, one file per track', () => {
+    const result = matchFiles(okComputerFiles(), OK_COMPUTER, { discCount: 1 });
+    expect(result.missingTrackIds).toEqual([]);
+    expect(result.unmatchedFiles).toEqual([]);
+    expect(pairs(result)[106]).toBe('06 - Karma Police.flac');
+    expect(pairs(result)[111]).toBe('11 - Lucky.flac');
+  });
+
+  it('leaves a bonus track the edition lacks unmatched, and a missing track missing', () => {
+    const files = okComputerFiles().filter(
+      (f) => !f.relativePath.startsWith('12'),
+    );
+    files.push(file('13 - Lift.flac', 248_000));
+    const result = matchFiles(files, OK_COMPUTER, { discCount: 1 });
+    expect(result.unmatchedFiles).toEqual(['13 - Lift.flac']);
+    expect(result.missingTrackIds).toEqual([112]);
+    expect(result.matches).toHaveLength(11);
+  });
+
+  it('keeps two files of the same length apart by their numbers and titles', () => {
+    const files = [
+      file('06 - Karma Police.flac', 260_000),
+      file('11 - Lucky.flac', 260_000),
+    ];
+    const result = matchFiles(files, OK_COMPUTER, { discCount: 1 });
+    expect(pairs(result)).toEqual({
+      106: '06 - Karma Police.flac',
+      111: '11 - Lucky.flac',
+    });
+  });
+
+  it('guesses nothing when two files of the same length match one track equally', () => {
+    const files = [
+      file('Karma Police.flac', 261_000),
+      file('Karma Police (copy).mp3', 261_000),
+    ];
+    const result = matchFiles(files, OK_COMPUTER, { discCount: 1 });
+    expect(result.matches).toEqual([]);
+    expect(result.missingTrackIds).toContain(106);
+    expect(result.unmatchedFiles).toEqual([
+      'Karma Police.flac',
+      'Karma Police (copy).mp3',
+    ]);
+  });
+
+  it('guesses nothing for a file that matches two tracks', () => {
+    const tracks: MatchableTrack[] = [
+      { id: 1, discNumber: 1, position: 1, title: 'Intro', durationMs: 60_000 },
+      { id: 2, discNumber: 2, position: 1, title: 'Intro', durationMs: 61_000 },
+    ];
+    const result = matchFiles([file('Intro.flac', 60_500)], tracks, {
+      discCount: 2,
+    });
+    expect(result.matches).toEqual([]);
+    expect(result.missingTrackIds).toEqual([1, 2]);
+    expect(result.unmatchedFiles).toEqual(['Intro.flac']);
+  });
+
+  it('refuses a file whose number and title agree but whose length does not', () => {
+    const result = matchFiles(
+      [file('06 - Karma Police.flac', 299_000)],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(result.matches).toEqual([]);
+  });
+
+  it('accepts the duration within 3 s on a short track and within 2 % on a long one', () => {
+    const short = matchFiles(
+      [file('07 - Fitter Happier.flac', 119_900)],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(pairs(short)).toEqual({ 107: '07 - Fitter Happier.flac' });
+    const long = matchFiles(
+      [file('02 - Paranoid Android.flac', 390_500)],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(pairs(long)).toEqual({ 102: '02 - Paranoid Android.flac' });
+    const tooLong = matchFiles(
+      [file('02 - Paranoid Android.flac', 391_000)],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(tooLong.matches).toEqual([]);
+  });
+
+  it('matches by number alone when the file carries no title', () => {
+    const result = matchFiles(
+      [file('Track05.flac', 299_000, { trackTag: 5 })],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(pairs(result)).toEqual({ 105: 'Track05.flac' });
+  });
+
+  it('matches by title alone when the file carries no number', () => {
+    const result = matchFiles(
+      [file('Radiohead - No Surprises.flac', 228_500)],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(pairs(result)).toEqual({ 110: 'Radiohead - No Surprises.flac' });
+  });
+
+  it('lets the tags win over a contradictory file name', () => {
+    const files = [file('05 Let Down.flac', 261_000, { trackTag: 6 })];
+    const result = matchFiles(files, OK_COMPUTER, { discCount: 1 });
+    expect(pairs(result)).toEqual({ 106: '05 Let Down.flac' });
+  });
+
+  it('lets a title tag win over a meaningless file name', () => {
+    const files = [
+      file('track_x.flac', 285_000, { titleTag: 'Climbing Up the Walls' }),
+    ];
+    const result = matchFiles(files, OK_COMPUTER, { discCount: 1 });
+    expect(pairs(result)).toEqual({ 109: 'track_x.flac' });
+  });
+
+  describe('a track with no duration', () => {
+    const tracks = OK_COMPUTER.map((t) =>
+      t.position === 4 ? { ...t, durationMs: null } : t,
+    );
+
+    it('matches when both the number and the title agree', () => {
+      const result = matchFiles(
+        [file('04 - Exit Music (For a Film).flac', 264_000)],
+        tracks,
+        { discCount: 1 },
+      );
+      expect(pairs(result)).toEqual({
+        104: '04 - Exit Music (For a Film).flac',
+      });
+    });
+
+    it('refuses the number alone', () => {
+      const result = matchFiles([file('04.flac', 264_000)], tracks, {
+        discCount: 1,
+      });
+      expect(result.matches).toEqual([]);
+    });
+
+    it('refuses the title alone', () => {
+      const result = matchFiles(
+        [file('Exit Music (For a Film).flac', 264_000)],
+        tracks,
+        { discCount: 1 },
+      );
+      expect(result.matches).toEqual([]);
+    });
+  });
+
+  describe('a multi-disc album', () => {
+    it('matches D-NN, CDn/NN and DNN names to the right disc', () => {
+      const files = [
+        file('1-03.flac', 201_000),
+        file('CD2/01.flac', 280_000),
+        file('202.flac', 164_000),
+        file('Disc 2/03.flac', 206_000),
+      ];
+      const result = matchFiles(files, THE_WALL, { discCount: 2 });
+      expect(pairs(result)).toEqual({
+        203: '1-03.flac',
+        211: 'CD2/01.flac',
+        212: '202.flac',
+        213: 'Disc 2/03.flac',
+      });
+    });
+
+    it('never puts a disc-2 file on the same-numbered disc-1 track', () => {
+      const tracks: MatchableTrack[] = [
+        {
+          id: 1,
+          discNumber: 1,
+          position: 3,
+          title: 'Alpha',
+          durationMs: 200_000,
+        },
+        {
+          id: 2,
+          discNumber: 2,
+          position: 3,
+          title: 'Beta',
+          durationMs: 200_000,
+        },
+      ];
+      const result = matchFiles([file('CD2/03.flac', 200_000)], tracks, {
+        discCount: 2,
+      });
+      expect(pairs(result)).toEqual({ 2: 'CD2/03.flac' });
+    });
+
+    it('does not read a bare number as disc 1 when the album has several discs', () => {
+      const result = matchFiles([file('03.flac', 201_000)], THE_WALL, {
+        discCount: 2,
+      });
+      expect(result.matches).toEqual([]);
+    });
+
+    it('reads the disc count from the edition, not from the tracks still to cover', () => {
+      const discTwoOnly = THE_WALL.filter((t) => t.discNumber === 2);
+      const result = matchFiles([file('203.flac', 206_000)], discTwoOnly, {
+        discCount: 2,
+      });
+      expect(pairs(result)).toEqual({ 213: '203.flac' });
+    });
+  });
+
+  it('reads 103 as track 103 on a single-disc album, which matches nothing', () => {
+    const result = matchFiles([file('103.flac', 267_000)], OK_COMPUTER, {
+      discCount: 1,
+    });
+    expect(result.matches).toEqual([]);
+    expect(result.unmatchedFiles).toEqual(['103.flac']);
+    expect(result.missingTrackIds).toContain(103);
+  });
+
+  it('never matches an unreadable file, even with a perfect name', () => {
+    const result = matchFiles(
+      [file('06 - Karma Police.flac', null, { readable: false })],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(result.matches).toEqual([]);
+    expect(result.unmatchedFiles).toEqual(['06 - Karma Police.flac']);
+  });
+});
+
+describe('cueImages', () => {
+  it('flags a file a cue describes as more than one track', () => {
+    const files = [
+      file('OK Computer.flac', 3_200_000, { cueTrackCount: 12 }),
+      file('01 - Airbag.flac', 284_000, { cueTrackCount: 1 }),
+      file('02 - Paranoid Android.flac', 383_000),
+    ];
+    expect(cueImages(files)).toEqual(['OK Computer.flac']);
+  });
+
+  it('accepts a per-track cue that describes one track per file', () => {
+    expect(
+      cueImages(okComputerFiles().map((f) => ({ ...f, cueTrackCount: 1 }))),
+    ).toEqual([]);
+  });
+});

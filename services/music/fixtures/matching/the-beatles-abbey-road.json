@@ -1,0 +1,1893 @@
+{
+  "artist": "The Beatles",
+  "album": "Abbey Road",
+  "musicbrainzReleaseId": "72db542f-9bcc-4fc4-9191-6a487c1d4853",
+  "recordedAt": "2026-11-28",
+  "note": "Remasters: \"(Remastered 2009)\" and \"(2019 Mix)\" are both the album track. Takes, demos and Esher demos are not.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Come Together",
+        "albumTitle": "Abbey Road",
+        "durationMs": 261000
+      },
+      "candidates": [
+        {
+          "videoId": "oolpPmuK2I8",
+          "title": "Come Together (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "N4KvafPbauw",
+          "title": "Help!",
+          "channel": "The Beatles",
+          "durationMs": 140000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/O0BM0qveWB40423x8L9AdJxuMcBhFg0x_UtCbFQ_pRwbF412bmnlKj420gEPx1wwwAVpyXHpHp35cAU=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "0pGOFX1D_jg",
+          "title": "Love Me Do (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 142000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N5RD4QtjBE8N8F-MjvETLJMFyGVJ8y8mNKXOWurFECyv9wJfMCHq5gm6riNXCkpvhUJ9NfDqb6h6vUUGcg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fJSTBNTac6k",
+          "title": "I'll Be Back (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 145000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/EO81br_-ABNZsAoWN24yJnsNfxHoo0KGB_XEXkW-PFFT74JlNDPZlO48yONoQiQ2bbXxtn184eez2zk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7QnTjW5zEBM",
+          "title": "Come Together",
+          "channel": "The Beatles Tribute Project",
+          "durationMs": 250000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/PCswYbaPvO7pwv6n0QiVlkPh4OzOXFUr7gztGa5_fJaD7LBAuJ6edoLaT2vviRgMsrH2seE37f5SLYA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "vWW2SzoAXMo",
+          "title": "Helter Skelter (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 270000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "45cYwDMibGo",
+          "title": "Come Together",
+          "channel": "The Beatles",
+          "durationMs": 259000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/45cYwDMibGo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nZXuQfWd9fT_QXVU_ZUatjkwXqRw"
+        },
+        {
+          "videoId": "cuM9koHMEpg",
+          "title": "The Beatles - Come Together (Sub Español/Inglés) + Significado explicado",
+          "channel": "Rick-Subs",
+          "durationMs": 289000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/cuM9koHMEpg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l3-X1gq_Efetvmahl6uJ4bN6-m8g"
+        },
+        {
+          "videoId": "NCtzkaL2t_Y",
+          "title": "The Beatles - Don't Let Me Down (Live Performance) [Mono / 2009 Remaster]",
+          "channel": "The Beatles",
+          "durationMs": 212000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NCtzkaL2t_Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ltrQwNg087dugQtZD_jhRkOd3xNA"
+        },
+        {
+          "videoId": "wQUm_sdF_U0",
+          "title": "Come Together",
+          "channel": "The Bootleg Beatles",
+          "durationMs": 259000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wQUm_sdF_U0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3klv0tEvAH2-c_avG4afuOzGdbB5w"
+        },
+        {
+          "videoId": "jNu2gh1He88",
+          "title": "The Beatles - Come Together (2009 Stereo Remaster)",
+          "channel": "aa25007",
+          "durationMs": 262000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jNu2gh1He88/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nmT-xKSsDO6axjTZ9P2HdJcs12jw"
+        },
+        {
+          "videoId": "uSM5MpKSnqE",
+          "title": "The Beatles - Come Together",
+          "channel": "Nestalgia1",
+          "durationMs": 242000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/uSM5MpKSnqE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nQ85etitsABBnToi7vvaTP4LPaXQ"
+        }
+      ],
+      "acceptable": [
+        "oolpPmuK2I8",
+        "45cYwDMibGo"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Something",
+        "albumTitle": "Abbey Road",
+        "durationMs": 183000
+      },
+      "candidates": [
+        {
+          "videoId": "VWO3nEuWo4k",
+          "title": "Something (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 183000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "B7X1oUfa8uE",
+          "title": "I'm Happy Just To Dance With You (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 117000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/EO81br_-ABNZsAoWN24yJnsNfxHoo0KGB_XEXkW-PFFT74JlNDPZlO48yONoQiQ2bbXxtn184eez2zk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2RicaUqd9Hg",
+          "title": "Twist And Shout (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 156000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N5RD4QtjBE8N8F-MjvETLJMFyGVJ8y8mNKXOWurFECyv9wJfMCHq5gm6riNXCkpvhUJ9NfDqb6h6vUUGcg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dfbAAiL5ec8",
+          "title": "(Just Like) Starting Over (Ultimate Mix)",
+          "channel": "John Lennon",
+          "durationMs": 236000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/PM0GAJWGVc70TZcqX0vMZ-Ufhq3mKSGRbU_5gfXCjcBHFOd1X1GLSgj-HXgYtKvCQzu22IdrGunRufQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XWTvkcHlOPQ",
+          "title": "My Sweet Lord (2009 Remaster)",
+          "channel": "George Harrison",
+          "durationMs": 281000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wvC0iXnH8F9Jce-LUA0-UY2venoPjB1GoMi3X4ngoup0YSO7Z52_Z7pm5kWfLEHM7Wtpn5UmHWiioN2P6Q=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "bJVWZy4QOy0",
+          "title": "Being For The Benefit Of Mr. Kite! (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 158000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BfHLoMyzk389QwfEx3Ewr-J4g0nCbbrVzBt43qHtdfnX75veUIropjgAShejer3PzEG3yjSEZsLr-Q9a=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UelDrZ1aFeY",
+          "title": "The Beatles - Something (Official Music Video)",
+          "channel": "The Beatles",
+          "durationMs": 188000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UelDrZ1aFeY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k2-H9CdJCYX1zhyoRDwOG7AppdaQ"
+        },
+        {
+          "videoId": "3eI8nyVJdJ0",
+          "title": "Something - The Beatles - Tradução/Legendado",
+          "channel": "McCartneyBR ",
+          "durationMs": 176000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3eI8nyVJdJ0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mbB9527sQs5gyopkhH-6kp_Hg62g"
+        },
+        {
+          "videoId": "z5_ziqJp5go",
+          "title": "The Beatles - Something (John Vocals)",
+          "channel": "redhectormusic",
+          "durationMs": 169000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/z5_ziqJp5go/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m3BCEAfdpatyeb93cvsypfIRuCGw"
+        },
+        {
+          "videoId": "pljhGG_J0i8",
+          "title": "The Beatles - Something | Audio 8D | 𝑬𝒔𝒑 - 𝑬𝒏𝒈",
+          "channel": "MrFrankTv",
+          "durationMs": 196000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/pljhGG_J0i8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kCPMMFr2OJJVl_4nfoyvQMfG8Y9Q"
+        },
+        {
+          "videoId": "aKPeTADoQfg",
+          "title": "The Beatles -  Something - Karaoke w/Backup Vocals",
+          "channel": "Classic Hits Karaoke \"from the Original Music\"",
+          "durationMs": 181000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/aKPeTADoQfg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n95Mn49cHCSyWHrRM_9pLjPIaH7Q"
+        },
+        {
+          "videoId": "VCIXy-GMhq4",
+          "title": "something - the beatles ( tradução pt-br )",
+          "channel": "icecream",
+          "durationMs": 180000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VCIXy-GMhq4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nQ10hRUmrqtdyTVpAR3GjFlpg6Fw"
+        }
+      ],
+      "acceptable": [
+        "VWO3nEuWo4k"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Maxwell’s Silver Hammer",
+        "albumTitle": "Abbey Road",
+        "durationMs": 207000
+      },
+      "candidates": [
+        {
+          "videoId": "mJag19WoAe0",
+          "title": "Maxwell's Silver Hammer (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "3HuXFfq79I8",
+          "title": "Maxwell's Silver Hammer (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "uuq0E6yTcjc",
+          "title": "Maxwell's Silver Hammer",
+          "channel": "Toucans Steel Drum Band",
+          "durationMs": 196000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cMpq-muK7KhFGTMxjS8jQHUyNGM94N34fQY0Z4rFbAjwo6sPkOuXn954K4W_UmE3RHtlhFjJcKQOjeUI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fCKTlpebtZU",
+          "title": "Maxwell's Silver Hammer (Made Popular By The Beatles) [Vocal Version]",
+          "channel": "Party Tyme Karaoke",
+          "durationMs": 199000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VkWK2rEvngnTjgWE-qCGqM2U1pDulaQC8OCfLczxclhRH9z2WnPTa2wFte8_EqKkCytT4HtHp1qKP3D4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tAe2Q_LhY8g",
+          "title": "I Want You (She's So Heavy) (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 468000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "F5uC3905c5c",
+          "title": "Maxwell's Silver Hammer (Karaoke Version With Background Vocals) [Originally Performed By the Beatles]",
+          "channel": null,
+          "durationMs": 207000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Nmt4Hv3FeVL1QR_mIkogCy_0qhwgHgijCrC4JWi115r5-Dc1PSsC7MEzKAxnlPbJiuqz9k1GQ5yM2U8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ZbrWL0tVt5w",
+          "title": "The Beatles  - Maxwells Silver Hammer  - Tabs",
+          "channel": "Hartmut Mohr",
+          "durationMs": 57000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZbrWL0tVt5w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nEAgP8MBG50Sni64EOYki-sh6n7w"
+        },
+        {
+          "videoId": "A5grSlKBg1I",
+          "title": "maxwells silver hammer (the beatles rehearsal version)",
+          "channel": "posturex1",
+          "durationMs": 187000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/A5grSlKBg1I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lFWmpsoXxyLo_KhvfhHQk3wSzqmA"
+        },
+        {
+          "videoId": "LXkHTB3aVGs",
+          "title": "The Beatles - Maxwells Silver Hammer",
+          "channel": "ultima120",
+          "durationMs": 208000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LXkHTB3aVGs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n50IcyI332Ae6cXNG7v-bnu05GBg"
+        },
+        {
+          "videoId": "avNpVJEEHBA",
+          "title": "The Beatles: Maxwell's  Silver Hammer 3.149",
+          "channel": "waydetheblade",
+          "durationMs": 26000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/avNpVJEEHBA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lKKr73PNxHkagvqSOiXjPDvx0eaw"
+        },
+        {
+          "videoId": "IKizNUCMcFA",
+          "title": "The Beatles - Maxwell's Silver Hammer (with lyrics!) [High Quality CD Rip]",
+          "channel": "nostalgiamusic",
+          "durationMs": 212000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IKizNUCMcFA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3loysgyHDgb0rfFE1oaohyFJ4Wynw"
+        },
+        {
+          "videoId": "mhrvyBLWq9U",
+          "title": "Closet Duos (a trio) - The Beatles - Maxwell's Silver Hammer",
+          "channel": "America's MADMAN!",
+          "durationMs": 205000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mhrvyBLWq9U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mu_OMB8b4DpXgxcYQZQlB5SobNWw"
+        }
+      ],
+      "acceptable": [
+        "mJag19WoAe0",
+        "3HuXFfq79I8"
+      ],
+      "note": "A karaoke \"Made Popular By The Beatles\" sits at the same duration."
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Oh! Darling",
+        "albumTitle": "Abbey Road",
+        "durationMs": 207000
+      },
+      "candidates": [
+        {
+          "videoId": "9BznFjbcBVs",
+          "title": "Oh! Darling (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7-TlcjnZOmw",
+          "title": "Oh! Darling (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "o2bMAmsjd1Q",
+          "title": "Oh! Darling",
+          "channel": null,
+          "durationMs": 185000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9oxHTgTFoycQA2iUCA4GhlR-4iWIr-fqxTs4qSfTr98yfOZRbfB7qmXVl2qC6IFN0O37WfG_9Mj8gwUd=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XIc-VCw5r0A",
+          "title": "Honey Don't (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 178000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A0-PdNUOqA6Cqx0GVb55JcnBpzA76Y-eYkp_BdRXP65Ts-Oqgf7TYRjg3bHcIH5YNnDl-QX1GE7nnoLu=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "3Psnehhneis",
+          "title": "Oh! Darling (Take 4)",
+          "channel": "The Beatles",
+          "durationMs": 211000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "0pGOFX1D_jg",
+          "title": "Love Me Do (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 142000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N5RD4QtjBE8N8F-MjvETLJMFyGVJ8y8mNKXOWurFECyv9wJfMCHq5gm6riNXCkpvhUJ9NfDqb6h6vUUGcg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Vp8Q4EetDQ4",
+          "title": "The Beatles - Oh! Darling (SUB ITA)",
+          "channel": "Beatles Live ITA",
+          "durationMs": 214000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Vp8Q4EetDQ4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3np3X2Ew0ZzhlBmTsAh7sshP-0fOg"
+        },
+        {
+          "videoId": "fzkkni-DHMM",
+          "title": "THE BEATLES  OH! DARLING 2019 MIX",
+          "channel": "The Beatles Fans",
+          "durationMs": 211000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fzkkni-DHMM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXSSa8K2RkcbmYS48eUYCMh0d-2g"
+        },
+        {
+          "videoId": "riXor03rRhc",
+          "title": "The Beatles - Oh! Darling (vinyl LP)",
+          "channel": "RJCiccone",
+          "durationMs": 215000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/riXor03rRhc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mshnd9pIAfV8RBDS7sjn9_6WCfMg"
+        },
+        {
+          "videoId": "oFWGaKUIox4",
+          "title": "Oh Darling - Bootleg Beatles - 31-03-15",
+          "channel": "Craig Wood",
+          "durationMs": 199000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oFWGaKUIox4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n0rbGfXZbpSyQNwmOq6FmGZ11DeA"
+        },
+        {
+          "videoId": "_zbMU4cejE4",
+          "title": "The Beatles - Oh Darling by The Glorious Veins (COVER)",
+          "channel": "thegloriousveins",
+          "durationMs": 189000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_zbMU4cejE4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lds65CtnRzyZHWC5WFDC6r5TFoIw"
+        },
+        {
+          "videoId": "_ieDiro37Cg",
+          "title": "The Beatles - Oh! Darling (Isolated Vocals)",
+          "channel": "Sgt. McCartney",
+          "durationMs": 199000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_ieDiro37Cg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQ9Hd9_mGVl3N63ZUsKzCYsaX57w"
+        }
+      ],
+      "acceptable": [
+        "9BznFjbcBVs",
+        "7-TlcjnZOmw"
+      ],
+      "note": "Take 4 is an outtake, not the album track."
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Octopus’s Garden",
+        "albumTitle": "Abbey Road",
+        "durationMs": 171000
+      },
+      "candidates": [
+        {
+          "videoId": "A7coEcXjd7Q",
+          "title": "Octopus's Garden (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 173000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/74ZlD_ClwO8pdKlooxk3BWjGe1NNGU2euQepXyaWilfxceXZj2Uxn4Uk4fOk2btprCSx1lFKH-QlvrbW=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BynfJeqdwQU",
+          "title": "Octopus's Garden (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 171000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "xUNqsfFUwhY",
+          "title": "Here Comes The Sun (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 186000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "m_2D1iLUGkA",
+          "title": "Octopus's Garden",
+          "channel": "The Beatles",
+          "durationMs": 199000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RvX-sRBt7B1CPW2z0vIw7kGhq8xXf7FTFZIbOQscCYadjjErfZ4H0eM62m53ExzQTe1oMDma420HejwlVA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sDcDCZGcZj8",
+          "title": "Rocky Raccoon (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 214000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "0C58ttB2-Qg",
+          "title": "With A Little Help From My Friends (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 165000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BfHLoMyzk389QwfEx3Ewr-J4g0nCbbrVzBt43qHtdfnX75veUIropjgAShejer3PzEG3yjSEZsLr-Q9a=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "mdpIWZd9JmA",
+          "title": "The Beatles - Octopus's Garden (Official Music Video)",
+          "channel": "{The New}",
+          "durationMs": 173000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mdpIWZd9JmA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kPA_7XsoLldIKIE7k4zsjzL86Spw"
+        },
+        {
+          "videoId": "ZUhAb-m7zBg",
+          "title": "The Beatles | Octopus's Garden [432HZ/HQ]",
+          "channel": "Maxy Ruiz737",
+          "durationMs": 176000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZUhAb-m7zBg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3khRijRvF6LyRZmqV9T1dBe73pPpA"
+        },
+        {
+          "videoId": "EQb8hI5aefM",
+          "title": "Octopus's garden in the shade",
+          "channel": "Openlink Digital",
+          "durationMs": 53000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EQb8hI5aefM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvAsoPCNx7v_R8VOo_jx5-kQ9z-g"
+        },
+        {
+          "videoId": "BguppN0yUjk",
+          "title": "The Beatles - Octopus's Garden (Naked Mix)",
+          "channel": "Rock Band Stems",
+          "durationMs": 171000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BguppN0yUjk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l5khpzaJvlbC9UPM--RZOfmb7DRA"
+        },
+        {
+          "videoId": "FVGHZ95QADU",
+          "title": "THE BEATLES - Octopus's Garden (2025 Fan Stereo Remix & Remaster)",
+          "channel": "remix forge",
+          "durationMs": 171000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FVGHZ95QADU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3leHeuBrsrqI3fV0PCUzEKfJgkaFQ"
+        },
+        {
+          "videoId": "v5FBEFRn2Ac",
+          "title": "The Beatles - Octopus's Garden - Isolated Lead Guitar",
+          "channel": "Rock Band Stems",
+          "durationMs": 170000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/v5FBEFRn2Ac/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k57TrYPJw27xkyw3K9sa1VKsgIqw"
+        }
+      ],
+      "acceptable": [
+        "A7coEcXjd7Q",
+        "BynfJeqdwQU"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "I Want You (She’s So Heavy)",
+        "albumTitle": "Abbey Road",
+        "durationMs": 467000
+      },
+      "candidates": [
+        {
+          "videoId": "tAe2Q_LhY8g",
+          "title": "I Want You (She's So Heavy) (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 468000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NcAtTMYS7SI",
+          "title": "I Want You (She's So Heavy) (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 468000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YFDg-pgE0Hk",
+          "title": "While My Guitar Gently Weeps (2018 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FcHyTNz7OH4tuNMjHf9L_jQVuIu2IYV9uVvyPEzSEbdOKYkLsiXyaHpnSDIrZmmxwUbQYwdG8qWMkX3p=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "wQA59IkCF5I",
+          "title": "Dear Prudence (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 236000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Man4Xw8Xypo",
+          "title": "Blackbird (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 139000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "525dhNIINMc",
+          "title": "I Want You/She's so Heavy",
+          "channel": "Paul Santa Maria",
+          "durationMs": 30000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/0qf03u-HdRpWuBkkbN2m7Di9g4PPYi2Qo6GZcSdHzJI-lRRI8YT3f1G9f3muQF_T1WShv7jv94IA7Go=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "hJ_rpvVF1AE",
+          "title": "The Beatles I Want You (She’s So Heavy) Guitar Cover ",
+          "channel": "Marks classic Rock covers",
+          "durationMs": 473000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hJ_rpvVF1AE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kNmwtolzEYQ6Dd3EiM1MajMr8fcQ"
+        },
+        {
+          "videoId": "QR8EQIusnnE",
+          "title": "I Want You (She's So Heavy) - The Beatles (cover by Juliette Valduriez)",
+          "channel": "Juliette Jade",
+          "durationMs": 73000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QR8EQIusnnE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mxQr0MrxMxPhqd4YQiRobaYLqZLA"
+        },
+        {
+          "videoId": "q8hyqDAGZeI",
+          "title": "The Beatles - I Want You (She's so heavy) (Cover) I'm Pete, This is The Peatles...",
+          "channel": "Beatle Pete",
+          "durationMs": 481000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/q8hyqDAGZeI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nsaLLzq4bsll-4KLYRiI8cfvjxSw"
+        },
+        {
+          "videoId": "ZEtGVFS6yXY",
+          "title": "I Want You (She's So Heavy)",
+          "channel": "TheBeatlesOnDemand",
+          "durationMs": 471000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZEtGVFS6yXY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kikS69lwkPvD_BleFawisws2nSQw"
+        },
+        {
+          "videoId": "qC7zyFdepvE",
+          "title": "The Beatles - \"I Want You (She's So Heavy)\" (Bass Cover)",
+          "channel": "Ryan Hendry",
+          "durationMs": 469000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qC7zyFdepvE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mujAJEsvtbJDe678q8r0CpfAU0-A"
+        },
+        {
+          "videoId": "F9HW1iSx9F4",
+          "title": "The Beatles - I Want You (She's So Heavy) - (Short Version)",
+          "channel": "DefNotAndresito",
+          "durationMs": 185000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/F9HW1iSx9F4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kznhLl00LPi8fqKA1QGHIQsXBAsA"
+        }
+      ],
+      "acceptable": [
+        "tAe2Q_LhY8g",
+        "NcAtTMYS7SI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Here Comes the Sun",
+        "albumTitle": "Abbey Road",
+        "durationMs": 186000
+      },
+      "candidates": [
+        {
+          "videoId": "xUNqsfFUwhY",
+          "title": "Here Comes The Sun (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 186000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "nHOCGobDRSY",
+          "title": "Here Comes the Sun [Extended Mix] (feat. R. Horton)",
+          "channel": "Movetown",
+          "durationMs": 333000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ahvqdcrqggv3zp8KJo1kCrl7M2eJGMEZcPBvB42XXKUJx7tFdWhUu9wilw-M4B3T9LsbRoCsznDqJbU=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ONERN7TVKgo",
+          "title": "Sun King (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 147000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2y1hyUl9jn8",
+          "title": "Here Comes The Sun (feat. Yusuf / Cat Stevens)",
+          "channel": "The Beat Bugs",
+          "durationMs": 190000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6BHy2r_c7c7xNvtgXBrvfvoI60Db-a_QeVgk6upYOnOzXZO8HSlu9ustgSdt4bEVMNeujoJJpjJgIpo=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "90M60PzmxEE",
+          "title": "Across The Universe (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 229000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/octdAIhLRBSYd5JKOeTsF5zNhQ4C0L3JtOnjUYPvHLtJaxXr68NVW8gUfsE05aarfaDmZe_ibrVMxo-y4g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NrgmdOz227I",
+          "title": "Yesterday (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 126000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cHaRyci2upQidmt3iHYeAzbkFJ_c1vXEJbpVh-RZpAnbyMNOtOAeZdNMoJnUrRMZnjipmxfxvuvBeFzhWw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KQetemT1sWc",
+          "title": "The Beatles - Here Comes The Sun (Official Music Video) [2019 Mix]",
+          "channel": "The Beatles",
+          "durationMs": 192000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KQetemT1sWc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k0UJq7U9uSo-_Gq61E1OwbaG4ebQ"
+        },
+        {
+          "videoId": "m3Fm3CUwZ7g",
+          "title": "Here Comes The Sun (Karaoke) - Beatles",
+          "channel": "KaraokeJP",
+          "durationMs": 205000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/m3Fm3CUwZ7g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lmgxaez-MGCsbxs5BxV8zpkNx5xA"
+        },
+        {
+          "videoId": "Po1MworiHuM",
+          "title": "HERE COMES THE SUN - Beatles (HD Karaoke)",
+          "channel": "Atomic Karaoke... ",
+          "durationMs": 201000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Po1MworiHuM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lvo7lnNUpBmtsWh7MDmfc7k75pSQ"
+        },
+        {
+          "videoId": "k7ISQWsDQD4",
+          "title": "Here Comes the Sun  SHERYL CROW",
+          "channel": "sunryse111",
+          "durationMs": 178000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/k7ISQWsDQD4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ndEhHrMy2TmLiwqnltTqeQZeCMoQ"
+        },
+        {
+          "videoId": "Ex5doCuhWKI",
+          "title": "Beatles Cartoon - \"Here Comes The Sun\"",
+          "channel": "ROCK AUSTIN",
+          "durationMs": 211000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ex5doCuhWKI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3my2TCFIr9iC7N64jF-hRG1bNtc3w"
+        },
+        {
+          "videoId": "BydzzeLWyl4",
+          "title": "The Beatles - Here Comes The Sun [Tradução/Legendado]",
+          "channel": "Nostalgia",
+          "durationMs": 184000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BydzzeLWyl4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kkMhxWihFf8hXGO1jdsBw4KU18tQ"
+        }
+      ],
+      "acceptable": [
+        "xUNqsfFUwhY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Because",
+        "albumTitle": "Abbey Road",
+        "durationMs": 166000
+      },
+      "candidates": [
+        {
+          "videoId": "hL0tnrl2L_U",
+          "title": "Because (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 166000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2XyuywVao7g",
+          "title": "Because (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 166000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "i5xnGOvhBWQ",
+          "title": "Being For The Benefit Of Mr Kite! / I Want You (She's So Heavy) / Helter Skelter",
+          "channel": "The Beatles",
+          "durationMs": 203000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RvX-sRBt7B1CPW2z0vIw7kGhq8xXf7FTFZIbOQscCYadjjErfZ4H0eM62m53ExzQTe1oMDma420HejwlVA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dfbAAiL5ec8",
+          "title": "(Just Like) Starting Over (Ultimate Mix)",
+          "channel": "John Lennon",
+          "durationMs": 236000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/PM0GAJWGVc70TZcqX0vMZ-Ufhq3mKSGRbU_5gfXCjcBHFOd1X1GLSgj-HXgYtKvCQzu22IdrGunRufQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6bdqdO5LAIA",
+          "title": "Because",
+          "channel": "The Beatles",
+          "durationMs": 165000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RvX-sRBt7B1CPW2z0vIw7kGhq8xXf7FTFZIbOQscCYadjjErfZ4H0eM62m53ExzQTe1oMDma420HejwlVA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EGlo9LzmOME",
+          "title": "Getting Better (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 169000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BfHLoMyzk389QwfEx3Ewr-J4g0nCbbrVzBt43qHtdfnX75veUIropjgAShejer3PzEG3yjSEZsLr-Q9a=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "E88urypmMTY",
+          "title": "“Because”  Beatles isolated original George taken from first of 3 harmonies + instrumental",
+          "channel": "Mizo beat",
+          "durationMs": 176000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/E88urypmMTY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lKShhxcMBnbZWTZhR0adq2P8z1Lg"
+        },
+        {
+          "videoId": "TjUZ7ZxKRTs",
+          "title": "Across The Universe - Because.flv",
+          "channel": "Rocio Fernandez",
+          "durationMs": 144000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TjUZ7ZxKRTs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kPqiX4oR0C15ImQoVDfAsnC0W8hw"
+        },
+        {
+          "videoId": "PF1VakjWd0U",
+          "title": "Because- The Beatles with lyrics",
+          "channel": "megamee",
+          "durationMs": 166000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PF1VakjWd0U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lHGrTpGXBiz4ZClqJhaFdDNSP0Mw"
+        },
+        {
+          "videoId": "Nd7hc2fyQn8",
+          "title": "Because - The Beatles - Piano",
+          "channel": "Piano with Jerome Z",
+          "durationMs": 167000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Nd7hc2fyQn8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mqo3X1wpKQin-HNhrCp7KApHBcqA"
+        },
+        {
+          "videoId": "Opxhh9Oh3rg",
+          "title": "Now And Then",
+          "channel": "The Beatles",
+          "durationMs": 276000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Opxhh9Oh3rg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nGGby-4v5fKsXhunGVo-ExaRx-mg"
+        },
+        {
+          "videoId": "RQe_X-ppaLw",
+          "title": "The Beatles - Because (Aula39 - Acapella Cover | Tribute to John Lennon)",
+          "channel": "The Biplano Team",
+          "durationMs": 106000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RQe_X-ppaLw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kbF7gD6g5p1arHBIaGUEZ5zvymZg"
+        }
+      ],
+      "acceptable": [
+        "hL0tnrl2L_U",
+        "2XyuywVao7g"
+      ],
+      "note": "The plain \"Because\" at 165 s may be the LOVE mix; left out as unknown."
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "You Never Give Me Your Money",
+        "albumTitle": "Abbey Road",
+        "durationMs": 242000
+      },
+      "candidates": [
+        {
+          "videoId": "BpndGZ71yww",
+          "title": "You Never Give Me Your Money (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "a4Ujexj9YGs",
+          "title": "The Long One (Comprising of ‘You Never Give Me Your Money’, ’Sun King’/’Mean Mr Mustard’, ‘Her Majesty’, ‘Polythene Pam’/’She Came In Through The Bathroom Window’, ’Golden Slumbers’/ ’Carry That Weight’, ’The End’)",
+          "channel": "The Beatles",
+          "durationMs": 971000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "R_41J_2qf6U",
+          "title": "You Never Give Me Your Money (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sDcDCZGcZj8",
+          "title": "Rocky Raccoon (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 214000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "mJag19WoAe0",
+          "title": "Maxwell's Silver Hammer (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "kfSQkZuIx84",
+          "title": "Drive My Car (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 149000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IjEb5kMRk7qimcH3BCJaK85pf79X383z5KNrAxJSNOHVWC41_e66Id233ZGj1AQhH1H5AiKxQMEbHPn0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "5upQOuKxjmg",
+          "title": "THE BEATLES - \"YOU NEVER GIVE ME YOUR MONEY\" (2019 MIX) - FAN VIDEO (HD)",
+          "channel": "Tony Smith",
+          "durationMs": 249000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5upQOuKxjmg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nesEg3oJUn8hdaPW8No2M79GumsQ"
+        },
+        {
+          "videoId": "ZpcCHbnvhaU",
+          "title": "Paloma Faith - You Never Give Me Your Money live Manchester Academy 19-03-10",
+          "channel": "orezlyrad",
+          "durationMs": 169000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZpcCHbnvhaU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lIxasDPLTYixIToaoAdGvVWKbHUw"
+        },
+        {
+          "videoId": "b1q5sn21ZkQ",
+          "title": "The Beatles - Golden Slumbers / Carry That Weight / The End (Official Music Video)",
+          "channel": "{The New}",
+          "durationMs": 323000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/b1q5sn21ZkQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzwE7rE8DF55vvE8SOLoI9iMxl4A"
+        },
+        {
+          "videoId": "edT_2mzNZw4",
+          "title": "You Never Give Me Your Money (The Beatles)",
+          "channel": "troubleclef",
+          "durationMs": 216000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/edT_2mzNZw4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mkyuR58uNu-kUxCRP-BxnmSk4A4A"
+        },
+        {
+          "videoId": "tcgQ9ay9_Co",
+          "title": "You Never Give Me Your Money - The Beatles ( Karaoke Lyrics )",
+          "channel": "Thiếu Lâm Hắc Hổ Thiết Quyền Đạo Của võ sĩ Tô Sơn Thái Bình",
+          "durationMs": 250000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tcgQ9ay9_Co/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n8blhc98YCiGhv5SOSDF_VstSSnQ"
+        },
+        {
+          "videoId": "dw7iYPS8IA8",
+          "title": "The Beatles - You Never Give Me Your Money |DRUM SHEET|",
+          "channel": "DrumSheets",
+          "durationMs": 224000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dw7iYPS8IA8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kQIJ-XuW5jQV5u4VTMIgJWaSU1xw"
+        }
+      ],
+      "acceptable": [
+        "BpndGZ71yww",
+        "R_41J_2qf6U"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Sun King",
+        "albumTitle": "Abbey Road",
+        "durationMs": 146000
+      },
+      "candidates": [
+        {
+          "videoId": "6bNMxWGHlTI",
+          "title": "Sun King (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 147000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ONERN7TVKgo",
+          "title": "Sun King (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 147000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UPBd8eHQqIw",
+          "title": "Fixing A Hole (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 157000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BfHLoMyzk389QwfEx3Ewr-J4g0nCbbrVzBt43qHtdfnX75veUIropjgAShejer3PzEG3yjSEZsLr-Q9a=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "FvJzRmaKe-s",
+          "title": "Sun King (Take 20)",
+          "channel": "The Beatles",
+          "durationMs": 195000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tfhmkfz3q8A",
+          "title": "Sunking (Chris SU Remix)",
+          "channel": "State of Mind",
+          "durationMs": 391000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4V_GypEIureZ-WMSIRyunizb6U3QRooW4Auz2v7TtIkimslBVbUwJdmjwu4HLZASg22D3SPOfSZB6d7Riw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "a4Ujexj9YGs",
+          "title": "The Long One (Comprising of ‘You Never Give Me Your Money’, ’Sun King’/’Mean Mr Mustard’, ‘Her Majesty’, ‘Polythene Pam’/’She Came In Through The Bathroom Window’, ’Golden Slumbers’/ ’Carry That Weight’, ’The End’)",
+          "channel": "The Beatles",
+          "durationMs": 971000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "1EWit9epx0s",
+          "title": "BEATLES, SUN KING Subt ingles y español",
+          "channel": "Angel506",
+          "durationMs": 149000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1EWit9epx0s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lUzirbO0M_d0spV1DBG5QNHnABmw"
+        },
+        {
+          "videoId": "6CVsBOjeDzk",
+          "title": "Medley from ABBEY ROAD",
+          "channel": "Maxime PETAUTON",
+          "durationMs": 1001000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6CVsBOjeDzk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3leslCwPPAlLNGiT3Lxt-wObsXiug"
+        },
+        {
+          "videoId": "-QysJMM44vc",
+          "title": "Sun King Reversed",
+          "channel": "The Beatles Reversed",
+          "durationMs": 147000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-QysJMM44vc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nSd82QzZkGpqUBUAmGL5-HfbzpGA"
+        },
+        {
+          "videoId": "sL0e8NvowRI",
+          "title": "Sun King - The Beegees (Beatles Cover)",
+          "channel": "Brawndiculous",
+          "durationMs": 178000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sL0e8NvowRI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m2RvDOuYbLWyaiZrwYZ1X-gUk-pw"
+        },
+        {
+          "videoId": "jY8BV_VZuaY",
+          "title": "The Beatles - Sun King - Guitar Track",
+          "channel": "BeatlesMixes",
+          "durationMs": 151000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jY8BV_VZuaY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZd8zOFZkqbOHVOc_Ve1B9Fn-vMw"
+        },
+        {
+          "videoId": "VcFfOHszVgA",
+          "title": "SUN KING THE BEATLES (2026 MIX)",
+          "channel": "ed brown",
+          "durationMs": 147000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VcFfOHszVgA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nDotN6WrdxHvtIqGhcC2kIWa9i4w"
+        }
+      ],
+      "acceptable": [
+        "6bNMxWGHlTI",
+        "ONERN7TVKgo"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Mean Mr Mustard",
+        "albumTitle": "Abbey Road",
+        "durationMs": 66000
+      },
+      "candidates": [
+        {
+          "videoId": "oMarHac3VpQ",
+          "title": "Mean Mr Mustard (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 67000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ts8L-6ghQuA",
+          "title": "Mean Mr Mustard (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 67000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "mJag19WoAe0",
+          "title": "Maxwell's Silver Hammer (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "GgsmCW26QA4",
+          "title": "Mean Mr Mustard (Esher Demo)",
+          "channel": "The Beatles",
+          "durationMs": 126000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FcHyTNz7OH4tuNMjHf9L_jQVuIu2IYV9uVvyPEzSEbdOKYkLsiXyaHpnSDIrZmmxwUbQYwdG8qWMkX3p=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UYeV7jLBXvA",
+          "title": "A Day In The Life (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 338000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BfHLoMyzk389QwfEx3Ewr-J4g0nCbbrVzBt43qHtdfnX75veUIropjgAShejer3PzEG3yjSEZsLr-Q9a=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MRsVwPp9zjs",
+          "title": "Lightening",
+          "channel": "Mean Mr Mustard",
+          "durationMs": 224000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wOpy8eucieq7jCcyITbsxqF-DkgJ8q_2NkBbR-MA0z41FEyzammsT7FxPdmQPuwH0tHv62ZBTsBkF0eF=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "O0VseHJ0NMM",
+          "title": "The Beatles - Mean Mr.Mustard (1969)",
+          "channel": null,
+          "durationMs": null,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/O0VseHJ0NMM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kZHSYUTvd5_iSHnAWkiKL_E2m6mg"
+        },
+        {
+          "videoId": "6CVsBOjeDzk",
+          "title": "Medley from ABBEY ROAD",
+          "channel": "Maxime PETAUTON",
+          "durationMs": 1001000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6CVsBOjeDzk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3leslCwPPAlLNGiT3Lxt-wObsXiug"
+        },
+        {
+          "videoId": "hxP_bXsIva8",
+          "title": "Thomas the Tank Engine Main Theme - The Beatles - Mean Mr. Mustard",
+          "channel": "Daniel Celano",
+          "durationMs": 73000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hxP_bXsIva8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3neE9ziWQrvL-njk6fepj0u9Q_sjA"
+        },
+        {
+          "videoId": "meLpJ2eT0ZI",
+          "title": "The Beatles Mean Mr Mustard with Lyrics High Quality Audio",
+          "channel": "beatleswithwords",
+          "durationMs": 67000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/meLpJ2eT0ZI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mhPNokfMPaMuhV5FGvOb5K-LkqjA"
+        },
+        {
+          "videoId": "M_GKzqm9hu4",
+          "title": "The Beatles : Mean Mister Mustard (Take 20)",
+          "channel": "BLUE JAY WAY",
+          "durationMs": 72000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/M_GKzqm9hu4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3myLZdhNKVEPpbHRHyR2FdpZQkHbA"
+        },
+        {
+          "videoId": "U9miGu8U1t8",
+          "title": "The Beatles - Mean Mr. Mustard, Polythene Pam & She Came In Through The Bathroom Window Subtitulado",
+          "channel": "Diego Aarón Pérez Juárez",
+          "durationMs": 263000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/U9miGu8U1t8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kAbccR8gKjBJ0s3V-2G7BXG16jDA"
+        }
+      ],
+      "acceptable": [
+        "oMarHac3VpQ",
+        "Ts8L-6ghQuA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Polythene Pam",
+        "albumTitle": "Abbey Road",
+        "durationMs": 73000
+      },
+      "candidates": [
+        {
+          "videoId": "Cb0dTdTeHMU",
+          "title": "Polythene Pam (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 73000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Mw_9MhbGh2c",
+          "title": "Polythene Pam (Take 27)",
+          "channel": "The Beatles",
+          "durationMs": 100000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BpndGZ71yww",
+          "title": "You Never Give Me Your Money (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "5Y46SfJ7E7k",
+          "title": "Polythene Pam (Esher Demo)",
+          "channel": "The Beatles",
+          "durationMs": 87000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FcHyTNz7OH4tuNMjHf9L_jQVuIu2IYV9uVvyPEzSEbdOKYkLsiXyaHpnSDIrZmmxwUbQYwdG8qWMkX3p=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Hle2TzJ8eAk",
+          "title": "Polythene Pam (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 73000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "a4Ujexj9YGs",
+          "title": "The Long One (Comprising of ‘You Never Give Me Your Money’, ’Sun King’/’Mean Mr Mustard’, ‘Her Majesty’, ‘Polythene Pam’/’She Came In Through The Bathroom Window’, ’Golden Slumbers’/ ’Carry That Weight’, ’The End’)",
+          "channel": "The Beatles",
+          "durationMs": 971000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "kW-xkvmyUG8",
+          "title": "The Beatles | Polythene Pam [432HZ/HQ]",
+          "channel": "Maxy Ruiz737",
+          "durationMs": 76000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kW-xkvmyUG8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nvy5T755P6BmEIzIHNjdg5oGRXQg"
+        },
+        {
+          "videoId": "4DOuiuEWmfs",
+          "title": "The Beatles - Polythene Pam (Isolated Bass)",
+          "channel": "Daniel Celano",
+          "durationMs": 72000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4DOuiuEWmfs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3luYfxV6XGC4zwBrq3IYPtbSu6X1w"
+        },
+        {
+          "videoId": "6j2TP4WJ7L4",
+          "title": "The Beatles - Polythene Pam (No Guitar)",
+          "channel": "BeatleGeorge",
+          "durationMs": 73000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6j2TP4WJ7L4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXo9n_yB7CEPe9zvOzFptGPe7RPg"
+        },
+        {
+          "videoId": "zqg-eAxDwLI",
+          "title": "The Beatles Polythene Pam with lyrics High Quality Audio",
+          "channel": "beatleswithwords",
+          "durationMs": 76000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/zqg-eAxDwLI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nTBZjC-xruFKvESmGcgeBjuI6h9A"
+        },
+        {
+          "videoId": "fT92hfWIXkM",
+          "title": "Polythene Pam-The Beatles",
+          "channel": "Kevin Newsome",
+          "durationMs": 74000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fT92hfWIXkM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3np42-0yqJ4guRAvhIwrYY4W4h8Zg"
+        },
+        {
+          "videoId": "j0D0A-e-UHo",
+          "title": "The Beatles - Polythene Pam/She Came In Through The Bathroom Window - Isolated Bass",
+          "channel": "RBStems2",
+          "durationMs": 189000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/j0D0A-e-UHo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kHbx5I5HBuAZweNfJ3juoM-1TYLw"
+        }
+      ],
+      "acceptable": [
+        "Cb0dTdTeHMU",
+        "Hle2TzJ8eAk"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "She Came In Through the Bathroom Window",
+        "albumTitle": "Abbey Road",
+        "durationMs": 118000
+      },
+      "candidates": [
+        {
+          "videoId": "NVv7IzEVf3M",
+          "title": "She Came In Through The Bathroom Window (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 119000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "39yE2T1xMls",
+          "title": "She Came In Through The Bathroom Window (Apple Studio)",
+          "channel": "The Beatles",
+          "durationMs": 217000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KS07aBkgPPReRdSFphMz-73Fp7_Bu84wnThUnN0THFAQJxpegt_Yhykr2DyKs5mOcbLV1C0MAc-6YNQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "vdvnOH060Qg",
+          "title": "Happiness Is A Warm Gun (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 165000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "VaBPY78D88g",
+          "title": "She's Leaving Home (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 216000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BfHLoMyzk389QwfEx3Ewr-J4g0nCbbrVzBt43qHtdfnX75veUIropjgAShejer3PzEG3yjSEZsLr-Q9a=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9BznFjbcBVs",
+          "title": "Oh! Darling (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "bXLlkPICrX8",
+          "title": "She Came In Through The Bathroom Window (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 119000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "SiqEfNx2V2k",
+          "title": "Polythene Pam / She Came In Through The Bathroom Window - The Beatles (Original)",
+          "channel": "The Beatles Musica",
+          "durationMs": 192000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SiqEfNx2V2k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lQJ4dNq906RQrKpd6bHt-E0p6lpw"
+        },
+        {
+          "videoId": "FaTpxgKKkD0",
+          "title": "Paul McCartney - Too Many People / She Came In Through the Bathroom Window (4K Live, 2005)",
+          "channel": "All About Beatles",
+          "durationMs": 336000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FaTpxgKKkD0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lE7-V2BX6elshvxP1_ObjTfmlVZA"
+        },
+        {
+          "videoId": "jlIi1FqfdZY",
+          "title": "Paul Plays \"She Came In Through The Bathroom Window\" | The Beatles: Get Back",
+          "channel": "TheBeatlesLyrics",
+          "durationMs": 181000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jlIi1FqfdZY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mjVpB2wkZVqS-wWIQwUuqM-FoCqw"
+        },
+        {
+          "videoId": "kvQy2BfB7fM",
+          "title": "She Came In Through The Bathroom Window - The Beatles Black Album",
+          "channel": "NorthernEven",
+          "durationMs": 668000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kvQy2BfB7fM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l6so8IFuFJeOjTKM2mcA8c62FGiw"
+        },
+        {
+          "videoId": "1ghN3QFvF8Q",
+          "title": "She Came In Through The Bathroom Window — Anthology 4 Version",
+          "channel": "The Continuing History Of The Beatles Second Part",
+          "durationMs": 173000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1ghN3QFvF8Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mMTwUJmc4k5oYq6C-pmQv_Nx9vOQ"
+        },
+        {
+          "videoId": "XJByrCHClkA",
+          "title": "The Beatles - She Came Through The Bathroom Window (Band Demo)",
+          "channel": "Rokai",
+          "durationMs": 179000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XJByrCHClkA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n2pQI7RsI1nT3btfvx5jgf_lGjBw"
+        }
+      ],
+      "acceptable": [
+        "NVv7IzEVf3M",
+        "bXLlkPICrX8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Golden Slumbers",
+        "albumTitle": "Abbey Road",
+        "durationMs": 92000
+      },
+      "candidates": [
+        {
+          "videoId": "AcQjM7gV6mI",
+          "title": "Golden Slumbers (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 92000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dHcPdqWYTc0",
+          "title": "Golden Slumbers / Carry That Weight (Takes 1-3 / Medley)",
+          "channel": "The Beatles",
+          "durationMs": 201000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Unkxz5XITiA",
+          "title": "Golden Slumber Lullabies for Newborn Relaxation",
+          "channel": "Little Baby Lullabies",
+          "durationMs": 172000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Gib0mTLhVnFGOAYl4Nf-Tg5EGmqUo5TgGc9r3Nfd4PDfk_pVjXY3F_ss9g1wU4YiaGSLquMLPx49xaGh=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "p-abNGP1BK4",
+          "title": "I Will (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 106000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "S0qZihsWHdU",
+          "title": "Golden Slumbers / Carry That Weight",
+          "channel": null,
+          "durationMs": 198000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/xjKhAi6h3jAfy6z33cx8jUs0WCE8USrBK3nxbVV1aIQpBjPfGyPONr9T5gvaYeAqQBmF_KpPKROE0g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "hwi2ynHPB80",
+          "title": "Golden Slumbers (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 92000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "b1q5sn21ZkQ",
+          "title": "The Beatles - Golden Slumbers / Carry That Weight / The End (Official Music Video)",
+          "channel": "{The New}",
+          "durationMs": 323000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/b1q5sn21ZkQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzwE7rE8DF55vvE8SOLoI9iMxl4A"
+        },
+        {
+          "videoId": "zp40pPQubG8",
+          "title": "Dua Lipa - Golden Slumbers - (Lyrics edit) - The Beatles Cover",
+          "channel": "Chiqui Random",
+          "durationMs": 224000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/zp40pPQubG8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l-VEnMLnvUXCwOyFuyWWlCJTM-wA"
+        },
+        {
+          "videoId": "6CVsBOjeDzk",
+          "title": "Medley from ABBEY ROAD",
+          "channel": "Maxime PETAUTON",
+          "durationMs": 1001000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6CVsBOjeDzk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3leslCwPPAlLNGiT3Lxt-wObsXiug"
+        },
+        {
+          "videoId": "FoWnlmOS08g",
+          "title": "The Beatles - Golden Slumbers, Carry That Weight, The End - Lyrics - HQ",
+          "channel": "mcytnews",
+          "durationMs": 315000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FoWnlmOS08g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lp1Js--Ma8JGCAIu808PHaQ-jMrQ"
+        },
+        {
+          "videoId": "1hbGxIEyU9s",
+          "title": "Ben Folds - Golden Slumbers (from \"I Am Sam\")",
+          "channel": "GCB Music",
+          "durationMs": 102000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1hbGxIEyU9s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nbOc8hVSULowMwxZez-jCtffkgAg"
+        },
+        {
+          "videoId": "BNbP3v-dQ6k",
+          "title": "Birgitte Velsvik | Golden Slumber / Carry That Weight | Blind Auditions | The Voice Norway 2026",
+          "channel": "The Voice Norway",
+          "durationMs": 131000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BNbP3v-dQ6k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nDqSYuCBCVZ1WHvN6w8satVUvaMg"
+        }
+      ],
+      "acceptable": [
+        "AcQjM7gV6mI",
+        "hwi2ynHPB80"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Carry That Weight",
+        "albumTitle": "Abbey Road",
+        "durationMs": 97000
+      },
+      "candidates": [
+        {
+          "videoId": "6B224XDJw6g",
+          "title": "Carry That Weight (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 97000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dHcPdqWYTc0",
+          "title": "Golden Slumbers / Carry That Weight (Takes 1-3 / Medley)",
+          "channel": "The Beatles",
+          "durationMs": 201000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "rrW5W8stvTg",
+          "title": "Golden Slumber / Carry That Weight (Live)",
+          "channel": null,
+          "durationMs": 128000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/iE86eKYm4UiajJL9NAO0KdsUMt3Rcbb16K8lmAxEwksxx_MarUhfhOZT4--1u2bqk3SS_PZr4iVC_U-2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KdsM2y3xHXY",
+          "title": "Carry That Weight",
+          "channel": null,
+          "durationMs": 128000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/GIrI_bXXvWN09HTuGK2_YQxOtS8jLxBjTkhJUXlHEWZ76pUGPp95S1ZY1gDxL4Cf_plMoKDFJ3g1E8x1=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "mJag19WoAe0",
+          "title": "Maxwell's Silver Hammer (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "0RagyYjgY4g",
+          "title": "Carry That Weight (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 97000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "b1q5sn21ZkQ",
+          "title": "The Beatles - Golden Slumbers / Carry That Weight / The End (Official Music Video)",
+          "channel": "{The New}",
+          "durationMs": 323000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/b1q5sn21ZkQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzwE7rE8DF55vvE8SOLoI9iMxl4A"
+        },
+        {
+          "videoId": "VsUMpTdQ3rc",
+          "title": "THE BEATLES - Carry That Weight (2025 Fan Stereo Remix & Remaster)",
+          "channel": "remix forge",
+          "durationMs": 97000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VsUMpTdQ3rc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSf8ui7q1k5l8ITjrUbtwnRMr53Q"
+        },
+        {
+          "videoId": "-hoJIKVQSUM",
+          "title": "The Beatles - Golden Slumbers/Carry That Weight (Isolated Piano)",
+          "channel": "Beatle J ",
+          "durationMs": 197000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-hoJIKVQSUM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3moviQPAs4czb7XkLDF4DE3sGzXzg"
+        },
+        {
+          "videoId": "IJ6fA1po4KM",
+          "title": "Bootleg Beatles- Golden Slumbers/Carry That Weight/ The End at Bham Symphony Hall. 16.12.25",
+          "channel": "Paul Cornock",
+          "durationMs": 326000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IJ6fA1po4KM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lgy9QXT3xzsgjbxa8km1ii4s4PYA"
+        },
+        {
+          "videoId": "rPSSZ8llowU",
+          "title": "Golden Slumbers / Carry That Weight / The End (Instrumental from Yesterday)",
+          "channel": "Rubén Vásquez",
+          "durationMs": 323000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rPSSZ8llowU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nwr3foS3QQU-Ii7_nQFEq3m9Y0CA"
+        },
+        {
+          "videoId": "AiVZxmx-n5I",
+          "title": "The Beatles - Golden Slumbers(extended)",
+          "channel": "Meenteeng",
+          "durationMs": 367000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AiVZxmx-n5I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nrxlZd062_B5G7NE_vMtlZf1AAIg"
+        }
+      ],
+      "acceptable": [
+        "6B224XDJw6g",
+        "0RagyYjgY4g"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "The End",
+        "albumTitle": "Abbey Road",
+        "durationMs": 140000
+      },
+      "candidates": [
+        {
+          "videoId": "12R4FzIhdoQ",
+          "title": "The End (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 142000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9qisM02GZas",
+          "title": "The End (2019 Mix)",
+          "channel": "The Beatles",
+          "durationMs": 142000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VXxc8oK7A7SGIY-hueFohH1Kd361e8UiMZXnKb2rpKTYaR-UgdTE07LyoGeQ30vpwEr6nlx1f2Fycvr0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2LvieybuRcI",
+          "title": "Within You Without You / Tomorrow Never Knows",
+          "channel": "The Beatles",
+          "durationMs": 188000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RvX-sRBt7B1CPW2z0vIw7kGhq8xXf7FTFZIbOQscCYadjjErfZ4H0eM62m53ExzQTe1oMDma420HejwlVA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "_7xMfIp-irg",
+          "title": "All You Need Is Love (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 232000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DSzJ4yB0HvDMzAUp5_XCo0Jo79GywHqZFJayAVfpoy6Yv-p7DVN-lJxuuYzAYAoDqmxGBDn5kJXaagKR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9pRGoSbYHQE",
+          "title": "The End",
+          "channel": "The Doors",
+          "durationMs": 711000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/YMJj41vKYw6EhQqPtrisvLej6r1lYAq1oL0aJgU5plYhCKXAEu5XdVdA_HyKPH3CLZ3O1ieFKnjSCys2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Cj-w0641nbY",
+          "title": "Her Majesty (Takes 1-3)",
+          "channel": "The Beatles",
+          "durationMs": 94000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "do0XC1YFZKk",
+          "title": "Steven Tyler - Golden Slumbers, in The End",
+          "channel": "Liviu Balint",
+          "durationMs": 178000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/do0XC1YFZKk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3Z8qhfVOY1b-aKfftOPo3SQFZ-g"
+        },
+        {
+          "videoId": "B7VaUSNd8xQ",
+          "title": "Two Of Us (Naked Version / Remastered 2013)",
+          "channel": "The Beatles",
+          "durationMs": 211000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/B7VaUSNd8xQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ldDEzbvKvACyfr3_Jw0nBv5kYAEQ"
+        },
+        {
+          "videoId": "b1q5sn21ZkQ",
+          "title": "The Beatles - Golden Slumbers / Carry That Weight / The End (Official Music Video)",
+          "channel": "{The New}",
+          "durationMs": 323000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/b1q5sn21ZkQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzwE7rE8DF55vvE8SOLoI9iMxl4A"
+        },
+        {
+          "videoId": "yYvkICbTZIQ",
+          "title": "Paperback Writer",
+          "channel": "The Beatles",
+          "durationMs": 150000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yYvkICbTZIQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nEMFZe2WmtN-ONoIfGQwf1OpTzGg"
+        },
+        {
+          "videoId": "9_c2XZd9mMo",
+          "title": "The Beatles - And I Love Her (Official Music Video)",
+          "channel": "cool beans",
+          "durationMs": 153000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9_c2XZd9mMo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m4Oh7U12hhw5GwhlaV5kj3pLKx_w"
+        },
+        {
+          "videoId": "ZFVEAl5gJCM",
+          "title": "paul mccartney golden slumbers carry that weight the end HD",
+          "channel": "Jose Guerra",
+          "durationMs": 423000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZFVEAl5gJCM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mCr9bDEhk6Y3OlVR3r4Ru2y-jt4w"
+        }
+      ],
+      "acceptable": [
+        "12R4FzIhdoQ",
+        "9qisM02GZas"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "The Beatles",
+        "trackTitle": "Her Majesty",
+        "albumTitle": "Abbey Road",
+        "durationMs": 23000
+      },
+      "candidates": [
+        {
+          "videoId": "Cj-w0641nbY",
+          "title": "Her Majesty (Takes 1-3)",
+          "channel": "The Beatles",
+          "durationMs": 94000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Mh1hKt5kQ_4",
+          "title": "Her Majesty (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 26000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmG1q9eu3ub2CtYcgArvzpiehqUpZGuLsOa_B0Bxkwxdfsk9r7nRzAQy1P5dTjqerODLxq3LycWGWW5m=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ZbUULRUm-yE",
+          "title": "Old Brown Shoe (Take 2)",
+          "channel": "The Beatles",
+          "durationMs": 196000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g8bzAg2zxvdnm7ismLMYLA9-9azb4y6VP2uOF56A2G2rpsqLHT6mrJWXRKq_VttXQZ-o-jmVgTFIVgdj=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TBubLhDzLs4",
+          "title": "Her Majesty",
+          "channel": null,
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IG2nFKtKi9HiJXkM_U1ByxbK6k1d0EnTk53ITwFVHRC7ZtiyM4gxbXrP3cONEBFahVjsp3CbFrwTfjCIcg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HzvDofigTKQ",
+          "title": "Let It Be",
+          "channel": "The Beatles",
+          "durationMs": 231000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/O0BM0qveWB40423x8L9AdJxuMcBhFg0x_UtCbFQ_pRwbF412bmnlKj420gEPx1wwwAVpyXHpHp35cAU=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "vWW2SzoAXMo",
+          "title": "Helter Skelter (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 270000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "P_VhpoIjpfY",
+          "title": "The Beatles - Her Majesty (2026 New Stereo Remix)",
+          "channel": "Santu Música | The Beatles",
+          "durationMs": 23000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/P_VhpoIjpfY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nu5xg-gSNNxpYmxrEKxxd5jrsn3Q"
+        },
+        {
+          "videoId": "MXqtYYq6yyU",
+          "title": "The Beatles - Her Majesty (Paul McCartney 2000s AI Voice)",
+          "channel": "IA COVERS",
+          "durationMs": 26000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MXqtYYq6yyU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mlJdm8x_9QsNsXr3zu7K23dpqphg"
+        },
+        {
+          "videoId": "Rp3hdk2O8pY",
+          "title": "The Beatles - Her Majesty (Instrumental)",
+          "channel": "Daniel Celano",
+          "durationMs": 26000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Rp3hdk2O8pY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nmUylhy6tlJ7zjW9JBxndfRC0rfA"
+        },
+        {
+          "videoId": "RXV1Fkh9D_I",
+          "title": "The Beatles - Abbey Road Medley (2009 Stereo Remaster)",
+          "channel": "Snakebonzai",
+          "durationMs": 1005000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RXV1Fkh9D_I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k437HyZeLQ2ptSiSyZGgjQhcWMfA"
+        },
+        {
+          "videoId": "scbfxn7Uk5g",
+          "title": "The Beatles - Her Majesty (Sub Español/Inglés)",
+          "channel": "Rick-Subs",
+          "durationMs": 30000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/scbfxn7Uk5g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k3qk7K69sfsYURaGe9by_yQ_ljjQ"
+        },
+        {
+          "videoId": "LAxHnbuKG2c",
+          "title": "The beatles- Her Majesty  Legendado Pt-Br",
+          "channel": "__zengard",
+          "durationMs": 28000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LAxHnbuKG2c/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m1Qnh_Y-v_tX83LLSy5nNbbk0Kkg"
+        }
+      ],
+      "acceptable": [
+        "Mh1hKt5kQ_4"
+      ],
+      "note": ""
+    }
+  ]
+}

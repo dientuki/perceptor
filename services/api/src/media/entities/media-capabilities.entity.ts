@@ -29,4 +29,7 @@ export class MediaCapabilities {
       'True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.',
   })
   listImportEnabled: boolean;
+
+  @Field()
+  musicEnabled: boolean;
 }

@@ -1,0 +1,228 @@
+import type { Job } from 'bullmq';
+import { chmod, rename, rm } from 'node:fs/promises';
+import { basename, dirname, extname, join } from 'node:path';
+import type { MusicConvertJob } from '../queue/types';
+import {
+  musicConvertDetails,
+  musicConvertFailed,
+  musicConvertStarted,
+  musicTrackConverted,
+} from '../api/music-convert-reports';
+import type { MusicConversion, MusicConvertedFacts } from '../api/music-convert-reports';
+import { getMetadata } from '../ffmpeg/metadata';
+import { runFfmpegCapture } from '../ffmpeg/capture';
+import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
+import { decideConversion } from '../music/decide-conversion';
+import type { MusicProbe } from '../music/decide-conversion';
+import { buildMusicConvertArgs, convertTempPath } from '../music/convert-args';
+import { KeyedError } from '../i18n/keyed-error';
+import {
+  ERROR_MUSIC_CONVERT_FAILED,
+  ERROR_MUSIC_CONVERT_UNREADABLE,
+  ERROR_MUSIC_DOWNLOAD_GONE,
+} from '../i18n/error-keys';
+
+const LOG = '[music-convert]';
+const STDERR_TAIL = 2_000;
+
+type ProbedFacts = Omit<MusicConvertedFacts, 'relativePath' | 'conversion'>;
+
+class GoneError extends Error {}
+
+function positiveInt(value: number): number | null {
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
+// Spec 127, REQ-9
+export function probedFacts(metadata: MusicProbe): ProbedFacts | null {
+  const audio = (metadata.streams ?? []).find((s) => s.codec_type === 'audio');
+  const codec = typeof audio?.codec_name === 'string' ? audio.codec_name.toLowerCase() : '';
+  const container = (metadata.format?.format_name ?? '').split(',')[0]?.trim() ?? '';
+  if (!audio || codec === '' || container === '') {
+    return null;
+  }
+
+  const streamBitrate = Number(audio.bit_rate);
+  const formatBitrate = Number(metadata.format?.bit_rate);
+  const bitrate = Number.isFinite(streamBitrate) && streamBitrate > 0 ? streamBitrate : formatBitrate;
+  const formatDuration = Number(metadata.format?.duration);
+  const duration = Number.isFinite(formatDuration) && formatDuration > 0 ? formatDuration : Number(audio.duration);
+
+  return {
+    container,
+    codec,
+    bitrateKbps: positiveInt(bitrate / 1000),
+    durationMs: positiveInt(duration * 1000),
+  };
+}
+
+// Spec 127, NFR-3
+async function reportOrGone<T>(id: number, send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (err) {
+    if (err instanceof KeyedError && err.key === ERROR_MUSIC_DOWNLOAD_GONE) {
+      throw new GoneError();
+    }
+    throw err;
+  }
+}
+
+async function removeWritten(path: string | null, inputPath: string): Promise<void> {
+  if (path === null || path === inputPath) {
+    return;
+  }
+  await rm(path, { force: true }).catch((err) => {
+    console.error(`${LOG} could not remove ${path}:`, err);
+  });
+}
+
+async function reportFailure(id: number, errorKey: string): Promise<void> {
+  try {
+    await reportOrGone(id, () => musicConvertFailed(id, errorKey, true));
+  } catch (err) {
+    if (err instanceof GoneError) {
+      console.log(`${LOG} ${id}: download gone, reporting nothing`);
+      return;
+    }
+    console.error(`${LOG} ${id}: musicConvertFailed(${errorKey}) was refused:`, err);
+  }
+}
+
+// Spec 127, REQ-3 REQ-6 REQ-9 REQ-10 REQ-11 NFR-3 T011
+export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<void> {
+  const id = job.data?.trackDownloadId;
+  if (typeof id !== 'number' || !Number.isInteger(id)) {
+    console.error(`${LOG} malformed payload, discarding: ${JSON.stringify(job.data)}`);
+    return;
+  }
+
+  let inputPath: string;
+  let targetFormat: string;
+  let conversionEnabled: boolean;
+  try {
+    const details = await reportOrGone(id, () => musicConvertDetails(id));
+    ({ inputPath, targetFormat, conversionEnabled } = details);
+    await reportOrGone(id, () => musicConvertStarted(id));
+  } catch (err) {
+    if (err instanceof GoneError) {
+      console.log(`${LOG} ${id}: download gone, reporting nothing`);
+      return;
+    }
+    if (err instanceof KeyedError) {
+      console.error(`${LOG} ${id}: api refused the job with ${err.key}, stopping`);
+      return;
+    }
+    throw err;
+  }
+
+  let metadata: MusicProbe;
+  try {
+    ({ metadata } = await getMetadata(inputPath));
+  } catch (err) {
+    console.error(`${LOG} ${id}: could not probe ${inputPath}:`, err);
+    await reportFailure(id, ERROR_MUSIC_CONVERT_UNREADABLE);
+    return;
+  }
+
+  const decision = decideConversion({ metadata, inputPath, targetFormat, conversionEnabled });
+  console.log(
+    `${LOG} ${id}: ${inputPath} target=${targetFormat} enabled=${conversionEnabled} -> ${decision.outcome}`,
+  );
+
+  if (decision.outcome === 'UNREADABLE') {
+    await reportFailure(id, ERROR_MUSIC_CONVERT_UNREADABLE);
+    return;
+  }
+
+  if (decision.outcome === 'KEPT') {
+    const facts = probedFacts(metadata);
+    if (!facts) {
+      await reportFailure(id, ERROR_MUSIC_CONVERT_UNREADABLE);
+      return;
+    }
+    await deliver(id, { relativePath: basename(inputPath), conversion: 'KEPT', ...facts }, null, inputPath);
+    return;
+  }
+
+  const tempPath = convertTempPath(inputPath);
+  const finalPath = join(
+    dirname(inputPath),
+    `${basename(inputPath, extname(inputPath))}${decision.extension}`,
+  );
+  const audio = (metadata.streams ?? []).find((s) => s.codec_type === 'audio');
+  const signal = musicConvertCancellation.register(id);
+  let written: string | null = null;
+
+  try {
+    let facts: ProbedFacts;
+    try {
+      await rm(tempPath, { force: true });
+      const args = buildMusicConvertArgs(inputPath, decision, audio?.sample_rate);
+      const result = await runFfmpegCapture(args, signal);
+      if (signal.aborted) {
+        throw new EncodeCancelledError();
+      }
+      if (result.code !== 0) {
+        throw new Error(`ffmpeg exited with code ${result.code}: ${result.stderr.slice(-STDERR_TAIL)}`);
+      }
+
+      await rename(tempPath, finalPath);
+      written = finalPath;
+      await chmod(finalPath, 0o664);
+
+      const probed = probedFacts((await getMetadata(finalPath)).metadata);
+      if (!probed) {
+        throw new Error(`the converted file ${finalPath} has no readable audio`);
+      }
+      facts = probed;
+    } catch (err) {
+      await rm(tempPath, { force: true }).catch((rmErr) => {
+        console.error(`${LOG} ${id}: could not remove ${tempPath}:`, rmErr);
+      });
+      await removeWritten(written, inputPath);
+
+      if (err instanceof EncodeCancelledError) {
+        console.log(`${LOG} ${id}: cancelled, reporting nothing`);
+        return;
+      }
+      console.error(`${LOG} ${id}: conversion failed:`, err);
+      await reportFailure(id, ERROR_MUSIC_CONVERT_FAILED);
+      return;
+    }
+
+    if (signal.aborted) {
+      await removeWritten(written, inputPath);
+      console.log(`${LOG} ${id}: cancelled, reporting nothing`);
+      return;
+    }
+
+    const conversion: MusicConversion = decision.outcome;
+    await deliver(id, { relativePath: basename(finalPath), conversion, ...facts }, written, inputPath);
+  } finally {
+    musicConvertCancellation.release(id);
+  }
+}
+
+async function deliver(
+  id: number,
+  facts: MusicConvertedFacts,
+  written: string | null,
+  inputPath: string,
+): Promise<void> {
+  try {
+    await reportOrGone(id, () => musicTrackConverted(id, facts));
+    console.log(`${LOG} ${id}: ${facts.conversion} ${facts.relativePath} (${facts.codec}/${facts.container})`);
+  } catch (err) {
+    if (err instanceof GoneError) {
+      await removeWritten(written, inputPath);
+      console.log(`${LOG} ${id}: download gone, removed what this job wrote, reporting nothing`);
+      return;
+    }
+    if (err instanceof KeyedError) {
+      console.error(`${LOG} ${id}: musicTrackConverted was refused with ${err.key}, stopping`);
+      return;
+    }
+    throw err;
+  }
+}

@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EpisodesService } from './episodes.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { QbittorrentClient, TorrentClientError } from '@/clients/torrent/client';
+import {
+  QbittorrentClient,
+  TorrentClientError,
+} from '@/clients/torrent/client';
 import { DownloadsService } from '@/downloads/downloads.service';
 import { ActiveEmbedGuard } from '@/subtitle-embed/active-embed.guard';
 import { AttachSourceService } from '@/acquisition/attach-source.service';
@@ -47,6 +50,7 @@ describe('EpisodesService', () => {
       update: jest.Mock;
       findUniqueOrThrow: jest.Mock;
     };
+    musicTorrent: { findFirst: jest.Mock };
     mediaSource: {
       findFirst: jest.Mock;
       findUnique: jest.Mock;
@@ -76,6 +80,7 @@ describe('EpisodesService', () => {
         update: jest.fn(),
         findUniqueOrThrow: jest.fn(),
       },
+      musicTorrent: { findFirst: jest.fn().mockResolvedValue(null) },
       mediaSource: {
         findFirst: jest.fn(),
         findUnique: jest.fn(),
@@ -102,7 +107,12 @@ describe('EpisodesService', () => {
         { provide: QbittorrentClient, useValue: qbittorrent },
         { provide: DownloadsService, useValue: downloads },
         { provide: TitleStatusService, useValue: titleStatus },
-        { provide: ActiveEmbedGuard, useValue: { assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined) } },
+        {
+          provide: ActiveEmbedGuard,
+          useValue: {
+            assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
@@ -145,9 +155,9 @@ describe('EpisodesService', () => {
     it('throws error.episode.not_found for a missing or unowned episode, and creates no source', async () => {
       prisma.episode.findFirst.mockResolvedValue(null);
 
-      await expect(service.addTorrentToEpisode(42, validInput, 'user-2')).rejects.toThrow(
-        'Episode 42 does not exist',
-      );
+      await expect(
+        service.addTorrentToEpisode(42, validInput, 'user-2'),
+      ).rejects.toThrow('Episode 42 does not exist');
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
     });
@@ -158,7 +168,10 @@ describe('EpisodesService', () => {
       prisma.mediaSource.findUnique.mockResolvedValue(null); // infoHash unused
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s04e01');
       prisma.mediaSource.create.mockResolvedValue({ id: 100, episodeId: 42 });
-      prisma.episode.findUniqueOrThrow.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findUniqueOrThrow.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
 
       await service.addTorrentToEpisode(42, validInput, 'user-1');
 
@@ -172,14 +185,28 @@ describe('EpisodesService', () => {
 
     // Spec 022, REQ-7 REQ-6
     it('no longer conflicts for a merely-busy episode without force', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, episodeId: 42, status: 'DOWNLOADING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        episodeId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s04e01-v2');
       prisma.mediaSource.create.mockResolvedValue({ id: 101, episodeId: 42 });
-      prisma.episode.findUniqueOrThrow.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findUniqueOrThrow.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
 
-      await service.addTorrentToEpisode(42, { ...validInput, force: false }, 'user-1');
+      await service.addTorrentToEpisode(
+        42,
+        { ...validInput, force: false },
+        'user-1',
+      );
 
       expect(qbittorrent.add).toHaveBeenCalled();
       expect(prisma.mediaSource.create).toHaveBeenCalled();
@@ -190,13 +217,24 @@ describe('EpisodesService', () => {
 
     it('with force, demotes via the shared delivered-source predicate before creating the replacement', async () => {
       prisma.episode.findFirst.mockResolvedValue(episode);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, episodeId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        episodeId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s04e01-v2');
       prisma.mediaSource.create.mockResolvedValue({ id: 101, episodeId: 42 });
-      prisma.episode.findUniqueOrThrow.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findUniqueOrThrow.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
 
-      await service.addTorrentToEpisode(42, { ...validInput, force: true }, 'user-1');
+      await service.addTorrentToEpisode(
+        42,
+        { ...validInput, force: true },
+        'user-1',
+      );
 
       // Ordering matters: qBittorrent must accept the new torrent (proven by
       // the mock resolving) before the previous row is demoted, and the
@@ -204,12 +242,16 @@ describe('EpisodesService', () => {
       // rejected add() would leave the previously active source wrongly
       // demoted with no replacement.
       const addOrder = qbittorrent.add.mock.invocationCallOrder[0];
-      const demoteOrder = downloads.demoteDeliveredSources.mock.invocationCallOrder[0];
+      const demoteOrder =
+        downloads.demoteDeliveredSources.mock.invocationCallOrder[0];
       const createOrder = prisma.mediaSource.create.mock.invocationCallOrder[0];
       expect(addOrder).toBeLessThan(demoteOrder);
       expect(demoteOrder).toBeLessThan(createOrder);
 
-      expect(downloads.demoteDeliveredSources).toHaveBeenCalledWith({ episodeId: 42 }, expect.any(String));
+      expect(downloads.demoteDeliveredSources).toHaveBeenCalledWith(
+        { episodeId: 42 },
+        expect.any(String),
+      );
     });
 
     // This test exists because otherwise a replacement kills a download in
@@ -226,16 +268,30 @@ describe('EpisodesService', () => {
     // Spec 087, REQ-4
     it('with force, delegates the demotion to DownloadsService rather than demoting every non-ERROR sibling', async () => {
       prisma.episode.findFirst.mockResolvedValue(episode);
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 5, episodeId: 42, status: 'DOWNLOADING' });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 5,
+        episodeId: 42,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       qbittorrent.add.mockResolvedValue('/downloads/reacher-s04e01-v2');
       prisma.mediaSource.create.mockResolvedValue({ id: 101, episodeId: 42 });
-      prisma.episode.findUniqueOrThrow.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findUniqueOrThrow.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
 
-      await service.addTorrentToEpisode(42, { ...validInput, force: true }, 'user-1');
+      await service.addTorrentToEpisode(
+        42,
+        { ...validInput, force: true },
+        'user-1',
+      );
 
       expect(downloads.demoteDeliveredSources).toHaveBeenCalledTimes(1);
-      expect(downloads.demoteDeliveredSources).toHaveBeenCalledWith({ episodeId: 42 }, expect.any(String));
+      expect(downloads.demoteDeliveredSources).toHaveBeenCalledWith(
+        { episodeId: 42 },
+        expect.any(String),
+      );
       // This is the assertion that fails against the pre-087 implementation:
       // it demoted with a direct `prisma.mediaSource.updateMany` call that
       // matched `status: { not: 'ERROR' }` — catching a DOWNLOADING sibling
@@ -248,15 +304,20 @@ describe('EpisodesService', () => {
 
     // Spec 087, REQ-2
     it('throws error.episode.already_completed for a non-COMPLETED episode holding a delivered source, without force', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'MISSING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'MISSING',
+      });
       prisma.mediaSource.findFirst.mockResolvedValue(null);
       prisma.mediaSource.findUnique.mockResolvedValue(null);
       downloads.hasDeliveredSource.mockResolvedValue(true);
 
-      await expect(service.addTorrentToEpisode(42, validInput, 'user-1')).rejects.toThrow(
-        'This episode is already downloaded',
-      );
-      expect(downloads.hasDeliveredSource).toHaveBeenCalledWith({ episodeId: 42 });
+      await expect(
+        service.addTorrentToEpisode(42, validInput, 'user-1'),
+      ).rejects.toThrow('This episode is already downloaded');
+      expect(downloads.hasDeliveredSource).toHaveBeenCalledWith({
+        episodeId: 42,
+      });
       expect(qbittorrent.add).not.toHaveBeenCalled();
     });
 
@@ -269,9 +330,9 @@ describe('EpisodesService', () => {
         episodeId: null,
       });
 
-      await expect(service.addTorrentToEpisode(42, validInput, 'user-1')).rejects.toThrow(
-        'That magnet is already attached to «Dune»',
-      );
+      await expect(
+        service.addTorrentToEpisode(42, validInput, 'user-1'),
+      ).rejects.toThrow('That magnet is already attached to «Dune»');
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
       expect(prisma.mediaSource.update).not.toHaveBeenCalled();
@@ -296,9 +357,9 @@ describe('EpisodesService', () => {
         },
       });
 
-      await expect(service.addTorrentToEpisode(42, validInput, 'user-1')).rejects.toThrow(
-        'That magnet is already attached to «Reacher S02E05»',
-      );
+      await expect(
+        service.addTorrentToEpisode(42, validInput, 'user-1'),
+      ).rejects.toThrow('That magnet is already attached to «Reacher S02E05»');
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
       expect(prisma.mediaSource.update).not.toHaveBeenCalled();
@@ -328,7 +389,9 @@ describe('EpisodesService', () => {
         season: { seasonNumber: 3, show: { title: 'Reacher' } },
       });
 
-      await expect(service.addTorrentToEpisode(42, validInput, 'user-1')).rejects.toThrow(
+      await expect(
+        service.addTorrentToEpisode(42, validInput, 'user-1'),
+      ).rejects.toThrow(
         'That magnet is already attached to «Reacher Season 3»',
       );
       expect(qbittorrent.add).not.toHaveBeenCalled();
@@ -340,9 +403,15 @@ describe('EpisodesService', () => {
       prisma.episode.findFirst.mockResolvedValue(episode);
       prisma.mediaSource.findFirst.mockResolvedValue(null);
       prisma.mediaSource.findUnique.mockResolvedValue(null);
-      qbittorrent.add.mockRejectedValue(new TorrentClientError('qBittorrent rechazó el torrent (500)', 500));
+      qbittorrent.add.mockRejectedValue(
+        new TorrentClientError('qBittorrent rechazó el torrent (500)', 500),
+      );
 
-      await expect(service.addTorrentToEpisode(42, validInput, 'user-1')).rejects.toMatchObject({ response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } } });
+      await expect(
+        service.addTorrentToEpisode(42, validInput, 'user-1'),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } },
+      });
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
       expect(prisma.mediaSource.update).not.toHaveBeenCalled();
       expect(prisma.episode.update).not.toHaveBeenCalled();
@@ -357,7 +426,12 @@ describe('EpisodesService', () => {
       releaseTitle: 'Reacher S04E01',
       force,
     });
-    const own = (status: string) => ({ id: 99, status, movie: null, episodeId: 42 });
+    const own = (status: string) => ({
+      id: 99,
+      status,
+      movie: null,
+      episodeId: 42,
+    });
 
     beforeEach(() => {
       prisma.episode.findUniqueOrThrow.mockResolvedValue({ id: 42 });
@@ -372,11 +446,18 @@ describe('EpisodesService', () => {
     }
 
     it('is a no-op for an active own source even when the second URL differs', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('DOWNLOADING'));
 
       await expect(
-        service.addTorrentToEpisode(42, input(false, 'https://other.example/x.torrent'), 'user-1'),
+        service.addTorrentToEpisode(
+          42,
+          input(false, 'https://other.example/x.torrent'),
+          'user-1',
+        ),
       ).resolves.toEqual({ id: 42 });
 
       expect(qbittorrent.add).not.toHaveBeenCalled();
@@ -395,25 +476,42 @@ describe('EpisodesService', () => {
       });
       prisma.mediaSource.findUnique.mockResolvedValue(null);
 
-      await expect(service.addTorrentToEpisode(42, input(false), 'user-1')).rejects.toThrow();
+      await expect(
+        service.addTorrentToEpisode(42, input(false), 'user-1'),
+      ).rejects.toThrow();
 
       expect(qbittorrent.add).not.toHaveBeenCalled();
     });
 
-    it.each([true, false])('stays a no-op for a COMPLETED episode with force=%s', async (force) => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'COMPLETED' });
-      prisma.mediaSource.findUnique.mockResolvedValue(own('SCANNED'));
+    it.each([true, false])(
+      'stays a no-op for a COMPLETED episode with force=%s',
+      async (force) => {
+        prisma.episode.findFirst.mockResolvedValue({
+          ...episode,
+          status: 'COMPLETED',
+        });
+        prisma.mediaSource.findUnique.mockResolvedValue(own('SCANNED'));
 
-      await expect(service.addTorrentToEpisode(42, input(force), 'user-1')).resolves.toEqual({ id: 42 });
+        await expect(
+          service.addTorrentToEpisode(42, input(force), 'user-1'),
+        ).resolves.toEqual({ id: 42 });
 
-      expect(qbittorrent.add).not.toHaveBeenCalled();
-      expect(qbittorrent.info).not.toHaveBeenCalled();
-      expectNoWrites();
-    });
+        expect(qbittorrent.add).not.toHaveBeenCalled();
+        expect(qbittorrent.info).not.toHaveBeenCalled();
+        expectNoWrites();
+      },
+    );
 
     it('does not demote the own SCANNED source under force on a COMPLETED episode', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'COMPLETED' });
-      prisma.mediaSource.findFirst.mockResolvedValue({ id: 99, episodeId: 42, status: 'SCANNED' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'COMPLETED',
+      });
+      prisma.mediaSource.findFirst.mockResolvedValue({
+        id: 99,
+        episodeId: 42,
+        status: 'SCANNED',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('SCANNED'));
 
       await service.addTorrentToEpisode(42, input(true), 'user-1');
@@ -422,11 +520,20 @@ describe('EpisodesService', () => {
     });
 
     it('starts a held, unfinished ERROR duplicate and keeps its path and url', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
-      qbittorrent.info.mockResolvedValue([{ hash: HASH.toUpperCase(), state: 'PAUSED' }]);
+      qbittorrent.info.mockResolvedValue([
+        { hash: HASH.toUpperCase(), state: 'PAUSED' },
+      ]);
 
-      await service.addTorrentToEpisode(42, input(false, 'https://other.example/x.torrent'), 'user-1');
+      await service.addTorrentToEpisode(
+        42,
+        input(false, 'https://other.example/x.torrent'),
+        'user-1',
+      );
 
       expect(qbittorrent.start).toHaveBeenCalledWith(HASH);
       expect(qbittorrent.add).not.toHaveBeenCalled();
@@ -441,7 +548,10 @@ describe('EpisodesService', () => {
     });
 
     it('runs the completion path after the row update for a held, finished ERROR duplicate', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
       qbittorrent.info.mockResolvedValue([{ hash: HASH, state: 'READY' }]);
 
@@ -449,18 +559,27 @@ describe('EpisodesService', () => {
 
       expect(qbittorrent.start).not.toHaveBeenCalled();
       expect(downloads.handleTorrentCompleted).toHaveBeenCalledWith(HASH);
-      expect(prisma.mediaSource.update.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(
+        prisma.mediaSource.update.mock.invocationCallOrder[0],
+      ).toBeLessThan(
         downloads.handleTorrentCompleted.mock.invocationCallOrder[0],
       );
-      expect(downloads.handleTorrentCompleted.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(
+        downloads.handleTorrentCompleted.mock.invocationCallOrder[0],
+      ).toBeLessThan(
         prisma.episode.findUniqueOrThrow.mock.invocationCallOrder[0],
       );
     });
 
     it('performs a genuine add for an ERROR duplicate qBittorrent no longer holds', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
-      qbittorrent.info.mockResolvedValue([{ hash: 'f'.repeat(40), state: 'READY' }]);
+      qbittorrent.info.mockResolvedValue([
+        { hash: 'f'.repeat(40), state: 'READY' },
+      ]);
       qbittorrent.add.mockResolvedValue('/downloads/new');
 
       await service.addTorrentToEpisode(42, input(false), 'user-1');
@@ -475,12 +594,19 @@ describe('EpisodesService', () => {
     });
 
     it('propagates an unreachable client from an ERROR duplicate before any write', async () => {
-      prisma.episode.findFirst.mockResolvedValue({ ...episode, status: 'DOWNLOADING' });
+      prisma.episode.findFirst.mockResolvedValue({
+        ...episode,
+        status: 'DOWNLOADING',
+      });
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
       const failure = new TorrentClientError('down', 503);
       qbittorrent.info.mockRejectedValue(failure);
 
-      await expect(service.addTorrentToEpisode(42, input(true), 'user-1')).rejects.toMatchObject({ response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } } });
+      await expect(
+        service.addTorrentToEpisode(42, input(true), 'user-1'),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } },
+      });
 
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expectNoWrites();

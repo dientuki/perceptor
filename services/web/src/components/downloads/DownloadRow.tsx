@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { startDownloadAction, stopDownloadAction } from "@/actions/downloads";
+import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton";
 import StatusBadge from "@/components/status/StatusBadge";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
@@ -13,6 +14,16 @@ import type { Download } from "@/types/downloads";
 import DownloadErrorLine from "./DownloadErrorLine";
 import DownloadJobRow from "./DownloadJobRow";
 import DownloadProgressBar from "./DownloadProgressBar";
+import MusicTrackDownloadRow from "./MusicTrackDownloadRow";
+import SharedMusicTorrentModal, {
+  type SharedMusicTorrentAction,
+} from "./SharedMusicTorrentModal";
+
+const MUSIC_HOLD_KEY_PREFIX = "error.music.youtube_blocked";
+
+const MUSIC_STOPPABLE = ["QUEUED", "DOWNLOADING"];
+
+const MUSIC_TORRENT_KINDS = ["TORRENT_SEARCH", "TORRENT_FILE"];
 
 const REFRESH_ON_KEYS = [
   "error.download.retry_replaced",
@@ -31,13 +42,35 @@ export default function DownloadRow({
 }: DownloadRowProps) {
   const t = useTranslations("downloads.panel");
   const tSeason = useTranslations("shows.seasonAccordion");
+  const tMusic = useTranslations("downloads.music");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [rowError, setRowError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [sharedAction, setSharedAction] =
+    useState<SharedMusicTorrentAction | null>(null);
+
+  // Spec 126, REQ-7
+  const isMusic = download.musicAlbumId != null;
+  const musicDone = download.musicTracks.filter(
+    (track) => track.status === "DOWNLOADED",
+  ).length;
+  const musicTotal = download.musicTracks.length;
+  // Spec 131, REQ-11; Spec 132, REQ-8
+  const isMusicTorrent = isMusic && MUSIC_TORRENT_KINDS.includes(download.kind);
+  // Spec 132, REQ-8 REQ-9
+  const isSharedTorrent =
+    isMusicTorrent && download.sharedWithAlbums.length > 0;
+  // Spec 126, REQ-13
+  const musicHoldError =
+    download.musicTracks.find((track) =>
+      track.lastError?.key.startsWith(MUSIC_HOLD_KEY_PREFIX),
+    )?.lastError ?? null;
+  const showMusicHold =
+    musicHoldError != null && download.lastError?.key !== musicHoldError.key;
 
   // Spec 095, REQ-19
-  const hasChildren = download.jobs.length >= 2;
+  const hasChildren = isMusic ? musicTotal >= 1 : download.jobs.length >= 2;
   // Spec 095, REQ-21
   const jobsDone = download.jobs.filter((j) => j.status === "COMPLETED").length;
   const jobsTotal = download.jobs.filter(
@@ -54,21 +87,28 @@ export default function DownloadRow({
     download.status !== "DISCARDED";
 
   // Spec 097, REQ-10
-  const canStop =
-    download.owned &&
-    !isRetired &&
-    download.status !== "DISCARDED" &&
-    (download.status === "ENCODING" || download.infoHash != null);
+  const canStop = isMusic
+    ? download.owned &&
+      download.musicTracks.some((track) =>
+        MUSIC_STOPPABLE.includes(track.status),
+      )
+    : download.owned &&
+      !isRetired &&
+      download.status !== "DISCARDED" &&
+      (download.status === "ENCODING" || download.infoHash != null);
 
-  const canStart =
-    !isRetired &&
-    !download.lostRace &&
-    download.status !== "ENCODING" &&
-    (download.status === "ERROR"
-      ? download.owned && download.retryable
-      : download.status === "PAUSED"
-        ? download.owned
-        : isControllable);
+  // Spec 126, REQ-8
+  const canStart = isMusic
+    ? download.owned &&
+      download.musicTracks.some((track) => track.status === "PAUSED")
+    : !isRetired &&
+      !download.lostRace &&
+      download.status !== "ENCODING" &&
+      (download.status === "ERROR"
+        ? download.owned && download.retryable
+        : download.status === "PAUSED"
+          ? download.owned
+          : isControllable);
 
   const handleStart = () => {
     setRowError(null);
@@ -97,10 +137,47 @@ export default function DownloadRow({
     });
   };
 
-  const displayName =
-    download.seasonNumber != null && download.showTitle
+  const requestStart = () => {
+    if (isSharedTorrent) {
+      setSharedAction("play");
+      return;
+    }
+    handleStart();
+  };
+
+  const requestStop = () => {
+    if (isSharedTorrent) {
+      setSharedAction("stop");
+      return;
+    }
+    handleStop();
+  };
+
+  const confirmShared = (action: SharedMusicTorrentAction) => {
+    setSharedAction(null);
+    if (action === "stop") {
+      handleStop();
+    } else {
+      handleStart();
+    }
+  };
+
+  const displayName = isMusic
+    ? tMusic("label", {
+        artist: download.musicArtistName ?? "",
+        album: download.musicAlbumTitle ?? "",
+      })
+    : download.seasonNumber != null && download.showTitle
       ? `${download.showTitle} ${tSeason("seasonLabel", { number: download.seasonNumber })}`
       : download.label;
+
+  const expandLabel = isMusic
+    ? expanded
+      ? tMusic("collapse")
+      : tMusic("expand")
+    : expanded
+      ? t("collapse")
+      : t("expand");
 
   return (
     <>
@@ -111,8 +188,8 @@ export default function DownloadRow({
               <button
                 type="button"
                 aria-expanded={expanded}
-                aria-label={expanded ? t("collapse") : t("expand")}
-                title={expanded ? t("collapse") : t("expand")}
+                aria-label={expandLabel}
+                title={expandLabel}
                 className="flex items-center justify-center rounded text-gray-500 hover:text-gray-800 max-md:min-h-11 max-md:min-w-11 dark:text-gray-400 dark:hover:text-white"
                 onClick={() => setExpanded((v) => !v)}
               >
@@ -140,8 +217,44 @@ export default function DownloadRow({
               {download.releaseTitle}
             </div>
           )}
+          {isSharedTorrent && (
+            <div className="mt-1 break-words text-theme-sm text-gray-500 dark:text-gray-400">
+              {tMusic("sharedWith", {
+                albums: download.sharedWithAlbums.join(", "),
+              })}
+            </div>
+          )}
+          {isMusicTorrent &&
+            download.owned &&
+            download.awaitingFileSelection && (
+              <div className="mt-2">
+                <MusicTorrentFilesButton
+                  mediaSourceId={download.mediaSourceId}
+                  label={displayName}
+                />
+              </div>
+            )}
+          {isMusicTorrent && download.unmatchedFiles.length > 0 && (
+            <details className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
+              <summary className="cursor-pointer max-md:min-h-11 max-md:py-2">
+                {tMusic("unmatchedFiles", {
+                  count: download.unmatchedFiles.length,
+                })}
+              </summary>
+              <ul className="mt-1 space-y-0.5 pl-4">
+                {download.unmatchedFiles.map((file) => (
+                  <li key={file} className="break-all">
+                    {file}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {download.lastError && (
             <DownloadErrorLine error={download.lastError} />
+          )}
+          {showMusicHold && musicHoldError && (
+            <DownloadErrorLine error={musicHoldError} />
           )}
           {rowError && (
             <div className="mt-1 text-base text-error-500">{rowError}</div>
@@ -151,22 +264,45 @@ export default function DownloadRow({
           <StatusBadge status={download.status} />
         </td>
         <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-          <div className="flex flex-col gap-2">
-            <DownloadProgressBar progress={download.downloadProgress} />
-            {download.compressionEnabled && (
-              <DownloadProgressBar progress={download.encodeProgress} />
-            )}
-            {download.compressionEnabled && hasChildren && (
+          {isMusic ? (
+            <div className="flex flex-col gap-2">
+              {isMusicTorrent && (
+                <DownloadProgressBar progress={download.downloadProgress} />
+              )}
+              <DownloadProgressBar
+                progress={
+                  musicTotal === 0 ? null : (musicDone / musicTotal) * 100
+                }
+              />
               <span className="text-theme-sm text-gray-500 dark:text-gray-400">
-                {t("jobsProgress", { done: jobsDone, total: jobsTotal })}
+                {tMusic("tracksProgress", {
+                  done: musicDone,
+                  total: musicTotal,
+                })}
               </span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <DownloadProgressBar progress={download.downloadProgress} />
+              {download.compressionEnabled && (
+                <DownloadProgressBar progress={download.encodeProgress} />
+              )}
+              {download.compressionEnabled && hasChildren && (
+                <span className="text-theme-sm text-gray-500 dark:text-gray-400">
+                  {t("jobsProgress", { done: jobsDone, total: jobsTotal })}
+                </span>
+              )}
+            </div>
+          )}
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">
-          {download.status === "ENCODING"
-            ? formatEncodeSpeed(download.encodeSpeed)
-            : formatSpeed(download.downloadSpeed)}
+          {isMusic
+            ? isMusicTorrent
+              ? formatSpeed(download.downloadSpeed)
+              : "—"
+            : download.status === "ENCODING"
+              ? formatEncodeSpeed(download.encodeSpeed)
+              : formatSpeed(download.downloadSpeed)}
         </td>
         <td className="px-4 py-3">
           <div className="flex items-center gap-2">
@@ -176,7 +312,7 @@ export default function DownloadRow({
                 variant="outline"
                 title={t("startTitle")}
                 disabled={isPending}
-                onClick={handleStart}
+                onClick={requestStart}
               >
                 <Play size={16} />
               </Button>
@@ -187,7 +323,7 @@ export default function DownloadRow({
                 variant="outline"
                 title={t("stopTitle")}
                 disabled={isPending}
-                onClick={handleStop}
+                onClick={requestStop}
               >
                 <Square size={16} />
               </Button>
@@ -204,9 +340,26 @@ export default function DownloadRow({
               </Button>
             )}
           </div>
+          <SharedMusicTorrentModal
+            action={sharedAction}
+            albumCount={download.sharedWithAlbums.length + 1}
+            onClose={() => setSharedAction(null)}
+            onConfirm={confirmShared}
+          />
         </td>
       </tr>
-      {hasChildren &&
+      {isMusic &&
+        expanded &&
+        download.musicTracks.map((track) => (
+          <MusicTrackDownloadRow
+            key={track.id}
+            track={track}
+            canAct={download.owned}
+            torrentProgress={isMusicTorrent ? download.downloadProgress : null}
+          />
+        ))}
+      {!isMusic &&
+        hasChildren &&
         expanded &&
         download.jobs.map((job) => (
           <DownloadJobRow

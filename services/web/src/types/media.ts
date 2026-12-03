@@ -43,6 +43,8 @@ export interface MediaCapabilities {
   subtitleSearchAvailable: boolean;
   // Spec 109, REQ-12
   listImportEnabled: boolean;
+  // Spec 125, REQ-1
+  musicEnabled: boolean;
 }
 
 // Discriminated union so a target is either a movie or an episode, never
@@ -137,6 +139,18 @@ export interface SubtitleEmbedInput {
   isDefault: boolean;
   offsetMs: number;
   // Spec 113, REQ-1
+  autoOffset: boolean;
+}
+
+// Spec 124, REQ-6
+export interface SubtitleUploadInput {
+  fileName: string;
+  contentBase64: string;
+  languageTag: string;
+  isForced: boolean;
+  isDefault: boolean;
+  replace: boolean;
+  offsetMs: number;
   autoOffset: boolean;
 }
 

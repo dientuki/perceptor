@@ -1,0 +1,246 @@
+{
+  "playlist": {"name": "RapCaviar", "spotifyId": "37i9dQZF1DX0XUsuxWHRQd"},
+  "entries": [
+    {
+      "spotifyTrackId": "1CwME5YfThbxTwajGsoxUg",
+      "title": "From The Back (Remix)(feat. Chris Brown)",
+      "artistLine": "Lil Baby, Chris Brown",
+      "durationMs": 209083,
+      "expected": {"releaseGroupMbid": "4b71d3b7-38b1-4cd6-a3d2-bdb77e1143cb", "title": "FRESH"},
+      "search": {
+        "title": "From The Back (Remix)",
+        "artist": "Lil Baby",
+        "recordings": [
+          {"id": "47008775-8442-4941-91a6-407ed22345e9", "title": "From the Back (remix)", "length": 209084, "artist-credit": [{"name": "Lil Baby", "joinphrase": " & ", "artist": {"id": "d42a5768-ada1-4fb6-85fd-f61aba6264e0", "name": "Lil Baby"}}, {"name": "Chris Brown", "artist": {"id": "c234fa42-e6a6-443e-937e-2f4b073538a3", "name": "Chris Brown"}}], "releases": [{"status": "Official", "release-group": {"id": "4b71d3b7-38b1-4cd6-a3d2-bdb77e1143cb", "title": "FRESH", "primary-type": "Album"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "77er9Mx3nLca8RcfpGrgvv",
+      "title": "COUNT UP",
+      "artistLine": "Gunna",
+      "durationMs": 181372,
+      "expected": {"releaseGroupMbid": "654fbca7-cca7-4303-97fe-748dba4b8c21", "title": "COUNT UP"},
+      "search": {
+        "title": "COUNT UP",
+        "artist": "Gunna",
+        "recordings": [
+          {"id": "35b7d4b5-a528-43d5-8f54-46f0acb4d37d", "title": "COUNT UP", "length": 181000, "artist-credit": [{"name": "Gunna", "artist": {"id": "100b8734-f4f0-4536-9960-47f7c59d1b4c", "name": "Gunna"}}], "releases": [{"status": "Official", "release-group": {"id": "b942e690-bcc2-4bb2-a1b7-a779b20ad406", "title": "Grand Theft Auto VI: The Album", "primary-type": "Album", "secondary-types": ["Soundtrack"]}, "date": "2026-11-20"}, {"status": "Official", "release-group": {"id": "654fbca7-cca7-4303-97fe-748dba4b8c21", "title": "COUNT UP", "primary-type": "Single", "secondary-types": ["Soundtrack"]}, "date": "2026-11-19"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "4MXFcXnEb4JzG6h4vpiUWB",
+      "title": "OUT OF MY MIND",
+      "artistLine": "Kanye West, Ye",
+      "durationMs": 106957,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "OUT OF MY MIND",
+        "artist": "Kanye West",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "76jR5C9oKb1DJR3rab6dGV",
+      "title": "Ya Hit (feat. Drake, Travis Scott & Loe Shimmy)",
+      "artistLine": "Future, Drake, Travis Scott, Loe Shimmy",
+      "durationMs": 214000,
+      "expected": {"releaseGroupMbid": "a6fffe16-26b8-459c-8fcb-2bfcd66a9fe6", "title": "Ya Hit"},
+      "search": {
+        "title": "Ya Hit",
+        "artist": "Future",
+        "recordings": [
+          {"id": "9881bdb2-8141-43f1-87ed-2dbf9655e7cb", "title": "Ya Hit", "length": 214000, "artist-credit": [{"name": "Future", "joinphrase": ", ", "artist": {"id": "48262e82-db9f-4a92-b650-dfef979b73ec", "name": "Future"}}, {"name": "Drake", "joinphrase": ", ", "artist": {"id": "9fff2f8a-21e6-47de-a2b8-7f449929d43f", "name": "Drake"}}, {"name": "Travis Scott", "joinphrase": " & ", "artist": {"id": "e4a51f17-a57b-47b1-b37b-f552d0f8e9e6", "name": "Travis Scott"}}, {"name": "Loe Shimmy", "artist": {"id": "ed411d15-00f4-4e56-b264-94e0d2f64ffe", "name": "Loe Shimmy"}}], "releases": [{"status": "Official", "release-group": {"id": "a6fffe16-26b8-459c-8fcb-2bfcd66a9fe6", "title": "Ya Hit", "primary-type": "Single"}, "date": "2026-11-06"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "4AUAOxJflfzmblig7NrqGN",
+      "title": "TF?",
+      "artistLine": "Don Toliver",
+      "durationMs": 162742,
+      "expected": {"releaseGroupMbid": "4e568e4d-1084-4d46-8ca2-075051c636ad", "title": "TF?"},
+      "search": {
+        "title": "TF?",
+        "artist": "Don Toliver",
+        "recordings": [
+          {"id": "b22f3a0a-5e33-4f4b-aa7c-6a9c812cf0a2", "title": "TF?", "length": 163000, "artist-credit": [{"name": "Don Toliver", "artist": {"id": "a0723a3c-4135-438e-85c5-012712144ede", "name": "Don Toliver"}}], "releases": [{"status": "Official", "release-group": {"id": "b942e690-bcc2-4bb2-a1b7-a779b20ad406", "title": "Grand Theft Auto VI: The Album", "primary-type": "Album", "secondary-types": ["Soundtrack"]}, "date": "2026-11-20"}, {"status": "Official", "release-group": {"id": "4e568e4d-1084-4d46-8ca2-075051c636ad", "title": "TF?", "primary-type": "Single", "secondary-types": ["Soundtrack"]}, "date": "2026-11-19"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "2LEMAgY1p14F1cwKu6mqaY",
+      "title": "I Did",
+      "artistLine": "Offset",
+      "durationMs": 146400,
+      "expected": {"releaseGroupMbid": "c2e4ff05-7237-43cc-9ba4-51a5931bf612", "title": "GMFU"},
+      "search": {
+        "title": "I Did",
+        "artist": "Offset",
+        "recordings": [
+          {"id": "23fcccc3-aa1a-4bed-9987-908b1503ccaf", "title": "I Did", "length": 146400, "artist-credit": [{"name": "Offset", "artist": {"id": "92631c53-91ed-48f5-a09d-a104ba69cdc7", "name": "Offset"}}], "releases": [{"status": "Official", "release-group": {"id": "c2e4ff05-7237-43cc-9ba4-51a5931bf612", "title": "GMFU", "primary-type": "Album"}, "date": "2026-11-13"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "27OOVdqE1aZI6scIxeES0T",
+      "title": "I LIKE IT (feat. Loe Shimmy)",
+      "artistLine": "BigXthaPlug, Loe Shimmy",
+      "durationMs": 123466,
+      "expected": {"releaseGroupMbid": "db936df6-de7b-420f-bbe0-9921947cba0b", "title": "BETTER OVER TIME"},
+      "search": {
+        "title": "I LIKE IT",
+        "artist": "BigXthaPlug",
+        "recordings": [
+          {"id": "517f7945-c7ef-44b5-afa4-bc328984cdd8", "title": "I LIKE IT", "length": 123467, "artist-credit": [{"name": "BigXthaPlug", "joinphrase": " & ", "artist": {"id": "d25f6294-686a-4569-b1b9-fe64bfef2519", "name": "BigXthaPlug"}}, {"name": "Loe Shimmy", "artist": {"id": "ed411d15-00f4-4e56-b264-94e0d2f64ffe", "name": "Loe Shimmy"}}], "releases": [{"status": "Official", "release-group": {"id": "db936df6-de7b-420f-bbe0-9921947cba0b", "title": "BETTER OVER TIME", "primary-type": "Album"}, "date": "2026-10-30"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "3LVkyYg0PSo8XInTPKKhZM",
+      "title": "pop it",
+      "artistLine": "Gunna",
+      "durationMs": 138866,
+      "expected": {"releaseGroupMbid": "af6566c9-bdc3-4011-96cb-59677347558d", "title": "pop it"},
+      "search": {
+        "title": "pop it",
+        "artist": "Gunna",
+        "recordings": [
+          {"id": "1709bab4-4cdd-4284-9133-d6b3e5848d4b", "title": "pop it", "length": 138867, "artist-credit": [{"name": "Gunna", "artist": {"id": "100b8734-f4f0-4536-9960-47f7c59d1b4c", "name": "Gunna"}}], "releases": [{"status": "Official", "release-group": {"id": "af6566c9-bdc3-4011-96cb-59677347558d", "title": "pop it", "primary-type": "Single"}}]},
+          {"id": "c1b4f424-3d35-4f2b-949a-73d95b9d7eff", "title": "pop it", "length": 138867, "artist-credit": [{"name": "Gunna", "artist": {"id": "100b8734-f4f0-4536-9960-47f7c59d1b4c", "name": "Gunna"}}], "releases": [{"status": "Official", "release-group": {"id": "af6566c9-bdc3-4011-96cb-59677347558d", "title": "pop it", "primary-type": "Single"}, "date": "2026-10-08"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6u82jr3MnmUbG1th452h4u",
+      "title": "Spinnin (feat. 21 Savage)",
+      "artistLine": "Young Nudy, 21 Savage",
+      "durationMs": 224173,
+      "expected": {"releaseGroupMbid": "fc502428-64fe-41a9-aa78-3deed232e66e", "title": "Just Doin Me"},
+      "search": {
+        "title": "Spinnin",
+        "artist": "Young Nudy",
+        "recordings": [
+          {"id": "cdf67df1-1ba1-47d9-a447-64336678c42e", "title": "Spinnin", "length": 224173, "artist-credit": [{"name": "Young Nudy", "joinphrase": " & ", "artist": {"id": "79c9b9a6-4b78-4738-8b81-95b066321ea9", "name": "Young Nudy"}}, {"name": "21 Savage", "artist": {"id": "37b2cb82-ef79-4d46-a184-a549450aa231", "name": "21 Savage"}}], "releases": [{"status": "Official", "release-group": {"id": "fc502428-64fe-41a9-aa78-3deed232e66e", "title": "Just Doin Me", "primary-type": "Album"}, "date": "2026-10-28"}]},
+          {"id": "2fcf0503-7074-45fa-8560-c6eca6767205", "title": "Spinnin", "length": 224173, "artist-credit": [{"name": "Young Nudy", "joinphrase": " & ", "artist": {"id": "79c9b9a6-4b78-4738-8b81-95b066321ea9", "name": "Young Nudy"}}, {"name": "21 Savage", "artist": {"id": "37b2cb82-ef79-4d46-a184-a549450aa231", "name": "21 Savage"}}], "releases": [{"status": "Official", "release-group": {"id": "5f1a57e0-79dd-448f-a985-1a294d48a4bc", "title": "Spinnin", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "1AUj4yrSMAGEqglfg3r5kK",
+      "title": "LITE (feat. Belly Gang Kushington, Lil Wayne) (remix)",
+      "artistLine": "BigXthaPlug, Belly Gang Kushington, Lil Wayne",
+      "durationMs": 226400,
+      "expected": {"releaseGroupMbid": "db936df6-de7b-420f-bbe0-9921947cba0b", "title": "BETTER OVER TIME"},
+      "search": {
+        "title": "LITE (remix)",
+        "artist": "BigXthaPlug",
+        "recordings": [
+          {"id": "43bc42cd-c37c-4468-ba56-f7815aadbb6e", "title": "LITE (remix)", "length": 226000, "artist-credit": [{"name": "BigXthaPlug", "joinphrase": ", ", "artist": {"id": "d25f6294-686a-4569-b1b9-fe64bfef2519", "name": "BigXthaPlug"}}, {"name": "Belly Gang Kushington", "joinphrase": " & ", "artist": {"id": "f3cb8059-add2-4bf9-a19e-5664588e30ba", "name": "Belly Gang Kushington"}}, {"name": "Lil Wayne", "artist": {"id": "ac9a487a-d9d2-4f27-bb23-0f4686488345", "name": "Lil Wayne"}}], "releases": [{"status": "Official", "release-group": {"id": "db936df6-de7b-420f-bbe0-9921947cba0b", "title": "BETTER OVER TIME", "primary-type": "Album"}, "date": "2026-11-02"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "4xBSR1MvDskoAGOwQERjX8",
+      "title": "Airbender",
+      "artistLine": "Anderson .Paak, Cordae",
+      "durationMs": 88586,
+      "expected": {"releaseGroupMbid": "89d1a299-a5c2-4751-bd03-1b803ef3c27a", "title": "Heavy Is the Crown"},
+      "search": {
+        "title": "Airbender",
+        "artist": "Anderson .Paak",
+        "recordings": [
+          {"id": "cfff7cf4-7d85-4b9c-8515-3e0ec7881ece", "title": "Airbender", "length": 89000, "artist-credit": [{"name": "Anderson .Paak", "joinphrase": " & ", "artist": {"id": "d02dd67e-f655-4600-bc47-f789f59e7367", "name": "Anderson .Paak"}}, {"name": "Cordae", "artist": {"id": "994a4bd6-584e-40c8-a8d7-5fdc3b6db8b2", "name": "Cordae"}}], "releases": [{"status": "Official", "release-group": {"id": "89d1a299-a5c2-4751-bd03-1b803ef3c27a", "title": "Heavy Is the Crown", "primary-type": "Album"}, "date": "2026-10-23"}]},
+          {"id": "fb1eee1e-417b-440f-94ec-94b451464e12", "title": "Airbender", "length": 88586, "artist-credit": [{"name": "Anderson .Paak", "joinphrase": " & ", "artist": {"id": "d02dd67e-f655-4600-bc47-f789f59e7367", "name": "Anderson .Paak"}}, {"name": "Cordae", "artist": {"id": "994a4bd6-584e-40c8-a8d7-5fdc3b6db8b2", "name": "Cordae"}}], "releases": [{"status": "Official", "release-group": {"id": "89d1a299-a5c2-4751-bd03-1b803ef3c27a", "title": "Heavy Is the Crown", "primary-type": "Album"}, "date": "2026-10-23"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5d2Sj3lMKJFefwU26GInQu",
+      "title": "Party With The Boys",
+      "artistLine": "Don Toliver",
+      "durationMs": 155492,
+      "expected": {"releaseGroupMbid": "37f634d0-c691-48f1-a120-c55d4c305ab5", "title": "Party With The Boys"},
+      "search": {
+        "title": "Party With The Boys",
+        "artist": "Don Toliver",
+        "recordings": [
+          {"id": "eaaf2076-370e-4254-86f6-d69140a8b400", "title": "Party With The Boys", "length": 155493, "artist-credit": [{"name": "Don Toliver", "artist": {"id": "a0723a3c-4135-438e-85c5-012712144ede", "name": "Don Toliver"}}], "releases": [{"status": "Official", "release-group": {"id": "37f634d0-c691-48f1-a120-c55d4c305ab5", "title": "Party With The Boys", "primary-type": "Single"}, "date": "2026-11-13"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "67DgVQlvQ0qilSBN1hdkKN",
+      "title": "Quebec",
+      "artistLine": "Drake",
+      "durationMs": 130329,
+      "expected": {"releaseGroupMbid": "b91cbc13-7db2-405b-bc1d-e4757edb4ce0", "title": "HABIBTI"},
+      "search": {
+        "title": "Quebec",
+        "artist": "Drake",
+        "recordings": [
+          {"id": "068b2c00-a491-4086-8b28-9b675ec1d721", "title": "Quebec", "length": 130000, "artist-credit": [{"name": "Drake", "artist": {"id": "9fff2f8a-21e6-47de-a2b8-7f449929d43f", "name": "Drake"}}], "releases": [{"status": "Bootleg", "release-group": {"id": "cca60afd-f1d7-4d56-9de9-a50bace9ab30", "title": "HABIBTI (FOMO)", "primary-type": "EP"}}, {"status": "Official", "release-group": {"id": "b91cbc13-7db2-405b-bc1d-e4757edb4ce0", "title": "HABIBTI", "primary-type": "Album"}, "date": "2026-10-02"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "3BDhcu7pO83YKd7W80498k",
+      "title": "Every Night (feat. Don Toliver)",
+      "artistLine": "Offset, Don Toliver",
+      "durationMs": 164776,
+      "expected": {"releaseGroupMbid": "c2e4ff05-7237-43cc-9ba4-51a5931bf612", "title": "GMFU"},
+      "search": {
+        "title": "Every Night",
+        "artist": "Offset",
+        "recordings": [
+          {"id": "17b89b6d-d728-4b72-a40b-bd52a2b054e0", "title": "Every Night", "length": 163787, "artist-credit": [{"name": "Offset", "joinphrase": " feat. ", "artist": {"id": "92631c53-91ed-48f5-a09d-a104ba69cdc7", "name": "Offset"}}, {"name": "Don Toliver", "artist": {"id": "a0723a3c-4135-438e-85c5-012712144ede", "name": "Don Toliver"}}], "releases": [{"status": "Official", "release-group": {"id": "c2e4ff05-7237-43cc-9ba4-51a5931bf612", "title": "GMFU", "primary-type": "Album"}, "date": "2026-11-13"}]},
+          {"id": "b099824d-ea54-48c8-bbfb-d72ba490df2e", "title": "Every Night", "length": 164776, "artist-credit": [{"name": "Offset", "joinphrase": " feat. ", "artist": {"id": "92631c53-91ed-48f5-a09d-a104ba69cdc7", "name": "Offset"}}, {"name": "Don Toliver", "artist": {"id": "a0723a3c-4135-438e-85c5-012712144ede", "name": "Don Toliver"}}], "releases": [{"status": "Official", "release-group": {"id": "353a4d68-df16-4563-8806-da2e4af11928", "title": "Every Night", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5WUaJ72FfYy1mQRWaLmOtn",
+      "title": "Jiggly Bow Bow (with Sexyy Red)",
+      "artistLine": "GloRilla, Sexyy Red",
+      "durationMs": 164050,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Jiggly Bow Bow",
+        "artist": "GloRilla",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "76NXZbJq6nsXOHR4iJDbZY",
+      "title": "Mr. Do Something",
+      "artistLine": "Lil Baby",
+      "durationMs": 170666,
+      "expected": {"releaseGroupMbid": "4b71d3b7-38b1-4cd6-a3d2-bdb77e1143cb", "title": "FRESH"},
+      "search": {
+        "title": "Mr. Do Something",
+        "artist": "Lil Baby",
+        "recordings": [
+          {"id": "04c1bed0-1e3c-458d-8759-f47f1534a426", "title": "Mr. Do Something", "length": 170667, "artist-credit": [{"name": "Lil Baby", "artist": {"id": "d42a5768-ada1-4fb6-85fd-f61aba6264e0", "name": "Lil Baby"}}], "releases": [{"status": "Official", "release-group": {"id": "4b71d3b7-38b1-4cd6-a3d2-bdb77e1143cb", "title": "FRESH", "primary-type": "Album"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "4JNrstEcCCQRYys76YYzEq",
+      "title": "Look Like My Mama",
+      "artistLine": "AZ Chike, Tyler, The Creator",
+      "durationMs": 196800,
+      "expected": {"releaseGroupMbid": "3335bf9a-04e1-400b-b2c2-ed1d74a3ba5a", "title": "No Rest for The Wicked"},
+      "search": {
+        "title": "Look Like My Mama",
+        "artist": "AZ Chike",
+        "recordings": [
+          {"id": "5f4e8f21-6d6f-4a40-bf54-cc0f71e45213", "title": "Look Like My Mama", "length": 196800, "artist-credit": [{"name": "AZ Chike", "joinphrase": " feat. ", "artist": {"id": "edfe284c-3d75-45aa-9eca-25e6cef83637", "name": "AZ Chike"}}, {"name": "Tyler, The Creator", "artist": {"id": "f6beac20-5dfe-4d1f-ae02-0b0a740aafd6", "name": "Tyler, The Creator"}}], "releases": [{"status": "Official", "release-group": {"id": "45d20b3f-e63b-45a4-802a-f326a05d1d4c", "title": "Look Like My Mama", "primary-type": "Single"}, "date": "2026-08-28"}]},
+          {"id": "568cf754-d51d-42e2-9075-de869fa5bd75", "title": "Look Like My Mama", "length": 197000, "artist-credit": [{"name": "AZ Chike", "joinphrase": " & ", "artist": {"id": "edfe284c-3d75-45aa-9eca-25e6cef83637", "name": "AZ Chike"}}, {"name": "Tyler, The Creator", "artist": {"id": "f6beac20-5dfe-4d1f-ae02-0b0a740aafd6", "name": "Tyler, The Creator"}}], "releases": [{"status": "Official", "release-group": {"id": "3335bf9a-04e1-400b-b2c2-ed1d74a3ba5a", "title": "No Rest for The Wicked", "primary-type": "Album"}, "date": "2026-09-18"}]}
+        ]
+      }
+    }
+  ]
+}

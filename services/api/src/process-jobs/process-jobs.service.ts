@@ -1,4 +1,7 @@
-import { cleanupDecision, hasPossession } from '@/pipeline-status/pipeline-status';
+import {
+  cleanupDecision,
+  hasPossession,
+} from '@/pipeline-status/pipeline-status';
 import { Injectable } from '@nestjs/common';
 import { LanguageTrackKind } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -17,11 +20,18 @@ import { EncodeJobDetails } from './entities/encode-job-details.entity';
 import { ContentKind } from '@/media/entities/content-kind.enum';
 import { resolveAllowedSubtitleFormats } from '@/settings/subtitle-formats';
 import { resolveEffectiveGrainMode } from '@/settings/grain-mode';
-import { COMPRESSION_RESOLUTIONS, DEFAULT_COMPRESSION_RESOLUTION } from '@/settings/settings.catalog';
+import {
+  COMPRESSION_RESOLUTIONS,
+  DEFAULT_COMPRESSION_RESOLUTION,
+} from '@/settings/settings.catalog';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { DownloadsService } from '@/downloads/downloads.service';
 import { wantsVariantDetection } from '@/languages/variant-opt-in';
 import { LanguagesService } from '@/languages/languages.service';
+import { LibraryTagsService } from '@/library-tags/library-tags.service';
+import { MusicConversionService } from '@/music-acquisition/music-conversion.service';
+import { MusicFilingService } from '@/music-acquisition/music-filing.service';
+import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { SubtitleSearchRequestService } from '@/subtitle-search/subtitle-search-request.service';
 
 // Spec 054, REQ-4
@@ -36,7 +46,10 @@ type AllowedLanguages = {
   subtitleVariantDetection: boolean;
 };
 
-type OwnerLanguageRows = Array<{ kind: LanguageTrackKind; language: { tag: string; iso3: string } }>;
+type OwnerLanguageRows = Array<{
+  kind: LanguageTrackKind;
+  language: { tag: string; iso3: string };
+}>;
 
 @Injectable()
 export class ProcessJobsService {
@@ -61,6 +74,14 @@ export class ProcessJobsService {
     private readonly libraryProbeQueue: LibraryProbeQueueService,
     // Spec 110, REQ-3 REQ-4
     private readonly languages: LanguagesService,
+    // Spec 123, NFR-4
+    private readonly libraryTags: LibraryTagsService,
+    // Spec 127, NFR-2
+    private readonly musicConversion: MusicConversionService,
+    // Spec 128, NFR-4
+    private readonly musicFiling: MusicFilingService,
+    // Spec 131, NFR-3
+    private readonly musicTorrents: MusicTorrentService,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -83,7 +104,9 @@ export class ProcessJobsService {
     const compressionEnabled = settingsMap['compression_enabled'] !== 'false';
     // Spec 058, REQ-4
     const storedResolution = settingsMap['compression_resolution'];
-    const compressionResolution = (COMPRESSION_RESOLUTIONS as readonly string[]).includes(storedResolution)
+    const compressionResolution = (
+      COMPRESSION_RESOLUTIONS as readonly string[]
+    ).includes(storedResolution)
       ? storedResolution
       : DEFAULT_COMPRESSION_RESOLUTION;
     const base = {
@@ -107,7 +130,9 @@ export class ProcessJobsService {
 
     if (processJob.movie) {
       const { movie } = processJob;
-      const original = await this.resolveOriginalLanguage(movie.originalLanguage);
+      const original = await this.resolveOriginalLanguage(
+        movie.originalLanguage,
+      );
       const {
         audioIso3Codes: allowedAudioLanguagesIso3,
         audioTags: allowedAudioLanguageTags,
@@ -118,7 +143,9 @@ export class ProcessJobsService {
       } = await this.mergeMovieAllowedLanguages(movie.id, original);
       // Spec 048, REQ-12; Spec 048, REQ-13
       const outputSettingKey =
-        movie.isShort && (await this.mediaCapabilities.isShortsEnabled()) ? 'path_shorts' : 'path_movies';
+        movie.isShort && (await this.mediaCapabilities.isShortsEnabled())
+          ? 'path_shorts'
+          : 'path_movies';
       return {
         ...base,
         kind: 'MOVIE',
@@ -153,7 +180,9 @@ export class ProcessJobsService {
     if (processJob.episode) {
       const { episode } = processJob;
       const { show } = episode.season;
-      const original = await this.resolveOriginalLanguage(show.originalLanguage);
+      const original = await this.resolveOriginalLanguage(
+        show.originalLanguage,
+      );
       const {
         audioIso3Codes: allowedAudioLanguagesIso3,
         audioTags: allowedAudioLanguageTags,
@@ -193,7 +222,9 @@ export class ProcessJobsService {
     throw new Error(`El processJob ${id} no tiene movie ni episode asociado`);
   }
 
-  private async resolveOutputRoot(settingKey: 'path_movies' | 'path_shows' | 'path_shorts'): Promise<string> {
+  private async resolveOutputRoot(
+    settingKey: 'path_movies' | 'path_shows' | 'path_shorts',
+  ): Promise<string> {
     const config = await this.settings.getMap();
     const relPath = config[settingKey];
     if (relPath === undefined) {
@@ -202,8 +233,12 @@ export class ProcessJobsService {
     return this.mediaRoots.resolveFromRoot('library', relPath);
   }
 
-  private async resolveOriginalLanguage(originalLanguageIso2: string): Promise<{ tag: string; iso3: string }> {
-    const language = await this.prisma.language.findUnique({ where: { tag: originalLanguageIso2 } });
+  private async resolveOriginalLanguage(
+    originalLanguageIso2: string,
+  ): Promise<{ tag: string; iso3: string }> {
+    const language = await this.prisma.language.findUnique({
+      where: { tag: originalLanguageIso2 },
+    });
     if (!language) {
       return { tag: 'en', iso3: 'eng' };
     }
@@ -218,11 +253,21 @@ export class ProcessJobsService {
     const owners = await this.prisma.userMovie.findMany({
       where: { movieId },
       select: {
-        languages: { select: { kind: true, language: { select: { tag: true, iso3: true } } } },
+        languages: {
+          select: {
+            kind: true,
+            language: { select: { tag: true, iso3: true } },
+          },
+        },
         user: {
           select: {
             audioVariantDetection: true,
-            languages: { select: { kind: true, language: { select: { tag: true, iso3: true } } } },
+            languages: {
+              select: {
+                kind: true,
+                language: { select: { tag: true, iso3: true } },
+              },
+            },
           },
         },
       },
@@ -238,11 +283,21 @@ export class ProcessJobsService {
     const owners = await this.prisma.userShow.findMany({
       where: { showId },
       select: {
-        languages: { select: { kind: true, language: { select: { tag: true, iso3: true } } } },
+        languages: {
+          select: {
+            kind: true,
+            language: { select: { tag: true, iso3: true } },
+          },
+        },
         user: {
           select: {
             audioVariantDetection: true,
-            languages: { select: { kind: true, language: { select: { tag: true, iso3: true } } } },
+            languages: {
+              select: {
+                kind: true,
+                language: { select: { tag: true, iso3: true } },
+              },
+            },
           },
         },
       },
@@ -252,7 +307,9 @@ export class ProcessJobsService {
   }
 
   // Spec 030, REQ-2
-  private async resolveDefaultLanguages(): Promise<Array<{ tag: string; iso3: string }>> {
+  private async resolveDefaultLanguages(): Promise<
+    Array<{ tag: string; iso3: string }>
+  > {
     const config = await this.settings.getMap();
     const rawValue = config['default_languages'];
     if (!rawValue) return [];
@@ -263,7 +320,9 @@ export class ProcessJobsService {
       .filter((tag) => tag.length > 0);
     if (tags.length === 0) return [];
 
-    const rows = await this.prisma.language.findMany({ where: { tag: { in: tags } } });
+    const rows = await this.prisma.language.findMany({
+      where: { tag: { in: tags } },
+    });
     const byTag = new Map(rows.map((row) => [row.tag, row.iso3]));
 
     return tags
@@ -271,7 +330,9 @@ export class ProcessJobsService {
         const iso3 = byTag.get(tag);
         return iso3 === undefined ? null : { tag, iso3 };
       })
-      .filter((entry): entry is { tag: string; iso3: string } => entry !== null);
+      .filter(
+        (entry): entry is { tag: string; iso3: string } => entry !== null,
+      );
   }
 
   // Spec 039, REQ-5; Spec 042, REQ-1 REQ-2
@@ -335,12 +396,16 @@ export class ProcessJobsService {
     });
 
     if (!processJob) {
-      throw i18nError.notFound(ERROR_KEYS.PROCESS_JOB_NOT_FOUND, { id: processJobId });
+      throw i18nError.notFound(ERROR_KEYS.PROCESS_JOB_NOT_FOUND, {
+        id: processJobId,
+      });
     }
 
     if (count === 0) {
       throw i18nError.conflict(
-        processJob.status === 'STOPPED' ? ERROR_KEYS.ENCODE_STOPPED : ERROR_KEYS.ENCODE_DISCARDED,
+        processJob.status === 'STOPPED'
+          ? ERROR_KEYS.ENCODE_STOPPED
+          : ERROR_KEYS.ENCODE_DISCARDED,
       );
     }
 
@@ -353,9 +418,19 @@ export class ProcessJobsService {
     return `encoding: processJob ${processJobId}`;
   }
 
-  async encodeProgress(processJobId: number, progress: number, speed?: number | null) {
+  async encodeProgress(
+    processJobId: number,
+    progress: number,
+    speed?: number | null,
+  ) {
     // Spec 053, NFR-3
-    const encodeSpeed = speed === null || speed === undefined || !Number.isFinite(speed) || speed < 0 ? null : speed;
+    const encodeSpeed =
+      speed === null ||
+      speed === undefined ||
+      !Number.isFinite(speed) ||
+      speed < 0
+        ? null
+        : speed;
 
     // Spec 095, REQ-14
     await this.prisma.processJob.updateMany({
@@ -366,27 +441,48 @@ export class ProcessJobsService {
     return `progreso: processJob ${processJobId} ${progress}%`;
   }
 
-  async encodeCompleted(processJobId: number, outputFilePath: string, ffmpegCommand: string) {
+  async encodeCompleted(
+    processJobId: number,
+    outputFilePath: string,
+    ffmpegCommand: string,
+  ) {
     // Spec 038, REQ-5; Spec 038, REQ-8
     const existing = await this.prisma.processJob.findUnique({
       where: { id: processJobId },
-      include: { sourceFile: { select: { mediaSourceId: true, mediaSource: { select: { status: true } } } } },
+      include: {
+        sourceFile: {
+          select: {
+            mediaSourceId: true,
+            mediaSource: { select: { status: true } },
+          },
+        },
+      },
     });
 
     if (!existing) {
-      throw i18nError.notFound(ERROR_KEYS.PROCESS_JOB_NOT_FOUND, { id: processJobId });
+      throw i18nError.notFound(ERROR_KEYS.PROCESS_JOB_NOT_FOUND, {
+        id: processJobId,
+      });
     }
 
     // A retry whose predecessor already landed: same row, same output path.
     // Nothing left to propagate or to notify a second time.
     const alreadyDeliveredSame =
-      existing.status === 'COMPLETED' && existing.outputFilePath === outputFilePath;
+      existing.status === 'COMPLETED' &&
+      existing.outputFilePath === outputFilePath;
     // Spec 038, REQ-8
     const sourceDemoted = existing.sourceFile.mediaSource.status === 'ERROR';
 
     const processJob = await this.prisma.processJob.update({
       where: { id: processJobId },
-      data: { status: 'COMPLETED', progress: 100, outputFilePath, ffmpegCommand, errorMessage: null, encodeSpeed: null },
+      data: {
+        status: 'COMPLETED',
+        progress: 100,
+        outputFilePath,
+        ffmpegCommand,
+        errorMessage: null,
+        encodeSpeed: null,
+      },
       include: { sourceFile: { select: { mediaSourceId: true } } },
     });
 
@@ -416,12 +512,20 @@ export class ProcessJobsService {
         if (processJob.movieId) {
           void this.libraryProbeQueue.request({ movieId: processJob.movieId });
         } else if (processJob.episodeId) {
-          void this.libraryProbeQueue.request({ episodeId: processJob.episodeId });
+          void this.libraryProbeQueue.request({
+            episodeId: processJob.episodeId,
+          });
         }
         if (processJob.movieId) {
-          await this.subtitleSearchRequest.requestFor({ kind: 'movie', id: processJob.movieId });
+          await this.subtitleSearchRequest.requestFor({
+            kind: 'movie',
+            id: processJob.movieId,
+          });
         } else if (processJob.episodeId) {
-          await this.subtitleSearchRequest.requestFor({ kind: 'episode', id: processJob.episodeId });
+          await this.subtitleSearchRequest.requestFor({
+            kind: 'episode',
+            id: processJob.episodeId,
+          });
         }
       }
     }
@@ -470,11 +574,15 @@ export class ProcessJobsService {
     // Spec 038, REQ-8
     const existing = await this.prisma.processJob.findUnique({
       where: { id: processJobId },
-      include: { sourceFile: { select: { mediaSource: { select: { status: true } } } } },
+      include: {
+        sourceFile: { select: { mediaSource: { select: { status: true } } } },
+      },
     });
 
     if (!existing) {
-      throw i18nError.notFound(ERROR_KEYS.PROCESS_JOB_NOT_FOUND, { id: processJobId });
+      throw i18nError.notFound(ERROR_KEYS.PROCESS_JOB_NOT_FOUND, {
+        id: processJobId,
+      });
     }
 
     // Spec 095, REQ-14; Spec 097, REQ-8
@@ -486,7 +594,13 @@ export class ProcessJobsService {
 
     const processJob = await this.prisma.processJob.update({
       where: { id: processJobId },
-      data: { status: 'ERROR', errorKey, errorParams: errorParams ?? null, errorMessage, encodeSpeed: null },
+      data: {
+        status: 'ERROR',
+        errorKey,
+        errorParams: errorParams ?? null,
+        errorMessage,
+        encodeSpeed: null,
+      },
     });
 
     if (!sourceDemoted) {
@@ -501,7 +615,10 @@ export class ProcessJobsService {
   // move the title to ERROR, and factoring this out is what "reuse the
   // propagation rather than writing a second one" (api/plan.md § Steps 4d)
   // actually means in code, not just in prose.
-  private async propagateJobError(movieId: number | null, episodeId: number | null): Promise<void> {
+  private async propagateJobError(
+    movieId: number | null,
+    episodeId: number | null,
+  ): Promise<void> {
     if (movieId) {
       await this.titleStatus.recomputeMovie(movieId);
     } else if (episodeId) {
@@ -534,6 +651,46 @@ export class ProcessJobsService {
     // Spec 107, NFR-2
     await this.recoverInterruptedProbes();
 
+    // Spec 123, NFR-4
+    try {
+      await this.libraryTags.requeueAfterWorkerBoot();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to re-enqueue library tag items:',
+        err,
+      );
+    }
+
+    // Spec 127, NFR-2
+    try {
+      await this.musicConversion.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music conversions:',
+        err,
+      );
+    }
+
+    // Spec 128, NFR-4
+    try {
+      await this.musicFiling.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music filings:',
+        err,
+      );
+    }
+
+    // Spec 131, NFR-3
+    try {
+      await this.musicTorrents.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music torrent scans:',
+        err,
+      );
+    }
+
     const orphaned = await this.prisma.processJob.findMany({
       where: { status: 'ENCODING' },
       select: {
@@ -549,7 +706,11 @@ export class ProcessJobsService {
 
     if (orphaned.length === 0) return 0;
 
-    const failed: Array<{ id: number; movieId: number | null; episodeId: number | null }> = [];
+    const failed: Array<{
+      id: number;
+      movieId: number | null;
+      episodeId: number | null;
+    }> = [];
     const requeued: number[] = [];
     let skipped = 0;
 
@@ -558,13 +719,21 @@ export class ProcessJobsService {
       const mediaSource = job.sourceFile?.mediaSource;
       // Spec 089, REQ-16 AC-22
       const target = job.movie ?? job.episode;
-      if (!mediaSource || mediaSource.status === 'ERROR' || (target != null && hasPossession(target))) {
+      if (
+        !mediaSource ||
+        mediaSource.status === 'ERROR' ||
+        (target != null && hasPossession(target))
+      ) {
         skipped += 1;
         continue;
       }
 
       if (job.recoveryCount >= RECOVERY_ALLOWANCE) {
-        failed.push({ id: job.id, movieId: job.movieId, episodeId: job.episodeId });
+        failed.push({
+          id: job.id,
+          movieId: job.movieId,
+          episodeId: job.episodeId,
+        });
         continue;
       }
 
@@ -604,14 +773,21 @@ export class ProcessJobsService {
         await this.subtitleProbeQueue.removeProbe(id);
         await this.subtitleProbeQueue.addProbe({ subtitleSearchId: id });
       } catch (err) {
-        console.error(`[reconcileOrphanedEncodes] failed to re-enqueue probe for subtitleSearch ${id}:`, err);
+        console.error(
+          `[reconcileOrphanedEncodes] failed to re-enqueue probe for subtitleSearch ${id}:`,
+          err,
+        );
       }
     }
   }
 
   // Spec 054, REQ-4
   private async failExhaustedEncodes(
-    jobs: Array<{ id: number; movieId: number | null; episodeId: number | null }>,
+    jobs: Array<{
+      id: number;
+      movieId: number | null;
+      episodeId: number | null;
+    }>,
   ): Promise<void> {
     await this.prisma.processJob.updateMany({
       where: { id: { in: jobs.map((job) => job.id) } },
@@ -647,7 +823,10 @@ export class ProcessJobsService {
         await this.encodeQueue.addEncode({ processJobId });
         enqueued.push(processJobId);
       } catch (err) {
-        console.error(`[reconcileOrphanedEncodes] failed to re-enqueue processJob ${processJobId}:`, err);
+        console.error(
+          `[reconcileOrphanedEncodes] failed to re-enqueue processJob ${processJobId}:`,
+          err,
+        );
       }
     }
 
@@ -661,9 +840,13 @@ export class ProcessJobsService {
 
   // Spec 022, REQ-15
   async downloadRemove(mediaSourceId: number, deleteFiles: boolean = true) {
-    const mediaSource = await this.prisma.mediaSource.findUnique({ where: { id: mediaSourceId } });
+    const mediaSource = await this.prisma.mediaSource.findUnique({
+      where: { id: mediaSourceId },
+    });
     if (!mediaSource) {
-      throw i18nError.notFound(ERROR_KEYS.SOURCE_NOT_FOUND, { id: mediaSourceId });
+      throw i18nError.notFound(ERROR_KEYS.SOURCE_NOT_FOUND, {
+        id: mediaSourceId,
+      });
     }
 
     // Spec 022, REQ-19; Spec 022, NFR-5

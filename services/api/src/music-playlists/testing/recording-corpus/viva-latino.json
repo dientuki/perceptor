@@ -1,0 +1,240 @@
+{
+  "playlist": {"name": "Viva Latino", "spotifyId": "37i9dQZF1DX10zKzsJ2jva"},
+  "entries": [
+    {
+      "spotifyTrackId": "6S1w1u1J8fldyPXuje4AGw",
+      "title": "Bichote",
+      "artistLine": "Anuel AA",
+      "durationMs": 200869,
+      "expected": {"releaseGroupMbid": "40c7f395-b992-4c67-ba4d-69281486cbed", "title": "Real Hasta La Muerte II"},
+      "search": {
+        "title": "Bichote",
+        "artist": "Anuel AA",
+        "recordings": [
+          {"id": "68386c41-25a0-4fdd-9efb-7b9637039389", "title": "Bichote", "length": 200870, "artist-credit": [{"name": "Anuel AA", "artist": {"id": "87a75fc3-59e7-4598-925c-8e230bce5db9", "name": "Anuel AA"}}], "releases": [{"status": "Official", "release-group": {"id": "40c7f395-b992-4c67-ba4d-69281486cbed", "title": "Real Hasta La Muerte II", "primary-type": "Album"}, "date": "2026-11-26"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6VDw2mGBIa4csypjOhS6JT",
+      "title": "Suzuki (from GTAVI: The Album)",
+      "artistLine": "Fuerza Regida, Grand Theft Auto VI",
+      "durationMs": 111655,
+      "expected": null,
+      "note": "not in MusicBrainz",
+      "search": {
+        "title": "Suzuki (from GTAVI: The Album)",
+        "artist": "Fuerza Regida",
+        "recordings": []
+      }
+    },
+    {
+      "spotifyTrackId": "3h5T5JypYU7huFiVYhv1dr",
+      "title": "BbY WOW",
+      "artistLine": "KAROL G, Judeline, rusowsky",
+      "durationMs": 225834,
+      "expected": {"releaseGroupMbid": "2928f830-b86c-457f-9684-95f5bc7f4c04", "title": "NO ME ARREPIENTO DE SENTIR TANTO"},
+      "search": {
+        "title": "BbY WOW",
+        "artist": "KAROL G",
+        "recordings": [
+          {"id": "083ef898-e858-452b-b292-497ce07646b0", "title": "BbY WOW", "length": 225834, "artist-credit": [{"name": "KAROL G", "joinphrase": ", ", "artist": {"id": "de22adae-f8ac-414f-b653-b0162611bd60", "name": "KAROL G"}}, {"name": "Judeline", "joinphrase": ", ", "artist": {"id": "b828d419-2928-4286-9509-5d920d524358", "name": "Judeline"}}, {"name": "rusowsky", "artist": {"id": "d836bdef-52ef-4142-baba-573e5b529478", "name": "rusowsky"}}], "releases": [{"status": "Official", "release-group": {"id": "904bd58d-a75d-43a9-89eb-9895e311427b", "title": "BbY WOW", "primary-type": "Single"}, "date": "2026-08-05"}, {"status": "Official", "release-group": {"id": "2928f830-b86c-457f-9684-95f5bc7f4c04", "title": "NO ME ARREPIENTO DE SENTIR TANTO", "primary-type": "Album"}, "date": "2026-08-07"}]},
+          {"id": "e47c0b0d-2d1f-41d9-9eb8-ac4f68c2fe31", "title": "BbY WOW", "length": 225834, "artist-credit": [{"name": "KAROL G", "joinphrase": ", ", "artist": {"id": "de22adae-f8ac-414f-b653-b0162611bd60", "name": "KAROL G"}}, {"name": "Judeline", "joinphrase": ", ", "artist": {"id": "b828d419-2928-4286-9509-5d920d524358", "name": "Judeline"}}, {"name": "rusowsky", "artist": {"id": "d836bdef-52ef-4142-baba-573e5b529478", "name": "rusowsky"}}], "releases": [{"status": "Official", "release-group": {"id": "2928f830-b86c-457f-9684-95f5bc7f4c04", "title": "NO ME ARREPIENTO DE SENTIR TANTO", "primary-type": "Album"}}]},
+          {"id": "ad4b26ee-15b1-4078-80ab-b496837a4fcc", "title": "BbY WOW (John Summit remix)", "length": 218827, "artist-credit": [{"name": "KAROL G", "joinphrase": ", ", "artist": {"id": "de22adae-f8ac-414f-b653-b0162611bd60", "name": "KAROL G"}}, {"name": "Judeline", "joinphrase": " & ", "artist": {"id": "b828d419-2928-4286-9509-5d920d524358", "name": "Judeline"}}, {"name": "rusowsky", "artist": {"id": "d836bdef-52ef-4142-baba-573e5b529478", "name": "rusowsky"}}], "releases": [{"status": "Official", "release-group": {"id": "adaf3b8c-ac9a-4572-88fa-16ad4cc71325", "title": "BbY WOW (John Summit remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-13"}]},
+          {"id": "bf58ba6c-c2ad-4fca-a727-906a1c960abc", "title": "BbY WOW (John Summit extended remix)", "length": 270519, "artist-credit": [{"name": "KAROL G", "joinphrase": ", ", "artist": {"id": "de22adae-f8ac-414f-b653-b0162611bd60", "name": "KAROL G"}}, {"name": "rusowsky", "joinphrase": " & ", "artist": {"id": "d836bdef-52ef-4142-baba-573e5b529478", "name": "rusowsky"}}, {"name": "Judeline", "artist": {"id": "b828d419-2928-4286-9509-5d920d524358", "name": "Judeline"}}], "releases": [{"status": "Official", "release-group": {"id": "adaf3b8c-ac9a-4572-88fa-16ad4cc71325", "title": "BbY WOW (John Summit remix)", "primary-type": "Single", "secondary-types": ["Remix"]}, "date": "2026-11-12"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "55iSVA6k6fDtFMK98XKy7w",
+      "title": "Tremendo Desastre",
+      "artistLine": "Myke Towers, Rauw Alejandro",
+      "durationMs": 202573,
+      "expected": {"releaseGroupMbid": "0955d03a-3ef9-48a7-8bc1-9d353c2d2bb3", "title": "Tremendo Desastre"},
+      "search": {
+        "title": "Tremendo Desastre",
+        "artist": "Myke Towers",
+        "recordings": [
+          {"id": "886da36b-6e78-46e2-81a2-c8007c426372", "title": "Tremendo Desastre", "length": 202574, "artist-credit": [{"name": "Myke Towers", "joinphrase": " & ", "artist": {"id": "d2945137-b01d-4195-9f82-64d20f8ba657", "name": "Myke Towers"}}, {"name": "Rauw Alejandro", "artist": {"id": "197b70c7-8910-4030-ad03-632d82aa40e3", "name": "Rauw Alejandro"}}], "releases": [{"status": "Official", "release-group": {"id": "0955d03a-3ef9-48a7-8bc1-9d353c2d2bb3", "title": "Tremendo Desastre", "primary-type": "Single"}, "date": "2026-11-19"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5bZBRfGoUy5rizZGyjj6NR",
+      "title": "COMPA COLETO (uy_como)",
+      "artistLine": "ARIA VEGA",
+      "durationMs": 200653,
+      "expected": {"releaseGroupMbid": "41f48094-603f-44af-991c-c3415d3fac9e", "title": "COMPA COLETO (uy_como)"},
+      "search": {
+        "title": "COMPA COLETO (uy_como)",
+        "artist": "ARIA VEGA",
+        "recordings": [
+          {"id": "3432cae9-4a0f-48df-9e01-e00e6bafe97d", "title": "COMPA COLETO (uy_como)", "length": 200653, "artist-credit": [{"name": "ARIA VEGA", "artist": {"id": "b9916449-0bfe-4023-ab46-a3a83fee8a21", "name": "ARIA VEGA"}}], "releases": [{"status": "Official", "release-group": {"id": "41f48094-603f-44af-991c-c3415d3fac9e", "title": "COMPA COLETO (uy_como)", "primary-type": "Single"}, "date": "2026-09-17"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "1tz7RZirwiuaJw2p0jbdHb",
+      "title": "KOKO",
+      "artistLine": "Omar Courtz",
+      "durationMs": 195146,
+      "expected": {"releaseGroupMbid": "22047c46-51da-4762-abd0-e31191e6610f", "title": "POR SI MAÑANA NO ESTOY"},
+      "search": {
+        "title": "KOKO",
+        "artist": "Omar Courtz",
+        "recordings": [
+          {"id": "e4ff6f1b-4194-4546-a81a-e289fc5080c8", "title": "KOKO", "length": 195000, "artist-credit": [{"name": "Omar Courtz", "artist": {"id": "61ee1029-4f35-43ce-83dd-2eb8d4eef85e", "name": "Omar Courtz"}}], "releases": [{"status": "Official", "release-group": {"id": "22047c46-51da-4762-abd0-e31191e6610f", "title": "POR SI MAÑANA NO ESTOY", "primary-type": "Album"}, "date": "2026-02-19"}]},
+          {"id": "2e5f2cd8-23e9-4115-97b1-5fbfbfaeb000", "title": "KOKO", "length": 195000, "artist-credit": [{"name": "Omar Courtz", "artist": {"id": "61ee1029-4f35-43ce-83dd-2eb8d4eef85e", "name": "Omar Courtz"}}], "releases": [{"status": "Official", "release-group": {"id": "22047c46-51da-4762-abd0-e31191e6610f", "title": "POR SI MAÑANA NO ESTOY", "primary-type": "Album"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "0vGKL7wzfkhzGEJScbYt7N",
+      "title": "Olimpo",
+      "artistLine": "Neton Vega, Fuerza Regida",
+      "durationMs": 149729,
+      "expected": {"releaseGroupMbid": "4bba7166-7d02-4e20-a2d6-2d8bd5a1bf9a", "title": "Olimpo"},
+      "search": {
+        "title": "Olimpo",
+        "artist": "Neton Vega",
+        "recordings": [
+          {"id": "a7e56518-7677-46ad-bf86-3827b2dc2f7e", "title": "Olimpo", "length": 149729, "artist-credit": [{"name": "Neton Vega", "joinphrase": " & ", "artist": {"id": "dc1c4d9b-80ab-452b-b316-f201915b29db", "name": "Neton Vega"}}, {"name": "Fuerza Regida", "artist": {"id": "e665ce26-6ce9-4c42-8f6a-7a361a0ba328", "name": "Fuerza Regida"}}], "releases": [{"status": "Official", "release-group": {"id": "4bba7166-7d02-4e20-a2d6-2d8bd5a1bf9a", "title": "Olimpo", "primary-type": "Single"}, "date": "2026-10-23"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "1FXksRH3lFxHPlBauolc3C",
+      "title": "Dame Hombro",
+      "artistLine": "Bulin 47, Kevin Wai, Breyco En Producidera",
+      "durationMs": 124068,
+      "expected": {"releaseGroupMbid": "f98b78f2-64a3-4f30-a94d-eb401325269f", "title": "Dame Hombro"},
+      "search": {
+        "title": "Dame Hombro",
+        "artist": "Bulin 47",
+        "recordings": [
+          {"id": "32e5a6cb-45e2-4e23-85a8-fb2b5d8d8b6e", "title": "Dame Hombro", "length": 124000, "artist-credit": [{"name": "Bulin 47", "artist": {"id": "99bf50e6-72ec-44be-9627-a68ebf87dc47", "name": "Bulin 47"}}], "releases": [{"status": null, "release-group": {"id": "f98b78f2-64a3-4f30-a94d-eb401325269f", "title": "Dame Hombro", "primary-type": null}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "3xbhYZfPldyCNrVMX2wxJC",
+      "title": "Con quién andará?",
+      "artistLine": "KAROL G",
+      "durationMs": 181502,
+      "expected": {"releaseGroupMbid": "2928f830-b86c-457f-9684-95f5bc7f4c04", "title": "NO ME ARREPIENTO DE SENTIR TANTO"},
+      "search": {
+        "title": "Con quién andará?",
+        "artist": "KAROL G",
+        "recordings": [
+          {"id": "117417a9-09df-4c7a-b013-2a2864821bcd", "title": "Con quién andará?", "length": 181502, "artist-credit": [{"name": "KAROL G", "artist": {"id": "de22adae-f8ac-414f-b653-b0162611bd60", "name": "KAROL G"}}], "releases": [{"status": "Official", "release-group": {"id": "2928f830-b86c-457f-9684-95f5bc7f4c04", "title": "NO ME ARREPIENTO DE SENTIR TANTO", "primary-type": "Album"}}]},
+          {"id": "dd42061c-b4d0-4337-b8a9-4d47fdbf26e7", "title": "Con quién andará?", "length": 181502, "artist-credit": [{"name": "KAROL G", "artist": {"id": "de22adae-f8ac-414f-b653-b0162611bd60", "name": "KAROL G"}}], "releases": [{"status": "Official", "release-group": {"id": "2928f830-b86c-457f-9684-95f5bc7f4c04", "title": "NO ME ARREPIENTO DE SENTIR TANTO", "primary-type": "Album"}, "date": "2026-08-07"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5UIyNcyxW33PXKyf86GJW9",
+      "title": "AGUA",
+      "artistLine": "Maluma, Shakira",
+      "durationMs": 191107,
+      "expected": {"releaseGroupMbid": "fda1faa7-4786-4f42-87cd-173a33e9f359", "title": "AGUA"},
+      "search": {
+        "title": "AGUA",
+        "artist": "Maluma",
+        "recordings": [
+          {"id": "bc4cbf5b-e7fe-4d43-bcb8-f8d1d62aec1c", "title": "Agua de Jamaica", "length": 176970, "artist-credit": [{"name": "Maluma", "artist": {"id": "e8979f75-9110-4df8-ac70-898898d080d1", "name": "Maluma"}}], "releases": [{"status": "Official", "release-group": {"id": "cb6b1b5b-466c-4801-9a5a-defce77e04a9", "title": "#7DJ (7 días en Jamaica)", "primary-type": "Album"}, "date": "2021-01-28"}]},
+          {"id": "4eec1b2b-8908-4ed4-9678-23fa614a6fc7", "title": "AGUA", "length": 191107, "artist-credit": [{"name": "Maluma", "joinphrase": " & ", "artist": {"id": "e8979f75-9110-4df8-ac70-898898d080d1", "name": "Maluma"}}, {"name": "Shakira", "artist": {"id": "bf24ca37-25f4-4e34-9aec-460b94364cfc", "name": "Shakira"}}], "releases": [{"status": "Official", "release-group": {"id": "fda1faa7-4786-4f42-87cd-173a33e9f359", "title": "AGUA", "primary-type": "Single"}, "date": "2026-09-17"}]},
+          {"id": "5b867792-2b2f-4fa9-ab10-5487e0dce0d7", "title": "AGUA", "length": 191850, "artist-credit": [{"name": "Maluma", "joinphrase": " & ", "artist": {"id": "e8979f75-9110-4df8-ac70-898898d080d1", "name": "Maluma"}}, {"name": "Shakira", "artist": {"id": "bf24ca37-25f4-4e34-9aec-460b94364cfc", "name": "Shakira"}}], "releases": [{"status": "Official", "release-group": {"id": "fda1faa7-4786-4f42-87cd-173a33e9f359", "title": "AGUA", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "7yttWsYHTlqBKNNLbaH9rA",
+      "title": "PARADIXE - REMIX",
+      "artistLine": "Feid, El Americano 4KT, Omar Courtz, Pirlo, Myke Towers",
+      "durationMs": 260268,
+      "expected": {"releaseGroupMbid": "26cbf06e-2543-4d06-8424-9f52063c347d", "title": "PARADIXE (REMIX)"},
+      "search": {
+        "title": "PARADIXE",
+        "artist": "Feid",
+        "recordings": [
+          {"id": "0653b1cb-7ee5-4644-83d9-b70ca46024ed", "title": "PARADIXE", "length": 342000, "artist-credit": [{"name": "Feid", "joinphrase": ", ", "artist": {"id": "eaee97f6-f2e4-414a-966c-f31a1fb4696a", "name": "Feid"}}, {"name": "El Americano 4KT", "joinphrase": " & ", "artist": {"id": "dedccc76-00b5-4e73-a5ca-4d8c7804fdfb", "name": "El Americano 4KT"}}, {"name": "Pirlo", "artist": {"id": "7aabc919-fcd0-46ea-9826-1b17e4171262", "name": "Pirlo"}}], "releases": [{"status": "Official", "release-group": {"id": "b85617d8-36e4-48af-b8be-edefd12e13df", "title": "EL GREEN PRINT: La saga (Disc 2) — El club de las 19 flores", "primary-type": "Album"}, "date": "2026-09-18"}]},
+          {"id": "2e525a6b-9f0a-4e1e-b71f-91151726e2de", "title": "PARADIXE - REMIX", "length": 260268, "artist-credit": [{"name": "Feid", "joinphrase": ", ", "artist": {"id": "eaee97f6-f2e4-414a-966c-f31a1fb4696a", "name": "Feid"}}, {"name": "El Americano 4KT", "joinphrase": ", ", "artist": {"id": "dedccc76-00b5-4e73-a5ca-4d8c7804fdfb", "name": "El Americano 4KT"}}, {"name": "Omar Courtz", "joinphrase": ", ", "artist": {"id": "61ee1029-4f35-43ce-83dd-2eb8d4eef85e", "name": "Omar Courtz"}}, {"name": "Pirlo", "joinphrase": " & ", "artist": {"id": "77bb51c6-c8d1-4f42-acfc-4c863330dd89", "name": "Pirlo"}}, {"name": "Myke Towers", "artist": {"id": "d2945137-b01d-4195-9f82-64d20f8ba657", "name": "Myke Towers"}}], "releases": [{"status": "Official", "release-group": {"id": "26cbf06e-2543-4d06-8424-9f52063c347d", "title": "PARADIXE (REMIX)", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "0mOmaf2ZmkCyE5D8HBq52S",
+      "title": "POKITO",
+      "artistLine": "Daddy Yankee, Diljit Dosanjh",
+      "durationMs": 181826,
+      "expected": {"releaseGroupMbid": "45fbc014-1184-43ad-a907-94b73af33374", "title": "LA POSTAL"},
+      "search": {
+        "title": "POKITO",
+        "artist": "Daddy Yankee",
+        "recordings": [
+          {"id": "c515a376-373a-46d8-88fa-94a61bc821fc", "title": "POKITO", "length": 181827, "artist-credit": [{"name": "Daddy Yankee", "joinphrase": " & ", "artist": {"id": "2f522f5c-111c-4ce8-8bd0-d82e97c227ad", "name": "Daddy Yankee"}}, {"name": "Diljit Dosanjh", "artist": {"id": "f931c961-b647-4861-be8c-f47d84a4de51", "name": "Diljit Dosanjh"}}], "releases": [{"status": "Official", "release-group": {"id": "45fbc014-1184-43ad-a907-94b73af33374", "title": "LA POSTAL", "primary-type": "Album"}, "date": "2026-10-30"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "5dgREmLlxVJn6h8U0CofEo",
+      "title": "De Lejitos - Remix",
+      "artistLine": "Jay Wheeler, Omar Courtz",
+      "durationMs": 276000,
+      "expected": {"releaseGroupMbid": "357698db-841d-41e3-9811-caf9e6d94913", "title": "La voz favorita"},
+      "search": {
+        "title": "De Lejitos",
+        "artist": "Jay Wheeler",
+        "recordings": [
+          {"id": "d5da10dc-a162-4c56-bd98-65354d0d02fd", "title": "De Lejitos", "length": 207600, "artist-credit": [{"name": "Jay Wheeler", "artist": {"id": "24ec58e8-9d3f-482f-a07d-0ea11c2ffcd5", "name": "Jay Wheeler"}}], "releases": [{"status": "Official", "release-group": {"id": "357698db-841d-41e3-9811-caf9e6d94913", "title": "La voz favorita", "primary-type": "Album"}}]},
+          {"id": "8ebedd27-84a8-4fcd-8377-524a761aab83", "title": "De lejitos", "length": 207600, "artist-credit": [{"name": "Jay Wheeler", "artist": {"id": "24ec58e8-9d3f-482f-a07d-0ea11c2ffcd5", "name": "Jay Wheeler"}}], "releases": [{"status": "Official", "release-group": {"id": "357698db-841d-41e3-9811-caf9e6d94913", "title": "La voz favorita", "primary-type": "Album"}, "date": "2026-05-28"}]},
+          {"id": "80db52df-4d18-44c8-b317-287baa6e777c", "title": "De Lejitos", "length": 207600, "artist-credit": [{"name": "Jay Wheeler", "artist": {"id": "24ec58e8-9d3f-482f-a07d-0ea11c2ffcd5", "name": "Jay Wheeler"}}], "releases": [{"status": "Official", "release-group": {"id": "df8659a3-1a82-4c16-a625-4f8bdfa389cf", "title": "De Lejitos", "primary-type": "Single"}, "date": "2026-04-10"}]},
+          {"id": "5b3ffa85-de8a-41d2-b472-240407aabf23", "title": "De lejitos (remix)", "length": 276000, "artist-credit": [{"name": "Jay Wheeler", "joinphrase": " & ", "artist": {"id": "24ec58e8-9d3f-482f-a07d-0ea11c2ffcd5", "name": "Jay Wheeler"}}, {"name": "Omar Courtz", "artist": {"id": "61ee1029-4f35-43ce-83dd-2eb8d4eef85e", "name": "Omar Courtz"}}], "releases": [{"status": "Official", "release-group": {"id": "357698db-841d-41e3-9811-caf9e6d94913", "title": "La voz favorita", "primary-type": "Album"}, "date": "2026-05-28"}]},
+          {"id": "c957bfb2-b6a5-4e85-b2e8-62e4d675be20", "title": "De Lejitos - Remix", "length": 276000, "artist-credit": [{"name": "Jay Wheeler", "joinphrase": " & ", "artist": {"id": "24ec58e8-9d3f-482f-a07d-0ea11c2ffcd5", "name": "Jay Wheeler"}}, {"name": "Omar Courtz", "artist": {"id": "61ee1029-4f35-43ce-83dd-2eb8d4eef85e", "name": "Omar Courtz"}}], "releases": [{"status": "Official", "release-group": {"id": "357698db-841d-41e3-9811-caf9e6d94913", "title": "La voz favorita", "primary-type": "Album"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "23XDZWXMOiRrm0qoKXCPbf",
+      "title": "Peli De Terror",
+      "artistLine": "Køddy G, THE FAVORITES, Fharid On the Beat",
+      "durationMs": 162857,
+      "expected": {"releaseGroupMbid": "76df614f-9469-43a6-a1fa-3e668634d988", "title": "Peli de terror"},
+      "search": {
+        "title": "Peli De Terror",
+        "artist": "Køddy G",
+        "recordings": [
+          {"id": "a526cdc8-9fea-4620-9276-91e422217c5c", "title": "Peli de terror", "length": 163000, "artist-credit": [{"name": "Køddy G", "joinphrase": ", ", "artist": {"id": "85c62c13-9784-4592-88bf-52b184cce36b", "name": "Køddy G"}}, {"name": "The Favorites", "joinphrase": " & ", "artist": {"id": "7076849e-9766-43e7-bd59-679a6c95302b", "name": "The Favorites"}}, {"name": "Fharid On The Beat", "artist": {"id": "de59abe9-f72c-4eec-aca2-11b55a55976a", "name": "Fharid On The Beat"}}], "releases": [{"status": "Official", "release-group": {"id": "76df614f-9469-43a6-a1fa-3e668634d988", "title": "Peli de terror", "primary-type": "Single"}, "date": "2026-09-16"}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "6756nr1dYiw5aNLSgIHNOI",
+      "title": "OLIVIA LA FLAKA",
+      "artistLine": "Natanael Cano, Tito Double P, Victor Mendivil, Ovi",
+      "durationMs": 336000,
+      "expected": {"releaseGroupMbid": "5e76792a-f9c4-415c-a41b-539572bfbb55", "title": "OLIVIA LA FLAKA"},
+      "search": {
+        "title": "OLIVIA LA FLAKA",
+        "artist": "Natanael Cano",
+        "recordings": [
+          {"id": "48dc3cf8-95f5-483c-95a2-44cced260510", "title": "OLIVIA LA FLAKA", "length": 336000, "artist-credit": [{"name": "Natanael Cano", "joinphrase": ", ", "artist": {"id": "41925f30-8737-4fb8-af65-da918c0e98f3", "name": "Natanael Cano"}}, {"name": "Tito Double P", "joinphrase": ", ", "artist": {"id": "37316157-4e01-4ea8-b897-65a1a5a6bb30", "name": "Tito Double P"}}, {"name": "Victor Mendivil", "joinphrase": " & ", "artist": {"id": "f06b96ed-0e3f-4182-ab26-df6748cba5f3", "name": "Victor Mendivil"}}, {"name": "Ovi", "artist": {"id": "6d93fd9c-b65b-4f61-b0a2-8bb2dca933ff", "name": "Ovi"}}], "releases": [{"status": null, "release-group": {"id": "5e76792a-f9c4-415c-a41b-539572bfbb55", "title": "OLIVIA LA FLAKA", "primary-type": "Single"}}]}
+        ]
+      }
+    },
+    {
+      "spotifyTrackId": "3RskBcs0Iu92bHl4KmRryd",
+      "title": "La Falda",
+      "artistLine": "Judeline",
+      "durationMs": 155586,
+      "expected": {"releaseGroupMbid": "29f3897b-6d41-4010-b834-5a3645f4cd9c", "title": "La Falda"},
+      "search": {
+        "title": "La Falda",
+        "artist": "Judeline",
+        "recordings": [
+          {"id": "f6200442-3991-414f-8d34-af602a901d0d", "title": "La Falda", "length": 155587, "artist-credit": [{"name": "Judeline", "artist": {"id": "b828d419-2928-4286-9509-5d920d524358", "name": "Judeline"}}], "releases": [{"status": "Official", "release-group": {"id": "29f3897b-6d41-4010-b834-5a3645f4cd9c", "title": "La Falda", "primary-type": "Single"}, "date": "2026-10-09"}]}
+        ]
+      }
+    }
+  ]
+}
