@@ -286,6 +286,8 @@
       "album_torrent_active": "Este álbum se está descargando por torrent. Esperá a que termine o borrá esa descarga.",
       "torrent_selection_closed": "Este torrent ya no espera que elijas archivos.",
       "torrent_no_audio_selected": "Elegí al menos un archivo de audio del torrent.",
+      "torrent_albums_without_audio": "Ningún archivo de audio elegido es de: {albums}. Asigná su carpeta a ese álbum o sacalo de este torrent.",
+      "torrent_folder_assignment_invalid": "Esa carpeta no se puede asignar a ese álbum.",
       "torrent_no_metadata": "El torrent no consiguió sus datos en 10 minutos. Probá de nuevo o elegí otro.",
       "cue_image_unsupported": "Este torrent trae el disco en un solo archivo con .cue. Todavía no se puede separar en temas: elegí otro torrent.",
       "torrent_no_match": "Ningún archivo del torrent coincide con los temas del álbum.",
@@ -1503,10 +1505,9 @@
       "artistStarted": "{count, plural, one {Se empezó a descargar # álbum} other {Se empezaron a descargar # álbumes}}",
       "tracksProgress": "{done} de {total}",
       "statusHeader": "Estado",
-      "audioConversion": {
-        "CONVERTED": "Convertido",
-        "REMUXED": "Reempaquetado",
-        "KEPT": "Original"
+      "source": {
+        "YOUTUBE": "YouTube",
+        "TORRENT": "Torrent"
       },
       "errorDefault": "No se pudo iniciar la descarga."
     },
@@ -1679,6 +1680,8 @@
         "cancel": "Cancelar",
         "loadErrorDefault": "No se pudieron cargar los archivos del torrent.",
         "saveErrorDefault": "No se pudo guardar la selección.",
+        "albumSelect": "Álbum de la carpeta {folder}",
+        "albumPlaceholder": "Elegí un álbum",
         "unassigned": "Sin asignar"
       },
       "artist": {

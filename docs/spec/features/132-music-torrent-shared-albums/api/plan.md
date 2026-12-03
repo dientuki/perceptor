@@ -1,7 +1,7 @@
 ---
 title: Music torrents from the artist page, shared across albums — api slice
 service: api
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 status: Approved
 ---
 
@@ -254,3 +254,138 @@ bin/comments api                            # PASS
 bin/cli api npx prisma migrate status       # up to date
 git diff services/api/src/schema.gql        # exactly the spec's delta
 ```
+
+## 0.2.0: automatic selection and folder choices
+
+Read `../spec.md` § Amendments 0.2.0 (REQ-5's automatic selection and correction, REQ-6's "User's
+choice first") and `../plan.md` § 0.2.0 first; its Approach and Risks are binding. Everything above
+is already implemented and stays.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `prisma/schema.prisma` | Modified | `MusicTorrent.folderAlbums Json?` |
+| `prisma/migrations/<ts>_music_torrent_folder_albums/migration.sql` | New | `ADD COLUMN folderAlbums JSON NULL`, no backfill |
+| `src/music-acquisition/torrent-assign.ts` (+ spec) | Modified | `assignFiles(paths, albums, choices = [])`; `FolderChoice` type; `folderChoicesOf(json)` parser |
+| `src/music-acquisition/torrent-files.ts` (+ spec) | Modified | `autoSelectShared(...)` beside `preselectShared` |
+| `src/music-acquisition/music-torrent.service.ts` | Modified | `sharingAlbums` also returns the choices; `scanAssignment`, `sharedView` pass them; `onMetadata`'s automatic path; the join's awaiting block removed; `setFiles(…, folderAlbums)`; `musicTorrentAlbums`; the shared commit tail |
+| `src/music-acquisition/music-torrent.resolver.ts` | Modified | `musicTorrentAlbums` query; `folderAlbums` argument |
+| `src/music-acquisition/entities/music-torrent-album.entity.ts` | New | `MusicTorrentAlbum` object type |
+| `src/music-acquisition/dto/music-torrent-folder-album.input.ts` | New | `MusicTorrentFolderAlbumInput` (put it where `131`'s inputs live, if not `dto/`) |
+| `src/music-acquisition/music-torrent-cleanup.service.ts` | Modified | `unclaimedFiles(sources, albums, choices)`; `finish` loads the torrent's choices |
+| `src/music-acquisition/music-download.projection.ts` (+ spec) | Modified | `sharedTorrentFacts` takes the torrent's choices |
+| `src/music-acquisition/music-acquisition.service.ts` | Modified | `sharingByTorrent` selects `musicTorrent.folderAlbums` and hands it to `sharedTorrentFacts` |
+| `src/music-acquisition/testing/music-prisma.fake.ts` | Modified | `folderAlbums: null` default on the torrent delegate |
+| `src/i18n/error-keys.ts`, `src/i18n/messages.en.ts` | Modified | `MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO` (`{albums}`), `MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID` |
+| `services/api/CLAUDE.md` | Modified | The "Shared torrents (`132`)" sub-bullet: automatic selection, folder choices |
+
+### Existing code to reuse
+
+- **`assignFiles`** stays the only assignment. Do not add a second function that "applies choices
+  on top" of its result in some callers: the choices go *into* it.
+- **`unmatchedFilesOf`/`unmatchedList`** are the precedent for parsing a JSON column defensively.
+  `folderChoicesOf` drops any entry that is not `{ folder: string, albumId: number | null }`.
+- **`preselectShared`** gives the automatic selection's set. `autoSelectShared` decides only
+  *whether* it may be used, and returns that set when it may.
+- **`setFiles`'s tail** (`applySelection`, the guarded `awaitingFileSelection` update,
+  `releasePending`). Extract it once as a private `commitSelection(torrent, list, wanted, choices?)`
+  and call it from `setFiles` and from `onMetadata`'s automatic path.
+- **`sharedView`** already returns `albums`, `titles`, `assignment`, `unscanned` and `consumed`.
+  Extend it with the choices and each unscanned album's `trackCount` (the existing
+  `trackCount(albumId)`), and use it in `onMetadata` too, so the decision and the picker read the
+  same view.
+- **`ownedTorrentSource`** for `musicTorrentAlbums`' ownership check, as `files` uses it.
+
+### Steps
+
+1. **Column.** Migration, `prisma:generate`, restart `api` (`131`'s lesson: a stale client fails
+   every tick). Fake delegate default.
+2. **`assignFiles` with choices** (REQ-6).
+   - A choice applies to a path when the path starts with `choice.folder + "/"`. The deepest
+     matching choice wins.
+   - A choice whose `albumId` is not null and not among `albums` is ignored.
+   - A single album still gets every file, before choices are read (NFR-1).
+   - A path with an applicable choice takes it (album or null) and skips the naming rules; any
+     other path keeps the existing rules.
+3. **Every caller passes the choices.** `sharingAlbums(torrentId)` also returns
+   `choices: FolderChoice[]` from `folderChoicesOf(torrent.folderAlbums)`. Then:
+   - `scanAssignment` and `sharedView` pass them;
+   - `MusicTorrentCleanupService.finish` reads the torrent's `folderAlbums` and passes them to
+     `unclaimedFiles`;
+   - `sharingByTorrent` selects `folderAlbums` and `sharedTorrentFacts` passes it to its own
+     `assignFiles` and `unclaimedFiles` calls.
+4. **`autoSelectShared`** (REQ-5), pure, in `torrent-files.ts`:
+   - Input: files, assignment, `unscanned: Map<albumId, trackCount>`, current selection, consumed.
+   - Count each unscanned album's assigned audio files (all of the torrent's audio, not only
+     selected ones).
+   - Answer `null` when any unscanned album has 0, or more than its track count.
+   - Answer `null` when an audio file is unassigned and some unscanned album has fewer than its
+     track count.
+   - Otherwise answer `preselectShared(...)`'s set minus the consumed files.
+5. **`onMetadata`.** For `sharing > 1`, before the existing fallback-and-await block, build the
+   `sharedView` and call `autoSelectShared`. On a set, `commitSelection` it and return. Keep the
+   existing path for `sharing === 1` (NFR-1) and for `null` (auto-added sources fall back, then
+   await).
+6. **The join.** Remove `attachAll`'s `metadataKnown` block that sets `awaitingFileSelection`. The
+   joined source stays `PENDING`, and the tick's existing `PENDING` scan runs `onMetadata` for its
+   torrent. Check that a torrent with sources past `PENDING` and one new `PENDING` source is picked
+   up (`liveTorrent` and the `awaitingFileSelection` skip are the only filters today).
+7. **`setFiles(sourceId, paths, userId, folderAlbums?)`** (REQ-5):
+   - Validate `folderAlbums` before anything else; any failure is
+     `torrent_folder_assignment_invalid`:
+     - the torrent backs more than one album (a non-empty list on a single-album torrent is
+       refused);
+     - `folder` (trailing slash stripped) is a proper prefix folder of at least one listed path;
+     - `albumId` is null or a sharing album not yet scanned;
+     - no audio file under the folder is currently assigned to a scanned album.
+   - Merge: stored choices, each replaced by an entry for the same folder.
+   - Recompute the assignment with the merged choices, then validate the selection: no audio at
+     all is `torrent_no_audio_selected`; unscanned albums with no audio assigned to them and no
+     unassigned audio is `torrent_albums_without_audio`, `albums` their titles sorted and joined
+     with `, `.
+   - `commitSelection`, which writes `folderAlbums` (the merged list) in the same guarded update
+     that clears `awaitingFileSelection`.
+8. **`musicTorrentAlbums(sourceId, userId)`.** `ownedTorrentSource`, then each sharing album with
+   `id`, `title`, `trackCount` and `scanned` (its source on this torrent is not in `PRE_SCAN`),
+   ordered by title. A single-album torrent returns its one album.
+9. **Resolver and keys.** The query, the argument, the two keys with their English messages.
+   Regenerate `schema.gql`.
+10. **Docs.** Update `services/api/CLAUDE.md`'s shared-torrent sub-bullet.
+
+### Contract obligations
+
+`git diff src/schema.gql` against the state before this section shows only `MusicTorrentAlbum`,
+`MusicTorrentFolderAlbumInput`, `musicTorrentAlbums(mediaSourceId: Int!)` and the optional
+`folderAlbums` argument. `musicTorrentAlbums` throws only `not_available`.
+`torrent_albums_without_audio` carries `albums`; `torrent_folder_assignment_invalid` carries no
+parameter.
+
+### Tests
+
+- **`torrent-assign.spec.ts`**: a choice overriding a folder name; a nested choice beating its
+  parent's; a choice to null; a choice naming a departed album ignored; the single-album rule
+  unaffected by choices. These defend AC-15 and the first risk in `../plan.md` § 0.2.0.
+- **`torrent-files.spec.ts`**: `autoSelectShared` against the *Black Mages* layout (three albums:
+  `null`; albums I and III only: `null` because I holds 21 for 10), a clean two-of-nine discography
+  (the set, unticked folders off), an album short by one with a `Bonus/` folder (`null`), a
+  consumed file left out.
+- **`music-torrent.service.spec.ts`**:
+  - `onMetadata` with a complete assignment applies the selection and moves every `PENDING` source
+    to `QUEUED` without setting `awaitingFileSelection`;
+  - a join with metadata known leaves the torrent not awaiting and the new source `PENDING`;
+  - `setFiles` refusing each invalid `folderAlbums` case and leaving choices and priorities
+    untouched (AC-17);
+  - `setFiles` naming the starved album (AC-16) and accepting after the choice (AC-15), with the
+    stored choices then visible in `files`;
+  - `musicTorrentAlbums`' `scanned` flag.
+- **`music-torrent-scan.spec.ts`**: `scanDetails` honours a stored choice.
+- **`music-download.projection.spec.ts`** and the cleanup's `unclaimedFiles`: a choice that
+  contradicts a folder name moves the file between rows' unmatched lists.
+- **Not owed a test:** the migration (one nullable column) and the resolver wiring (the
+  `schema.gql` diff).
+
+### Done when
+
+The same commands as § Done when above, with `schema.gql` showing only the 0.2.0 additions over
+the 0.1.x surface.

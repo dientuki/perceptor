@@ -1,4 +1,9 @@
-import { AssignableAlbum, assignFiles } from './torrent-assign';
+import {
+  AssignableAlbum,
+  assignFiles,
+  FolderChoice,
+  folderChoicesOf,
+} from './torrent-assign';
 
 // This suite exists because a file assigned to the wrong album is matched against that album's
 // tracks, and a release whose durations line up fills album B's tracks with album A's audio: the
@@ -17,8 +22,9 @@ const THE_BENDS: AssignableAlbum = { id: 4, title: 'The Bends' };
 function assigned(
   paths: string[],
   albums: AssignableAlbum[],
+  choices: FolderChoice[] = [],
 ): Record<string, number | null> {
-  return Object.fromEntries(assignFiles(paths, albums));
+  return Object.fromEntries(assignFiles(paths, albums, choices));
 }
 
 describe('assignFiles', () => {
@@ -164,5 +170,137 @@ describe('assignFiles', () => {
     const paths = ['Radiohead/2001 - Amnesiacs Anonymous (Bootleg)/01.flac'];
 
     expect(assigned(paths, [amnesiac, KID_A])).toEqual({ [paths[0]]: null });
+  });
+});
+
+// Spec 132, REQ-6 AC-15. A choice honoured by the name rules but not here would show the folder under
+// album B in the picker while the scan hands it to album A: A's tracks fill from B's audio and B
+// reads not_in_torrent, with no error anywhere. The layout is the live Black Mages discography,
+// whose 2004 folder omits the "II" and so names album I.
+describe('assignFiles with folder choices', () => {
+  const I = { id: 1, title: 'The Black Mages' };
+  const II = { id: 2, title: 'The Black Mages II The Skies Above' };
+  const III = { id: 3, title: 'The Black Mages III Darkness and Starlight' };
+  const ROOT = 'The Black Mages - Discography';
+  const first = `${ROOT}/2003 - The Black Mages/01 - Battle with the Four Fiends.flac`;
+  const second = `${ROOT}/2004 - The Black Mages - The Skies Above/01 - Opening ~ Bombing Mission.flac`;
+  const third = `${ROOT}/2008 - The Black Mages III - Darkness and Starlight/01 - Neo EXDEATH.flac`;
+
+  it('reads the 2004 folder as album I when nobody chose', () => {
+    expect(assigned([first, second, third], [I, II, III])).toEqual({
+      [first]: I.id,
+      [second]: I.id,
+      [third]: III.id,
+    });
+  });
+
+  it('lets a choice override what the folder name says', () => {
+    const choices = [
+      {
+        folder: `${ROOT}/2004 - The Black Mages - The Skies Above`,
+        albumId: II.id,
+      },
+    ];
+
+    expect(assigned([first, second, third], [I, II, III], choices)).toEqual({
+      [first]: I.id,
+      [second]: II.id,
+      [third]: III.id,
+    });
+  });
+
+  it('lets a nested choice beat its parent folder choice', () => {
+    const disc = `${ROOT}/2008 - The Black Mages III - Darkness and Starlight/CD2/01 - Dancing Mad.flac`;
+    const choices = [
+      {
+        folder: `${ROOT}/2008 - The Black Mages III - Darkness and Starlight/CD2`,
+        albumId: II.id,
+      },
+      { folder: ROOT, albumId: I.id },
+    ];
+
+    expect(assigned([third, disc], [I, II, III], choices)).toEqual({
+      [third]: I.id,
+      [disc]: II.id,
+    });
+  });
+
+  it('leaves a folder chosen as unassigned with no album, whatever it names', () => {
+    const choices = [
+      {
+        folder: `${ROOT}/2008 - The Black Mages III - Darkness and Starlight`,
+        albumId: null,
+      },
+    ];
+
+    expect(assigned([third], [I, II, III], choices)).toEqual({
+      [third]: null,
+    });
+  });
+
+  it('ignores a choice naming an album that left the torrent', () => {
+    const choices = [
+      {
+        folder: `${ROOT}/2008 - The Black Mages III - Darkness and Starlight`,
+        albumId: II.id,
+      },
+    ];
+
+    expect(assigned([first, third], [I, III], choices)).toEqual({
+      [first]: I.id,
+      [third]: III.id,
+    });
+  });
+
+  it('does not apply a choice to a sibling folder sharing its name as a prefix', () => {
+    const bonus = `${ROOT}/2003 - The Black Mages Bonus/01 - Clash on the Big Bridge.flac`;
+    const choices = [
+      { folder: `${ROOT}/2003 - The Black Mages`, albumId: III.id },
+    ];
+
+    expect(assigned([first, bonus], [I, II, III], choices)).toEqual({
+      [first]: III.id,
+      [bonus]: I.id,
+    });
+  });
+
+  it('gives every file to a single album, whatever the choices say', () => {
+    const choices = [
+      { folder: `${ROOT}/2003 - The Black Mages`, albumId: null },
+      {
+        folder: `${ROOT}/2008 - The Black Mages III - Darkness and Starlight`,
+        albumId: 9,
+      },
+    ];
+
+    expect(assigned([first, third], [III], choices)).toEqual({
+      [first]: III.id,
+      [third]: III.id,
+    });
+  });
+});
+
+describe('folderChoicesOf', () => {
+  it('keeps well-formed entries, strips a trailing slash and drops the rest', () => {
+    expect(
+      folderChoicesOf([
+        { folder: 'A/B/', albumId: 3 },
+        { folder: 'C', albumId: null },
+        { folder: 'D' },
+        { folder: '', albumId: 1 },
+        { folder: 'E', albumId: '2' },
+        { folder: 'F', albumId: 1.5 },
+        'G',
+        null,
+      ]),
+    ).toEqual([
+      { folder: 'A/B', albumId: 3 },
+      { folder: 'C', albumId: null },
+    ]);
+  });
+
+  it('reads a column that is not a list as no choices', () => {
+    expect(folderChoicesOf(null)).toEqual([]);
+    expect(folderChoicesOf({ folder: 'A', albumId: 1 })).toEqual([]);
   });
 });

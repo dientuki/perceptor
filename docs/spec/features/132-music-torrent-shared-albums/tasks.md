@@ -1,12 +1,12 @@
 ---
 title: Music torrents from the artist page, shared across albums — Tasks
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 status: In Progress
 ---
 
 # TASKS: Music torrents from the artist page, shared across albums (`tasks.md`)
 
-Derived from `spec.md` (0.1.1, with § Amendments), `plan.md`, `api/plan.md` and `web/plan.md`.
+Derived from `spec.md` (0.2.0, with § Amendments), `plan.md`, `api/plan.md` and `web/plan.md`.
 `worker` and `music` have no task: the scan job and its payload are unchanged (`plan.md` § Contract
 Freeze).
 
@@ -249,15 +249,116 @@ Everything here consumes the contract `api` produces in Group 4.
       observation, and record any spec deviation as an Amendment.
 
       *Done when:* every AC from AC-1 to AC-13 has an observed outcome written down (pass, fail or
-      blocked with the reason). → T019
+      blocked with the reason). Since 0.2.0, AC-3 and AC-5 are observed in their picker or
+      no-picker form, whichever the release's folders give. → T019, T025, T027
 - [ ] **T021** `[docs]` Close the feature:
-      - tick the ACs T020 observed passing;
+      - tick the ACs T020 and T029 observed passing;
       - set `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md` and `web/plan.md`, and
         `status: Done` here;
       - run `/pending-acs` so `docs/spec/pending-acs.md` carries `132`'s unticked criteria with
         their blockers.
 
-      *Done when:* `bin/pending-acs --check` exits 0. → T020
+      *Done when:* `bin/pending-acs --check` exits 0. → T020, T029
+
+### Group 7 — 0.2.0: automatic selection and folder choices
+
+Spec § Amendments 0.2.0, `plan.md` § 0.2.0, and the 0.2.0 sections of `api/plan.md` and
+`web/plan.md`. The *Black Mages* torrent already in the dev database (`music_torrents.id = 1`,
+awaiting the picker) is the live fixture for T029; do not delete it.
+
+- [x] **T022** `[docs]` Copy the 0.2.0 delta into `docs/spec/graphql-contract.md`'s `132` section:
+      `MusicTorrentAlbum`, `MusicTorrentFolderAlbumInput`, `musicTorrentAlbums`, the optional
+      `folderAlbums` argument on `setMusicTorrentFiles`, the two thrown keys
+      (`torrent_albums_without_audio` with `{albums}`, `torrent_folder_assignment_invalid`), and the
+      note that `MusicTorrentFile.albumId`/`albumTitle` reflect the stored choices.
+
+      *Done when:* `grep -c "musicTorrentAlbums\|MusicTorrentFolderAlbumInput\|folderAlbums\|torrent_albums_without_audio\|torrent_folder_assignment_invalid" docs/spec/graphql-contract.md`
+      counts each name at least once. → T019
+- [x] **T023** `[api]` Folder choices in the assignment (`api/plan.md` § 0.2.0 steps 1–3):
+      - migration `music_torrent_folder_albums` (`MusicTorrent.folderAlbums JSON NULL`),
+        `prisma:generate`, `api` restarted, fake delegate default;
+      - `assignFiles(paths, albums, choices)` and `folderChoicesOf`;
+      - `sharingAlbums` returns the choices, and all four callers pass them: `scanAssignment`,
+        `sharedView`, cleanup's `unclaimedFiles`, and `sharingByTorrent` → `sharedTorrentFacts`.
+
+      No contract change in this task.
+
+      *Done when:* `torrent-assign.spec.ts` covers a choice overriding a folder name, a nested choice
+      beating its parent's, a choice to null, a departed album's choice ignored and the single-album
+      rule unaffected; one test per caller (picker files, `scanDetails`, projection, cleanup) shows a
+      contradicting choice moving the file; `bin/npm api test` green; `tsc` 0;
+      `bin/cli api npx prisma migrate status` up to date; `git diff services/api/src/schema.gql`
+      shows nothing new. → T022
+- [x] **T024** `[api]` Automatic selection (REQ-5; `api/plan.md` § 0.2.0 steps 4–6):
+      - pure `autoSelectShared` in `torrent-files.ts`;
+      - `commitSelection` extracted from `setFiles`'s tail and shared;
+      - `onMetadata` applies the automatic selection for a torrent backing more than one album;
+      - `attachAll`'s join stops setting `awaitingFileSelection`; the tick decides.
+
+      *Done when:* `torrent-files.spec.ts` covers the *Black Mages* layout with three albums and
+      with albums I and III only (both `null`), a clean two-of-nine discography (the set, the other
+      folders off), an album one track short with a `Bonus/` folder (`null`) and a consumed file
+      left out; `music-torrent.service.spec.ts` shows `onMetadata` on a complete assignment moving
+      every `PENDING` source to `QUEUED` without setting `awaitingFileSelection`, and a join with
+      metadata known leaving the torrent not awaiting and the new source `PENDING`;
+      `bin/npm api test` green; `tsc` 0. → T023
+- [x] **T025** `[api]` The 0.2.0 contract (REQ-5; `api/plan.md` § 0.2.0 steps 7–10):
+      - `setMusicTorrentFiles(…, folderAlbums)`: validation (`torrent_folder_assignment_invalid`),
+        merge, the selection check against the merged assignment (`torrent_no_audio_selected` for no
+        audio, `torrent_albums_without_audio` naming the starved albums), choices written in the
+        guarded update that closes the selection;
+      - `musicTorrentAlbums` with `scanned`;
+      - entity, input, resolver, the two keys and their English messages, `schema.gql` regenerated;
+      - `services/api/CLAUDE.md`'s shared-torrent sub-bullet.
+
+      *Done when:* `music-torrent.service.spec.ts` covers each invalid `folderAlbums` case leaving
+      choices and priorities untouched (AC-17), the starved album named (AC-16), acceptance after
+      the choice with the choice then visible in `files` (AC-15), and `musicTorrentAlbums`'
+      `scanned`; `bin/npm api test` green; `tsc` 0; `bin/comments api` PASS;
+      `git diff services/api/src/schema.gql` adds exactly `MusicTorrentAlbum`,
+      `MusicTorrentFolderAlbumInput`, `musicTorrentAlbums` and the `folderAlbums` argument. → T024
+- [x] **T026** `[web] [P]` Types, actions, pure helpers and messages (`web/plan.md` § 0.2.0 steps
+      1–3 and the messages of step 6): `MusicTorrentAlbum`/`MusicTorrentFolderAlbum` types,
+      `getMusicTorrentAlbumsAction`, `setMusicTorrentFilesAction`'s optional `folderAlbums`,
+      `applyFolderChoices` and `audioFolders` in `src/lib/music-torrent-tree.ts`, and the two error
+      keys plus the selector strings in both catalogs. May start as soon as T022 freezes the
+      contract, in parallel with T023–T025.
+
+      *Done when:* `bin/cli web npx --no -- tsc --noEmit` 0 errors;
+      `bin/cli web node scripts/check-messages.mjs` OK; Biome clean on the touched files;
+      `bin/comments web` PASS. → T022
+- [x] **T027** `[web]` The selector in the picker (`web/plan.md` § 0.2.0 steps 4–5): the modal
+      loads albums beside files, `MusicTorrentFolderAlbumSelect` on every folder `audioFolders`
+      names, regrouping and ticking on change, disabled for a folder held by a scanned album, absent
+      with a single album; confirm sends the changed folders; the two new errors inline;
+      `services/web/CLAUDE.md`'s "Shared albums" bullet.
+
+      *Done when:* `tsc` 0, Biome clean on the touched files, `bin/comments web` PASS; in the
+      built-in browser the *Black Mages* picker shows a selector on its three album folders (not on
+      the root, not on `Covers/`) and the 2004 folder reads "THE BLACK MAGES". → T025, T026
+- [x] **T028** `[docs]` The root `CLAUDE.md` "Download" row: a shared torrent selects its files by
+      itself when every ticked album has its folder, and the picker lets the user assign a folder to
+      an album. Append a `132` 0.2.0 entry to `docs/spec/history.md` with the re-measured counts
+      (api tests, both `tsc`, `bin/comments`, `check-messages`, migrations, the `schema.gql` diff).
+
+      *Done when:* the "Download" row mentions the automatic selection and the folder choice, and
+      `docs/spec/history.md`'s newest entry is `132` 0.2.0. → T025, T027
+- [x] **T029** `[docs]` Live pass for 0.2.0, on the *Black Mages* torrent (`plan.md` § 0.2.0,
+      Verification): AC-16 (confirm unchanged, the error names album II), AC-15 (assign the 2004
+      folder to album II, confirm, three rows leave the picker state, qBittorrent priorities as the
+      plan lists), AC-18 (no selector on a single-album torrent, if one exists), AC-17 (the picker
+      shows a scanned album disabled, if one exists; otherwise T025's test stands). AC-14 needs a
+      discography whose folders name each album: run it if a magnet is at hand, else record it as
+      blocked with T020.
+
+      *Done when:* AC-14 to AC-18 each have an observed outcome written down (pass, fail or blocked
+      with the reason). → T028
+
+      *Outcome (2026-12-03):* AC-16 pass (refused naming album II, picker open). AC-15 pass up to
+      the download: 2004 folder chosen for II, three sources `QUEUED`, choice stored, priorities as
+      planned; the per-album scan waits for the download (0 seeds). AC-14 blocked: no discography
+      magnet with well-named folders (with T020). AC-17 blocked live: no scanned sharing album;
+      `api` tests cover it. AC-18 blocked live: no single-album music torrent in the dev database.
 
 ## Acceptance criteria coverage
 
@@ -265,9 +366,9 @@ Everything here consumes the contract `api` produces in Group 4.
 | :-- | :-- | :-- |
 | AC-1 | T004, T013, T016 | T020 step 2 |
 | AC-2 | T008, T012, T013, T016, T018 | T020 step 2 |
-| AC-3 | T003, T009, T017 | T020 step 2 |
+| AC-3 | T003, T009, T017, T024 | T020 step 2 |
 | AC-4 | T003, T010 | T020 step 3 |
-| AC-5 | T008, T009 | T020 step 4 |
+| AC-5 | T008, T009, T024 | T020 step 4 |
 | AC-6 | T011 | T020 step 5 |
 | AC-7 | T011, T018 | T020 step 5 |
 | AC-8 | T008, T013, T016 | T020 step 6 |
@@ -276,10 +377,15 @@ Everything here consumes the contract `api` produces in Group 4.
 | AC-11 | T008, T011 | T020 step 7 |
 | AC-12 | T002, T005, T006 | T020 step 1 |
 | AC-13 | T014 | T020 step 8 |
+| AC-14 | T023, T024 | T029 (needs a discography magnet; else blocked with T020) |
+| AC-15 | T023, T025, T026, T027 | T029 |
+| AC-16 | T025, T027 | T029 |
+| AC-17 | T025, T027 | T025's test; T029 if a scanned album exists |
+| AC-18 | T025, T027 | T029 |
 
 ## Blocked
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
 | T020 | docs | Prowlarr has no music indexer, so no music search returns rows and no music torrent can be added; the dev database also holds no `131` torrent to compare against for AC-12 | An admin adds a public music tracker in Prowlarr (same blocker as `131` T018); for AC-12, a `131` torrent created on a pre-`132` database |
-| T021 | docs | Depends on T020: no AC can be ticked before it is observed | T020 |
+| T021 | docs | Depends on T020 and T029: no AC can be ticked before it is observed | T020, T029 |

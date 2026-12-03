@@ -6,7 +6,12 @@ import { describeTorrentClientFailure } from '@/downloads/torrent-client-failure
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { ACTIVE_ROW_WHERE } from './music-source-activity';
 import { MusicFilesService } from './music-files.service';
-import { AssignableAlbum, assignFiles } from './torrent-assign';
+import {
+  AssignableAlbum,
+  assignFiles,
+  FolderChoice,
+  folderChoicesOf,
+} from './torrent-assign';
 
 export const MUSIC_TORRENT_KINDS: SourceKind[] = [
   'TORRENT_SEARCH',
@@ -42,9 +47,10 @@ function isSettled(source: {
 export function unclaimedFiles(
   sources: readonly { albumId: number; unmatched: readonly string[] }[],
   albums: readonly AssignableAlbum[],
+  choices: readonly FolderChoice[] = [],
 ): string[] {
   const listed = [...new Set(sources.flatMap((source) => source.unmatched))];
-  const assignment = assignFiles(listed, albums);
+  const assignment = assignFiles(listed, albums, choices);
   return listed.filter((path) => {
     const owner = assignment.get(path) ?? null;
     const holders = sources.filter((source) =>
@@ -97,6 +103,7 @@ export class MusicTorrentCleanupService {
             infoHash: true,
             downloadPath: true,
             retiredAt: true,
+            folderAlbums: true,
           },
         },
       },
@@ -160,6 +167,7 @@ export class MusicTorrentCleanupService {
         unmatched: unmatchedList(entry.unmatchedFiles),
       })),
       albums,
+      folderChoicesOf(torrent.folderAlbums),
     );
     const keep =
       sharing.some((entry) => entry.status !== 'SCANNED') ||

@@ -6,16 +6,14 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { acquireMusicAlbumAction } from "@/actions/music";
 import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
-import StatusBadge from "@/components/status/StatusBadge";
 import Button from "@/components/ui/button/Button";
 import { useModal } from "@/hooks/useModal";
 import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
 
 type Props = {
   albumId: string;
-  status: string;
-  downloadedTrackCount: number;
   trackCount: number;
+  className?: string;
 };
 
 const ERROR_CLASS =
@@ -24,9 +22,8 @@ const ERROR_CLASS =
 // Spec 126, REQ-2 REQ-15 AC-1 AC-4 AC-22
 export default function AcquireAlbumButton({
   albumId,
-  status,
-  downloadedTrackCount,
   trackCount,
+  className,
 }: Props) {
   const t = useTranslations("music.acquisition");
   const router = useRouter();
@@ -61,20 +58,12 @@ export default function AcquireAlbumButton({
   };
 
   return (
-    <div className="flex flex-col items-start gap-2 md:items-end">
-      <div className="flex items-center gap-2">
-        <StatusBadge status={status} />
-        <span className="text-theme-sm text-gray-500 tabular-nums dark:text-gray-400">
-          {t("tracksProgress", {
-            done: downloadedTrackCount,
-            total: trackCount,
-          })}
-        </span>
-      </div>
+    <div className="flex flex-col items-stretch gap-2">
       <Button
         size="sm"
         onClick={handleClick}
         disabled={isPending || trackCount === 0}
+        className={className}
       >
         <Download size={18} />
         {isPending ? t("acquiring") : t("acquireAlbum")}

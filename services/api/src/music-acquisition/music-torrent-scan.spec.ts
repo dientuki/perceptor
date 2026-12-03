@@ -597,6 +597,27 @@ describe('MusicTorrentService on a torrent shared by two albums', () => {
       expect(detailsB.files).toEqual([`${B_DIR}/01 Primavera 0.flac`, BONUS]);
     });
 
+    // Spec 132, REQ-6 REQ-7 AC-15
+    it('hands a folder to the album the user chose for it, not the one its name gives', async () => {
+      const { sourceA, sourceB, torrent } = share('READY', 'READY');
+      torrent.folderAlbums = [{ folder: B_DIR, albumId: h.album.id }];
+      h.torrent.files.mockResolvedValue([
+        listed(`${A_DIR}/01 Un millon de anos luz.flac`, 0),
+        listed(`${B_DIR}/01 Primavera 0.flac`, 1),
+        listed(BONUS, 2),
+      ]);
+
+      const detailsA = await h.torrents.scanDetails(sourceA.id);
+      const detailsB = await h.torrents.scanDetails(sourceB.id);
+
+      expect(detailsA.files).toEqual([
+        `${A_DIR}/01 Un millon de anos luz.flac`,
+        `${B_DIR}/01 Primavera 0.flac`,
+        BONUS,
+      ]);
+      expect(detailsB.files).toEqual([BONUS]);
+    });
+
     it('narrows the folder walk the same way when qBittorrent cannot list the files', async () => {
       const { sourceA } = share('READY', 'READY');
       h.torrent.files.mockRejectedValue(new TorrentClientError('down', 500));

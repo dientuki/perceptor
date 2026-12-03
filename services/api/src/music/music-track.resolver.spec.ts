@@ -26,6 +26,7 @@ const fileRow = (overrides: Partial<MusicTrackFileRow>): MusicTrackFileRow => ({
   conversion: null,
   convertedAt: null,
   filedAt: null,
+  videoId: null,
   ...overrides,
 });
 
@@ -75,6 +76,34 @@ describe('MusicTrackResolver.audioConversion', () => {
     );
 
     await expect(resolver.audioConversion({ id: 9 } as MusicTrack, ADMIN, {})).resolves.toBe('REMUXED');
+  });
+});
+
+// This suite exists because `source` tells the album page where a track's file came from: a
+// projection that read the live row instead of the one holding the file, or that ignored `videoId`,
+// would badge a torrent file as YouTube (or the reverse) with no error anywhere.
+describe('MusicTrackResolver.source', () => {
+  const resolver = new MusicTrackResolver({} as MusicLibraryService, {} as MusicLibraryPathsService);
+
+  it('reads YOUTUBE for a file downloaded from a video', async () => {
+    await expect(resolver.source(trackFrom([fileRow({ videoId: 'abcdefghijk' })]))).resolves.toBe('YOUTUBE');
+  });
+
+  it('reads TORRENT for a file with no video id', async () => {
+    await expect(resolver.source(trackFrom([fileRow({})]))).resolves.toBe('TORRENT');
+  });
+
+  it('reads null while no row holds a file', async () => {
+    await expect(resolver.source(trackFrom([fileRow({ status: 'QUEUED', relativePath: null })]))).resolves.toBeNull();
+  });
+
+  it('reads the source of the superseded row still holding the file, not the live one', async () => {
+    const track = trackFrom([
+      fileRow({ id: 1, discardedAt: new Date(), videoId: 'abcdefghijk' }),
+      fileRow({ id: 2, status: 'DOWNLOADING', relativePath: null }),
+    ]);
+
+    await expect(resolver.source(track)).resolves.toBe('YOUTUBE');
   });
 });
 

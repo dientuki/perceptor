@@ -22,6 +22,7 @@ const DEFAULTS: Record<string, Row> = {
     downloadUrl: null,
     releaseTitle: null,
     awaitingFileSelection: false,
+    folderAlbums: null,
     retiredAt: null,
   },
   musicTrackDownload: {

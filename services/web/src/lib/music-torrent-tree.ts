@@ -1,4 +1,8 @@
-import type { MusicTorrentFile } from "@/types/downloads";
+import type {
+  MusicTorrentAlbum,
+  MusicTorrentFile,
+  MusicTorrentFolderAlbum,
+} from "@/types/downloads";
 
 export interface MusicTorrentFolderNode {
   kind: "folder";
@@ -60,6 +64,88 @@ export function buildMusicTorrentTree(
       }) || a.key.localeCompare(b.key)
     );
   });
+}
+
+// Spec 132, REQ-5 REQ-6
+export function applyFolderChoices(
+  files: MusicTorrentFile[],
+  choices: MusicTorrentFolderAlbum[],
+  albums: MusicTorrentAlbum[],
+): MusicTorrentFile[] {
+  if (choices.length === 0) return files;
+  const titles = new Map(albums.map((album) => [album.id, album.title]));
+  return files.map((file) => {
+    let chosen: MusicTorrentFolderAlbum | null = null;
+    for (const choice of choices) {
+      if (!file.path.startsWith(`${choice.folder}/`)) continue;
+      if (chosen === null || choice.folder.length > chosen.folder.length) {
+        chosen = choice;
+      }
+    }
+    if (chosen === null) return file;
+    return {
+      ...file,
+      albumId: chosen.albumId,
+      albumTitle:
+        chosen.albumId === null ? null : (titles.get(chosen.albumId) ?? null),
+    };
+  });
+}
+
+// Spec 132, REQ-5 REQ-6
+export function audioFolders(files: MusicTorrentFile[]): Set<string> {
+  const counts = new Map<string, number>();
+  const withAudio = new Set<string>();
+  for (const file of files) {
+    const segments = file.path.split("/").filter((segment) => segment !== "");
+    let key = "";
+    for (const segment of segments.slice(0, -1)) {
+      key = `${key}${segment}/`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      if (file.audio) withAudio.add(key);
+    }
+  }
+  const folders = new Set<string>();
+  for (const key of withAudio) {
+    if (counts.get(key) !== files.length) folders.add(key);
+  }
+  return folders;
+}
+
+export interface MusicTorrentFolderAlbumState {
+  albumId: number | null | "mixed";
+  scannedAlbum: MusicTorrentAlbum | null;
+}
+
+// Spec 132, REQ-5 REQ-6
+export function folderAlbumState(
+  files: MusicTorrentFile[],
+  folderKey: string,
+  albums: MusicTorrentAlbum[],
+): MusicTorrentFolderAlbumState {
+  const audio = files.filter(
+    (file) => file.audio && file.path.startsWith(folderKey),
+  );
+  const ids = new Set(audio.map((file) => file.albumId));
+  const scannedAlbum =
+    albums.find((album) => album.scanned && ids.has(album.id)) ?? null;
+  const albumId =
+    ids.size === 1 ? [...ids][0] : ids.size === 0 ? null : "mixed";
+  return { albumId, scannedAlbum };
+}
+
+// Spec 132, REQ-5 REQ-6
+export function folderFilesToTick(
+  files: MusicTorrentFile[],
+  folderKey: string,
+): string[] {
+  return files
+    .filter(
+      (file) =>
+        file.path.startsWith(folderKey) &&
+        (file.audio || file.path.toLowerCase().endsWith(".cue")),
+    )
+    .map((file) => file.path);
 }
 
 // Spec 131, REQ-6

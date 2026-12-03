@@ -6,7 +6,12 @@ import { redirectIfUnauthenticated } from "@/lib/auth-session";
 import { DOWNLOAD_FIELDS } from "@/lib/download-fields";
 import { fetchGraphQL } from "@/lib/graphql-client";
 import { toActionError } from "@/lib/graphql-error";
-import type { Download, MusicTorrentFile } from "@/types/downloads";
+import type {
+  Download,
+  MusicTorrentAlbum,
+  MusicTorrentFile,
+  MusicTorrentFolderAlbum,
+} from "@/types/downloads";
 import type { MusicTorrentResult } from "@/types/indexer";
 import type {
   MusicAcquireAlbumsResult,
@@ -14,6 +19,7 @@ import type {
   MusicActionError,
   MusicAlbumChecklistItem,
   MusicAlbumChecklistResult,
+  MusicTorrentAlbumsResult,
   MusicTorrentFilesResult,
   MusicTorrentSearchResult,
 } from "@/types/music";
@@ -74,11 +80,23 @@ const ADD_MAGNET_TO_MUSIC_ALBUM_MUTATION = `
   }
 `;
 
-// Spec 131, REQ-6
+// Spec 131, REQ-6; Spec 132, REQ-5 REQ-6
 const SET_MUSIC_TORRENT_FILES_MUTATION = `
-  mutation SetMusicTorrentFiles($mediaSourceId: Int!, $paths: [String!]!) {
-    setMusicTorrentFiles(mediaSourceId: $mediaSourceId, paths: $paths) {
+  mutation SetMusicTorrentFiles($mediaSourceId: Int!, $paths: [String!]!, $folderAlbums: [MusicTorrentFolderAlbumInput!]) {
+    setMusicTorrentFiles(mediaSourceId: $mediaSourceId, paths: $paths, folderAlbums: $folderAlbums) {
       ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 132, REQ-5
+const MUSIC_TORRENT_ALBUMS_QUERY = `
+  query MusicTorrentAlbums($mediaSourceId: Int!) {
+    musicTorrentAlbums(mediaSourceId: $mediaSourceId) {
+      id
+      title
+      trackCount
+      scanned
     }
   }
 `;
@@ -253,14 +271,28 @@ export async function getMusicTorrentFilesAction(
   return { files: result.data.musicTorrentFiles ?? [] };
 }
 
-// Spec 131, REQ-6
+// Spec 132, REQ-5
+export async function getMusicTorrentAlbumsAction(
+  mediaSourceId: number,
+): Promise<MusicTorrentAlbumsResult> {
+  const result = await runRequest<{
+    musicTorrentAlbums: MusicTorrentAlbum[] | null;
+  }>(MUSIC_TORRENT_ALBUMS_QUERY, { mediaSourceId });
+  if ("error" in result) return toPlainError(result);
+  return { albums: result.data.musicTorrentAlbums ?? [] };
+}
+
+// Spec 131, REQ-6; Spec 132, REQ-5 REQ-6
 export async function setMusicTorrentFilesAction(
   mediaSourceId: number,
   paths: string[],
+  folderAlbums: MusicTorrentFolderAlbum[] = [],
 ): Promise<MusicAcquireResult> {
+  const variables: Record<string, unknown> = { mediaSourceId, paths };
+  if (folderAlbums.length > 0) variables.folderAlbums = folderAlbums;
   const result = await runRequest<{ setMusicTorrentFiles: Download | null }>(
     SET_MUSIC_TORRENT_FILES_MUTATION,
-    { mediaSourceId, paths },
+    variables,
   );
   if ("error" in result) return toPlainError(result);
   const download = result.data.setMusicTorrentFiles;

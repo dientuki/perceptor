@@ -356,6 +356,12 @@ type MusicTrack {
   artistCredit: String
 
   """
+  Where the file the track holds was downloaded from: YOUTUBE or TORRENT. Null while no file exists
+  or for a track adopted from the library.
+  """
+  source: String
+
+  """
   How the current file reached its final format: CONVERTED, REMUXED or KEPT. Null while no final
   file exists. Admin-only; null for other callers.
   """
@@ -594,6 +600,18 @@ type MusicTorrentFile {
 
   """That album's title; null when unassigned."""
   albumTitle: String
+}
+
+"""0.2.0: one album sharing a music torrent."""
+type MusicTorrentAlbum {
+  id: Int!
+  title: String!
+  trackCount: Int!
+
+  """
+  Already scanned (REQ-7): no folder can be assigned to or taken from it.
+  """
+  scanned: Boolean!
 }
 
 """Service principal only (REQ-7)."""
@@ -1567,6 +1585,11 @@ type Query {
   searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
   searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
   musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
+
+  """
+  0.2.0, REQ-5: the albums sharing the torrent of this source, for the picker's album selector, ordered by title.
+  """
+  musicTorrentAlbums(mediaSourceId: Int!): [MusicTorrentAlbum!]!
   musicTorrentScanDetails(mediaSourceId: Int!): MusicTorrentScanDetails!
 
   """Busca releases en el indexer (Prowlarr)"""
@@ -1888,9 +1911,10 @@ type Mutation {
   addMagnetToMusicAlbums(albumIds: [Int!]!, magnet: String!, force: Boolean = false): [Download!]!
 
   """
-  `paths` as `musicTorrentFiles` lists them; every other file is deselected.
+  `131`'s signature plus an optional `folderAlbums` (0.2.0). Omitted or empty keeps the stored
+  choices; a folder listed replaces its earlier choice. Applied before the selection is checked.
   """
-  setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!): Download!
+  setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
 
   """Service principal only."""
   musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
@@ -2235,6 +2259,17 @@ input MusicCandidateInput {
   score: Float!
   passed: Boolean!
   thumbnailUrl: String
+}
+
+"""
+0.2.0, REQ-5/REQ-6: the user's album for one folder. `albumId` null means "Sin asignar".
+"""
+input MusicTorrentFolderAlbumInput {
+  """
+  A folder as it prefixes `MusicTorrentFile.path`, without a trailing slash.
+  """
+  folder: String!
+  albumId: Int
 }
 
 input MusicScannedFileInput {

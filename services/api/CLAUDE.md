@@ -983,6 +983,21 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     and scans every unscanned sharing source. Stop/Play act on the torrent and every sharing source;
     Delete unwinds only that album, and only the last source's unwind removes the torrent, its
     folder and the row; cleanup decides for the whole torrent.
+    Since 0.2.0, the user's folder choices (`MusicTorrent.folderAlbums`, JSON list of
+    `{ folder, albumId | null }`) are an input of `assignFiles` itself, and every reader passes them
+    (picker, scan, projection, cleanup); the deepest choice wins, and a choice naming an album that
+    left is ignored. A join no longer opens the picker: the new source stays `PENDING` and the tick's
+    `onMetadata` runs `autoSelectShared` (`torrent-files.ts`, pure) for a torrent backing more than
+    one album, selecting without the picker when every unscanned album has between one audio file
+    and its track count, and unassigned audio only when every one is full; otherwise the picker
+    opens. Priorities count as a selection only once a source is past `PENDING` (a fresh torrent
+    reads every file at 1), and a torrent whose metadata was seen is never timed out. An auto-added
+    pending source skips the automatic path (REQ-11). `setMusicTorrentFiles`' `folderAlbums` is
+    validated (`torrent_folder_assignment_invalid`), merged over the stored choices and written in
+    the same guarded update that closes the picker, through the shared `commitSelection`; a
+    selection starving an unscanned album is `torrent_albums_without_audio` naming it.
+    `musicTorrentAlbums` lists the sharing albums with `scanned` (no source in `PRE_SCAN`), the same
+    test the validation uses.
   - **Fallback (`131` REQ-10, `music_torrent_fallback_enabled`, default `false`).**
     `acquireMusicAlbum`/`acquireMusicArtist` first create `matchOnly` rows (`music` matches and
     downloads nothing); `music-fallback.service.ts`'s `onMatchResolved` decides once per album

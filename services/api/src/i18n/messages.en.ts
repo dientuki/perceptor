@@ -122,6 +122,10 @@ export const MESSAGES_EN: Record<string, string> = {
     'This torrent is no longer waiting for you to choose files.',
   [ERROR_KEYS.MUSIC_TORRENT_NO_AUDIO_SELECTED]:
     'Choose at least one audio file from the torrent.',
+  [ERROR_KEYS.MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO]:
+    'No chosen audio file belongs to: {albums}. Assign its folder to that album or remove it from this torrent.',
+  [ERROR_KEYS.MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID]:
+    'That folder cannot be assigned to that album.',
   [ERROR_KEYS.MUSIC_TORRENT_NO_METADATA]:
     'The torrent did not get its metadata within 10 minutes. Try again or pick another one.',
   [ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED]:

@@ -286,6 +286,8 @@
       "album_torrent_active": "This album is downloading by torrent. Wait for it to finish or delete that download.",
       "torrent_selection_closed": "This torrent is no longer waiting for you to choose files.",
       "torrent_no_audio_selected": "Choose at least one audio file from the torrent.",
+      "torrent_albums_without_audio": "No chosen audio file belongs to: {albums}. Assign its folder to that album or remove it from this torrent.",
+      "torrent_folder_assignment_invalid": "That folder cannot be assigned to that album.",
       "torrent_no_metadata": "The torrent did not get its metadata within 10 minutes. Try again or pick another one.",
       "cue_image_unsupported": "This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.",
       "torrent_no_match": "No file in the torrent matches the album's tracks.",
@@ -1503,10 +1505,9 @@
       "artistStarted": "{count, plural, one {Started downloading # album} other {Started downloading # albums}}",
       "tracksProgress": "{done} of {total}",
       "statusHeader": "Status",
-      "audioConversion": {
-        "CONVERTED": "Converted",
-        "REMUXED": "Remuxed",
-        "KEPT": "Original"
+      "source": {
+        "YOUTUBE": "YouTube",
+        "TORRENT": "Torrent"
       },
       "errorDefault": "Could not start the download."
     },
@@ -1679,6 +1680,8 @@
         "cancel": "Cancel",
         "loadErrorDefault": "Could not load the torrent's files.",
         "saveErrorDefault": "Could not save the selection.",
+        "albumSelect": "Album for the folder {folder}",
+        "albumPlaceholder": "Choose an album",
         "unassigned": "Unassigned"
       },
       "artist": {

@@ -23,6 +23,33 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-03: `132-music-torrent-shared-albums` amendment 0.2.0 (implemented, 1 of 5 new ACs observed)
+
+**Scope.** `api` and `web`. One migration, `music_torrent_folder_albums` (`MusicTorrent.folderAlbums
+JSON NULL`, no backfill). The four assignment readers (picker files, scan details, projection,
+cleanup) honour the stored folder choices; `onMetadata` selects a shared torrent's files by itself
+when the assignment is complete; a join no longer opens the picker on the spot. Two new thrown keys
+(`torrent_albums_without_audio`, `torrent_folder_assignment_invalid`), no new stored key.
+
+**Measured.**
+- `bin/npm api test`: 164 suites and 2969 tests passed (was 2931 before 0.2.0).
+- Typechecks (`npx --no -- tsc --noEmit`) for `api` and `web`: 0 errors each.
+- `bin/comments`: `api` PASS 2808, `web` PASS 550, `worker` PASS 695, `music` PASS 70.
+- `check-messages`: OK, 1311 keys.
+- `prisma migrate status`: 73 migrations, up to date.
+- `schema.gql`: +31/−2, exactly `MusicTorrentAlbum`, `MusicTorrentFolderAlbumInput`,
+  `musicTorrentAlbums` and the `folderAlbums` argument, plus `setMusicTorrentFiles`'s description
+  replaced by the spec's. `graphql-contract.md`'s `## 132` section carries the 0.2.0 block.
+- `bin/npm web run build`: not run (dev stack up).
+- Browser, on the live *Black Mages* torrent: the picker showed a selector on the three album folders
+  only (not the root, not `Covers/`), the 2004 folder reading "THE BLACK MAGES". Confirming unchanged
+  was refused naming album II, the picker staying open (AC-16). Choosing album II for the 2004 folder
+  regrouped the tree and the confirm was accepted: the three sources went `QUEUED`, the choice was
+  stored, and qBittorrent held audio and `.cue` at priority 1, covers, logs and `.txt` at 0. AC-15's
+  last clause (each album scanned with its own folder) waits for the download, which has 0 seeds.
+  AC-14 needs a discography magnet with well-named folders, AC-17 a scanned sharing album and AC-18
+  a single-album torrent; none exists in the dev database (AC-17 is covered by `api` tests).
+
 ## 2026-12-03: `132-music-torrent-shared-albums` (code complete, live pass pending)
 
 **Scope.** `api` and `web`; `worker` and `music` untouched (the scan payload is unchanged). Two

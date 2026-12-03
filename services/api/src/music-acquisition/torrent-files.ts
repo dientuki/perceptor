@@ -82,3 +82,34 @@ export function preselectShared(
     });
   return { selected, needsPicker: true };
 }
+
+// Spec 132, REQ-5
+export function autoSelectShared(
+  files: readonly TorrentFileEntry[],
+  assignment: ReadonlyMap<string, number | null>,
+  unscannedTrackCounts: ReadonlyMap<number, number>,
+  currentlySelected: ReadonlySet<string>,
+  consumed: ReadonlySet<string>,
+): string[] | null {
+  if (unscannedTrackCounts.size === 0) return null;
+  const assigned = new Map<number, number>();
+  let unassigned = 0;
+  for (const { name } of files) {
+    if (!isAudioPath(name)) continue;
+    const albumId = assignment.get(name) ?? null;
+    if (albumId === null) unassigned += 1;
+    else if (unscannedTrackCounts.has(albumId))
+      assigned.set(albumId, (assigned.get(albumId) ?? 0) + 1);
+  }
+  for (const [albumId, tracks] of unscannedTrackCounts) {
+    const count = assigned.get(albumId) ?? 0;
+    if (count === 0 || count > tracks) return null;
+    if (unassigned > 0 && count < tracks) return null;
+  }
+  return preselectShared(
+    files,
+    assignment,
+    currentlySelected,
+    new Set(unscannedTrackCounts.keys()),
+  ).selected.filter((name) => !consumed.has(name));
+}

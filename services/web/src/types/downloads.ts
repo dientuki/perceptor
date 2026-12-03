@@ -101,3 +101,17 @@ export interface MusicTorrentFile {
   albumId: number | null;
   albumTitle: string | null;
 }
+
+// Spec 132, GraphQL Contract Delta
+export interface MusicTorrentAlbum {
+  id: number;
+  title: string;
+  trackCount: number;
+  scanned: boolean;
+}
+
+// Spec 132, REQ-5 REQ-6
+export interface MusicTorrentFolderAlbum {
+  folder: string;
+  albumId: number | null;
+}

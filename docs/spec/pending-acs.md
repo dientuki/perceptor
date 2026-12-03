@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **81** de 132 |
-| ACs pendientes | **671** |
-| ACs totales del proyecto | 1666 |
-| ACs verificados | 995 (60%) |
+| ACs pendientes | **675** |
+| ACs totales del proyecto | 1671 |
+| ACs verificados | 996 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,7 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 132 | music-torrent-shared-albums | Approved | 13/13 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 132 | music-torrent-shared-albums | Approved | 17/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 | **Un indexer de musica en Prowlarr.** 0.2.0 implementada el 2026-12-03 y probada en vivo con el torrent de *The Black Mages*: 16 tildada (confirmar sin cambios lo rechaza nombrando el album II, el selector queda abierto). La 15 se vio hasta la descarga (carpeta 2004 asignada al II, las tres fuentes `QUEUED`, eleccion guardada, prioridades como el plan) pero el escaneo por album espera que el torrent baje, y tiene 0 seeds. La 1–13 esperan T020: Prowlarr no tiene indexer de musica, y la 12 ademas un torrent `131` previo a la migracion. La 14 necesita el magnet de una discografia con cada carpeta nombrando su album. La 17 necesita un album ya escaneado compartiendo torrent (los tests de `api` la cubren) y la 18 un torrent de un solo album; en la base de desarrollo no hay ninguno. |
 | 131 | music-torrent-acquisition | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 15, 9, 10, 11, 12, 13, 14 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 130 | music-artist-images | Implemented | 10/18 | 1, 3, 4, 5, 6, 7, 11, 12, 13, 17 | **Reconfigurar el api en vivo.** Implementada el 2026-12-01. Tildadas: 2 (logo en el header de LukHash, nombre como `h2` `sr-only`), 8 (thumb roto en la card cae al logo, logo roto en la pagina cae al thumb, sin imagen rota), 9 (el backfill de arranque sello al unico artista previo, con `api` healthy), 10 (Run now: un artista completo y fresco da 0, sin logo y de hace 31 dias se re-consulta y rellena el logo sin tocar el thumb, de hace 10 dias no se toca) y 14 (2602 tests). Lo que falta pide cambiar el `api` del stack de dev: 6 con `webservice.fanart.tv` bloqueado en el contenedor (como el `/etc/hosts` de 129 AC-7), 7 recreandolo sin `FANART_API_KEY`, 11 con `music_enabled` apagado y artistas sin sellar. 1, 3 y 4 piden registrar artistas a medida: uno con `hdmusiclogo` en fanart.tv (Radiohead), otro con solo `musiclogo` y otro sin entrada en fanart.tv pero con logo en TheAudioDB. Registrar un artista sincroniza su discografia, asi que no se hizo sin pedirlo. LukHash mostro el relleno por tipo (thumb de fanart.tv, logo de TheAudioDB), no el caso sin entrada; ademas fanart.tv contesta 200 `{}`, no 404, para un MBID sin entrada (hallazgo de T002, cubierto en el cliente). 5: el render con ambas columnas `NULL` se vio (microfono y nombre en texto), falta un artista real sin nada en ninguna fuente. 12 pide una key personal real de fanart.tv; guardar y vaciar `fanart_client_key` ya se vio (`value = ''` vuelve a 1). 13 pide el secret `FANART_API_KEY` en GitHub y una RC; el build local `prod` ya dio el archivo en 444 con una key de prueba, sin fuga en `history`/`inspect`, y sin archivo cuando no hay key. Enmienda 0.2.0 (2026-12-02, imagenes en resultados de busqueda via Redis): tildadas 15 (primera busqueda sin imagen, segunda con foto), 16 (la segunda busqueda no consulto nada), 18 (tests). Abierta 17: bloquear fanart.tv desde el `api` y ver la marca de 10 minutos. |
 | 129 | spotify-playlist-import | Implemented | 9/28 | 4, 4b, 9, 10, 10b, 14, 15, 24, 25 | **Un segundo usuario.** 0.2.0 (2026-12-01, links de album y de tema) implementada y probada en vivo: 5, 19, 20, 21, 22 y 23 tildadas (artista rechazado; album entero; re-pegar no duplica; tema suelto con match compartido; album sin match con link a `/search`; tema con marca vuelve y la borra). 24: las formas `spotify:album:`, `spotify:track:` e `intl-es` se vieron; falta `type_disabled` con musica apagada, que pide un token de usuario como 15. La pasada encontro que las ediciones contaban medios de video (125 0.1.1, arreglado). Pasadas en vivo como admin, 2026-11-30 y 2026-12-01 (con la base recien reseteada): Peaceful Piano (100 entradas) termina `READY` con 24 `MATCHED` y 76 `playlist_no_match`, igual las dos veces, aun con MusicBrainz contestando 503 a 216 de 410 pedidos (los reintentos del gate lo absorben); minimo entre pedidos 1 100 ms sobre 409, y una busqueda de musica a mitad del Sync contesta con resultados (AC-16). Tildadas ademas: 7 (`open.spotify.com` bloqueado por `/etc/hosts` en el contenedor `api`: import rechazado sin fila, Sync deja las 100 entradas identicas por hash y la playlist `FAILED`; el mensaje se ve en la pagina de la playlist, la tarjeta muestra solo el badge, como pide `web/plan.md`), 11 (playlist y entradas borradas, 25 albumes y el mismo conjunto de descargas), 18 (cookie `perceptor_youtube_notice` borrada: el aviso sale antes de leer nada y la base sigue sin filas hasta aceptar). Faltan 4, 4b y 14 por el segundo usuario (`musicb` existe; mintear una sesion desde el contenedor no esta permitido). 10b se vio entero para un usuario, incluido el ultimo dueno (Ryos borrado de la base, Sync no lo trae ni descarga, fila "Lo sacaste de tu biblioteca", Volver a agregar lo reinstala y adopta el archivo `COMPLETED`); falta la clausula del otro usuario. 9 (enmendada en 0.1.2: la correccion se hace con el dialogo, no agregando el album y sincronizando): la parte del mensaje y el link a `/search` ya se vio; falta la correccion, y no se puede hacer con Peaceful Piano porque sus 76 temas sin match son musica de catalogo que MusicBrainz no tiene (en el dialogo no aparece ni Dalby ni Peiskos). Hace falta una playlist que tenga temas sin match que si esten en MusicBrainz. 10 pide una playlist propia en Spotify; 15 un token de usuario (con musica apagada las rutas dan 404 y la cookie de sesion es `httpOnly`). Unidades en verde: `music-playlists` 13, `recording-match` 29 con el corpus de 11 playlists, `spotify-embed` 44. |
@@ -114,11 +114,11 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 671 ACs pendientes no son 671 problemas distintos. Se reducen a 32 destrabes, y los dos primeros se llevan el 52%:
+Los 675 ACs pendientes no son 675 problemas distintos. Se reducen a 33 destrabes, y los dos primeros se llevan el 50%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Sin clasificar | 193 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131, 132 |
+| Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
 | Una corrida de pipeline | 156 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127 |
 | Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 33 | 015, 049, 061, 066, 104 |
@@ -126,6 +126,7 @@ Los 671 ACs pendientes no son 671 problemas distintos. Se reducen a 32 destrabes
 | Un segundo usuario | 19 | 042, 071, 126, 129 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Nada: no esta implementada | 17 | 081 |
+| Un indexer de musica en Prowlarr | 17 | 132 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |
 | Un token de usuario logueado | 12 | 037, 039, 093 |
 | Plex (descartado) | 12 | 072 |

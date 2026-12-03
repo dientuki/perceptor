@@ -15,6 +15,7 @@ import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton"
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import SearchMusicTorrentButton from "@/components/music/SearchMusicTorrentButton";
 import TrackList from "@/components/music/TrackList";
+import StatusBadge from "@/components/status/StatusBadge";
 import { musicCoverUrl } from "@/lib/music-cover";
 import { musicTypeLabel } from "@/lib/music-type";
 
@@ -87,7 +88,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={album.title} />
+      <PageBreadcrumb pageTitle={`${album.artist.name} | ${album.title}`} />
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="space-y-8">
           <div className="grid gap-6 md:grid-cols-[minmax(0,16rem)_1fr_auto]">
@@ -99,15 +100,18 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               />
             </div>
             <div className="space-y-3">
-              <Link
-                href={`/music/artists/${album.artist.id}`}
-                className="inline-flex items-center text-lg font-semibold text-brand-500 hover:text-brand-600 max-md:min-h-11"
-              >
-                {album.artist.name}
-              </Link>
-              {meta && (
-                <p className="text-gray-600 dark:text-gray-300">{meta}</p>
-              )}
+              <h1 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+                {album.title}
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300">
+                <Link
+                  href={`/music/artists/${album.artist.id}`}
+                  className="font-medium text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                >
+                  {album.artist.name}
+                </Link>
+                {meta && ` · ${meta}`}
+              </p>
               <MusicGenreChips genres={album.genres} linked />
               <p className="text-theme-sm text-gray-500 dark:text-gray-400">
                 {t("album.edition")}:{" "}
@@ -120,34 +124,48 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   {album.editionMbid}
                 </a>
               </p>
+              {album.inLibrary && (
+                <div className="flex items-center gap-2">
+                  <StatusBadge status={album.status} />
+                  <span className="text-theme-sm text-gray-500 tabular-nums dark:text-gray-400">
+                    {t("acquisition.tracksProgress", {
+                      done: album.downloadedTrackCount,
+                      total: album.tracks.length,
+                    })}
+                  </span>
+                </div>
+              )}
             </div>
             {album.inLibrary && (
-              <div className="flex flex-col items-start gap-3 md:items-end">
+              <div className="flex w-full flex-col items-stretch gap-3 md:w-56">
                 <AcquireAlbumButton
                   albumId={album.id}
-                  status={album.status}
-                  downloadedTrackCount={album.downloadedTrackCount}
                   trackCount={album.tracks.length}
+                  className="w-full"
                 />
                 {awaitingSelection && (
                   <MusicTorrentFilesButton
                     mediaSourceId={awaitingSelection.mediaSourceId}
                     label={`${album.artist.name} — ${album.title}`}
+                    className="w-full"
                   />
                 )}
                 <SearchMusicTorrentButton
                   albumId={album.id}
                   albumTitle={album.title}
                   artistName={album.artist.name}
+                  className="w-full"
                 />
                 <EditionButton
                   albumId={album.id}
                   otherOwners={album.otherOwners}
+                  className="w-full"
                 />
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}
                   title={album.title}
+                  className="w-full"
                 />
               </div>
             )}

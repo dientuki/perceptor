@@ -1,7 +1,7 @@
 ---
 title: Music torrents from the artist page, shared across albums — Implementation Plan
-spec_version: 0.1.1
-last_updated: 2026-12-02
+spec_version: 0.2.0
+last_updated: 2026-12-03
 status: Approved
 ---
 
@@ -206,3 +206,110 @@ an admin session in the built-in browser.
 6. **AC-8, AC-9, AC-10.** The three refusals. AC-9 needs a film with a known magnet.
 7. **AC-11.** Re-add a release `131`'s cleanup already removed.
 8. **AC-13.** With `music_torrent_fallback_enabled` on.
+
+## 0.2.0: automatic selection and folder choices
+
+Spec § Amendments 0.2.0. Everything above still holds; this section adds to it and wins where they
+differ (the join no longer sets `awaitingFileSelection` by itself).
+
+### Approach
+
+**One assignment function, one more input.** REQ-6's assignment is computed in four places today:
+the picker (`sharedView`), the scan (`scanAssignment`), cleanup (`unclaimedFiles`) and the
+projection (`sharedTorrentFacts`). All four call `torrent-assign.ts`'s `assignFiles`. The user's
+choices become a third argument of that same function, and every caller passes the torrent's stored
+choices. Applying them in only some callers would scan an album with one set of files while the
+picker shows another, and cleanup would keep or delete the folder against a third. That is the
+silent failure this section is built to avoid.
+
+**Where the choices live.** A nullable JSON column, `MusicTorrent.folderAlbums`: a list of
+`{ folder, albumId }`, `albumId` null meaning "Sin asignar". It is always read whole, for one
+torrent, and never queried by folder. A child table was the alternative; it buys a foreign key to
+`music_albums`, but the spec wants a choice naming an album that left to be *ignored*, not cascaded
+or nulled (null already means "Sin asignar"). So the column is filtered at read time against the
+albums still sharing, and a JSON column says that more plainly. `MediaSource.unmatchedFiles` is the
+precedent for a JSON list on a music row.
+
+**The automatic selection is a pure function beside `preselectShared`.** It takes the file list,
+the assignment, each unscanned album's track count, the current selection and the consumed files,
+and returns the selection or `null` for "needs the picker". `onMetadata` calls it for a torrent
+backing more than one album. When it answers, the selection is committed through the same tail
+`setFiles` uses (`applySelection`, then `releasePending`), extracted once and shared. No second
+writer of file priorities.
+
+**The join stops deciding.** `attachAll` no longer sets `awaitingFileSelection` when it joins a
+torrent whose metadata is known. It leaves the new source `PENDING`, and the next tick, which
+already picks up every `PENDING` source of a torrent not awaiting the picker, runs `onMetadata`
+for it: the automatic selection or the picker. A join is decided at most a minute later, the same
+latency as a fresh add. Deciding inside the attach would need the qBittorrent file list inside or
+right after the transaction, and would be a second copy of the tick's decision.
+
+**The picker sends choices with the selection.** `setMusicTorrentFiles` takes the changed folders.
+`api` merges them over the stored choices, recomputes the assignment, validates the selection
+against it and stores the choices in the same write that closes the selection. A refused call
+changes nothing (AC-16, AC-17). `web` reads `musicTorrentAlbums` for the selector's options and
+regroups the tree locally while the user edits.
+
+### Order of Work
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 1 | `docs` | Copy the 0.2.0 delta into `docs/spec/graphql-contract.md` |
+| 2 | `api` | Column and migration, `assignFiles` with choices and every caller passing them, the automatic selection. No contract change yet; the existing suites stay green |
+| 3 | `api` | The contract: `musicTorrentAlbums`, `folderAlbums` on `setMusicTorrentFiles`, the two error keys |
+| 4 | `web` | Album selector in the picker, the extended action, the two error keys in both catalogs |
+
+`web` can start after step 1; it needs step 3 live to finish. Steps 2 and 3 are one agent's work
+in sequence: step 3's validation reads step 2's assignment.
+
+### Contract Freeze
+
+The 0.2.0 delta in `spec.md` is frozen as of this approval. Do not change:
+
+- **`folderAlbums` omitted versus empty.** Both keep the stored choices. There is no way to clear
+  a choice back to "automatic"; choosing the album the name gives has the same effect.
+- **`MusicTorrentFile.albumId`/`albumTitle`.** They already reflect the stored choices. Do not add
+  an "assigned by user" flag; the picker does not need it.
+- **`torrent_no_audio_selected`.** It still means "no audio at all". The new
+  `torrent_albums_without_audio` is the one that names albums. Do not fold one into the other.
+- **`MusicTorrentAlbum.scanned`.** True when that album's source on the torrent is past the scan
+  (not in `PRE_SCAN`). It is what disables the selector, so it must match the server's validation
+  exactly.
+
+### Migrations
+
+One Prisma migration, `music_torrent_folder_albums`: `ALTER TABLE music_torrents ADD COLUMN
+folderAlbums JSON NULL`. Every existing torrent reads `NULL`, meaning no choices; no backfill. It
+is reversible by dropping the column.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| A caller of `assignFiles` not passing the choices | The picker shows the folder under album B, the scan hands it to album A. A's tracks fill from B's folder; B reads `not_in_torrent`. No error anywhere | Every caller goes through one `api` helper that loads the torrent's choices with its sharing albums. A test per caller (picker, scan details, projection, cleanup) with a choice that contradicts the folder name |
+| The automatic selection fires on a misassigned folder | The Black Mages case with only albums I and III ticked: the 2004 folder (album II, not ticked) names album I, which then holds 21 audio files for 10 tracks | The per-album track-count guard sends it to the picker. A table test reproduces exactly this layout |
+| An unassigned folder holding a missing track | An album with 9 of 10 tracks in its folder and the tenth in `Bonus/` downloads without the bonus file | The unassigned-allowed rule requires every album to be full; 9 of 10 opens the picker |
+| A join while the torrent is still downloading | The tick's automatic selection resumes or restarts it | `applySelection` keeps the current selection, starts only when not held, and turns on only files at priority 0. A running torrent stays running and no file is fetched twice (NFR-3) |
+| A choice stored before the selection is accepted | A refused confirm leaves a choice behind that reshapes the scan | The choices are written only in the guarded `awaitingFileSelection: true → false` update, after validation and `applySelection` |
+| A Delete leaves one album on a torrent with choices | A stale choice for a departed album | `assignFiles` ignores a choice whose album is not sharing, and one remaining album gets every file before choices are read (NFR-1) |
+| The selector offers a folder whose files belong to a scanned album | Moving it would change what a finished album claims, and cleanup would read it differently | `web` disables it from `scanned`; `api` refuses it with `torrent_folder_assignment_invalid` regardless |
+
+### Verification
+
+The same commands as above. `git diff services/api/src/schema.gql` must additionally show exactly
+`MusicTorrentAlbum`, `MusicTorrentFolderAlbumInput`, `musicTorrentAlbums` and the `folderAlbums`
+argument.
+
+**Manual pass.** The *Black Mages* torrent already in the dev database (`music_torrents.id = 1`,
+awaiting the picker) is AC-15 and AC-16 as it stands; it needs no indexer.
+
+1. **AC-16.** Open "Choose files" on any of its three rows and confirm unchanged: the error names
+   *THE BLACK MAGES II The Skies Above*.
+2. **AC-15.** Set the 2004 folder to *II The Skies Above* and confirm. All three rows leave
+   `PENDING`, and qBittorrent's file list shows the three album folders' audio and `.cue` at
+   priority 1 and `Covers/`, logs and the two root images at 0.
+3. **AC-14.** Needs a discography whose folders name each album and a seeded swarm. It is blocked
+   on the same music indexer as T020, unless a magnet is pasted.
+4. **AC-17** is covered by the `api` test; the picker only has to show the scanned album as
+   disabled.
+5. **AC-18.** Open the picker of a single-album `131` torrent: no selector.

@@ -87,6 +87,11 @@ export const ERROR_KEYS = {
   MUSIC_ALBUMS_SOURCE_BUSY: 'error.music.albums_source_busy',
   MUSIC_TORRENT_SELECTION_CLOSED: 'error.music.torrent_selection_closed',
   MUSIC_TORRENT_NO_AUDIO_SELECTED: 'error.music.torrent_no_audio_selected',
+  // Spec 132, T025
+  MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO:
+    'error.music.torrent_albums_without_audio',
+  MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID:
+    'error.music.torrent_folder_assignment_invalid',
   MUSIC_TORRENT_NO_METADATA: 'error.music.torrent_no_metadata',
   MUSIC_CUE_IMAGE_UNSUPPORTED: 'error.music.cue_image_unsupported',
   MUSIC_TORRENT_NO_MATCH: 'error.music.torrent_no_match',

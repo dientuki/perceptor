@@ -3502,6 +3502,7 @@ computes every path; the worker knows no layout. `music` is unchanged.
 type MusicTrack {
   libraryPath: String    # host path of the filed or adopted file; admin-only, null for other callers
   artistCredit: String   # MusicBrainz artist credit; null when the catalog has none
+  source: String         # YOUTUBE | TORRENT: where the held file was downloaded from (the download row's videoId); null with no file or for an adopted track; any caller. Additive, no spec (web album page icon)
 }
 type MusicFileDetails { id: Int!  inputPath: String!  outputRoot: String!  relativeStem: String!  heldPrefixes: [String!]!  coverPath: String  tags: MusicFileTags! }   # service-only
 type MusicFileTags { title: String!  artist: String!  albumArtist: String!  album: String!  trackNumber: Int!  trackTotal: Int!  discNumber: Int!  discTotal: Int!  year: Int  genres: [String!]!  isrc: String  compilation: Boolean!  recordingMbid: String!  releaseMbid: String!  releaseGroupMbid: String!  artistMbids: [String!]!  albumArtistMbid: String! }   # service-only
@@ -3795,7 +3796,7 @@ on any other error logs and fails the job without retrying.
 
 This is an additive change. The full SDL and error table are in
 `features/132-music-torrent-shared-albums/spec.md` § GraphQL Contract Delta (with § Amendments
-0.1.1, which changes no contract).
+0.1.1, which changes no contract, and 0.2.0, which adds the folder choices below).
 
 An owner can search the indexers from a followed artist's page, pick a release (a discography
 included) and tick the albums it should feed. One torrent then backs several albums, one
@@ -3835,6 +3836,29 @@ Existing keys also thrown here: `error.media.type_disabled`, `error.music.not_av
 `error.indexer.unavailable`, `error.magnet.already_attached`/`already_attached_season` (also when a
 film, episode or season add names a hash a live music torrent holds), the three invalid-magnet keys,
 `torrent_client_rejected`/`unauthorized`. No new stored key.
+
+**0.2.0: automatic selection and folder choices.** A torrent backing more than one album selects
+its files by itself when every unscanned album has its folder; otherwise the picker opens and lets
+the user assign each folder holding audio to an album, or to "Sin asignar".
+
+```graphql
+musicTorrentAlbums(mediaSourceId: Int!): [MusicTorrentAlbum!]!   # the albums sharing this source's torrent, by title
+type MusicTorrentAlbum { id: Int!  title: String!  trackCount: Int!  scanned: Boolean! }   # scanned: no folder can be assigned to or taken from it
+input MusicTorrentFolderAlbumInput { folder: String!  albumId: Int }   # folder as it prefixes MusicTorrentFile.path, no trailing slash; null albumId = unassigned
+setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
+```
+
+`folderAlbums` omitted or empty keeps the stored choices; a folder listed replaces its earlier
+choice, and the choices apply before the selection is checked. `MusicTorrentFile.albumId`/
+`albumTitle` reflect the stored choices, so the picker reopens showing them.
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.torrent_albums_without_audio` (`{ albums }`, comma-separated titles) | `setMusicTorrentFiles`: audio selected, but some unscanned sharing album gets none | `web` inline, the picker stays open |
+| `error.music.torrent_folder_assignment_invalid` | `setMusicTorrentFiles`: a folder not in the torrent, an album not sharing it, an album already scanned, or a folder held by a scanned album | `web` inline, the picker stays open |
+
+`musicTorrentAlbums` on a source the caller cannot see, or not a music torrent, answers
+`error.music.not_available`. Both new keys are thrown only, never stored.
 
 ## Known debt
 

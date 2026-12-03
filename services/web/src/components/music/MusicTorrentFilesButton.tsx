@@ -9,19 +9,26 @@ import { useModal } from "@/hooks/useModal";
 interface MusicTorrentFilesButtonProps {
   mediaSourceId: number;
   label: string;
+  className?: string;
 }
 
 // Spec 131, REQ-6
 export default function MusicTorrentFilesButton({
   mediaSourceId,
   label,
+  className,
 }: MusicTorrentFilesButtonProps) {
   const t = useTranslations("music.torrent.files");
   const { isOpen, openModal, closeModal } = useModal();
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={openModal}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={openModal}
+        className={className}
+      >
         <ListChecks size={16} />
         {t("button")}
       </Button>

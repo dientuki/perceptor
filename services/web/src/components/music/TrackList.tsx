@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import AcquireTrackButton from "@/components/music/AcquireTrackButton";
 import TrackCorrectionButton from "@/components/music/TrackCorrectionButton";
+import TrackSourceIcon from "@/components/music/TrackSourceIcon";
 import StatusBadge from "@/components/status/StatusBadge";
 import { formatTrackDuration } from "@/lib/music-duration";
 import type { MusicTrack } from "@/types/music";
@@ -48,7 +49,7 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 127, REQ-7 REQ-9; Spec 128, REQ-12 REQ-13
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2
 export default function TrackList({ tracks, owned, albumArtist }: Props) {
   const t = useTranslations("music.album");
   const tAcquisition = useTranslations("music.acquisition");
@@ -102,31 +103,15 @@ export default function TrackList({ tracks, owned, albumArtist }: Props) {
                             {track.artistCredit}
                           </div>
                         )}
-                      {track.libraryPath !== null && (
-                        <div
-                          className="max-w-md truncate font-mono text-theme-xs text-gray-500 dark:text-gray-400"
-                          title={track.libraryPath}
-                        >
-                          {track.libraryPath}
-                        </div>
-                      )}
                       {track.lastError && (
                         <DownloadErrorLine error={track.lastError} />
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <StatusBadge status={track.status} />
-                      {track.audioConversion !== null && (
-                        <div className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
-                          {tAcquisition.has(
-                            `audioConversion.${track.audioConversion}`,
-                          )
-                            ? tAcquisition(
-                                `audioConversion.${track.audioConversion}`,
-                              )
-                            : track.audioConversion}
-                        </div>
-                      )}
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={track.status} />
+                        <TrackSourceIcon source={track.source} />
+                      </div>
                     </td>
                     <td className="px-3 py-2 text-right text-gray-500 tabular-nums dark:text-gray-400">
                       {formatTrackDuration(track.durationMs)}

@@ -9,16 +9,26 @@ import { useModal } from "@/hooks/useModal";
 type Props = {
   albumId: string;
   otherOwners: number;
+  className?: string;
 };
 
 // Spec 125, REQ-8
-export default function EditionButton({ albumId, otherOwners }: Props) {
+export default function EditionButton({
+  albumId,
+  otherOwners,
+  className,
+}: Props) {
   const t = useTranslations("music.edition");
   const { isOpen, openModal, closeModal } = useModal();
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={openModal}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={openModal}
+        className={className}
+      >
         <Disc3 size={18} />
         {t("button")}
       </Button>

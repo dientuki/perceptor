@@ -55,6 +55,8 @@ export class MusicTrack {
 
   conversion?: string | null;
 
+  source?: string | null;
+
   // Spec 128, REQ-12 REQ-13
   @Field(() => String, {
     nullable: true,

@@ -944,7 +944,15 @@ An album can also be acquired from a torrent. Every call goes through `src/actio
   or magnet leads to `MusicAlbumChecklist` (owned, not `COMPLETED` albums, none ticked) and the
   plural `addTorrentToMusicAlbums`/`addMagnetToMusicAlbums`; `albums_source_busy` goes through
   `ReplaceMusicSourceModal`. The file picker groups the tree by `albumTitle` ("Sin asignar" last, no
-  header when every file has one album). Each sharing album keeps its own `/downloads` row:
+  header when every file has one album). Since 0.2.0 `api` selects a shared torrent's files by
+  itself when every ticked album has its folder, so the picker opens less often; when it does and
+  `musicTorrentAlbums` lists two or more albums, every folder `audioFolders` names (holds audio, and
+  is not the folder holding the whole torrent) carries `MusicTorrentFolderAlbumSelect` (unscanned
+  albums plus "Sin asignar"; disabled, showing the album, for a folder held by a scanned one).
+  A change regroups locally through `applyFolderChoices`, ticks that folder's audio and `.cue`
+  files for an album, and Confirm sends the changed folders (no trailing slash) as `folderAlbums`;
+  `torrent_albums_without_audio`/`torrent_folder_assignment_invalid` stay inline. Each sharing
+  album keeps its own `/downloads` row:
   `DownloadRow` shows "Compartido con: …" from `Download.sharedWithAlbums`, and Stop/Play on such a
   row open `SharedMusicTorrentModal` first, since they act on the torrent for every album.
 

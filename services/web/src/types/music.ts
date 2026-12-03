@@ -1,6 +1,7 @@
 import type {
   Download,
   DownloadError,
+  MusicTorrentAlbum,
   MusicTorrentFile,
 } from "@/types/downloads";
 import type { MusicTorrentResult } from "@/types/indexer";
@@ -70,11 +71,10 @@ export interface MusicTrack {
   audioCodec: string | null;
   audioBitrateKbps: number | null;
   lastError: DownloadError | null;
-  // Spec 127, REQ-9
-  audioConversion: string | null;
-  // Spec 128, REQ-12 REQ-13
+  // Spec 128, REQ-12
   artistCredit: string | null;
-  libraryPath: string | null;
+  // Spec 126, REQ-2; Spec 131, REQ-2
+  source: string | null;
 }
 
 export interface MusicAlbumSummary {
@@ -332,6 +332,11 @@ export type MusicTorrentSearchResult =
 
 export type MusicTorrentFilesResult =
   | { files: MusicTorrentFile[] }
+  | MusicActionError;
+
+// Spec 132, REQ-5
+export type MusicTorrentAlbumsResult =
+  | { albums: MusicTorrentAlbum[] }
   | MusicActionError;
 
 // Spec 132, REQ-2

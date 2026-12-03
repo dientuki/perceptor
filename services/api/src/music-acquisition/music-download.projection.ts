@@ -6,7 +6,7 @@ import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicTrackDownload } from './entities/music-track-download.entity';
 import { unclaimedFiles } from './music-torrent-cleanup.service';
-import { assignFiles } from './torrent-assign';
+import { assignFiles, FolderChoice } from './torrent-assign';
 
 export type MusicDownloadRow = {
   id: number;
@@ -144,6 +144,7 @@ const scannedSharing = (source: SharingSource) =>
 export function sharedTorrentFacts(
   sourceId: number,
   sharing: readonly SharingSource[],
+  choices: readonly FolderChoice[] = [],
 ): SharedTorrentFacts {
   const self = sharing.find((source) => source.id === sourceId);
   if (self === undefined) return { sharedWithAlbums: [], unmatchedFiles: [] };
@@ -166,10 +167,12 @@ export function sharedTorrentFacts(
   const assignment = assignFiles(
     [...new Set(lists.flatMap((list) => list.unmatched))],
     albums,
+    choices,
   );
   const unassigned = unclaimedFiles(
     lists.filter((list) => scannedSharing(list.source)),
     albums,
+    choices,
   ).filter((path) => (assignment.get(path) ?? null) === null);
   const mine = own.filter((path) => assignment.get(path) === self.albumId);
   return {
@@ -255,7 +258,10 @@ export type MusicTrackFileRow = {
   conversion: string | null;
   convertedAt: Date | null;
   filedAt: Date | null;
+  videoId: string | null;
 };
+
+export type MusicTrackFileSource = 'YOUTUBE' | 'TORRENT';
 
 export type MusicTrackFileFacts = {
   audioContainer: string | null;
@@ -263,6 +269,7 @@ export type MusicTrackFileFacts = {
   audioBitrateKbps: number | null;
   conversion: string | null;
   lastError: DownloadError | null;
+  source: MusicTrackFileSource | null;
 };
 
 export const MUSIC_TRACK_FILE_SELECT = {
@@ -277,6 +284,7 @@ export const MUSIC_TRACK_FILE_SELECT = {
   conversion: true,
   convertedAt: true,
   filedAt: true,
+  videoId: true,
 } as const;
 
 const holdsFile = (row: MusicTrackFileRow) =>
@@ -312,5 +320,6 @@ export function musicTrackFileFacts(
       status === 'ERROR' || status === 'PAUSED'
         ? musicLastError(live!.errorKey)
         : null,
+    source: file === null ? null : file.videoId !== null ? 'YOUTUBE' : 'TORRENT',
   };
 }

@@ -32,13 +32,15 @@ import {
 } from './music-acquisition.service';
 import { MusicFallbackService } from './music-fallback.service';
 import { MusicTorrentFile } from './entities/music-torrent-file.entity';
+import { MusicTorrentAlbum } from './entities/music-torrent-album.entity';
 import {
   isAudioPath,
   isCuePath,
+  autoSelectShared,
   preselect,
   preselectShared,
 } from './torrent-files';
-import { assignFiles } from './torrent-assign';
+import { assignFiles, FolderChoice, folderChoicesOf } from './torrent-assign';
 import { cueImages, matchFiles, ScannedFile } from './torrent-match';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { MusicFilesService } from './music-files.service';
@@ -206,6 +208,43 @@ type Written = {
   superseded: number[];
   replaced: MusicSource[];
 };
+
+// Spec 132, T025 REQ-5 REQ-6 AC-17
+function mergeFolderChoices(
+  view: {
+    albums: number[];
+    choices: FolderChoice[];
+    assignment: Map<string, number | null>;
+    unscanned: Set<number>;
+  },
+  list: readonly { name: string }[],
+  incoming: readonly FolderChoice[],
+): FolderChoice[] {
+  if (incoming.length === 0) return view.choices;
+  const invalid = () =>
+    i18nError.badRequest(ERROR_KEYS.MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID);
+  if (view.albums.length <= 1) throw invalid();
+  const merged = new Map(view.choices.map((choice) => [choice.folder, choice]));
+  for (const entry of incoming) {
+    const folder = entry.folder.replace(/\/+$/, '');
+    const under = list.filter((file) => file.name.startsWith(`${folder}/`));
+    if (folder === '' || under.length === 0) throw invalid();
+    if (
+      entry.albumId !== null &&
+      (!view.albums.includes(entry.albumId) ||
+        !view.unscanned.has(entry.albumId))
+    )
+      throw invalid();
+    const heldByScanned = under.some((file) => {
+      if (!isAudioPath(file.name)) return false;
+      const albumId = view.assignment.get(file.name) ?? null;
+      return albumId !== null && !view.unscanned.has(albumId);
+    });
+    if (heldByScanned) throw invalid();
+    merged.set(folder, { folder, albumId: entry.albumId });
+  }
+  return [...merged.values()];
+}
 
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
@@ -761,20 +800,25 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         albums: [source.musicAlbumId],
         assignment: () => source.musicAlbumId,
       };
-    const { albums, titles } = await this.sharingAlbums(source.musicTorrentId);
+    const { albums, titles, choices } = await this.sharingAlbums(
+      source.musicTorrentId,
+    );
     if (albums.length <= 1)
       return { albums, assignment: () => source.musicAlbumId };
     const sharing = albums.map((id) => ({ id, title: titles.get(id) ?? '' }));
     return {
       albums,
-      assignment: (path) => assignFiles([path], sharing).get(path) ?? null,
+      assignment: (path) =>
+        assignFiles([path], sharing, choices).get(path) ?? null,
     };
   }
 
   // Spec 132, REQ-5 REQ-6
-  private async sharingAlbums(
-    torrentId: number,
-  ): Promise<{ albums: number[]; titles: Map<number, string> }> {
+  private async sharingAlbums(torrentId: number): Promise<{
+    albums: number[];
+    titles: Map<number, string>;
+    choices: FolderChoice[];
+  }> {
     const sharing = await this.prisma.mediaSource.findMany({
       where: { musicTorrentId: torrentId, musicAlbumId: { not: null } },
       select: { musicAlbumId: true },
@@ -784,9 +828,14 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       where: { id: { in: albums } },
       select: { id: true, title: true },
     });
+    const torrent = await this.prisma.musicTorrent.findUnique({
+      where: { id: torrentId },
+      select: { folderAlbums: true },
+    });
     return {
       albums,
       titles: new Map(rows.map((album) => [album.id, album.title])),
+      choices: folderChoicesOf(torrent?.folderAlbums ?? null),
     };
   }
 
@@ -1136,22 +1185,6 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         createdIds.push(source.id);
       }
 
-      if (joined && createdIds.length > 0) {
-        const sharing = await tx.mediaSource.findMany({
-          where: { musicTorrentId: torrent.id },
-          select: { id: true, status: true },
-        });
-        const metadataKnown = sharing.some(
-          (source) =>
-            !createdIds.includes(source.id) && source.status !== 'PENDING',
-        );
-        if (metadataKnown)
-          await tx.musicTorrent.updateMany({
-            where: { id: torrent.id, awaitingFileSelection: false },
-            data: { awaitingFileSelection: true },
-          });
-      }
-
       return {
         sourceIds,
         createdIds,
@@ -1290,11 +1323,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
           ? preselectShared(
               list,
               view.assignment,
-              new Set(
-                list
-                  .filter((file) => file.priority > 0)
-                  .map((file) => file.name),
-              ),
+              view.selected,
               view.unscanned,
             ).selected
           : preselect(list, await this.trackCount(source.musicAlbumId))
@@ -1322,6 +1351,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     sourceId: number,
     paths: string[],
     userId: string,
+    folderAlbums: FolderChoice[] = [],
   ): Promise<Download> {
     await this.capabilities.assertMusicEnabled();
     const { source, torrent } = await this.ownedTorrentSource(sourceId, userId);
@@ -1330,34 +1360,122 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     const list = await viaTorrentClient(() =>
       this.qbittorrent.files(torrent.infoHash),
     );
+    const view = await this.sharedView(torrent.id, source.downloadPath, list);
+    const choices = mergeFolderChoices(view, list, folderAlbums);
     const listed = new Set(list.map((file) => file.name));
     if (paths.some((path) => !listed.has(path)))
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_TORRENT_NO_AUDIO_SELECTED);
-    const view = await this.sharedView(torrent.id, source.downloadPath, list);
+    const assignment =
+      folderAlbums.length === 0
+        ? view.assignment
+        : assignFiles(
+            list.map((file) => file.name),
+            view.albums.map((id) => ({ id, title: view.titles.get(id) ?? '' })),
+            choices,
+          );
     const wanted = new Set(paths.filter((path) => !view.consumed.has(path)));
     const audio = [...wanted].filter(isAudioPath);
-    const starved =
-      audio.length === 0 ||
-      [...view.unscanned].some(
-        (albumId) =>
-          !audio.some((path) => {
-            const assigned = view.assignment.get(path) ?? null;
-            return assigned === null || assigned === albumId;
-          }),
-      );
-    if (starved)
+    if (audio.length === 0)
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_TORRENT_NO_AUDIO_SELECTED);
+    // Spec 132, T025 REQ-5 AC-16
+    const starved = [...view.unscanned].filter(
+      (albumId) =>
+        !audio.some((path) => {
+          const assigned = assignment.get(path) ?? null;
+          return assigned === null || assigned === albumId;
+        }),
+    );
+    if (starved.length > 0)
+      throw i18nError.badRequest(
+        ERROR_KEYS.MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO,
+        {
+          albums: starved
+            .map((albumId) => view.titles.get(albumId) ?? '')
+            .sort((a, b) => a.localeCompare(b))
+            .join(', '),
+        },
+      );
 
+    await this.commitSelection(
+      torrent,
+      list,
+      wanted,
+      true,
+      folderAlbums.length === 0 ? undefined : choices,
+    );
+    return this.acquisition.download(source.id, userId);
+  }
+
+  // Spec 132, T025 REQ-5
+  async torrentAlbums(
+    sourceId: number,
+    userId: string,
+  ): Promise<MusicTorrentAlbum[]> {
+    const source = await this.prisma.mediaSource.findUnique({
+      where: { id: sourceId },
+      select: { kind: true, musicAlbumId: true, musicTorrentId: true },
+    });
+    if (
+      !source ||
+      source.musicAlbumId === null ||
+      source.musicTorrentId === null ||
+      !TORRENT_KINDS.includes(source.kind)
+    )
+      throw notAvailable();
+    const owner = await this.prisma.userMusicAlbum.findUnique({
+      where: {
+        userId_albumId: { userId, albumId: source.musicAlbumId },
+      },
+      select: { userId: true },
+    });
+    if (!owner) throw notAvailable();
+    const sharing = await this.prisma.mediaSource.findMany({
+      where: {
+        musicTorrentId: source.musicTorrentId,
+        musicAlbumId: { not: null },
+      },
+      select: { musicAlbumId: true, status: true },
+    });
+    const unscanned = new Set(
+      sharing
+        .filter((row) => PRE_SCAN.includes(row.status))
+        .map((row) => row.musicAlbumId!),
+    );
+    const { albums, titles } = await this.sharingAlbums(source.musicTorrentId);
+    const rows: MusicTorrentAlbum[] = [];
+    for (const id of albums)
+      rows.push({
+        id,
+        title: titles.get(id) ?? '',
+        trackCount: await this.trackCount(id),
+        scanned: !unscanned.has(id),
+      });
+    return rows.sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  // Spec 131, REQ-6; Spec 132, REQ-5
+  private async commitSelection(
+    torrent: LiveTorrent,
+    list: TorrentClientFile[],
+    wanted: Set<string>,
+    closingPicker: boolean,
+    choices?: FolderChoice[],
+  ): Promise<void> {
     const held = await this.isHeld(torrent.id);
     await viaTorrentClient(() =>
       this.applySelection(torrent.infoHash, list, wanted, !held),
     );
-    const { count } = await this.prisma.musicTorrent.updateMany({
-      where: { id: torrent.id, awaitingFileSelection: true },
-      data: { awaitingFileSelection: false },
-    });
-    if (count > 0) await this.releasePending(torrent.id, held);
-    return this.acquisition.download(source.id, userId);
+    if (closingPicker) {
+      const { count } = await this.prisma.musicTorrent.updateMany({
+        where: { id: torrent.id, awaitingFileSelection: true },
+        data: {
+          awaitingFileSelection: false,
+          ...(choices === undefined ? {} : { folderAlbums: choices }),
+        },
+      });
+      if (count === 0) return;
+    }
+    await this.releasePending(torrent.id, held);
   }
 
   // Spec 132, REQ-5 REQ-6 T009
@@ -1368,29 +1486,44 @@ export class MusicTorrentService implements OnApplicationBootstrap {
   ): Promise<{
     albums: number[];
     titles: Map<number, string>;
+    choices: FolderChoice[];
     assignment: Map<string, number | null>;
     unscanned: Set<number>;
+    trackCounts: Map<number, number>;
+    selected: Set<string>;
     consumed: Set<string>;
   }> {
     const sharing = await this.prisma.mediaSource.findMany({
       where: { musicTorrentId: torrentId, musicAlbumId: { not: null } },
       select: { musicAlbumId: true, status: true },
     });
-    const { albums, titles } = await this.sharingAlbums(torrentId);
+    const { albums, titles, choices } = await this.sharingAlbums(torrentId);
     const assignment = assignFiles(
       list.map((file) => file.name),
       albums.map((id) => ({ id, title: titles.get(id) ?? '' })),
+      choices,
     );
     const unscanned = new Set(
       sharing
         .filter((row) => PRE_SCAN.includes(row.status))
         .map((row) => row.musicAlbumId!),
     );
+    const trackCounts = new Map<number, number>();
+    for (const albumId of unscanned)
+      trackCounts.set(albumId, await this.trackCount(albumId));
+    const committed = sharing.some((row) => row.status !== 'PENDING');
     return {
       albums,
       titles,
+      choices,
       assignment,
       unscanned,
+      trackCounts,
+      selected: new Set(
+        committed
+          ? list.filter((file) => file.priority > 0).map((file) => file.name)
+          : [],
+      ),
       consumed: await this.consumedFiles(downloadPath, list),
     };
   }
@@ -1501,6 +1634,11 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     }
     if (now.getTime() - torrent.createdAt.getTime() < METADATA_TIMEOUT_MS)
       return;
+    // Spec 132, REQ-4 T024
+    const metadataSeen = await this.prisma.mediaSource.count({
+      where: { musicTorrentId: torrent.id, status: { not: 'PENDING' } },
+    });
+    if (metadataSeen > 0) return;
 
     await this.qbittorrent.remove(torrent.infoHash, true);
     const failed = await this.prisma.$transaction(async (tx) => {
@@ -1549,6 +1687,28 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     const sharing = await this.prisma.mediaSource.count({
       where: { musicTorrentId: torrent.id },
     });
+    // Spec 132, REQ-5 REQ-11 T024
+    if (sharing > 1 && !sources.some((source) => source.autoAdded)) {
+      const view = await this.sharedView(
+        torrent.id,
+        sources[0].downloadPath,
+        list,
+      );
+      const automatic =
+        view.albums.length > 1
+          ? autoSelectShared(
+              list,
+              view.assignment,
+              view.trackCounts,
+              view.selected,
+              view.consumed,
+            )
+          : null;
+      if (automatic !== null) {
+        await this.commitSelection(torrent, list, new Set(automatic), false);
+        return;
+      }
+    }
     const { selected, needsPicker } = preselect(
       list,
       await this.trackCount(sources[0].musicAlbumId),

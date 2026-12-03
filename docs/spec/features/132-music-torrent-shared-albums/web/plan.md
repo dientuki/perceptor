@@ -1,7 +1,7 @@
 ---
 title: Music torrents from the artist page, shared across albums — web slice
 service: web
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 status: Approved
 ---
 
@@ -142,3 +142,98 @@ bin/comments web                         # PASS
 Do not run `bin/npm web run build` while the dev stack is up (it breaks hydration of the running dev
 server). Then check visually in the built-in browser: the artist page button, the checklist, the
 grouped picker and a shared `/downloads` row.
+
+## 0.2.0: album selector in the picker
+
+Read `../spec.md` § Amendments 0.2.0 (REQ-5's "Correcting the assignment", the 0.2.0 rows of the
+error table and the Consumers list) and `../plan.md` § 0.2.0 first. `web` decides no assignment
+rule and validates nothing the server validates: it shows the server's assignment, lets the user
+change it for a folder, regroups locally while they edit, and sends the changed folders. The
+automatic selection (REQ-5) is entirely `api`'s; for `web` it only means that the "Elegir archivos"
+button, which already follows `awaitingFileSelection`, appears less often.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/types/downloads.ts` (or wherever `MusicTorrentFile` lives) | Modified | `MusicTorrentAlbum` (`id: number`, `title`, `trackCount`, `scanned`) and `MusicTorrentFolderAlbum` (`folder`, `albumId: number \| null`) |
+| `src/actions/music-torrents.ts` | Modified | `getMusicTorrentAlbumsAction(mediaSourceId)`; `setMusicTorrentFilesAction(mediaSourceId, paths, folderAlbums?)` sends `$folderAlbums: [MusicTorrentFolderAlbumInput!]` |
+| `src/lib/music-torrent-tree.ts` | Modified | `applyFolderChoices(files, choices, albums)` (effective `albumId`/`albumTitle` per file, deepest choice wins); `audioFolders(files)` (folder keys that get a selector) |
+| `src/components/music/MusicTorrentFilesModal.tsx` | Modified | Loads albums beside files; holds `choices` state; passes the effective files to the tree; sends changed folders; the two new errors inline |
+| `src/components/music/MusicTorrentFileTree.tsx` | Modified | A folder node in `audioFolders` renders the selector next to its checkbox |
+| `src/components/music/MusicTorrentFolderAlbumSelect.tsx` | New | The selector itself, built on `src/components/form/Select.tsx` (one renderable component per file) |
+| `messages/en.json`, `messages/es.json` | Modified | `errors.music.torrent_albums_without_audio` (`{albums}`), `errors.music.torrent_folder_assignment_invalid`, the selector's label and its "Sin asignar" option (reuse the picker's existing "Sin asignar" string if it already exists) |
+| `services/web/CLAUDE.md` | Modified | The "Shared albums (`132`)" bullet: the selector and the automatic selection |
+
+### Existing code to reuse
+
+- **`buildMusicTorrentTree`** already groups by `albumId` and orders "Sin asignar" last. Feed it the
+  files with the effective `albumId`/`albumTitle` from `applyFolderChoices`; do not add a second
+  grouping path.
+- **Folder node keys** (`buildFolderTree`) are the folder path plus a trailing `/`. The folder sent
+  to `api` is that key without the trailing slash, which is exactly how `api` matches a choice
+  against `MusicTorrentFile.path`.
+- **`Select`** (`src/components/form/Select.tsx`), as `ContentKindSelect` uses it: controlled,
+  options from data.
+- **The modal's existing error branch**: `torrent_selection_closed` closes and refreshes;
+  everything else, now including the two new keys, renders inline with the picker open. Branch on
+  `errorKey`, never on message text.
+- **The existing `onToggle(paths, checked)`** for "choosing an album ticks that folder's audio and
+  `.cue` files": call it with those paths and `true`.
+
+### Steps
+
+1. **Types and actions.** `getMusicTorrentAlbumsAction` reads
+   `musicTorrentAlbums(mediaSourceId) { id title trackCount scanned }` with the file's result-union
+   shape. Extend the mutation document and the action's signature; omit the variable when there
+   are no changed folders.
+2. **`applyFolderChoices`** (pure, `src/lib/`). For each file, the deepest choice whose folder
+   prefixes the path (`folder + "/"`) sets `albumId` (and `albumTitle` from `albums`), or null for
+   "Sin asignar"; files with no choice keep the server's values. It must give the same answer as
+   `api`'s rule, so keep it to exactly that: no fuzzy matching, no reordering.
+3. **`audioFolders`** (pure, `src/lib/`). Every folder that holds an audio file at any depth,
+   except a folder that holds every file of the torrent (the discography's root folder: choosing an
+   album there would reassign everything). Computed from the full file list, not from one group.
+4. **Modal.** When the picker opens, load files and albums together (`Promise.all` inside the
+   existing effect). Show the selector only when there are two or more albums (AC-18).
+   - `choices` starts empty; the server's assignment already reflects stored choices.
+   - Changing a folder records `{ folder, albumId }`, regroups through `applyFolderChoices`, and for
+     an album ticks that folder's audio and `.cue` files.
+   - Confirm sends the selected paths and the recorded choices.
+5. **Selector.** Options: every album with `scanned: false`, ordered as `api` returns them, then
+   "Sin asignar". Its value is the folder's current effective album: the album shared by every
+   audio file under it, else "Sin asignar" when none has one, else a mixed state shown as an empty
+   placeholder (nested folders assigned differently). Disabled when any audio file under the folder
+   is assigned to an album with `scanned: true`; the disabled selector shows that album's title.
+6. **Messages and docs.** Both catalogs, then `check-messages`. Update `services/web/CLAUDE.md`.
+
+### Contract obligations
+
+`web` consumes `musicTorrentAlbums`, `MusicTorrentAlbum` and the optional `folderAlbums` argument
+exactly as `../spec.md` writes them. What `web` does with each new error:
+
+| Error | What `web` does |
+| :-- | :-- |
+| `error.music.torrent_albums_without_audio` | Inline in the picker, which stays open, with `{albums}` interpolated |
+| `error.music.torrent_folder_assignment_invalid` | Inline in the picker, which stays open. It is a stale page (an album was scanned meanwhile); prevented otherwise by the disabled selector |
+| `error.music.not_available` from `musicTorrentAlbums` | The same handling as the files load failing: the load error in the modal |
+
+### Tests
+
+`web` has no test harness (`services/web/CLAUDE.md` § Tests). `applyFolderChoices` and
+`audioFolders` are verified in the manual pass (AC-15, AC-16, AC-18), not by adding a framework.
+
+### Done when
+
+```bash
+bin/cli web npx --no -- tsc --noEmit             # 0 errors
+bin/cli web npx --no -- biome check <touched files>   # no finding in the files touched
+bin/comments web                                 # PASS
+bin/cli web node scripts/check-messages.mjs      # OK, the two catalogs match
+```
+
+Then, in the built-in browser, the *Black Mages* torrent in the dev database: open "Choose files",
+confirm unchanged and see the error naming album II (AC-16); set the 2004 folder to *II The Skies
+Above*, see it regroup, confirm, and see the three rows leave the picker state (AC-15). Open the
+picker of a single-album torrent if one exists: no selector (AC-18). Do not run
+`bin/npm web run build` while the dev stack is up.

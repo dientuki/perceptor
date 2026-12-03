@@ -10,6 +10,7 @@ type Props = {
   albumId: string;
   albumTitle: string;
   artistName: string;
+  className?: string;
 };
 
 // Spec 131, REQ-2
@@ -17,13 +18,19 @@ export default function SearchMusicTorrentButton({
   albumId,
   albumTitle,
   artistName,
+  className,
 }: Props) {
   const t = useTranslations("music.torrent");
   const { isOpen, openModal, closeModal } = useModal();
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={openModal}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={openModal}
+        className={className}
+      >
         <Search size={18} />
         {t("button")}
       </Button>

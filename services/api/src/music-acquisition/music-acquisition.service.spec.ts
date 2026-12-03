@@ -1126,6 +1126,40 @@ describe('MusicAcquisitionService', () => {
       expect(await h.acquisition.isMusicSource(source.id)).toBe(true);
     });
 
+    // Spec 132, REQ-6 REQ-8
+    it('lists an unmatched file on the row of the album the user chose for its folder, not the one its name gives', async () => {
+      const { source, torrent } = await torrentOf();
+      const dynamo = h.prisma.seed('musicAlbum', {
+        artistId: h.artist.id,
+        title: 'Dynamo',
+      });
+      const other = h.prisma.seed('mediaSource', {
+        kind: 'TORRENT_SEARCH',
+        status: 'SCANNED',
+        musicAlbumId: dynamo.id,
+        musicTorrentId: torrent.id,
+        downloadPath: source.downloadPath,
+        unmatchedFiles: [],
+      });
+      Object.assign(source, {
+        status: 'SCANNED',
+        unmatchedFiles: ['1992 - Dynamo/99 - Extra.flac'],
+      });
+      const rowOf = async (id: number) =>
+        (await h.acquisition.downloadsForMusic(OWNER)).find(
+          (download) => download.mediaSourceId === id,
+        )!;
+
+      expect((await rowOf(source.id)).unmatchedFiles).toEqual([]);
+
+      torrent.folderAlbums = [{ folder: '1992 - Dynamo', albumId: h.album.id }];
+
+      expect((await rowOf(source.id)).unmatchedFiles).toEqual([
+        '1992 - Dynamo/99 - Extra.flac',
+      ]);
+      expect((await rowOf(other.id)).unmatchedFiles).toEqual([]);
+    });
+
     it('Delete removes its folder and rows for the owner and answers source.not_found to a stranger', async () => {
       const { source, file } = await torrentOf();
 

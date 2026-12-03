@@ -2,6 +2,7 @@
 
 import { Disc3, FileAudio, FileIcon, Folder } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { formatBytes } from "@/lib/format";
 import type { MusicTorrentTreeNode } from "@/lib/music-torrent-tree";
 
@@ -10,17 +11,19 @@ interface MusicTorrentFileTreeProps {
   selected: ReadonlySet<string>;
   disabled: boolean;
   onToggle: (paths: string[], checked: boolean) => void;
+  renderFolderControl?: (folderKey: string, folderName: string) => ReactNode;
 }
 
 const AUDIO_CHIP_CLASS =
   "inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-theme-sm font-medium text-brand-600 dark:bg-brand-500/10 dark:text-brand-400";
 
-// Spec 131, REQ-6; Spec 132, REQ-5
+// Spec 131, REQ-6; Spec 132, REQ-5 REQ-6
 export default function MusicTorrentFileTree({
   nodes,
   selected,
   disabled,
   onToggle,
+  renderFolderControl,
 }: MusicTorrentFileTreeProps) {
   const t = useTranslations("music.torrent.files");
 
@@ -95,6 +98,7 @@ export default function MusicTorrentFileTree({
                   selected={selected}
                   disabled={disabled}
                   onToggle={onToggle}
+                  renderFolderControl={renderFolderControl}
                 />
               </div>
             </li>
@@ -103,28 +107,32 @@ export default function MusicTorrentFileTree({
 
         return (
           <li key={node.key}>
-            <label className="flex items-center gap-3 rounded px-2 py-1 font-medium hover:bg-gray-50 max-md:min-h-11 dark:hover:bg-white/[0.03]">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                disabled={disabled}
-                aria-label={t("folderToggle", { folder: node.name })}
-                ref={(el) => {
-                  if (el) el.indeterminate = partial;
-                }}
-                onChange={() => onToggle(node.paths, !allSelected)}
-              />
-              <Folder size={16} className="shrink-0 text-warning-500" />
-              <span className="min-w-0 flex-1 break-all text-gray-800 dark:text-white/90">
-                {node.name}
-              </span>
-            </label>
+            <div className="flex items-center gap-3">
+              <label className="flex min-w-0 flex-1 items-center gap-3 rounded px-2 py-1 font-medium hover:bg-gray-50 max-md:min-h-11 dark:hover:bg-white/[0.03]">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  disabled={disabled}
+                  aria-label={t("folderToggle", { folder: node.name })}
+                  ref={(el) => {
+                    if (el) el.indeterminate = partial;
+                  }}
+                  onChange={() => onToggle(node.paths, !allSelected)}
+                />
+                <Folder size={16} className="shrink-0 text-warning-500" />
+                <span className="min-w-0 flex-1 break-all text-gray-800 dark:text-white/90">
+                  {node.name}
+                </span>
+              </label>
+              {renderFolderControl?.(node.key, node.name)}
+            </div>
             <div className="ml-6 border-l border-gray-200 pl-2 dark:border-gray-800">
               <MusicTorrentFileTree
                 nodes={node.children}
                 selected={selected}
                 disabled={disabled}
                 onToggle={onToggle}
+                renderFolderControl={renderFolderControl}
               />
             </div>
           </li>

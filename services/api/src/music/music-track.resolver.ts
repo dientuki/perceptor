@@ -40,6 +40,16 @@ export class MusicTrackResolver {
     return (await this.library.trackFileFacts(track.id)).lastError;
   }
 
+  @ResolveField(() => String, {
+    nullable: true,
+    description:
+      'Where the file the track holds was downloaded from: YOUTUBE or TORRENT. Null while no file exists\nor for a track adopted from the library.',
+  })
+  async source(@Parent() track: MusicTrack): Promise<string | null> {
+    if (track.source !== undefined) return track.source;
+    return (await this.library.trackFileFacts(track.id)).source;
+  }
+
   // Spec 127, REQ-3 REQ-9
   @ResolveField(() => String, {
     nullable: true,

@@ -16,6 +16,7 @@ import { toMusicTrack } from '@/music/rows';
 import { MusicTrack } from '@/music/entities/music-track.entity';
 import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
 import { parseYoutubeVideoId, youtubeWatchUrl } from './youtube-link';
+import { FolderChoice, folderChoicesOf } from './torrent-assign';
 import {
   musicTorrentFields,
   SharingSource,
@@ -1270,7 +1271,8 @@ export class MusicAcquisitionService {
                 ? undefined
                 : sharedTorrentFacts(
                     source.id,
-                    sharing.get(source.musicTorrentId) ?? [],
+                    sharing.get(source.musicTorrentId)?.sources ?? [],
+                    sharing.get(source.musicTorrentId)?.choices ?? [],
                   ),
           }),
         ];
@@ -1280,7 +1282,9 @@ export class MusicAcquisitionService {
   // Spec 132, REQ-8
   private async sharingByTorrent(
     sources: readonly { musicTorrentId: number | null }[],
-  ): Promise<Map<number, SharingSource[]>> {
+  ): Promise<
+    Map<number, { sources: SharingSource[]; choices: FolderChoice[] }>
+  > {
     const torrentIds = [
       ...new Set(
         sources.flatMap((source) =>
@@ -1288,7 +1292,10 @@ export class MusicAcquisitionService {
         ),
       ),
     ];
-    const byTorrent = new Map<number, SharingSource[]>();
+    const byTorrent = new Map<
+      number,
+      { sources: SharingSource[]; choices: FolderChoice[] }
+    >();
     if (torrentIds.length === 0) return byTorrent;
     const rows = await this.prisma.mediaSource.findMany({
       where: {
@@ -1304,10 +1311,22 @@ export class MusicAcquisitionService {
         musicAlbum: { select: { id: true, title: true } },
       },
     });
+    const torrents = await this.prisma.musicTorrent.findMany({
+      where: { id: { in: torrentIds } },
+      select: { id: true, folderAlbums: true },
+    });
+    for (const torrent of torrents)
+      byTorrent.set(torrent.id, {
+        sources: [],
+        choices: folderChoicesOf(torrent.folderAlbums),
+      });
     for (const row of rows) {
       if (row.musicAlbum === null || row.musicTorrentId === null) continue;
-      const list = byTorrent.get(row.musicTorrentId) ?? [];
-      list.push({
+      const entry = byTorrent.get(row.musicTorrentId) ?? {
+        sources: [],
+        choices: [],
+      };
+      entry.sources.push({
         id: row.id,
         albumId: row.musicAlbum.id,
         albumTitle: row.musicAlbum.title,
@@ -1315,7 +1334,7 @@ export class MusicAcquisitionService {
         errorKey: row.errorKey,
         unmatchedFiles: row.unmatchedFiles,
       });
-      byTorrent.set(row.musicTorrentId, list);
+      byTorrent.set(row.musicTorrentId, entry);
     }
     return byTorrent;
   }

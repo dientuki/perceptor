@@ -1,6 +1,6 @@
 ---
 title: Music torrents from the artist page, shared across albums
-spec_version: 0.1.2
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-02
 last_updated: 2026-12-03
@@ -74,20 +74,46 @@ source is scanned on its own and is handed only the files assigned to it plus th
       - When the release's earlier torrent is no longer in qBittorrent (`131` removes it once every
         track it covered is finished), the release is added again as a new torrent for the album
         or albums of this add only.
-      - Joining makes the torrent wait for a file selection again (REQ-5). What the torrent already
-        downloaded or is downloading keeps going.
+      - Joining applies REQ-5's selection rule again: the selection widens by itself when the
+        assignment is complete, and the torrent waits for the picker otherwise. What the torrent
+        already downloaded or is downloading keeps going.
 - [ ] **REQ-5 (One file selection per torrent)**: A shared torrent must have one file selection,
-      not one per album. It is made in the `131` REQ-6 picker, opened from any of its albums' rows
-      in `/downloads` or from any of its album pages, and it shows the torrent's whole tree.
+      not one per album. It is made automatically when the folder assignment answers it, and in the
+      `131` REQ-6 picker otherwise. The picker opens from any of its albums' rows in `/downloads` or
+      from any of its album pages, and it shows the torrent's whole tree.
+      - **Automatic selection (0.2.0).** When the metadata arrives, and again on every join, a
+        torrent backing more than one album selects its files without the picker when the
+        assignment (REQ-6) is *complete*:
+        - every sharing album not yet scanned has at least one audio file assigned to it;
+        - no such album has more audio files assigned than it has tracks (`131` REQ-6's guard
+          against a folder holding two editions, applied per album);
+        - an audio file left unassigned (a folder naming no sharing album, or a tie) is allowed
+          only when every such album already has exactly as many audio files assigned as it has
+          tracks. An unassigned file could otherwise hold a missing track of an album that is
+          short. A discography's folders for albums nobody ticked are unassigned, so this is what
+          lets AC-14 skip the picker.
+
+        The selection is then the 0.1.1 preselection below (the files already selected, plus the
+        audio and `.cue` files assigned to a sharing album not yet scanned), and the torrent starts
+        or keeps downloading, unless the user stopped it. An incomplete assignment makes the
+        torrent wait for the picker, as before.
       - The preselection is `131` REQ-6's (audio and `.cue` files). Each folder is labelled with
         the album it is assigned to (REQ-6), or as unassigned.
-      - A torrent shared by more than one album always opens the picker; `131` REQ-6's
-        no-picker case applies only to a torrent backing a single album.
+      - `131` REQ-6's no-picker case still governs a torrent backing a single album (NFR-1).
+      - **Correcting the assignment (0.2.0).** In the picker of a torrent backing more than one
+        album, every folder holding audio has an album selector: any sharing album not yet scanned,
+        or "Sin asignar". Its starting value is the folder's current assignment. Choosing an album
+        ticks that folder's audio and `.cue` files; choosing "Sin asignar" leaves the ticks as they
+        are. A folder assigned to an album already scanned shows its album and cannot be changed.
+        The choices are sent with the selection and stored on the torrent (REQ-6).
       - Confirming applies the selection to the whole torrent. A file selected before stays
         selected unless the user unticks it, and a file already downloaded is never downloaded
         again. Newly selected files start downloading, which resumes a torrent that had completed.
-      - A selection with no audio file assigned to, or unassigned and possibly belonging to, a
-        sharing album is refused with the existing `error.music.torrent_no_audio_selected`.
+      - A selection with no audio file at all is refused with the existing
+        `error.music.torrent_no_audio_selected`. A selection with audio, but none assigned to (or
+        unassigned and possibly belonging to) some sharing album not yet scanned, is refused with
+        `error.music.torrent_albums_without_audio`, naming those albums, so the user knows which
+        folder to reassign or which album to remove.
 - [ ] **REQ-6 (Assign files to albums)**: Before matching, `api` must assign each selected file of a
       shared torrent to at most one of its albums, by folder:
       - A file belongs to an album when one of the folders on its path, normalized as `126` REQ-3
@@ -98,6 +124,13 @@ source is scanned on its own and is handed only the files assigned to it plus th
         OKNOTOK 1997 2017* over *OK Computer*); a tie leaves the file unassigned.
       - A file no folder assigns is unassigned. With a single album on the torrent, every file
         belongs to it, which is `131`'s behaviour.
+      - **User's choice first (0.2.0).** A folder the user assigned in the picker (REQ-5) is
+        assigned to the album they chose, or left unassigned if they chose "Sin asignar", whatever
+        its name says. That choice covers every file under the folder, except under a deeper
+        folder with a choice of its own (the deepest choice wins). Folders the user did not touch
+        keep the rules above. The choice belongs to the torrent and holds for the scan (REQ-7), the
+        unmatched list (REQ-8) and cleanup (REQ-10). A choice naming an album that later leaves the
+        torrent is ignored: its folder falls back to the rules above.
       - Each album is then matched with `131` REQ-8 and REQ-9 against its own files plus the
         unassigned ones. An unassigned file that more than one album would match is matched by
         none: nothing is guessed.
@@ -126,9 +159,10 @@ source is scanned on its own and is handed only the files assigned to it plus th
       no unassigned file is left unmatched, and no failed track of any sharing album still needs its
       input.
 - [ ] **REQ-11 (Automatic fallback)**: `131` REQ-10's automatic fallback must never join a shared
-      torrent. A joined torrent always needs the picker (REQ-5), so a pick whose `infoHash` already
-      backs another album's source is treated as a release that would need the picker: the album
-      falls back to YouTube, as `131` REQ-10 does for that case.
+      torrent. A pick whose `infoHash` already backs another album's source is treated as a release
+      that would need the picker: the album falls back to YouTube, as `131` REQ-10 does for that
+      case. This holds after 0.2.0 too, even when the join would select its files by itself: the
+      fallback never changes a torrent the user added.
 - [ ] **REQ-12 (Music disabled)**: While `music_enabled` is `false`, the artist search and the
       several-album add are refused with `error.media.type_disabled` (`type: "music"`), like `131`
       REQ-14's operations. Stop, Delete and Discard keep working.
@@ -182,14 +216,42 @@ type Download {
 
 type Query {
   searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
+
+  """0.2.0, REQ-5: the albums sharing the torrent of this source, for the picker's album selector, ordered by title."""
+  musicTorrentAlbums(mediaSourceId: Int!): [MusicTorrentAlbum!]!
+}
+
+"""0.2.0: one album sharing a music torrent."""
+type MusicTorrentAlbum {
+  id: Int!
+  title: String!
+  trackCount: Int!
+  """Already scanned (REQ-7): no folder can be assigned to or taken from it."""
+  scanned: Boolean!
+}
+
+"""0.2.0, REQ-5/REQ-6: the user's album for one folder. `albumId` null means "Sin asignar"."""
+input MusicTorrentFolderAlbumInput {
+  """A folder as it prefixes `MusicTorrentFile.path`, without a trailing slash."""
+  folder: String!
+  albumId: Int
 }
 
 type Mutation {
   """REQ-2: one torrent, one source per album. Returns one Download per album, in `albumIds` order."""
   addTorrentToMusicAlbums(albumIds: [Int!]!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): [Download!]!
   addMagnetToMusicAlbums(albumIds: [Int!]!, magnet: String!, force: Boolean = false): [Download!]!
+
+  """
+  `131`'s signature plus an optional `folderAlbums` (0.2.0). Omitted or empty keeps the stored
+  choices; a folder listed replaces its earlier choice. Applied before the selection is checked.
+  """
+  setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
 }
 ```
+
+Since 0.2.0, `MusicTorrentFile.albumId`/`albumTitle` reflect the stored choices (REQ-6), so the
+picker reopens showing them.
 
 `MusicTorrentResult` is `131`'s type, unchanged. For `searchMusicArtistTorrents`, `candidate` and
 `candidateRank` follow REQ-1's rule. `addTorrentToMusicAlbums` with one id behaves exactly as
@@ -206,8 +268,12 @@ type Mutation {
 | The `infoHash` belongs to a film, an episode or a season | existing `error.magnet.already_attached` / `already_attached_season` | existing copy |
 | Invalid magnet | existing `error.magnet.not_a_magnet` / `invalid_infohash` / `v2_unsupported` | existing copy |
 | Torrent client refuses the add or is unauthorized | existing `error.download.torrent_client_rejected` / `torrent_client_unauthorized` | existing copy |
+| `musicTorrentAlbums`: a source the caller cannot see, or not a music torrent | `NotFoundException`, `error.music.not_available` | existing copy |
+| `setMusicTorrentFiles` (0.2.0): audio selected, but some sharing album not yet scanned gets none of it (assigned or possibly unassigned) | `BadRequestException`, `error.music.torrent_albums_without_audio` (`{ albums }`: those titles, comma-separated) | `Ningún archivo de audio elegido es de: {albums}. Asigná su carpeta a ese álbum o sacalo de este torrent.` |
+| `setMusicTorrentFiles` (0.2.0): a `folderAlbums` entry naming a folder not in the torrent, an album not sharing it, an album already scanned, or a folder whose files are assigned to an album already scanned | `BadRequestException`, `error.music.torrent_folder_assignment_invalid` | `Esa carpeta no se puede asignar a ese álbum.` |
 
-No new stored key: a shared torrent's albums fail with `131`'s keys.
+No new stored key: a shared torrent's albums fail with `131`'s keys. The two 0.2.0 keys are thrown
+only, never stored.
 
 Consumers (`web`):
 
@@ -216,6 +282,12 @@ Consumers (`web`):
   repeats the call with `force: true`. `albums_required` is prevented client-side (Add is disabled
   with nothing ticked) and shown inline if it still arrives.
 - The file picker groups and labels files by `albumTitle`, with an "Unassigned" group.
+- (0.2.0) For a torrent with more than one album, the picker reads `musicTorrentAlbums` and shows
+  an album selector on each folder holding audio, offering the albums with `scanned: false` and
+  "Sin asignar", disabled for a folder assigned to a scanned album. A change regroups the tree in
+  place and, for an album, ticks that folder's audio and `.cue` files. Confirming sends only the
+  folders the user changed as `folderAlbums`. `torrent_albums_without_audio` and
+  `torrent_folder_assignment_invalid` are shown inline and the picker stays open.
 - A `/downloads` row with a non-empty `sharedWithAlbums` names them, and its Stop/Play
   confirmation says the torrent is shared.
 
@@ -227,6 +299,7 @@ Consumers (`web`):
 | `MediaSource` | new `musicTorrentId`, the torrent an album source is on | null | Yes, set by the same backfill |
 | `MediaSource` | a music torrent source no longer holds the torrent's `infoHash` itself, so that several album sources can share one while video sources keep `infoHash` unique (NFR-2) | — | Yes, moved by the same backfill |
 | `MediaSource` | `awaitingFileSelection` and `autoAdded` move to `MusicTorrent` for music; `unmatchedFiles` stays per album | — | Yes, moved by the same backfill |
+| `MusicTorrent` (0.2.0) | the user's folder choices (REQ-6): folder path → album, or unassigned | empty | No: every existing torrent starts with none |
 
 The plan may choose a different shape if it keeps REQ-3, NFR-2 and NFR-5, but it must say why.
 The GraphQL surface does not depend on it: `Download.infoHash`, `awaitingFileSelection` and
@@ -240,17 +313,19 @@ The GraphQL surface does not depend on it: `Download.infoHash`, `awaitingFileSel
 - [ ] **AC-2**: Given that search, when the user adds a discography and ticks three albums that are
       not complete, then qBittorrent holds one torrent (one entry in its list), and `/downloads`
       shows three album rows, each naming the other two as sharing the torrent.
-- [ ] **AC-3**: Given AC-2, when the user opens "Elegir archivos" from any of the three rows, then
-      the picker shows the whole torrent with each album's folder labelled with its title, and the
-      folders of albums not ticked labelled "Unassigned"; confirming downloads only the selected
+- [ ] **AC-3**: Given AC-2 with a discography whose folders do not all name a ticked album (so the
+      assignment is incomplete), when the user opens "Elegir archivos" from any of the three rows,
+      then the picker shows the whole torrent with each album's folder labelled with its title, and
+      the folders of albums not ticked labelled "Unassigned"; confirming downloads only the selected
       files.
 - [ ] **AC-4**: Given AC-3 completed, then each of the three albums is scanned and matched with only
       its own folder's files: each album's tracks read `ENCODING` and then `COMPLETED`, and no track
       of one album is filled from another album's folder.
 - [ ] **AC-5**: Given an album *A* downloading a discography through `131`, when the user searches on
       album *B*'s page (same artist) and adds the same release, then it is not refused: *B* joins the
-      torrent, the picker opens with *A*'s files still selected, and ticking *B*'s folder downloads
-      only *B*'s files, without restarting *A*'s.
+      torrent and only *B*'s files are added to the download, without restarting *A*'s. When *B*'s
+      folder names it, this happens with no picker (0.2.0); otherwise the picker opens with *A*'s
+      files still selected, and ticking *B*'s folder does it.
 - [ ] **AC-6**: Given two albums sharing a torrent, when the user deletes one of them in
       `/downloads`, then that album's tracks return to `MISSING`, the other album keeps
       downloading, and qBittorrent still lists the torrent. When the user then deletes the second,
@@ -277,6 +352,26 @@ The GraphQL surface does not depend on it: `Download.infoHash`, `awaitingFileSel
 - [ ] **AC-13**: With the automatic fallback on, given an album whose best torrent pick is a release
       another album already shares, when the fallback runs, then the album downloads from YouTube
       and the shared torrent is unchanged (REQ-11).
+- [ ] **AC-14** (0.2.0): Given a discography whose every album folder names its album (for example
+      `1997 - OK Computer`, `2000 - Kid A`), when the user ticks two of its albums on the artist page
+      and adds it, then no "Elegir archivos" button appears: once the metadata arrives, qBittorrent
+      downloads only the audio and `.cue` files of those two folders, and the folders of albums not
+      ticked stay deselected.
+- [ ] **AC-15** (0.2.0): Given *The Black Mages* discography added for *The Black Mages*, *II The
+      Skies Above* and *III Darkness and Starlight*, whose 2004 folder reads `The Black Mages The
+      Skies Above` (no "II"), then the torrent waits for the picker. When the user opens it, the
+      2004 folder shows "THE BLACK MAGES" in its album selector; after choosing *II The Skies Above*
+      there and confirming, the three albums download, and each is scanned with only its own
+      folder's files.
+- [x] **AC-16** (0.2.0, failure): Given AC-15's picker, when the user confirms without changing the
+      2004 folder, then the selection is refused with "Ningún archivo de audio elegido es de: THE
+      BLACK MAGES II The Skies Above…", the picker stays open and nothing starts downloading.
+- [ ] **AC-17** (0.2.0, failure): Given a shared torrent where one album is already scanned, when a
+      `setMusicTorrentFiles` call assigns a folder to that album, then it is refused with
+      `error.music.torrent_folder_assignment_invalid` and neither the choices nor the selection
+      change. In the picker the scanned album is not offered.
+- [ ] **AC-18** (0.2.0): Given a torrent backing a single album, then the album selector does not
+      appear in the picker, and `131`'s picker rule is unchanged (NFR-1).
 
 ## Out of Scope
 
@@ -289,6 +384,12 @@ The GraphQL surface does not depend on it: `Download.infoHash`, `awaitingFileSel
   (REQ-9). Deselecting them would race the other albums' picker state for little gain.
 - **Per-album Stop.** qBittorrent stops a torrent as a whole; pausing only some files' download is
   not offered.
+- **Reopening the picker after an automatic selection (0.2.0).** Once the selection is made, by
+  the user or automatically, the picker is closed as in `131`. A wrong automatic assignment that
+  passes REQ-5's three checks is corrected by Delete and a new add. The per-album track-count check
+  is what keeps a folder holding two albums from passing.
+- **Fuzzier folder naming (0.2.0).** Matching a folder that omits part of the title (a missing
+  "II") is left to the user's choice in the picker rather than guessed.
 - **Splitting CUE images.** Still `131` REQ-9.
 - **Matching by audio fingerprint, seeding, new-release watching.** As in `131`.
 
@@ -333,3 +434,30 @@ What implementation settled that the text above leaves open. No GraphQL change.
   YouTube acquisition would be skipped). An auto-added add that would join is refused inside the
   attach too, covering a pick whose hash resolves only there.
 - **AC-9.** For a shared torrent, `already_attached` names the album of its lowest-id source.
+
+### 0.2.0 (2026-12-03, live pass)
+
+The first live discography (*The Black Mages*, three albums, 2004 folder named without its "II")
+showed two problems with REQ-5 and REQ-6 as approved. First, after ticking the albums the user was
+asked to pick files again, though the folders already said which files were which. Second, when a
+folder was misassigned, every selection was refused with `torrent_no_audio_selected` and the picker
+offered no way out: the album with no folder could never receive a file. This version changes the
+GraphQL contract and needs re-approval (Article VIII).
+
+- **REQ-5, automatic selection.** A torrent backing more than one album selects its files without
+  the picker when the folder assignment is complete (every unscanned sharing album has audio, no
+  album has more audio than tracks, and unassigned audio only when every album has exactly its
+  track count). This runs on metadata and on every join. Otherwise the picker opens as before. The fallback still never joins (REQ-11).
+- **REQ-5 and REQ-6, correcting the assignment.** The picker of a shared torrent has an album
+  selector per folder holding audio; the choice is stored on the torrent and outranks the folder
+  name for everything that reads the assignment. A scanned album can neither receive nor lose a
+  folder.
+- **Errors.** A selection that leaves an unscanned album without audio now says which albums
+  (`torrent_albums_without_audio`); `torrent_no_audio_selected` is kept for a selection with no
+  audio at all. A bad folder choice is `torrent_folder_assignment_invalid`.
+- **Contract.** New `musicTorrentAlbums` query and `MusicTorrentAlbum` type, new
+  `MusicTorrentFolderAlbumInput`, and an optional `folderAlbums` argument on `131`'s
+  `setMusicTorrentFiles`. All additive.
+- **Data model.** `MusicTorrent` stores the folder choices. No backfill.
+- **Acceptance criteria.** AC-3 and AC-5 now distinguish the picker and no-picker cases. AC-14 to
+  AC-18 are new.

@@ -616,6 +616,19 @@ describe('music torrent controls', () => {
         ).toBe(true);
       });
 
+      // Spec 132, REQ-6 REQ-10
+      it('keeps the folder for a file the album the user chose for its folder left unmatched, though the folder names the other album', async () => {
+        const pair = await sharedPair();
+        settle(pair);
+        pair.first.unmatchedFiles = ['Signos/99 Extra.flac'];
+        pair.torrent.folderAlbums = [{ folder: 'Signos', albumId: h.album.id }];
+
+        expect(
+          (await h.torrentCleanup.finishIfDone(pair.first.id)).deletedFolder,
+        ).toBe(false);
+        expect(existsSync(pair.folder)).toBe(true);
+      });
+
       it("keeps the folder while an album's own folder holds an unmatched file", async () => {
         const pair = await sharedPair();
         settle(pair);

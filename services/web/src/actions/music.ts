@@ -69,9 +69,8 @@ const TRACK_FIELDS = `
   audioContainer
   audioCodec
   audioBitrateKbps
-  audioConversion
   artistCredit
-  libraryPath
+  source
   lastError {
     stage
     key

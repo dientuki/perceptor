@@ -16,13 +16,19 @@ type Props = {
   kind: "artist" | "album";
   id: string;
   title: string;
+  className?: string;
 };
 
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
 
 // Spec 125, REQ-16
-export default function RemoveMusicButton({ kind, id, title }: Props) {
+export default function RemoveMusicButton({
+  kind,
+  id,
+  title,
+  className,
+}: Props) {
   const t = useTranslations("music.remove");
   const router = useRouter();
   const { isOpen, openModal, closeModal } = useModal();
@@ -59,7 +65,12 @@ export default function RemoveMusicButton({ kind, id, title }: Props) {
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={handleOpen}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleOpen}
+        className={className}
+      >
         <Trash2 size={18} className="text-error-500" />
         {kind === "artist" ? t("artistButton") : t("albumButton")}
       </Button>

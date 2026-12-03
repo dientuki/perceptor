@@ -5,15 +5,26 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import {
+  getMusicTorrentAlbumsAction,
   getMusicTorrentFilesAction,
   setMusicTorrentFilesAction,
 } from "@/actions/music-torrents";
 import MusicTorrentFileTree from "@/components/music/MusicTorrentFileTree";
+import MusicTorrentFolderAlbumSelect from "@/components/music/MusicTorrentFolderAlbumSelect";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { formatBytes } from "@/lib/format";
-import { buildMusicTorrentTree } from "@/lib/music-torrent-tree";
-import type { MusicTorrentFile } from "@/types/downloads";
+import {
+  applyFolderChoices,
+  audioFolders,
+  buildMusicTorrentTree,
+  folderFilesToTick,
+} from "@/lib/music-torrent-tree";
+import type {
+  MusicTorrentAlbum,
+  MusicTorrentFile,
+  MusicTorrentFolderAlbum,
+} from "@/types/downloads";
 
 interface MusicTorrentFilesModalProps {
   mediaSourceId: number;
@@ -27,7 +38,7 @@ const SELECTION_CLOSED_KEY = "error.music.torrent_selection_closed";
 const ERROR_CLASS =
   "flex-shrink-0 rounded-lg bg-red-50 px-4 py-3 text-red-700 dark:bg-red-500/10 dark:text-red-400";
 
-// Spec 131, REQ-6
+// Spec 131, REQ-6; Spec 132, REQ-5 REQ-6
 export default function MusicTorrentFilesModal({
   mediaSourceId,
   label,
@@ -38,6 +49,8 @@ export default function MusicTorrentFilesModal({
   const router = useRouter();
 
   const [files, setFiles] = useState<MusicTorrentFile[]>([]);
+  const [albums, setAlbums] = useState<MusicTorrentAlbum[]>([]);
+  const [choices, setChoices] = useState<MusicTorrentFolderAlbum[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -50,8 +63,11 @@ export default function MusicTorrentFilesModal({
 
   useEffect(() => {
     let cancelled = false;
-    getMusicTorrentFilesAction(mediaSourceId)
-      .then((outcome) => {
+    Promise.all([
+      getMusicTorrentFilesAction(mediaSourceId),
+      getMusicTorrentAlbumsAction(mediaSourceId),
+    ])
+      .then(([outcome, albumsOutcome]) => {
         if (cancelled) return;
         if ("error" in outcome) {
           if (outcome.errorKey === SELECTION_CLOSED_KEY) {
@@ -62,7 +78,12 @@ export default function MusicTorrentFilesModal({
           setError(outcome.error || t("loadErrorDefault"));
           return;
         }
+        if ("error" in albumsOutcome) {
+          setError(albumsOutcome.error || t("loadErrorDefault"));
+          return;
+        }
         setFiles(outcome.files);
+        setAlbums(albumsOutcome.albums);
         setSelected(
           new Set(
             outcome.files.filter((file) => file.selected).map((f) => f.path),
@@ -93,6 +114,36 @@ export default function MusicTorrentFilesModal({
     });
   };
 
+  const effectiveFiles = applyFolderChoices(files, choices, albums);
+  const selectorFolders =
+    albums.length >= 2 ? audioFolders(effectiveFiles) : new Set<string>();
+
+  const handleFolderAlbumChange = (
+    folderKey: string,
+    albumId: number | null,
+  ) => {
+    const folder = folderKey.replace(/\/$/, "");
+    setChoices((prev) => [
+      ...prev.filter((choice) => choice.folder !== folder),
+      { folder, albumId },
+    ]);
+    if (albumId !== null) {
+      handleToggle(folderFilesToTick(files, folderKey), true);
+    }
+  };
+
+  const renderFolderControl = (folderKey: string, folderName: string) =>
+    selectorFolders.has(folderKey) ? (
+      <MusicTorrentFolderAlbumSelect
+        folderKey={folderKey}
+        folderName={folderName}
+        files={effectiveFiles}
+        albums={albums}
+        disabled={isSaving}
+        onChange={handleFolderAlbumChange}
+      />
+    ) : null;
+
   const handleConfirm = async () => {
     setIsSaving(true);
     setError(null);
@@ -100,7 +151,11 @@ export default function MusicTorrentFilesModal({
       const paths = files
         .map((file) => file.path)
         .filter((path) => selected.has(path));
-      const outcome = await setMusicTorrentFilesAction(mediaSourceId, paths);
+      const outcome = await setMusicTorrentFilesAction(
+        mediaSourceId,
+        paths,
+        choices,
+      );
       if ("error" in outcome) {
         if (outcome.errorKey === SELECTION_CLOSED_KEY) {
           closeAndRefresh();
@@ -118,7 +173,7 @@ export default function MusicTorrentFilesModal({
     }
   };
 
-  const tree = buildMusicTorrentTree(files);
+  const tree = buildMusicTorrentTree(effectiveFiles);
   const selectedFiles = files.filter((file) => selected.has(file.path));
   const selectedBytes = selectedFiles.reduce(
     (sum, file) => sum + file.sizeBytes,
@@ -166,6 +221,7 @@ export default function MusicTorrentFilesModal({
                 selected={selected}
                 disabled={isSaving}
                 onToggle={handleToggle}
+                renderFolderControl={renderFolderControl}
               />
             )}
           </div>

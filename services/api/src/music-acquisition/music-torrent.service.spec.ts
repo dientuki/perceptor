@@ -57,6 +57,9 @@ describe('MusicTorrentService', () => {
   };
   const torrentOf = (source: Record<string, any>) =>
     h.prisma.rows('musicTorrent', { id: source.musicTorrentId })[0];
+  const paramsOf = (failure: unknown) =>
+    (failure as { response: { i18n: { params?: unknown } } }).response.i18n
+      .params;
   const pendingSource = ({
     awaitingFileSelection = false,
     createdAt = new Date(),
@@ -357,7 +360,8 @@ describe('MusicTorrentService', () => {
         clientVersion: 'test',
       });
 
-    it('joins a release another album shares while qBittorrent holds it, adding nothing', async () => {
+    // Spec 132, REQ-4 REQ-5 T024
+    it('joins a release another album shares while qBittorrent holds it, adding nothing and leaving the selection to the tick', async () => {
       const { album: signos } = otherAlbum('Signos');
       const { torrent, source: held } = shared(signos.id);
       inClient();
@@ -378,10 +382,11 @@ describe('MusicTorrentService', () => {
         h.prisma.rows('musicTrackDownload', { mediaSourceId: joined.id }),
       ).toHaveLength(3);
       expect(h.prisma.rows('musicTorrent')).toHaveLength(1);
-      expect(torrentOf(joined).awaitingFileSelection).toBe(true);
+      expect(torrentOf(joined).awaitingFileSelection).toBe(false);
       expect(h.prisma.rows('mediaSource', { id: held.id })[0].status).toBe(
         'DOWNLOADING',
       );
+      expect(h.torrent.setFilePriority).not.toHaveBeenCalled();
       expect(h.torrent.add).not.toHaveBeenCalled();
       expect(h.torrent.remove).not.toHaveBeenCalled();
       expect(download).toMatchObject({
@@ -1061,6 +1066,34 @@ describe('MusicTorrentService', () => {
       ]);
     });
 
+    // Spec 132, REQ-6 AC-15
+    it('labels a folder by the stored choice, not by the album its name gives', async () => {
+      const dynamo = album('Dynamo');
+      const sueno = album('Sueño Stereo');
+      const [first] = sharedTorrent([
+        { albumId: dynamo.id, status: 'PENDING' },
+        { albumId: sueno.id, status: 'PENDING' },
+      ]);
+      torrentOf(first).folderAlbums = [
+        { folder: 'Soda Stereo/1992 - Dynamo', albumId: sueno.id },
+        { folder: 'Soda Stereo/Bonus', albumId: dynamo.id },
+      ];
+      h.torrent.files.mockResolvedValue(SHARED_TREE);
+
+      const listed = await h.torrents.files(first.id, OWNER);
+
+      expect(
+        Object.fromEntries(listed.map((f) => [f.path, f.albumId])),
+      ).toEqual({
+        [SHARED_TREE[0].name]: null,
+        [SHARED_TREE[1].name]: null,
+        [SHARED_TREE[2].name]: sueno.id,
+        [SHARED_TREE[3].name]: sueno.id,
+        [SHARED_TREE[4].name]: sueno.id,
+        [SHARED_TREE[5].name]: dynamo.id,
+      });
+    });
+
     it('reads a completed file missing on disk as unticked and drops it from the selection before resuming', async () => {
       const dynamo = album('Dynamo');
       const [, joined] = sharedTorrent([
@@ -1095,7 +1128,30 @@ describe('MusicTorrentService', () => {
       expect(joined.status).toBe('QUEUED');
     });
 
-    it('refuses with torrent_no_audio_selected when one unscanned sharing album has no audio file, changing nothing', async () => {
+    // Spec 132, T025 AC-16
+    it('refuses with torrent_albums_without_audio naming the unscanned album left with no audio file, changing nothing', async () => {
+      const dynamo = album('Dynamo');
+      const sueno = album('Sueño Stereo');
+      const [first] = sharedTorrent([
+        { albumId: dynamo.id, status: 'PENDING' },
+        { albumId: sueno.id, status: 'PENDING' },
+      ]);
+      h.torrent.files.mockResolvedValue(SHARED_TREE);
+
+      const failure = await h.torrents
+        .setFiles(first.id, [SHARED_TREE[2].name], OWNER)
+        .catch((err: unknown) => err);
+
+      expect(errorKeyOf(failure)).toBe(
+        ERROR_KEYS.MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO,
+      );
+      expect(paramsOf(failure)).toEqual({ albums: 'Sueño Stereo' });
+      expect(h.torrent.setFilePriority).not.toHaveBeenCalled();
+      expect(h.torrent.start).not.toHaveBeenCalled();
+      expect(torrentOf(first).awaitingFileSelection).toBe(true);
+    });
+
+    it('still refuses a selection with no audio at all with torrent_no_audio_selected', async () => {
       const dynamo = album('Dynamo');
       const sueno = album('Sueño Stereo');
       const [first] = sharedTorrent([
@@ -1106,12 +1162,9 @@ describe('MusicTorrentService', () => {
 
       expect(
         await rejectionKey(
-          h.torrents.setFiles(first.id, [SHARED_TREE[2].name], OWNER),
+          h.torrents.setFiles(first.id, [SHARED_TREE[3].name], OWNER),
         ),
       ).toBe(ERROR_KEYS.MUSIC_TORRENT_NO_AUDIO_SELECTED);
-      expect(h.torrent.setFilePriority).not.toHaveBeenCalled();
-      expect(h.torrent.start).not.toHaveBeenCalled();
-      expect(torrentOf(first).awaitingFileSelection).toBe(true);
     });
 
     it('accepts an unassigned audio file for an album with no folder of its own, and releases every pending source', async () => {
@@ -1136,6 +1189,373 @@ describe('MusicTorrentService', () => {
         'QUEUED',
       ]);
       expect(torrentOf(sources[1]).awaitingFileSelection).toBe(false);
+    });
+  });
+
+  // Spec 132, T025 REQ-5 REQ-6 AC-15 AC-16 AC-17. This block exists because a folder
+  // choice is the one way out of a misassigned discography, and it fails silently in both
+  // directions: a refused confirm that still stores its choice reshapes the scan of a selection
+  // nobody accepted; a choice that moves a folder away from an album already scanned changes what
+  // a finished album claims, so cleanup keeps or deletes the folder against a different answer;
+  // and a selector whose `scanned` flag disagrees with the server offers a choice that can only be
+  // refused. The layout is the live Black Mages discography, whose 2004 folder omits the "II".
+  describe('folder choices in the picker', () => {
+    const FOLDER = `music-torrent/${1}-mages`;
+    const ROOT = 'The Black Mages - Discography';
+    const I_DIR = `${ROOT}/2003 - The Black Mages`;
+    const II_DIR = `${ROOT}/2004 - The Black Mages - The Skies Above`;
+    const III_DIR = `${ROOT}/2008 - The Black Mages III - Darkness and Starlight`;
+    const TREE = [
+      file(0, `${I_DIR}/01 - Battle with the Four Fiends.flac`),
+      file(1, `${II_DIR}/01 - Opening Bombing Mission.flac`, 1_000, 0),
+      file(2, `${II_DIR}/album.cue`, 1_000, 0),
+      file(3, `${III_DIR}/01 - Neo Exdeath.flac`, 1_000, 0),
+      file(4, `${ROOT}/Covers/front.jpg`, 1_000, 0),
+    ];
+    const album = (title: string, tracks = 1) => {
+      const row = h.prisma.seed('musicAlbum', {
+        artistId: h.artist.id,
+        title,
+      });
+      for (let position = 1; position <= tracks; position++)
+        h.prisma.seed('musicTrack', {
+          albumId: row.id,
+          discNumber: 1,
+          position,
+          title: `${title} ${position}`,
+          durationMs: 180_000,
+        });
+      h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: row.id });
+      return row;
+    };
+    const mages = (firstStatus = 'PENDING') => {
+      const I = album('The Black Mages', 2);
+      const II = album('The Black Mages II The Skies Above');
+      const III = album('The Black Mages III Darkness and Starlight');
+      const torrent = h.prisma.seed('musicTorrent', {
+        infoHash: HASH,
+        downloadPath: FOLDER,
+        awaitingFileSelection: true,
+        folderAlbums: [{ folder: `${ROOT}/Covers`, albumId: null }],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      const source = (albumId: number, status: string) =>
+        h.prisma.seed('mediaSource', {
+          kind: 'TORRENT_SEARCH',
+          status,
+          musicAlbumId: albumId,
+          musicTorrentId: torrent.id,
+          downloadPath: FOLDER,
+          updatedAt: new Date(),
+        });
+      const sources = [
+        source(I.id, firstStatus),
+        source(II.id, 'PENDING'),
+        source(III.id, 'PENDING'),
+      ];
+      h.torrent.files.mockResolvedValue(TREE);
+      return { I, II, III, torrent, sources };
+    };
+    const SELECTION = [TREE[1].name, TREE[2].name, TREE[3].name];
+
+    it('names the album the misnamed folder starves when confirmed unchanged (AC-16)', async () => {
+      const { sources } = mages();
+
+      const failure = await h.torrents
+        .setFiles(sources[1].id, [TREE[0].name, ...SELECTION], OWNER)
+        .catch((err: unknown) => err);
+
+      expect(errorKeyOf(failure)).toBe(
+        ERROR_KEYS.MUSIC_TORRENT_ALBUMS_WITHOUT_AUDIO,
+      );
+      expect(paramsOf(failure)).toEqual({
+        albums: 'The Black Mages II The Skies Above',
+      });
+    });
+
+    it('accepts once the folder is given to its album, stores the choice and shows it in the file list (AC-15)', async () => {
+      const { II, torrent, sources } = mages();
+
+      await h.torrents.setFiles(
+        sources[1].id,
+        [TREE[0].name, ...SELECTION],
+        OWNER,
+        [{ folder: `${II_DIR}/`, albumId: II.id }],
+      );
+
+      expect(sources.map((source) => source.status)).toEqual([
+        'QUEUED',
+        'QUEUED',
+        'QUEUED',
+      ]);
+      expect(torrent.awaitingFileSelection).toBe(false);
+      expect(torrent.folderAlbums).toEqual([
+        { folder: `${ROOT}/Covers`, albumId: null },
+        { folder: II_DIR, albumId: II.id },
+      ]);
+      expect(h.torrent.setFilePriority).toHaveBeenCalledWith(HASH, [4], 0);
+      const listed = await h.torrents.files(sources[1].id, OWNER);
+      expect(
+        listed
+          .filter((entry) => entry.path.startsWith(`${II_DIR}/`))
+          .map((entry) => [entry.albumId, entry.albumTitle]),
+      ).toEqual([
+        [II.id, 'The Black Mages II The Skies Above'],
+        [II.id, 'The Black Mages II The Skies Above'],
+      ]);
+    });
+
+    it('keeps the stored choices when folderAlbums is omitted or empty', async () => {
+      const { torrent, sources } = mages();
+      torrent.folderAlbums = [
+        { folder: `${ROOT}/Covers`, albumId: null },
+        { folder: II_DIR, albumId: sources[1].musicAlbumId },
+      ];
+
+      await h.torrents.setFiles(
+        sources[1].id,
+        [TREE[0].name, ...SELECTION],
+        OWNER,
+        [],
+      );
+
+      expect(torrent.awaitingFileSelection).toBe(false);
+      expect(torrent.folderAlbums).toEqual([
+        { folder: `${ROOT}/Covers`, albumId: null },
+        { folder: II_DIR, albumId: sources[1].musicAlbumId },
+      ]);
+    });
+
+    it.each([
+      [
+        'a folder the torrent does not hold',
+        () => `${ROOT}/Elsewhere`,
+        () => null,
+      ],
+      ['a file path rather than a folder', () => TREE[1].name, () => null],
+      ['an album not sharing the torrent', () => II_DIR, () => 999_999],
+      ['an album already scanned', () => II_DIR, (ids: { I: number }) => ids.I],
+      ['a folder held by a scanned album', () => I_DIR, () => null],
+      [
+        'a parent folder holding a scanned album folder',
+        () => ROOT,
+        (ids: { II: number }) => ids.II,
+      ],
+    ])(
+      'refuses %s with torrent_folder_assignment_invalid, changing neither choices nor priorities (AC-17)',
+      async (_name, folder, albumId) => {
+        const { I, II, torrent, sources } = mages('SCANNED');
+        const stored = torrent.folderAlbums;
+
+        expect(
+          await rejectionKey(
+            h.torrents.setFiles(sources[1].id, SELECTION, OWNER, [
+              {
+                folder: folder(),
+                albumId: albumId({ I: I.id, II: II.id } as never),
+              },
+            ]),
+          ),
+        ).toBe(ERROR_KEYS.MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID);
+        expect(torrent.folderAlbums).toEqual(stored);
+        expect(torrent.awaitingFileSelection).toBe(true);
+        expect(h.torrent.setFilePriority).not.toHaveBeenCalled();
+        expect(h.torrent.start).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses any folder choice on a torrent backing a single album', async () => {
+      const source = pendingSource({ awaitingFileSelection: true });
+      h.torrent.files.mockResolvedValue([
+        file(0, 'Disco/1990 - A/01.flac'),
+        file(1, 'Disco/1992 - B/01.flac'),
+      ]);
+
+      expect(
+        await rejectionKey(
+          h.torrents.setFiles(source.id, ['Disco/1990 - A/01.flac'], OWNER, [
+            { folder: 'Disco/1992 - B', albumId: null },
+          ]),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_TORRENT_FOLDER_ASSIGNMENT_INVALID);
+      expect(h.torrent.setFilePriority).not.toHaveBeenCalled();
+    });
+
+    it('lists the sharing albums by title with their track counts and the scanned flag the server validates against', async () => {
+      const { I, II, III, sources } = mages('SCANNED');
+
+      expect(await h.torrents.torrentAlbums(sources[2].id, OWNER)).toEqual([
+        { id: I.id, title: 'The Black Mages', trackCount: 2, scanned: true },
+        {
+          id: II.id,
+          title: 'The Black Mages II The Skies Above',
+          trackCount: 1,
+          scanned: false,
+        },
+        {
+          id: III.id,
+          title: 'The Black Mages III Darkness and Starlight',
+          trackCount: 1,
+          scanned: false,
+        },
+      ]);
+    });
+
+    it('answers not_available for a source the caller cannot see or one that is not a music torrent', async () => {
+      const { sources } = mages();
+      const youtube = h.prisma.seed('mediaSource', {
+        kind: 'YOUTUBE_MUSIC',
+        status: 'QUEUED',
+        musicAlbumId: h.album.id,
+      });
+
+      for (const pending of [
+        h.torrents.torrentAlbums(sources[0].id, STRANGER),
+        h.torrents.torrentAlbums(youtube.id, OWNER),
+        h.torrents.torrentAlbums(999_999, OWNER),
+      ])
+        expect(await rejectionKey(pending)).toBe(
+          ERROR_KEYS.MUSIC_NOT_AVAILABLE,
+        );
+    });
+  });
+
+  // Spec 132, REQ-5 AC-14 T024. This block exists because the automatic selection writes file
+  // priorities and starts a shared torrent with nobody looking: a fresh torrent whose qBittorrent
+  // default (every file at priority 1) is read as "already selected" downloads the whole
+  // discography; a join decided at attach time opens a picker for a layout the folders already
+  // answer; and a joined torrent whose file list is momentarily unreadable past the metadata
+  // timeout is removed with its files, under the albums already downloading from it.
+  describe('automatic selection on a shared torrent', () => {
+    const FOLDER = `music-torrent/${1}-auto`;
+    const album = (title: string) => {
+      const row = h.prisma.seed('musicAlbum', {
+        artistId: h.artist.id,
+        title,
+      });
+      h.prisma.seed('musicTrack', {
+        albumId: row.id,
+        discNumber: 1,
+        position: 1,
+        title: `${title} 1`,
+        durationMs: 180_000,
+      });
+      h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: row.id });
+      return row;
+    };
+    const torrentWith = (
+      members: { albumId: number; status: string }[],
+      createdAt = new Date(),
+    ) => {
+      const torrent = h.prisma.seed('musicTorrent', {
+        infoHash: HASH,
+        downloadPath: FOLDER,
+        createdAt,
+        updatedAt: new Date(),
+      });
+      return members.map(({ albumId, status }) =>
+        h.prisma.seed('mediaSource', {
+          kind: 'TORRENT_SEARCH',
+          status,
+          musicAlbumId: albumId,
+          musicTorrentId: torrent.id,
+          downloadPath: FOLDER,
+          updatedAt: new Date(),
+        }),
+      );
+    };
+    const TREE = [
+      file(0, 'Soda Stereo/1992 - Dynamo/01.flac'),
+      file(1, 'Soda Stereo/1992 - Dynamo/cover.jpg'),
+      file(2, 'Soda Stereo/1995 - Sueño Stereo/01.flac'),
+      file(3, 'Soda Stereo/1995 - Sueño Stereo/album.cue'),
+      file(4, 'Soda Stereo/1986 - Signos/01.flac'),
+    ];
+
+    it('selects a complete assignment on metadata and releases every pending source, with no picker', async () => {
+      const dynamo = album('Dynamo');
+      const sueno = album('Sueño Stereo');
+      const members = torrentWith([
+        { albumId: dynamo.id, status: 'PENDING' },
+        { albumId: sueno.id, status: 'PENDING' },
+      ]);
+      h.torrent.files.mockResolvedValue(TREE);
+
+      await h.torrents.tick();
+
+      expect(h.torrent.setFilePriority).toHaveBeenCalledWith(HASH, [1, 4], 0);
+      expect(h.torrent.start).toHaveBeenCalledWith(HASH);
+      expect(
+        h.torrent.setFilePriority.mock.invocationCallOrder[0],
+      ).toBeLessThan(h.torrent.start.mock.invocationCallOrder[0]);
+      expect(members.map((source) => source.status)).toEqual([
+        'QUEUED',
+        'QUEUED',
+      ]);
+      expect(torrentOf(members[0]).awaitingFileSelection).toBe(false);
+    });
+
+    it('opens the picker on metadata when an album has no folder of its own', async () => {
+      const dynamo = album('Dynamo');
+      const animal = album('Canción animal');
+      const members = torrentWith([
+        { albumId: dynamo.id, status: 'PENDING' },
+        { albumId: animal.id, status: 'PENDING' },
+      ]);
+      h.torrent.files.mockResolvedValue(TREE);
+
+      await h.torrents.tick();
+
+      expect(h.torrent.setFilePriority).not.toHaveBeenCalled();
+      expect(h.torrent.start).not.toHaveBeenCalled();
+      expect(members.map((source) => source.status)).toEqual([
+        'PENDING',
+        'PENDING',
+      ]);
+      expect(torrentOf(members[0]).awaitingFileSelection).toBe(true);
+    });
+
+    it('widens a running torrent for a joined album on the next tick, keeping what it already selected', async () => {
+      const dynamo = album('Dynamo');
+      const sueno = album('Sueño Stereo');
+      const [running, joined] = torrentWith([
+        { albumId: dynamo.id, status: 'DOWNLOADING' },
+        { albumId: sueno.id, status: 'PENDING' },
+      ]);
+      h.torrent.files.mockResolvedValue([
+        TREE[0],
+        { ...TREE[1], priority: 0 },
+        { ...TREE[2], priority: 0 },
+        { ...TREE[3], priority: 0 },
+        { ...TREE[4], priority: 0 },
+      ]);
+
+      await h.torrents.tick();
+
+      expect(h.torrent.setFilePriority).toHaveBeenCalledWith(HASH, [1, 4], 0);
+      expect(h.torrent.setFilePriority).toHaveBeenCalledWith(HASH, [2, 3], 1);
+      expect(joined.status).toBe('QUEUED');
+      expect(running.status).not.toBe('PENDING');
+      expect(torrentOf(joined).awaitingFileSelection).toBe(false);
+    });
+
+    it('never times out a joined torrent whose file list is unreadable, since its metadata was seen', async () => {
+      const dynamo = album('Dynamo');
+      const sueno = album('Sueño Stereo');
+      const [, joined] = torrentWith(
+        [
+          { albumId: dynamo.id, status: 'DOWNLOADING' },
+          { albumId: sueno.id, status: 'PENDING' },
+        ],
+        new Date(Date.now() - METADATA_TIMEOUT_MS - 1_000),
+      );
+      h.torrent.files.mockRejectedValue(new TorrentClientError('down', 500));
+
+      await h.torrents.tick();
+
+      expect(h.torrent.remove).not.toHaveBeenCalled();
+      expect(joined.status).toBe('PENDING');
     });
   });
 

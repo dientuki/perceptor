@@ -1,4 +1,10 @@
-import { isAudioPath, preselect, preselectShared } from './torrent-files';
+import {
+  autoSelectShared,
+  isAudioPath,
+  preselect,
+  preselectShared,
+} from './torrent-files';
+import { AssignableAlbum, assignFiles } from './torrent-assign';
 
 // This suite exists because the preselection decides what qBittorrent downloads with no user in the
 // loop. A rule that lets a discography through starts a 40 GB download nobody asked for, and a rule that asks for a picker on a clean album release leaves the source sitting
@@ -182,6 +188,158 @@ describe('preselectShared', () => {
       new Set(),
     );
     expect(selected).toEqual([]);
+  });
+});
+
+// Spec 132, REQ-5 AC-14 AC-15. This suite exists because the automatic selection starts a shared
+// torrent with nobody looking: a rule that accepts a misassigned folder downloads one album's
+// audio for another, which then fills its tracks from the wrong record or reads not_in_torrent;
+// and a rule that accepts an unassigned folder while an album is short leaves its missing track
+// unselected. Neither fails anywhere. The assignment is the real one, computed from the folder
+// names of the live Black Mages discography, whose 2004 folder omits the "II".
+describe('autoSelectShared', () => {
+  const tracks = (folder: string, count: number, cue = true) => [
+    ...Array.from({ length: count }, (_, i) => ({
+      name: `${folder}/${String(i + 1).padStart(2, '0')} - Track.flac`,
+    })),
+    ...(cue ? [{ name: `${folder}/album.cue` }] : []),
+  ];
+  const select = (
+    files: { name: string }[],
+    albums: (AssignableAlbum & { tracks: number })[],
+    options: { selected?: string[]; consumed?: string[] } = {},
+  ) =>
+    autoSelectShared(
+      files,
+      assignFiles(
+        files.map((file) => file.name),
+        albums,
+      ),
+      new Map(albums.map((album) => [album.id, album.tracks])),
+      new Set(options.selected ?? []),
+      new Set(options.consumed ?? []),
+    );
+
+  const MAGES = 'The Black Mages - Discography';
+  const I_DIR = `${MAGES}/2003 - The Black Mages`;
+  const II_DIR = `${MAGES}/2004 - The Black Mages - The Skies Above`;
+  const III_DIR = `${MAGES}/2008 - The Black Mages III - Darkness and Starlight`;
+  const I = { id: 1, title: 'The Black Mages', tracks: 10 };
+  const II = { id: 2, title: 'The Black Mages II The Skies Above', tracks: 11 };
+  const III = {
+    id: 3,
+    title: 'The Black Mages III Darkness and Starlight',
+    tracks: 13,
+  };
+  const mages = [
+    ...tracks(I_DIR, 10),
+    ...tracks(II_DIR, 11),
+    ...tracks(III_DIR, 13),
+    { name: `${MAGES}/Covers/front.jpg` },
+    { name: `${I_DIR}/rip.log` },
+    { name: `${MAGES}/folder.jpg` },
+    { name: `${MAGES}/back.jpg` },
+  ];
+
+  it('asks for the picker on the Black Mages layout with all three albums: II has no folder and I holds 21 files', () => {
+    expect(select(mages, [I, II, III])).toBeNull();
+  });
+
+  it('asks for the picker with albums I and III only, because I holds more files than tracks', () => {
+    expect(select(mages, [I, III])).toBeNull();
+  });
+
+  it('selects a clean two-of-nine discography by itself, leaving the other folders off', () => {
+    const disco = 'Radiohead - Discography [FLAC]';
+    const titles = [
+      'Pablo Honey',
+      'The Bends',
+      'OK Computer',
+      'Kid A',
+      'Amnesiac',
+      'Hail to the Thief',
+      'In Rainbows',
+      'The King of Limbs',
+      'A Moon Shaped Pool',
+    ];
+    const files = [
+      ...titles.flatMap((title, i) =>
+        tracks(`${disco}/${1993 + i} - ${title}`, 10),
+      ),
+      { name: `${disco}/1997 - OK Computer/folder.jpg` },
+      { name: `${disco}/Discography.nfo` },
+    ];
+    const okc = { id: 3, title: 'OK Computer', tracks: 10 };
+    const kida = { id: 4, title: 'Kid A', tracks: 10 };
+
+    const selected = select(files, [okc, kida]);
+
+    expect(selected).toEqual(
+      [
+        ...tracks(`${disco}/1995 - OK Computer`, 10),
+        ...tracks(`${disco}/1996 - Kid A`, 10),
+      ].map((file) => file.name),
+    );
+  });
+
+  it('asks for the picker when an album is one track short and a Bonus folder is unassigned', () => {
+    const disco = 'Soda Stereo - Discografia';
+    const files = [
+      ...tracks(`${disco}/1990 - Cancion Animal`, 9),
+      ...tracks(`${disco}/1992 - Dynamo`, 12),
+      { name: `${disco}/Bonus/01 - Te para tres (demo).flac` },
+    ];
+
+    expect(
+      select(files, [
+        { id: 1, title: 'Canción animal', tracks: 10 },
+        { id: 2, title: 'Dynamo', tracks: 12 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('allows an unassigned folder once every album is complete', () => {
+    const disco = 'Soda Stereo - Discografia';
+    const files = [
+      ...tracks(`${disco}/1990 - Cancion Animal`, 10),
+      ...tracks(`${disco}/1992 - Dynamo`, 12),
+      { name: `${disco}/Bonus/01 - Te para tres (demo).flac` },
+    ];
+
+    const selected = select(files, [
+      { id: 1, title: 'Canción animal', tracks: 10 },
+      { id: 2, title: 'Dynamo', tracks: 12 },
+    ]);
+
+    expect(selected).toHaveLength(24);
+    expect(selected).not.toContain(
+      `${disco}/Bonus/01 - Te para tres (demo).flac`,
+    );
+  });
+
+  it('keeps the earlier selection but leaves out a file already consumed', () => {
+    const disco = 'Soda Stereo - Discografia';
+    const animal = tracks(`${disco}/1990 - Cancion Animal`, 2, false);
+    const dynamo = tracks(`${disco}/1992 - Dynamo`, 2);
+    const files = [...animal, ...dynamo];
+    const scannedAnimal = { id: 1, title: 'Canción animal' };
+    const dynamoAlbum = { id: 2, title: 'Dynamo' };
+
+    const selected = autoSelectShared(
+      files,
+      assignFiles(
+        files.map((file) => file.name),
+        [scannedAnimal, dynamoAlbum],
+      ),
+      new Map([[dynamoAlbum.id, 2]]),
+      new Set(animal.map((file) => file.name)),
+      new Set([animal[0].name]),
+    );
+
+    expect(selected).toEqual([
+      animal[1].name,
+      ...dynamo.map((file) => file.name),
+    ]);
   });
 });
 

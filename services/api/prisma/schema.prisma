@@ -347,6 +347,7 @@ model MusicTorrent {
   releaseTitle          String?   @db.Text
   downloadPath          String    @db.VarChar(500)
   awaitingFileSelection Boolean   @default(false)
+  folderAlbums          Json?
   retiredAt             DateTime?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt

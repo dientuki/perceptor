@@ -243,6 +243,21 @@ describe('sharedTorrentFacts', () => {
     ]);
   });
 
+  // Spec 132, REQ-6 REQ-8
+  it('lists a file on the row of the album the user chose for its folder, not the one its name gives', () => {
+    const sources = [
+      sharing(1, 10, 'Pyromania', ['Hysteria/Demo.flac']),
+      sharing(2, 20, 'Hysteria', []),
+    ];
+    const choices = [{ folder: 'Hysteria', albumId: 10 }];
+
+    expect(sharedTorrentFacts(1, sources).unmatchedFiles).toEqual([]);
+    expect(sharedTorrentFacts(1, sources, choices).unmatchedFiles).toEqual([
+      'Hysteria/Demo.flac',
+    ]);
+    expect(sharedTorrentFacts(2, sources, choices).unmatchedFiles).toEqual([]);
+  });
+
   it('reaches the projected row, and a row with no shared facts reads an empty list', () => {
     const shared = sharedTorrentFacts(1, [
       sharing(1, 10, 'Pyromania', ['Interview.flac']),
