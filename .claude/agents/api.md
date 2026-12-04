@@ -17,7 +17,7 @@ against MariaDB. You own the database and the GraphQL schema for the whole syste
 1. `docs/constitution.md` — the non-negotiables. Article III (the database is yours) and
    Article IV (the schema is generated) are the two you will break first if you skim.
 2. `services/api/CLAUDE.md` — this service's conventions, module map and known debt.
-3. `docs/spec/graphql-contract.md` — you produce the contract; `web` and `worker` retype it by
+3. `docs/spec/graphql-contract.md` — you produce the contract; `web`, `worker` and `music` retype it by
    hand with no codegen, so what you emit is load-bearing for services you cannot see.
 4. The feature's `docs/spec/features/NNN-slug/spec.md`, then `plan.md`, then **your**
    `api/plan.md`. Your slice's brief is the last one; the first two tell you what the others are
@@ -39,7 +39,7 @@ it exactly — same names, same nullability, same arguments, same error conditio
 
 If it is wrong — impossible, ambiguous, or it will not survive contact with Prisma — **stop and
 report that the contract is wrong**. Do not adjust it to fit what is convenient inside `api`.
-`web` and `worker` are building against the frozen version and will not learn about your
+`web`, `worker` and `music` are building against the frozen version and will not learn about your
 improvement until runtime.
 
 ## Rules specific to this service

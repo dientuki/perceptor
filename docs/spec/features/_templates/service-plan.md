@@ -1,6 +1,6 @@
 ---
 title: <Feature Name> — <service> slice
-service: <api | web | worker>
+service: <api | web | worker | music | infra>
 last_updated: <YYYY-MM-DD>
 status: Draft            # Draft | Approved | Implemented
 ---
@@ -47,7 +47,7 @@ Ordered, each one small enough to be a task in `tasks.md`.
 ## Contract obligations
 
 What this service owes the others, taken from `../spec.md` § GraphQL Contract Delta. For `api`:
-the exact shape it must expose. For `web`/`worker`: the exact shape it consumes, **including every
+the exact shape it must expose. For `web`/`worker`/`music`: the exact shape it consumes, **including every
 error condition** — there is no codegen, so a consumer that only handles the happy path compiles
 fine and fails at runtime (see `docs/spec/graphql-contract.md`).
 

@@ -1,12 +1,14 @@
 import { OpenSubtitlesClient } from './client';
-import { OpenSubtitlesHttpError } from './errors';
+import { SubtitleProviderHttpError } from '../subtitle-provider-error';
 
 // This suite exists because the OpenSubtitles error handling fails silently
 // in four ways: a 401 loop that never stops re-logging in burns the account's
 // login limit, a 429 waited out unbounded stalls the search driver for
 // minutes, a 406 on download read as a generic failure hides the exhausted
 // daily quota behind a retry, and an error message that echoes the password
-// or the application key lands in the log and in a stored search row. The
+// or the API key lands in the log and in a stored search row. Since spec 133
+// the key is a Setting: a client still reading anything else would send no
+// key, or a stale one, and every search would fail as `unauthorized`. The
 // network is stubbed at `fetch`; the Redis token cache is a real Map-backed
 // fake so the reuse and invalidation rules are exercised, not mocked away.
 const KEY = 'fake-application-key-8f3a';
@@ -35,7 +37,6 @@ const LOGIN_OK: Reply = {
 };
 
 describe('OpenSubtitlesClient', () => {
-  const savedKey = process.env.OPENSUBTITLES_API_KEY;
   let store: Map<string, string>;
   let settingsMap: Record<string, string>;
   let fetchMock: jest.Mock;
@@ -46,9 +47,9 @@ describe('OpenSubtitlesClient', () => {
     fetchMock.mock.calls.filter(([url]) => String(url).includes(needle));
 
   beforeEach(() => {
-    process.env.OPENSUBTITLES_API_KEY = KEY;
     store = new Map();
     settingsMap = {
+      opensubtitles_api_key: KEY,
       opensubtitles_username: USER,
       opensubtitles_password: PASSWORD,
     };
@@ -77,16 +78,11 @@ describe('OpenSubtitlesClient', () => {
     };
   });
 
-  afterEach(() => {
-    if (savedKey === undefined) delete process.env.OPENSUBTITLES_API_KEY;
-    else process.env.OPENSUBTITLES_API_KEY = savedKey;
-  });
-
   const caught = async (call: () => Promise<unknown>) => {
     try {
       await call();
     } catch (error) {
-      return error as OpenSubtitlesHttpError;
+      return error as SubtitleProviderHttpError;
     }
     throw new Error('expected a rejection');
   };
@@ -233,7 +229,39 @@ describe('OpenSubtitlesClient', () => {
     expect(calls('/login')).toHaveLength(2);
   });
 
-  it('never puts the password or the application key in an error message', async () => {
+  // Spec 133, REQ-1
+  it('logs in again with the new API key after it changes in Settings', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        reply(String(url).endsWith('/login') ? LOGIN_OK : searchOk),
+      ),
+    );
+    await client.search({ tmdbId: 1, languages: 'es' });
+
+    settingsMap.opensubtitles_api_key = 'fake-rotated-key';
+    await client.search({ tmdbId: 1, languages: 'es' });
+
+    const logins = calls('/login');
+    expect(logins).toHaveLength(2);
+    const [, init] = logins[1] as [string, RequestInit];
+    expect(init.headers).toMatchObject({
+      'Api-Key': 'fake-rotated-key',
+    });
+  });
+
+  // Spec 133, REQ-2
+  it.each(['', '   '])(
+    'throws unauthorized with no request when the API key Setting is %p',
+    async (value) => {
+      settingsMap.opensubtitles_api_key = value;
+      const error = await caught(() => client.search({ tmdbId: 1, languages: 'es' }));
+      expect(error).toBeInstanceOf(SubtitleProviderHttpError);
+      expect(error.kind).toBe('unauthorized');
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('never puts the password or the API key in an error message', async () => {
     const scenarios: Array<(url: string) => Reply> = [
       () => ({ status: 401 }),
       (url) => (url.endsWith('/login') ? LOGIN_OK : { status: 401 }),

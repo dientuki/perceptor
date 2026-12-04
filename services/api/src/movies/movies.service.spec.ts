@@ -4,8 +4,12 @@ import { Prisma } from '@prisma/client';
 import { MoviesService } from './movies.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
+import { ImdbIdsService } from '@/imdb-ids/imdb-ids.service';
 import { TmdbClient, posterUrl } from '@/clients/tmdb/client';
-import { QbittorrentClient, TorrentClientError } from '@/clients/torrent/client';
+import {
+  QbittorrentClient,
+  TorrentClientError,
+} from '@/clients/torrent/client';
 import { DownloadsService } from '@/downloads/downloads.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { ActiveEmbedGuard } from '@/subtitle-embed/active-embed.guard';
@@ -73,6 +77,7 @@ describe('MoviesService', () => {
       count: jest.Mock;
       delete: jest.Mock;
     };
+    musicTorrent: { findFirst: jest.Mock };
     mediaSource: {
       findUnique: jest.Mock;
       create: jest.Mock;
@@ -99,6 +104,7 @@ describe('MoviesService', () => {
     hasDeliveredSource: jest.Mock;
     demoteDeliveredSources: jest.Mock;
   };
+  let imdbIds: { resolve: jest.Mock; record: jest.Mock };
   let mediaServerReconcile: {
     reconcileMovie: jest.Mock;
   };
@@ -126,6 +132,7 @@ describe('MoviesService', () => {
         count: jest.fn(),
         delete: jest.fn(),
       },
+      musicTorrent: { findFirst: jest.fn().mockResolvedValue(null) },
       mediaSource: {
         findUnique: jest.fn(),
         create: jest.fn(),
@@ -152,6 +159,10 @@ describe('MoviesService', () => {
       hasDeliveredSource: jest.fn().mockResolvedValue(false),
       demoteDeliveredSources: jest.fn().mockResolvedValue(0),
     };
+    imdbIds = {
+      resolve: jest.fn().mockResolvedValue(null),
+      record: jest.fn().mockResolvedValue(undefined),
+    };
     mediaServerReconcile = {
       reconcileMovie: jest.fn().mockResolvedValue(undefined),
     };
@@ -168,6 +179,7 @@ describe('MoviesService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
         { provide: TmdbClient, useValue: tmdb },
+        { provide: ImdbIdsService, useValue: imdbIds },
         { provide: QbittorrentClient, useValue: qbittorrent },
         {
           provide: MediaServerReconcileService,
@@ -187,7 +199,9 @@ describe('MoviesService', () => {
               prisma as unknown as PrismaService,
               qbittorrent as unknown as QbittorrentClient,
               downloads as unknown as DownloadsService,
-              { assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined) } as unknown as ActiveEmbedGuard,
+              {
+                assertNoActiveEmbed: jest.fn().mockResolvedValue(undefined),
+              } as unknown as ActiveEmbedGuard,
             ),
         },
         {
@@ -270,12 +284,22 @@ describe('MoviesService', () => {
   describe('findReleasedBetween', () => {
     it('scopes to the caller and passes the date bounds to Prisma', async () => {
       prisma.movie.findMany.mockResolvedValue([
-        { id: 1, title: 'Mine', status: 'MISSING', mediaSources: [], processJobs: [] },
+        {
+          id: 1,
+          title: 'Mine',
+          status: 'MISSING',
+          mediaSources: [],
+          processJobs: [],
+        },
       ]);
       const from = new Date('2026-09-01T00:00:00Z');
       const toExclusive = new Date('2026-10-01T00:00:00Z');
 
-      const result = await service.findReleasedBetween('user-1', from, toExclusive);
+      const result = await service.findReleasedBetween(
+        'user-1',
+        from,
+        toExclusive,
+      );
 
       expect(prisma.movie.findMany).toHaveBeenCalledWith({
         where: {
@@ -303,7 +327,13 @@ describe('MoviesService', () => {
       prisma.movie.count.mockResolvedValue(30);
       prisma.movie.findMany.mockResolvedValue([{ id: 1, status: 'MISSING' }]);
 
-      const result = await service.findPage('user-1', true, 'ADDED' as never, 2, 12);
+      const result = await service.findPage(
+        'user-1',
+        true,
+        'ADDED' as never,
+        2,
+        12,
+      );
 
       const where = {
         users: { some: { userId: 'user-1' } },
@@ -317,14 +347,25 @@ describe('MoviesService', () => {
         skip: 12,
         take: 12,
       });
-      expect(result).toMatchObject({ totalCount: 30, page: 2, pageSize: 12, totalPages: 3 });
+      expect(result).toMatchObject({
+        totalCount: 30,
+        page: 2,
+        pageSize: 12,
+        totalPages: 3,
+      });
     });
 
     it('clamps an unknown page size to 24 and page 999 to the last page', async () => {
       prisma.movie.count.mockResolvedValue(30);
       prisma.movie.findMany.mockResolvedValue([]);
 
-      const result = await service.findPage('user-1', undefined, 'ALL' as never, 999, 7);
+      const result = await service.findPage(
+        'user-1',
+        undefined,
+        'ALL' as never,
+        999,
+        7,
+      );
 
       expect(prisma.movie.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 24, take: 24 }),
@@ -336,19 +377,37 @@ describe('MoviesService', () => {
       prisma.movie.count.mockResolvedValue(0);
       prisma.movie.findMany.mockResolvedValue([]);
 
-      const result = await service.findPage('', undefined, 'ALL' as never, 0, 24);
+      const result = await service.findPage(
+        '',
+        undefined,
+        'ALL' as never,
+        0,
+        24,
+      );
 
       expect(prisma.movie.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 0, take: 24 }),
       );
-      expect(result).toEqual({ items: [], totalCount: 0, page: 1, pageSize: 24, totalPages: 1 });
+      expect(result).toEqual({
+        items: [],
+        totalCount: 0,
+        page: 1,
+        pageSize: 24,
+        totalPages: 1,
+      });
     });
   });
 
   describe('findAll', () => {
     it('scopes the query to the caller through the user_movies join', async () => {
       prisma.movie.findMany.mockResolvedValue([
-        { id: 1, title: 'Mine', status: 'MISSING', mediaSources: [], processJobs: [] },
+        {
+          id: 1,
+          title: 'Mine',
+          status: 'MISSING',
+          mediaSources: [],
+          processJobs: [],
+        },
       ]);
 
       await service.findAll('user-1');
@@ -504,8 +563,12 @@ describe('MoviesService', () => {
 
       const result = await service.remove(7, 'user-1');
 
-      expect(prisma.userMovie.count).toHaveBeenCalledWith({ where: { movieId: 7, userId: { not: 'user-1' } } });
-      expect(prisma.userMovie.delete).toHaveBeenCalledWith({ where: { userId_movieId: { userId: 'user-1', movieId: 7 } } });
+      expect(prisma.userMovie.count).toHaveBeenCalledWith({
+        where: { movieId: 7, userId: { not: 'user-1' } },
+      });
+      expect(prisma.userMovie.delete).toHaveBeenCalledWith({
+        where: { userId_movieId: { userId: 'user-1', movieId: 7 } },
+      });
       expect(downloads.unwindSourcesForTitle).not.toHaveBeenCalled();
       expect(prisma.movie.delete).not.toHaveBeenCalled();
       expect(result).toEqual({ deleted: false, remainingOwners: 2 });
@@ -517,10 +580,12 @@ describe('MoviesService', () => {
 
       const result = await service.remove(7, 'user-1');
 
-      expect(downloads.unwindSourcesForTitle).toHaveBeenCalledWith({ movieId: 7 });
-      expect(downloads.unwindSourcesForTitle.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.movie.delete.mock.invocationCallOrder[0],
-      );
+      expect(downloads.unwindSourcesForTitle).toHaveBeenCalledWith({
+        movieId: 7,
+      });
+      expect(
+        downloads.unwindSourcesForTitle.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.movie.delete.mock.invocationCallOrder[0]);
       expect(prisma.movie.delete).toHaveBeenCalledWith({ where: { id: 7 } });
       expect(prisma.userMovie.delete).not.toHaveBeenCalled();
       expect(result).toEqual({ deleted: true, remainingOwners: 0 });
@@ -539,7 +604,9 @@ describe('MoviesService', () => {
       prisma.movie.findFirst.mockResolvedValue(null);
 
       await expect(service.remove(7, 'user-2')).rejects.toMatchObject({
-        response: { i18n: { key: ERROR_KEYS.MOVIE_NOT_FOUND, params: { id: 7 } } },
+        response: {
+          i18n: { key: ERROR_KEYS.MOVIE_NOT_FOUND, params: { id: 7 } },
+        },
       });
       expect(prisma.userMovie.count).not.toHaveBeenCalled();
       expect(prisma.userMovie.delete).not.toHaveBeenCalled();
@@ -637,6 +704,88 @@ describe('MoviesService', () => {
     });
   });
 
+  // Spec 121, REQ-11 (c). The detached IMDb lookup is the only path that gives
+  // a film registered from a fully warm search-cache entry an IMDb id; if it
+  // fires when the top-up already read details it costs a second TMDB request
+  // per registration, and if it throws into register() a registration fails
+  // over a best-effort lookup. Neither produces an error anywhere visible.
+  describe('register (IMDb id)', () => {
+    function entry(extra: Record<string, unknown>): string {
+      return JSON.stringify({
+        id: 42,
+        title: 'Dune',
+        releaseDate: '2021-10-21',
+        posterUrl: null,
+        originalLanguage: 'en',
+        overview: 'Sand.',
+        type: MEDIA_TYPE.MOVIE,
+        ...extra,
+      });
+    }
+
+    beforeEach(() => {
+      prisma.movie.findUnique.mockResolvedValue(null);
+      prisma.movie.create.mockResolvedValue({
+        id: 9,
+        tmdbId: 42,
+        title: 'Dune',
+      });
+      prisma.userMovie.upsert.mockResolvedValue({
+        userId: 'user-1',
+        movieId: 9,
+      });
+      redis.pipeline.mockReturnValue({
+        set: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([[null, 'OK']]),
+      });
+    });
+
+    it('starts the detached resolve when the top-up read no details', async () => {
+      redis.get.mockResolvedValue(entry({ runtime: 155, genreIds: [35] }));
+
+      await service.register(42, 'user-1');
+
+      expect(tmdb.details).not.toHaveBeenCalled();
+      expect(imdbIds.resolve).toHaveBeenCalledTimes(1);
+      expect(imdbIds.resolve).toHaveBeenCalledWith('movie', 9);
+      expect(
+        prisma.movie.create.mock.calls[0][0].data.imdbIdCheckedAt,
+      ).toBeUndefined();
+    });
+
+    it('carries the id into create and starts no resolve when the top-up read details', async () => {
+      redis.get.mockResolvedValue(entry({}));
+      tmdb.details.mockResolvedValue({
+        id: 42,
+        runtime: 155,
+        genreIds: [35],
+        status: 'Released',
+        imdbId: 'tt1160419',
+      });
+
+      await service.register(42, 'user-1');
+
+      const data = prisma.movie.create.mock.calls[0][0].data;
+      expect(data.imdbId).toBe('tt1160419');
+      expect(data.imdbIdCheckedAt).toBeInstanceOf(Date);
+      expect(imdbIds.resolve).not.toHaveBeenCalled();
+    });
+
+    it('does not fail register() when the detached resolve rejects', async () => {
+      redis.get.mockResolvedValue(entry({ runtime: 155, genreIds: [35] }));
+      imdbIds.resolve.mockRejectedValue(new Error('boom'));
+      const spy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+
+      await expect(service.register(42, 'user-1')).resolves.toEqual({
+        id: 9,
+        type: MEDIA_TYPE.MOVIE,
+      });
+      spy.mockRestore();
+    });
+  });
+
   // 056-shorts-runtime-classification: the initial value for a newly
   // registered film's isShort, derived from the runtime TMDB reports. Each
   // case here is owed because the failure is otherwise invisible —
@@ -669,8 +818,15 @@ describe('MoviesService', () => {
 
     beforeEach(() => {
       prisma.movie.findUnique.mockResolvedValue(null); // not registered yet
-      prisma.movie.create.mockResolvedValue({ id: 9, tmdbId: 42, title: 'Dune' });
-      prisma.userMovie.upsert.mockResolvedValue({ userId: 'user-1', movieId: 9 });
+      prisma.movie.create.mockResolvedValue({
+        id: 9,
+        tmdbId: 42,
+        title: 'Dune',
+      });
+      prisma.userMovie.upsert.mockResolvedValue({
+        userId: 'user-1',
+        movieId: 9,
+      });
       const pipelineSet = jest.fn().mockReturnThis();
       const pipelineExec = jest.fn().mockResolvedValue([[null, 'OK']]);
       redis.pipeline.mockReturnValue({ set: pipelineSet, exec: pipelineExec });
@@ -699,7 +855,7 @@ describe('MoviesService', () => {
       ['a null runtime', null],
       ['an absent runtime', undefined],
     ])('registers %s as not a short', async (_label, runtime) => {
-      warmCacheEntry(runtime as number | null | undefined);
+      warmCacheEntry(runtime);
 
       await service.register(42, 'user-1');
 
@@ -790,8 +946,15 @@ describe('MoviesService', () => {
 
     beforeEach(() => {
       prisma.movie.findUnique.mockResolvedValue(null); // not registered yet
-      prisma.movie.create.mockResolvedValue({ id: 9, tmdbId: 42, title: 'Dune' });
-      prisma.userMovie.upsert.mockResolvedValue({ userId: 'user-1', movieId: 9 });
+      prisma.movie.create.mockResolvedValue({
+        id: 9,
+        tmdbId: 42,
+        title: 'Dune',
+      });
+      prisma.userMovie.upsert.mockResolvedValue({
+        userId: 'user-1',
+        movieId: 9,
+      });
       const pipelineSet = jest.fn().mockReturnThis();
       const pipelineExec = jest.fn().mockResolvedValue([[null, 'OK']]);
       redis.pipeline.mockReturnValue({ set: pipelineSet, exec: pipelineExec });
@@ -839,7 +1002,7 @@ describe('MoviesService', () => {
     });
 
     // Spec 057, NFR-2 REQ-5
-    it('still registers the film, as CGI, when an animated title\'s keywords call rejects', async () => {
+    it("still registers the film, as CGI, when an animated title's keywords call rejects", async () => {
       redis.get.mockResolvedValue(
         JSON.stringify(baseEntry({ genreIds: [16] })), // 16 = Animation
       );
@@ -849,9 +1012,7 @@ describe('MoviesService', () => {
         id: 9,
         type: MEDIA_TYPE.MOVIE,
       });
-      expect(prisma.movie.create.mock.calls[0][0].data.contentKind).toBe(
-        'CGI',
-      );
+      expect(prisma.movie.create.mock.calls[0][0].data.contentKind).toBe('CGI');
       expect(tmdb.details).not.toHaveBeenCalled(); // genreIds was already warm
     });
 
@@ -1016,7 +1177,9 @@ describe('MoviesService', () => {
 
       await expect(
         service.addMagnetToMovie(7, { magnet: MAGNET, force: false }, 'user-1'),
-      ).rejects.toThrow('That magnet is already attached to «Reacher Season 2»');
+      ).rejects.toThrow(
+        'That magnet is already attached to «Reacher Season 2»',
+      );
 
       // The row the colliding source already belongs to (seasonId only)
       // must never gain a second target — asserted here as "no write
@@ -1056,12 +1219,18 @@ describe('MoviesService', () => {
         errorKey: 'error.download.torrent_client_rejected',
         errorParams: { code: 500 },
       });
-      qbittorrent.info.mockResolvedValue([{ hash: 'f'.repeat(40), state: 'READY' }]);
+      qbittorrent.info.mockResolvedValue([
+        { hash: 'f'.repeat(40), state: 'READY' },
+      ]);
       qbittorrent.add.mockResolvedValue('/media/downloads/transformers-v2');
       prisma.mediaSource.update.mockResolvedValue({ id: 99 });
       prisma.movie.update.mockResolvedValue({ id: 7, status: 'DOWNLOADING' });
 
-      await service.addMagnetToMovie(7, { magnet: MAGNET, force: false }, 'user-1');
+      await service.addMagnetToMovie(
+        7,
+        { magnet: MAGNET, force: false },
+        'user-1',
+      );
 
       expect(prisma.mediaSource.update).toHaveBeenCalledTimes(1);
       const data = prisma.mediaSource.update.mock.calls[0][0].data;
@@ -1120,18 +1289,21 @@ describe('MoviesService', () => {
       expectNoWrites();
     });
 
-    it.each([true, false])('stays a no-op for a COMPLETED film with force=%s', async (force) => {
-      prisma.movie.findFirst.mockResolvedValue(film('COMPLETED'));
-      prisma.mediaSource.findUnique.mockResolvedValue(own('SCANNED'));
+    it.each([true, false])(
+      'stays a no-op for a COMPLETED film with force=%s',
+      async (force) => {
+        prisma.movie.findFirst.mockResolvedValue(film('COMPLETED'));
+        prisma.mediaSource.findUnique.mockResolvedValue(own('SCANNED'));
 
-      await expect(
-        service.addMagnetToMovie(7, { magnet: MAGNET, force }, 'user-1'),
-      ).resolves.toEqual({ id: 7 });
+        await expect(
+          service.addMagnetToMovie(7, { magnet: MAGNET, force }, 'user-1'),
+        ).resolves.toEqual({ id: 7 });
 
-      expect(qbittorrent.add).not.toHaveBeenCalled();
-      expect(qbittorrent.info).not.toHaveBeenCalled();
-      expectNoWrites();
-    });
+        expect(qbittorrent.add).not.toHaveBeenCalled();
+        expect(qbittorrent.info).not.toHaveBeenCalled();
+        expectNoWrites();
+      },
+    );
 
     it('starts a held, unfinished ERROR duplicate and keeps its path and url', async () => {
       prisma.movie.findFirst.mockResolvedValue(film('DOWNLOADING'));
@@ -1164,25 +1336,39 @@ describe('MoviesService', () => {
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
       qbittorrent.info.mockResolvedValue([{ hash: HASH, state: 'READY' }]);
 
-      await service.addMagnetToMovie(7, { magnet: MAGNET, force: false }, 'user-1');
+      await service.addMagnetToMovie(
+        7,
+        { magnet: MAGNET, force: false },
+        'user-1',
+      );
 
       expect(qbittorrent.start).not.toHaveBeenCalled();
       expect(downloads.handleTorrentCompleted).toHaveBeenCalledWith(HASH);
       expect(
         prisma.mediaSource.update.mock.invocationCallOrder[0],
-      ).toBeLessThan(downloads.handleTorrentCompleted.mock.invocationCallOrder[0]);
+      ).toBeLessThan(
+        downloads.handleTorrentCompleted.mock.invocationCallOrder[0],
+      );
       expect(
         downloads.handleTorrentCompleted.mock.invocationCallOrder[0],
-      ).toBeLessThan(prisma.movie.findUniqueOrThrow.mock.invocationCallOrder[0]);
+      ).toBeLessThan(
+        prisma.movie.findUniqueOrThrow.mock.invocationCallOrder[0],
+      );
     });
 
     it('performs a genuine add for an ERROR duplicate qBittorrent no longer holds', async () => {
       prisma.movie.findFirst.mockResolvedValue(film('DOWNLOADING'));
       prisma.mediaSource.findUnique.mockResolvedValue(own('ERROR'));
-      qbittorrent.info.mockResolvedValue([{ hash: 'f'.repeat(40), state: 'READY' }]);
+      qbittorrent.info.mockResolvedValue([
+        { hash: 'f'.repeat(40), state: 'READY' },
+      ]);
       qbittorrent.add.mockResolvedValue('/media/downloads/new');
 
-      await service.addMagnetToMovie(7, { magnet: MAGNET, force: false }, 'user-1');
+      await service.addMagnetToMovie(
+        7,
+        { magnet: MAGNET, force: false },
+        'user-1',
+      );
 
       expect(qbittorrent.start).not.toHaveBeenCalled();
       expect(qbittorrent.add).toHaveBeenCalled();
@@ -1201,7 +1387,9 @@ describe('MoviesService', () => {
 
       await expect(
         service.addMagnetToMovie(7, { magnet: MAGNET, force: false }, 'user-1'),
-      ).rejects.toMatchObject({ response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } } });
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } },
+      });
 
       expect(qbittorrent.add).not.toHaveBeenCalled();
       expectNoWrites();
@@ -1319,20 +1507,40 @@ describe('MoviesService', () => {
 
     // Spec 089, REQ-16 AC-22
     it.each([
-      ['filePath', { filePath: '/media/movies/transformers.mkv', mediaServerPresentAt: null }],
-      ['mediaServerPresentAt', { filePath: null, mediaServerPresentAt: new Date() }],
-    ])('refuses a possessed film reading ENCODING without force (%s)', async (_label, possession) => {
-      prisma.movie.findFirst.mockResolvedValue({ ...COMPLETED_FILM, ...possession, status: 'ENCODING' });
-      prisma.mediaSource.findUnique.mockResolvedValue(null);
-      downloads.hasDeliveredSource.mockResolvedValue(false);
+      [
+        'filePath',
+        {
+          filePath: '/media/movies/transformers.mkv',
+          mediaServerPresentAt: null,
+        },
+      ],
+      [
+        'mediaServerPresentAt',
+        { filePath: null, mediaServerPresentAt: new Date() },
+      ],
+    ])(
+      'refuses a possessed film reading ENCODING without force (%s)',
+      async (_label, possession) => {
+        prisma.movie.findFirst.mockResolvedValue({
+          ...COMPLETED_FILM,
+          ...possession,
+          status: 'ENCODING',
+        });
+        prisma.mediaSource.findUnique.mockResolvedValue(null);
+        downloads.hasDeliveredSource.mockResolvedValue(false);
 
-      await expectI18nKey(
-        service.addMagnetToMovie(7, { magnet: MAGNET, force: false }, 'user-1'),
-        ERROR_KEYS.MOVIE_ALREADY_COMPLETED,
-      );
+        await expectI18nKey(
+          service.addMagnetToMovie(
+            7,
+            { magnet: MAGNET, force: false },
+            'user-1',
+          ),
+          ERROR_KEYS.MOVIE_ALREADY_COMPLETED,
+        );
 
-      expect(qbittorrent.add).not.toHaveBeenCalled();
-    });
+        expect(qbittorrent.add).not.toHaveBeenCalled();
+      },
+    );
 
     it('leaves the delivered source untouched when qBittorrent rejects the add (AC-9)', async () => {
       prisma.movie.findFirst.mockResolvedValue(COMPLETED_FILM);
@@ -1342,7 +1550,9 @@ describe('MoviesService', () => {
 
       await expect(
         service.addMagnetToMovie(7, { magnet: MAGNET, force: true }, 'user-1'),
-      ).rejects.toMatchObject({ response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } } });
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.TORRENT_CLIENT_REJECTED } },
+      });
 
       expect(downloads.demoteDeliveredSources).not.toHaveBeenCalled();
       expect(prisma.mediaSource.create).not.toHaveBeenCalled();
@@ -1381,8 +1591,15 @@ describe('MoviesService', () => {
     beforeEach(() => {
       (tmdb as Record<string, jest.Mock>).movieReleaseDates = jest.fn();
       prisma.movie.findUnique.mockResolvedValue(null);
-      prisma.movie.create.mockResolvedValue({ id: 9, tmdbId: 42, title: 'Dune' });
-      prisma.userMovie.upsert.mockResolvedValue({ userId: 'user-1', movieId: 9 });
+      prisma.movie.create.mockResolvedValue({
+        id: 9,
+        tmdbId: 42,
+        title: 'Dune',
+      });
+      prisma.userMovie.upsert.mockResolvedValue({
+        userId: 'user-1',
+        movieId: 9,
+      });
       prisma.movie.update.mockResolvedValue({});
       const pipelineSet = jest.fn().mockReturnThis();
       const pipelineExec = jest.fn().mockResolvedValue([[null, 'OK']]);
@@ -1412,7 +1629,9 @@ describe('MoviesService', () => {
 
       expect(tmdb.details).not.toHaveBeenCalled();
       expect(releaseDates()).not.toHaveBeenCalled();
-      expect(prisma.movie.create.mock.calls[0][0].data.catalogClosedAt).toBeUndefined();
+      expect(
+        prisma.movie.create.mock.calls[0][0].data.catalogClosedAt,
+      ).toBeUndefined();
     });
 
     it('fetches release dates exactly once on a cold cache and writes the typed dates and status', async () => {
@@ -1444,7 +1663,10 @@ describe('MoviesService', () => {
 
     describe('refreshCatalog', () => {
       it.each([
-        ['details rejects', () => tmdb.details.mockRejectedValue(new Error('down'))],
+        [
+          'details rejects',
+          () => tmdb.details.mockRejectedValue(new Error('down')),
+        ],
         [
           'movieReleaseDates rejects',
           () => {

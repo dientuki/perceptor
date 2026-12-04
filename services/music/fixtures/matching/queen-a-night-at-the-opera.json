@@ -1,0 +1,1335 @@
+{
+  "artist": "Queen",
+  "album": "A Night at the Opera",
+  "musicbrainzReleaseId": "1bc2fe9f-630e-3a84-8589-7ee6789a5e0f",
+  "recordedAt": "2026-11-28",
+  "note": "Live takes (European Tour, Earl's Court) and tribute bands.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Death on Two Legs (Dedicated to…)",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 222733
+      },
+      "candidates": [
+        {
+          "videoId": "FJNGJZPlkmw",
+          "title": "Death On Two Legs (Dedicated To...)",
+          "channel": "Queen",
+          "durationMs": 224000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nLn1gxvYiZqzXOY9HyUXVXbFtmR5nhY8sDpbvBT1aw-Ejjsz__Nz90sZoc4nZgff2sf8WjowuVRVBlBTww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "3Zr-qoqiIjw",
+          "title": "Death On Two Legs (Live, European Tour / 1979)",
+          "channel": "Queen",
+          "durationMs": 213000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TM8I8Sr-jhejaY57UXTZ1_z1ii5AjScEz4-toiPMUDOpRf_dtF8dlh4eCXyZ7_Cl0jqWm8Y0XHwmhgdY=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "hX9W8H6VPRU",
+          "title": "Death On Two Legs (Dedicated To... )",
+          "channel": "Shaolin Death Squad",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cIavxOKPdUZkfuMNhL-eUTf_BbO69H9fR6ai4lb3ZuwrlOgvUsNqVNj3NSv6-EN6PvhRWzDoxzpcE4eD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MJgWvgRuQAM",
+          "title": "Death on Two Legs (Live at The Royal Danish Opera)",
+          "channel": "Queen Machine",
+          "durationMs": 242000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/sawnnwEd3_7unlRu4lEcPymqvffaoNQrAkC4RrA-xOdx_1bneu-DA2fs4ItQhBB2PbpDy9-ZSIb9FYw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "a8jY1ldMOA0",
+          "title": "Brighton Rock",
+          "channel": "Queen",
+          "durationMs": 311000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ESZKSwM3B_eY2sBBf84mZuTA-gQ7dwwmcGl7Zzj4FQlX7teK_34txe2FhKjsL49nCdKTK-DWuiNMVfs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ksa8-z6xC-s",
+          "title": "Lost Opportunity (B-Side)",
+          "channel": "Queen",
+          "durationMs": 232000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kP8-yfEZdqXMvj2LX2b4ihrnURj-ojXYdo46FTYl-g37ZPSbVD_-yJcuIfRG7IdAlkkfSHjTgKy83HI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "kqVpk0qxmfA",
+          "title": "Death On Two Legs (Dedicated To...)",
+          "channel": "Queen",
+          "durationMs": 244000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kqVpk0qxmfA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZqbirmcNdoJ7O4LV0xDGMEGVwig"
+        },
+        {
+          "videoId": "qVFJDVN0hf8",
+          "title": "Queen - Death On Two Legs (The eYe Version)",
+          "channel": "nosignalavailable",
+          "durationMs": 225000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qVFJDVN0hf8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lUyDO-osHI0UJKHnBiQ1dV_hMwtw"
+        },
+        {
+          "videoId": "ws-VsiFX54g",
+          "title": "Queen - Death On Two Legs (Dedicated To...) - A Night At The Opera - Lyrics (1975) HQ",
+          "channel": "QueenMusicFanPage",
+          "durationMs": 224000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ws-VsiFX54g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwEdjhYdlEwMv2FOHfE2D8Hto8Zw"
+        },
+        {
+          "videoId": "bVhkLvFL8Js",
+          "title": "Death On Two Legs (Dedicated To...) - Queen | subtitulada al español",
+          "channel": "groupiesyrfen",
+          "durationMs": 224000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bVhkLvFL8Js/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mfKnC2Zv2yNkRAKJWiwu7Px_ZkAQ"
+        },
+        {
+          "videoId": "KeKV9ObLxaw",
+          "title": "Queen - Death On Two Legs (Dedicated To...) (2014 Remixed Version)",
+          "channel": "RockIsDeadTheySay :')",
+          "durationMs": 228000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KeKV9ObLxaw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lnUBO7FKpzmIPMhMt17eM7G9G7WQ"
+        },
+        {
+          "videoId": "ZPJOxhfJSZs",
+          "title": "Queen - Death On Two Legs (No Drums)",
+          "channel": "hocuspocusbyfocusyea",
+          "durationMs": 188000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZPJOxhfJSZs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lqqttefm1ewyCexeJZ-zdxL-UDIg"
+        }
+      ],
+      "acceptable": [
+        "FJNGJZPlkmw"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Lazing on a Sunday Afternoon",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 67106
+      },
+      "candidates": [
+        {
+          "videoId": "uLc8MNNxP-s",
+          "title": "Lazing On A Sunday Afternoon",
+          "channel": "Queen",
+          "durationMs": 68000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nLn1gxvYiZqzXOY9HyUXVXbFtmR5nhY8sDpbvBT1aw-Ejjsz__Nz90sZoc4nZgff2sf8WjowuVRVBlBTww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ly43ZRvMcBs",
+          "title": "Jesus",
+          "channel": "Queen",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/52tMvDCAR80kkhPNa7aTANnHA80bRmN2d3xNCxH6tBQtFYeP9cO9HdQXunE_ISG07S_ZAaMr9yj-QPcz=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "5OeIz6PYtW4",
+          "title": "Untitled",
+          "channel": "Queen",
+          "durationMs": 1355000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IXFuKQ1w78oolWa2mS3LbkSpih_tcZ2k0PTe_JKb5jbZwpMWLlTiXDmTQwooS2FImIOdA2Q9jYmpLKyeHg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8qpp4lGrzmo",
+          "title": "Father To Son (Live At The Rainbow, London / March 1974 / 2026 Mix)",
+          "channel": "Queen",
+          "durationMs": 367000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bjK_PvWcWOjezEkKgobKviV-4ZX4-gyBMsQ12FZdSyy56AfAQlsUsqPNfxaqqIjdP_7wROiYSCln_ySW=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "1wz_9bWbwIQ",
+          "title": "Sweet Lady",
+          "channel": "Queen",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BM68HBnks6E",
+          "title": "Sunday Afternoon",
+          "channel": null,
+          "durationMs": 229000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/xJ50pwBbXlovpvsRCBaFG3AQpIjBgOpfivO3mz4_tZMRtzJOfOEwyjDypHNroWk5ktgbtkLy8jy_9Ow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OU6EyXcFBxA",
+          "title": "Lazing on a Sunday Afternoon",
+          "channel": "Queen",
+          "durationMs": 76000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OU6EyXcFBxA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kIxL30c49ZeemzGrBKSmCO015tBg"
+        },
+        {
+          "videoId": "L2O8cTWzvnw",
+          "title": "Queen - Lazing on a Sunday Afternoon",
+          "channel": "Terah Dawn",
+          "durationMs": 68000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/L2O8cTWzvnw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k1HyR9SEOdodGGMorIoCbz2tTXww"
+        },
+        {
+          "videoId": "sEc69J07ReQ",
+          "title": "Queen - Lazing on a Sunday Afternoon | Complete Piano Cover",
+          "channel": "Matt784 Music",
+          "durationMs": 71000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sEc69J07ReQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lvsJfb0WgNuUxe8tDMRHjsKFJ6bA"
+        },
+        {
+          "videoId": "G_MZm0-DFC8",
+          "title": "Queen- Lazing on a sunday afternoon (Sub. Español)",
+          "channel": "Woni",
+          "durationMs": 68000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/G_MZm0-DFC8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzb_vRcCATyYTgkHt6Cw76SaiUyw"
+        },
+        {
+          "videoId": "lzTSSqNUCIw",
+          "title": "Queen - Lazing on a Sunday Afternoon (Sub Español / Lyrics)",
+          "channel": "Cloudy Subt.",
+          "durationMs": 69000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/lzTSSqNUCIw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lcPpXxE3RX7jE9Q6-sc0BxYgBbPA"
+        },
+        {
+          "videoId": "nvb3xOzaL60",
+          "title": "Queen Lazing on a Sunday Afternoon subtitulado",
+          "channel": "Lucky Sevilla",
+          "durationMs": 76000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nvb3xOzaL60/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kIZPusmLc5s34XGRTUBCF-AnjekA"
+        }
+      ],
+      "acceptable": [
+        "uLc8MNNxP-s"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "I’m in Love With My Car",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 184200
+      },
+      "candidates": [
+        {
+          "videoId": "OfmO-2RAfCE",
+          "title": "I'm In Love With My Car",
+          "channel": "Queen",
+          "durationMs": 185000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "WOUIYG0aisA",
+          "title": "I'm In Love With My Car (Live)",
+          "channel": "Queen",
+          "durationMs": 124000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6k4MpVZF16KyPlrupSbxNdmPlr0kUooTzYb6alowSRytkP1K2MEkxItw-TwpR5UwMzitk0hoqPfKpf04Ag=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sZu-V2xUqtM",
+          "title": "I’m In Love With My Car (Guitar & Vocal Mix / 2011)",
+          "channel": "Queen",
+          "durationMs": 199000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YBcdt6DsLQA",
+          "title": "In My Life (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 147000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IjEb5kMRk7qimcH3BCJaK85pf79X383z5KNrAxJSNOHVWC41_e66Id233ZGj1AQhH1H5AiKxQMEbHPn0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YUYHeldYuUg",
+          "title": "Cool Cat",
+          "channel": "Queen",
+          "durationMs": 210000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7K8Ph41g4IJ6EfcP-AafLtWdkGHBWXz49K5X7hxcvnYwH9B_KLW7ebhz5yj5jmq3BYAlsr1kTBjqRPzy=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "f3y8jf01UY8",
+          "title": "Sunshine Of Your Love",
+          "channel": "Cream",
+          "durationMs": 250000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VmS1ZI7pSbv2G2wCMLDbzUqYGvCrbJFTPwd-9bfTdiFpJ_FmCQxWIpxHsWOre1s_1QtyQ_RY1yfrLiI=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "oaEM4JYFPfw",
+          "title": "I'm In Love With My Car",
+          "channel": "Queen",
+          "durationMs": 196000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oaEM4JYFPfw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nm9xdLlXnnM5l5JAWX078QSI8Q_w"
+        },
+        {
+          "videoId": "MAnYVt2xBCE",
+          "title": "6. I'm In Love With My Car - Queen Live in Montreal [1080p HD Blu-Ray Mux]",
+          "channel": "Chief Mouse",
+          "durationMs": 123000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MAnYVt2xBCE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lXjaTQyoEGXPwswMV_hUqOg04KrQ"
+        },
+        {
+          "videoId": "fj2kR6BczqM",
+          "title": "Queen - I'm In Love With My Car - A Night At The Opera - Lyrics (1975) HQ",
+          "channel": "QueenMusicFanPage",
+          "durationMs": 186000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fj2kR6BczqM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3luC0sKL8MfAONQWvQ-AVknhZ4rqg"
+        },
+        {
+          "videoId": "xyxsIWwR1QI",
+          "title": "Queen - I'm In Love With My Car (Traducida al español)",
+          "channel": "stephstyles1994",
+          "durationMs": 186000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xyxsIWwR1QI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ksswQUD_OjYWYAa2N5i75kxAzG-A"
+        },
+        {
+          "videoId": "c-gEtbYXB3k",
+          "title": "I’m In Love With My Car - Queen [ Slowed Down ]",
+          "channel": "Dynasty",
+          "durationMs": 240000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/c-gEtbYXB3k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lF-KwuktRwZXYnIBJFbNv4elPSqQ"
+        },
+        {
+          "videoId": "5tYRBWTyg8o",
+          "title": "Queen - I'm in Love with My Car",
+          "channel": "Terah Dawn",
+          "durationMs": 185000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5tYRBWTyg8o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ncxHVc6ag5AP4Q4LaJ5TBiYvYTiA"
+        }
+      ],
+      "acceptable": [
+        "OfmO-2RAfCE"
+      ],
+      "note": "MusicBrainz spells the title with a typographic apostrophe."
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "You’re My Best Friend",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 172093
+      },
+      "candidates": [
+        {
+          "videoId": "MhMFTuK8fg4",
+          "title": "You're My Best Friend",
+          "channel": "Queen",
+          "durationMs": 171000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "En5nbqKMeVk",
+          "title": "You're My Best Friend",
+          "channel": "Adam Pascal, Max Crumm",
+          "durationMs": 104000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cZMXgkqetCHRPu8oSWoSy0t0LYg7Gy7GghRj0NhkbJh0lCFZOGnNE3lw6szmDFnSXmgnq5MCQYGNAW_E=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fYF0UgnEUrg",
+          "title": "You're My Best Friend (Eres Mi Mejor Amigo)",
+          "channel": null,
+          "durationMs": 208000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/CCr_KnCnGlVPjKOz9J_Vj_Q7zozgxFFgbxNwBLLCn--yAdbEj0dUi3NITTL4WUaNXfj1guaPmXVfut8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "K48Tniuyydk",
+          "title": "You’re My Best Friend",
+          "channel": "Pierre Vangelis",
+          "durationMs": 174000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6UD9BGYUAMEBqOnd0bt1BVCZedlbeEVkSpssqlF09BTobuirPB6UvsVhMxM1h6s8OQU2K-OnHCkOp4SJ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "4ej0cRyhdxU",
+          "title": "You're My Best Friend",
+          "channel": null,
+          "durationMs": 159000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/k1fWR-7g_CtXrPhCfAYYvifdFXVVDY84rHRPW3b3XkkEOo9bjqhw3-TGJcIiWDQ1pGw61UHZCHp30YQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fzVVzi5x6QI",
+          "title": "You're My Best Friend",
+          "channel": "Sheet Music Boss",
+          "durationMs": 178000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3qyKaAqGzG_8K0S0W2mtcNSJ6n4D3ljGkIqAbnS1hEzEu3AXFW6huwqwGS5DOOkAk33jFwWa6n-rxauwWA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HaZpZQG2z10",
+          "title": "You're My Best Friend",
+          "channel": "Queen",
+          "durationMs": 188000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HaZpZQG2z10/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kJu8wFm0tpnZk2c-UeFpjiHJlsPw"
+        },
+        {
+          "videoId": "apjT5njTdOE",
+          "title": "[한글자막] Queen - You’re My Best Friend (Live at Hammersmith 1979)",
+          "channel": "수성",
+          "durationMs": 124000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/apjT5njTdOE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3iRQj4SLygXr0SKb0E6oVc2-o4A"
+        },
+        {
+          "videoId": "U8D_rB68gzQ",
+          "title": "Queen's You're My Best Friend",
+          "channel": "boospet",
+          "durationMs": 171000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/U8D_rB68gzQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lz9IMTe2xo57PeKKulPd75QcXkug"
+        },
+        {
+          "videoId": "OoAczcq0s60",
+          "title": "You're My Best Friend - Queen - Tu Eres Mi Mejor Amigo - Reina (Friendship Riders)",
+          "channel": "Aldo Uriel",
+          "durationMs": 182000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OoAczcq0s60/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mCY9y_d-eAr3Uo7FIhAc8bMowE5g"
+        },
+        {
+          "videoId": "t5VOcx3C4S8",
+          "title": "queen you'r my best friend français",
+          "channel": "romu ald",
+          "durationMs": 173000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/t5VOcx3C4S8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k8D3m_Bqs7jQWdAzCCutu-wKTlqw"
+        },
+        {
+          "videoId": "NIj7iwG8IkE",
+          "title": "Queen - You're My Best Friends (Only Keys)",
+          "channel": "ovolollo91",
+          "durationMs": 174000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NIj7iwG8IkE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lYXrShheE9R5M409hJb3I4nG9pXQ"
+        }
+      ],
+      "acceptable": [
+        "MhMFTuK8fg4"
+      ],
+      "note": "MusicBrainz spells the title with a typographic apostrophe; several same-title songs by other artists."
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "’39",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 210306
+      },
+      "candidates": [
+        {
+          "videoId": "59CawSTBUTk",
+          "title": "'39",
+          "channel": "Queen",
+          "durationMs": 211000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nLn1gxvYiZqzXOY9HyUXVXbFtmR5nhY8sDpbvBT1aw-Ejjsz__Nz90sZoc4nZgff2sf8WjowuVRVBlBTww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8Wt2k2v0iwc",
+          "title": "'39 (Live At Earl's Court, London / June 1977)",
+          "channel": "Queen",
+          "durationMs": 227000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "cASCgdP6PdM",
+          "title": "I Was Born To Love You (Special Edition)",
+          "channel": "Freddie Mercury",
+          "durationMs": 220000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RMcxlcAqNQ5oCK0gzhmXtjcNRDPerL1_eqZmcQkdKUURmGN1oljhlh0YUdr-0OqgK_pc7HYYNAp4OE4X=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QZJOLeSvQPo",
+          "title": "Hammer To Fall",
+          "channel": "Queen",
+          "durationMs": 219000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7w2KfPsMfLLHEX7LGf8F7myCByu-4PiMlVJjBpfV1VRPoTC786MhF9-kPnAb4K_6aBSZBOyUH5WUFndz=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QzrnTk94hZ8",
+          "title": "'39 (Live, European Tour / 1979)",
+          "channel": "Queen",
+          "durationMs": 207000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TM8I8Sr-jhejaY57UXTZ1_z1ii5AjScEz4-toiPMUDOpRf_dtF8dlh4eCXyZ7_Cl0jqWm8Y0XHwmhgdY=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "D4uIqAHKdYk",
+          "title": "Somebody to Love",
+          "channel": "George Michael, Queen",
+          "durationMs": 319000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/EZzlOI18qsuIPWMItLZOv9ApcStkhBpp1t_H4GOYY9SaxG4pdM7zoSfzdJfCpmvHDsNKIW74oC215UgS=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "kE8kGMfXaFU",
+          "title": "'39",
+          "channel": "Queen",
+          "durationMs": 218000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kE8kGMfXaFU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kffPvoYQJRpUwuF66ErxwWvZqFSQ"
+        },
+        {
+          "videoId": "9Hbw0Bpvqqg",
+          "title": "39 Queen (Earls Court 6\\6\\1977) (live video)",
+          "channel": "Queen Official Fans Channel",
+          "durationMs": 230000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9Hbw0Bpvqqg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l0_RElmZMgXVBvccO6aAN4KX0FiQ"
+        },
+        {
+          "videoId": "fyR9fAUmunM",
+          "title": "´39 - Queen (Instrumental)",
+          "channel": "White Queen",
+          "durationMs": 210000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fyR9fAUmunM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nVpWb2XXAHcTEZpQp1W3kYKJpIGw"
+        },
+        {
+          "videoId": "DYx-4jBsDqM",
+          "title": "QUEEN - '39 + lyrics",
+          "channel": "Cinzia Diaferio",
+          "durationMs": 211000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/DYx-4jBsDqM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kmKnCIT2tIfbgS7k6fv0T_H-lg4A"
+        },
+        {
+          "videoId": "sSA-oS3Iing",
+          "title": "'39 (Live At Earl's Court / June 7th, 1977) - Queen",
+          "channel": "7SeasOfQ",
+          "durationMs": 228000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sSA-oS3Iing/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kIHZFDqxt2GJOBDyQn-XZjFa_IFg"
+        },
+        {
+          "videoId": "VTSsLFiUxhc",
+          "title": "Queen - '39 ( With Lyrics ) Stereo ♫",
+          "channel": "Pabloistify",
+          "durationMs": 207000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VTSsLFiUxhc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kW9RN2WdS24sQMHoEOLBxIXsk8jw"
+        }
+      ],
+      "acceptable": [
+        "59CawSTBUTk"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Sweet Lady",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 247933
+      },
+      "candidates": [
+        {
+          "videoId": "1wz_9bWbwIQ",
+          "title": "Sweet Lady",
+          "channel": "Queen",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JkTDwzKXoTM",
+          "title": "Good Old-Fashioned Lover Boy",
+          "channel": "Queen",
+          "durationMs": 174000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/0Rci3Dg5o5ZhzriljJn_cyV7cYR0BIoMkkbXHr8rT2s3UlJcNNLtdXWmjkDnIQpq4Nyr-MQbLh3rnw4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "cC_9nc4QOgQ",
+          "title": "Killer Queen",
+          "channel": "Queen",
+          "durationMs": 181000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KeFbvxsRd8HfwZCoMFYZWL9kuM-DbJNx6VP1YBnnSIY_4gEmdzFeBqYkRfF8g4cinxoYtwAzYXVOxPY9Fg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "oZZqfIz4-Hs",
+          "title": "Queen of May (Song to Our Lady)",
+          "channel": "Father Sydney MacEwan",
+          "durationMs": 181000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3iC5XfeJ4cSwJIfcxS-6xB_kbi6wvs1KqM2hoV7YOxAaMTnfshFdTGqyylLi-peqHLRVN0Zj4q7DDdAo=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "FvMpOzVrRwI",
+          "title": "Sweet Sweet Girl To Me",
+          "channel": "The Kingbees",
+          "durationMs": 145000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cU1pPRBg95t8l12ZNovS7GSsBk9QMVJNNUv8Qhmd4mwMws4efa7MxkzfR3GvCKDwufq6mvFi5yRl-lFz2A=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dHec9j558IM",
+          "title": "Sweet Queen",
+          "channel": "The Phorms",
+          "durationMs": 296000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DtC7DgvVdb2M7RGk-2jFpb3O0T_Er2NIx9D53x86cIrJV863C-6Y1FhSLQssJ2ciXqoUU-9GLR9IGnI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "hdCICEB-_fk",
+          "title": "Sweet Lady",
+          "channel": "Queen",
+          "durationMs": 251000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hdCICEB-_fk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lJPUcCK_LIMyZTM2LOZ2i8nRKKzQ"
+        },
+        {
+          "videoId": "ZksRFZEZCvI",
+          "title": "Queen - Sweet Lady (1975)",
+          "channel": "70s Rocker",
+          "durationMs": 244000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZksRFZEZCvI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3maAAzMIskE1V6pcC8CZjgn8gjfXA"
+        },
+        {
+          "videoId": "Vp8JJ0Be1T4",
+          "title": "Queen - Sweet Lady",
+          "channel": "Chinwonder2",
+          "durationMs": 244000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Vp8JJ0Be1T4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lVOMH4iMqXO3wp6T9wNIvmW_f-yA"
+        },
+        {
+          "videoId": "JwAg2YyNAxE",
+          "title": "QUEEN - Sweet Lady (video mix by Bizu)",
+          "channel": "Fabricio Bizu",
+          "durationMs": 167000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JwAg2YyNAxE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kdca1iJzDudUBZyV3OoMygS-_2LQ"
+        },
+        {
+          "videoId": "0ALnOJIU2mE",
+          "title": "Queen - Sweet Lady (Live At Hyde Park: 18/09/1976)",
+          "channel": "_officialqueenbandfanpage",
+          "durationMs": 254000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0ALnOJIU2mE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ntqkKnlpxTfLKU8NLKpZ_fmHZgwQ"
+        },
+        {
+          "videoId": "0J4kUrJcvfI",
+          "title": "Queen - Sweet lady (napisy PL)",
+          "channel": "Szymon Agres I",
+          "durationMs": 244000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0J4kUrJcvfI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lxODzojWk3v91NVumjVziM7BLh-w"
+        }
+      ],
+      "acceptable": [
+        "1wz_9bWbwIQ",
+        "hdCICEB-_fk"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Seaside Rendezvous",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 138666
+      },
+      "candidates": [
+        {
+          "videoId": "KJ8FkswvKp4",
+          "title": "Seaside Rendezvous",
+          "channel": "Queen",
+          "durationMs": 135000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Dmhz60r3sOg",
+          "title": "Forever (Remastered 2007)",
+          "channel": "The Beach Boys",
+          "durationMs": 162000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8FDz5fDYa8WSPz10EhG41IW5D3a8wpIJtHFXJyIkVrf4iw5wjxaNVatbTlLCXuyMM1aKNHVb8qTRJ98=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-w3KXUSMUY4",
+          "title": "Breakthru' (Karaoke Version)",
+          "channel": "The Karaoke Crew",
+          "durationMs": 205000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7WL6YPQgts1jxi6gjyuvt54aTuU3f0jeRN7-fD_izfTr4JL-5m-fULSyK1UxytkRckdKhtaAYMmkRRsK4A=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QS16xgU45sg",
+          "title": "Breakthru' (In the Style of Queen) [Karaoke Version]",
+          "channel": "Ameritz Audio Karaoke",
+          "durationMs": 209000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/tzPtJHhUksI2s2-8qIBmyj9RA378mLGTXJwRllom6tuS_sEMoR9fOKgD8KlqnJYuqVxOCI1IiXl5Fw0wVA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ePrAk-VNdqA",
+          "title": "Rendezvous",
+          "channel": "The Hit Co.",
+          "durationMs": 275000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SHVYeDdP5d9pAcuLmOJEzfBlxWI5PuGNFJrHhj-J2ntpXJLrYTK7Gk6cH92fEe-5JQ0PMwede7MQrT0fYg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "1WuVzx2yBSw",
+          "title": "Breakthru' (Originally Performed by Queen) [Karaoke Version]",
+          "channel": "The Karaoke A Team",
+          "durationMs": 216000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/HsonfddjbrjcUtUx9_UTbXRA676eNEHCb-rfIE9qO59Zyy8a3c0xAlz8inf-vwZuF6a4HCk6SytNew=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "36nqGs_Dvws",
+          "title": "Seaside Rendezvous",
+          "channel": "Queen",
+          "durationMs": 148000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/36nqGs_Dvws/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSOPSd9BCZCaevS0B-qQsBLt9yuA"
+        },
+        {
+          "videoId": "SLyoMEa4c9Y",
+          "title": "Seaside Rendezvous - Queen || sub. español ||",
+          "channel": "-I am Your Little Bow-",
+          "durationMs": 134000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SLyoMEa4c9Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nhN4S0MDQFKyoUrU8AEdwTZA_nYQ"
+        },
+        {
+          "videoId": "LGQ7jcQuHCE",
+          "title": "Seaside Rendezvous by Queen but it’s sped up",
+          "channel": "doms",
+          "durationMs": 108000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LGQ7jcQuHCE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mbLgChCdVjUd1yaAakDkyk926lRg"
+        },
+        {
+          "videoId": "ZSaMYkjIkf8",
+          "title": "Seaside Rendezvous",
+          "channel": "Queen",
+          "durationMs": 135000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZSaMYkjIkf8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3njBQgbhqEvJ3g2g17YlUvYs8if6A"
+        },
+        {
+          "videoId": "M4PlkfrL2Mg",
+          "title": "Queen   Seaside rendezvous 1975",
+          "channel": "TODA LA MUSICA 5000",
+          "durationMs": 135000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/M4PlkfrL2Mg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mpc4lf3SEwtNDKq6jSvZF7WWqrDA"
+        },
+        {
+          "videoId": "MmZYGA6WbBY",
+          "title": "Queen  - Seaside Rendezvous - Ragtime cover + music sheets",
+          "channel": "Gigi",
+          "durationMs": 47000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MmZYGA6WbBY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lB-SqL-5NIVpJtV7zDOHhQG-4E2w"
+        }
+      ],
+      "acceptable": [
+        "KJ8FkswvKp4",
+        "ZSaMYkjIkf8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "The Prophet’s Song",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 498533
+      },
+      "candidates": [
+        {
+          "videoId": "XnKboNCjhS0",
+          "title": "The Prophet's Song",
+          "channel": "Queen",
+          "durationMs": 501000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "RyRNQ_uVjJE",
+          "title": "The Prophet's Song (Live at The Royal Danish Opera)",
+          "channel": "Queen Machine",
+          "durationMs": 510000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/sawnnwEd3_7unlRu4lEcPymqvffaoNQrAkC4RrA-xOdx_1bneu-DA2fs4ItQhBB2PbpDy9-ZSIb9FYw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OkAuVN0qhFU",
+          "title": "The Prophet´S Song",
+          "channel": "The Bohemian Champions",
+          "durationMs": 485000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/mL9Pz2vBPx9STs2z0omk7FEWV0rn76oDI5-HMWxPOT55lzKtac_t-dQt0JE7nHqwISXiWaIjnMNTyIxA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "FXd0JR2SRE8",
+          "title": "Queen Of Spades",
+          "channel": "Styx",
+          "durationMs": 341000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/iPCXMIAVmCztMOppTCduQgD-mce83k237Je48a828LO_G-BcjisYGghith0mPrV-bmbNul_egL4KNUYY1Q=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "vzqVepj6YwI",
+          "title": "The Miracle",
+          "channel": "Queen",
+          "durationMs": 298000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3b4lOl43XTf0GQjbC63srstX0ZK7EXptaqc0vbq7PmI5kkIEJq0qdA35kzmY5cp38Kgo200HHb3kDTND=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "jdb8fzY-oVA",
+          "title": "Mukanjyo",
+          "channel": "Survive Said The Prophet",
+          "durationMs": 193000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ofIuUnKTOpp1mydhb7fqLUPIuzJLMTqPhaooqR-XjQ_FxCmMPNMHE8dHFQpXIYYfGTTr_9ApCGb6qJt-=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HzdjMLKKdgk",
+          "title": "The Prophet's Song",
+          "channel": "Queen",
+          "durationMs": 508000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HzdjMLKKdgk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3muAZxHghtqUHgiUyNQ2TWzKDsZ7w"
+        },
+        {
+          "videoId": "U2YuVxN9sVc",
+          "title": "The Prophet's Song (2021 Music Video Remaster) - Queen",
+          "channel": "7SeasOfQ",
+          "durationMs": 504000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/U2YuVxN9sVc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l0PfPxkzlsugxZXtoenwfVHltChg"
+        },
+        {
+          "videoId": "FcoG0q8qXbo",
+          "title": "14. The Prophet's Song (Queen - Live in Glasgow 12/16/75)",
+          "channel": "Ryan's Colorado Queen Productions",
+          "durationMs": 473000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FcoG0q8qXbo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nl0r39lJcZ0Gt3qhx-TANxXdoK9w"
+        },
+        {
+          "videoId": "YtP53KFBm3g",
+          "title": "Queen - The Prophet's Song / Love Of My Life (2015 Vinyl LP) - Technics 1200G / AT33PTG/II",
+          "channel": "AudioPhil",
+          "durationMs": 722000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YtP53KFBm3g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kvBNCf6PC_pnopKYX4hDlDHnpu2w"
+        },
+        {
+          "videoId": "_dG-psi5gn4",
+          "title": "Queen The Prophet's Song Live Boston 1976",
+          "channel": "queenFans75",
+          "durationMs": 358000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_dG-psi5gn4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kgkSAsXdt-kxVGwTeGtu5zTOZnXw"
+        },
+        {
+          "videoId": "odGvIh63sOY",
+          "title": "Queen: The Prophet's Song (Slide Show)",
+          "channel": "justslightlymad1946",
+          "durationMs": 502000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/odGvIh63sOY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mkLeEUVYuCcELMMeAd2kO5RIfstg"
+        }
+      ],
+      "acceptable": [
+        "XnKboNCjhS0",
+        "HzdjMLKKdgk"
+      ],
+      "note": "The official upload on the Queen channel carries a few seconds of padding."
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Love of My Life",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 220426
+      },
+      "candidates": [
+        {
+          "videoId": "_IL77qFKgRw",
+          "title": "Love of My Life",
+          "channel": "Queen",
+          "durationMs": 218000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nLn1gxvYiZqzXOY9HyUXVXbFtmR5nhY8sDpbvBT1aw-Ejjsz__Nz90sZoc4nZgff2sf8WjowuVRVBlBTww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "xEwGSksShDs",
+          "title": "Love Of My Life",
+          "channel": "바비킴 Bobby Kim",
+          "durationMs": 289000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cbOYgdLOT43AYRzH3gWzmcYQGv_HstTQofPwJYECunosv9dkct5NK_7IjnfS76sL4V89b3cCxoE3iamx=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YkLLcIKhJ64",
+          "title": "Dancing Queen",
+          "channel": "ABBA",
+          "durationMs": 231000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/uwZJDAz4hZnM_CYZS3Lgcibm1UFShAVDQqqCN4wZytyZAbFPqk-bB4MvIahp4Egszu0ulGncj459bB0b=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "IamIo0ZJFIw",
+          "title": "Love of My Life (Live)",
+          "channel": "Queen",
+          "durationMs": 237000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6k4MpVZF16KyPlrupSbxNdmPlr0kUooTzYb6alowSRytkP1K2MEkxItw-TwpR5UwMzitk0hoqPfKpf04Ag=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2INyZYYAbTE",
+          "title": "You Are The Only Love Of My Life",
+          "channel": "Soulful Teen",
+          "durationMs": 333000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cz0MvrVMQPi51dTzn-LC8aWPJDOfkWfJAG0YIN52WpVd_6PsIV0fr983STHrP1k8lrhqudqYV-fIbpw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "WsURKnXOvXo",
+          "title": "There Must Be More To Life Than This (Special Edition)",
+          "channel": "Freddie Mercury",
+          "durationMs": 182000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RMcxlcAqNQ5oCK0gzhmXtjcNRDPerL1_eqZmcQkdKUURmGN1oljhlh0YUdr-0OqgK_pc7HYYNAp4OE4X=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sUJkCXE4sAA",
+          "title": "Love of My Life",
+          "channel": "Queen",
+          "durationMs": 222000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sUJkCXE4sAA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kqMgR-AZE8IlImXnDrQcEpSK0PaA"
+        },
+        {
+          "videoId": "4Ba5Qu8dwSk",
+          "title": "Queen Love of My Life Piano Cover Cole Lam 12 Years Old",
+          "channel": "Cole Lam",
+          "durationMs": 220000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4Ba5Qu8dwSk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l3Qnn8pMfRmsLlY2v_kMBboVGw6Q"
+        },
+        {
+          "videoId": "vNsEEvRMtGI",
+          "title": "Queen - Love of my life (Rock Montreal 1981) - HD 720",
+          "channel": "Salvatore Valastro",
+          "durationMs": 247000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vNsEEvRMtGI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lDACaXnxckvWsKrLjsZk0w0TTSTQ"
+        },
+        {
+          "videoId": "xhvNUeWVcSg",
+          "title": "Queen - Love of my life (tradução/legendado)",
+          "channel": "Trechos e Legendas",
+          "durationMs": 209000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xhvNUeWVcSg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lp8huN7nrTxRBWCPlCsBhhTG5z-Q"
+        },
+        {
+          "videoId": "F64yN5tbE6k",
+          "title": "Love of my life (Queen live @ Houston 1977)",
+          "channel": "arcadata",
+          "durationMs": 240000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/F64yN5tbE6k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lOz9re5GFXKWt089GZedf-OiJcxw"
+        },
+        {
+          "videoId": "RTvwyUoM-mw",
+          "title": "Queen - Love Of My Life - EASY Piano Tutorial by PlutaX",
+          "channel": "Peter PlutaX",
+          "durationMs": 196000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RTvwyUoM-mw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l7fM4jsywk2jODSrp6YZI8lQXBxQ"
+        }
+      ],
+      "acceptable": [
+        "_IL77qFKgRw",
+        "sUJkCXE4sAA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Good Company",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 203200
+      },
+      "candidates": [
+        {
+          "videoId": "CPBiUgwys5E",
+          "title": "Good Company",
+          "channel": "Queen",
+          "durationMs": 204000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRLB9lsBbc_g6BRmP4cWqgROpggnuP6HLYAzHERXJzYVkkFBCTP5AKdF3O3QOJj_JhH0TxmdHVGrzcCD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "c2SWp_gO0L8",
+          "title": "Long Away",
+          "channel": "Queen",
+          "durationMs": 214000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gqJrpCI5HEphl-vgiTIzSW4l-NFgOnFWRMnV23kdj6TQFqgLhM0Oa_33233HO_M0AE_tTtkw4MQA63o=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "GrAcq6HWrtY",
+          "title": "Queen of Clubs",
+          "channel": "KC & The Sunshine Band",
+          "durationMs": 184000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WyK1BAzpEh7ThjiSS7IUAnv9v1sXK-OwKUCB6YXZlWubZLJbBUsvTbfUZHyr2bBW9ksM2yyU0rWUFIhy=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "gvJvoD0EbQ0",
+          "title": "Good Biscuits",
+          "channel": "Memphis Minnie",
+          "durationMs": 163000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/pTuRbLWDpU3_iZh0KrMQFbBhUf24Pq5T7NUVMSXEBJo-oIhpmk9Be-JYKlj-RwQgaPHOb3ynukevCmO-xA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "qPdkbdJFe9o",
+          "title": "God Save the Queen",
+          "channel": "Thierry de Cara",
+          "durationMs": 204000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/OZ4d40abtZTusHg6U5THVi4h_y7nak4ArY6XOBIihc_cWoT3XW41ACOu42eXqlY7cyYht0wo0pDuuuTSXw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "jD2RRCNYEH4",
+          "title": "Pastime with Good Company",
+          "channel": null,
+          "durationMs": 202000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rHxj2FuXn1ZMV0UqvFCa21dG53bLu2Vk4Ty5-IyyqbqcYdvPye5D7G-655xOg1yeF6y6kPvqXyFIs_U=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XQo5tqwAwgE",
+          "title": "Good Company",
+          "channel": "Queen",
+          "durationMs": 210000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XQo5tqwAwgE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nmwiHUTCUqS5sYES47srYMK6CR2Q"
+        },
+        {
+          "videoId": "2-qX2i9E4s0",
+          "title": "Queen Good Company",
+          "channel": "TRONELAS MUSICA",
+          "durationMs": 355000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2-qX2i9E4s0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kDm7jzmQsjVJ_3YtSMG8tlgttPRg"
+        },
+        {
+          "videoId": "sjhSdUe7aeQ",
+          "title": "Good Company",
+          "channel": "Queen",
+          "durationMs": 205000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sjhSdUe7aeQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kbIfHGbLggYxfpnBI8AETgNlB5Ag"
+        },
+        {
+          "videoId": "yg2_DB02_e8",
+          "title": "Queen - Good Company",
+          "channel": "Chinwonder2",
+          "durationMs": 204000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yg2_DB02_e8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mVSrQVKwbDmHuaayse3AU0deKuAQ"
+        },
+        {
+          "videoId": "z7wHE4Vm6TM",
+          "title": "Queen   Good company 1975",
+          "channel": "TODA LA MUSICA 5000",
+          "durationMs": 204000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/z7wHE4Vm6TM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nvoktTy1QIik2Hzdt86bGpMLDW1Q"
+        },
+        {
+          "videoId": "kAT4KaE3-DI",
+          "title": "QUEEN   Good Company HQ",
+          "channel": "Blackagar Boltagon",
+          "durationMs": 206000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kAT4KaE3-DI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lc8YQnIhhdMIIE9GwFYCJS-dUA8w"
+        }
+      ],
+      "acceptable": [
+        "CPBiUgwys5E",
+        "sjhSdUe7aeQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "Bohemian Rhapsody",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 353573
+      },
+      "candidates": [
+        {
+          "videoId": "BSTsnWoslP4",
+          "title": "Bohemian Rhapsody",
+          "channel": "Queen",
+          "durationMs": 355000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nLn1gxvYiZqzXOY9HyUXVXbFtmR5nhY8sDpbvBT1aw-Ejjsz__Nz90sZoc4nZgff2sf8WjowuVRVBlBTww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "CbSpT4ROVu0",
+          "title": "Keep Yourself Alive (Live At The Rainbow, London / March 1974)",
+          "channel": "Queen",
+          "durationMs": 237000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/O5s5RRKQlzPOI3IFSW-BuFMx4VxXk-GrZEuIZGlzrzkd2DTQ5FwVUHZ7pSkvyupQLHy3QLeFKYztBfeUPg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "001WSZT0NG4",
+          "title": "Bohemian Rhapsody (Live)",
+          "channel": "God Save the Queen",
+          "durationMs": 336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/S-UsfKUHubjRmBk2sL8LgijolDKuBUWmBKw6TxWvOW0nbnjLRwbjpikfOXgi4g5QZAi5ee0qB1pO9iTB=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "E5_0QSyIdZ4",
+          "title": "Bohemian Rhapsody (Live)",
+          "channel": "God Save the Queen",
+          "durationMs": 397000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Tf79XxWBqLbxnkk3nyyLwiKfopuyDfmWWsYkc59hXDfN0Fi3ypxAxl_kSnjGWKtkEuMVoPawBA8yyZrd=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "r4BYQMyPqR8",
+          "title": "Bohemian Rhapsody",
+          "channel": "Sungha Jung",
+          "durationMs": 368000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/0GQq-bS6ktYsxF5cb1VtNgx5D2WKOrwnda2hWzgO0uWo9vBenbpoHCp7BCH4rZdPYZV3fJFCyZbTP-ecdA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ODNWNu6SrbU",
+          "title": "Bohemian Rhapsody",
+          "channel": "Royal Philharmonic Orchestra",
+          "durationMs": 362000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/QtiITd_TLB7vPDAPKutMdDp1yILXQO4aZnsJa_RrXty0TyHD4h1pligRkf8wvYpnNJtm4RYDwHG9C51K=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fJ9rUzIMcZQ",
+          "title": "Bohemian Rhapsody (Digital Remaster)",
+          "channel": "Queen",
+          "durationMs": 360000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fJ9rUzIMcZQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lsQhmUoD8y1EjuRw739pQAHDsUjw"
+        },
+        {
+          "videoId": "vbvyNnw8Qjg",
+          "title": "Queen - Bohemian Rhapsody (Live Aid 1985)",
+          "channel": "Live Aid",
+          "durationMs": 165000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vbvyNnw8Qjg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lzuh17ebcHPYn7R9sfEjyeFHgEGw"
+        },
+        {
+          "videoId": "PadKCVBIN94",
+          "title": "Queen - Bohemian Rhapsody 1981 Live Video Full HD",
+          "channel": "NEA ZIXNH",
+          "durationMs": 316000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PadKCVBIN94/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m7rS-nZv7pCfH6e0AhFmcV8_0lOQ"
+        },
+        {
+          "videoId": "5zLnaNY58j8",
+          "title": "Queen - Bohemian Rhapsody (Lyrics)",
+          "channel": "7clouds Rock",
+          "durationMs": 355000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5zLnaNY58j8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lstCSrjvyExUwgeRvnIllbqIxw1Q"
+        },
+        {
+          "videoId": "9Lxm0iSnKNc",
+          "title": "Queen - Bohemian Rhapsody (Karaoke Version)",
+          "channel": "Sing King",
+          "durationMs": 375000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9Lxm0iSnKNc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nV993Qu0QiJqSKWp5pKqoOZFJv2w"
+        },
+        {
+          "videoId": "xG16sdjLtc0",
+          "title": "Bohemian Rhapsody",
+          "channel": "This Is Queen",
+          "durationMs": 355000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xG16sdjLtc0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n0q9Sqh2KOMfF1Iow25YutYIojZQ"
+        }
+      ],
+      "acceptable": [
+        "BSTsnWoslP4",
+        "fJ9rUzIMcZQ"
+      ],
+      "note": "The official video carries the album audio with a few seconds of padding."
+    },
+    {
+      "track": {
+        "artistName": "Queen",
+        "trackTitle": "God Save the Queen",
+        "albumTitle": "A Night at the Opera",
+        "durationMs": 75626
+      },
+      "candidates": [
+        {
+          "videoId": "UKqccFzRXnc",
+          "title": "God Save the Queen",
+          "channel": "Queen",
+          "durationMs": 76000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/nLn1gxvYiZqzXOY9HyUXVXbFtmR5nhY8sDpbvBT1aw-Ejjsz__Nz90sZoc4nZgff2sf8WjowuVRVBlBTww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "WVjrgP-Xsas",
+          "title": "God Save the Queen (Live At Wembley Stadium / July 1986)",
+          "channel": "Queen",
+          "durationMs": 88000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zOiEny1OJIkpHAXOk2OSLfEGvAxnsQc5xTle6oJrufGTzgrdRedtDOGp2VECUiJgsXxM08yXcJZAnAp-=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "m_JApRWCZ2o",
+          "title": "God Save the Queen (Live)",
+          "channel": "Queen",
+          "durationMs": 88000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6k4MpVZF16KyPlrupSbxNdmPlr0kUooTzYb6alowSRytkP1K2MEkxItw-TwpR5UwMzitk0hoqPfKpf04Ag=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MVhsof-ncEE",
+          "title": "God Save The Queen (Emotive)",
+          "channel": "Patrick Thomas Hawes",
+          "durationMs": 160000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Bwem4hHXGEzou6zpRh_YSNVXuxqA25-3IiS0z4agjm39XszhojijEDr9ncwdw2LzJGFnMWhhB8l0RLg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "SbIIg3iVbQ4",
+          "title": "God Save The \"Queen\"",
+          "channel": null,
+          "durationMs": 569000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/g56_zuS7fz9CoyIaA3Q26iKMGtR5j0n23ZGNRJzCu-FxqKm23MP96anIRlH1jo1HB0VW4ptfiU5hiypLYg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "X-0MndwZDGw",
+          "title": "Traditional: God Save The King (British National Anthem)",
+          "channel": "City of London Choir, Royal Philharmonic Orchestra, Hilary Davan Wetton",
+          "durationMs": 99000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/mbDfoOfM6j61Nm-11tZ8nrokikdb-U2nXCVw6mhqDK0j57sH3xsPtMLe1p6h_gEqNfCru7NBeuSg0_-F=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "by_MpxjhpxE",
+          "title": "\"God Save the Queen\" | Himno Nacional del Reino Unido (1952-2022) [Español]",
+          "channel": "Wicalos",
+          "durationMs": 134000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/by_MpxjhpxE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kWlKoUj7DuhDCo95XTD_J_jScLFg"
+        },
+        {
+          "videoId": "513g72j062U",
+          "title": "God Save the Queen - Arr. Carlos Marques ♫ Medley",
+          "channel": "AfinaudioTube",
+          "durationMs": 571000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/513g72j062U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOWRaSQGBsl4NcZ3GYLzpoaUUN2Q"
+        },
+        {
+          "videoId": "dDxdMbvrymk",
+          "title": "Horowitz plays God Save the Queen for Prince Charles [1982]",
+          "channel": "HS: HorowitzScores™",
+          "durationMs": 85000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dDxdMbvrymk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lFAlhibK5BT8kb48r1NJXERcDz4w"
+        },
+        {
+          "videoId": "AwziS2aE6Ww",
+          "title": "God Save The Queen - British National Anthem",
+          "channel": "DCFCfans",
+          "durationMs": 164000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AwziS2aE6Ww/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kAVLB8eijWvPzulZiZfBh1CAR9ng"
+        },
+        {
+          "videoId": "sKm7SNC-Ntw",
+          "title": "GOD SAVE THE QUEEN - Australian Version",
+          "channel": "balancedaustralia",
+          "durationMs": 110000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sKm7SNC-Ntw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mg-r-uKHjBjk4XAM88syASbmOVdw"
+        },
+        {
+          "videoId": "pUtx1c2_iLw",
+          "title": "Royal Anthem of Canada [until 2022]: God Save the Queen (extended version)",
+          "channel": "Duke of Canada",
+          "durationMs": 148000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/pUtx1c2_iLw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3krRSXid2Trc3tZ-kL0h9VL-T0acg"
+        }
+      ],
+      "acceptable": [
+        "UKqccFzRXnc"
+      ],
+      "note": ""
+    }
+  ]
+}

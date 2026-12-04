@@ -32,9 +32,7 @@ export default function LoginForm() {
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
               {t("title")}
             </h1>
-            <p className="text-gray-500 dark:text-gray-400">
-              {t("subtitle")}
-            </p>
+            <p className="text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
           </div>
           <div>
             <StatefulForm action={formAction}>

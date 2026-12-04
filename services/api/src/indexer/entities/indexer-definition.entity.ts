@@ -4,13 +4,17 @@ export enum IndexerMediaCategory {
   MOVIES = 'MOVIES',
   TV = 'TV',
   ANIME = 'ANIME',
+  MUSIC = 'MUSIC',
 }
 
 registerEnumType(IndexerMediaCategory, { name: 'IndexerMediaCategory' });
 
 @ObjectType()
 export class IndexerDefinition {
-  @Field({ description: "Prowlarr's definition identifier (definitionName). Opaque to web." })
+  @Field({
+    description:
+      "Prowlarr's definition identifier (definitionName). Opaque to web.",
+  })
   definitionName: string;
 
   @Field()
@@ -18,7 +22,8 @@ export class IndexerDefinition {
 
   @Field(() => String, {
     nullable: true,
-    description: 'As Prowlarr reports it (e.g. en-US). Null when Prowlarr reports none.',
+    description:
+      'As Prowlarr reports it (e.g. en-US). Null when Prowlarr reports none.',
   })
   language: string | null;
 
@@ -31,6 +36,8 @@ export class IndexerDefinition {
   })
   needsFlareSolverr: boolean;
 
-  @Field({ description: 'This Prowlarr already holds an indexer of this definition.' })
+  @Field({
+    description: 'This Prowlarr already holds an indexer of this definition.',
+  })
   configured: boolean;
 }

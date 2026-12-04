@@ -10,7 +10,8 @@ export type SettingKind =
   | 'enum'
   | 'languages'
   | 'enum_list'
-  | 'cron';
+  | 'cron'
+  | 'folder_name';
 
 export type SettingCatalogEntry = {
   kind: SettingKind;
@@ -23,12 +24,34 @@ export type SettingCatalogEntry = {
 // prisma/seeds/settings.ts's seeded default ('1080p') can't import this
 // constant (that file runs under plain ts-node with no `@/*` alias support —
 // see prisma/seeds/index.ts) but must stay one of these five values.
-export const COMPRESSION_RESOLUTIONS = ['4k', '1080p', '720p', '480p', '360p'] as const;
+export const COMPRESSION_RESOLUTIONS = [
+  '4k',
+  '1080p',
+  '720p',
+  '480p',
+  '360p',
+] as const;
 
 // Spec 058, REQ-4
-export const DEFAULT_COMPRESSION_RESOLUTION: (typeof COMPRESSION_RESOLUTIONS)[number] = '1080p';
+export const DEFAULT_COMPRESSION_RESOLUTION: (typeof COMPRESSION_RESOLUTIONS)[number] =
+  '1080p';
 
-export const SUBTITLE_TEXT_FORMATS = ['srt', 'ass', 'webvtt', 'mov_text'] as const;
+// Spec 127, REQ-1
+export const MUSIC_FORMATS = ['flac', 'opus', 'mp3'] as const;
+
+// Spec 128, REQ-3
+export const MUSIC_LIBRARY_LAYOUTS = [
+  'perceptor',
+  'album_year',
+  'disc_folders',
+] as const;
+
+export const SUBTITLE_TEXT_FORMATS = [
+  'srt',
+  'ass',
+  'webvtt',
+  'mov_text',
+] as const;
 export const SUBTITLE_IMAGE_FORMATS = ['pgs', 'vobsub', 'dvb'] as const;
 
 export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
@@ -36,15 +59,33 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   path_movies: { kind: 'path', rootId: 'library' },
   path_shows: { kind: 'path', rootId: 'library' },
   path_shorts: { kind: 'path', rootId: 'library' },
+  // Spec 128, REQ-1
+  path_music: { kind: 'path', rootId: 'library' },
   tracker_api_key: { kind: 'secret' },
   movie_db_api_key: { kind: 'secret' },
-  opensubtitles_username: { kind: 'string' },
-  opensubtitles_password: { kind: 'secret' },
   movies_enabled: { kind: 'boolean' },
   shows_enabled: { kind: 'boolean' },
   shorts_enabled: { kind: 'boolean' },
+  // Spec 125, REQ-1 REQ-3
+  music_enabled: { kind: 'boolean' },
+  musicbrainz_contact: { kind: 'string' },
+  // Spec 130, REQ-12
+  fanart_client_key: { kind: 'secret' },
+  // Spec 133, REQ-9
+  theaudiodb_api_key: { kind: 'secret' },
+  // Spec 127, REQ-1
+  music_format: { kind: 'enum', options: [...MUSIC_FORMATS] },
+  music_conversion_enabled: { kind: 'boolean' },
+  // Spec 128, REQ-1
+  music_library_layout: { kind: 'enum', options: [...MUSIC_LIBRARY_LAYOUTS] },
+  music_compilations_folder: { kind: 'folder_name' },
+  // Spec 131, REQ-10
+  music_torrent_fallback_enabled: { kind: 'boolean' },
   compression_enabled: { kind: 'boolean' },
-  compression_resolution: { kind: 'enum', options: [...COMPRESSION_RESOLUTIONS] },
+  compression_resolution: {
+    kind: 'enum',
+    options: [...COMPRESSION_RESOLUTIONS],
+  },
   // Spec 092, REQ-1
   grain_auto_enabled: { kind: 'boolean' },
   // Spec 098, REQ-1
@@ -53,9 +94,15 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   stream_end_trim_enabled: { kind: 'boolean' },
   subtitles_enabled: { kind: 'boolean' },
   subtitles_text_enabled: { kind: 'boolean' },
-  subtitles_text_formats: { kind: 'enum_list', options: [...SUBTITLE_TEXT_FORMATS] },
+  subtitles_text_formats: {
+    kind: 'enum_list',
+    options: [...SUBTITLE_TEXT_FORMATS],
+  },
   subtitles_image_enabled: { kind: 'boolean' },
-  subtitles_image_formats: { kind: 'enum_list', options: [...SUBTITLE_IMAGE_FORMATS] },
+  subtitles_image_formats: {
+    kind: 'enum_list',
+    options: [...SUBTITLE_IMAGE_FORMATS],
+  },
   media_server_client: { kind: 'enum', options: MEDIA_SERVER_IDS },
   media_server_host: { kind: 'string' },
   media_server_port: { kind: 'int' },
@@ -77,8 +124,13 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   schedule_acquire_movies_cron: { kind: 'cron' },
   schedule_import_lists_enabled: { kind: 'boolean' },
   schedule_import_lists_cron: { kind: 'cron' },
+  // Spec 130, REQ-10
+  schedule_refresh_artist_images_enabled: { kind: 'boolean' },
+  schedule_refresh_artist_images_cron: { kind: 'cron' },
 };
 
-export function getSettingCatalogEntry(key: string): SettingCatalogEntry | undefined {
+export function getSettingCatalogEntry(
+  key: string,
+): SettingCatalogEntry | undefined {
   return SETTINGS_CATALOG[key];
 }

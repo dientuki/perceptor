@@ -6,7 +6,9 @@ watch it in.**
 Perceptor is a self-hosted media automation stack. You type a movie or a series name, it finds the
 title on TMDB, finds a release through your indexers, downloads it, transcodes it to AV1 with the
 audio and subtitle tracks *you* care about, files the result in your library and tells your media
-server to pick it up. One `docker compose` stack, one login, no glue scripts.
+server to pick it up. Music works the same way, opt-in: search an artist or an album, and the
+tracks are found, downloaded, converted, tagged and filed in your music library. One
+`docker compose` stack, one login, no glue scripts.
 
 ## The problem
 
@@ -43,24 +45,56 @@ who isn't on your own machine.
   catalog lookups are a matter between you and TMDB — nobody aggregates them. Posters are fetched
   by your server, not by your browser.
 - **No third-party assets in the browser.** Fonts are bundled at build time and served by your own
-  instance, so opening a page loads nothing from anyone else.
+  instance, so opening a page loads nothing from anyone else. The one exception is music artwork,
+  when music is enabled: artist logos and photos (fanart.tv, TheAudioDB) and Spotify playlist covers
+  are loaded by your browser straight from those services.
+- **No key in the image.** The published images are public, so they carry no credential at all:
+  every third-party key — TMDB, OpenSubtitles, fanart.tv, TheAudioDB — is one your administrator
+  enters in Settings and is stored in your own database.
 - **What does leave, and to whom.** Catalog requests go to TMDB with your key; searches go to the
   indexers you configured in Prowlarr; downloads are BitTorrent, so your IP is visible to the
   swarm like any other torrent client's. If an administrator sets up subtitle search, `api` asks
   OpenSubtitles.com for the languages a file is missing, signed in with the OpenSubtitles account
   entered in Settings; it sends the title's TMDB id (plus season and episode), the languages and
-  the file's OpenSubtitles hash, nothing about which user asked. Perceptor adds nothing else to that list.
+  the file's OpenSubtitles hash, nothing about which user asked. If Subdivx is configured too, Spanish
+  searches go to the SubX API (a third-party Subdivx gateway) with the administrator's own API key,
+  sending the title's IMDb id or, failing that, its name — again nothing about which user asked.
+  With music enabled, searches go to MusicBrainz (at most one request every 1.1 seconds, cached),
+  covers come from the Cover Art Archive, artist images are looked up by MusicBrainz id on fanart.tv
+  and TheAudioDB with the administrator's keys, tracks are searched and downloaded from YouTube
+  Music by the `music` container, and a pasted Spotify link is read once from Spotify's public
+  embed page — no Spotify account, no OAuth. Perceptor adds nothing else to that list.
+
+## Security
+
+Perceptor holds your library, your downloader and your admin login, so it is audited, not just
+written carefully.
+
+- **Three audit passes, written down.** Two static passes and one deep pass in which every finding
+  had to be reproduced in a sandboxed harness before it counted. The 59 resulting drafts — each with
+  the code path, what "fixed" means and an acceptance criterion that reproduces the bug first — are
+  in [`docs/security/`](docs/security/README.md). None is high or critical; they are being promoted
+  into feature specs and fixed one at a time.
+- **Fixed so far:** qBittorrent requires an API key and no longer trusts Docker's network range
+  (`104`); no credential ships in a published image (`133`, constitution Article XIII); the boot
+  seed creates an administrator only on an install that has none, so renaming yourself to
+  `ADMIN_USER` grants nothing (`134`); and `torrentCompleted` is accepted only from the service
+  token and only for a torrent qBittorrent itself reports as finished (`135`).
+- **Defaults that fail closed.** `api` refuses to boot without `JWT_SECRET`, there is no public
+  signup, disabling a user revokes their live sessions immediately, and the library is never
+  deleted by anything Perceptor does (constitution Article XII).
 
 ## Status
 
 **Perceptor is in closed alpha.** The pipeline runs end to end for both films and series — search,
-register, find a release, download, scan, transcode, file, notify and browse. Bug reports are
+register, find a release, download, scan, transcode, file, notify and browse. Music is newer and
+off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.7.0-rc1`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc1`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and nineteen feature specs (`001` through `119`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and thirty-five feature specs (`001` through `135`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -69,13 +103,17 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   tus-js-client, Biome
 - **API:** NestJS 11, Apollo Server 5 with code-first GraphQL, Prisma 7, `@tus/server`, JWT auth,
   Jest
-- **Worker:** Node.js 24, BullMQ, FFmpeg (SVT-AV1, Opus), MKVToolNix, ffsubsync, whisper.cpp, Vitest
+- **Worker:** Node.js 24, BullMQ, FFmpeg (SVT-AV1, Opus), MKVToolNix, ffsubsync, whisper.cpp,
+  mutagen (music tags), Vitest
+- **Music:** Node.js 24, BullMQ, youtubei.js (YouTube Music search), a pinned yt-dlp, Vitest
 - **Data:** MariaDB 12, Redis 7 (BullMQ queues, pub/sub, search cache)
 - **Infrastructure:** Docker Compose (runtime, build and dev overlays), multi-stage Dockerfiles,
   Traefik v3.7 (optional), GitHub Actions release workflow publishing to GHCR
 - **Integrations:** qBittorrent (download client), Prowlarr (indexer aggregation), FlareSolverr
   (Cloudflare challenge proxy for Prowlarr), TMDB API v3 (catalog), OpenSubtitles.com
-  (optional subtitle search), Jellyfin or Plex (media server, runs outside the stack)
+  and Subdivx through the SubX API (optional subtitle search), Jellyfin or Plex (media server, runs outside the stack);
+  for music, MusicBrainz and the Cover Art Archive (catalog), fanart.tv and TheAudioDB (artist
+  images), YouTube Music (source) and Spotify's public embed pages (playlist import)
 
 ## What it does today
 
@@ -158,6 +196,36 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   longer trusts Docker's whole network range — which used to open `torrent.<your domain>` with no
   login through Traefik.
 
+### Music
+Off by default; an administrator turns it on in **Settings → Música**.
+
+- 🎵 **Artists and albums in the same search box.** `/search` shows music beside films and series,
+  from MusicBrainz, with covers from the Cover Art Archive and artist logos and photos from
+  fanart.tv and TheAudioDB.
+- 💿 **Follow an artist or add one album.** An artist brings its whole discography in the
+  background, leaving out spoken word, interviews and audiobooks. Each album keeps one edition,
+  chosen automatically and switchable, with its tracks and ISRCs.
+- 📻 **Paste a Spotify link.** A public playlist, album or track link on `/music` is read once, each
+  entry matched to a MusicBrainz recording and only that track acquired. No Spotify account, no
+  OAuth. A match anyone corrects by hand is shared across the installation, and an album you remove
+  is never brought back by a later sync.
+- ▶️ **From YouTube Music, matched carefully.** The `music` container searches songs and videos,
+  scores each candidate on title, artist, duration and version markers, and keeps up to five. Any
+  owner can pick another candidate or paste a YouTube link. A bot check or a block pauses the whole
+  queue until you resume it, and an admin can upload a `cookies.txt`, stored encrypted.
+- 🧲 **Or from a torrent.** An album or a whole discography can come from your indexers too, ranked
+  by audio format (hi-res lossless first) and seeders. One torrent can feed several albums: files
+  are assigned by folder, and a picker opens when that isn't clear. An opt-in fallback tries
+  YouTube first and fills only the gaps from a torrent.
+- 🎚️ **Converted downward, never up.** FLAC, Opus or MP3 V0 — an Opus or AAC source never becomes
+  FLAC — or, with conversion off, only remuxed into its standard container.
+- 🏷️ **Filed and fully tagged.** Every track is filed under your music folder in one of three
+  layouts, with compilations in their own folder, tagged from MusicBrainz (credits, track and disc
+  totals, genres, ISRC, MusicBrainz ids) and given the album cover. A track already in the library
+  is adopted, never overwritten, and your media server is told once per album.
+- 🎼 **Mi música** (`/music`) shows only what you actually have, by artist, album or genre, with
+  each album's status and an "Incompleto" badge when tracks are missing.
+
 ### Process
 - 🎞️ **Everything to AV1** via `libsvtav1` — H.264, HEVC, VC-1, MPEG-2 and oversized AV1 alike —
   audio to Opus, and an audio track that is already Opus is copied rather than encoded twice. The
@@ -185,6 +253,10 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   and anything undecided keeps both as plain `Español`. The same opt-in covers subtitles, where the
   dialogue is already text: a Spanish subtitle track whose tags don't say which variant it is gets
   scored on its own words, with no transcription, and is labelled `Latino` or `Español (España)`.
+- 🎙️ **Untagged audio is identified, not ignored.** When no tagged audio track is in the title's
+  original language, each track with no language tag is identified by ear — whisper.cpp again,
+  offline — and labelled with what it heard, so a correctly dubbed but untagged original isn't
+  dropped. A track it can't decide fails the encode with a clear reason instead of guessing.
 - 🧠 **Decisions made from the container, not the filename.** Remux vs. web-grade quality comes from
   `ffprobe` metadata, so a badly named release still gets the right treatment.
 - 📦 **Season packs fan out correctly**: every file is enumerated, matched to its episode by
@@ -205,8 +277,12 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
 - 🔕 **Compression is optional.** Turn it off from Settings and the pipeline still renames, moves
   and files the release — it just never invokes FFmpeg.
 - 🏷️ **Every transcoded file records where it came from.** A `title` tag for players, and a
-  `PERCEPTOR_SOURCE` tag naming the exact release path — so "which rip is this?" is answerable
-  months after the download was cleaned up.
+  `PERCEPTOR` group of Matroska tags, readable in MediaInfo: the exact release path, the Perceptor
+  version and the encode date, and on the video track the settings used (codec, CRF, preset, content
+  kind, source and output resolution, grain, deinterlace, trims) — so "which rip is this, and how
+  was it made?" is answerable months after the download was cleaned up. An embedded subtitle track
+  records its provider, file name, offset and sync score the same way. Files written by earlier
+  versions can be converted in place from Settings → Environment.
 - 📮 **A finished encode is never lost.** If the api is restarting when the worker reports back, the
   worker keeps retrying until it's acknowledged; both outcome mutations are safe to receive twice.
 - 🩹 **A crashed encode picks itself back up.** If the worker container dies mid-encode, the job is
@@ -258,10 +334,12 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   if any subtitle fails the check, nothing is written. The
   file is remuxed next to the original, verified and swapped in one atomic rename, and only then
   are the `.srt` files deleted. Jellyfin rescans the item, so it lists each subtitle once.
-- 🔍 **Missing subtitle languages can be found for you.** Once an administrator enters an
-  OpenSubtitles.com account in Settings → General, each user can opt in from `/preferences`: when a
-  file is delivered without a subtitle language they want, Perceptor searches OpenSubtitles
-  directly — whatever the media server, or with none. Any owner can also press **Buscar
+- 🔍 **Missing subtitle languages can be found for you.** Once an administrator adds a subtitle
+  provider in Settings → Subtítulos — OpenSubtitles.com with a username and password, Subdivx with
+  an API key, or both, with one as the default and a language such as `es-419` assigned to the
+  other — each user can opt in from `/preferences`: when a file is delivered without a subtitle
+  language they want, Perceptor searches that language's providers in order, each with its own
+  budget of attempts, directly — whatever the media server, or with none. Any owner can also press **Buscar
   subtítulos** on a film or an episode that already holds a file. At most three candidates are
   downloaded per language, multi-CD uploads are discarded before spending a download, and each
   candidate's timing is checked against the file with `ffsubsync` — framerate, offset, how much of
@@ -271,6 +349,11 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   replacement file lost reads as missing. If you
   asked for Latin American Spanish, OpenSubtitles is asked for that variant first, and a candidate
   that turns out to be the other one is rejected and the next one tried.
+- 📤 **Bring your own `.srt`.** Any owner can upload subtitle files to a film or an episode that
+  already holds a file. The charset is normalized to UTF-8, and each file gets its language, the
+  forced and default flags, whether it replaces that language's existing tracks, and an offset —
+  typed, or measured with `ffsubsync` when **Automático** is ticked. They are embedded through the
+  same verified remux as everything else.
 - 🔁 **Replace a subtitle that's there but wrong.** The manual search dialog, **Buscar y reemplazar
   subtítulos**, lists every language you want that the file already holds, each unticked. Tick
   one and it is searched as if it were missing; only if a candidate passes are the old tracks of
@@ -316,8 +399,9 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   and subtitle languages, and the torrent groups you care about.
 - 👥 **User management**: create, edit and disable users (disabling revokes live sessions
   immediately, not just the next login), with `bin/reset-password` (or, from an install directory,
-  `docker compose exec api node dist/scripts/reset-password.js <user>`) as the recovery path when nobody
-  can sign in. For the admin it also resets the qBittorrent and Prowlarr logins.
+  `docker compose exec api node dist/scripts/reset-password.js [user]`) as the recovery path when
+  nobody can sign in; with no user named it lists them and asks. For an administrator it also resets
+  the qBittorrent and Prowlarr logins.
 
 ## Install
 
@@ -336,15 +420,15 @@ curl -fsSL https://raw.githubusercontent.com/dientuki/perceptor/master/install.s
 
 It downloads `docker-compose.yaml` and `.env`, asks five questions — download folder, library
 folder, admin user, admin password, Traefik yes/no (plus the domain and whether to serve HTTPS if
-yes) and optionally your TMDB key — and derives everything else itself: `PUID`/`PGID`, the group that owns your library, your
+yes) — and derives everything else itself: `PUID`/`PGID`, the group that owns your library, your
 timezone, free host ports, and the secrets (`JWT_SECRET`, `SERVICE_TOKEN`, `INDEXER_API_KEY`,
 `TORRENT_API_KEY`, the
 database password). Then it pulls the published images from GHCR and starts the stack.
 
 When it finishes, the directory holds `docker-compose.yaml`, `.env` and — once the stack has run
 once — `./backups`. No source, no `bin/`, no `services/`. Sign in with the admin credentials you
-chose; if you skipped the TMDB key, the home page shows how to get one — paste it in **Settings**
-before searching.
+chose; the home page shows how to get a TMDB key — paste it in **Settings** before searching.
+Every third-party key lives in Settings, never in `.env`.
 
 Two things it does for you on every start, not just the first:
 
@@ -353,6 +437,34 @@ Two things it does for you on every start, not just the first:
   `PERCEPTOR_AUTO_MIGRATE=false` in `.env` to opt out and run them yourself.
 - **The database is dumped first.** A one-shot `backup` service writes to `./backups` and keeps the
   five most recent; `api` will not start if the dump fails.
+
+### Subtitle providers (optional)
+
+Subtitle search needs at least one provider, added by an administrator in **Settings →
+Subtítulos**. Neither is required for anything else.
+
+- **OpenSubtitles.** Create an account at [opensubtitles.com](https://www.opensubtitles.com/) — an
+  opensubtitles.org account does not work — and enter its username and password, plus an API key
+  from your account's API consumers page. A free account allows about 20 downloads a day.
+- **Subdivx** (Spanish only), reached through the third-party [SubX API](https://subx-api.duckdns.org/docs/getting-started/authentication/),
+  which takes a personal API key:
+  1. Sign in (or create an account) at [subdivx.com](https://www.subdivx.com/).
+  2. Go to **Profile → API Keys** and press **Create New API Key**.
+  3. Give it a name (for example `Perceptor`), leave the expiration empty unless you want it to
+     lapse, and press **Generate Key**.
+  4. Copy the key right away — SubX shows it only once — and paste it into the Subdivx provider in
+     Settings → Subtítulos. If you lose it, generate a new one and revoke the old one.
+
+With both configured, pick a default and assign a language to the other one — `es-419` to Subdivx,
+say — so that language is searched there first and falls back to the default.
+
+### Music (optional)
+
+Turn music on in **Settings → Música**. It needs no key to work: MusicBrainz and the Cover Art
+Archive are free, and TheAudioDB comes seeded with its public test key. For better artist logos and
+photos, paste a personal [fanart.tv](https://fanart.tv/get-an-api-key/) key there, and replace
+TheAudioDB's with your own if you have one. Filling **Settings → General → MusicBrainz contact** with
+an email or URL is good manners towards MusicBrainz.
 
 ### HTTPS
 
@@ -369,7 +481,7 @@ missing and leaves every title, setting, user and password alone.
 
 ### Updating
 
-Versions are pinned in `.env` as `PERCEPTOR_TAG`, which applies to all five images at once — there
+Versions are pinned in `.env` as `PERCEPTOR_TAG`, which applies to all six images at once — there
 is no per-service tag, and a mixed set fails at runtime. Name the version you want, then:
 
 ```bash
@@ -384,6 +496,11 @@ install directory first. It refreshes `docker-compose.yaml` and generates `TORRE
 `.env`; pulling the images alone leaves `torrent` restarting, because it now refuses to start
 without that key (its log says so). Your torrents and the WebUI login are kept.
 
+**Upgrading to the version that ships `133-installation-provided-keys`:** `TMDB_API_KEY` and
+`OPENSUBTITLES_API_KEY` in `.env` are ignored from now on. A TMDB key already saved in Settings keeps
+working; an OpenSubtitles provider needs its API key entered in **Settings → Subtítulos** before it
+searches again.
+
 ## Working method
 
 Perceptor follows **spec-driven development**. `docs/spec/features/` holds one directory per
@@ -393,16 +510,16 @@ whenever a change touches more than one service, the Prisma schema, the GraphQL 
 pipeline stage. Several specs open with the real incident that motivated them.
 
 - **The GraphQL contract is frozen before implementation.** There is no codegen between `api` and
-  its consumers: `web` and `worker` retype the schema by hand, so an unannounced change fails at
+  its consumers: `web`, `worker` and `music` retype the schema by hand, so an unannounced change fails at
   runtime, not at compile time. Each spec's contract delta is approved first and stays read-only
   while services implement it ([`docs/spec/graphql-contract.md`](docs/spec/graphql-contract.md)).
   On the `api` side, the schema is generated code-first from decorators and never edited by hand.
-- **A versioned constitution.** [`docs/constitution.md`](docs/constitution.md) holds twelve articles
+- **A versioned constitution.** [`docs/constitution.md`](docs/constitution.md) holds thirteen articles
   that outrank every other document, such as "GraphQL is the only contract", "no spec, no code" and
-  "the library is never deleted". Each article ends with a **Check** line saying how to verify it.
+  "the library is never deleted" and "no credential in an image". Each article ends with a **Check** line saying how to verify it.
   The document is versioned with semver and keeps a changelog.
 - **Development with Claude Code, scoped per service.** The root [`CLAUDE.md`](CLAUDE.md) and one
-  `CLAUDE.md` per service (`api`, `web`, `worker`) document the codebase. [`.claude/commands/`](.claude/commands/)
+  `CLAUDE.md` per service (`api`, `web`, `worker`, `music`) document the codebase. [`.claude/commands/`](.claude/commands/)
   implements the `/specify` → `/plan-feature` → `/tasks` → `/implement` flow, and
   [`.claude/agents/`](.claude/agents/) defines one implementer per service that writes only inside
   its own service. `/implement` dispatches the tasks and verifies the diff after each batch.
@@ -428,24 +545,33 @@ pipeline stage. Several specs open with the real incident that motivated them.
                        worker (no ingress, Redis queue                   v
                         only, calls back into api over    flaresolverr (no ingress, perceptor-net only)
                         GraphQL)
+                       music (no ingress, `music` queue only, GraphQL back into api; the only
+                        container that talks to YouTube)
 ```
 
 A one-shot `backup` service dumps the database before `api` starts, and, with HTTPS on, a one-shot
 `certs` service issues Traefik's certificate before it starts.
 
-- **`api` is the only source of truth.** `web` and `worker` never touch the database — everything
+- **`api` is the only source of truth.** `web`, `worker` and `music` never touch the database — everything
   goes through `api`'s GraphQL endpoint, so Prisma, business rules and authorization live in one
   place. The one deliberate exception is the resumable [tus](https://tus.io) upload endpoint,
   because a 40 GB file doesn't fit in a GraphQL mutation.
 - **The worker has no ingress.** It publishes no ports and consumes two BullMQ queues, `process`
   (scan) and `encode`, each with its own `Worker`, so an encode that runs for hours never holds up a
   scan. Results go back to `api` as GraphQL mutations; cancellation arrives on a Redis pub/sub
-  channel.
-- **JWT auth with a machine credential.** The worker and qBittorrent's completion hook authenticate
-  with a non-expiring service token minted from `JWT_SECRET`; `api` refuses to boot without one.
+  channel. A third queue, `music-convert`, converts and files music tracks without ever waiting
+  behind an encode.
+- **Music downloads in a container of its own.** `music` consumes the `music` queue one track at a
+  time, three seconds apart, and holds a Redis lease so only one instance runs. It is the only
+  container that talks to YouTube, and yt-dlp writes the audio stream exactly as served; converting
+  and tagging are the worker's job.
+- **JWT auth with a machine credential.** The worker, `music` and qBittorrent's completion hook
+  authenticate with a non-expiring service token minted from `JWT_SECRET`; `api` refuses to boot
+  without one. Callbacks meant for the service refuse a user's session.
 - **Download completion is an event, not polling.** qBittorrent's AutoRun hook runs
   `services/torrent/commands/on-torrent-completed.sh`, which calls the `torrentCompleted`
-  mutation. Apollo answers an auth failure with HTTP 200 and an `errors` array, so the script checks
+  mutation. `api` believes it only after asking qBittorrent whether that torrent really finished.
+  Apollo answers an auth failure with HTTP 200 and an `errors` array, so the script checks
   both the status code and the body.
 - **Reports survive an `api` restart.** The worker retries an outcome report with backoff (5 s, up to
   60 s) only while `api` is unreachable; a rejection `api` actually answered is final. Both outcome
@@ -455,7 +581,8 @@ A one-shot `backup` service dumps the database before `api` starts, and, with HT
   server-side validation and UI selector all derive from that map.
 - **Reproducible images.** Each Node service has a multi-stage Dockerfile (`base` / `dev` /
   `builder` / `prod`) and a deny-list `.dockerignore` that keeps `.env*` and host build artifacts out
-  of the build context, so images build from a clean checkout with no secrets inside.
+  of the build context, so images build from a clean checkout with no secrets inside — and no
+  third-party key is ever written into one (constitution Article XIII).
 - **Compose overlays separate runtime from development.** `docker-compose.yaml` is the runtime and
   only pulls published images. `docker-compose.build.yaml` adds build contexts and stage-qualified
   local tags, and `docker-compose.dev.yaml` adds the source bind mounts.
@@ -487,9 +614,13 @@ A one-shot `backup` service dumps the database before `api` starts, and, with HT
 9. **File and notify.** The output lands in the library, the worker reports `encodeCompleted`, and
    `api` notifies your media server with the host-side path.
 10. **Fill subtitle gaps (optional).** With subtitle search set up, `api` works out which wanted
-    subtitle languages the file lacks, fetches candidates from OpenSubtitles, the worker checks
+    subtitle languages the file lacks, fetches candidates from the configured providers, the worker checks
     each one's timing (and, for Spanish, its variant), and the first that passes is embedded into
     the library file — replacing that language's existing tracks only when you asked for it.
+
+Music takes a shorter path: the album or track is matched on YouTube Music (or picked from a
+torrent), downloaded by `music`, then converted, tagged and filed by the worker's `music-convert`
+queue — no transcode, no scan of video files.
 
 The two decisions stay with a person on purpose:
 
@@ -564,7 +695,7 @@ of failing halfway through:
 | Command | What it does |
 | :-- | :-- |
 | `bin/install` | Generate `.env`, configure Traefik/domain, mint secrets, grant Prisma its privileges |
-| `bin/build <dev\|prod> [service]` | Build images without starting anything; no service builds all five |
+| `bin/build <dev\|prod> [service]` | Build images without starting anything; no service builds all six |
 | `bin/dev [args…]` | Bring the stack up in dev mode from the existing `local-dev` images; extra arguments go to `docker compose up` (pass `-d` yourself to detach) |
 | `bin/prod` | Bring the stack up in prod mode (`prod` stage, rebuilds first) |
 | `bin/stop [-y]` | Stop this directory's stack, then offer to stop any Perceptor container still running outside it (another checkout, an end-user install directory). Stop only — nothing is removed, no volume touched |
@@ -574,7 +705,7 @@ of failing halfway through:
 | `bin/mysql [args…]` | MariaDB client against `db` |
 | `bin/dbinit` | Grant Prisma its privileges (once, per fresh `db` volume) |
 | `bin/dbreset` | Reset the schema, reseed, and flush Redis — dev state only |
-| `bin/reset-password <user>` | Reset a user's password — the recovery path when no admin can log in; for `ADMIN_USER` it also resets qBittorrent and Prowlarr |
+| `bin/reset-password [user]` | Reset a user's password — the recovery path when no admin can log in; with no argument it lists the users and asks; for an administrator it also resets qBittorrent and Prowlarr |
 | `bin/audit [service]` | Production npm advisory gate: fails on any `high`/`critical` finding not in `tools/audit/allowlist.json` with a reachability argument |
 | `bin/comments [service]` | Comment convention gate: fails on a Spanish comment or test description, or a malformed/dangling `// Spec NNN, <ref>` locator |
 | `bin/pending-acs [--check]` | Regenerate `docs/spec/pending-acs.md`, the list of acceptance criteria not yet verified; `--check` only reports staleness |
@@ -704,8 +835,9 @@ Rough edges, stated plainly:
   subtitle search works with any of them.
 - **Subtitle search runs on a small quota.** A free OpenSubtitles account allows about 20 downloads
   a day, and a search can spend up to three per missing language. That is why there is no
-  scheduled sweep and no button for a whole season or series. A source checkout also needs the
-  maintainer's OpenSubtitles application key in `.env`; without it the feature is simply off.
+  scheduled sweep and no button for a whole season or series. Subdivx only has Spanish subtitles
+  and goes through a third-party gateway, the SubX API, which needs its own key. OpenSubtitles needs
+  an API key of your own too, entered in Settings; without it that provider is simply off.
 - **Libraries don't overlap.** Each user sees only their own titles; a title someone else registered
   answers "not available for this user" rather than rendering. There is no shared or household
   library. The one exception is the `/downloads` queue, which shows every title's sources to any
@@ -716,6 +848,10 @@ Rough edges, stated plainly:
   resuming from the middle.
 - **The trims only look at the last five minutes.** A dubbing-credit tail or a track mismatch that
   starts earlier than that is not detected.
+- **Music depends on services that rate-limit.** MusicBrainz is asked at most once every 1.1
+  seconds, so registering a large discography takes a while; YouTube may answer with a bot check,
+  which pauses the music queue until you resume it (a `cookies.txt` helps). A torrent that holds a
+  single-file CUE image is refused rather than split.
 - **No quality profiles, no upgrade loop.** Perceptor normalizes what it gets rather than chasing a
   better release later — a deliberate omission, not a backlog item.
 - **The installer only knows how to repair a *finished* installation.** Re-running `install.sh`

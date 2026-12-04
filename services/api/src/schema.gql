@@ -261,6 +261,20 @@ type DownloadJob {
   retryable: Boolean!
 }
 
+type MusicTrackDownload {
+  id: Int!
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  status: String!
+
+  """0..1."""
+  progress: Float!
+  lastError: DownloadError
+  retryable: Boolean!
+}
+
 type Download {
   mediaSourceId: Int!
   infoHash: String
@@ -287,6 +301,214 @@ type Download {
   readAt: DateTime!
   retiredAt: DateTime
   jobs: [DownloadJob!]!
+  musicAlbumId: Int
+  musicAlbumTitle: String
+  musicArtistName: String
+
+  """Empty for film/series sources."""
+  musicTracks: [MusicTrackDownload!]!
+
+  """
+  True while a music torrent waits for the user's file selection (REQ-6).
+  """
+  awaitingFileSelection: Boolean!
+
+  """
+  Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.
+  """
+  unmatchedFiles: [String!]!
+
+  """
+  Titles of the other albums sharing this music torrent (REQ-8). Empty otherwise.
+  """
+  sharedWithAlbums: [String!]!
+}
+
+type MusicTrack {
+  id: Int!
+  recordingMbid: String!
+  discNumber: Int!
+  position: Int!
+  title: String!
+
+  """Milliseconds."""
+  durationMs: Int
+  isrcs: [String!]!
+  status: String!
+
+  """
+  YouTube video id of the current match or the hand-picked one; null before matching.
+  """
+  youtubeVideoId: String
+
+  """True when the current video was picked or pasted by a user (REQ-6)."""
+  youtubeChosenByUser: Boolean!
+
+  """Filled while the track has a file in the downloads root."""
+  audioContainer: String
+  audioCodec: String
+  audioBitrateKbps: Int
+  lastError: DownloadError
+
+  """
+  The track's artist credit as MusicBrainz writes it; null when the catalog has none.
+  """
+  artistCredit: String
+
+  """
+  Where the file the track holds was downloaded from: YOUTUBE or TORRENT. Null while no file exists
+  or for a track adopted from the library.
+  """
+  source: String
+
+  """
+  How the current file reached its final format: CONVERTED, REMUXED or KEPT. Null while no final
+  file exists. Admin-only; null for other callers.
+  """
+  audioConversion: String
+
+  """
+  Host path of the filed or adopted file. Admin-only; null for other callers and while the track
+  has no file in the library.
+  """
+  libraryPath: String
+}
+
+type MusicTrackCandidate {
+  videoId: String!
+  title: String!
+  channel: String
+  durationMs: Int
+  kind: MusicCandidateKind!
+
+  """0..1, as scored by the music service."""
+  score: Float!
+  passed: Boolean!
+  thumbnailUrl: String
+  watchUrl: String!
+  selected: Boolean!
+}
+
+enum MusicCandidateKind {
+  SONG
+  VIDEO
+  UPLOAD
+}
+
+"""
+Read by the music service when it starts a job (REQ-12). Service principal only.
+"""
+type MusicTrackDownloadDetails {
+  id: Int!
+  artistName: String!
+  albumTitle: String!
+  trackTitle: String!
+  durationMs: Int
+  isrcs: [String!]!
+
+  """
+  Set when a candidate was chosen by hand or a previous match is reused; the service then skips searching.
+  """
+  youtubeVideoId: String
+
+  """Resolved container directory inside the downloads root."""
+  outputDir: String!
+
+  """
+  Netscape cookies.txt content uploaded in Settings → Música (REQ-14); null when none.
+  """
+  youtubeCookies: String
+
+  """
+  REQ-10's first pass: search and report `musicTrackMatched`, then end the job without downloading.
+  """
+  matchOnly: Boolean!
+}
+
+"""
+Service-only (SERVICE_TOKEN). Read by the worker when it starts a conversion.
+"""
+type MusicConvertDetails {
+  """MusicTrackDownload id."""
+  id: Int!
+
+  """
+  Resolved container path of the downloaded file inside the downloads root.
+  """
+  inputPath: String!
+
+  """`music_format` as stored: flac, opus or mp3."""
+  targetFormat: String!
+
+  """`music_conversion_enabled`."""
+  conversionEnabled: Boolean!
+}
+
+"""
+Service-only. Every field the worker writes (REQ-7); null or empty means omit.
+"""
+type MusicFileTags {
+  title: String!
+  artist: String!
+  albumArtist: String!
+  album: String!
+  trackNumber: Int!
+  trackTotal: Int!
+  discNumber: Int!
+  discTotal: Int!
+  year: Int
+
+  """Most-voted first, at most three."""
+  genres: [String!]!
+  isrc: String
+  compilation: Boolean!
+  recordingMbid: String!
+  releaseMbid: String!
+  releaseGroupMbid: String!
+  artistMbids: [String!]!
+  albumArtistMbid: String!
+}
+
+"""
+Service-only (SERVICE_TOKEN). Read by the worker when it starts filing a track.
+"""
+type MusicFileDetails {
+  """MusicTrackDownload id."""
+  id: Int!
+
+  """
+  Resolved container path of the converted file inside the downloads root.
+  """
+  inputPath: String!
+
+  """
+  Resolved container path of the destinations root. Not `path_music` itself: an album keeps the
+  folder it was first filed under even after `path_music` changes (REQ-6, NFR-7).
+  """
+  outputRoot: String!
+
+  """
+  Destination relative to `outputRoot`, without extension, already made safe (REQ-5) and starting
+  with the album's library folder, e.g. `Music/Metallica/S&M/2-09 Enter Sandman`.
+  """
+  relativeStem: String!
+
+  """
+  File-name prefixes that mean "this track is already held" in the destination folder
+  (REQ-10), e.g. ["2-09 "]. Compared case-insensitively.
+  """
+  heldPrefixes: [String!]!
+
+  """
+  Resolved container path of the staged cover in the downloads root; null when there is none.
+  """
+  coverPath: String
+  tags: MusicFileTags!
+}
+
+type YoutubeCookiesStatus {
+  configured: Boolean!
+  uploadedAt: DateTime
 }
 
 type TorrentLink {
@@ -336,6 +558,73 @@ type TorrentResult {
   candidateRank: Int
 }
 
+type MusicTorrentResult {
+  id: String!
+  infoHash: String
+  title: String
+  size: Float
+  seeders: Int!
+  leechers: Int!
+  items: [TorrentLink!]!
+  infoUrl: [TorrentLink!]!
+  format: MusicReleaseFormat!
+
+  """Title names more than one album (REQ-3)."""
+  pack: Boolean!
+  candidate: Boolean!
+
+  """1-based among candidates; null when `candidate` is false."""
+  candidateRank: Int
+}
+
+enum MusicReleaseFormat {
+  LOSSLESS_HIRES
+  LOSSLESS
+  MP3_320
+  MP3_V0
+  LOSSY_OTHER
+  UNKNOWN
+}
+
+type MusicTorrentFile {
+  """Relative to the torrent's root, as qBittorrent lists it."""
+  path: String!
+  sizeBytes: Float!
+  audio: Boolean!
+  selected: Boolean!
+
+  """
+  Album this file is assigned to by folder (REQ-6); null when unassigned.
+  """
+  albumId: Int
+
+  """That album's title; null when unassigned."""
+  albumTitle: String
+}
+
+"""0.2.0: one album sharing a music torrent."""
+type MusicTorrentAlbum {
+  id: Int!
+  title: String!
+  trackCount: Int!
+
+  """
+  Already scanned (REQ-7): no folder can be assigned to or taken from it.
+  """
+  scanned: Boolean!
+}
+
+"""Service principal only (REQ-7)."""
+type MusicTorrentScanDetails {
+  mediaSourceId: Int!
+
+  """Resolved container directory of the source inside the downloads root."""
+  inputDir: String!
+
+  """Selected audio files and .cue files, relative to `inputDir`."""
+  files: [String!]!
+}
+
 type IndexerStatus {
   """Indexers currently configured in Prowlarr. 0 when reachable is false."""
   configuredIndexers: Int!
@@ -366,6 +655,7 @@ enum IndexerMediaCategory {
   MOVIES
   TV
   ANIME
+  MUSIC
 }
 
 type ConfiguredIndexer {
@@ -631,6 +921,11 @@ type SubtitleSearchLanguage {
 
   """i18n key when outcome is FAILED or REJECTED, else null."""
   reasonKey: String
+
+  """
+  Provider of the accepted subtitle when outcome is RESOLVED or REPLACED, else null.
+  """
+  provider: SubtitleProviderKind
 }
 
 enum SubtitleSearchLanguageOutcome {
@@ -642,6 +937,11 @@ enum SubtitleSearchLanguageOutcome {
   NOT_FOUND
   REJECTED
   FAILED
+}
+
+enum SubtitleProviderKind {
+  OPENSUBTITLES
+  SUBDIVX
 }
 
 type SubtitleSearch {
@@ -692,9 +992,24 @@ type SubtitleEmbedTrack {
   isSidecar: Boolean!
 
   """
-  Value of the PERCEPTOR_SOURCE track tag (107 REQ-14): the OpenSubtitles file name for a searched track, `user` for a sidecar embedded by hand. Written verbatim after sanitizing; never empty.
+  Value of the PERCEPTOR → SOURCE track tag (107 REQ-14, 123 REQ-9): the OpenSubtitles file name for a searched track, `user` for a sidecar embedded by hand. Written verbatim after sanitizing; never empty.
   """
   provenance: String!
+
+  """
+  Lower-case provider id written verbatim as PERCEPTOR → PROVIDER: opensubtitles, subdivx, …, or `user` for a hand embed (123 REQ-9/10).
+  """
+  provider: String!
+
+  """
+  ffsubsync score of the accepted measurement; null when none ran (manual offset).
+  """
+  syncScore: Float
+
+  """
+  Measured framerate ratio of the accepted measurement; null when none ran.
+  """
+  framerateRatio: Float
 }
 
 type SubtitleEmbedDetails {
@@ -708,6 +1023,67 @@ type SubtitleEmbedDetails {
   ISO 639-2 codes whose existing non-forced text subtitle tracks the worker drops in the same remux (119 REQ-5); empty means append only.
   """
   replaceLanguagesIso3: [String!]!
+}
+
+type LibraryTagMigrationFailure {
+  """Host-side path, never the container path."""
+  path: String!
+
+  """i18n key."""
+  reasonKey: String!
+}
+
+type LibraryTagMigration {
+  id: Int!
+  status: LibraryTagMigrationStatus!
+  total: Int!
+  processed: Int!
+  migrated: Int!
+  unchanged: Int!
+  busy: Int!
+  missing: Int!
+  failed: Int!
+  failures: [LibraryTagMigrationFailure!]!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum LibraryTagMigrationStatus {
+  RUNNING
+  COMPLETED
+}
+
+type LibraryTagMigrationTrack {
+  source: String!
+  provider: String
+  syncScore: Float
+  framerateRatio: Float
+  embeddedAt: DateTime
+}
+
+type LibraryTagMigrationItemDetails {
+  id: Int!
+
+  """Absolute container path of the library .mkv."""
+  filePath: String!
+
+  """
+  Database-derived children for the global group (REQ-14/15); every field nullable, null = omit.
+  """
+  encodedAt: DateTime
+  videoCodec: String
+  crf: Int
+  preset: Int
+  contentKind: String
+  resolutionCeiling: String
+  outputResolution: String
+  grainApplied: Boolean
+  deinterlaced: Boolean
+  dubTrimSeconds: Float
+  streamEndTrimSeconds: Float
+
+  """Track children keyed by the track's existing PERCEPTOR_SOURCE value."""
+  tracks: [LibraryTagMigrationTrack!]!
 }
 
 type MediaSearchResult {
@@ -736,7 +1112,7 @@ type MediaCapabilities {
   catalogKeyConfigured: Boolean!
 
   """
-  True while Perceptor's OpenSubtitles application key is present and the OpenSubtitles username and password Settings are set (107 REQ-2). Never exposes any of them.
+  True while at least one subtitle provider is configured (121 REQ-16). Never exposes any credential.
   """
   subtitleSearchAvailable: Boolean!
 
@@ -744,6 +1120,7 @@ type MediaCapabilities {
   True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.
   """
   listImportEnabled: Boolean!
+  musicEnabled: Boolean!
 }
 
 type FfprobeLog {
@@ -774,6 +1151,183 @@ type TmdbList {
   Series of this list the caller owns today (seen by the list), ordered by title.
   """
   shows: [Show!]!
+}
+
+type MusicArtistSearchResult {
+  mbid: String!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+
+  """Perceptor's MusicArtist.id when anyone registered it, else null."""
+  artistId: Int
+
+  """
+  Band logo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14).
+  """
+  logoUrl: String
+
+  """
+  Artist photo URL, from the registered artist or the catalog cache; null when unknown (spec 130, REQ-14).
+  """
+  thumbUrl: String
+
+  """True when the caller holds at least one album of this artist."""
+  inLibrary: Boolean!
+}
+
+type MusicAlbumSearchResult {
+  """MusicBrainz release-group id."""
+  mbid: String!
+  title: String!
+  artistName: String!
+  artistMbid: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+  year: Int
+  coverUrl: String
+
+  """Perceptor's MusicAlbum.id when anyone registered it, else null."""
+  albumId: Int
+  inLibrary: Boolean!
+}
+
+type MusicSearchResults {
+  artists: [MusicArtistSearchResult!]!
+  albums: [MusicAlbumSearchResult!]!
+}
+
+type MusicAlbum {
+  id: Int!
+  mbid: String!
+  title: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+
+  """
+  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
+  """
+  firstReleaseDate: String
+  year: Int
+  coverUrl: String
+  genres: [String!]!
+  editionMbid: String!
+  barcode: String
+  inLibrary: Boolean!
+
+  """How many users other than the caller hold this album. Advisory."""
+  otherOwners: Int!
+
+  """Empty until the album's own fetch has finished."""
+  tracks: [MusicTrack!]!
+  status: String!
+  downloadedTrackCount: Int!
+  artist: MusicArtist!
+}
+
+type MusicArtist {
+  id: Int!
+  mbid: String!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+  genres: [String!]!
+
+  """
+  Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
+  """
+  logoUrl: String
+
+  """
+  Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
+  """
+  thumbUrl: String
+
+  """True when the caller follows this artist's whole discography (REQ-6)."""
+  followed: Boolean!
+
+  """True while the background discography fetch has not finished (REQ-13)."""
+  discographyPending: Boolean!
+
+  """Every registered album of this artist, owned by the caller or not."""
+  albums: [MusicAlbum!]!
+}
+
+type MusicGenreCount {
+  name: String!
+  albumCount: Int!
+}
+
+type MusicLibraryPage {
+  view: MusicLibraryView!
+
+  """Filled for view ARTISTS."""
+  artists: [MusicArtist!]!
+
+  """Filled for view ALBUMS."""
+  albums: [MusicAlbum!]!
+
+  """Filled for view GENRES."""
+  genres: [MusicGenreCount!]!
+  totalCount: Int!
+  page: Int!
+  pageSize: Int!
+  totalPages: Int!
+}
+
+enum MusicLibraryView {
+  ARTISTS
+  ALBUMS
+  GENRES
+}
+
+type MusicEdition {
+  """MusicBrainz release id."""
+  mbid: String!
+  title: String!
+  date: String
+  country: String
+  format: String
+  trackCount: Int!
+  disambiguation: String
+  selected: Boolean!
+}
+
+type SubtitleProvider {
+  kind: SubtitleProviderKind!
+
+  """True when this provider's credentials are complete (121 REQ-2)."""
+  configured: Boolean!
+  isDefault: Boolean!
+
+  """OpenSubtitles only; null for SUBDIVX."""
+  username: String
+
+  """
+  True when the password (OPENSUBTITLES) or API key (SUBDIVX) is stored. Never the value.
+  """
+  secretSet: Boolean!
+
+  """
+  OPENSUBTITLES only: true when its API key is stored. Never the value. False for SUBDIVX.
+  """
+  appKeySet: Boolean!
+
+  """ISO 639 tags this kind can serve; null means every language."""
+  languageTags: [String!]
+}
+
+type SubtitleProviderLanguage {
+  languageTag: String!
+  provider: SubtitleProviderKind!
+}
+
+type SubtitleProviderSettings {
+  """Every kind, configured or not, in enum order."""
+  providers: [SubtitleProvider!]!
+  languages: [SubtitleProviderLanguage!]!
 }
 
 type SubtitleProbeDetails {
@@ -817,6 +1371,9 @@ type EnvironmentInfo {
   domain: String
   endpoints: [EnvironmentEndpoint!]!
   expectedUploadEndpoint: String
+
+  """Reported by the music service at boot; null until it has started once."""
+  ytDlpVersion: String
 }
 
 type CalendarEntry {
@@ -883,6 +1440,96 @@ enum MovieReleaseType {
   PHYSICAL
 }
 
+type MusicPlaylistEntry {
+  """1-based, Spotify's order at the last successful read."""
+  position: Int!
+  spotifyTrackId: String!
+  title: String!
+
+  """Spotify's comma-joined artist line, verbatim."""
+  artistLine: String!
+  durationMs: Int
+  match: MusicPlaylistEntryMatch!
+
+  """Filled when match is MATCHED."""
+  track: MusicTrack
+
+  """Filled when match is MATCHED."""
+  album: MusicAlbum
+
+  """
+  Filled when match is UNMATCHED, or PENDING after a catalog failure (NFR-5).
+  """
+  lastError: DownloadError
+  matchChosenByUser: Boolean!
+  removedFromLibrary: Boolean!
+}
+
+enum MusicPlaylistEntryMatch {
+  PENDING
+  MATCHED
+  UNMATCHED
+}
+
+type MusicPlaylist {
+  id: Int!
+  spotifyId: String!
+  spotifyUrl: String!
+  name: String!
+  ownerName: String
+  coverUrl: String
+  syncState: MusicPlaylistSyncState!
+
+  """True when the embed page listed exactly 100 entries (REQ-3)."""
+  possiblyTruncated: Boolean!
+  entryCount: Int!
+  matchedCount: Int!
+
+  """Matched entries whose track reads COMPLETED."""
+  completedCount: Int!
+  lastSyncedAt: DateTime
+  lastError: DownloadError
+  entries: [MusicPlaylistEntry!]!
+}
+
+enum MusicPlaylistSyncState {
+  """
+  Matching or acquiring is still running, or entries are pending after a restart.
+  """
+  SYNCING
+
+  """The last sync finished; individual entries may still be unmatched."""
+  READY
+
+  """
+  The last sync failed as a whole; lastError says why. Stored entries are unchanged.
+  """
+  FAILED
+}
+
+type SpotifyLinkImport {
+  kind: SpotifyLinkKind!
+
+  """
+  Filled when kind is PLAYLIST: exactly what importMusicPlaylist returns.
+  """
+  playlist: MusicPlaylist
+
+  """
+  Filled when kind is ALBUM or TRACK: the album now in the caller's library.
+  """
+  album: MusicAlbum
+
+  """Filled when kind is TRACK: the matched track, acquisition requested."""
+  track: MusicTrack
+}
+
+enum SpotifyLinkKind {
+  PLAYLIST
+  ALBUM
+  TRACK
+}
+
 type Query {
   ping: String!
   items: [Item!]!
@@ -929,6 +1576,26 @@ type Query {
   showDownloads(showId: Int!): [Download!]!
   downloads: [Download!]!
   activeDownloadCount: Int!
+  musicTrackCandidates(trackId: Int!): [MusicTrackCandidate!]!
+  musicTrackDownloadDetails(id: Int!): MusicTrackDownloadDetails!
+
+  """Service-only."""
+  musicConvertDetails(id: Int!): MusicConvertDetails!
+
+  """Service-only."""
+  musicFileDetails(id: Int!): MusicFileDetails!
+
+  """Admin only."""
+  youtubeCookiesStatus: YoutubeCookiesStatus!
+  searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
+  searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
+  musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
+
+  """
+  0.2.0, REQ-5: the albums sharing the torrent of this source, for the picker's album selector, ordered by title.
+  """
+  musicTorrentAlbums(mediaSourceId: Int!): [MusicTorrentAlbum!]!
+  musicTorrentScanDetails(mediaSourceId: Int!): MusicTorrentScanDetails!
 
   """Busca releases en el indexer (Prowlarr)"""
   searchTorrents(query: String!, movieId: Int, seasonId: Int, episodeId: Int): [TorrentResult!]!
@@ -962,6 +1629,16 @@ type Query {
   Service-only (worker). Refused with error.subtitleEmbed.sync_not_found unless the embed is SYNCING and fileName is one of its automatic tracks.
   """
   subtitleEmbedSyncDetails(subtitleEmbedId: Int!, fileName: String!): SubtitleEmbedSyncDetails!
+
+  """
+  Latest migration, running or finished; null if none ever ran. Admin only.
+  """
+  libraryTagMigration: LibraryTagMigration
+
+  """
+  Worker only (service token). Claims the item: from this call until its outcome is reported, the title reads busy (REQ-17).
+  """
+  libraryTagMigrationItem(id: Int!): LibraryTagMigrationItemDetails!
   mediaCapabilities: MediaCapabilities!
   searchMedia(query: String!, type: String!): [MediaSearchResult!]!
   searchAllMedia(query: String!): [MediaSearchResult!]!
@@ -981,6 +1658,11 @@ type Query {
   One of the caller's lists; null for an id that is not theirs (109 0.2.0).
   """
   tmdbList(id: Int!): TmdbList
+  searchMusic(query: String!): MusicSearchResults!
+  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
+  musicArtist(id: Int!): MusicArtist
+  musicAlbum(id: Int!): MusicAlbum
+  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
 
   """
   How this installation is reachable as this container has it loaded: routing mode, domain, the four published-service ports/URLs, and the upload endpoint this container expects — never process.env wholesale, never a fabricated host.
@@ -1000,8 +1682,19 @@ type Query {
   """Service-only (worker). Same standing as SubtitleSyncDetails."""
   subtitleProbeDetails(id: Int!): SubtitleProbeDetails!
 
+  """Admin only."""
+  subtitleProviders: SubtitleProviderSettings!
+
   """Service-only (worker). Exactly one of movieId/episodeId is set."""
   libraryProbeDetails(target: LibraryProbeTarget!): LibraryProbeDetails!
+
+  """
+  The caller's playlists, newest first. Entries are not resolved by the list view.
+  """
+  musicPlaylists: [MusicPlaylist!]!
+
+  """Null for an id the caller does not hold."""
+  musicPlaylist(id: Int!): MusicPlaylist
 }
 
 enum LibraryPossession {
@@ -1013,6 +1706,12 @@ enum LibraryPossession {
 
   """Any status other than COMPLETED (117 REQ-4)."""
   ADDED
+}
+
+enum MusicAlbumSort {
+  ARTIST
+  TITLE
+  YEAR
 }
 
 input LibraryProbeTarget {
@@ -1108,6 +1807,124 @@ type Mutation {
   Descarta un archivo de una fuente: cancela su codificación y borra su entrada
   """
   encodeJobDiscard(processJobId: Int!): Download!
+  acquireMusicAlbum(albumId: Int!): Download!
+  acquireMusicTrack(trackId: Int!): Download!
+
+  """
+  One Download per album that had something to acquire; empty when nothing was missing.
+  """
+  acquireMusicArtist(artistId: Int!): [Download!]!
+
+  """
+  `youtube` is a video id, a youtube.com/watch, youtu.be or music.youtube.com link.
+  """
+  setMusicTrackYoutube(trackId: Int!, youtube: String!): MusicTrack!
+  musicTrackDownloadRetry(id: Int!): Download!
+  musicTrackDownloadDiscard(id: Int!): Download!
+
+  """Service principal only. Returns how many tracks were requeued (NFR-3)."""
+  musicServiceStarted(ytDlpVersion: String!): Int!
+  musicTrackMatched(id: Int!, candidates: [MusicCandidateInput!]!, chosenVideoId: String): Boolean!
+  musicTrackDownloadStarted(id: Int!): Boolean!
+  musicTrackDownloadProgress(id: Int!, progress: Float!): Boolean!
+  musicTrackDownloaded(
+    id: Int!
+
+    """
+    Relative to `outputDir` from the job details (normally just the file name); api stores it relative to the downloads root.
+    """
+    relativePath: String!
+
+    """As yt-dlp reports the downloaded format: `ext` (e.g. webm, m4a)."""
+    container: String!
+
+    """yt-dlp's `acodec` (e.g. opus, mp4a.40.2)."""
+    codec: String!
+
+    """yt-dlp's `abr`, rounded."""
+    bitrateKbps: Int
+    durationMs: Int!
+  ): Boolean!
+  musicTrackDownloadFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
+  """Holds the whole queue (REQ-13)."""
+  musicServiceBlocked(id: Int!, errorKey: String!): Boolean!
+
+  """Service-only. The worker took the job; the row reads as running."""
+  musicConvertStarted(id: Int!): Boolean!
+
+  """
+  Service-only. The final file is in place and the downloaded one deleted (REQ-9).
+  """
+  musicTrackConverted(
+    id: Int!
+
+    """
+    Relative to the directory of `inputPath` (normally just the file name).
+    """
+    relativePath: String!
+
+    """CONVERTED, REMUXED or KEPT."""
+    conversion: String!
+
+    """ffprobe's format name of the final file, e.g. ogg, flac, mp3, mov."""
+    container: String!
+
+    """ffprobe's codec_name, e.g. opus, flac, mp3, aac."""
+    codec: String!
+    bitrateKbps: Int
+    durationMs: Int
+  ): Boolean!
+
+  """Service-only. The downloaded file is left untouched (REQ-10)."""
+  musicConvertFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
+  """
+  Service-only. The worker took the filing job; the row reads as running.
+  """
+  musicFileStarted(id: Int!): Boolean!
+
+  """
+  Service-only. The file is in the library (or an existing one was kept: `adopted`, REQ-10).
+  `api` then deletes the converted input from the downloads root; the worker never does.
+  """
+  musicTrackFiled(
+    id: Int!
+
+    """Relative to `outputRoot`, extension included."""
+    relativePath: String!
+    adopted: Boolean!
+  ): Boolean!
+
+  """
+  Service-only. Nothing was written to the library; the converted input is untouched.
+  """
+  musicFileFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
+  """Admin only. `content` is the whole cookies.txt."""
+  setYoutubeCookies(content: String!): YoutubeCookiesStatus!
+
+  """Admin only. Idempotent."""
+  clearYoutubeCookies: YoutubeCookiesStatus!
+  addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+  addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
+
+  """
+  REQ-2: one torrent, one source per album. Returns one Download per album, in `albumIds` order.
+  """
+  addTorrentToMusicAlbums(albumIds: [Int!]!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): [Download!]!
+  addMagnetToMusicAlbums(albumIds: [Int!]!, magnet: String!, force: Boolean = false): [Download!]!
+
+  """
+  `131`'s signature plus an optional `folderAlbums` (0.2.0). Omitted or empty keeps the stored
+  choices; a folder listed replaces its earlier choice. Applied before the selection is checked.
+  """
+  setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
+
+  """Service principal only."""
+  musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
+  musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!
+  musicTorrentScanFailed(mediaSourceId: Int!, errorKey: String!): Boolean!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""
@@ -1237,6 +2054,14 @@ type Mutation {
   Service-only (worker). Safe to receive more than once; false when the embed is no longer SYNCING.
   """
   subtitleEmbedSyncFailed(subtitleEmbedId: Int!, fileName: String!, errorKey: String!): Boolean!
+
+  """Admin only. Starts a walk over every known library file (REQ-12/13)."""
+  startLibraryTagMigration: LibraryTagMigration!
+
+  """
+  Worker only. Idempotent: a repeated report for the same item is acknowledged and ignored.
+  """
+  libraryTagMigrationItemFinished(id: Int!, outcome: LibraryTagOutcome!, reasonKey: String): Boolean!
   addMedia(tmdbId: Int!, type: String!): MediaRef!
 
   """The worker reports one raw ffprobe payload before an encode starts"""
@@ -1251,6 +2076,19 @@ type Mutation {
   runScheduledTask(id: String!): ScheduledTask!
   addTmdbList(reference: String!): TmdbList!
   removeTmdbList(id: Int!): Boolean!
+
+  """
+  Registers the artist and follows its whole discography. Returns before the discography arrives.
+  """
+  addMusicArtist(mbid: String!): MusicArtist!
+
+  """
+  Registers one album (release group) and its artist; adds only that album to the caller's library.
+  """
+  addMusicAlbum(mbid: String!): MusicAlbum!
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+  removeMusicArtist(id: Int!): TitleRemoval!
+  removeMusicAlbum(id: Int!): TitleRemoval!
 
   """
   Starts a 103 subtitle search for a film the caller owns that already holds a file (106).
@@ -1317,6 +2155,25 @@ type Mutation {
   """Service-only (worker). Safe to receive more than once."""
   subtitleProbeFailed(id: Int!, errorKey: String!): Boolean!
 
+  """Admin only. Adds or edits one provider."""
+  saveSubtitleProvider(input: SubtitleProviderInput!): SubtitleProviderSettings!
+
+  """
+  Admin only. Clears the provider's credentials and drops its languages (REQ-5, REQ-6).
+  """
+  removeSubtitleProvider(kind: SubtitleProviderKind!): SubtitleProviderSettings!
+
+  """Admin only. Replaces the default and the whole entry set at once."""
+  setSubtitleProviderLanguages(defaultProvider: SubtitleProviderKind!, languages: [SubtitleProviderLanguageInput!]!): SubtitleProviderSettings!
+
+  """Owner of the film. Returns the new embed, SYNCING or QUEUED."""
+  uploadMovieSubtitles(movieId: Int!, subtitles: [SubtitleUploadInput!]!): SubtitleEmbed!
+
+  """
+  Owner of the episode's series. Returns the new embed, SYNCING or QUEUED.
+  """
+  uploadEpisodeSubtitles(episodeId: Int!, subtitles: [SubtitleUploadInput!]!): SubtitleEmbed!
+
   """
   Service-only (worker). Safe to receive more than once; false when filePath is no longer the title's file and the report was discarded (108 REQ-5).
   """
@@ -1337,6 +2194,28 @@ type Mutation {
     """
     sidecarLanguageTags: [String!]!
   ): Boolean!
+
+  """
+  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
+  """
+  importMusicPlaylist(url: String!): MusicPlaylist!
+
+  """
+  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17).
+  """
+  importSpotifyLink(url: String!): SpotifyLinkImport!
+  syncMusicPlaylist(id: Int!): MusicPlaylist!
+  removeMusicPlaylist(id: Int!): Boolean!
+
+  """
+  REQ-8b. trackId is a MusicTrack of an album the caller holds. Replaces the shared match for every user.
+  """
+  setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
+
+  """
+  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
+  """
+  restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
 }
 
 input LoginInput {
@@ -1376,6 +2255,44 @@ input SettingInput {
   value: String!
 }
 
+input MusicCandidateInput {
+  videoId: String!
+  title: String!
+  channel: String
+  durationMs: Int
+  kind: MusicCandidateKind!
+  score: Float!
+  passed: Boolean!
+  thumbnailUrl: String
+}
+
+"""
+0.2.0, REQ-5/REQ-6: the user's album for one folder. `albumId` null means "Sin asignar".
+"""
+input MusicTorrentFolderAlbumInput {
+  """
+  A folder as it prefixes `MusicTorrentFile.path`, without a trailing slash.
+  """
+  folder: String!
+  albumId: Int
+}
+
+input MusicScannedFileInput {
+  """Relative to `inputDir`."""
+  relativePath: String!
+  readable: Boolean!
+  durationMs: Int
+  codec: String
+  discTag: Int
+  trackTag: Int
+  titleTag: String
+
+  """
+  The number of tracks a .cue beside this file describes in it; null when no .cue refers to it.
+  """
+  cueTrackCount: Int
+}
+
 enum TorrentGroupScope {
   MOVIE
   SHOW
@@ -1410,4 +2327,64 @@ input SubtitleEmbedInput {
 enum SubtitleSyncReference {
   SUBTITLE
   AUDIO
+}
+
+enum LibraryTagOutcome {
+  MIGRATED
+  UNCHANGED
+  BUSY
+  MISSING
+  FAILED
+}
+
+input SubtitleProviderInput {
+  kind: SubtitleProviderKind!
+
+  """OPENSUBTITLES only."""
+  username: String
+
+  """
+  Password (OPENSUBTITLES) or API key (SUBDIVX). Null or empty keeps the stored value.
+  """
+  secret: String
+
+  """OPENSUBTITLES only. The API key; null or empty keeps the stored value."""
+  appKey: String
+}
+
+input SubtitleProviderLanguageInput {
+  languageTag: String!
+  provider: SubtitleProviderKind!
+}
+
+input SubtitleUploadInput {
+  """
+  The picked file's base name, ending in .srt (case-insensitive); the row's identity within the request, never used as a path.
+  """
+  fileName: String!
+
+  """
+  The file's bytes, base64-encoded, as uploaded (any charset; api normalizes to UTF-8, REQ-8). At most 2 MiB decoded.
+  """
+  contentBase64: String!
+
+  """
+  A Language.tag from the languages catalog (e.g. "es-419", "en"), so a regional variant can be chosen.
+  """
+  languageTag: String!
+  isForced: Boolean!
+  isDefault: Boolean!
+
+  """
+  Drop the file's existing non-forced text subtitle tracks of this language in the same remux (REQ-9).
+  """
+  replace: Boolean!
+
+  """
+  Manual offset in ms (101's convention). Ignored when autoOffset is true.
+  """
+  offsetMs: Int!
+
+  """True: api measures the offset (113) and ignores offsetMs."""
+  autoOffset: Boolean!
 }

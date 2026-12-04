@@ -6,8 +6,12 @@ import { RedisService } from '@/redis/redis.service';
 import { SettingsService } from '@/settings/settings.service';
 import type { SubtitleCandidate } from '@/subtitle-search/candidates';
 import { HTTP_METHOD } from '@/types/http';
-import { OpenSubtitlesHttpError } from './errors';
-import { openSubtitlesApiKey } from './key';
+import { PROVIDER_SETTING_KEYS } from '@/subtitle-providers/registry';
+import { boundedRetryAfterMs } from '../retry-after';
+import {
+  SubtitleProviderErrorKind,
+  SubtitleProviderHttpError,
+} from '../subtitle-provider-error';
 import {
   OsDownloadResponse,
   OsLoginResponse,
@@ -22,6 +26,15 @@ const TOKEN_TTL_SECONDS = 23 * 60 * 60;
 const MAX_RATE_LIMIT_WAIT_MS = 10_000;
 const DEFAULT_RATE_LIMIT_WAIT_MS = 1_000;
 
+function osHttpError(
+  kind: SubtitleProviderErrorKind,
+  method: string,
+  path: string,
+  status: number,
+): SubtitleProviderHttpError {
+  return new SubtitleProviderHttpError('opensubtitles', kind, method, path, status);
+}
+
 function packageVersion(): string {
   try {
     const pkg = JSON.parse(
@@ -34,6 +47,8 @@ function packageVersion(): string {
 }
 
 const USER_AGENT = `Perceptor v${packageVersion()}`;
+
+type OsCredentials = { key: string; username: string; password: string };
 
 // Spec 107, REQ-5 REQ-8 REQ-9
 @Injectable()
@@ -97,8 +112,7 @@ export class OpenSubtitlesClient {
       { file_id: Number(fileId), sub_format: 'srt' },
     );
     if (!meta.link) {
-      throw new OpenSubtitlesHttpError(
-        'unavailable',
+      throw osHttpError('unavailable',
         HTTP_METHOD.POST,
         '/download',
         200,
@@ -117,36 +131,23 @@ export class OpenSubtitlesClient {
     };
   }
 
-  private requireKey(): string {
-    const key = openSubtitlesApiKey();
-    if (key === null) {
-      throw new OpenSubtitlesHttpError(
-        'unauthorized',
-        HTTP_METHOD.POST,
-        '/login',
-        0,
-      );
-    }
-    return key;
-  }
-
   private async authed<T>(
     method: string,
     path: string,
     query: string,
     body?: unknown,
   ): Promise<T> {
-    const key = this.requireKey();
+    const creds = await this.credentials();
     let relogged = false;
     for (;;) {
-      const session = await this.session(key);
+      const session = await this.session(creds);
       const url = `${session.baseUrl}${path}${query ? `?${query}` : ''}`;
       const res = await this.send(method, url, path, {
-        ...this.baseHeaders(key),
+        ...this.baseHeaders(creds.key),
         Authorization: `Bearer ${session.token}`,
       }, body);
       if (res.status === 401) {
-        await this.dropSession(key);
+        await this.dropSession(creds);
         if (relogged) this.fail(401, method, path);
         relogged = true;
         continue;
@@ -155,7 +156,7 @@ export class OpenSubtitlesClient {
       try {
         return (await res.json()) as T;
       } catch {
-        throw new OpenSubtitlesHttpError('unavailable', method, path, res.status);
+        throw osHttpError('unavailable', method, path, res.status);
       }
     }
   }
@@ -169,19 +170,28 @@ export class OpenSubtitlesClient {
     };
   }
 
-  private async credentials(): Promise<{ username: string; password: string }> {
+  // Spec 133, REQ-1
+  private async credentials(): Promise<OsCredentials> {
     const map = await this.settings.getMap();
+    const key = (map[PROVIDER_SETTING_KEYS.OPENSUBTITLES.appKey] ?? '').trim();
+    if (key === '') {
+      throw osHttpError('unauthorized', HTTP_METHOD.POST, '/login', 0);
+    }
     return {
-      username: (map['opensubtitles_username'] ?? '').trim(),
-      password: map['opensubtitles_password'] ?? '',
+      key,
+      username: (map[PROVIDER_SETTING_KEYS.OPENSUBTITLES.username] ?? '').trim(),
+      password: map[PROVIDER_SETTING_KEYS.OPENSUBTITLES.secret] ?? '',
     };
   }
 
-  private async session(key: string): Promise<OsSession> {
-    const { username, password } = await this.credentials();
-    const cacheKey = `opensubtitles:token:${createHash('sha256')
+  private cacheKey({ key, username, password }: OsCredentials): string {
+    return `opensubtitles:token:${createHash('sha256')
       .update(key + username + password)
       .digest('hex')}`;
+  }
+
+  private async session(creds: OsCredentials): Promise<OsSession> {
+    const cacheKey = this.cacheKey(creds);
     try {
       const cached = await this.redis.get(cacheKey);
       if (cached) return JSON.parse(cached) as OsSession;
@@ -193,24 +203,22 @@ export class OpenSubtitlesClient {
       HTTP_METHOD.POST,
       `https://${DEFAULT_HOST}${API_PREFIX}/login`,
       '/login',
-      this.baseHeaders(key),
-      { username, password },
+      this.baseHeaders(creds.key),
+      { username: creds.username, password: creds.password },
     );
     if (!res.ok) this.fail(res.status, HTTP_METHOD.POST, '/login');
     let parsed: OsLoginResponse;
     try {
       parsed = (await res.json()) as OsLoginResponse;
     } catch {
-      throw new OpenSubtitlesHttpError(
-        'unavailable',
+      throw osHttpError('unavailable',
         HTTP_METHOD.POST,
         '/login',
         res.status,
       );
     }
     if (!parsed.token) {
-      throw new OpenSubtitlesHttpError(
-        'unavailable',
+      throw osHttpError('unavailable',
         HTTP_METHOD.POST,
         '/login',
         res.status,
@@ -233,13 +241,9 @@ export class OpenSubtitlesClient {
     return session;
   }
 
-  private async dropSession(key: string): Promise<void> {
-    const { username, password } = await this.credentials();
-    const cacheKey = `opensubtitles:token:${createHash('sha256')
-      .update(key + username + password)
-      .digest('hex')}`;
+  private async dropSession(creds: OsCredentials): Promise<void> {
     try {
-      await this.redis.del(cacheKey);
+      await this.redis.del(this.cacheKey(creds));
     } catch {
       this.logger.warn('OpenSubtitles token cache undeletable');
     }
@@ -262,23 +266,17 @@ export class OpenSubtitlesClient {
           body: body === undefined ? undefined : JSON.stringify(body),
         });
       } catch {
-        throw new OpenSubtitlesHttpError('unavailable', method, label, 0);
+        throw osHttpError('unavailable', method, label, 0);
       }
     };
     const first = await attempt();
     if (first.status !== 429) return first;
-    await this.sleep(this.rateLimitWaitMs(first));
+    await this.sleep(boundedRetryAfterMs(
+        first,
+        MAX_RATE_LIMIT_WAIT_MS,
+        DEFAULT_RATE_LIMIT_WAIT_MS,
+      ));
     return attempt();
-  }
-
-  private rateLimitWaitMs(res: Response): number {
-    const raw =
-      res.headers?.get('retry-after') ?? res.headers?.get('ratelimit-reset');
-    const seconds = raw === null || raw === undefined ? NaN : Number(raw);
-    const ms = Number.isFinite(seconds)
-      ? seconds * 1000
-      : DEFAULT_RATE_LIMIT_WAIT_MS;
-    return Math.max(0, Math.min(ms, MAX_RATE_LIMIT_WAIT_MS));
   }
 
   private fail(
@@ -287,10 +285,10 @@ export class OpenSubtitlesClient {
     path: string,
     isDownload = false,
   ): never {
-    let kind: OpenSubtitlesHttpError['kind'] = 'unavailable';
+    let kind: SubtitleProviderErrorKind = 'unavailable';
     if (status === 401) kind = 'unauthorized';
     else if (status === 406 && isDownload) kind = 'quota';
     else if (status === 429) kind = 'rate_limited';
-    throw new OpenSubtitlesHttpError(kind, method, path, status);
+    throw osHttpError(kind, method, path, status);
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Captions,
   Cast,
   Clock,
   Cloud,
@@ -8,6 +9,7 @@ import {
   FileVideoCamera,
   Globe,
   Library,
+  Music,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -19,11 +21,19 @@ import EnvironmentPanel from "@/components/settings/EnvironmentPanel";
 import GeneralPanel from "@/components/settings/GeneralPanel";
 import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
+import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
+import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
+import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
+import MusicPanel from "@/components/settings/MusicPanel";
+import MusicTorrentFallbackPanel from "@/components/settings/MusicTorrentFallbackPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
+import SubtitleProvidersPanel from "@/components/subtitle-providers/SubtitleProvidersPanel";
 import Button from "@/components/ui/button/Button";
 import TabNav, { type TabNavItem } from "@/components/ui/tabs/TabNav";
 import type { EnvironmentInfo } from "@/types/environment";
+import type { Language } from "@/types/languages";
+import type { LibraryTagMigration } from "@/types/library-tags";
 import type { MediaRoot } from "@/types/media-roots";
 import type {
   MediaServerIndexStatus,
@@ -32,6 +42,8 @@ import type {
 import type { TorrentGroup } from "@/types/preferences";
 import type { ScheduledTask } from "@/types/scheduler";
 import type { Setting } from "@/types/settings";
+import type { SubtitleProviderSettings } from "@/types/subtitle-providers";
+import type { YoutubeCookiesStatus } from "@/types/youtube-cookies";
 
 interface SettingsFormProps {
   settings: Setting[];
@@ -41,8 +53,12 @@ interface SettingsFormProps {
   scheduledTasks: ScheduledTask[];
   torrentGroups: TorrentGroup[];
   environment: EnvironmentInfo;
+  subtitleProviders: SubtitleProviderSettings;
+  languages: Language[];
   uploadEndpoint: string | null;
   webDomain: string | null;
+  libraryTagMigration: LibraryTagMigration | null;
+  youtubeCookies: YoutubeCookiesStatus;
 }
 
 const TABS = [
@@ -50,6 +66,8 @@ const TABS = [
   "mediaManager",
   "mediaServer",
   "torrentManager",
+  "subtitles",
+  "music",
   "compression",
   "scheduling",
   "environment",
@@ -65,8 +83,12 @@ export default function SettingsForm({
   scheduledTasks,
   torrentGroups,
   environment,
+  subtitleProviders,
+  languages,
   uploadEndpoint,
   webDomain,
+  libraryTagMigration,
+  youtubeCookies,
 }: SettingsFormProps) {
   const t = useTranslations("settings.form");
   const tTabs = useTranslations("settings.tabs");
@@ -100,6 +122,10 @@ export default function SettingsForm({
 
   const getSettingValue = (key: string) =>
     settings.find((setting) => setting.key === key)?.value ?? "";
+  // Spec 131, REQ-10
+  const [musicOn, setMusicOn] = useState(
+    getSettingValue("music_enabled") === "true",
+  );
   const rootOf = (id: string): MediaRoot =>
     mediaRoots.find((root) => root.id === id) ?? {
       id,
@@ -113,6 +139,8 @@ export default function SettingsForm({
     { key: "mediaManager", label: tTabs("mediaManager"), icon: Library },
     { key: "mediaServer", label: tTabs("mediaServer"), icon: Cast },
     { key: "torrentManager", label: tTabs("torrentManager"), icon: Cloud },
+    { key: "subtitles", label: tTabs("subtitles"), icon: Captions },
+    { key: "music", label: tTabs("music"), icon: Music },
     {
       key: "compression",
       label: tTabs("compression"),
@@ -139,20 +167,37 @@ export default function SettingsForm({
           environment={environment}
           uploadEndpoint={uploadEndpoint}
           webDomain={webDomain}
+          libraryTagMigration={libraryTagMigration}
         />
+      </div>
+
+      {/* Spec 121, REQ-3 */}
+      <div className={activeTab === "subtitles" ? "mt-6" : "hidden"}>
+        <SubtitleProvidersPanel
+          initial={subtitleProviders}
+          languages={languages}
+        />
+      </div>
+
+      {/* Spec 126, REQ-14 */}
+      <div className={activeTab === "music" ? "mt-6" : "hidden"}>
+        <MusicPanel initial={youtubeCookies} />
       </div>
 
       <StatefulForm
         action={formAction}
-        className={activeTab === "environment" ? "hidden" : ""}
+        className={
+          activeTab === "environment" || activeTab === "subtitles"
+            ? "hidden"
+            : ""
+        }
       >
         <div className="mt-6 space-y-6">
           <div className={panelClass("general")}>
             <GeneralPanel
               uiLocale={getSettingValue("ui_locale")}
               dateMonthFirst={getSettingValue("date_month_first")}
-              openSubtitlesUsername={getSettingValue("opensubtitles_username")}
-              openSubtitlesPassword={getSettingValue("opensubtitles_password")}
+              musicbrainzContact={getSettingValue("musicbrainz_contact")}
             />
           </div>
 
@@ -164,8 +209,11 @@ export default function SettingsForm({
               showsEnabled={getSettingValue("shows_enabled") === "true"}
               shortsFolder={getSettingValue("path_shorts")}
               shortsEnabled={getSettingValue("shorts_enabled") === "true"}
+              musicEnabled={getSettingValue("music_enabled") === "true"}
+              musicFolder={getSettingValue("path_music")}
               libraryRoot={rootOf("library")}
               movieDbApiKey={getSettingValue("movie_db_api_key")}
+              onMusicEnabledChange={setMusicOn}
             />
           </div>
 
@@ -186,6 +234,30 @@ export default function SettingsForm({
               trackerApiKey={getSettingValue("tracker_api_key")}
               downloadsRoot={rootOf("downloads")}
               torrentGroups={torrentGroups}
+            />
+          </div>
+
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9 */}
+          <div className={`space-y-6 ${panelClass("music")}`}>
+            <MusicFormatPanel
+              musicFormat={getSettingValue("music_format")}
+              conversionEnabled={
+                getSettingValue("music_conversion_enabled") === "true"
+              }
+            />
+            <MusicTorrentFallbackPanel
+              torrentFallbackEnabled={
+                getSettingValue("music_torrent_fallback_enabled") === "true"
+              }
+              musicEnabled={musicOn}
+            />
+            <MusicLibraryPanel
+              libraryLayout={getSettingValue("music_library_layout")}
+              compilationsFolder={getSettingValue("music_compilations_folder")}
+            />
+            <MusicArtworkPanel
+              fanartClientKey={getSettingValue("fanart_client_key")}
+              theAudioDbApiKey={getSettingValue("theaudiodb_api_key")}
             />
           </div>
 

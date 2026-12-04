@@ -4,9 +4,17 @@ import { ProwlarrIndexer, TorrentResult } from '@/clients/indexer/types';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { RedisService } from '@/redis/redis.service';
-import { RankedTorrentResult, RankingContext, rankTorrentResults } from './ranking';
+import {
+  RankedTorrentResult,
+  RankingContext,
+  rankTorrentResults,
+} from './ranking';
 import { IndexerStatus } from './entities/indexer-status.entity';
-import { buildIndexerPayload, CatalogEntry, toCatalogEntry } from './indexer-catalog';
+import {
+  buildIndexerPayload,
+  CatalogEntry,
+  toCatalogEntry,
+} from './indexer-catalog';
 
 const INDEXER_CATALOG_KEY = 'indexer:catalog';
 const INDEXER_CATALOG_TTL_SECONDS = 60 * 60 * 6;
@@ -32,12 +40,25 @@ function byName(a: { name: string }, b: { name: string }): number {
 
 const INDEXER_SEARCH_TTL_SECONDS = 60 * 10;
 
-function normalizeQuery(query: string): string {
+export function normalizeQuery(query: string): string {
   return query.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-function cacheKeyFor(query: string): string {
-  return `indexer:search:${normalizeQuery(query)}`;
+// Spec 131, REQ-2
+export const MUSIC_CATEGORIES: readonly number[] = [3000];
+
+function isMusicCategory(id: number): boolean {
+  return id >= 3000 && id <= 3999;
+}
+
+// Spec 040, REQ-1; Spec 131, REQ-2
+function cacheKeyFor(query: string, categories?: readonly number[]): string {
+  const normalized = normalizeQuery(query);
+  if (!categories?.length) return `indexer:search:${normalized}`;
+  if (categories.every(isMusicCategory))
+    return `indexer:search:music:${normalized}`;
+  const ids = [...new Set(categories)].sort((a, b) => a - b).join(',');
+  return `indexer:search:cat:${ids}:${normalized}`;
 }
 
 @Injectable()
@@ -55,7 +76,10 @@ export class IndexerService {
       const count = await this.prowlarr.countIndexers();
       return { configuredIndexers: count, reachable: true };
     } catch (err) {
-      this.logger.error('Failed to reach the indexer for indexerStatus', err as Error);
+      this.logger.error(
+        'Failed to reach the indexer for indexerStatus',
+        err as Error,
+      );
       return { configuredIndexers: 0, reachable: false };
     }
   }
@@ -71,7 +95,10 @@ export class IndexerService {
     const needle = search?.trim().toLowerCase() ?? '';
     return entries
       .filter((entry) => !needle || entry.name.toLowerCase().includes(needle))
-      .map((entry) => ({ ...entry, configured: held.has(entry.definitionName) }))
+      .map((entry) => ({
+        ...entry,
+        configured: held.has(entry.definitionName),
+      }))
       .sort(byName);
   }
 
@@ -81,14 +108,19 @@ export class IndexerService {
       this.prowlarr.listIndexers(),
       this.prowlarr.listTags(),
     ]);
-    const tagId = tags.find((tag) => tag.label === FLARESOLVERR_TAG_LABEL)?.id ?? null;
-    return indexers.map((indexer) => this.toConfigured(indexer, tagId)).sort(byName);
+    const tagId =
+      tags.find((tag) => tag.label === FLARESOLVERR_TAG_LABEL)?.id ?? null;
+    return indexers
+      .map((indexer) => this.toConfigured(indexer, tagId))
+      .sort(byName);
   }
 
   // Spec 112, REQ-5 REQ-6 REQ-8
   async add(definitionName: string): Promise<ConfiguredIndexer> {
     const schema = await this.prowlarr.getIndexerSchema();
-    const definition = schema.find((entry) => entry?.definitionName === definitionName);
+    const definition = schema.find(
+      (entry) => entry?.definitionName === definitionName,
+    );
     const entry = toCatalogEntry(definition);
     if (!definition || !entry) {
       throw i18nError.badRequest(ERROR_KEYS.INDEXER_DEFINITION_NOT_ALLOWED);
@@ -98,7 +130,8 @@ export class IndexerService {
       (indexer) => indexer.definitionName === definitionName,
     );
     const tags = await this.prowlarr.listTags();
-    const tagId = tags.find((tag) => tag.label === FLARESOLVERR_TAG_LABEL)?.id ?? null;
+    const tagId =
+      tags.find((tag) => tag.label === FLARESOLVERR_TAG_LABEL)?.id ?? null;
     if (existing) return this.toConfigured(existing, tagId);
 
     if (entry.needsFlareSolverr && tagId === null) {
@@ -116,7 +149,10 @@ export class IndexerService {
     });
 
     try {
-      return this.toConfigured(await this.prowlarr.createIndexer(payload), tagId);
+      return this.toConfigured(
+        await this.prowlarr.createIndexer(payload),
+        tagId,
+      );
     } catch (err) {
       if (err instanceof IndexerHttpError && err.upstreamStatus === 400) {
         this.logger.warn(
@@ -145,14 +181,22 @@ export class IndexerService {
     return true;
   }
 
-  private toConfigured(indexer: ProwlarrIndexer, flareTagId: number | null): ConfiguredIndexer {
+  private toConfigured(
+    indexer: ProwlarrIndexer,
+    flareTagId: number | null,
+  ): ConfiguredIndexer {
     return {
       id: indexer.id,
       name: typeof indexer.name === 'string' ? indexer.name : '',
-      definitionName: typeof indexer.definitionName === 'string' ? indexer.definitionName : '',
+      definitionName:
+        typeof indexer.definitionName === 'string'
+          ? indexer.definitionName
+          : '',
       enabled: indexer.enable !== false,
       usesFlareSolverr:
-        flareTagId !== null && Array.isArray(indexer.tags) && indexer.tags.includes(flareTagId),
+        flareTagId !== null &&
+        Array.isArray(indexer.tags) &&
+        indexer.tags.includes(flareTagId),
     };
   }
 
@@ -161,7 +205,10 @@ export class IndexerService {
       const raw = await this.redis.get(INDEXER_CATALOG_KEY);
       if (raw !== null) return JSON.parse(raw) as CatalogEntry[];
     } catch (err) {
-      console.error(`Error reading indexer catalog cache (${INDEXER_CATALOG_KEY}):`, err);
+      console.error(
+        `Error reading indexer catalog cache (${INDEXER_CATALOG_KEY}):`,
+        err,
+      );
     }
     const entries = (await this.prowlarr.getIndexerSchema())
       .map((definition) => toCatalogEntry(definition))
@@ -174,27 +221,38 @@ export class IndexerService {
         INDEXER_CATALOG_TTL_SECONDS,
       );
     } catch (err) {
-      console.error(`Error writing indexer catalog cache (${INDEXER_CATALOG_KEY}):`, err);
+      console.error(
+        `Error writing indexer catalog cache (${INDEXER_CATALOG_KEY}):`,
+        err,
+      );
     }
     return entries;
   }
 
-  async search(query: string): Promise<TorrentResult[]> {
+  async search(
+    query: string,
+    categories?: readonly number[],
+  ): Promise<TorrentResult[]> {
     if (!query.trim()) return [];
 
-    const key = cacheKeyFor(query);
+    const key = cacheKeyFor(query, categories);
 
     const cached = await this.readCache(key);
     if (cached !== undefined) return cached;
 
-    const results = await this.prowlarr.search(query);
+    const results = categories?.length
+      ? await this.prowlarr.search(query, categories)
+      : await this.prowlarr.search(query);
 
     void this.writeCache(key, results);
 
     return results;
   }
 
-  async searchRanked(query: string, context: RankingContext): Promise<RankedTorrentResult[]> {
+  async searchRanked(
+    query: string,
+    context: RankingContext,
+  ): Promise<RankedTorrentResult[]> {
     return rankTorrentResults(await this.search(query), context);
   }
 
@@ -209,9 +267,17 @@ export class IndexerService {
     }
   }
 
-  private async writeCache(key: string, results: TorrentResult[]): Promise<void> {
+  private async writeCache(
+    key: string,
+    results: TorrentResult[],
+  ): Promise<void> {
     try {
-      await this.redis.set(key, JSON.stringify(results), 'EX', INDEXER_SEARCH_TTL_SECONDS);
+      await this.redis.set(
+        key,
+        JSON.stringify(results),
+        'EX',
+        INDEXER_SEARCH_TTL_SECONDS,
+      );
     } catch (err) {
       console.error(`Error writing indexer search cache (${key}):`, err);
     }

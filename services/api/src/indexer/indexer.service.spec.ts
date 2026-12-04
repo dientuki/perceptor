@@ -50,7 +50,9 @@ describe('IndexerService.status', () => {
   });
 
   it('maps a thrown INDEXER_UNAVAILABLE to an unreachable outcome instead of rethrowing', async () => {
-    prowlarr.countIndexers.mockRejectedValue(new Error('error.indexer.unavailable'));
+    prowlarr.countIndexers.mockRejectedValue(
+      new Error('error.indexer.unavailable'),
+    );
 
     await expect(service.status()).resolves.toEqual({
       configuredIndexers: 0,
@@ -99,11 +101,15 @@ describe('IndexerService', () => {
     ...overrides,
   });
 
-  const flushMicrotasksSoTheDeferredCacheWriteBecomesObservable = () => Promise.resolve();
+  const flushMicrotasksSoTheDeferredCacheWriteBecomesObservable = () =>
+    Promise.resolve();
 
   beforeEach(async () => {
     prowlarr = { search: jest.fn() };
-    redis = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue('OK') };
+    redis = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue('OK'),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -119,7 +125,9 @@ describe('IndexerService', () => {
   it('rethrows a Prowlarr failure and never caches it, even after flushing any deferred write', async () => {
     prowlarr.search.mockRejectedValue(new Error('error.indexer.unavailable'));
 
-    await expect(service.search('matrix')).rejects.toThrow('error.indexer.unavailable');
+    await expect(service.search('matrix')).rejects.toThrow(
+      'error.indexer.unavailable',
+    );
     await flushMicrotasksSoTheDeferredCacheWriteBecomesObservable();
 
     expect(redis.set).not.toHaveBeenCalled();
@@ -208,6 +216,42 @@ describe('IndexerService', () => {
     expect(redis.get).not.toHaveBeenCalled();
     expect(prowlarr.search).not.toHaveBeenCalled();
   });
+
+  // Spec 131, REQ-2
+  it('keys a music-category search apart from the film search of the same query', async () => {
+    prowlarr.search.mockResolvedValue([]);
+
+    await service.search('  Daft Punk  Discovery ', [3000]);
+
+    expect(redis.get).toHaveBeenCalledWith(
+      'indexer:search:music:daft punk discovery',
+    );
+    expect(prowlarr.search).toHaveBeenCalledWith(
+      '  Daft Punk  Discovery ',
+      [3000],
+    );
+
+    await flushMicrotasksSoTheDeferredCacheWriteBecomesObservable();
+
+    expect(redis.set).toHaveBeenCalledWith(
+      'indexer:search:music:daft punk discovery',
+      expect.any(String),
+      'EX',
+      60 * 10,
+    );
+  });
+
+  it('keeps the film key and the single-argument Prowlarr call when no category is given', async () => {
+    prowlarr.search.mockResolvedValue([]);
+
+    await service.search('discovery');
+    await service.search('discovery', []);
+
+    expect(redis.get).toHaveBeenNthCalledWith(1, 'indexer:search:discovery');
+    expect(redis.get).toHaveBeenNthCalledWith(2, 'indexer:search:discovery');
+    expect(prowlarr.search).toHaveBeenNthCalledWith(1, 'discovery');
+    expect(prowlarr.search).toHaveBeenNthCalledWith(2, 'discovery');
+  });
 });
 
 // This suite exists because the in-app indexer setup (Spec 112) fails silently in four ways a
@@ -235,21 +279,31 @@ describe('IndexerService catalog management', () => {
 
   beforeEach(async () => {
     prowlarr = {
-      getIndexerSchema: jest.fn().mockResolvedValue([
-        def('example-b'),
-        def('example-a'),
-        marked,
-        def('example-private', { privacy: 'private' }),
-      ]),
+      getIndexerSchema: jest
+        .fn()
+        .mockResolvedValue([
+          def('example-b'),
+          def('example-a'),
+          marked,
+          def('example-private', { privacy: 'private' }),
+        ]),
       listIndexers: jest.fn().mockResolvedValue([]),
       listTags: jest.fn().mockResolvedValue([{ id: 7, label: 'flaresolverr' }]),
       listAppProfiles: jest.fn().mockResolvedValue([{ id: 1 }]),
       createIndexer: jest.fn().mockResolvedValue({
-        id: 42, name: 'example-a', definitionName: 'example-a', enable: true, tags: [], apiKey: 'secret',
+        id: 42,
+        name: 'example-a',
+        definitionName: 'example-a',
+        enable: true,
+        tags: [],
+        apiKey: 'secret',
       }),
       deleteIndexer: jest.fn().mockResolvedValue(undefined),
     };
-    redis = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue('OK') };
+    redis = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue('OK'),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         IndexerService,
@@ -262,7 +316,13 @@ describe('IndexerService catalog management', () => {
 
   it('makes no create call for a definition that is already held', async () => {
     prowlarr.listIndexers.mockResolvedValue([
-      { id: 5, name: 'example-a', definitionName: 'example-a', enable: true, tags: [] },
+      {
+        id: 5,
+        name: 'example-a',
+        definitionName: 'example-a',
+        enable: true,
+        tags: [],
+      },
     ]);
 
     await expect(service.add('example-a')).resolves.toMatchObject({ id: 5 });
@@ -270,7 +330,9 @@ describe('IndexerService catalog management', () => {
   });
 
   it('rejects test_failed on a create 400 and never resolves as added', async () => {
-    prowlarr.createIndexer.mockRejectedValue(new IndexerHttpError(400, 'unable to connect'));
+    prowlarr.createIndexer.mockRejectedValue(
+      new IndexerHttpError(400, 'unable to connect'),
+    );
 
     await expect(service.add('example-a')).rejects.toMatchObject({
       response: { i18n: { key: 'error.indexer.test_failed' } },
@@ -297,7 +359,11 @@ describe('IndexerService catalog management', () => {
 
   it('returns only the projected fields of a created indexer', async () => {
     await expect(service.add('example-a')).resolves.toEqual({
-      id: 42, name: 'example-a', definitionName: 'example-a', enabled: true, usesFlareSolverr: false,
+      id: 42,
+      name: 'example-a',
+      definitionName: 'example-a',
+      enabled: true,
+      usesFlareSolverr: false,
     });
   });
 
@@ -320,7 +386,9 @@ describe('IndexerService catalog management', () => {
   it('answers the catalog sorted, filtered and flagged live even when Redis throws', async () => {
     redis.get.mockRejectedValue(new Error('down'));
     redis.set.mockRejectedValue(new Error('down'));
-    prowlarr.listIndexers.mockResolvedValue([{ id: 1, definitionName: 'example-b' }]);
+    prowlarr.listIndexers.mockResolvedValue([
+      { id: 1, definitionName: 'example-b' },
+    ]);
 
     const all = await service.catalog();
     expect(all.map((e) => [e.name, e.configured])).toEqual([
@@ -328,14 +396,26 @@ describe('IndexerService catalog management', () => {
       ['example-b', true],
       ['example-cf', false],
     ]);
-    expect((await service.catalog('CF')).map((e) => e.name)).toEqual(['example-cf']);
+    expect((await service.catalog('CF')).map((e) => e.name)).toEqual([
+      'example-cf',
+    ]);
   });
 
   it('computes configured live from a cached projection', async () => {
     redis.get.mockResolvedValue(
-      JSON.stringify([{ definitionName: 'example-a', name: 'example-a', language: null, categories: ['MOVIES'], needsFlareSolverr: false }]),
+      JSON.stringify([
+        {
+          definitionName: 'example-a',
+          name: 'example-a',
+          language: null,
+          categories: ['MOVIES'],
+          needsFlareSolverr: false,
+        },
+      ]),
     );
-    prowlarr.listIndexers.mockResolvedValue([{ id: 1, definitionName: 'example-a' }]);
+    prowlarr.listIndexers.mockResolvedValue([
+      { id: 1, definitionName: 'example-a' },
+    ]);
 
     const result = await service.catalog();
     expect(result[0].configured).toBe(true);

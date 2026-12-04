@@ -56,7 +56,7 @@ esac
 # instalación anterior, no tocar nada que ya esté resuelto" (REQ-8). No sirve mirar si una
 # variable puntual está vacía — .env.example trae valores no vacíos para la mayoría (ADMIN_USER,
 # HOST_DOWNLOADS_DIR, DB_USER, PUID, los puertos...); sólo JWT_SECRET/SERVICE_TOKEN/
-# INDEXER_API_KEY/TMDB_API_KEY viajan vacíos ahí y a esos sí les alcanza con chequear el valor.
+# INDEXER_API_KEY viajan vacíos ahí y a esos sí les alcanza con chequear el valor.
 fresh_install=true
 [ -f .env ] && fresh_install=false
 
@@ -80,7 +80,7 @@ ensure_env_var() {
 }
 
 # Sólo para las variables que .env.example ya trae vacías (JWT_SECRET, SERVICE_TOKEN,
-# INDEXER_API_KEY, TMDB_API_KEY): "todavía vacía" es una señal confiable de "falta generarla".
+# INDEXER_API_KEY): "todavía vacía" es una señal confiable de "falta generarla".
 env_var_is_empty() {
   ! grep -q "^${1}=.\+" .env 2>/dev/null
 }
@@ -185,9 +185,6 @@ if [ "$fresh_install" = true ]; then
       echo "(WEB_PORT, API_PORT, INDEXER_PORT, QBITTORRENT_WEBUI_PORT)."
       ;;
   esac
-
-  read -rp "TMDB API key (optional, press Enter to skip and set it later from Settings): " tmdb_api_key </dev/tty
-  [ -n "$tmdb_api_key" ] && set_env_var TMDB_API_KEY "$tmdb_api_key"
 fi
 
 downloads_dir=$(grep '^HOST_DOWNLOADS_DIR=' .env | cut -d= -f2-)
@@ -372,17 +369,17 @@ if env_var_is_empty SERVICE_TOKEN; then
   # AutoRun hook, que nadie mira). Mejor abortar fuerte, con la salida cruda para diagnosticar.
   if [ -z "$service_token" ]; then
     echo "ERROR: minting SERVICE_TOKEN returned nothing. The installation is left without that token:" >&2
-    echo "torrent and worker will not be able to authenticate against the api (download-complete notices" >&2
+    echo "torrent, worker and music will not be able to authenticate against the api (download-complete notices" >&2
     echo "and encode reports will fail silently)." >&2
     echo "Retry manually with:" >&2
     echo "  docker compose exec api node dist/scripts/mint-service-token.js" >&2
     echo "and paste the result into SERVICE_TOKEN in .env, then run:" >&2
-    echo "  docker compose up -d torrent worker" >&2
+    echo "  docker compose up -d torrent worker music" >&2
     exit 1
   fi
   ensure_env_var SERVICE_TOKEN "$service_token"
-  echo "Restarting torrent/worker so they pick up the new SERVICE_TOKEN..."
-  docker compose up -d torrent worker
+  echo "Restarting torrent/worker/music so they pick up the new SERVICE_TOKEN..."
+  docker compose up -d torrent worker music
 fi
 
 if [ "$fresh_install" = true ]; then

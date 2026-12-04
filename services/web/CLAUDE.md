@@ -27,21 +27,23 @@ Every file in `src/actions/` has the same shape. Copy `src/actions/media-server.
 variant.
 
 ```ts
-'use server'
+"use server";
 
-import { fetchGraphQL } from '@/lib/graphql-client';
+import { fetchGraphQL } from "@/lib/graphql-client";
 
 const MEDIA_SERVER_CLIENTS_QUERY = `
   query MediaServerClients { mediaServerClients { id label } }
 `;
 
 export async function getMediaServerOptions(): Promise<MediaServerOption[]> {
-  const { data, errors } = await fetchGraphQL<{ mediaServerClients: MediaServerOption[] }>(
-    MEDIA_SERVER_CLIENTS_QUERY,
-  );
+  const { data, errors } = await fetchGraphQL<{
+    mediaServerClients: MediaServerOption[];
+  }>(MEDIA_SERVER_CLIENTS_QUERY);
 
   if (errors && errors.length > 0) {
-    throw new Error(errors[0]?.message || 'Error al obtener los media servers soportados');
+    throw new Error(
+      errors[0]?.message || "Error al obtener los media servers soportados",
+    );
   }
 
   return data?.mediaServerClients ?? [];
@@ -61,8 +63,8 @@ at runtime. Read `docs/spec/graphql-contract.md` before changing anything that c
 **A server action can enrich its return value with something that never touched GraphQL.**
 `createUploadTicketAction` (`src/actions/uploads.ts`) reads `process.env.PUBLIC_UPLOAD_URL`
 server-side and adds it as `endpoint` alongside the ticket. The upload modal reads that instead of a
-`NEXT_PUBLIC_*` variable: `NEXT_PUBLIC_*` is inlined into the browser bundle at *build* time, which
-would bake whichever `.env` was present during `next build` into the image; resolving at *request*
+`NEXT_PUBLIC_*` variable: `NEXT_PUBLIC_*` is inlined into the browser bundle at _build_ time, which
+would bake whichever `.env` was present during `next build` into the image; resolving at _request_
 time keeps the image deployment-agnostic. If the variable is unset the action throws before the modal
 constructs the upload, rather than letting `tus.Upload({ endpoint: undefined })` fail silently.
 
@@ -95,7 +97,7 @@ reusing `translateGraphQLError`. See `docs/spec/graphql-contract.md` § "UI inte
 the full envelope and key vocabulary — `api` and `worker` own the keys; `web` never invents one.
 
 **A Server Action `throw` loses `extensions.i18n.key`; branching on the key needs a return value.**
-`translateGraphQLError` upgrades the error *text*, but a component that needs to decide *which* UI
+`translateGraphQLError` upgrades the error _text_, but a component that needs to decide _which_ UI
 to show (e.g. "already completed, offer to replace" versus "busy, offer to retry") needs the key
 itself, and the message survives a `throw new Error(...)` while the key does not. Since
 `027-replace-completed-media`, the five acquisition actions (`importMagnetAction`,
@@ -154,7 +156,7 @@ difference is **cookie mutation, which is legal only from a Server Action or a R
   `await`s during its render pass** — `getCurrentUser`, `getSettings`, `getMediaRoots`,
   `getMediaServerOptions`, `getMovieById`, `getShowById`, `getMovies`, `getShows`, `getLanguages`.
 
-Getting this wrong is not a style bug. Cookie mutation *throws* during a render pass; and without the
+Getting this wrong is not a style bug. Cookie mutation _throws_ during a render pass; and without the
 real deletion, `proxy.ts`'s presence-only check bounces `/login` straight back to `/` on the
 stale cookie — a loop, not a fix. **Pick based on where the call actually happens, not by copying the
 nearest example**, and re-derive it if you move a fetch between server and client.
@@ -163,7 +165,7 @@ nearest example**, and re-derive it if you move a fetch between server and clien
 `(dashboard)/page.tsx` (`033-billboard-and-navigation`) fetches both billboard carousels with
 `Promise.allSettled([getPopularMedia("movie"), getPopularMedia("show")])`, since one list's TMDB
 outage must not blank the other. `redirectToClearSession` (above) throws Next's internal redirect
-signal to work — and `allSettled` swallows *any* rejection into a settled `"rejected"` result,
+signal to work — and `allSettled` swallows _any_ rejection into a settled `"rejected"` result,
 redirect included, which would strand a stale session on a permanent "catalog unavailable" screen
 instead of bouncing it to `/login`. Call `unstable_rethrow(result.reason)` (`next/navigation`) on
 every rejected settlement first; only a rejection that survives that call is a real catalog
@@ -218,7 +220,7 @@ prop, with `searchAction`/`addAction` passed in by the page (`searchMedia`/`addM
 stays on the search screen and that card changes, tracked in local `addedMediaIds` state until the
 next search.
 
-Each `MediaSearchResult` carries `mediaId` (the registered row's id, if *anyone* has registered it,
+Each `MediaSearchResult` carries `mediaId` (the registered row's id, if _anyone_ has registered it,
 else `null`) and `inLibrary` (true only for the caller). **The action is owned by
 `MediaResultAction.tsx` (`026-multi-search`), shared by `SearchContainer` and `MultiSearchResults`
 so there is exactly one place that decides what a card's action looks like.** It treats a card as
@@ -259,15 +261,16 @@ text) set it `false`.
 via `getPopularMedia(type)` (`src/actions/media.ts`, backing `popularMedia` — `redirectToClearSession`
 since it runs during the page's render pass, per the auth section above). `src/components/media/
 MediaCarousel.tsx` is a dependency-free, natively-scrolling strip (`overflow-x-auto` + CSS scroll-snap
-+ the shared `no-scrollbar` utility) with two arrow buttons that page by whole cards, measured off the
-first child, never hardcoded — **do not add a carousel library**; this component and the
-`Promise.allSettled`/`unstable_rethrow` pairing above are the two things a future carousel screen
-should reuse rather than reinvent. `src/components/billboard/PopularCarousel.tsx` is the client half
-per strip: owns `addingId`/`addedMediaIds` exactly as `MultiSearchResults.tsx` does, computes `owned`
-the same way (`inLibrary` or added this session, never `mediaId` alone), and renders `MediaCard
+
+- the shared `no-scrollbar` utility) with two arrow buttons that page by whole cards, measured off the
+  first child, never hardcoded — **do not add a carousel library**; this component and the
+  `Promise.allSettled`/`unstable_rethrow` pairing above are the two things a future carousel screen
+  should reuse rather than reinvent. `src/components/billboard/PopularCarousel.tsx` is the client half
+  per strip: owns `addingId`/`addedMediaIds` exactly as `MultiSearchResults.tsx` does, computes `owned`
+  the same way (`inLibrary` or added this session, never `mediaId` alone), and renders `MediaCard
 showMeta={false} showTypeBadge showLink={false}` per item with the shared `MediaResultAction`. A
-failed list renders its translated `errors.media.catalog_unavailable` message in the strip's place
-without affecting the other carousel.
+  failed list renders its translated `errors.media.catalog_unavailable` message in the strip's place
+  without affecting the other carousel.
 
 `SearchInput.tsx`'s submit button is the shared `Button` (`src/components/ui/button/Button.tsx`,
 `bg-brand-500`), not a hand-rolled element — a `bg-primary` class silently compiles to nothing, since
@@ -290,7 +293,7 @@ renders a small marker near the title instead of hiding any of the reason or the
 For admins only, `UserDropdown` carries two new-tab links (indexer, torrent client) whose URLs `(dashboard)/layout.tsx` resolves server-side with the same `resolveServiceUrl` from `getEnvironmentInfo()` (endpoint ids `indexer`/`torrent`; fetch failure resolves to null and hides the item), passed as `indexerUrl`/`torrentUrl` through `AdminShell` -> `AppHeader` -> `UserDropdown`.
 
 `/first-step` (`src/app/(dashboard)/first-step/page.tsx`) is admin-only — `notFound()` from a
-sequential `getCurrentUser()` check *before* the page's `Promise.all`, the same ordering
+sequential `getCurrentUser()` check _before_ the page's `Promise.all`, the same ordering
 `users/page.tsx`/`settings/page.tsx` use to keep a non-admin's request a clean 404 rather than a
 race into a 500 from a guarded resolver. It repeats the TMDB onboarding block (so a fresh install's
 whole setup lives in one place) and adds `IndexerSetupGuide.tsx` (same `onboarding/` directory):
@@ -544,10 +547,21 @@ take a single `target: AcquisitionTarget | null` prop:
 ```ts
 export type AcquisitionTarget =
   | { kind: "movie"; movie: Movie }
-  | { kind: "episode"; episode: Episode; showTitle: string; seasonNumber: number;
-      audioMandatory: boolean; audioLanguages: Language[] }
-  | { kind: "season"; season: Season; showTitle: string;
-      audioMandatory: boolean; audioLanguages: Language[] };
+  | {
+      kind: "episode";
+      episode: Episode;
+      showTitle: string;
+      seasonNumber: number;
+      audioMandatory: boolean;
+      audioLanguages: Language[];
+    }
+  | {
+      kind: "season";
+      season: Season;
+      showTitle: string;
+      audioMandatory: boolean;
+      audioLanguages: Language[];
+    };
 ```
 
 (`src/types/media.ts`.) This makes illegal states unrepresentable: the old `item`/`mediaType` pair
@@ -609,7 +623,7 @@ next to the source chip.
 (`set{Movie,Show}PreferredTrackLanguagesAction`) and the two per-title `audioMandatory` actions
 (`set{Movie,Show}AudioMandatoryAction`) use `redirectIfUnauthenticated` (see the auth section).
 **`src/components/media/LanguagePicker.tsx` is gone as of `039-per-title-language-split`** — its
-`<form>`-per-picker, own-submit-button shape stopped fitting once a single *Guardar* needed to fire
+`<form>`-per-picker, own-submit-button shape stopped fitting once a single _Guardar_ needed to fire
 several mutations at once (`/preferences` first, `021-user-preferences`; a title's two language
 lists plus its `audioMandatory` checkbox since `039`). `src/components/preferences/
 LanguagePickerField.tsx` is its controlled replacement and now the **only** picker widget in the
@@ -627,14 +641,15 @@ repository unused — deleting it was explicitly out of scope then and still is.
 **Three call sites, all Client Components, all the same "fire N mutations with one `Promise.all`,
 revert only the field that failed" shape** (established by `PreferencesForm.tsx`,
 `021-user-preferences`):
+
 - `/preferences`'s `downloadLanguages` tab (`PreferencesForm.tsx`) — two `LanguagePickerField`s
   (audio, subtitle) plus, since `039`, a `Checkbox` for `UserPreferences.audioMandatory` inside the
   audio column, saved together with the rest of that screen's now-seven-entry `Promise.all`.
 - `src/components/media/TitleLanguagesPanel.tsx` (new in `077`) — where a title's audio and subtitle
-  preference is *shown*: read-only effective values, each category marked as inherited from
+  preference is _shown_: read-only effective values, each category marked as inherited from
   `/preferences` on its own flag, language names through `Intl.DisplayNames`, and a Change button that
   opens `TitleLanguagesModal.tsx`, which hosts `TitleLanguagesForm.tsx` (new in `039`, the per-title
-  twin of `PreferencesForm`'s tab: two `LanguagePickerField`s under one *Guardar* plus the
+  twin of `PreferencesForm`'s tab: two `LanguagePickerField`s under one _Guardar_ plus the
   `audioMandatory` `Checkbox`, submitting `set{Movie,Show}PreferredTrackLanguagesAction` and
   `set{Movie,Show}AudioMandatoryAction` together). The form fires `onSaved` only when all three
   actions succeed; the modal closes and the panel calls `router.refresh()`. A refusal keeps the modal
@@ -642,7 +657,7 @@ revert only the field that failed" shape** (established by `PreferencesForm.tsx`
   unmount is what discards an abandoned selection. `Movie.tsx` and `Show.tsx` each render one panel;
   `Show.tsx` stays a Server Component.
 - `src/lib/effective-languages.ts` (new in `077`) is the one authority for the effective-language
-  merge in `web`: a title with no audio of its own inherits the caller's audio languages *and*
+  merge in `web`: a title with no audio of its own inherits the caller's audio languages _and_
   `audioMandatory` together, subtitles inherit independently, each with its own inherited flag.
 
 **The installation-wide `default_languages` setting is untouched on the `api` side but has no `web`
@@ -651,19 +666,19 @@ tab, and `updateDefaultLanguagesAction`/`ALWAYS_SENT_STRING_KEYS` from `src/acti
 `default_languages` row in `settings` keeps whatever value it already held and keeps feeding
 `getEncodeJobDetails`'s merge (`services/api/CLAUDE.md`'s `process-jobs/`), unsplit by kind even after
 `039` split everything downstream of it. `SettingsForm` shows six tabs with no Descarga — a sixth,
-*Programación* (`035-scheduled-tasks`), was added after this to hold the four scheduled tasks'
+_Programación_ (`035-scheduled-tasks`), was added after this to hold the four scheduled tasks'
 enable toggle and cron field, each saved through the same `updateSettings` as every other tab
 (`schedule_<id>_enabled`/`schedule_<id>_cron` in `EDITABLE_KEYS`/`BOOLEAN_KEYS`), plus a
 `useTransition` "Ejecutar ahora" per task calling `runScheduledTaskAction` outside the form.
 
-**A seventh tab, *Environment* (`055-environment-panel`), is read-only and structurally different
+**A seventh tab, _Environment_ (`055-environment-panel`), is read-only and structurally different
 from the other six**: it renders `EnvironmentPanel.tsx` as a **sibling of `SettingsForm`'s
 `<form>`, not a child**, and the tab-switch logic gives the `<form>` itself `hidden` while
-Environment is active — it never conditionally *renders* the form. The other six panels are all
+Environment is active — it never conditionally _renders_ the form. The other six panels are all
 mounted at once inside one shared `<form>` and switched with `hidden` for exactly the reason this
 extends to the form itself: `FormData` reads the DOM, so unmounting the form would silently drop
 every unsaved edit on the other six tabs the moment a user visits a tab that isn't one of them.
-Hiding the form on this tab is also what removes the *Guardar* button from a screen with nothing to
+Hiding the form on this tab is also what removes the _Guardar_ button from a screen with nothing to
 save — that button is the form's last child. `EnvironmentPanel` takes the `environmentInfo` query
 result plus two values the query deliberately does not carry — `process.env.PUBLIC_UPLOAD_URL` and
 `process.env.DOMAIN`, both read directly in `page.tsx`'s Server Component — since comparing this
@@ -711,9 +726,9 @@ signed-in user, admin or not, because everything on it is scoped to the caller b
 (`Query.preferences`/`Mutation.set*` never take a user id). `src/app/(dashboard)/preferences/page.tsx`
 is a Server Component fetching `Promise.all([getCurrentUser(), getPreferences(), getLanguages(),
 getTorrentGroups()])` and rendering `PreferencesForm.tsx` — **one tabbed Client Component, one shared
-*Guardar*, not the one-card-per-section layout this section used to describe.** Four tabs (`general`,
+_Guardar_, not the one-card-per-section layout this section used to describe.** Four tabs (`general`,
 `downloadLanguages`, `movies`, `shows`), all mounted at once and switched with `hidden` (never
-unmounted, so tab-switching never resets unsaved edits); pressing *Guardar* fires every field's
+unmounted, so tab-switching never resets unsaved edits); pressing _Guardar_ fires every field's
 mutation together via one `Promise.all`, reverting only the field whose result carried an error —
 seven mutations as of `039-per-title-language-split` (`setUiLocale`, `setPreferredTrackLanguages`
 ×2, `setAllowCinemaReleases`, `setAudioMandatory`, `setPreferredTorrentGroups` ×2). The `movies` tab
@@ -728,8 +743,8 @@ identically on the `movies` and `shows` tabs; only `UserPreferences.movieTorrent
 same group can be one user's Movies pick and someone else's (or the same user's) Series pick.
 Both nav entries — sidebar (`AppSidebar.tsx`'s `baseNavItems`, the array every signed-in user gets,
 not the `isAdmin` spread beneath it) and the header (`UserDropdown.tsx`, beside the pre-existing
-*Ajustes* item) — show *Preferencias* unconditionally and *Ajustes* only where each surface already
-gated it. The header menu's *Ajustes* item was never admin-gated before this feature and still isn't
+_Ajustes_ item) — show _Preferencias_ unconditionally and _Ajustes_ only where each surface already
+gated it. The header menu's _Ajustes_ item was never admin-gated before this feature and still isn't
 — a pre-existing inconsistency with the sidebar's admin-gated copy, deliberately left alone.
 
 ## Library listings: two parallel screens, not one parameterized one
@@ -739,7 +754,7 @@ gated it. The header menu's *Ajustes* item was never admin-gated before this fea
 `SearchContainer` above and is not an oversight: `api` exposes `movies` and `shows` as two sibling
 queries with two independent types. Do not merge them; the duplication is cheaper than the parameter.
 
-What *is* shared is the rendering: both pass rows to `src/components/media/MediaList.tsx`, which takes
+What _is_ shared is the rendering: both pass rows to `src/components/media/MediaList.tsx`, which takes
 a `mediaType` prop and already produces the right Spanish empty state for each. Never pass a custom
 `emptyMessage` (the one exception, `117`: `media.library.emptyFilter` when the possession filter is not All), never fork `MediaList`/`MediaCard`.
 
@@ -756,6 +771,193 @@ an uncaught throw would surface Next's default error screen instead of the share
 `Movie` nor `Show` has ever carried a `type` field; do not add one to solve a routing decision that is
 already solved, and do not resolve `href` off `item.type`.
 
+## Music (`/music`, `125-music-catalog`)
+
+Music is a sibling area, not a third `mediaType`. Everything in it is hidden while
+`mediaCapabilities.musicEnabled` is false:
+
+- the "Mi música" sidebar entry;
+- the Artistas/Álbumes sections on `/search`;
+- the `/music`, `/music/artists/[id]` and `/music/albums/[id]` routes, which all call `notFound()`.
+  Unlike `/movies/[id]`, the detail pages are gated too.
+
+The removals still work while music is off, but only through the API, since the pages are gone.
+
+**Actions and URL state.**
+
+- **Actions.** Calls go through `src/actions/music.ts`. Render-time reads use
+  `redirectToClearSession`. Client-called actions use `redirectIfUnauthenticated` and return a result
+  union.
+- **Search.** `/search` runs `searchMusicForPage` in parallel with the films/series call, each in its
+  own `try`/`catch`. A music failure shows only inside the music area, and `type_disabled` drops the
+  sections silently.
+- **Library URL.** `/music` keeps `view`/`sort`/`genre`/`page`/`pageSize` in the URL, parsed by
+  `src/lib/music-params.ts`. A bad value redirects to the canonical URL. `sort` and `genre` live only
+  with `view=ALBUMS`.
+- **Cookie.** View, sort and size are remembered in a sibling cookie, `perceptor_music_display`
+  (`VIEW:SORT:pageSize`), written only by the `setMusicDisplay` action. It is never shared with
+  `117`'s `perceptor_library_display`, which has a different `view` vocabulary.
+
+Since `125` 0.2.0, `/music` lists downloaded albums only (`api` filters; `web` changes just the empty-state copy). The artist page's groups are `ArtistAlbumGroup` client accordions (`src/lib/music-artist-groups.ts` holds `isDownloadedAlbum`, `groupOf`, `groupAlbums`): the header shows `N de M bajados` and a Bajado/Todo filter, open on Bajado when the group has a downloaded album, closed on Todo with Bajado disabled otherwise; the first group is always open.
+
+**No `MediaCard`/`MediaList`/`MediaResultAction` for music.** They route by `mediaType`, and music
+has none. Music has its own components in `src/components/music/`:
+
+- `ArtistCard`/`AlbumCard`, with flat props plus an optional `href`/`action`;
+- `MusicCover`, which falls back to a placeholder when there is no cover or it fails to load.
+  Since `130` it also takes `sources` (ordered `{ src, fit }` candidates, advancing on `onError`), a
+  `placeholder` (`disc` or `artist`) and `onExhausted`; a bare `src` behaves exactly as before. Artist
+  images (`MusicArtist.logoUrl`/`thumbUrl`) go through `src/lib/artist-image.ts`'s
+  `allowedArtistImage` (https on `assets.fanart.tv`/`r2.theaudiodb.com`, both in `next.config.ts`
+  `remotePatterns`): `ArtistCard` tries thumb → logo → microphone, and the artist page's
+  `ArtistHeader` tries logo (name kept as the `sr-only` heading) → thumb beside the name → today's
+  `PageBreadcrumb`. Since `130` 0.2.0 the `/search` artist cards pass the same pair from
+  `searchMusic` (`null` until `api`'s background lookup lands; no polling). Settings → Música's `MusicArtworkPanel` edits `fanart_client_key`
+  (since `133` the one fanart.tv key the installation uses, no project key behind it) and
+  `theaudiodb_api_key` (`133`, seeded with TheAudioDB's public `123`), both clearable secrets in
+  `actions/settings.ts`'s `CLEARABLE_KEYS` — empty means that provider is never asked;
+- `MusicLibraryPager`, a copy of `LibraryPager`'s markup, because its props are tied to
+  `LibraryState`;
+- `RemoveMusicButton`, with its own confirmation. `RemoveTitleModal` needs `otherOwners`, and music
+  has no owner count.
+
+Covers come from `coverartarchive.org`, which redirects to `*.archive.org`. Both hosts are in
+`next.config.ts` `images.remotePatterns`. The album page swaps `front-250` for `front-500` through
+`src/lib/music-cover.ts`.
+
+Since `128`, Settings → Medios has the `path_music` folder (disabled while music is off) and the Música tab has `MusicLibraryPanel` (the layout `Select`, labelled with an example path, and the compilations folder); `TrackList` shows a track's `artistCredit` when it differs from the album artist and, for an admin, its `libraryPath` (api nulls it for anyone else); the three `error.music.file_*` keys render through `DownloadErrorLine` like `127`'s.
+
+## Music acquisition (`126-youtube-music-acquisition`)
+
+Downloading music from YouTube Music. Every call goes through `src/actions/music.ts`
+(`acquireMusic{Album,Track,Artist}Action`, `getMusicTrackCandidatesAction`,
+`setMusicTrackYoutubeAction`), `src/actions/downloads.ts` (`retryMusicTrackDownloadAction`,
+`discardMusicTrackDownloadAction`) and `src/actions/youtube-cookies.ts`.
+
+- **Triggers.** The album page has `AcquireAlbumButton`, the artist page has `AcquireArtistButton`,
+  and `TrackList` has `AcquireTrackButton` on a `MISSING`/`ERROR` track. All three are for owners
+  only. Each one first shows `YoutubeNoticeModal`, the REQ-15 terms notice, unless the
+  `perceptor_youtube_notice` cookie (`src/lib/youtube-notice.ts`, one year) already reads
+  `accepted`. The notice is per browser, not per user.
+- **Correction.** `TrackCorrectionButton`/`TrackCorrectionModal` list the stored candidates (score,
+  kind, duration, thumbnail) and take a pasted YouTube link. Refusals render inside the modal, and
+  the modal stays open.
+- **Edition switch.** `EditionModal` shows `setMusicAlbumEdition`'s refusal inline while a download
+  exists (REQ-9).
+- **`/downloads`.** A music source is one `DownloadRow`, detected by `musicAlbumId != null`. Its
+  children are `MusicTrackDownloadRow`, one per track. Retry appears only on a retryable `ERROR`;
+  Discard appears for any owner and goes through `DiscardMusicTrackModal`. The parent shows `N de M`.
+  While the queue is held, it shows the `error.music.youtube_blocked*` line once, not once per
+  track. Stop, Play and Delete reuse the film/series controls, and `DeleteDownloadModal` names the
+  album.
+- **Settings.** The admin-only Música tab is `MusicPanel`. It uploads the `cookies.txt` as text,
+  shows whether cookies are stored and when, and removes them through `RemoveYoutubeCookiesModal`.
+  The cookies themselves never come back to `web`. `EnvironmentPanel` shows the running yt-dlp
+  version, as reported by `music`.
+- **Status.** Track and album status arrive as `String!`, the same as `Movie`/`Episode`
+  (spec `126` Amendments 0.1.1). `StatusBadge` renders them unchanged.
+- **Conversion (`127-music-audio-format`).** A downloaded track reads `ENCODING` until the worker's
+  conversion finishes. It falls to the safe default everywhere: `TrackList` offers no acquire and no
+  correction, `DownloadRow`'s `MUSIC_STOPPABLE` leaves it out (Stop never interrupts a conversion),
+  and `MusicTrackDownloadRow` shows the badge with no progress bar. `TrackList` shows
+  `MusicTrack.audioConversion` under the badge (Convertido / Reempaquetado / Original, an unknown
+  value raw) whenever it is non-null. `api` returns it only to an admin, so `web` does not gate it.
+  The format and conversion switch live in `MusicFormatPanel`, inside the Settings form on the
+  Música tab.
+
+## Spotify playlists (`129-spotify-playlist-import`)
+
+Importing a public Spotify playlist into music. Every call goes through
+`src/actions/music-playlists.ts`: `getMusicPlaylists`/`getMusicPlaylist` are render-time reads
+(`redirectToClearSession`; `null` on `type_disabled`/`not_available`, which the pages turn into
+`notFound()`), and the five client actions (`importMusicPlaylistAction`, `syncMusicPlaylistAction`,
+`removeMusicPlaylistAction`, `setMusicPlaylistEntryTrackAction`, `restoreMusicPlaylistEntryAction`)
+return `{ success: true, … } | { error, errorKey }`, where `errorKey` is narrowed to the keys
+spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` in
+`src/types/music.ts`) and `null` for anything else.
+
+- **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
+  first (the import acquires), keeps the pasted text on any error, and navigates to
+  `/music/playlists/<id>` on success. `MusicLibraryToolbar` carries the "Playlists" link.
+- **Album and track links (0.2.0).** The bar now calls `importSpotifyLinkAction(url)`, which sends
+  `importSpotifyLink` and returns `{ success: true, href }` (`/music/playlists/<id>` for `PLAYLIST`,
+  `/music/albums/<albumId>` for `ALBUM`/`TRACK`) or the narrowed error plus `artist`/`name` read from
+  `extensions.i18n.params` (set for `spotify_album_no_match` and `playlist_no_match`). The button stays
+  busy until it answers (an album or track resolves against MusicBrainz first); errors render inline,
+  the pasted text is kept, and the two no-match keys add a "Buscarlo a mano" link built with
+  `playlistEntrySearchHref(artist, name)`, never from the pasted URL. `importMusicPlaylistAction`
+  stays but the bar no longer uses it.
+- **List and page.** `/music/playlists` renders `PlaylistCard`s from `musicPlaylists`, which never
+  selects `entries`. `/music/playlists/[id]` validates the param like `/lists/[id]` and has its own
+  segment `not-found.tsx`. Its header has the sync-state badge (`PlaylistSyncStateBadge`), the stored
+  `lastError` through `DownloadErrorLine`, "Ver en Spotify", `PlaylistSyncButton` (YouTube notice
+  first, errors inline, the entries stay on screen) and `RemovePlaylistButton` (its confirmation says
+  albums and downloads stay). `DiscographyPendingNotice` takes an optional `message` and doubles as
+  the "still syncing" notice. Refresh is manual, never polled.
+- **Covers.** Spotify covers come from several CDN hosts, so `MusicCover` takes `unoptimized` for
+  them instead of listing hosts in `images.remotePatterns`.
+- **Entry rows.** `PlaylistEntryRow` picks one variant: removed from library (the album without a
+  link, "Lo sacaste de tu biblioteca", `PlaylistEntryRestoreButton` behind the YouTube notice), matched
+  (album link, `StatusBadge`, "Elegido a mano"), unmatched (`DownloadErrorLine`, plus a `/search`
+  link for `playlist_no_match`), or pending. A `MATCHED` entry whose `track` or `album` is `null`
+  renders as pending. The `/search` prefill comes from `src/lib/music-playlist.ts`, which collapses
+  Spotify's no-break spaces and URL-encodes the text.
+- **Correction.** `PlaylistEntryCorrectionModal` searches with `searchMusicForPage`, adds an album the
+  caller does not hold with `addMusicAlbumAction`, lists its tracks with `getMusicAlbum` and submits
+  the row's own `position` and `spotifyTrackId`. The YouTube notice is shown inline inside the dialog,
+  not as a second modal. `not_available` and `playlist_entry_not_found` stay inside the dialog, and
+  the latter also shows `PlaylistSyncButton`.
+
+## Music by torrent (`131-music-torrent-acquisition`)
+
+An album can also be acquired from a torrent. Every call goes through `src/actions/music-torrents.ts`
+(`searchMusicTorrentsAction`, `addTorrentToMusicAlbumAction`, `addMagnetToMusicAlbumAction`,
+`getMusicTorrentFilesAction`, `setMusicTorrentFilesAction`), shaped like `actions/music.ts`:
+`{ success … } | { error, errorKey }`. `web` ranks, preselects and matches nothing; it only displays
+`format`, `pack`, `candidate`/`candidateRank` and `awaitingFileSelection`.
+
+- **Search modal.** `SearchMusicTorrentButton` + `SearchMusicTorrentModal` sit on the album page for
+  owners. The layout is copied from the film `SearchTorrentModal`, not shared with it (music rows have
+  no `ranking`). The query is prefilled from artist and title; "Mejores candidatos" is on by default;
+  a magnet field sits at the bottom. No `YoutubeNoticeModal` here (NFR-8). Errors render inline (there
+  is no toast system) and the modal stays open; `album_source_busy` opens `ReplaceMusicSourceModal`,
+  whose Confirm repeats the add with `force: true`.
+- **File picker.** `MusicTorrentFilesButton` + `MusicTorrentFilesModal` + `MusicTorrentFileTree`
+  (tree built by `src/lib/music-torrent-tree.ts`), shown while `awaitingFileSelection`: on the
+  `/downloads` row and on the album page, which finds that source by filtering the existing
+  `downloads` query (the contract has no per-album field). `torrent_no_audio_selected` stays inline;
+  `torrent_selection_closed` closes and refreshes.
+- **`/downloads`.** A music row whose `kind` is `TORRENT_SEARCH`/`TORRENT_FILE` is a torrent (since
+  `132`; not `infoHash != null`, which reads `null` once the torrent is retired and would hide the
+  unmatched list): `DownloadRow` shows the torrent progress bar and speed, the picker button and a
+  `<details>` list of `unmatchedFiles`. Controllability still keys on `infoHash != null`.
+  `MusicTrackDownloadRow` shows the parent's `downloadProgress` while a track is still
+  `QUEUED`/`DOWNLOADING`/`PAUSED` (before the scan). The stored keys render through
+  `DownloadErrorLine`.
+- **YouTube refusals.** `error.music.album_torrent_active` needs no branch: `AcquireAlbumButton`,
+  `AcquireTrackButton` and `TrackCorrectionModal` already render any translated refusal inline.
+- **Settings.** The Música tab has `MusicTorrentFallbackPanel` (`music_torrent_fallback_enabled`, a
+  `Switch` + hidden input in `BOOLEAN_KEYS`, sent on every save). It is disabled while music is off:
+  `SettingsForm` owns a live `musicOn` state fed by `MediaManagerPanel`'s `onMusicEnabledChange`, since
+  the music switch lives on another tab. Disabling keeps the hidden input at its stored value. The
+  indexer catalog labels `IndexerMediaCategory.MUSIC` (`indexers.modal.categories.MUSIC`).
+- **Shared albums (`132-music-torrent-shared-albums`).** The artist page has a "Buscar torrent"
+  button (followed artists only) opening `SearchMusicTorrentModal` in artist mode: picking a result
+  or magnet leads to `MusicAlbumChecklist` (owned, not `COMPLETED` albums, none ticked) and the
+  plural `addTorrentToMusicAlbums`/`addMagnetToMusicAlbums`; `albums_source_busy` goes through
+  `ReplaceMusicSourceModal`. The file picker groups the tree by `albumTitle` ("Sin asignar" last, no
+  header when every file has one album). Since 0.2.0 `api` selects a shared torrent's files by
+  itself when every ticked album has its folder, so the picker opens less often; when it does and
+  `musicTorrentAlbums` lists two or more albums, every folder `audioFolders` names (holds audio, and
+  is not the folder holding the whole torrent) carries `MusicTorrentFolderAlbumSelect` (unscanned
+  albums plus "Sin asignar"; disabled, showing the album, for a folder held by a scanned one).
+  A change regroups locally through `applyFolderChoices`, ticks that folder's audio and `.cue`
+  files for an album, and Confirm sends the changed folders (no trailing slash) as `folderAlbums`;
+  `torrent_albums_without_audio`/`torrent_folder_assignment_invalid` stay inline. Each sharing
+  album keeps its own `/downloads` row:
+  `DownloadRow` shows "Compartido con: …" from `Download.sharedWithAlbums`, and Stop/Play on such a
+  row open `SharedMusicTorrentModal` first, since they act on the torrent for every album.
+
 ## UI origin: TailAdmin template
 
 `src/layout/`, `src/components/common|form|ui`, and `src/context/` come from the TailAdmin Next.js
@@ -769,7 +971,7 @@ The trigger button's `.dropdown-toggle` class is load-bearing: `Dropdown.tsx:25`
 handler special-cases it so a click on the trigger doesn't immediately re-close the panel it just
 opened — losing that class makes the menu appear to never open, with no error anywhere.
 
-**`020-profile-edit`**: *Editar perfil* is now `onItemClick`-wired to open `ProfileModal`
+**`020-profile-edit`**: _Editar perfil_ is now `onItemClick`-wired to open `ProfileModal`
 (`src/components/profile/ProfileModal.tsx`), still with no `href` — there is no `/profile` route
 and none is planned. `src/actions/profile.ts`'s `updateProfileAction` follows the standard
 server-action shape, with one deliberate addition: the two REQ-4 password-pair messages come from
@@ -801,7 +1003,7 @@ to `src/lib/`, not to a sibling component's file — that is why `formatSpeed`/`
 
 **The cause, so "follow the neighbours" stops reproducing the defect**: `src/components/{common,
 form,ui,header}` (and `src/layout/`, `src/context/`) are vendored TailAdmin template scaffolding —
-see § UI origin above — and that template *does* stack several components in one file. It is the
+see § UI origin above — and that template _does_ stack several components in one file. It is the
 counter-example, not the convention to copy. When in doubt, a new component under
 `src/components/downloads/`, `src/components/users/`, etc. gets its own file even if a template
 neighbour doesn't.
@@ -818,6 +1020,10 @@ one is its own task, not a side effect of touching it for something else):
 
 Re-run `grep -cE "^(export default )?function [A-Z]" <file>` before trusting this list — it
 decays as files change.
+
+## Uploading subtitles (`124-subtitle-upload`)
+
+`UploadSubtitlesButton.tsx` (icon-only, any owner, beside "Buscar subtítulos" in `Movie.tsx` and in each `COMPLETED` episode's "Pistas" cell) opens `UploadSubtitlesModal.tsx`: `.srt` only, 2 MiB and 8 files pre-checked, language preset by `lib/subtitle-file-name.ts`'s `presetFromFileName` (an ambiguous match such as a bare `spa` leaves the language empty), per-row forced/default/replace/offset/"Automático". Files are read with `arrayBuffer()` and sent base64 as raw bytes, never `file.text()`, because `api` owns charset normalization. `next.config.ts` raises the server-action body limit to 24 MB. `SubtitleEmbedOutcome.tsx` (failure/warning of the latest embed) is rendered for every owner; `EmbedSubtitlesButton` no longer shows those lines.
 
 ## Embedding Jellyfin subtitles (`101-jellyfin-subtitle-embed`)
 
@@ -886,7 +1092,7 @@ parity check with an exit code.
   consumer (`AddUserButton`). Every other page passing `pageTitle` alone now renders an empty slot
   there; that's expected, not a regression, until that page opts into its own actions.
 - **Controlled inputs use a raw `<input>`**, not `@/components/form/input/InputField`. That shared
-  component's `InputProps` accepts `defaultValue` and *not* `value`; every controlled input
+  component's `InputProps` accepts `defaultValue` and _not_ `value`; every controlled input
   (`PathPicker`, the import modals) uses a raw element with InputField's Tailwind classes copied in.
   Follow that rather than widening the shared component.
 - **`id` is a `string`** in this service's types even where the GraphQL argument is `Int!`. Wrap with
@@ -1018,3 +1224,7 @@ afterthought). `services/settings/EnvironmentPanel.tsx`'s installability row is 
 `isSecureContext && "serviceWorker" in navigator` detection — it has no GraphQL field of its own
 and reuses the tab's existing `EnvironmentInfo.useHttps` fetch only for phrasing the "why not"
 reason.
+
+## Settings → Subtítulos (`121-subtitle-providers`)
+
+The `subtitles` tab of `SettingsForm.tsx` renders `components/subtitle-providers/` (`SubtitleProvidersPanel` owning the returned `SubtitleProviderSettings` state, a row per configured provider, an add/edit modal per kind, a remove confirmation and the language editor) as a **sibling** of the `<form>`, like `environment`: its inputs must never be submitted by the shared _Guardar_. Every write goes through `actions/subtitle-providers.ts` (`saveSubtitleProviderAction`, `removeSubtitleProviderAction`, `setSubtitleProviderLanguagesAction`, result-union shape) and the panel calls `router.refresh()` afterwards so the layout re-reads `subtitleSearchAvailable`. `web` decides no chain or validity: a refusal (`language_unsupported`, `language_invalid`, `language_duplicate`, …) renders inline with the edits kept. A blank secret on edit is sent as `null` (keep the stored one). Since `133` the OpenSubtitles modal has a third, password-type "API key" field (`SubtitleProviderInput.appKey`, OpenSubtitles only, blank sent as `null` = keep), with a "saved" hint when `SubtitleProvider.appKeySet` and a link to opensubtitles.com's API consumers page otherwise; the row lists "API key saved"; `error.subtitleProvider.app_key_missing` renders under the form like any other refusal. Because a provider reads as configured only with all three stored, an upgraded installation's OpenSubtitles appears under "Agregar proveedor" until its key is entered. Settings → General no longer holds the OpenSubtitles fields and `actions/settings.ts` no longer has `CLEARABLE_KEYS`, since `api` refuses those keys in `updateSettings`; `103`'s `subtitleSearchAvailable` now means "any provider configured". `SubtitleSearchStatus` shows the provider name beside a `RESOLVED`/`REPLACED` language (`SubtitleSearchLanguage.provider`).

@@ -14,16 +14,14 @@ import {
 interface GeneralPanelProps {
   uiLocale: string;
   dateMonthFirst: string;
-  openSubtitlesUsername: string;
-  openSubtitlesPassword: string;
+  musicbrainzContact: string;
 }
 
-// Spec 029, REQ-2
+// Spec 029, REQ-2; Spec 125, REQ-3
 export default function GeneralPanel({
   uiLocale,
   dateMonthFirst,
-  openSubtitlesUsername,
-  openSubtitlesPassword,
+  musicbrainzContact,
 }: GeneralPanelProps) {
   const t = useTranslations("settings.general");
   const activeLocale = useLocale();
@@ -71,45 +69,18 @@ export default function GeneralPanel({
           options={dateOptions}
         />
       </div>
-      <div className="space-y-4">
-        <h3 className="text-base font-medium text-gray-800 dark:text-white/90">
-          {t("openSubtitlesHeading")}
-        </h3>
-        <div>
-          <Label htmlFor="opensubtitles_username">
-            {t("openSubtitlesUsernameLabel")}
-          </Label>
-          <Input
-            id="opensubtitles_username"
-            name="opensubtitles_username"
-            type="text"
-            autoComplete="off"
-            defaultValue={openSubtitlesUsername}
-          />
-        </div>
-        <div>
-          <Label htmlFor="opensubtitles_password">
-            {t("openSubtitlesPasswordLabel")}
-          </Label>
-          <Input
-            id="opensubtitles_password"
-            name="opensubtitles_password"
-            type="password"
-            autoComplete="new-password"
-            defaultValue={openSubtitlesPassword}
-          />
-        </div>
-        <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-          {t("openSubtitlesHelp")}{" "}
-          <a
-            href="https://www.opensubtitles.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-brand-500 hover:underline"
-          >
-            {t("openSubtitlesSignUp")}
-          </a>
-        </p>
+      <div>
+        <Label htmlFor="musicbrainz_contact">
+          {t("musicbrainzContactLabel")}
+        </Label>
+        <Input
+          id="musicbrainz_contact"
+          name="musicbrainz_contact"
+          type="text"
+          autoComplete="off"
+          defaultValue={musicbrainzContact}
+          hint={t("musicbrainzContactHint")}
+        />
       </div>
     </div>
   );

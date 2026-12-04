@@ -13,8 +13,15 @@ import {
   SUBTITLE_PROBE_JOB,
   LIBRARY_PROBE_QUEUE,
   LIBRARY_PROBE_JOB,
+  LIBRARY_TAGS_QUEUE,
+  LIBRARY_TAGS_JOB,
   SUBTITLE_SYNC_JOB,
   SUBTITLE_EMBED_SYNC_JOB,
+  MUSIC_CONVERT_QUEUE,
+  MUSIC_CONVERT_JOB,
+  MUSIC_CONVERT_CANCEL_CHANNEL,
+  MUSIC_FILE_JOB,
+  MUSIC_TORRENT_SCAN_JOB,
 } from './queue/types';
 import type {
   SourceReadyJob,
@@ -25,6 +32,11 @@ import type {
   SubtitleEmbedSyncJob,
   SubtitleProbeJob,
   LibraryProbeJob,
+  LibraryTagsJob,
+  MusicConvertJob,
+  MusicConvertCancelMessage,
+  MusicFileJob,
+  MusicTorrentScanJob,
 } from './queue/types';
 import { handleSourceReady } from './jobs/source-ready.job';
 import { handleEncode } from './jobs/encode.job';
@@ -33,14 +45,20 @@ import { handleSubtitleSync } from './jobs/subtitle-sync.job';
 import { handleSubtitleEmbedSync } from './jobs/subtitle-embed-sync.job';
 import { handleSubtitleProbe } from './jobs/subtitle-probe.job';
 import { handleLibraryProbe } from './jobs/library-probe.job';
-import { cancelEncode } from './encode/cancellation';
+import { handleLibraryTags } from './jobs/library-tags.job';
+import { handleMusicConvert } from './jobs/music-convert.job';
+import { handleMusicFile } from './jobs/music-file.job';
+import { handleMusicTorrentScan } from './jobs/music-torrent-scan.job';
+import { cancelEncode, musicConvertCancellation } from './encode/cancellation';
 import { VERDICT_CALL_TIMEOUT_MS, installVerdictStore } from './encode/verdict-store';
 import {
   LEASE_RENEW_INTERVAL_MS,
   acquireWorkerLease,
+  leaseTickMessage,
+  maintainWorkerLease,
   newLeaseId,
   releaseWorkerLease,
-  renewWorkerLease,
+  type LeaseTick,
 } from './lease/worker-lease';
 import { reportEncodeWorkerStarted } from './api/encode-worker-started';
 import { deliverReport } from './api/deliver-report';
@@ -83,12 +101,13 @@ async function main() {
   // not be reconciling anything either.
 
   // Spec 054, NFR-4
+  let lastLeaseOutcome: LeaseTick['outcome'] | null = null;
   const leaseRenewal = setInterval(() => {
-    void renewWorkerLease(leaseClient, leaseId)
-      .then((renewed) => {
-        if (!renewed) {
-          console.error('[worker] worker lease renewal rejected, this instance no longer holds it');
-        }
+    void maintainWorkerLease(leaseClient, leaseId)
+      .then((tick) => {
+        const message = leaseTickMessage(lastLeaseOutcome, tick);
+        if (message) console.error(message);
+        lastLeaseOutcome = tick.outcome;
       })
       .catch((err) => {
         console.error('[worker] worker lease renewal failed:', err);
@@ -247,6 +266,73 @@ async function main() {
     },
   );
 
+  // Spec 123, REQ-17
+  const libraryTagsWorker = new Worker<LibraryTagsJob>(
+    LIBRARY_TAGS_QUEUE,
+    async (job) => {
+      if (job.name !== LIBRARY_TAGS_JOB) {
+        console.log(`[worker] unknown job ${job.name}, ignoring`);
+        return;
+      }
+
+      await handleLibraryTags(job);
+    },
+    {
+      connection,
+      concurrency: 1,
+    },
+  );
+
+  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012
+  const musicConvertWorker = new Worker<MusicConvertJob | MusicFileJob | MusicTorrentScanJob>(
+    MUSIC_CONVERT_QUEUE,
+    async (job) => {
+      if (job.name === MUSIC_CONVERT_JOB) {
+        await handleMusicConvert(job as Job<MusicConvertJob>);
+        return;
+      }
+      if (job.name === MUSIC_FILE_JOB) {
+        await handleMusicFile(job as Job<MusicFileJob>);
+        return;
+      }
+      if (job.name === MUSIC_TORRENT_SCAN_JOB) {
+        await handleMusicTorrentScan(job as Job<MusicTorrentScanJob>);
+        return;
+      }
+      console.log(`[worker] unknown job ${job.name}, ignoring`);
+    },
+    {
+      connection,
+      concurrency: 1,
+    },
+  );
+
+  // Spec 127, REQ-11 T011
+  const musicConvertCancelSubscriber = new Redis(connection);
+  await musicConvertCancelSubscriber.subscribe(MUSIC_CONVERT_CANCEL_CHANNEL);
+
+  musicConvertCancelSubscriber.on('message', (_channel, message) => {
+    let parsed: MusicConvertCancelMessage;
+    try {
+      parsed = JSON.parse(message) as MusicConvertCancelMessage;
+      if (typeof parsed?.trackDownloadId !== 'number') {
+        throw new Error('trackDownloadId is not a number');
+      }
+    } catch (err) {
+      console.error(`[worker] malformed music conversion cancellation, discarding: ${message}`, err);
+      return;
+    }
+
+    const cancelled = musicConvertCancellation.cancel(parsed.trackDownloadId);
+    if (cancelled) {
+      console.log(`[worker] cancellation applied to music conversion ${parsed.trackDownloadId}`);
+    } else {
+      console.log(
+        `[worker] music conversion cancellation received for ${parsed.trackDownloadId}, not running here`,
+      );
+    }
+  });
+
   scanWorker.on('failed', (job, err) => {
     console.error(`[worker] failed ${job?.id}:`, err);
   });
@@ -265,6 +351,14 @@ async function main() {
 
   libraryProbeWorker.on('failed', (job, err) => {
     console.error(`[worker] library probe failed ${job?.id}:`, err);
+  });
+
+  libraryTagsWorker.on('failed', (job, err) => {
+    console.error(`[worker] library tags failed ${job?.id}:`, err);
+  });
+
+  musicConvertWorker.on('failed', (job, err) => {
+    console.error(`[worker] music conversion failed ${job?.id}:`, err);
   });
 
   encodeWorker.on('completed', (job) => {
@@ -312,7 +406,10 @@ async function main() {
     void subtitleSyncWorker.close();
     void subtitleProbeWorker.close();
     void libraryProbeWorker.close();
+    void libraryTagsWorker.close();
+    void musicConvertWorker.close();
     void cancelSubscriber.quit();
+    void musicConvertCancelSubscriber.quit();
     // Spec 111, NFR-3
     installVerdictStore(null);
     void verdictClient.quit().catch(() => verdictClient.disconnect());
@@ -331,7 +428,10 @@ async function main() {
   console.log('[worker] listening on queue', SUBTITLE_SYNC_QUEUE);
   console.log('[worker] listening on queue', SUBTITLE_PROBE_QUEUE);
   console.log('[worker] listening on queue', LIBRARY_PROBE_QUEUE);
+  console.log('[worker] listening on queue', LIBRARY_TAGS_QUEUE);
+  console.log('[worker] listening on queue', MUSIC_CONVERT_QUEUE);
   console.log('[worker] listening on channel', ENCODE_CANCEL_CHANNEL);
+  console.log('[worker] listening on channel', MUSIC_CONVERT_CANCEL_CHANNEL);
 }
 
 main().catch((error) => {

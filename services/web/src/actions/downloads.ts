@@ -5,58 +5,10 @@ import {
   redirectIfUnauthenticated,
   redirectToClearSession,
 } from "@/lib/auth-session";
+import { DOWNLOAD_FIELDS } from "@/lib/download-fields";
 import { fetchGraphQL } from "@/lib/graphql-client";
 import { toActionError } from "@/lib/graphql-error";
 import type { Download } from "@/types/downloads";
-
-const DOWNLOAD_FIELDS = `
-  mediaSourceId
-  infoHash
-  kind
-  label
-  releaseTitle
-  movieId
-  seasonId
-  episodeId
-  seasonNumber
-  showId
-  showTitle
-  owned
-  status
-  torrentState
-  downloadProgress
-  encodeProgress
-  compressionEnabled
-  downloadSpeed
-  encodeSpeed
-  lastError {
-    stage
-    key
-    params
-    message
-  }
-  retryable
-  lostRace
-  readAt
-  retiredAt
-  jobs {
-    processJobId
-    label
-    episodeId
-    seasonNumber
-    episodeNumber
-    status
-    progress
-    encodeSpeed
-    lastError {
-      stage
-      key
-      params
-      message
-    }
-    retryable
-  }
-`;
 
 const MOVIE_DOWNLOADS_QUERY = `
   query MovieDownloads($movieId: Int!) {
@@ -124,6 +76,24 @@ const ENCODE_JOB_STOP_MUTATION = `
 const ENCODE_JOB_DISCARD_MUTATION = `
   mutation EncodeJobDiscard($processJobId: Int!) {
     encodeJobDiscard(processJobId: $processJobId) {
+      ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 126, REQ-8
+const MUSIC_TRACK_DOWNLOAD_RETRY_MUTATION = `
+  mutation MusicTrackDownloadRetry($id: Int!) {
+    musicTrackDownloadRetry(id: $id) {
+      ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 126, REQ-8
+const MUSIC_TRACK_DOWNLOAD_DISCARD_MUTATION = `
+  mutation MusicTrackDownloadDiscard($id: Int!) {
+    musicTrackDownloadDiscard(id: $id) {
       ${DOWNLOAD_FIELDS}
     }
   }
@@ -297,6 +267,46 @@ export async function discardEncodeJobAction(
   }
 
   return { success: true, download: data!.encodeJobDiscard };
+}
+
+// Spec 126, REQ-8
+export async function retryMusicTrackDownloadAction(
+  id: number,
+): Promise<DownloadActionResult> {
+  const { data, errors } = await fetchGraphQL<{
+    musicTrackDownloadRetry: Download;
+  }>(MUSIC_TRACK_DOWNLOAD_RETRY_MUTATION, { id });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.musicTrackDownloadRetry) {
+    return { error: "No se pudo reintentar el tema." };
+  }
+
+  return { success: true, download: data.musicTrackDownloadRetry };
+}
+
+// Spec 126, REQ-8
+export async function discardMusicTrackDownloadAction(
+  id: number,
+): Promise<DownloadActionResult> {
+  const { data, errors } = await fetchGraphQL<{
+    musicTrackDownloadDiscard: Download;
+  }>(MUSIC_TRACK_DOWNLOAD_DISCARD_MUTATION, { id });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.musicTrackDownloadDiscard) {
+    return { error: "No se pudo descartar el tema." };
+  }
+
+  return { success: true, download: data.musicTrackDownloadDiscard };
 }
 
 export type DeleteDownloadActionResult =

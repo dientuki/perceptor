@@ -27,12 +27,17 @@ services:
       - ./services/api:/app
     environment:
       - NODE_ENV=${NODE_ENV}
-      # Spec 107: dev only. Published images carry the key as a file baked in at release, so the
-      # base docker-compose.yaml deliberately does not pass it.
-      - OPENSUBTITLES_API_KEY=${OPENSUBTITLES_API_KEY:-}
 
   worker:
     volumes:
       - ./services/worker:/app
     environment:
       - NODE_ENV=${NODE_ENV}
+
+  music:
+    volumes:
+      - ./services/music:/app
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      # Spec 126, AC-9: dev only. Points the music service at a stub that answers like YouTube.
+      - MUSIC_YOUTUBE_STUB=${MUSIC_YOUTUBE_STUB:-}

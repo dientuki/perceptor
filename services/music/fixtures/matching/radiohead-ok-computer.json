@@ -1,0 +1,1343 @@
+{
+  "artist": "Radiohead",
+  "album": "OK Computer",
+  "musicbrainzReleaseId": "425d8db9-88a3-31e2-bd23-b1a967626dd5",
+  "recordedAt": "2026-11-28",
+  "note": "Same-title covers credited to other artists on SONG results; karaoke, slowed and live uploads.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Airbag",
+        "albumTitle": "OK Computer",
+        "durationMs": 284400
+      },
+      "candidates": [
+        {
+          "videoId": "jNY_wLukVW0",
+          "title": "Airbag",
+          "channel": "Radiohead",
+          "durationMs": 288000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "xZUBP-uWwUE",
+          "title": "Airbag",
+          "channel": "Radiohead",
+          "durationMs": 284000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DJIdohBLQrc",
+          "title": "Culpables",
+          "channel": "Airbag",
+          "durationMs": 267000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6azO1IRxU5WxIJVon2Wq-o4h-scnkbJdZEQeZkD6zANZ_A4qPgxbD8x7JINrPbLfO7p3IrBzDfTBo33O=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "nIQxhSvSRnQ",
+          "title": "Bodysnatchers",
+          "channel": "Radiohead",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BAl1FqoDaFrpWSSrr95Yjii4fJSeitdRcVt7f-uOVrhxQfmo5ActMNysFErQfI-CiOZR4GH2fePoVQtd=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "CsETfqZNJ0M",
+          "title": "Lift",
+          "channel": "Radiohead",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "J6zsfi-0wXU",
+          "title": "I Promise",
+          "channel": "Radiohead",
+          "durationMs": 240000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "xQNmfl8xelM",
+          "title": "Radiohead - Airbag [HD]",
+          "channel": "ExoArchive",
+          "durationMs": 290000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xQNmfl8xelM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kLpfiPFgrxmzmS9meZM5xwze35Tw"
+        },
+        {
+          "videoId": "yyN09dRjiEQ",
+          "title": "Radiohead - Airbag | (sub. español + live)",
+          "channel": "spinel estudio.",
+          "durationMs": 293000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yyN09dRjiEQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l_ub2Ldi2N8JcUWMEb-aAcRuSODw"
+        },
+        {
+          "videoId": "qlQB8GBNbVo",
+          "title": "[和訳] Radiohead - Airbag",
+          "channel": "C120VV",
+          "durationMs": 283000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qlQB8GBNbVo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kqmls9YKzz1cBYMuzFE2dbCkRYKg"
+        },
+        {
+          "videoId": "gIDRHn4TMs8",
+          "title": "Radiohead | Airbag (Isolated Vocal Track)",
+          "channel": "Mirko",
+          "durationMs": 284000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gIDRHn4TMs8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kboXSmApFOfB4-3hGRVd1q7SX7Aw"
+        },
+        {
+          "videoId": "GdomrUgBIJY",
+          "title": "Radiohead Airbag Subtitulada en Español + Lyrics",
+          "channel": "Isaac Luna Hdz",
+          "durationMs": 286000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/GdomrUgBIJY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mTcAvxCMDsGwWRLZsgMAOodetU1g"
+        },
+        {
+          "videoId": "myEiEC6BKT4",
+          "title": "Radiohead - Airbag 1-2 (Toronto) [soundcheck - 6 April 1996]",
+          "channel": "hypocrisiS",
+          "durationMs": 305000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/myEiEC6BKT4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nmbG_E6FgayKx-6F7OJFC5910Ipw"
+        }
+      ],
+      "acceptable": [
+        "jNY_wLukVW0",
+        "xZUBP-uWwUE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Paranoid Android",
+        "albumTitle": "OK Computer",
+        "durationMs": 383493
+      },
+      "candidates": [
+        {
+          "videoId": "DExBeFCx3mQ",
+          "title": "Paranoid Android",
+          "channel": "Radiohead",
+          "durationMs": 384000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Lt8AfIeJOxw",
+          "title": "Paranoid Android",
+          "channel": "Radiohead",
+          "durationMs": 388000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fZcy55afh1uvx5uHYCPZr608-f2u8G5wFazPZ_tzHp_9cSFqddTY3sobtNL_YSFqiqjw7HhAUkH1BfQE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "VbfLOumxqEE",
+          "title": "Paranoid Android I",
+          "channel": "Brad Mehldau",
+          "durationMs": 102000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/dRouH3x5dzi-DstuVZoKOxtR94-zsVimcAcEaJ5KtZxNzrVGS1DgJSVSux9OZDNmNzEjIqIQgH6693E=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JIxBHvo2oU8",
+          "title": "Anyone Can Play Guitar",
+          "channel": "Radiohead",
+          "durationMs": 218000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TLw0mxhiwlTg-_hWRfpj9gOs1NeCoF5-guudm0d-YnOiSYmshlNoptTBqG4Y6y6RBOGTgjKLHcQAN0qh6w=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2w6kHS_IRrE",
+          "title": "2 + 2 = 5",
+          "channel": "Radiohead",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gr6wVIJfPqUPFR-MbaZfekLxRk8iK9oT12rKfggkVcfSxtJyn5gB_WXeOK1YTANdzEFU0b-0m12Vps29=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KvQ3AmEG5tg",
+          "title": "Paranoid Android",
+          "channel": "Sweet Little Band",
+          "durationMs": 368000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yKMCB8etRJyx7PptLMpFeWbWl2S5AhAkJrsy5l7TCRaWrtDQZ1zyYYZH2li5rgH9cysHiHdix2NgUW8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fHiGbolFFGw",
+          "title": "Paranoid Android",
+          "channel": "Radiohead",
+          "durationMs": 393000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fHiGbolFFGw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l1h7Vs7QEbYTuwkSqhwlr4XizRZQ"
+        },
+        {
+          "videoId": "idkThYpPYAI",
+          "title": "Paranoid Android – Radiohead〚Lyrics - Letra inglés/español〛",
+          "channel": "Lyrics Found",
+          "durationMs": 378000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/idkThYpPYAI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lhvsHvRFSEYLS0HBYYZjf-GzGQHA"
+        },
+        {
+          "videoId": "ud0i8iUzqcY",
+          "title": "Radiohead - Paranoid Android (Karaoke)",
+          "channel": "Peareoke",
+          "durationMs": 388000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ud0i8iUzqcY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mmtQCUy06KV-yTJRK9MW0q5ONz2g"
+        },
+        {
+          "videoId": "v4byohEpvIM",
+          "title": "Radiohead - Paranoid Android (cover by Radiotape)",
+          "channel": "Radiotape Radiohead tribute band",
+          "durationMs": 400000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/v4byohEpvIM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mtWgs5MWy_uvSD4Lqk8LpTGtu50w"
+        },
+        {
+          "videoId": "qXKQ4cQ_abY",
+          "title": "Radiohead - Paranoid Android (Sub. Inglés/Español)",
+          "channel": "pinksun.",
+          "durationMs": 384000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qXKQ4cQ_abY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nIWldk1ECleD1x7TjIaz196x42dg"
+        },
+        {
+          "videoId": "ajAK2v29u3U",
+          "title": "Radiohead - Paranoid Android (Thom + Jonny Guitar Cover HD)",
+          "channel": "Mines",
+          "durationMs": 389000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ajAK2v29u3U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzNLqvymL916dgU_V2CXdJrj5HBg"
+        }
+      ],
+      "acceptable": [
+        "DExBeFCx3mQ",
+        "Lt8AfIeJOxw"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Subterranean Homesick Alien",
+        "albumTitle": "OK Computer",
+        "durationMs": 267706
+      },
+      "candidates": [
+        {
+          "videoId": "_fTWmUlTEqE",
+          "title": "Subterranean Homesick Alien",
+          "channel": "Radiohead",
+          "durationMs": 268000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "f-Eu5ZvcLb0",
+          "title": "Subterranean Homesick Alien",
+          "channel": "Radiohead",
+          "durationMs": 270000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2w6kHS_IRrE",
+          "title": "2 + 2 = 5",
+          "channel": "Radiohead",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gr6wVIJfPqUPFR-MbaZfekLxRk8iK9oT12rKfggkVcfSxtJyn5gB_WXeOK1YTANdzEFU0b-0m12Vps29=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LBt60dfwEBY",
+          "title": "No Surprises",
+          "channel": "Radiohead",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "uxIXb5ezvrA",
+          "title": "Subterranean Homesick Indian",
+          "channel": "Don Hammontree",
+          "durationMs": 94000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/tVbhdkPVAPZOpByY6NGGGwGQjuTEoxU4F9B5b0TyusMUP9Y6j682IlqEeeFyyBcNWGC0UolNDiPXIcb8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Qnk4jiWamm4",
+          "title": "Just",
+          "channel": "Radiohead",
+          "durationMs": 235000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tdPfbVkvDh0",
+          "title": "Radiohead - Subterranean Homesick Alien",
+          "channel": "My Music Harbourage",
+          "durationMs": 270000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tdPfbVkvDh0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lvBf1o2PCjpQ33U80ghdB1txDKGQ"
+        },
+        {
+          "videoId": "fotNE_DP-So",
+          "title": "Subterranean Homesick Alien / Uptight (a new one)",
+          "channel": "smardaux",
+          "durationMs": 291000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fotNE_DP-So/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nUvhuhL3X48fSlMPkl--n3eWmuQQ"
+        },
+        {
+          "videoId": "kLedZUrTXOQ",
+          "title": "Radiohead - Subterranean Homesick Alien (slowed)",
+          "channel": "3rīn3",
+          "durationMs": 308000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kLedZUrTXOQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQOwXmNeRZ7H0KTBoq5y_cxd8NgQ"
+        },
+        {
+          "videoId": "IGclobGgygA",
+          "title": "Radiohead - Subterranean Homesick Alien - Sub Español/Inglés",
+          "channel": "Reckonerz28",
+          "durationMs": 265000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IGclobGgygA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nxzUdDuJJCTEZS9--lnd_KeB2nYw"
+        },
+        {
+          "videoId": "kEVR8pXQXYQ",
+          "title": "Radiohead - Subterranean Homesick Alien (Cover)",
+          "channel": "Maria Pia Diona",
+          "durationMs": 269000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kEVR8pXQXYQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l7FzudoQsNljkbipN6QC9NT4QkOA"
+        },
+        {
+          "videoId": "bYuw4NSwbR4",
+          "title": "Subterranean Homesick Alien - Radiohead (Karaoke)",
+          "channel": "Krypta Knight",
+          "durationMs": 274000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bYuw4NSwbR4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nPzqEtEs0nO9F67_PZKueDatL3Rg"
+        }
+      ],
+      "acceptable": [
+        "_fTWmUlTEqE",
+        "f-Eu5ZvcLb0"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Exit Music (for a Film)",
+        "albumTitle": "OK Computer",
+        "durationMs": 264800
+      },
+      "candidates": [
+        {
+          "videoId": "Bf01riuiJWA",
+          "title": "Exit Music (For A Film)",
+          "channel": "Radiohead",
+          "durationMs": 268000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "FapBH3j6WoA",
+          "title": "Exit Music (For A Film)",
+          "channel": "Radiohead",
+          "durationMs": 266000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2y6kop0VTXY",
+          "title": "Street Spirit (Fade Out)",
+          "channel": "Radiohead",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9ZLpJWrBIk0",
+          "title": "Exit Music (For a Film) (feat. Jasper Le Clercq, Jeffrey Bruinsma, Oene van Geel & Emile Visser)",
+          "channel": "Zapp 4",
+          "durationMs": 325000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SwXNQp4ctNmlxak9hJ1mrMN0XhJfAp_SUXfOyQbKtyU2yJTfpOw6iCISQw5o5KXKWXF8liMKaHHx2eW8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "CLiDemXYSLc",
+          "title": "Spectre",
+          "channel": "Radiohead",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N6JRtxIIbM1CN_V0C4ZbqU_zJPcanv7H7V---x7wlat2VfUZo7QIjde3FPyxXhaaUK5Exq_wwYTZiWqjzw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LBt60dfwEBY",
+          "title": "No Surprises",
+          "channel": "Radiohead",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "nZmA4xT0G6o",
+          "title": "Exit Music (For a film) - Radiohead/  Lyrics and Vietsub",
+          "channel": "Eggplant professor",
+          "durationMs": 265000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nZmA4xT0G6o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l3ztvF0ESGpQuyEqL-EqRaU4Ftfg"
+        },
+        {
+          "videoId": "sdFNl3FN8wo",
+          "title": "exit music for a film - radiohead (cover)",
+          "channel": "Sammy Copley",
+          "durationMs": 279000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sdFNl3FN8wo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mlBkGKiT8P26xekZKOpWFEv_wSEg"
+        },
+        {
+          "videoId": "jTUwRuMBI7A",
+          "title": "Radiohead - Exit Music (For a Film) - Vocals Only",
+          "channel": "FosteredImposter",
+          "durationMs": 243000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jTUwRuMBI7A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nS3fcJ5SgBWJVlmvGHftVWu2LSRw"
+        },
+        {
+          "videoId": "S0gX2OxNOvI",
+          "title": "Radiohead - Exit Music (Tradução/Legendado) #lyrics",
+          "channel": "Ztrouxa",
+          "durationMs": 266000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/S0gX2OxNOvI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lLwKgNzVO52EoMn6aI_OgUgKc2Ng"
+        },
+        {
+          "videoId": "fg0CX_nJaA0",
+          "title": "[가사 해석] Radiohead - Exit Music (For A Film)",
+          "channel": "장갑",
+          "durationMs": 270000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fg0CX_nJaA0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mbw97hKbgV_aLhZAOK6oddM88P0w"
+        },
+        {
+          "videoId": "wOPPuAn7ASk",
+          "title": "\"Exit Music (For A Film)\" but its finally, fully, shoegazed (10K Subscribers Special)",
+          "channel": "Hhnglee",
+          "durationMs": 280000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wOPPuAn7ASk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mmy8CBzsxZayV39cs8HhmoZTZAAw"
+        }
+      ],
+      "acceptable": [
+        "Bf01riuiJWA",
+        "FapBH3j6WoA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Let Down",
+        "albumTitle": "OK Computer",
+        "durationMs": 299266
+      },
+      "candidates": [
+        {
+          "videoId": "ZVgHPSyEIqk",
+          "title": "Let Down",
+          "channel": "Radiohead",
+          "durationMs": 300000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EgkI1zI61bQ",
+          "title": "Let Down",
+          "channel": "Radiohead",
+          "durationMs": 300000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fZcy55afh1uvx5uHYCPZr608-f2u8G5wFazPZ_tzHp_9cSFqddTY3sobtNL_YSFqiqjw7HhAUkH1BfQE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KkCgUI_g2oo",
+          "title": "Bullet Proof ... I Wish I Was",
+          "channel": "Radiohead",
+          "durationMs": 209000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Z2aH-sluR5s",
+          "title": "There, There",
+          "channel": "Radiohead",
+          "durationMs": 324000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gr6wVIJfPqUPFR-MbaZfekLxRk8iK9oT12rKfggkVcfSxtJyn5gB_WXeOK1YTANdzEFU0b-0m12Vps29=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UghkcRAe_H0",
+          "title": "Happy",
+          "channel": "Letdown.",
+          "durationMs": 170000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/h468YXa1c1HXxCEgBn6fEzlYOJb-wMbriS5xblKJnlAX-4gYit-zGDF3qC2aAvBMFGaE6_ZD-D99m4sX=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "w9iyHf-5-Ic",
+          "title": "Letdown",
+          "channel": "Fennec music",
+          "durationMs": 183000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LBlBNZqvaG7loUZf0nz9JdQXo-OyVK3Wx89IkFbd99zw9LAO3i6beyng3emZFU4e4tJTcvaEJN0R4WlX=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ge4EUrjZ3DE",
+          "title": "Let Down - Radiohead - Lyrics",
+          "channel": "Pyroarp",
+          "durationMs": 300000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ge4EUrjZ3DE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kL81sBezGYeEJl7tdzIlYSQiEaog"
+        },
+        {
+          "videoId": "Z9Kic9mhrPw",
+          "title": "Radiohead - Let down (Oficial) Subtitulada en Español / Inglés",
+          "channel": "RosebudLR",
+          "durationMs": 307000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Z9Kic9mhrPw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lzvCTHjzvRQbF4vOEuI9CnuQh7YA"
+        },
+        {
+          "videoId": "-RFdnFV6MAI",
+          "title": "Radiohead - Let Down + Choir (Complete) NEW VERSION",
+          "channel": "Danny Kuroki",
+          "durationMs": 272000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-RFdnFV6MAI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lqujvPhsa8gZqvKS5Rr8J-ucSkVA"
+        },
+        {
+          "videoId": "n9Xgj8RRgmE",
+          "title": "Radiohead - Let Down  (Lollapalooza Chicago 2016)",
+          "channel": "nicki mclovin",
+          "durationMs": 298000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/n9Xgj8RRgmE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kM5bJaTVS2fDXfjAVDFB0oJ-ejBg"
+        },
+        {
+          "videoId": "D5B7Ufyz40U",
+          "title": "Radiohead - Let Down (Oficial) Subtitulada en español",
+          "channel": "RosebudLR",
+          "durationMs": 297000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/D5B7Ufyz40U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nztTIxaEf-nAVyYJUN6edelz1CDw"
+        },
+        {
+          "videoId": "-Z_NvVMUcG8",
+          "title": "Radiohead - Let Down",
+          "channel": "Newfound Recordings",
+          "durationMs": 301000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-Z_NvVMUcG8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kD0aTGLFm6cx83lfoI3KTZQAQFGw"
+        }
+      ],
+      "acceptable": [
+        "ZVgHPSyEIqk",
+        "EgkI1zI61bQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Karma Police",
+        "albumTitle": "OK Computer",
+        "durationMs": 261626
+      },
+      "candidates": [
+        {
+          "videoId": "nbCOAPR33ME",
+          "title": "Karma Police",
+          "channel": "Radiohead",
+          "durationMs": 262000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "4IJI6soiQhI",
+          "title": "Karma Police",
+          "channel": "Radiohead",
+          "durationMs": 265000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dpmO5DFLUY4",
+          "title": "Karma Police",
+          "channel": "Pierce The Veil",
+          "durationMs": 269000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/x972DeehF6wMdD8jtqGxUbmrfdF35csIRlPObH5DUc_n_GpJqrNedfHV8FpZfQAoSf6L-yZoSewuXl0X=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9RfVp-GhKfs",
+          "title": "Creep",
+          "channel": "Radiohead",
+          "durationMs": 239000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-h_EmlrGLsJwhih3lVHGDmK3CAmLdpqEIeerAuJ71qmJeZ_5zYf9ElWIEBNiB_6_CbXh4qHchBpOqhCu=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6gDhsUWCHrg",
+          "title": "Fake Plastic Trees",
+          "channel": "Radiohead",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "82NfSr7_nr8",
+          "title": "Karma Police (Live In Denver)",
+          "channel": "Panic! At The Disco",
+          "durationMs": 206000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wGVgCg_-zUamG1_svsBeei6Xsq1n8DV5Be_ii4URV-RpcsN9Fx-zkFoCFGRAqFCoRGDKKhOR9dp-WAwZ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "1uYWYWPc9HU",
+          "title": "Karma Police",
+          "channel": "Radiohead",
+          "durationMs": 263000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1uYWYWPc9HU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mrrVIM5f6DO3lcwubfstyJfuDtFQ"
+        },
+        {
+          "videoId": "AB5EreqIrhw",
+          "title": "Radiohead - Karma Police",
+          "channel": "GuardOfInsanity",
+          "durationMs": 282000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AB5EreqIrhw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kt5OyOHlKVo0uEC1LYvMeWcP9uNA"
+        },
+        {
+          "videoId": "JNSX5_wpx1w",
+          "title": "Radiohead - Karma Police (Lyrics)",
+          "channel": "Hands Free Lyrics",
+          "durationMs": 265000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JNSX5_wpx1w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lhkQn8X4afRfplOZ4NcjRT4ER9hg"
+        },
+        {
+          "videoId": "Raa2QRGMFo4",
+          "title": "Radiohead – Karma Police live London (The O2, 24/11/2025)",
+          "channel": "Stanislav Rastvorov",
+          "durationMs": 280000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Raa2QRGMFo4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n7DcKhrJomm4Bajl-a6loGeGEHlw"
+        },
+        {
+          "videoId": "Sni-xRCzZLo",
+          "title": "Radiohead - Karma Police (Legendado em Português)",
+          "channel": "Legendas Urbanas",
+          "durationMs": 260000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Sni-xRCzZLo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lba8el4Ygu6kPdIWeBsJo9AEJP-A"
+        },
+        {
+          "videoId": "nxhtFychCpk",
+          "title": "Radiohead - Karma Police (Lyrics On Screen)",
+          "channel": "TheLampard80",
+          "durationMs": 262000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nxhtFychCpk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nrchFz4k5UpwAw7OoiKvdMQBmvwA"
+        }
+      ],
+      "acceptable": [
+        "nbCOAPR33ME",
+        "4IJI6soiQhI",
+        "1uYWYWPc9HU"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Fitter Happier",
+        "albumTitle": "OK Computer",
+        "durationMs": 117333
+      },
+      "candidates": [
+        {
+          "videoId": "O4SzvsMFaek",
+          "title": "Fitter Happier",
+          "channel": "Radiohead",
+          "durationMs": 118000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "hOYzfLS0dg0",
+          "title": "Fitter Happier",
+          "channel": "Radiohead",
+          "durationMs": 118000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XMobo1fIFvE",
+          "title": "Fitter Happier (feat. Menny Moore)",
+          "channel": "Easy Star All-Stars",
+          "durationMs": 141000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/OkeiDXT6vzryf_wF9U11P9svqMHMRAaQLg74pQPtLyrFg9j0_wR1eJiwP5iONL7aVOYGPCuSiUGriIs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BRgcOHGBcTY",
+          "title": "Fitter Happier",
+          "channel": "Silent Gray",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/JEhQMXwaEanS5WbLz7TLaBEzI1W5rxaTEPjQFMehmyylMvYF4mwDm9GNquKobiqXK6-NIp18jRj0p1Tt=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2w6kHS_IRrE",
+          "title": "2 + 2 = 5",
+          "channel": "Radiohead",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gr6wVIJfPqUPFR-MbaZfekLxRk8iK9oT12rKfggkVcfSxtJyn5gB_WXeOK1YTANdzEFU0b-0m12Vps29=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "D8OpP6G2bvM",
+          "title": "Fitter Happier",
+          "channel": "Mother Falcon",
+          "durationMs": 158000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WHvvNi7nkPFk4HQRBLJ2DB8b0nzHek6FhhT4cI4HFDss5HBInCZ71K-yKp-0Sbpt6DzfdgDys2OGbw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ouv84xmp1fc",
+          "title": "fitter, happier, more productive",
+          "channel": "mariola n'diaye",
+          "durationMs": 114000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ouv84xmp1fc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k9N64zAuGqP2vvj1c73ZY14MMYxQ"
+        },
+        {
+          "videoId": "HCMB2ZQIbT8",
+          "title": "Radiohead * Fitter Happier",
+          "channel": "sjorsisthebest",
+          "durationMs": 104000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HCMB2ZQIbT8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mYy5ZWpxzwzx4DGIinQ6mop0H07g"
+        },
+        {
+          "videoId": "MtRWEZmYQkA",
+          "title": "Radiohead - Fitter Happier (offlife powered)",
+          "channel": "offlifeAustria",
+          "durationMs": 124000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MtRWEZmYQkA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lXooROxyrOTXKgt1DvSjQbvmWGyQ"
+        },
+        {
+          "videoId": "eedYLzHEG-M",
+          "title": "Fitter Happier - Radiohead",
+          "channel": "Radiohead Media Files",
+          "durationMs": 124000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/eedYLzHEG-M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzMSRlPGnmVQ0DGRhCoJbafRI4yw"
+        },
+        {
+          "videoId": "1hKFSMyRiTU",
+          "title": "Radiohead (01/10) - 5. Fitter Happier",
+          "channel": "Martin Heron",
+          "durationMs": 117000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1hKFSMyRiTU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nfvop_6VL2yW9Z_0N1RQPxdd1a5g"
+        },
+        {
+          "videoId": "UHy__M72a7s",
+          "title": "Radiohead - Fitter Happier",
+          "channel": "jerryj31213",
+          "durationMs": 118000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UHy__M72a7s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kl6X4_KdMPQt_d1-rxznkqG6edRQ"
+        }
+      ],
+      "acceptable": [
+        "O4SzvsMFaek",
+        "hOYzfLS0dg0"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Electioneering",
+        "albumTitle": "OK Computer",
+        "durationMs": 230640
+      },
+      "candidates": [
+        {
+          "videoId": "3DtgWrFTtQk",
+          "title": "Electioneering",
+          "channel": "Radiohead",
+          "durationMs": 231000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "zkngq4iXPC4",
+          "title": "Electioneering",
+          "channel": "Radiohead",
+          "durationMs": 231000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LWss_VaCBHQ",
+          "title": "I Am Citizen Insane",
+          "channel": "Radiohead",
+          "durationMs": 213000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SRUoXfyB2jcGe_34JAKCIf3Eq2Zk_xpkJN5Z6VhvNlf-3ugVrOHUSm5fAAcBRSDOppl9ndzEHBMNikszIQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QZfK4zOQQ3E",
+          "title": "Identikit",
+          "channel": "Radiohead",
+          "durationMs": 267000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zhUubAG27CeM7pofkoJFJwyWsN0mqrTYeQ7NkWH0YLKan8gykddpDzxRu8ih-vGwACPGgLx4Bu6qwBIS=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "t_DXZOQ1WV0",
+          "title": "I Want None of This",
+          "channel": "Radiohead",
+          "durationMs": 194000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FIjKuOOckqP1GZt53HBTB4JjJX91ASYfw4pU-nTCRbQEguuGjTym9XW_wWoEqz9dMaTiQteny5iGkkI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LwE4LNP8zsI",
+          "title": "Packt Like Sardines In a Crushd Tin Box",
+          "channel": "Radiohead",
+          "durationMs": 241000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IztVMgq0rRLUhtQa6IxD4Vx145SQYQjnUQtuSHUl12b4B6Oyf-e-M0S1lrtIBnXCQFSeNABeanlxcdk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "PDzMklxAuII",
+          "title": "Radiohead - Electioneering - Sub Español/Inglés",
+          "channel": "Reckonerz28",
+          "durationMs": 211000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PDzMklxAuII/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ksNFddvAqRC735_OT5IgUgTksShQ"
+        },
+        {
+          "videoId": "4vyOoQPtTeQ",
+          "title": "Radiohead - Electioneering (Sub Español)",
+          "channel": "Orange Nuts",
+          "durationMs": 232000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4vyOoQPtTeQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3njfN83VVdI-Z5cP99RhSK6Oi5X7Q"
+        },
+        {
+          "videoId": "0TXKxSir5vM",
+          "title": "Radiohead Electioneering Subtitulada en Español + Lyrics",
+          "channel": "Isaac Luna Hdz",
+          "durationMs": 226000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0TXKxSir5vM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nVnUvLbaokbisp9ZaJdcb2qlIWRQ"
+        },
+        {
+          "videoId": "rssF39pjinw",
+          "title": "Radiohead - Electioneering (Sub. Inglés/Español)",
+          "channel": "pinksun.",
+          "durationMs": 231000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rssF39pjinw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k5l5kCHR9qkaYc3yvOFxe586X3Fg"
+        },
+        {
+          "videoId": "ScefLo9PAC4",
+          "title": "radiohead - electioneering",
+          "channel": "abidan2free",
+          "durationMs": 231000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ScefLo9PAC4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lJhlpPX8l3t21Ee8fgdlUpI87xPA"
+        },
+        {
+          "videoId": "iGNNjUu2-Dg",
+          "title": "Radiohead Electioneering",
+          "channel": "Francisco Blanco",
+          "durationMs": 231000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/iGNNjUu2-Dg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n5atR74HFsSjw4Dz7RCIgL59GcDg"
+        }
+      ],
+      "acceptable": [
+        "3DtgWrFTtQk",
+        "zkngq4iXPC4"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Climbing Up the Walls",
+        "albumTitle": "OK Computer",
+        "durationMs": 285200
+      },
+      "candidates": [
+        {
+          "videoId": "XX4EpkR-Sp4",
+          "title": "Climbing Up the Walls",
+          "channel": "Radiohead",
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dkOz9Ve2mio",
+          "title": "Climbing Up the Walls",
+          "channel": "Radiohead",
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "4IJI6soiQhI",
+          "title": "Karma Police",
+          "channel": "Radiohead",
+          "durationMs": 265000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QQnc-hM80UQ",
+          "title": "You And Whose Army?",
+          "channel": "Radiohead",
+          "durationMs": 191000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IztVMgq0rRLUhtQa6IxD4Vx145SQYQjnUQtuSHUl12b4B6Oyf-e-M0S1lrtIBnXCQFSeNABeanlxcdk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MYBqAqaosY0",
+          "title": "Climbing Up the Walls (Zero 7 Mix)",
+          "channel": "Radiohead",
+          "durationMs": 320000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/CUYsrmFJpv-YzQ5M0eKRWrnY3cW6Fww8lUgKLjN4kLCeSJRp3LhS1aJU5ziOiOaGe-BHc_uL7RfKsWeeSA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "_pJR7LO7C8w",
+          "title": "Ouvre Les Yeux (feat. Lexa)",
+          "channel": "Tom York",
+          "durationMs": 212000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/n0-Ps4fZng3nkUeqYGMcPleiSl-cCQ9MYQgu49qYqymvYu2hBCUs2sjq-KzQSr6NFSjX6V6K6N3IPw4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ly1WxIEVmOw",
+          "title": "Radiohead - Climbing Up the Walls (Cover by Rav, Lasca, and JpZin)",
+          "channel": "raaav",
+          "durationMs": 272000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ly1WxIEVmOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mGxaqCUERkUXeiwywqhdzpSrTVIQ"
+        },
+        {
+          "videoId": "LicCSJM4wbo",
+          "title": "Radiohead — Climbing Up the Walls 〚SLOWED〛",
+          "channel": "silently",
+          "durationMs": 360000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LicCSJM4wbo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kCvhsu_M5HJ2sgSBS-0IoFTuQsbQ"
+        },
+        {
+          "videoId": "utHKBw0Wj-g",
+          "title": "Radiohead - Climbing Up The Walls - Live in São Paulo 2009",
+          "channel": "FluffONeill",
+          "durationMs": 267000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/utHKBw0Wj-g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnm9g-_9imbbh34hLxZGqbqYUODA"
+        },
+        {
+          "videoId": "dNZp4RQYuZw",
+          "title": "CLIMBING UP THE  WALLS / RADIOHEAD ( Sub español )",
+          "channel": "Lleimz Mx",
+          "durationMs": 281000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dNZp4RQYuZw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kU2b8DT-wMweDPRcAwPHeuAYGJdw"
+        },
+        {
+          "videoId": "TEk9XjsMfsg",
+          "title": "Climbing Up the Walls (Radiohead Cover!)",
+          "channel": "Travis Clarke Lee",
+          "durationMs": 215000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TEk9XjsMfsg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lvlF8zG6GjezYcT5xzazpC0SmoAQ"
+        },
+        {
+          "videoId": "KCGKnfKvI_Y",
+          "title": "Radiohead - Climbing Up The Walls - Subtitulada en Español",
+          "channel": "Mystik Spiral",
+          "durationMs": 286000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KCGKnfKvI_Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mNWykSc4hNQb1We70cPArdx1KJDA"
+        }
+      ],
+      "acceptable": [
+        "XX4EpkR-Sp4",
+        "dkOz9Ve2mio"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "No Surprises",
+        "albumTitle": "OK Computer",
+        "durationMs": 228533
+      },
+      "candidates": [
+        {
+          "videoId": "7374CZQoS2Y",
+          "title": "No Surprises",
+          "channel": "Radiohead",
+          "durationMs": 229000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LBt60dfwEBY",
+          "title": "No Surprises",
+          "channel": "Radiohead",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KSxYa_pG7sA",
+          "title": "No Surprises",
+          "channel": "Shawn Lee",
+          "durationMs": 229000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ZXa0U8e_y4eqGiLYweFwr9n0-vrXZh4oI7_QiVFintHNm-F07jZBL9pNbhsKo0FklmRc0M1jwRSVwn-k=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KkCgUI_g2oo",
+          "title": "Bullet Proof ... I Wish I Was",
+          "channel": "Radiohead",
+          "durationMs": 209000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TWWT47cHLv3yAugk4h9eOzQ46FHmXc_g-KmBVy2d4sbg_F-Gv6xrPglztRVzp8D_l-yzOnvh-QToM8s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "kcFFKjORgUI",
+          "title": "No Surprises",
+          "channel": "Sweet Little Band",
+          "durationMs": 241000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/yKMCB8etRJyx7PptLMpFeWbWl2S5AhAkJrsy5l7TCRaWrtDQZ1zyYYZH2li5rgH9cysHiHdix2NgUW8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "eiZoM2in9H0",
+          "title": "No Surprises",
+          "channel": null,
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/enInWlW56eb-8s-Rt7u1OmEW4hYsVyCGN2ylKiFdasTUtfdoJESSxXUuhiHHLHwdgyGyxP1rXl3VyQPIQA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "u5CVsCnxyXg",
+          "title": "No Surprises",
+          "channel": "Radiohead",
+          "durationMs": 228000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/u5CVsCnxyXg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m-uvrzg3cJESJ2qB14DQ-AeDbtWA"
+        },
+        {
+          "videoId": "eoS4aAFp1yM",
+          "title": "Radiohead - No Surprises (Guitar Cover)",
+          "channel": "보부상스튜디오",
+          "durationMs": 231000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/eoS4aAFp1yM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nkWm7ilQHYEqKGB-0_FOWmnL-bZg"
+        },
+        {
+          "videoId": "ef1YDvOfnrw",
+          "title": "Radiohead - No Surprises (Español + Lyrics)",
+          "channel": "rayita",
+          "durationMs": 228000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ef1YDvOfnrw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kyWYDoVnZTYgRKWUBvNapDhQ7xlg"
+        },
+        {
+          "videoId": "tyuhCynwR9w",
+          "title": "No Surprises - Radiohead (Live in Argentina 2009)",
+          "channel": "Totø",
+          "durationMs": 245000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tyuhCynwR9w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lmmOk6vWhCNxzsGVrVRfKStASHbg"
+        },
+        {
+          "videoId": "N9UZK9u-Cj0",
+          "title": "no surprises - Radiohead (doorbell intro) || slowed + reverb",
+          "channel": "Goated Beach house music reviews",
+          "durationMs": 241000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/N9UZK9u-Cj0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3no-NwMZ-X8xWg7ayCHCP5ttlJ0kg"
+        },
+        {
+          "videoId": "kyft6HwqM7Y",
+          "title": "Radiohead 'No Surprises' (Folk Rock 1970s AI Duet Cover)",
+          "channel": "KloneTone",
+          "durationMs": 234000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kyft6HwqM7Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l8YQMhht9O_Hbk7QTdU9BEpHXTIg"
+        }
+      ],
+      "acceptable": [
+        "7374CZQoS2Y",
+        "LBt60dfwEBY",
+        "u5CVsCnxyXg"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "Lucky",
+        "albumTitle": "OK Computer",
+        "durationMs": 259626
+      },
+      "candidates": [
+        {
+          "videoId": "FsyqsnY7dRA",
+          "title": "Lucky",
+          "channel": "Radiohead",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "yuZYQvvLXVY",
+          "title": "Lucky",
+          "channel": "Radiohead",
+          "durationMs": 259000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "d6UBb4f4imY",
+          "title": "Man of War",
+          "channel": "Radiohead",
+          "durationMs": 270000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LBt60dfwEBY",
+          "title": "No Surprises",
+          "channel": "Radiohead",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "wpkB0gsIjao",
+          "title": "Lucky",
+          "channel": "Heaven is Shining",
+          "durationMs": 259000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rzSIjZiJkb2CHzhiV_SgMoeqNz8aHqFKxKaZfEeGkYjU7J9xcxjlyfxRdiAfrvXtbzQYg2mcYmUnH2M=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "l65CFZa82Gw",
+          "title": "Follow Me Around",
+          "channel": "Radiohead",
+          "durationMs": 320000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7SycUcDcb0hCNIHcdSB88UJgc3u0NWuaoOceCRMLjXszdk2u-u1lF9V5VShIY4kWfs8gXF0j45BbVFk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LCJblaUkkfc",
+          "title": "Street Spirit (Fade Out)",
+          "channel": "Radiohead",
+          "durationMs": 259000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LCJblaUkkfc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mDKIWag2z3f5MF6tMlukHErZx2kg"
+        },
+        {
+          "videoId": "MenQ2ljsuj8",
+          "title": "Radiohead - Lucky Live at Nulle Part Ailleurs 1997",
+          "channel": "Nero Lives",
+          "durationMs": 290000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MenQ2ljsuj8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lZXz7BrIBhOGCjYMXol8V2mKNSLQ"
+        },
+        {
+          "videoId": "Ui1Jih5J0Zk",
+          "title": "Radiohead - Lucky Live at Tibet Freedom Concert 1998",
+          "channel": "Nero Lives",
+          "durationMs": 305000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Ui1Jih5J0Zk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lVV5gnq_JsaIBfY0jS-exKs9viBA"
+        },
+        {
+          "videoId": "hiiicIBL37s",
+          "title": "Radiohead -Lucky Piano Cover (Synthesia)",
+          "channel": "heavypiano",
+          "durationMs": 280000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hiiicIBL37s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3klMIvkkFIB2U-rIhqE7Rpn0aE4zw"
+        },
+        {
+          "videoId": "ieGKAwdSLdE",
+          "title": "Radiohead - Lucky [Piano Cover]",
+          "channel": "Alex Franklin Piano",
+          "durationMs": 234000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ieGKAwdSLdE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3myOXJXkfzsYYhtYgU2kh0Ssb_CKw"
+        },
+        {
+          "videoId": "Qf-mV1GXwgE",
+          "title": "Radiohead-Lucky,Live at Florence AUDIO High Quality",
+          "channel": "malonervozan",
+          "durationMs": 280000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Qf-mV1GXwgE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mX_nLllSCWFzbDr_gZ1ndvJeEL9g"
+        }
+      ],
+      "acceptable": [
+        "FsyqsnY7dRA",
+        "yuZYQvvLXVY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Radiohead",
+        "trackTitle": "The Tourist",
+        "albumTitle": "OK Computer",
+        "durationMs": 324533
+      },
+      "candidates": [
+        {
+          "videoId": "HkgzObf8uVU",
+          "title": "The Tourist",
+          "channel": "Radiohead",
+          "durationMs": 327000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "4OzU1jdjSZA",
+          "title": "The Tourist",
+          "channel": "Radiohead",
+          "durationMs": 324000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gdMTA2cTkNFr6COYNygeVpgIpxR2yNg5MjaX02OQqmsU6NlymcR2mqWR0UZe2HaBYVSTHU8lIQamafQC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "B3nzvmov5KU",
+          "title": "Road to Nowhere (2003 Remaster)",
+          "channel": "Talking Heads",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7gAPb2mjqRTeXB-j2d8thholZDkpDGwy56iXmihZXyxmurdeneR6lCG8MZkwlbZU4lCKdv7wHTWx213q=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "tA6PSJBguv8",
+          "title": "You've Been Around (2021 Remaster)",
+          "channel": "David Bowie",
+          "durationMs": 284000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/wiSrxDmgGYOTLoH93fP6x1RLVYwnz_IjNofrWdi6bYFCRkx_Mw_UfF2GByf78p5ClBlWltuIWiSOICWs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "t_DXZOQ1WV0",
+          "title": "I Want None of This",
+          "channel": "Radiohead",
+          "durationMs": 194000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FIjKuOOckqP1GZt53HBTB4JjJX91ASYfw4pU-nTCRbQEguuGjTym9XW_wWoEqz9dMaTiQteny5iGkkI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "u-JTjzZtn7Y",
+          "title": "Bishop's Robes",
+          "channel": "Radiohead",
+          "durationMs": 206000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IkJ5uPMHdoZxVduKXYRZim32SReglGuofjHxzWTrGoJU-AoYhvLIzcj2Q5amGIrtwxqDU-UE2ejSOVbz=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "GNQj-iKXFrc",
+          "title": "RADIOHEAD - THE TOURIST (INSTRUMENTAL)",
+          "channel": "Superunknown",
+          "durationMs": 324000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/GNQj-iKXFrc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kztNEN19cH18HcR5eexihHtsZfog"
+        },
+        {
+          "videoId": "0TR_DZ4r1nw",
+          "title": "The Tourist - Radiohead",
+          "channel": "Juni44ever",
+          "durationMs": 329000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0TR_DZ4r1nw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lsMADnoRa9ILgCIPeiuCHm-yHdxA"
+        },
+        {
+          "videoId": "tIbBnhJ81Js",
+          "title": "Radiohead - The Tourist Subtitulado/Lyrics",
+          "channel": "Fires Below",
+          "durationMs": 324000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tIbBnhJ81Js/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3maXUQA1118U4QhglOCJuS1jO9WfA"
+        },
+        {
+          "videoId": "XWBsLZHvieU",
+          "title": "Radiohead, The Tourist, OK Computer LIVE December 19, 1997",
+          "channel": "allbearsrule",
+          "durationMs": 325000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XWBsLZHvieU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mPCOkdrJ-Wu_wQUsbrNvX3cVtnJA"
+        },
+        {
+          "videoId": "TNRCvG9YtYI",
+          "title": "Radiohead - Weird Fishes -  by Tobias Stretch",
+          "channel": "Radiohead",
+          "durationMs": 356000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TNRCvG9YtYI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mKb4J-x66LGrKgX6Xz17geujNL9Q"
+        },
+        {
+          "videoId": "u90ZEc28Pr4",
+          "title": "Radiohead - The Tourist - Sub Español/Inglés",
+          "channel": "Reckonerz28",
+          "durationMs": 298000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/u90ZEc28Pr4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l8N8pUJT9Rw0XksjXI2KO8LdKPJw"
+        }
+      ],
+      "acceptable": [
+        "HkgzObf8uVU",
+        "4OzU1jdjSZA"
+      ],
+      "note": ""
+    }
+  ]
+}

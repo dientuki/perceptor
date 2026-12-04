@@ -41,7 +41,7 @@ Copy `docs/spec/features/_templates/spec.md` and fill every section. Keep `statu
 The two sections that carry the weight:
 
 - **GraphQL Contract Delta** — SDL as it will appear in `schema.gql`, *plus* the error table.
-  `web` and `worker` retype this by hand with no codegen, so an unlisted error condition is a
+  `web`, `worker` and `music` retype this by hand with no codegen, so an unlisted error condition is a
   runtime bug in a service you are not writing.
 - **Acceptance Criteria** — verifiable from outside the code. At least one must exercise a
   **failure** path.
