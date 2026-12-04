@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { randomBytes } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname, join, normalize, relative, sep } from 'node:path';
 import { Prisma, SourceKind, SourceStatus } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
@@ -511,6 +511,14 @@ export class MusicTorrentService implements OnApplicationBootstrap {
               null,
             audioCodec: fact?.codec ? fact.codec.slice(0, 64) : null,
             durationMs: file.durationMs,
+            // Spec 136, REQ-1a REQ-2
+            sourcePath: relative(
+              normalize(downloadPath),
+              stored.get(file.relativePath)!,
+            )
+              .split(sep)
+              .join('/'),
+            downloadedAt: new Date(),
             errorKey: null,
             retryable: false,
           },

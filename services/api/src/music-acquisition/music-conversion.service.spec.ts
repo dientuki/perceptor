@@ -139,6 +139,56 @@ describe('MusicConversionService', () => {
       expect(h.track(h.tracks[0].id).status).toBe('DOWNLOADED');
     });
 
+    // Spec 136, REQ-7 AC-6
+    it('stores the source facts of the downloaded input and never overwrites them on a repeated report', async () => {
+      const id = await download(0, '1-1.webm');
+      await writeFinal('1-1.opus');
+
+      await h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000, {
+        sourceCodec: 'opus',
+        sourceBitrateKbps: 158,
+        sourceBitrateMode: 'vbr',
+        sourceBitDepth: null,
+        sourceSampleRateHz: 48_000,
+      });
+      await h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000, {
+        sourceCodec: 'flac',
+        sourceBitrateKbps: 900,
+        sourceBitrateMode: 'CBR',
+        sourceBitDepth: 24,
+        sourceSampleRateHz: 96_000,
+      });
+
+      expect(row()).toMatchObject({
+        sourceCodec: 'opus',
+        sourceBitrateKbps: 158,
+        sourceBitrateMode: 'VBR',
+        sourceBitDepth: null,
+        sourceSampleRateHz: 48_000,
+      });
+    });
+
+    it('accepts a report without facts, or with an unknown mode, storing nulls', async () => {
+      const id = await download(0, '1-1.webm');
+      await writeFinal('1-1.opus');
+
+      await expect(
+        h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000, {
+          sourceCodec: 'opus',
+          sourceBitrateKbps: 0,
+          sourceBitrateMode: 'ABR',
+        }),
+      ).resolves.toBe(true);
+
+      expect(row()).toMatchObject({
+        sourceCodec: 'opus',
+        sourceBitrateKbps: null,
+        sourceBitrateMode: null,
+        sourceBitDepth: null,
+        sourceSampleRateHz: null,
+      });
+    });
+
     it('enqueues the filing once the final file is recorded, and not again on the repeat', async () => {
       const id = await download(0, '1-1.webm');
       await writeFinal('1-1.opus');
@@ -379,7 +429,7 @@ describe('MusicConversionService', () => {
       const calls: (() => Promise<unknown>)[] = [
         () => resolver.musicConvertDetails(user, 1),
         () => resolver.musicConvertStarted(user, 1),
-        () => resolver.musicTrackConverted(user, 1, 'a.opus', 'REMUXED', 'ogg', 'opus', 160, 1),
+        () => resolver.musicTrackConverted(user, 1, 'a.opus', 'REMUXED', 'ogg', 'opus', 160, 1, null, null, null, null, null),
         () => resolver.musicConvertFailed(user, 1, ERROR_KEYS.MUSIC_CONVERT_FAILED, true),
       ];
       for (const call of calls) {

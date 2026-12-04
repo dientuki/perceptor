@@ -8,8 +8,23 @@ import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
 import { MusicFilesService } from './music-files.service';
+import { normalizeBitrateMode } from './source-quality';
 import { dropSupersededFiles } from './music-superseded-files';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
+
+// Spec 136, REQ-7
+export type MusicSourceFacts = {
+  sourceCodec: string | null;
+  sourceBitrateKbps: number | null;
+  sourceBitrateMode: string | null;
+  sourceBitDepth: number | null;
+  sourceSampleRateHz: number | null;
+};
+
+const positiveOrNull = (value: number | null | undefined) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
 
 export const MUSIC_CONVERSIONS = ['CONVERTED', 'REMUXED', 'KEPT'] as const;
 export const DEFAULT_MUSIC_FORMAT = 'opus';
@@ -171,7 +186,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
     return true;
   }
 
-  // Spec 127, REQ-9 REQ-12 NFR-3
+  // Spec 127, REQ-9 REQ-12 NFR-3; Spec 136, REQ-7
   async converted(
     id: number,
     relativePath: string,
@@ -180,6 +195,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
     codec: string,
     bitrateKbps: number | null,
     durationMs: number | null,
+    facts?: Partial<MusicSourceFacts>,
   ): Promise<boolean> {
     const row = await this.liveRow(id);
     if (row.status !== 'READY' || row.relativePath === null) throw gone();
@@ -218,6 +234,11 @@ export class MusicConversionService implements OnApplicationBootstrap {
         audioCodec: codec.slice(0, 64),
         audioBitrateKbps: bitrateKbps,
         ...(durationMs !== null ? { durationMs } : {}),
+        sourceCodec: facts?.sourceCodec?.trim().slice(0, 64) || null,
+        sourceBitrateKbps: positiveOrNull(facts?.sourceBitrateKbps),
+        sourceBitrateMode: normalizeBitrateMode(facts?.sourceBitrateMode),
+        sourceBitDepth: positiveOrNull(facts?.sourceBitDepth),
+        sourceSampleRateHz: positiveOrNull(facts?.sourceSampleRateHz),
         convertedAt: new Date(),
         convertStartedAt: null,
         errorKey: null,

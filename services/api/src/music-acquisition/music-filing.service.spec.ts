@@ -221,6 +221,11 @@ describe('MusicFilingService', () => {
           releaseGroupMbid: 'release-group-mbid',
           artistMbids: ['cerati', 'zeta'],
           albumArtistMbid: 'soda-stereo-mbid',
+          // Spec 136, REQ-1 REQ-6 AC-8
+          provenanceProvider: 'youtube',
+          provenanceSource: `https://www.youtube.com/watch?v=${VIDEO}`,
+          provenanceEncodedAt: row(1).downloadedAt,
+          provenanceSourceQuality: null,
         },
       });
       expect(cover.stage).toHaveBeenCalledWith({
@@ -228,6 +233,23 @@ describe('MusicFilingService', () => {
         mbid: 'release-group-mbid',
         editionMbid: 'edition-mbid',
       });
+    });
+
+    // Spec 136, REQ-7 AC-6
+    it('serves the source facts kept at conversion, not the converted file\'s', async () => {
+      const id = row(0).id;
+      await converted(0);
+      Object.assign(h.prisma.rows('musicTrackDownload', { id })[0], {
+        conversion: 'CONVERTED',
+        audioCodec: 'flac',
+        sourceCodec: 'opus',
+        sourceBitrateKbps: 160,
+      });
+
+      const { tags } = await filing.details(id);
+
+      expect(tags.provenanceSourceQuality).toBe('Opus VBR 160 kbps');
+      expect(tags.provenanceEncodedAt).toBe(row(0).convertedAt);
     });
 
     it('falls back to the album artist and the artist genres when the track and album carry none', async () => {

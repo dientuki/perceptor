@@ -18,7 +18,10 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { EncodeCancelledError } from '../encode/cancellation';
+import { perceptorVersion } from '../version';
 import {
+  buildProvenance,
+  capitalizeGenre,
   MUSIC_TAG_CHECKOUT_SCRIPT,
   musicTagContainer,
   resolveMusicTagScript,
@@ -59,6 +62,10 @@ const FULL: MusicFileTags = {
   releaseGroupMbid: 'a1d7c43b-7f0f-3c1a-9a63-6e3c0d4f6e22',
   artistMbids: ['65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab', 'd5b3a0c6-8f7e-4d1b-9c2a-3e4f5a6b7c33'],
   albumArtistMbid: '65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab',
+  provenanceProvider: 'torrent',
+  provenanceSource: 'Metallica S+M/CD2/09 Enter Sandman.flac',
+  provenanceEncodedAt: '2026-12-04T10:20:30.456Z',
+  provenanceSourceQuality: 'MP3 V0',
 };
 
 const MINIMAL: MusicFileTags = {
@@ -67,7 +74,30 @@ const MINIMAL: MusicFileTags = {
   genres: [],
   isrc: null,
   compilation: false,
+  provenanceProvider: null,
+  provenanceSource: null,
+  provenanceEncodedAt: null,
+  provenanceSourceQuality: null,
 };
+
+const PERCEPTOR_NAMES = [
+  'PERCEPTOR_SOURCE',
+  'PERCEPTOR_PROVIDER',
+  'PERCEPTOR_VERSION',
+  'PERCEPTOR_ENCODED_AT',
+  'PERCEPTOR_SOURCE_QUALITY',
+] as const;
+
+function perceptorTags(back: Record<string, any>, ext: Ext): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const name of PERCEPTOR_NAMES) {
+    const key = ext === 'mp3' ? `TXXX:${name}` : ext === 'm4a' ? `----:com.apple.iTunes:${name}` : name;
+    const values = back[key] as string[] | undefined;
+    out[name] = values?.[0];
+    if (values) expect(values, key).toHaveLength(1);
+  }
+  return out;
+}
 
 const SAMPLES = [
   { ext: 'opus', codec: ['-c:a', 'libopus'] },
@@ -151,6 +181,15 @@ function readback(path: string, ext: Ext): Record<string, any> {
   return JSON.parse(run('python3', ['-I', '-c', READBACK, path, kind]));
 }
 
+describe('capitalizeGenre', () => {
+  it('upper-cases only the first letter', () => {
+    expect(capitalizeGenre('chiptune')).toBe('Chiptune');
+    expect(capitalizeGenre('hip hop')).toBe('Hip hop');
+    expect(capitalizeGenre('Rock')).toBe('Rock');
+    expect(capitalizeGenre('')).toBe('');
+  });
+});
+
 describe.skipIf(missing !== null)('writeMusicTags against the real script', () => {
   let dir: string;
   let cover: string;
@@ -215,7 +254,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
         expect(tags.disc).toBe('2');
         expect(tags.disctotal).toBe('2');
         expect(tags.date).toBe('1999');
-        expect(tags.genre).toBe('heavy metal;thrash metal;rock');
+        expect(tags.genre).toBe('Heavy metal;Thrash metal;Rock');
         expect(tags.isrc).toBe(FULL.isrc);
         expect(tags.compilation).toBe('1');
         expect(tags.musicbrainz_trackid).toBe(FULL.recordingMbid);
@@ -226,7 +265,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       }
 
       if (ext === 'mp3') {
-        expect(tags.genre).toBe('heavy metal');
+        expect(tags.genre).toBe('Heavy metal');
         expect(tags.tsrc).toBe(FULL.isrc);
         expect(tags['musicbrainz artist id']).toBe(FULL.artistMbids.join('/'));
       }
@@ -234,6 +273,54 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
         expect(tags.isrc).toBe(FULL.isrc);
         expect(tags['musicbrainz track id']).toBe(FULL.recordingMbid);
       }
+    });
+
+    it('writes the five PERCEPTOR_ provenance tags in the native form and keeps the packets', async () => {
+      const { part, before, after } = await tagged(ext, FULL, cover, 'provenance');
+      expect(after).toBe(before);
+
+      expect(perceptorTags(readback(part, ext), ext)).toEqual({
+        PERCEPTOR_SOURCE: 'Metallica S+M/CD2/09 Enter Sandman.flac',
+        PERCEPTOR_PROVIDER: 'torrent',
+        PERCEPTOR_VERSION: perceptorVersion(),
+        PERCEPTOR_ENCODED_AT: '2026-12-04T10:20:30Z',
+        PERCEPTOR_SOURCE_QUALITY: 'MP3 V0',
+      });
+    });
+
+    it('reads back a source with &, < and quotes byte for byte', async () => {
+      const source = `Artist/S&M 'Live' <2>/01.flac`;
+      const { part } = await tagged(ext, { ...FULL, provenanceSource: source }, null, 'provenance-verbatim');
+      expect(perceptorTags(readback(part, ext), ext).PERCEPTOR_SOURCE).toBe(source);
+    });
+
+    it('omits a null provenance field instead of writing it empty, but still writes the version', async () => {
+      const partial: MusicFileTags = {
+        ...FULL,
+        provenanceProvider: 'youtube',
+        provenanceSource: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        provenanceEncodedAt: null,
+        provenanceSourceQuality: '   ',
+      };
+      const { part } = await tagged(ext, partial, null, 'provenance-null');
+
+      expect(perceptorTags(readback(part, ext), ext)).toEqual({
+        PERCEPTOR_SOURCE: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        PERCEPTOR_PROVIDER: 'youtube',
+        PERCEPTOR_VERSION: perceptorVersion(),
+        PERCEPTOR_ENCODED_AT: undefined,
+        PERCEPTOR_SOURCE_QUALITY: undefined,
+      });
+    });
+
+    it('drops the provenance tags of a previous filing on a rewrite without them', async () => {
+      const { part } = await tagged(ext, FULL, null, 'provenance-rewrite');
+      await writeMusicTags({ path: part, tags: MINIMAL, coverPath: null }, new AbortController().signal);
+
+      const found = perceptorTags(readback(part, ext), ext);
+      expect(found.PERCEPTOR_SOURCE).toBeUndefined();
+      expect(found.PERCEPTOR_PROVIDER).toBeUndefined();
+      expect(found.PERCEPTOR_VERSION).toBe(perceptorVersion());
     });
 
     it('attaches the cover as one front-cover JPEG', async () => {
@@ -265,14 +352,14 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
   it('writes three GENRE entries on Opus, one per genre, most-voted first', async () => {
     const { part } = await tagged('opus', FULL, cover, 'genres');
     const back = readback(part, 'opus');
-    expect(back.GENRE).toEqual(['heavy metal', 'thrash metal', 'rock']);
+    expect(back.GENRE).toEqual(['Heavy metal', 'Thrash metal', 'Rock']);
     expect(back.MUSICBRAINZ_ARTISTID).toEqual(FULL.artistMbids);
     expect(back.TITLE).toEqual(['Enter Sandman']);
   });
 
   it('writes one GENRE entry per genre on FLAC too', async () => {
     const { part } = await tagged('flac', FULL, cover, 'genres');
-    expect(readback(part, 'flac').GENRE).toEqual(['heavy metal', 'thrash metal', 'rock']);
+    expect(readback(part, 'flac').GENRE).toEqual(['Heavy metal', 'Thrash metal', 'Rock']);
   });
 
   it('writes MP3 as ID3v2.3 with a single TCON, TYER, and the recording id in the MusicBrainz UFID', async () => {
@@ -283,7 +370,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
 
     const back = readback(part, 'mp3');
     expect(back.version).toEqual([2, 3, 0]);
-    expect(back.TCON).toEqual(['heavy metal']);
+    expect(back.TCON).toEqual(['Heavy metal']);
     expect(back.TYER).toEqual(['1999']);
     expect(back.TDRC).toBeUndefined();
     expect(back.TRCK).toEqual(['9/10']);
@@ -297,7 +384,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
   it('writes M4A genres and artist ids as one value each in their atoms', async () => {
     const { part } = await tagged('m4a', FULL, cover, 'atoms');
     const back = readback(part, 'm4a');
-    expect(back['©gen']).toEqual(['heavy metal', 'thrash metal', 'rock']);
+    expect(back['©gen']).toEqual(['Heavy metal', 'Thrash metal', 'Rock']);
     expect(back['----:com.apple.iTunes:MusicBrainz Artist Id']).toEqual(FULL.artistMbids);
     expect(back.trkn).toEqual([[9, 10]]);
     expect(back.disk).toEqual([[2, 2]]);
@@ -330,6 +417,37 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       { timeoutMs: 1 },
     );
     await expect(promise).rejects.toThrow(/timed out after 1 ms/);
+  });
+});
+
+describe('buildProvenance', () => {
+  it('sanitizes values, formats the timestamp to the second and omits empty fields', () => {
+    const built = buildProvenance({
+      ...FULL,
+      provenanceProvider: ' torrent\n',
+      provenanceSource: 'a/b\u0007.flac',
+      provenanceEncodedAt: '2026-12-04T10:20:30.999Z',
+      provenanceSourceQuality: '',
+    });
+    expect(built).toEqual({
+      provider: 'torrent',
+      source: 'a/b.flac',
+      encodedAt: '2026-12-04T10:20:30Z',
+      sourceQuality: null,
+      version: perceptorVersion(),
+    });
+  });
+
+  it('keeps &, < and quotes verbatim: flat audio tags are not XML', () => {
+    const built = buildProvenance({
+      ...FULL,
+      provenanceSource: `Artist/S&M <Live> 'x' "y"/01.flac`,
+    });
+    expect(built.source).toBe(`Artist/S&M <Live> 'x' "y"/01.flac`);
+  });
+
+  it('treats an unparseable timestamp as absent', () => {
+    expect(buildProvenance({ ...FULL, provenanceEncodedAt: 'not a date' }).encodedAt).toBeNull();
   });
 });
 

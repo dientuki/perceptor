@@ -1,7 +1,7 @@
 import { Tags } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { musicGenreHref } from "@/lib/music-params";
+import { musicGenreHref, musicGenreLabel } from "@/lib/music-params";
 
 type Props = {
   name: string;
@@ -22,10 +22,10 @@ export default function GenreCard({ name, albumCount }: Props) {
       </span>
       <span className="min-w-0">
         <span
-          className="block truncate font-semibold capitalize text-black dark:text-white"
-          title={name}
+          className="block truncate font-semibold text-black dark:text-white"
+          title={musicGenreLabel(name)}
         >
-          {name}
+          {musicGenreLabel(name)}
         </span>
         <span className="block text-theme-sm text-gray-500 dark:text-gray-400">
           {t("albumCount", { count: albumCount })}

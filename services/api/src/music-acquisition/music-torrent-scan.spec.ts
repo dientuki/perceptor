@@ -191,6 +191,9 @@ describe('MusicTorrentService completion and scan', () => {
         audioCodec: 'flac',
         durationMs: 200_000,
       });
+      // Spec 136, REQ-1a REQ-2
+      expect(rowOf(0).sourcePath).toBe('Album/01 Un millon de anos luz.flac');
+      expect(rowOf(0).downloadedAt).toBeInstanceOf(Date);
       expect(h.convertQueue.enqueue).toHaveBeenCalledTimes(3);
       expect(h.convertQueue.enqueue.mock.calls.map(([id]) => id)).toEqual(
         h.tracks.map((_t, index) => rowOf(index).id),

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { musicGenreHref } from "@/lib/music-params";
+import { musicGenreHref, musicGenreLabel } from "@/lib/music-params";
 
 type Props = {
   genres: string[];
@@ -7,7 +7,7 @@ type Props = {
 };
 
 const CHIP_CLASS =
-  "inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-theme-sm font-medium capitalize text-gray-700 dark:bg-white/5 dark:text-white/80";
+  "inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-theme-sm font-medium text-gray-700 dark:bg-white/5 dark:text-white/80";
 
 // Spec 125, REQ-10 REQ-13 REQ-14
 export default function MusicGenreChips({ genres, linked = false }: Props) {
@@ -22,10 +22,10 @@ export default function MusicGenreChips({ genres, linked = false }: Props) {
               href={musicGenreHref(genre)}
               className={`${CHIP_CLASS} hover:bg-gray-200 max-md:min-h-11 dark:hover:bg-white/10`}
             >
-              {genre}
+              {musicGenreLabel(genre)}
             </Link>
           ) : (
-            <span className={CHIP_CLASS}>{genre}</span>
+            <span className={CHIP_CLASS}>{musicGenreLabel(genre)}</span>
           )}
         </li>
       ))}

@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { EncodeCancelledError } from '../encode/cancellation';
+import { cleanTagValue } from '../tags/perceptor-tags';
+import { perceptorVersion } from '../version';
 
 // Spec 128, REQ-7
 export interface MusicFileTags {
@@ -22,6 +24,18 @@ export interface MusicFileTags {
   releaseGroupMbid: string;
   artistMbids: string[];
   albumArtistMbid: string;
+  provenanceProvider: string | null;
+  provenanceSource: string | null;
+  provenanceEncodedAt: string | null;
+  provenanceSourceQuality: string | null;
+}
+
+export interface ProvenanceRequest {
+  provider: string | null;
+  source: string | null;
+  encodedAt: string | null;
+  sourceQuality: string | null;
+  version: string;
 }
 
 export type MusicTagContainer = 'mp3' | 'ogg' | 'flac' | 'mp4';
@@ -35,6 +49,10 @@ export interface WriteMusicTagsInput {
 export interface WriteMusicTagsOptions {
   scriptPath?: string;
   timeoutMs?: number;
+}
+
+export function capitalizeGenre(genre: string): string {
+  return genre.charAt(0).toLocaleUpperCase() + genre.slice(1);
 }
 
 export const MUSIC_TAG_IMAGE_SCRIPT = '/opt/perceptor/python/music_tag.py';
@@ -63,6 +81,31 @@ export function musicTagContainer(path: string): MusicTagContainer {
 // Spec 128, T014
 export function resolveMusicTagScript(): string {
   return existsSync(MUSIC_TAG_CHECKOUT_SCRIPT) ? MUSIC_TAG_CHECKOUT_SCRIPT : MUSIC_TAG_IMAGE_SCRIPT;
+}
+
+// Spec 136, REQ-5
+function cleanValue(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const clean = cleanTagValue(value);
+  return clean === '' ? null : clean;
+}
+
+function isoSeconds(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.toISOString().slice(0, 19)}Z`;
+}
+
+// Spec 136, REQ-3 REQ-5
+export function buildProvenance(tags: MusicFileTags): ProvenanceRequest {
+  return {
+    provider: cleanValue(tags.provenanceProvider),
+    source: cleanValue(tags.provenanceSource),
+    encodedAt: isoSeconds(tags.provenanceEncodedAt),
+    sourceQuality: cleanValue(tags.provenanceSourceQuality),
+    version: cleanValue(perceptorVersion()) ?? 'dev',
+  };
 }
 
 // Spec 128, REQ-7 REQ-8 REQ-9
@@ -140,8 +183,9 @@ export function writeMusicTags(
     child.stdin.end(JSON.stringify({
       path: input.path,
       container,
-      tags: input.tags,
+      tags: { ...input.tags, genres: input.tags.genres.map(capitalizeGenre) },
       coverPath: input.coverPath,
+      provenance: buildProvenance(input.tags),
     }));
   });
 }

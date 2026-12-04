@@ -23,6 +23,34 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-04: `136-music-provenance-tags` (implemented, 7 of 10 ACs observed)
+
+**Scope.** `api` and `worker`.
+
+- Every filed music track gets five flat `PERCEPTOR_*` tags: Vorbis fields, ID3v2.3 `TXXX` frames and MP4 `----:com.apple.iTunes:` atoms.
+- `api` stores a snapshot of the source on `MusicTrackDownload` and builds the provider, the source (YouTube URL or downloads-root-relative path), `ENCODED_AT` and the quality string (REQ-3 table, `source-quality.ts`).
+- The worker measures the input in `music-convert` (`source-facts.ts`, `mp3-bitrate-mode.ts`) and writes the tags.
+- `perceptor-tags.ts` gained `cleanTagValue`, which does not XML-escape, so `S&M` stays `S&M` in audio tags. `sanitizeTagValue` keeps its behaviour for Matroska.
+
+**Migration.** `20261204202658_music_provenance`: seven nullable `ADD COLUMN` on
+`music_track_downloads`, no backfill. `prisma migrate status`: up to date.
+
+**GraphQL contract.** `schema.gql` changes are additions only, exactly the spec delta:
+- five nullable `source*` arguments on `musicTrackConverted`;
+- four nullable `provenance*` fields on `MusicFileTags`.
+
+`graphql-contract.md` gains a `136` section, and the `127` line was updated.
+
+**Measured.**
+- `bin/npm api run test`: 166 suites and 3041 tests pass.
+- `bin/npm worker test`: 83 files and 1378 tests pass.
+- `tsc --noEmit` reports 0 errors in `api` and in `worker`.
+- `bin/comments`: PASS (4231 locators).
+
+An earlier full worker run had 3 Opus `write-tags` failures. They did not recur in 5 later runs, and the cause is unknown.
+
+**Live pass.** AC-1, AC-3b, AC-4, AC-6, AC-7 and AC-8 were observed on the dev stack; see `tasks.md` § T009. AC-1 was amended in 0.1.1, because Opus is never converted to FLAC. AC-5 was observed on a re-download of the Black Mages FLAC discography: 31 files, no magnet, tracker or hash in any tag. AC-2 and AC-3 were observed only for the torrent path and provider, since the release is 16-bit/44.1 kHz FLAC, not MP3 320 or 24/96. AC-9 is observed for MP3 and Opus only, without MediaInfo.
+
 ## 2026-12-03: `135-torrent-completed-verify-completion` (implemented, 8 of 8 ACs observed)
 
 **Scope.** `api` only, promoting security draft `29`. No migration, no Prisma schema change, no
