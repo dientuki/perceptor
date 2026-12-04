@@ -17,6 +17,11 @@ export interface MusicConvertedFacts {
   codec: string;
   bitrateKbps: number | null;
   durationMs: number | null;
+  sourceCodec: string | null;
+  sourceBitrateKbps: number | null;
+  sourceBitrateMode: 'CBR' | 'VBR' | null;
+  sourceBitDepth: number | null;
+  sourceSampleRateHz: number | null;
 }
 
 // Spec 127, REQ-8 NFR-3
@@ -48,12 +53,12 @@ export function musicConvertStarted(id: number): Promise<boolean> {
   });
 }
 
-// Spec 127, REQ-9 NFR-3
+// Spec 127, REQ-9 NFR-3; Spec 136, REQ-1
 export function musicTrackConverted(id: number, facts: MusicConvertedFacts): Promise<boolean> {
   return deliverReport(`musicTrackConverted(${id})`, async () => {
     const data = await fetchGraphQL<{ musicTrackConverted: boolean }>(
-      `mutation ($id: Int!, $relativePath: String!, $conversion: String!, $container: String!, $codec: String!, $bitrateKbps: Int, $durationMs: Int) {
-        musicTrackConverted(id: $id, relativePath: $relativePath, conversion: $conversion, container: $container, codec: $codec, bitrateKbps: $bitrateKbps, durationMs: $durationMs)
+      `mutation ($id: Int!, $relativePath: String!, $conversion: String!, $container: String!, $codec: String!, $bitrateKbps: Int, $durationMs: Int, $sourceCodec: String, $sourceBitrateKbps: Int, $sourceBitrateMode: String, $sourceBitDepth: Int, $sourceSampleRateHz: Int) {
+        musicTrackConverted(id: $id, relativePath: $relativePath, conversion: $conversion, container: $container, codec: $codec, bitrateKbps: $bitrateKbps, durationMs: $durationMs, sourceCodec: $sourceCodec, sourceBitrateKbps: $sourceBitrateKbps, sourceBitrateMode: $sourceBitrateMode, sourceBitDepth: $sourceBitDepth, sourceSampleRateHz: $sourceSampleRateHz)
       }`,
       {
         id,
@@ -63,6 +68,11 @@ export function musicTrackConverted(id: number, facts: MusicConvertedFacts): Pro
         codec: facts.codec,
         bitrateKbps: facts.bitrateKbps,
         durationMs: facts.durationMs,
+        sourceCodec: facts.sourceCodec,
+        sourceBitrateKbps: facts.sourceBitrateKbps,
+        sourceBitrateMode: facts.sourceBitrateMode,
+        sourceBitDepth: facts.sourceBitDepth,
+        sourceSampleRateHz: facts.sourceSampleRateHz,
       },
     );
     return data.musicTrackConverted;

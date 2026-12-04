@@ -1032,6 +1032,14 @@ model MusicTrackDownload {
   filedAt         DateTime?
   // Spec 131, REQ-10
   matchOnly       Boolean   @default(false)
+  // Spec 136, REQ-7
+  downloadedAt       DateTime?
+  sourcePath         String?   @db.VarChar(1000)
+  sourceCodec        String?   @db.VarChar(64)
+  sourceBitrateKbps  Int?
+  sourceBitrateMode  String?   @db.VarChar(8)
+  sourceBitDepth     Int?
+  sourceSampleRateHz Int?
   discardedAt      DateTime?
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt

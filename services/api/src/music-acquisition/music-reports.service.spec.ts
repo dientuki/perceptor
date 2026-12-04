@@ -191,6 +191,23 @@ describe('MusicReportsService', () => {
       });
     });
 
+    // Spec 136, REQ-1a REQ-2
+    it('stamps downloadedAt and fills a null videoId from the track, leaving a set one alone', async () => {
+      await h.reports.started(row().id);
+      h.prisma.rows('musicTrackDownload', { id: row().id })[0].videoId = null;
+      h.prisma.rows('musicTrack', { id: h.tracks[0].id })[0].youtubeVideoId = VIDEO;
+      await finish(row().id, '1-1.webm');
+
+      expect(row().videoId).toBe(VIDEO);
+      expect(row().downloadedAt).toBeInstanceOf(Date);
+
+      await h.reports.started(row(1).id);
+      h.prisma.rows('musicTrackDownload', { id: row(1).id })[0].videoId = 'oHg5SJYRHA0';
+      h.prisma.rows('musicTrack', { id: h.tracks[1].id })[0].youtubeVideoId = VIDEO;
+      await finish(row(1).id, '1-2.webm');
+      expect(row(1).videoId).toBe('oHg5SJYRHA0');
+    });
+
     it.each([
       ['a sibling album folder', `../${9999}/1-1.webm`],
       ['the downloads root itself', '../../escape.webm'],

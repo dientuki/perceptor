@@ -261,6 +261,9 @@ export class MusicReportsService {
         audioCodec: codec.slice(0, 64),
         audioBitrateKbps: bitrateKbps,
         durationMs,
+        // Spec 136, REQ-1a REQ-2
+        downloadedAt: new Date(),
+        videoId: row.videoId ?? (await this.trackVideoId(row.trackId)),
         errorKey: null,
         retryable: false,
       },
@@ -473,6 +476,14 @@ export class MusicReportsService {
         `album ${source.musicAlbumId}: torrent fallback decision failed: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+  }
+
+  private async trackVideoId(trackId: number): Promise<string | null> {
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: trackId },
+      select: { youtubeVideoId: true },
+    });
+    return track?.youtubeVideoId ?? null;
   }
 
   private async liveRow(id: number): Promise<Row> {

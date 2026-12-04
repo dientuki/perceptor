@@ -186,7 +186,7 @@ services:
 
   db:
     image: mariadb:12.3.2
-    restart: always
+    restart: unless-stopped
     # No port published to the host (NFR-8) — reachable on perceptor-net only. The build
     # overlay republishes DB_PORT for a development client (TablePlus, mariadb CLI, ...).
     environment:

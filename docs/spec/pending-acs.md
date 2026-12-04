@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-03**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-04**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 52 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **83** de 135 |
-| ACs pendientes | **683** |
-| ACs totales del proyecto | 1702 |
-| ACs verificados | 1019 (60%) |
+| Specs con ACs pendientes | **84** de 136 |
+| ACs pendientes | **686** |
+| ACs totales del proyecto | 1712 |
+| ACs verificados | 1026 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 136 | music-provenance-tags | Implemented | 3/10 | 2, 3, 9 | **Un release con el formato pedido.** Implementada el 2026-12-04. Tildadas en vivo: 1 (enmendada en 0.1.1, Opus a MP3), 3b, 4, 5, 6, 7 y 8 (detalle en `tasks.md` § T009). 5 se vio al rebajar la discografia FLAC de Black Mages: 31 archivos, sin magnet, `tr=` ni hash. En 2 y 3 la mitad de torrent esta vista (`PROVIDER=torrent`, `SOURCE` relativo con `<release>/<archivo>.flac`), pero el release es FLAC 16-bit/44.1 kHz. Falta uno en MP3 320 CBR y otro en FLAC 24/96, y los dos strings ya pasan en `source-quality.spec.ts`. 9 esta vista en vivo para Opus y MP3. FLAC y M4A solo en `write-tags.spec.ts` (mutagen real), y MediaInfo no esta en el stack. |
 | 134 | seed-admin-no-promotion | Implemented | 1/9 | 9 | **Una instalacion fresca.** Implementada el 2026-12-03; 1 a 8 vistas en vivo en dev (renombres por SQL, reinicios de `api`, reset por nombre via `dist` sin tocar el hash de qBittorrent ni el `config.xml` de Prowlarr, selector sobre el admin renombrado con login `admin` aceptado en las dos herramientas, warning sin admin), todo restaurado desde respaldos. Falta solo la 9: `install.sh` en un directorio vacio contra imagenes `prod` de esta rama; el modo por nombre que usa ya se vio leer exactamente dos lineas por stdin. |
 | 133 | installation-provided-keys | Implemented | 7/14 | 3, 4, 6, 8, 10, 11, 12 | **La proxima RC y las keys reales del admin.** Implementada el 2026-12-03; tildadas en vivo 1, 2, 5, 7, 9, 13 y 14 (imagen `prod` sin `/app/secrets`, guardado sin key rechazado sin escribir nada, Portishead con imagenes de TheAudioDB con fanart vacio, Massive Attack sin ningun pedido con las dos keys vacias). 3, 10 y 11 piden la proxima RC: un release sin secrets, `install.sh` baja `.env.example` del tag publicado, y el upgrade desde una imagen con la key adentro (en dev ya se vio que la cuenta sin key queda no configurada). 4, 6 y la parte de logs de 12 piden que el admin cargue a mano sus keys reales de OpenSubtitles y fanart.tv; la parte de respuestas de 12 se vio (el payload de `/settings` no trae la key) y `not_editable` esta en `settings.service.spec`. 8 pide una instalacion fresca (`bin/dbreset` borraria dev); lo cubre `production-seed.spec`. |
 | 132 | music-torrent-shared-albums | Approved | 17/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18 | **Un indexer de musica en Prowlarr.** 0.2.0 implementada el 2026-12-03 y probada en vivo con el torrent de *The Black Mages*: 16 tildada (confirmar sin cambios lo rechaza nombrando el album II, el selector queda abierto). La 15 se vio hasta la descarga (carpeta 2004 asignada al II, las tres fuentes `QUEUED`, eleccion guardada, prioridades como el plan) pero el escaneo por album espera que el torrent baje, y tiene 0 seeds. La 1–13 esperan T020: Prowlarr no tiene indexer de musica, y la 12 ademas un torrent `131` previo a la migracion. La 14 necesita el magnet de una discografia con cada carpeta nombrando su album. La 17 necesita un album ya escaneado compartiendo torrent (los tests de `api` la cubren) y la 18 un torrent de un solo album; en la base de desarrollo no hay ninguno. |
@@ -116,7 +117,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 683 ACs pendientes no son 683 problemas distintos. Se reducen a 34 destrabes, y los dos primeros se llevan el 49%:
+Los 686 ACs pendientes no son 686 problemas distintos. Se reducen a 35 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -149,6 +150,7 @@ Los 683 ACs pendientes no son 683 problemas distintos. Se reducen a 34 destrabes
 | Datos que este stack no tiene | 4 | 125 |
 | Sujetos que el indexer no devuelve | 3 | 036 |
 | La UI de GitHub | 3 | 085 |
+| Un release con el formato pedido | 3 | 136 |
 | Dos peliculas que esta biblioteca no tiene | 2 | 075 |
 | Pasada en vivo con un archivo real | 2 | 115 |
 | Una biblioteca vacia | 1 | 007 |

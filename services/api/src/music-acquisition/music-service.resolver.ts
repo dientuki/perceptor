@@ -188,6 +188,37 @@ export class MusicServiceResolver {
     codec: string,
     @Args('bitrateKbps', { type: () => Int, nullable: true }) bitrateKbps: number | null,
     @Args('durationMs', { type: () => Int, nullable: true }) durationMs: number | null,
+    @Args('sourceCodec', {
+      type: () => String,
+      nullable: true,
+      description: 'Codec of the downloaded input, as ffprobe names it (`mp3`, `opus`, `flac`, `aac`, …).',
+    })
+    sourceCodec: string | null,
+    @Args('sourceBitrateKbps', {
+      type: () => Int,
+      nullable: true,
+      description: 'Average bitrate of the downloaded input, kbit/s. Null for a lossless source.',
+    })
+    sourceBitrateKbps: number | null,
+    @Args('sourceBitrateMode', {
+      type: () => String,
+      nullable: true,
+      description:
+        '`CBR` or `VBR` when the input declares it; null when it does not (api applies REQ-3\'s codec default).',
+    })
+    sourceBitrateMode: string | null,
+    @Args('sourceBitDepth', {
+      type: () => Int,
+      nullable: true,
+      description: 'Bits per sample of a lossless input; null for lossy.',
+    })
+    sourceBitDepth: number | null,
+    @Args('sourceSampleRateHz', {
+      type: () => Int,
+      nullable: true,
+      description: 'Sample rate of the input in Hz.',
+    })
+    sourceSampleRateHz: number | null,
   ): Promise<boolean> {
     assertService(principal);
     return this.conversion.converted(
@@ -198,6 +229,13 @@ export class MusicServiceResolver {
       codec,
       bitrateKbps ?? null,
       durationMs ?? null,
+      {
+        sourceCodec,
+        sourceBitrateKbps,
+        sourceBitrateMode,
+        sourceBitDepth,
+        sourceSampleRateHz,
+      },
     );
   }
 

@@ -29,6 +29,18 @@ ITUNES_FREEFORM = "----:com.apple.iTunes:"
 FRONT_COVER = 3
 
 
+def provenance_entries(provenance):
+    provenance = provenance or {}
+    pairs = [
+        ("PERCEPTOR_SOURCE", provenance.get("source")),
+        ("PERCEPTOR_PROVIDER", provenance.get("provider")),
+        ("PERCEPTOR_VERSION", provenance.get("version")),
+        ("PERCEPTOR_ENCODED_AT", provenance.get("encodedAt")),
+        ("PERCEPTOR_SOURCE_QUALITY", provenance.get("sourceQuality")),
+    ]
+    return [(name, str(value)) for name, value in pairs if present(value)]
+
+
 def present(value):
     if value is None:
         return False
@@ -63,7 +75,7 @@ def flac_picture(data):
     return picture
 
 
-def vorbis_entries(tags):
+def vorbis_entries(tags, provenance=None):
     entries = []
 
     def put(key, value):
@@ -90,6 +102,7 @@ def vorbis_entries(tags):
     for mbid in strings(tags.get("artistMbids") or []):
         entries.append(("MUSICBRAINZ_ARTISTID", mbid))
     put("MUSICBRAINZ_ALBUMARTISTID", tags.get("albumArtistMbid"))
+    entries.extend(provenance_entries(provenance))
     return entries
 
 
@@ -101,12 +114,12 @@ def numbered(number, total):
     return text(number)
 
 
-def write_ogg(path, tags, cover):
+def write_ogg(path, tags, cover, provenance):
     audio = OggOpus(path) if path_is_opus(path) else OggVorbis(path)
     if audio.tags is None:
         audio.add_tags()
     audio.tags.clear()
-    for key, value in vorbis_entries(tags):
+    for key, value in vorbis_entries(tags, provenance):
         audio.tags.append((key, value))
     if cover is not None:
         encoded = base64.b64encode(flac_picture(cover).write()).decode("ascii")
@@ -120,20 +133,20 @@ def path_is_opus(path):
     return b"OpusHead" in head
 
 
-def write_flac(path, tags, cover):
+def write_flac(path, tags, cover, provenance):
     audio = FLAC(path)
     audio.clear_pictures()
     if audio.tags is None:
         audio.add_tags()
     audio.tags.clear()
-    for key, value in vorbis_entries(tags):
+    for key, value in vorbis_entries(tags, provenance):
         audio.tags.append((key, value))
     if cover is not None:
         audio.add_picture(flac_picture(cover))
     audio.save(deleteid3=True)
 
 
-def write_mp3(path, tags, cover):
+def write_mp3(path, tags, cover, provenance):
     mutagen.id3.delete(path, delete_v1=True, delete_v2=True)
     id3 = ID3()
 
@@ -167,12 +180,14 @@ def write_mp3(path, tags, cover):
     if artist_mbids:
         txxx("MusicBrainz Artist Id", "/".join(artist_mbids))
     txxx("MusicBrainz Album Artist Id", tags.get("albumArtistMbid"))
+    for name, value in provenance_entries(provenance):
+        txxx(name, value)
     if cover is not None:
         id3.add(APIC(encoding=3, mime="image/jpeg", type=FRONT_COVER, desc="", data=cover))
     id3.save(path, v1=0, v2_version=3)
 
 
-def write_mp4(path, tags, cover):
+def write_mp4(path, tags, cover, provenance):
     audio = MP4(path)
     if audio.tags is not None:
         audio.delete()
@@ -210,6 +225,8 @@ def write_mp4(path, tags, cover):
     freeform("MusicBrainz Release Group Id", [tags.get("releaseGroupMbid")])
     freeform("MusicBrainz Artist Id", tags.get("artistMbids") or [])
     freeform("MusicBrainz Album Artist Id", [tags.get("albumArtistMbid")])
+    for name, value in provenance_entries(provenance):
+        freeform(name, [value])
     if cover is not None:
         atoms["covr"] = [MP4Cover(cover, imageformat=MP4Cover.FORMAT_JPEG)]
     audio.save()
@@ -229,7 +246,7 @@ def main():
     if container not in WRITERS:
         raise ValueError("unknown container: %r" % (container,))
     cover = read_cover(request.get("coverPath"))
-    WRITERS[container](request["path"], request["tags"], cover)
+    WRITERS[container](request["path"], request["tags"], cover, request.get("provenance"))
 
 
 if __name__ == "__main__":

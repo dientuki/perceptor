@@ -1363,3 +1363,21 @@ The filing state lives on `MusicTrackDownload` (`fileStartedAt`, `fileOrphanCoun
 - **Boot passes.** `MusicFilingService.backfill` enqueues every converted, unfiled live row (NFR-9); worker boot (`reconcileOrphanedEncodes`) requeues a started filing once, then `file_interrupted`. `music/music-metadata-backfill.service.ts` fills artist credits and genre votes for albums with no `metadataBackfilledAt`, one MusicBrainz request at a time through the shared gate, stopping after 5 consecutive failures.
 - **Settings.** `path_music` (path on the `library` root), `music_library_layout` (`MUSIC_LIBRARY_LAYOUTS`), `music_compilations_folder` (new `folder_name` kind, `settings/folder-name.ts`, `error.setting.expected_folder_name`).
 - **Migrations.** `music_library_filing` plus `music_track_artist_mbids_backfill`: MariaDB gave existing rows `''` for the new JSON column (Prisma's `@default("[]")` is client-side), which Prisma cannot read, so the second migration sets them to `[]`.
+
+
+## Music provenance (`136-music-provenance-tags`)
+
+`MusicTrackDownload` keeps a snapshot of the downloaded source in seven nullable columns that the conversion never overwrites. There is no backfill.
+- `downloadedAt` and `sourcePath`:
+  - for YouTube, `MusicReportsService.downloaded()` writes `downloadedAt`. In the same write it fills a null `videoId` with `row.videoId ?? track.youtubeVideoId`, so a pasted link's video is still named.
+  - for a torrent, the scan match in `MusicTorrentService` writes `sourcePath` (`relativePath` with the source's `downloadPath` stripped, so it starts with the release name as `046`'s films do, never with the `music-torrent/<id>-<token>` staging folder) and `downloadedAt`.
+- `sourceCodec`, `sourceBitrateKbps`, `sourceBitrateMode`, `sourceBitDepth` and `sourceSampleRateHz` come from the worker's input probe on `musicTrackConverted`. `converted()` stores them in its one guarded `updateMany`, and a repeated report keeps the first values. Codec is cut to 64 characters, a non-positive number is stored as null, and the mode goes through `normalizeBitrateMode`. An unknown mode is stored as null and the report is accepted.
+
+Two pure files build the tag values:
+- `music-acquisition/source-quality.ts` (`formatSourceQuality`) holds REQ-3's table: display names, the lossless set, the codec-default mode (Opus/Vorbis VBR, AAC/MP3 CBR) and `16-bit 44.1 kHz`-style lossless strings. It is the one place the default lives; the worker sends only what the file declares.
+- `music-acquisition/provenance.ts` (`musicProvenance`) sets:
+  - the provider from `MediaSource.kind`;
+  - the source as a `www.youtube.com/watch?v=` URL from a `VIDEO_ID`-valid id, or the relative `sourcePath` prefixed with `MediaSource.releaseTitle` and `/` when the source has a listing title (spec `136` 0.2.0). It never takes `downloadUrl`, so a magnet cannot reach a tag;
+  - `encodedAt` as `convertedAt` for `CONVERTED`, else `downloadedAt`.
+
+`MusicFilingService.tags()` spreads it into `MusicFileTags` (`provenance*`, null means omit). It reads the kind with one `mediaSource.findUnique`.

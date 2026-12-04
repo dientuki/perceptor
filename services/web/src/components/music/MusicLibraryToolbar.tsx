@@ -10,6 +10,7 @@ import { PAGE_SIZES } from "@/lib/library-params";
 import {
   type MusicDisplay,
   type MusicLibraryState,
+  musicGenreLabel,
   musicHref,
 } from "@/lib/music-params";
 import {
@@ -79,7 +80,7 @@ export default function MusicLibraryToolbar({ state, defaults }: Props) {
         </Link>
         {state.view === "ALBUMS" && state.genre !== null && (
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-theme-sm font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-            {t("genreFilter", { genre: state.genre })}
+            {t("genreFilter", { genre: musicGenreLabel(state.genre) })}
             <Link
               href={musicHref(state, { genre: null, page: 1 }, defaults)}
               aria-label={t("clearGenre")}

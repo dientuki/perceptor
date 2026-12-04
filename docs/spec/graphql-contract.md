@@ -3485,7 +3485,7 @@ type MusicTrack { audioConversion: String }   # CONVERTED | REMUXED | KEPT; null
 type MusicConvertDetails { id: Int!  inputPath: String!  targetFormat: String!  conversionEnabled: Boolean! }   # service-only
 musicConvertDetails(id: Int!): MusicConvertDetails!
 musicConvertStarted(id: Int!): Boolean!
-musicTrackConverted(id: Int!, relativePath: String!, conversion: String!, container: String!, codec: String!, bitrateKbps: Int, durationMs: Int): Boolean!
+musicTrackConverted(id: Int!, relativePath: String!, conversion: String!, container: String!, codec: String!, bitrateKbps: Int, durationMs: Int, sourceCodec: String, sourceBitrateKbps: Int, sourceBitrateMode: String, sourceBitDepth: Int, sourceSampleRateHz: Int): Boolean!   # source* since 136
 musicConvertFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
 ```
 
@@ -3897,6 +3897,42 @@ choice, and the choices apply before the selection is checked. `MusicTorrentFile
 
 `musicTorrentAlbums` on a source the caller cannot see, or not a music torrent, answers
 `error.music.not_available`. Both new keys are thrown only, never stored.
+
+## 136 — Music provenance tags
+
+This is an additive, service-only change between `api` and `worker`. The full SDL and error table
+are in `features/136-music-provenance-tags/spec.md` § GraphQL Contract Delta. `web` and `music` are
+not involved.
+
+```graphql
+musicTrackConverted(
+  # 127's arguments unchanged, plus, all nullable ("not measured"):
+  sourceCodec: String         # codec of the downloaded input, as ffprobe names it
+  sourceBitrateKbps: Int      # average bitrate of the input, kbit/s
+  sourceBitrateMode: String   # CBR | VBR when the input declares it, else null
+  sourceBitDepth: Int         # bits per sample of a lossless input
+  sourceSampleRateHz: Int     # sample rate of the input, Hz
+): Boolean!
+type MusicFileTags {          # 128's fields unchanged, plus, all nullable (null = omit the tag):
+  provenanceProvider: String        # youtube | torrent -> PERCEPTOR_PROVIDER
+  provenanceSource: String          # YouTube watch URL or downloads-root-relative path -> PERCEPTOR_SOURCE
+  provenanceEncodedAt: DateTime     # -> PERCEPTOR_ENCODED_AT
+  provenanceSourceQuality: String   # already formatted -> PERCEPTOR_SOURCE_QUALITY
+}
+```
+
+Cross-service rules not in the SDL:
+
+- the worker measures the source on the downloaded **input**, never the converted output, and sends
+  `sourceBitrateMode` only as `CBR`, `VBR` or `null`. It never sends a codec default: the default
+  table (Opus/Vorbis VBR, AAC/MP3 CBR) lives only in `api`;
+- `api` stores any other `sourceBitrateMode` as null and **accepts** the report. A report with no
+  `source*` arguments (an older worker) is valid and stores nulls. No new error key exists;
+- `provenanceSource` arrives already built. The worker never builds a URL or joins a path, and the
+  torrent source is never a magnet, a `.torrent` URL or a hash;
+- `PERCEPTOR_VERSION` does not cross the boundary: the worker writes its own image's version;
+- the five tag names are exact and upper case in every container: Vorbis fields, ID3v2.3 `TXXX`
+  frames and `----:com.apple.iTunes:` MP4 atoms.
 
 ## Known debt
 

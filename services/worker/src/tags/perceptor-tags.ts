@@ -8,8 +8,8 @@ const XML_ESCAPES: Record<string, string> = {
   "'": '&apos;',
 };
 
-// Spec 107, REQ-14
-export function sanitizeTagValue(value: string): string {
+// Spec 136, REQ-5
+export function cleanTagValue(value: string): string {
   const isControl = (char: string) => {
     const code = char.charCodeAt(0);
     return code <= 0x1f || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029;
@@ -18,8 +18,12 @@ export function sanitizeTagValue(value: string): string {
     .filter((char) => !isControl(char))
     .join('')
     .trim()
-    .slice(0, MAX_TAG_VALUE_CHARS)
-    .replace(/[&<>"']/g, (char) => XML_ESCAPES[char]);
+    .slice(0, MAX_TAG_VALUE_CHARS);
+}
+
+// Spec 107, REQ-14
+export function sanitizeTagValue(value: string): string {
+  return cleanTagValue(value).replace(/[&<>"']/g, (char) => XML_ESCAPES[char]);
 }
 
 

@@ -14,6 +14,8 @@ import { runFfmpegCapture } from '../ffmpeg/capture';
 import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
 import { decideConversion } from '../music/decide-conversion';
 import type { MusicProbe } from '../music/decide-conversion';
+import { sourceFacts } from '../music/source-facts';
+import { readMp3BitrateMode } from '../music/mp3-bitrate-mode';
 import { buildMusicConvertArgs, convertTempPath } from '../music/convert-args';
 import { KeyedError } from '../i18n/keyed-error';
 import {
@@ -25,7 +27,11 @@ import {
 const LOG = '[music-convert]';
 const STDERR_TAIL = 2_000;
 
-type ProbedFacts = Omit<MusicConvertedFacts, 'relativePath' | 'conversion'>;
+type ProbedFacts = Pick<MusicConvertedFacts, 'container' | 'codec' | 'bitrateKbps' | 'durationMs'>;
+type SourceMeasure = Pick<
+  MusicConvertedFacts,
+  'sourceCodec' | 'sourceBitrateKbps' | 'sourceBitrateMode' | 'sourceBitDepth' | 'sourceSampleRateHz'
+>;
 
 class GoneError extends Error {}
 
@@ -54,6 +60,24 @@ export function probedFacts(metadata: MusicProbe): ProbedFacts | null {
     bitrateKbps: positiveInt(bitrate / 1000),
     durationMs: positiveInt(duration * 1000),
   };
+}
+
+// Spec 136, REQ-1 REQ-2
+async function measureSource(metadata: MusicProbe, inputPath: string): Promise<SourceMeasure> {
+  try {
+    const facts = sourceFacts(metadata);
+    const sourceBitrateMode = facts.sourceCodec === 'mp3' ? await readMp3BitrateMode(inputPath) : null;
+    return { ...facts, sourceBitrateMode };
+  } catch (err) {
+    console.error(`${LOG} could not measure the source ${inputPath}:`, err);
+    return {
+      sourceCodec: null,
+      sourceBitrateKbps: null,
+      sourceBitrateMode: null,
+      sourceBitDepth: null,
+      sourceSampleRateHz: null,
+    };
+  }
 }
 
 // Spec 127, NFR-3
@@ -125,6 +149,7 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
     return;
   }
 
+  const source = await measureSource(metadata, inputPath);
   const decision = decideConversion({ metadata, inputPath, targetFormat, conversionEnabled });
   console.log(
     `${LOG} ${id}: ${inputPath} target=${targetFormat} enabled=${conversionEnabled} -> ${decision.outcome}`,
@@ -141,7 +166,7 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
       await reportFailure(id, ERROR_MUSIC_CONVERT_UNREADABLE);
       return;
     }
-    await deliver(id, { relativePath: basename(inputPath), conversion: 'KEPT', ...facts }, null, inputPath);
+    await deliver(id, { relativePath: basename(inputPath), conversion: 'KEPT', ...facts, ...source }, null, inputPath);
     return;
   }
 
@@ -198,7 +223,7 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
     }
 
     const conversion: MusicConversion = decision.outcome;
-    await deliver(id, { relativePath: basename(finalPath), conversion, ...facts }, written, inputPath);
+    await deliver(id, { relativePath: basename(finalPath), conversion, ...facts, ...source }, written, inputPath);
   } finally {
     musicConvertCancellation.release(id);
   }

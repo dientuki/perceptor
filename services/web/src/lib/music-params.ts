@@ -143,3 +143,7 @@ export function musicGenreHref(genre: string): string {
   const params = new URLSearchParams({ view: "ALBUMS", genre });
   return `${MUSIC_PATHNAME}?${params.toString()}`;
 }
+
+export function musicGenreLabel(genre: string): string {
+  return genre.charAt(0).toLocaleUpperCase() + genre.slice(1);
+}
