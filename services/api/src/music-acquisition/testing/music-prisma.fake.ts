@@ -45,6 +45,14 @@ const DEFAULTS: Record<string, Row> = {
     fileOrphanCount: 0,
     filedAt: null,
     matchOnly: false,
+    // Spec 136, REQ-7
+    downloadedAt: null,
+    sourcePath: null,
+    sourceCodec: null,
+    sourceBitrateKbps: null,
+    sourceBitrateMode: null,
+    sourceBitDepth: null,
+    sourceSampleRateHz: null,
     discardedAt: null,
   },
   musicTrack: {

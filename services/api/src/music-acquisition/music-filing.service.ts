@@ -14,6 +14,7 @@ import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { isVariousArtists } from './library-path';
+import { musicProvenance } from './provenance';
 
 const LIBRARY = 'library';
 const PENDING_FILING = {
@@ -37,6 +38,15 @@ type Row = {
   fileStartedAt: Date | null;
   filedAt: Date | null;
   discardedAt: Date | null;
+  videoId: string | null;
+  sourcePath: string | null;
+  conversion: string | null;
+  downloadedAt: Date | null;
+  sourceCodec: string | null;
+  sourceBitrateKbps: number | null;
+  sourceBitrateMode: string | null;
+  sourceBitDepth: number | null;
+  sourceSampleRateHz: number | null;
 };
 
 type Track = {
@@ -232,7 +242,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
         mbid: album.mbid,
         editionMbid: album.editionMbid,
       }),
-      tags: await this.tags(track, album),
+      tags: await this.tags(track, album, row),
     };
   }
 
@@ -411,7 +421,11 @@ export class MusicFilingService implements OnApplicationBootstrap {
   }
 
   // Spec 128, REQ-7 REQ-8 REQ-12 NFR-6
-  private async tags(track: Track, album: Album): Promise<MusicFileTags> {
+  private async tags(
+    track: Track,
+    album: Album,
+    row: Row,
+  ): Promise<MusicFileTags> {
     const artist = await this.prisma.musicArtist.findUniqueOrThrow({
       where: { id: album.artistId },
       select: { id: true, mbid: true, name: true },
@@ -430,6 +444,16 @@ export class MusicFilingService implements OnApplicationBootstrap {
         .length,
     );
     const artistMbids = strings(track.artistMbids);
+    // Spec 136, REQ-1 REQ-6 NFR-1
+    const source = await this.prisma.mediaSource.findUnique({
+      where: { id: row.mediaSourceId },
+      select: { kind: true, releaseTitle: true },
+    });
+    const provenance = musicProvenance({
+      ...row,
+      kind: source?.kind ?? '',
+      releaseTitle: source?.releaseTitle ?? null,
+    });
 
     return {
       title: track.title,
@@ -449,6 +473,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
       releaseGroupMbid: album.mbid,
       artistMbids: artistMbids.length > 0 ? artistMbids : [artist.mbid],
       albumArtistMbid: artist.mbid,
+      ...provenance,
     };
   }
 

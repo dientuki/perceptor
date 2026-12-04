@@ -1,0 +1,95 @@
+import { musicProvenance, ProvenanceRow } from './provenance';
+
+const converted = new Date('2026-12-04T18:04:11.000Z');
+const downloaded = new Date('2026-12-04T17:00:00.000Z');
+
+const row = (over: Partial<ProvenanceRow>): ProvenanceRow => ({
+  kind: 'YOUTUBE_MUSIC',
+  videoId: 'dQw4w9WgXcQ',
+  sourcePath: null,
+  conversion: 'CONVERTED',
+  convertedAt: converted,
+  downloadedAt: downloaded,
+  sourceCodec: 'opus',
+  sourceBitrateKbps: 160,
+  sourceBitrateMode: null,
+  sourceBitDepth: null,
+  sourceSampleRateHz: null,
+  ...over,
+});
+
+// This suite exists because these values are copied into every filed track: a magnet, an
+// absolute path (Spec 136, NFR-4 NFR-5) or the wrong timestamp would leak or mislead from every
+// library file with no error anywhere.
+describe('musicProvenance', () => {
+  it('builds the YouTube watch URL', () => {
+    const p = musicProvenance(row({}));
+    expect(p.provenanceProvider).toBe('youtube');
+    expect(p.provenanceSource).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(p.provenanceSourceQuality).toBe('Opus VBR 160 kbps');
+  });
+
+  it('omits the source for an invalid video id', () => {
+    expect(musicProvenance(row({ videoId: 'not a valid id!' })).provenanceSource).toBeNull();
+    expect(musicProvenance(row({ videoId: null })).provenanceSource).toBeNull();
+  });
+
+  it('uses the relative torrent path and never a magnet, tracker or absolute path', () => {
+    const p = musicProvenance(
+      row({ kind: 'TORRENT_SEARCH', videoId: null, sourcePath: 'Album [FLAC]/03 - Track.flac' }),
+    );
+    expect(p.provenanceProvider).toBe('torrent');
+    expect(p.provenanceSource).toBe('Album [FLAC]/03 - Track.flac');
+    expect(p.provenanceSource).not.toMatch(/magnet:|tr=|^\//);
+    expect(
+      musicProvenance(row({ kind: 'TORRENT_FILE', sourcePath: '/downloads/x.flac' }))
+        .provenanceSource,
+    ).toBeNull();
+    expect(
+      musicProvenance(row({ kind: 'TORRENT_FILE', sourcePath: null })).provenanceSource,
+    ).toBeNull();
+  });
+
+  it('prefixes the listing title to the torrent path, and never to a rejected path', () => {
+    const title = '(Rock) [CD] Band - Discography (3 releases) - 2003-2008, FLAC';
+    expect(
+      musicProvenance(
+        row({ kind: 'TORRENT_SEARCH', sourcePath: 'Band/2008 - Album/01 - Track.flac', releaseTitle: title }),
+      ).provenanceSource,
+    ).toBe(`${title}/Band/2008 - Album/01 - Track.flac`);
+    expect(
+      musicProvenance(row({ kind: 'TORRENT_FILE', sourcePath: 'Band/01.flac', releaseTitle: '  ' }))
+        .provenanceSource,
+    ).toBe('Band/01.flac');
+    expect(
+      musicProvenance(row({ kind: 'TORRENT_FILE', sourcePath: null, releaseTitle: title }))
+        .provenanceSource,
+    ).toBeNull();
+    expect(
+      musicProvenance(row({ kind: 'YOUTUBE_MUSIC', releaseTitle: title })).provenanceSource,
+    ).not.toContain(title);
+  });
+
+  it('takes ENCODED_AT from convertedAt only when converted', () => {
+    expect(musicProvenance(row({ conversion: 'CONVERTED' })).provenanceEncodedAt).toBe(converted);
+    expect(musicProvenance(row({ conversion: 'REMUXED' })).provenanceEncodedAt).toBe(downloaded);
+    expect(musicProvenance(row({ conversion: 'KEPT' })).provenanceEncodedAt).toBe(downloaded);
+  });
+
+  it('keeps what is known for a row from before the feature (AC-8)', () => {
+    const p = musicProvenance(
+      row({
+        conversion: 'REMUXED',
+        downloadedAt: null,
+        sourceCodec: null,
+        sourceBitrateKbps: null,
+      }),
+    );
+    expect(p).toEqual({
+      provenanceProvider: 'youtube',
+      provenanceSource: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      provenanceEncodedAt: null,
+      provenanceSourceQuality: null,
+    });
+  });
+});

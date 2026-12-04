@@ -467,6 +467,26 @@ type MusicFileTags {
   releaseGroupMbid: String!
   artistMbids: [String!]!
   albumArtistMbid: String!
+
+  """
+  `youtube` or `torrent`; null when the source is unknown (written as PERCEPTOR_PROVIDER).
+  """
+  provenanceProvider: String
+
+  """
+  Already built per REQ-2: a YouTube watch URL or a path relative to the downloads root; null = omit.
+  """
+  provenanceSource: String
+
+  """
+  When the final format was produced; null = omit (written as PERCEPTOR_ENCODED_AT).
+  """
+  provenanceEncodedAt: DateTime
+
+  """
+  Already formatted per REQ-3; null = omit (written as PERCEPTOR_SOURCE_QUALITY).
+  """
+  provenanceSourceQuality: String
 }
 
 """
@@ -1874,6 +1894,27 @@ type Mutation {
     codec: String!
     bitrateKbps: Int
     durationMs: Int
+
+    """
+    Codec of the downloaded input, as ffprobe names it (`mp3`, `opus`, `flac`, `aac`, …).
+    """
+    sourceCodec: String
+
+    """
+    Average bitrate of the downloaded input, kbit/s. Null for a lossless source.
+    """
+    sourceBitrateKbps: Int
+
+    """
+    `CBR` or `VBR` when the input declares it; null when it does not (api applies REQ-3's codec default).
+    """
+    sourceBitrateMode: String
+
+    """Bits per sample of a lossless input; null for lossy."""
+    sourceBitDepth: Int
+
+    """Sample rate of the input in Hz."""
+    sourceSampleRateHz: Int
   ): Boolean!
 
   """Service-only. The downloaded file is left untouched (REQ-10)."""

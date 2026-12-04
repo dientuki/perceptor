@@ -126,6 +126,11 @@ describe('handleMusicConvert — success', () => {
       codec: 'opus',
       bitrateKbps: 139,
       durationMs: 201480,
+      sourceCodec: 'opus',
+      sourceBitrateKbps: 141,
+      sourceBitrateMode: null,
+      sourceBitDepth: null,
+      sourceSampleRateHz: 48000,
     });
     expect(h.failed).not.toHaveBeenCalled();
     expect(await files()).toEqual(['01 Track.opus', '01 Track.webm']);
@@ -169,8 +174,71 @@ describe('handleMusicConvert — success', () => {
       codec: 'aac',
       bitrateKbps: 128,
       durationMs: 180000,
+      sourceCodec: 'aac',
+      sourceBitrateKbps: 128,
+      sourceBitrateMode: null,
+      sourceBitDepth: null,
+      sourceSampleRateHz: 44100,
     });
     await inputUntouched();
+  });
+
+  it('reports the input facts, not the output, when a 24-bit flac is converted to mp3', async () => {
+    input = join(dir, '03 Track.flac');
+    await writeFile(input, INPUT_BYTES);
+    h.details.mockResolvedValue(details({ targetFormat: 'mp3', conversionEnabled: true }));
+    probeBy({
+      [input]: {
+        streams: [
+          { codec_type: 'audio', codec_name: 'flac', sample_rate: '96000', bits_per_raw_sample: '24', bit_rate: '2900000' },
+        ],
+        format: { format_name: 'flac', duration: '200' },
+      },
+      [join(dir, '03 Track.mp3')]: {
+        streams: [{ codec_type: 'audio', codec_name: 'mp3', sample_rate: '48000', bit_rate: '245000' }],
+        format: { format_name: 'mp3', duration: '200' },
+      },
+    });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      conversion: 'CONVERTED',
+      codec: 'mp3',
+      bitrateKbps: 245,
+      sourceCodec: 'flac',
+      sourceBitrateKbps: 2900,
+      sourceBitrateMode: null,
+      sourceBitDepth: 24,
+      sourceSampleRateHz: 96000,
+    }));
+  });
+
+  it('reads the bitrate mode from the mp3 input header on a KEPT file', async () => {
+    input = join(dir, '04 Track.mp3');
+    await writeFile(input, Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x44]), Buffer.alloc(32), Buffer.from('Xing'), Buffer.alloc(400)]));
+    h.details.mockResolvedValue(details({ targetFormat: 'flac', conversionEnabled: true }));
+    probeBy({ [input]: MP3 });
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.capture).not.toHaveBeenCalled();
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      conversion: 'KEPT',
+      sourceCodec: 'mp3',
+      sourceBitrateKbps: 245,
+      sourceBitrateMode: 'VBR',
+    }));
+  });
+
+  it('sends null bitrate mode for a non-mp3 source, never a codec default', async () => {
+    probeBy({ [input]: WEBM_OPUS, [join(dir, '01 Track.opus')]: OGG_OPUS });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.converted.mock.calls[0][1].sourceBitrateMode).toBeNull();
   });
 });
 

@@ -42,6 +42,10 @@ export function musicFileDetails(id: number): Promise<MusicFileDetails> {
             releaseGroupMbid
             artistMbids
             albumArtistMbid
+            provenanceProvider
+            provenanceSource
+            provenanceEncodedAt
+            provenanceSourceQuality
           }
         }
       }`,
