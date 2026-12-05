@@ -15,6 +15,7 @@ import {
   ERROR_ENCODE_FFMPEG_FAILED,
   ERROR_ENCODE_MKVMERGE_FAILED,
   ERROR_ENCODE_MOVE_FAILED,
+  ERROR_ENCODE_NO_ALLOWED_AUDIO,
   ERROR_ENCODE_NO_ORIGINAL_AUDIO,
   ERROR_ENCODE_ORIGINAL_AUDIO_UNDETERMINED,
   ERROR_ENCODE_NO_OUTPUT,
@@ -48,6 +49,8 @@ export const messagesEn: Record<string, string> = {
   [ERROR_ENCODE_NO_VIDEO_STREAM]: 'The input file has no video stream',
   [ERROR_ENCODE_NO_ORIGINAL_AUDIO]:
     'The file has no audio track in the original language ({iso3})',
+  [ERROR_ENCODE_NO_ALLOWED_AUDIO]:
+    'The file has no audio track in the chosen languages ({languages})',
   [ERROR_ENCODE_ORIGINAL_AUDIO_UNDETERMINED]:
     'No audio track is tagged with the original language ({iso3}) and the language of the untagged tracks could not be detected',
   [ERROR_ENCODE_PROBE_FAILED]: 'Could not analyse the video file ({filePath}): {detail}',

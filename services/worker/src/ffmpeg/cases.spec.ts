@@ -10,7 +10,7 @@
 // file: nothing here is edited, and no factory helper transcribes a stream by
 // hand — which is what used to lose the one field that mattered.
 
-import { type AudioVariantResolution, NO_AUDIO_VARIANTS } from './variants';
+import { type AudioVariantResolution, NO_AUDIO_VARIANTS, relabelLatinAsSpanish } from './variants';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -60,6 +60,7 @@ type CaseInput = {
   sourceTag: string;
   trackTitles?: Record<string, string>;
   audioVariants?: { tags: Record<string, string>; duplicates: number[] };
+  allowMissingOriginalAudio?: boolean;
 };
 
 type Case = {
@@ -105,6 +106,7 @@ function validate(fileName: string, raw: unknown): Case {
     sourceTag,
     trackTitles,
     audioVariants,
+    allowMissingOriginalAudio,
   } = input as Record<string, unknown>;
 
   if (typeof file !== 'string') fail(fileName, 'input.file must be a string');
@@ -176,6 +178,11 @@ function validate(fileName: string, raw: unknown): Case {
         'input.audioVariants must be { tags: { "<index>": "<tag>" }, duplicates: [<index>] } when present',
       );
     }
+  }
+
+  // Spec 137, REQ-6
+  if (allowMissingOriginalAudio !== undefined && typeof allowMissingOriginalAudio !== 'boolean') {
+    fail(fileName, 'input.allowMissingOriginalAudio must be a boolean when present');
   }
 
   const probe = value.ffprobe;
@@ -279,6 +286,7 @@ describe('ffmpeg cases', () => {
       isShort: false,
       dubTrimEnabled: false,
       streamEndTrimEnabled: false,
+      allowMissingOriginalAudio: input.allowMissingOriginalAudio ?? false,
       mediaSourceId: 1,
       containerTitle: input.containerTitle,
       sourceTag: input.sourceTag,
@@ -289,7 +297,8 @@ describe('ffmpeg cases', () => {
       buildFfmpegCommand(
         input.file,
         input.output,
-        parsed.ffprobe as any,
+        // Spec 137, REQ-2
+        relabelLatinAsSpanish(parsed.ffprobe as any),
         details,
         false,
         null,

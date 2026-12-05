@@ -88,6 +88,28 @@ describe('encodeFfmpeg audio variants', () => {
     expect(m.buildFfmpegCommand.mock.calls[0][2]).toBe(labelled);
   });
 
+  // Spec 137, REQ-2
+  it('hands resolveAudioLanguages and buildFfmpegCommand the probe with its Latin-tagged "LAS" tracks relabelled to Spanish', async () => {
+    const probed = {
+      format: { duration: '100' },
+      streams: [
+        { index: 1, codec_type: 'audio', tags: { language: 'lat', title: 'LAS [DUB] - 2ch' } },
+        { index: 2, codec_type: 'subtitle', tags: { language: 'lat', title: 'LAS' } },
+      ],
+    };
+    m.getMetadata.mockResolvedValue({ metadata: probed, raw: '{"raw":true}' });
+    m.resolveAudioVariants.mockResolvedValue({ tags: new Map(), duplicates: new Set<number>() });
+    const onProbe = vi.fn().mockResolvedValue(undefined);
+
+    await encodeFfmpeg('/d/a.mkv', '/o/a.mkv', {} as any, async () => {}, onProbe, new AbortController().signal);
+
+    const languages = (metadata: any) => metadata.streams.map((s: any) => s.tags.language);
+    expect(languages(m.resolveAudioLanguages.mock.calls[0][2])).toEqual(['spa', 'spa']);
+    expect(languages(m.buildFfmpegCommand.mock.calls[0][2])).toEqual(['spa', 'spa']);
+    expect(onProbe).toHaveBeenCalledWith('/d/a.mkv', '{"raw":true}');
+    expect(languages(probed)).toEqual(['lat', 'lat']);
+  });
+
   // Spec 123, REQ-4 REQ-5 REQ-6
   describe('global provenance tags', () => {
     const details = {

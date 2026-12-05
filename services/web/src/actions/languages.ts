@@ -199,3 +199,73 @@ export async function setShowAudioMandatoryAction(
 
   return { success: true };
 }
+
+const SET_MOVIE_ALLOW_MISSING_ORIGINAL_AUDIO_MUTATION = `
+  mutation SetMovieAllowMissingOriginalAudio($movieId: Int!, $allow: Boolean!) {
+    setMovieAllowMissingOriginalAudio(movieId: $movieId, allow: $allow)
+  }
+`;
+
+// Spec 137, REQ-5
+export async function setMovieAllowMissingOriginalAudioAction(
+  movieId: string,
+  allow: boolean,
+): Promise<{ error: string } | { success: true }> {
+  let result: Awaited<ReturnType<typeof fetchGraphQL>>;
+  try {
+    result = await fetchGraphQL(
+      SET_MOVIE_ALLOW_MISSING_ORIGINAL_AUDIO_MUTATION,
+      {
+        movieId: Number(movieId),
+        allow,
+      },
+    );
+  } catch (_err) {
+    const t = await getTranslations("errors");
+    return { error: t("network.connectionFailed") };
+  }
+
+  const { errors } = result;
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return { error: await translateGraphQLError(errors[0]) };
+  }
+
+  return { success: true };
+}
+
+const SET_SHOW_ALLOW_MISSING_ORIGINAL_AUDIO_MUTATION = `
+  mutation SetShowAllowMissingOriginalAudio($showId: Int!, $allow: Boolean!) {
+    setShowAllowMissingOriginalAudio(showId: $showId, allow: $allow)
+  }
+`;
+
+// Spec 137, REQ-5
+export async function setShowAllowMissingOriginalAudioAction(
+  showId: string,
+  allow: boolean,
+): Promise<{ error: string } | { success: true }> {
+  let result: Awaited<ReturnType<typeof fetchGraphQL>>;
+  try {
+    result = await fetchGraphQL(
+      SET_SHOW_ALLOW_MISSING_ORIGINAL_AUDIO_MUTATION,
+      {
+        showId: Number(showId),
+        allow,
+      },
+    );
+  } catch (_err) {
+    const t = await getTranslations("errors");
+    return { error: t("network.connectionFailed") };
+  }
+
+  const { errors } = result;
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return { error: await translateGraphQLError(errors[0]) };
+  }
+
+  return { success: true };
+}

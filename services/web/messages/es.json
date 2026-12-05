@@ -129,7 +129,9 @@
     "setting": {
       "expected_cron": "El valor de {key} tiene que ser una expresión cron válida",
       "expected_enum_list": "El valor de {key} sólo puede contener: {options}",
-      "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras"
+      "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras",
+      "expected_int": "El valor de {key} tiene que ser un número entero",
+      "out_of_range": "El valor de {key} tiene que estar entre {min} y {max}"
     },
     "calendar": {
       "invalid_date": "Fecha inválida: {value}",
@@ -157,6 +159,7 @@
     "encode": {
       "no_video_stream": "El archivo de entrada no tiene pista de video",
       "no_original_audio": "El archivo no tiene pista de audio en el idioma original ({iso3})",
+      "no_allowed_audio": "El archivo no tiene ninguna pista de audio en los idiomas elegidos ({languages})",
       "original_audio_undetermined": "Ninguna pista de audio está marcada en el idioma original ({iso3}) y no se pudo detectar el idioma de las pistas sin marcar",
       "probe_failed": "No se pudo analizar el archivo de video ({filePath}): {detail}",
       "ffmpeg_failed": "ffmpeg terminó con código {code}: {stderr}",
@@ -617,7 +620,9 @@
       "saving": "Guardando...",
       "audioLabel": "Idiomas de audio",
       "subtitleLabel": "Idiomas de subtítulos",
-      "audioMandatoryLabel": "Audio obligatorio"
+      "audioMandatoryLabel": "Audio obligatorio",
+      "allowMissingOriginalAudioLabel": "Permitir codificar sin el audio original",
+      "allowMissingOriginalAudioHelp": "Si el archivo no trae el idioma original, se codifica igual con los idiomas elegidos."
     },
     "languagesPanel": {
       "title": "Idiomas",
@@ -773,6 +778,7 @@
   },
   "downloads": {
     "panel": {
+      "noOriginalAudioHint": "Podés permitir codificar sin el audio original desde «Cambiar» en los idiomas del título.",
       "title": "Descargas",
       "filterCompleted": "Completadas",
       "filterWorking": "En curso",
@@ -1105,6 +1111,12 @@
       },
       "compilationsFolderLabel": "Carpeta de recopilaciones",
       "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
+      "coverSizeLabel": "Tamaño de portada (px)",
+      "genresLabel": "Géneros",
+      "genresSingle": "Un género",
+      "genresMulti": "Varios géneros",
+      "genresMaxLabel": "Máximo de géneros",
+      "tagsHint": "La portada siempre queda cuadrada: se recorta al centro y nunca se agranda más allá del tamaño original. Los archivos MP3 guardan un solo género, elijas lo que elijas. Los cambios se aplican solo a los temas que se guarden a partir de ahora; nada de lo que ya está en la biblioteca se vuelve a etiquetar.",
       "fanartClientKeyLabel": "API key de fanart.tv",
       "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
       "theAudioDbApiKeyLabel": "API key de TheAudioDB",

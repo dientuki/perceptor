@@ -462,7 +462,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 3, tags: { language: 'eng' } }),
     ];
 
-    const params = getAudioParams(streams, ['jpn', 'spa', 'eng'], 'jpn', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['jpn', 'spa', 'eng'], 'jpn', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(3);
   });
@@ -473,7 +473,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, tags: { language: 'eng' } }),
     ];
 
-    const params = getAudioParams(streams, ['jpn', 'spa', 'eng'], 'jpn', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['jpn', 'spa', 'eng'], 'jpn', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(2);
     expect(params).toContain('0:1');
@@ -486,7 +486,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, tags: { language: 'eng', title: 'Original' } }),
     ];
 
-    const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:2');
@@ -499,7 +499,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, codec_name: 'truehd', channels: 6, tags: { language: 'eng' } }),
     ];
 
-    const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:2');
@@ -512,7 +512,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 6, tags: { language: 'spa', title: 'Spanish (Spain)' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:2');
@@ -525,7 +525,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 6, tags: { language: 'spa', title: 'BTM' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:2');
@@ -538,7 +538,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 6, tags: { language: 'spa', title: 'BTM' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:1');
@@ -551,7 +551,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 6, tags: { language: 'spa', title: 'Castellano' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:1');
@@ -564,7 +564,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 2, tags: { language: 'spa', title: 'Latino' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es-ES'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es-ES'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(2);
     expect(params).toContain('0:1');
@@ -577,7 +577,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 2, tags: { language: 'spa', title: 'Castellano' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419', 'es-ES'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419', 'es-ES'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(2);
     expect(params).toContain('0:1');
@@ -590,7 +590,7 @@ describe('getAudioParams', () => {
   it('falls back to the ISO-639-2 code for a language the title table does not cover (Spec 031, AC-3b)', () => {
     const streams = [audioStream({ index: 1, channels: 2, tags: { language: 'jpn' } })];
 
-    const params = getAudioParams(streams, ['jpn'], 'jpn', [], {}, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['jpn'], 'jpn', [], {}, NO_AUDIO_VARIANTS, false);
 
     expect(params).toContain('title=jpn Stereo (Opus)');
   });
@@ -598,7 +598,7 @@ describe('getAudioParams', () => {
   it('titles a Japanese track from the injected map (Spec 051, AC-3)', () => {
     const streams = [audioStream({ index: 1, channels: 2, tags: { language: 'jpn' } })];
 
-    const params = getAudioParams(streams, ['jpn'], 'jpn', [], { jpn: '日本語' }, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['jpn'], 'jpn', [], { jpn: '日本語' }, NO_AUDIO_VARIANTS, false);
 
     expect(params).toContain('title=日本語 Stereo (Opus)');
   });
@@ -606,7 +606,7 @@ describe('getAudioParams', () => {
   it('resolves a track tagged "fra" against a map keyed by the /B form "fre" (Spec 051, AC-4)', () => {
     const streams = [audioStream({ index: 1, channels: 2, tags: { language: 'fra' } })];
 
-    const params = getAudioParams(streams, ['fre'], 'fre', [], { fre: 'Français' }, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['fre'], 'fre', [], { fre: 'Français' }, NO_AUDIO_VARIANTS, false);
 
     expect(params).toContain('title=Français Stereo (Opus)');
   });
@@ -617,7 +617,7 @@ describe('getAudioParams', () => {
       audioStream({ index: 2, channels: 6, tags: { language: 'spa', title: 'BTM' } }),
     ];
 
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:2');
@@ -629,13 +629,13 @@ describe('getAudioParams', () => {
       audioStream({ index: 1, tags: { language: 'spa', title: 'Latino' } }),
     ];
 
-    expect(() => getAudioParams(streams, ['jpn', 'spa'], 'jpn', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS)).toThrow(/jpn/);
+    expect(() => getAudioParams(streams, ['jpn', 'spa'], 'jpn', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS, false)).toThrow(/jpn/);
   });
 
   it('matches an allowed "fre" against a track tagged "fra" (ISO-639-2/T)', () => {
     const streams = [audioStream({ index: 1, tags: { language: 'fra' } })];
 
-    const params = getAudioParams(streams, ['fre'], 'fre', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['fre'], 'fre', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:1');
@@ -644,7 +644,7 @@ describe('getAudioParams', () => {
   it('matches an allowed "fra" against a track tagged "fre" (the reverse pairing)', () => {
     const streams = [audioStream({ index: 1, tags: { language: 'fre' } })];
 
-    const params = getAudioParams(streams, ['fra'], 'fra', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const params = getAudioParams(streams, ['fra'], 'fra', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     expect(mapArgCount(params)).toBe(1);
     expect(params).toContain('0:1');
@@ -659,8 +659,8 @@ describe('getAudioParams', () => {
     ];
     const allowed = ['jpn', 'eng', 'spa'];
 
-    const selection = selectAudioStreams(streams, allowed, 'jpn', [], NO_AUDIO_VARIANTS);
-    const params = getAudioParams(streams, allowed, 'jpn', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+    const selection = selectAudioStreams(streams, allowed, 'jpn', [], NO_AUDIO_VARIANTS, false);
+    const params = getAudioParams(streams, allowed, 'jpn', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
     const mapped = params.filter((arg) => /^0:\d+$/.test(arg));
     expect(selection.streams.map((s) => `0:${s.index}`)).toEqual(mapped);
@@ -674,7 +674,7 @@ describe('getAudioParams', () => {
     it('copies an Opus 5.1 track and replaces its title (AC-7)', () => {
       const streams = [audioStream({ index: 2, codec_name: 'opus', channels: 6, tags: { language: 'eng', title: 'Surround 5.1' } })];
 
-      const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+      const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
       expect(params).toEqual([
         '-map', '0:2',
@@ -688,11 +688,11 @@ describe('getAudioParams', () => {
     it('titles Opus 7.1 and stereo from their own channel count', () => {
       const surround = getAudioParams(
         [audioStream({ index: 1, codec_name: 'opus', channels: 8, tags: { language: 'eng' } })],
-        ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS,
+        ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false,
       );
       const stereo = getAudioParams(
         [audioStream({ index: 1, codec_name: 'opus', channels: 2, tags: { language: 'eng', title: 'Stereo' } })],
-        ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS,
+        ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false,
       );
 
       expect(surround).toContain('title=English Surround 7.1 (Opus)');
@@ -705,7 +705,7 @@ describe('getAudioParams', () => {
     it('applies regional-variant titles to a copied track', () => {
       const streams = [audioStream({ index: 1, codec_name: 'opus', channels: 6, tags: { language: 'spa', title: 'Spanish Latino' } })];
 
-      const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS);
+      const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
       expect(params).toContain('title=Latino Surround 5.1 (Opus)');
       expect(params).toContain('copy');
@@ -717,7 +717,7 @@ describe('getAudioParams', () => {
         audioStream({ index: 2, codec_name: 'ac3', channels: 6, tags: { language: 'spa' } }),
       ];
 
-      const params = getAudioParams(streams, ['eng', 'spa'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+      const params = getAudioParams(streams, ['eng', 'spa'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
       expect(params).toEqual([
         '-map', '0:1',
@@ -738,7 +738,7 @@ describe('getAudioParams', () => {
         audioStream({ index: 2, codec_name: 'ac3', channels: 6, tags: { language: 'eng' } }),
       ];
 
-      const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS);
+      const params = getAudioParams(streams, ['eng'], 'eng', [], TRACK_TITLES, NO_AUDIO_VARIANTS, false);
 
       expect(mapArgCount(params)).toBe(1);
       expect(params).toContain('0:2');
@@ -759,7 +759,7 @@ describe('getSubtitleParams', () => {
 
     const params = getSubtitleParams(streams, ['srt'], ['eng'], [], TRACK_TITLES, new Set([3, 4]));
 
-    expect(params).toEqual(['-map', '0:5', '-c:s:0', 'srt', '-metadata:s:s:0', 'title=English']);
+    expect(params).toEqual(['-map', '0:5', '-c:s:0', 'srt', '-metadata:s:s:0', 'title=English', '-metadata:s:s:0', 'language=eng']);
   });
 
   it('emits no subtitle arguments when the content drops empty the selection', () => {
@@ -997,7 +997,7 @@ describe('getSubtitleParams', () => {
 
       const params = getSubtitleParams(streams, [format], ['eng'], [], TRACK_TITLES, new Set());
 
-      expect(params).toEqual(['-map', '0:4', '-c:s:0', output, '-metadata:s:s:0', 'title=English']);
+      expect(params).toEqual(['-map', '0:4', '-c:s:0', output, '-metadata:s:s:0', 'title=English', '-metadata:s:s:0', 'language=eng']);
     });
 
     it.each(cases)('%s is dropped when %s is not allowed', (codec, format) => {
@@ -1040,8 +1040,8 @@ describe('getSubtitleParams', () => {
       const params = getSubtitleParams(streams, ALL, ['spa', 'eng'], [], TRACK_TITLES, new Set());
 
       expect(params).toEqual([
-        '-map', '0:4', '-c:s:0', 'srt', '-metadata:s:s:0', 'title=Español',
-        '-map', '0:6', '-c:s:1', 'copy', '-metadata:s:s:1', 'title=English',
+        '-map', '0:4', '-c:s:0', 'srt', '-metadata:s:s:0', 'title=Español', '-metadata:s:s:0', 'language=spa',
+        '-map', '0:6', '-c:s:1', 'copy', '-metadata:s:s:1', 'title=English', '-metadata:s:s:1', 'language=eng',
       ]);
     });
 

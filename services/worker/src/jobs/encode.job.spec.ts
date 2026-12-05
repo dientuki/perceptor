@@ -1259,3 +1259,57 @@ describe('handleEncode — subtitleVariantDetection (Spec 118, REQ-3)', () => {
     expect(details.subtitleVariantDetection).toBe(false);
   });
 });
+
+// Defends the payload seam of 137-latin-tag-and-missing-original-audio: a dropped field or a missing
+// value read as true would encode a dub-only release no owner allowed.
+describe('handleEncode — allowMissingOriginalAudio (Spec 137, REQ-6)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    fetchGraphQLMock.mockImplementation((query: string) => {
+      if (query.includes('processJob(id:')) {
+        return Promise.resolve({ processJob: currentDetails });
+      }
+      if (query.includes('encodeCompleted')) {
+        return Promise.resolve({
+          encodeCompleted: { message: 'ok', removeTorrent: false, deleteInputFile: false, deleteDownloadPath: false },
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+    encodeMock.mockResolvedValue({ ffmpegCommand: 'ffmpeg -i ...' });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  let currentDetails: Record<string, unknown> = {};
+
+  async function run(extra: Record<string, unknown>) {
+    currentDetails = { ...PROCESS_JOB_DETAILS, ...extra };
+    await handleEncode(makeJob());
+    return encodeMock.mock.calls[0] as [string, string, Record<string, unknown>] | undefined;
+  }
+
+  it('queries allowMissingOriginalAudio', async () => {
+    await run({ allowMissingOriginalAudio: true });
+    expect(fetchGraphQLMock.mock.calls[0][0]).toContain('allowMissingOriginalAudio');
+  });
+
+  it('a true value reaches the encode() call', async () => {
+    const call = await run({ allowMissingOriginalAudio: true });
+    expect(call![2].allowMissingOriginalAudio).toBe(true);
+  });
+
+  it('a missing value reaches the driver as false and logs', async () => {
+    const call = await run({});
+    expect(call![2].allowMissingOriginalAudio).toBe(false);
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('allowMissingOriginalAudio missing or not a boolean'));
+  });
+
+  it('a non-boolean value reaches the driver as false', async () => {
+    const call = await run({ allowMissingOriginalAudio: 'true' });
+    expect(call![2].allowMissingOriginalAudio).toBe(false);
+  });
+});

@@ -10,6 +10,7 @@ import { resolveSubtitlePruning } from './subtitle-prune';
 import { buildFfmpegCommand } from '../ffmpeg/buildCommand';
 import { runFfmpeg } from '../ffmpeg/runner';
 import { videoEncodeFacts } from '../ffmpeg/params';
+import { relabelLatinAsSpanish } from '../ffmpeg/variants';
 import { isRemux } from '../ffmpeg/remux-detection';
 import { normalizeContentKind } from './content-kind';
 import { normalizeCompressionResolution } from './compression-resolution';
@@ -49,8 +50,10 @@ export const encodeFfmpeg: EncodeFn = async (input, output, details, onProgress,
 
   // Spec 023, REQ-1
   await onProbe(input, raw);
+  // Spec 137, REQ-2
+  const relabelled = relabelLatinAsSpanish(probed);
   // Spec 122, REQ-5 REQ-6 REQ-10
-  const { metadata } = await resolveAudioLanguages(details, input, probed, signal);
+  const { metadata } = await resolveAudioLanguages(details, input, relabelled, signal);
 
   const sampleSeconds = process.env.ENCODE_SAMPLE_SECONDS;
   const sourceDuration = Number(metadata.format?.duration ?? 0);

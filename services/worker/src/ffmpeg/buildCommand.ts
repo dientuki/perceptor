@@ -55,6 +55,7 @@ export function buildFfmpegCommand(
       details.allowedAudioLanguageTags,
       details.trackTitles,
       audioVariants,
+      details.allowMissingOriginalAudio,
     ),
     ...getSubtitleParams(
       sStreams,

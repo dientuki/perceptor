@@ -483,6 +483,27 @@ export class ShowsService implements MediaTypeService {
     return mandatory;
   }
 
+  // Spec 137, REQ-5
+  async findAllowMissingOriginalAudioFor(userId: string, showId: number): Promise<boolean> {
+    const row = await this.prisma.userShow.findUnique({
+      where: { userId_showId: { userId, showId } },
+    });
+    return row?.allowMissingOriginalAudio ?? false;
+  }
+
+  // Spec 137, REQ-5
+  async setAllowMissingOriginalAudioFor(
+    userId: string,
+    showId: number,
+    allow: boolean,
+  ): Promise<boolean> {
+    await this.prisma.userShow.update({
+      where: { userId_showId: { userId, showId } },
+      data: { allowMissingOriginalAudio: allow },
+    });
+    return allow;
+  }
+
   // Spec 109, REQ-15
   async findAutoAcquireFor(userId: string, showId: number): Promise<boolean> {
     const row = await this.prisma.userShow.findUnique({

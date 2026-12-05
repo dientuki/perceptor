@@ -5,6 +5,12 @@ import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { MediaServerService } from '@/media-server/media-server.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { SettingsService } from '@/settings/settings.service';
+import {
+  DEFAULT_MUSIC_COVER_SIZE,
+  DEFAULT_MUSIC_GENRES_MAX,
+  SETTINGS_CATALOG,
+} from '@/settings/settings.catalog';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicFileDetails } from './entities/music-file-details.entity';
@@ -24,7 +30,6 @@ const PENDING_FILING = {
   discardedAt: null,
 } as const;
 const ORPHAN_ALLOWANCE = 1;
-const MAX_GENRES = 3;
 const IN_FLIGHT = ['QUEUED', 'DOWNLOADING', 'ENCODING', 'DOWNLOADED'];
 
 type Row = {
@@ -94,13 +99,35 @@ function yearOf(date: string | null): number | null {
   return match ? Number(match[1]) : null;
 }
 
-function topGenres(rows: { name: string; votes: number }[]): string[] {
+// Spec 138, REQ-1 REQ-6 REQ-10
+function intSetting(
+  map: Record<string, string>,
+  key: 'music_cover_size' | 'music_genres_max',
+  fallback: number,
+): number {
+  const raw = map[key];
+  if (raw === undefined || !/^\d+$/.test(raw.trim())) return fallback;
+  const value = Number(raw.trim());
+  const { min, max } = SETTINGS_CATALOG[key];
+  if (
+    (min !== undefined && value < min) ||
+    (max !== undefined && value > max)
+  )
+    return fallback;
+  return value;
+}
+
+// Spec 138, REQ-8
+function topGenres(
+  rows: { name: string; votes: number }[],
+  max: number,
+): string[] {
   return [...rows]
     .sort(
       (a, b) =>
         b.votes - a.votes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
     )
-    .slice(0, MAX_GENRES)
+    .slice(0, max)
     .map((row) => row.name);
 }
 
@@ -123,6 +150,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
     private readonly convertQueue: MusicConvertQueueService,
     private readonly mediaServer: MediaServerService,
     private readonly torrentCleanup: MusicTorrentCleanupService,
+    private readonly settings: SettingsService,
   ) {}
 
   // Spec 128, NFR-9
@@ -203,7 +231,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
     return orphaned.length;
   }
 
-  // Spec 128, REQ-3 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 NFR-1 NFR-3
+  // Spec 128, REQ-3 REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 NFR-1 NFR-3; Spec 138, REQ-3 REQ-8 REQ-10
   async details(id: number): Promise<MusicFileDetails> {
     const row = await this.liveRow(id);
     if (!awaitingFiling(row)) throw gone();
@@ -231,18 +259,34 @@ export class MusicFilingService implements OnApplicationBootstrap {
       throw gone();
     }
 
+    const settings = await this.settings.getMap();
+    const coverSize = intSetting(
+      settings,
+      'music_cover_size',
+      DEFAULT_MUSIC_COVER_SIZE,
+    );
+    const genresMax = intSetting(
+      settings,
+      'music_genres_max',
+      DEFAULT_MUSIC_GENRES_MAX,
+    );
+
     return {
       id,
       inputPath,
       outputRoot,
       relativeStem: placement.relativeStem,
       heldPrefixes: placement.heldPrefixes,
-      coverPath: await this.cover.stage({
-        id: album.id,
-        mbid: album.mbid,
-        editionMbid: album.editionMbid,
-      }),
-      tags: await this.tags(track, album, row),
+      coverPath: await this.cover.stage(
+        {
+          id: album.id,
+          mbid: album.mbid,
+          editionMbid: album.editionMbid,
+        },
+        coverSize,
+      ),
+      coverSize,
+      tags: await this.tags(track, album, row, genresMax),
     };
   }
 
@@ -425,6 +469,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
     track: Track,
     album: Album,
     row: Row,
+    genresMax: number,
   ): Promise<MusicFileTags> {
     const artist = await this.prisma.musicArtist.findUniqueOrThrow({
       where: { id: album.artistId },
@@ -465,7 +510,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
       discNumber: track.discNumber,
       discTotal,
       year: yearOf(album.firstReleaseDate),
-      genres: await this.genres(album.id, artist.id),
+      genres: await this.genres(album.id, artist.id, genresMax),
       isrc: strings(track.isrcs)[0] ?? null,
       compilation: isVariousArtists(artist.mbid),
       recordingMbid: track.recordingMbid,
@@ -478,7 +523,11 @@ export class MusicFilingService implements OnApplicationBootstrap {
   }
 
   // Spec 128, REQ-8
-  private async genres(albumId: number, artistId: number): Promise<string[]> {
+  private async genres(
+    albumId: number,
+    artistId: number,
+    max: number,
+  ): Promise<string[]> {
     const albumGenres = await this.prisma.musicAlbumGenre.findMany({
       where: { albumId },
       select: { genreId: true, votes: true },
@@ -501,6 +550,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
         const name = nameOf.get(row.genreId);
         return name ? [{ name, votes: row.votes }] : [];
       }),
+      max,
     );
   }
 

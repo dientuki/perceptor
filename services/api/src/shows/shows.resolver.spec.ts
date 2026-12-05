@@ -62,3 +62,52 @@ describe('ShowsResolver.removeShow', () => {
     expect(showsService.remove).toHaveBeenCalledWith(5, 'u1');
   });
 });
+
+// This suite exists because otherwise a setShowAllowMissingOriginalAudio that
+// skipped its ownership read would let any user flip another owner's switch
+// on a series they do not hold, and every episode would then encode without
+// its original audio for every owner with no error anywhere (Spec 137, AC-8).
+// The real service setter runs against a fake Prisma so the assertion is on
+// the write itself.
+describe('ShowsResolver.setShowAllowMissingOriginalAudio', () => {
+  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+
+  const build = () => {
+    const prisma = { userShow: { update: jest.fn().mockResolvedValue({}) } };
+    const showsService = {
+      findOneFromDb: jest.fn(),
+      prisma,
+      setAllowMissingOriginalAudioFor: ShowsService.prototype.setAllowMissingOriginalAudioFor,
+    };
+    const caps = { assertEnabled: jest.fn().mockResolvedValue(undefined) };
+    const resolver = new ShowsResolver(
+      showsService as unknown as ShowsService,
+      {} as unknown as LanguagesService,
+      caps as unknown as MediaCapabilitiesService,
+    );
+    return { resolver, showsService, prisma, caps };
+  };
+
+  it('refuses a series the caller does not own with error.show.not_available and writes nothing', async () => {
+    const { resolver, showsService, prisma } = build();
+    showsService.findOneFromDb.mockResolvedValue(null);
+
+    await expect(resolver.setShowAllowMissingOriginalAudio(5, true, principal)).rejects.toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.SHOW_NOT_AVAILABLE } },
+    });
+    expect(showsService.findOneFromDb).toHaveBeenCalledWith(5, 'u1');
+    expect(prisma.userShow.update).not.toHaveBeenCalled();
+  });
+
+  it("writes the caller's own row once the series is owned", async () => {
+    const { resolver, showsService, prisma, caps } = build();
+    showsService.findOneFromDb.mockResolvedValue({ id: 5 });
+
+    await expect(resolver.setShowAllowMissingOriginalAudio(5, true, principal)).resolves.toBe(true);
+    expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.SHOW);
+    expect(prisma.userShow.update).toHaveBeenCalledWith({
+      where: { userId_showId: { userId: 'u1', showId: 5 } },
+      data: { allowMissingOriginalAudio: true },
+    });
+  });
+});

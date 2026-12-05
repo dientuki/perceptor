@@ -25,9 +25,11 @@ interface TitleLanguagesFormProps {
   audioSelected: Language[];
   subtitleSelected: Language[];
   audioMandatory: boolean;
+  allowMissingOriginalAudio: boolean;
   setAudioAction: LanguageAction;
   setSubtitleAction: LanguageAction;
   setAudioMandatoryAction: AudioMandatoryAction;
+  setAllowMissingOriginalAudioAction: AudioMandatoryAction;
   onSaved?: () => void;
 }
 
@@ -37,9 +39,11 @@ export default function TitleLanguagesForm({
   audioSelected,
   subtitleSelected,
   audioMandatory,
+  allowMissingOriginalAudio,
   setAudioAction,
   setSubtitleAction,
   setAudioMandatoryAction,
+  setAllowMissingOriginalAudioAction,
   onSaved,
 }: TitleLanguagesFormProps) {
   const t = useTranslations("media.languagePicker");
@@ -53,6 +57,9 @@ export default function TitleLanguagesForm({
     tagsFrom(subtitleSelected),
   );
   const [mandatory, setMandatory] = useState(audioMandatory);
+  const [allowMissingOriginal, setAllowMissingOriginal] = useState(
+    allowMissingOriginalAudio,
+  );
 
   const handleSubmit = () => {
     setErrors([]);
@@ -63,12 +70,17 @@ export default function TitleLanguagesForm({
       const subtitleForm = new FormData();
       subtitleForm.set("tags", subtitleTags.join(","));
 
-      const [audioResult, subtitleResult, audioMandatoryResult] =
-        await Promise.all([
-          setAudioAction(null, audioForm),
-          setSubtitleAction(null, subtitleForm),
-          setAudioMandatoryAction(mandatory),
-        ]);
+      const [
+        audioResult,
+        subtitleResult,
+        audioMandatoryResult,
+        allowMissingOriginalResult,
+      ] = await Promise.all([
+        setAudioAction(null, audioForm),
+        setSubtitleAction(null, subtitleForm),
+        setAudioMandatoryAction(mandatory),
+        setAllowMissingOriginalAudioAction(allowMissingOriginal),
+      ]);
 
       const newErrors: string[] = [];
       if (audioResult && "error" in audioResult && audioResult.error) {
@@ -86,6 +98,10 @@ export default function TitleLanguagesForm({
       ) {
         newErrors.push(audioMandatoryResult.error);
         setMandatory(audioMandatory);
+      }
+      if ("error" in allowMissingOriginalResult) {
+        newErrors.push(allowMissingOriginalResult.error);
+        setAllowMissingOriginal(allowMissingOriginalAudio);
       }
 
       setErrors(newErrors);
@@ -111,6 +127,16 @@ export default function TitleLanguagesForm({
             onChange={setMandatory}
             label={t("audioMandatoryLabel")}
           />
+          {/* Spec 137, REQ-5 */}
+          <Checkbox
+            id="title-allow-missing-original-audio"
+            checked={allowMissingOriginal}
+            onChange={setAllowMissingOriginal}
+            label={t("allowMissingOriginalAudioLabel")}
+          />
+          <p className="text-gray-500 dark:text-gray-400">
+            {t("allowMissingOriginalAudioHelp")}
+          </p>
         </div>
         <div className="space-y-4">
           <LanguagePickerField

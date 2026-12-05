@@ -7,6 +7,7 @@ import type { ContentKind } from '../encode/content-kind';
 import type { CompressionResolution } from '../encode/compression-resolution';
 import type { SubtitleFormat } from '../encode/subtitle-formats';
 import {
+  ERROR_ENCODE_NO_ALLOWED_AUDIO,
   ERROR_ENCODE_NO_ORIGINAL_AUDIO,
   ERROR_ENCODE_NO_VIDEO_STREAM,
 } from '../i18n/error-keys';
@@ -409,6 +410,7 @@ export function selectAudioStreams(
   originalLanguageIso3: string,
   allowedLanguageTags: string[],
   audioVariants: AudioVariantResolution,
+  allowMissingOriginal: boolean,
 ): AudioSelection {
   const detect = detectWithTags(audioVariants.tags);
   // Both sides of every comparison go through normalizeIso3: ffprobe may tag
@@ -429,12 +431,22 @@ export function selectAudioStreams(
     audioVariants,
   );
 
-  // Spec 011, REQ-6
-  if (!hasOriginal) {
+  // Spec 011, REQ-6; Spec 137, REQ-7 REQ-9
+  if (!hasOriginal && !allowMissingOriginal) {
     const params = { iso3: originalLanguageIso3 };
     throw new KeyedError(
       ERROR_ENCODE_NO_ORIGINAL_AUDIO,
       renderMessage(ERROR_ENCODE_NO_ORIGINAL_AUDIO, params),
+      params,
+    );
+  }
+
+  // Spec 137, REQ-8
+  if (candidates.length === 0) {
+    const params = { languages: allowedLangs.join(', ') };
+    throw new KeyedError(
+      ERROR_ENCODE_NO_ALLOWED_AUDIO,
+      renderMessage(ERROR_ENCODE_NO_ALLOWED_AUDIO, params),
       params,
     );
   }
@@ -529,9 +541,9 @@ function opusEncodeArgs(index: number, channels: number): string[] {
   return args;
 }
 
-function audioTagArgs(stream: any, index: number, title: string): string[] {
+function trackTagArgs(stream: any, specifier: string, title: string): string[] {
   const lang = (stream.tags?.language || "und").toLowerCase();
-  return [`-metadata:s:a:${index}`, `title=${title}`, `-metadata:s:a:${index}`, `language=${lang}`];
+  return [`-metadata:${specifier}`, `title=${title}`, `-metadata:${specifier}`, `language=${lang}`];
 }
 
 // Spec 011, REQ-3 REQ-4 REQ-6 REQ-7
@@ -542,6 +554,7 @@ export function getAudioParams(
   allowedLanguageTags: string[],
   trackTitles: Record<string, string>,
   audioVariants: AudioVariantResolution,
+  allowMissingOriginal: boolean,
 ) {
   const { streams: selectedStreams, missingLanguages } = selectAudioStreams(
     audioStreams,
@@ -549,6 +562,7 @@ export function getAudioParams(
     originalLanguageIso3,
     allowedLanguageTags,
     audioVariants,
+    allowMissingOriginal,
   );
   const detect = detectWithTags(audioVariants.tags);
 
@@ -564,7 +578,7 @@ export function getAudioParams(
 
     params.push("-map", `0:${s.index}`);
     params.push(...(isOpus(s) ? opusCopyArgs(index) : opusEncodeArgs(index, channels)));
-    params.push(...audioTagArgs(s, index, `${languageTitle} ${opusLayoutTitle(channels)}`));
+    params.push(...trackTagArgs(s, `s:a:${index}`, `${languageTitle} ${opusLayoutTitle(channels)}`));
   });
 
   return params;
@@ -726,7 +740,8 @@ export function getSubtitleParams(
   selected.forEach((s, index) => {
     params.push('-map', `0:${s.index}`);
     params.push(`-c:s:${index}`, isImageSubtitle(s) ? 'copy' : 'srt');
-    params.push(`-metadata:s:s:${index}`, `title=${trackLanguageTitle(s, trackTitles, detect)}`);
+    // Spec 137, REQ-4
+    params.push(...trackTagArgs(s, `s:s:${index}`, trackLanguageTitle(s, trackTitles, detect)));
   });
 
   return params;
