@@ -157,6 +157,7 @@
     "encode": {
       "no_video_stream": "The input file has no video stream",
       "no_original_audio": "The file has no audio track in the original language ({iso3})",
+      "no_allowed_audio": "The file has no audio track in any of the chosen languages ({languages})",
       "original_audio_undetermined": "No audio track is tagged with the original language ({iso3}) and the language of the untagged tracks could not be detected",
       "probe_failed": "Could not analyse the video file ({filePath}): {detail}",
       "ffmpeg_failed": "ffmpeg exited with code {code}: {stderr}",
@@ -617,7 +618,9 @@
       "saving": "Saving...",
       "audioLabel": "Audio languages",
       "subtitleLabel": "Subtitle languages",
-      "audioMandatoryLabel": "Mandatory audio"
+      "audioMandatoryLabel": "Mandatory audio",
+      "allowMissingOriginalAudioLabel": "Allow encoding without the original audio",
+      "allowMissingOriginalAudioHelp": "If the file lacks the original language, it is encoded anyway with the chosen languages."
     },
     "languagesPanel": {
       "title": "Languages",
@@ -773,6 +776,7 @@
   },
   "downloads": {
     "panel": {
+      "noOriginalAudioHint": "You can allow encoding without the original audio from “Change” in the title's languages.",
       "title": "Downloads",
       "filterCompleted": "Completed",
       "filterWorking": "Working",

@@ -727,6 +727,13 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   already exists). **Nothing reads any of the three** — `EncodeJobDetails` gains no field for it and
   `process-jobs/` never imports it; the flag is inert by requirement, not by omission (see
   `docs/spec/graphql-contract.md` § "The *Audio mandatory* flag is inert by design").
+  Since `137`, `UserMovie`/`UserShow.allowMissingOriginalAudio` (default `false`, migration
+  `user_title_allow_missing_original_audio`) is an `audioMandatory` twin that **is** read:
+  `movies/`/`shows/` own `findAllowMissingOriginalAudioFor`/`setAllowMissingOriginalAudioFor`, the
+  `Movie`/`Show.allowMissingOriginalAudio` field resolvers and `setMovieAllowMissingOriginalAudio`/
+  `setShowAllowMissingOriginalAudio` (user principal, `assertEnabled`, then the ownership read in the
+  resolver for both, unlike the twins), and `process-jobs/`'s `collectAllowedLanguages` selects it in
+  both merges and ORs it over owners onto `EncodeJobDetails.allowMissingOriginalAudio`.
   `PreferencesService.setAllowCinemaReleases` delegates the write to `UsersService`, then re-reads;
   `setPreferredTorrentGroupsFor` is the one write this module owns directly — it resolves every id
   against `torrent_groups` before any write (`TORRENT_GROUP_NOT_FOUND`/`_DUPLICATED`, each leaving the

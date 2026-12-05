@@ -208,3 +208,52 @@ describe('MoviesResolver.removeMovie', () => {
     expect(moviesService.remove).toHaveBeenCalledWith(7, 'u1');
   });
 });
+
+// This suite exists because otherwise a setMovieAllowMissingOriginalAudio
+// that skipped its ownership read would let any user flip another owner's
+// switch on a film they do not hold, and the effective OR over owners would
+// then let a dub-only release encode for everyone with no error anywhere
+// (Spec 137, AC-8). The real service setter runs against a fake Prisma so the
+// assertion is on the write itself, not on a mocked method.
+describe('MoviesResolver.setMovieAllowMissingOriginalAudio', () => {
+  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+
+  const build = () => {
+    const prisma = { userMovie: { update: jest.fn().mockResolvedValue({}) } };
+    const moviesService = {
+      findOneFromDb: jest.fn(),
+      prisma,
+      setAllowMissingOriginalAudioFor: MoviesService.prototype.setAllowMissingOriginalAudioFor,
+    };
+    const caps = { assertEnabled: jest.fn().mockResolvedValue(undefined) };
+    const resolver = new MoviesResolver(
+      moviesService as unknown as MoviesService,
+      {} as unknown as LanguagesService,
+      caps as unknown as MediaCapabilitiesService,
+    );
+    return { resolver, moviesService, prisma, caps };
+  };
+
+  it('refuses a film the caller does not own with error.movie.not_found and writes nothing', async () => {
+    const { resolver, moviesService, prisma } = build();
+    moviesService.findOneFromDb.mockResolvedValue(null);
+
+    await expect(resolver.setMovieAllowMissingOriginalAudio(7, true, principal)).rejects.toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.MOVIE_NOT_FOUND } },
+    });
+    expect(moviesService.findOneFromDb).toHaveBeenCalledWith(7, 'u1');
+    expect(prisma.userMovie.update).not.toHaveBeenCalled();
+  });
+
+  it("writes the caller's own row once the film is owned", async () => {
+    const { resolver, moviesService, prisma, caps } = build();
+    moviesService.findOneFromDb.mockResolvedValue({ id: 7 });
+
+    await expect(resolver.setMovieAllowMissingOriginalAudio(7, true, principal)).resolves.toBe(true);
+    expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
+    expect(prisma.userMovie.update).toHaveBeenCalledWith({
+      where: { userId_movieId: { userId: 'u1', movieId: 7 } },
+      data: { allowMissingOriginalAudio: true },
+    });
+  });
+});

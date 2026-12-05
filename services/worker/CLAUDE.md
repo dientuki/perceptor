@@ -420,6 +420,25 @@ raw probe onward.
 - The ISO 639-1 to 639-2/B table is `iso1ToIso3` in `src/ffmpeg/iso639.ts`; a code it does not map is
   undecided. Fixtures: `fixtures/audio-language/` (real captured output of both binaries).
 
+## `lat` read as Latin American Spanish, and a missing original allowed per title (`137-latin-tag-and-missing-original-audio`)
+
+- **Relabel.** `relabelLatinAsSpanish` (`src/ffmpeg/variants.ts`, pure, `structuredClone`) runs in
+  `encode.ffmpeg.ts` after `onProbe` (raw probe) and **before** `resolveAudioLanguages`: an audio or
+  subtitle stream whose `normalizeIso3(language)` is `lat` and whose `detectVariant` is `es-419` gets
+  `tags.language = 'spa'`. `lat` with no Latin American marker stays Latin. `las` joined
+  `LATIN_AMERICAN_MARKERS`. The corpus harness (`cases.spec.ts`) applies the same relabel, so an unwired
+  call in the driver is caught only by `encode.ffmpeg.spec.ts`.
+- **Subtitle `language=`.** Since `137` subtitles write `-metadata:s:s:N language=<iso3>` beside the title
+  through `trackTagArgs`, shared with audio (`und` when untagged), so a relabelled subtitle leaves as
+  `spa`.
+- **Missing original.** `EncodeJobDetails.allowMissingOriginalAudio` (missing or non-boolean → `false`
+  plus a log in `encode.job.ts`, not gated on compression) reaches `EncodeInput` and the required
+  `allowMissingOriginal` of `selectAudioStreams`/`getAudioParams` (also passed by `stream-end-trim.ts`).
+  With it on, `no_original_audio` and `122`'s `original_audio_undetermined` are skipped; no candidate in
+  any allowed language throws `error.encode.no_allowed_audio {languages}` (comma-joined iso3).
+  `findAudioCandidates` is unchanged. Corpus: `7`–`9.json` (relabel), `10`–`12.json` (the flag), all from
+  one real release's probe; `8`/`9.json` hand-edit one stream and say so in their `title`.
+
 ## Blu-ray disc releases are assembled before the encode (`100-bluray-disc-remux`)
 
 A **film** source (`movieId !== null`) whose files hold exactly one disc root (`BDMV/PLAYLIST/*.mpls`

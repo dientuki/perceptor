@@ -103,6 +103,13 @@ export class ShowsResolver {
     return this.showsService.findAudioMandatoryFor(userId, show.id);
   }
 
+  // Spec 137, REQ-5
+  @ResolveField(() => Boolean)
+  async allowMissingOriginalAudio(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+    const userId = principal.type === 'user' ? principal.id : '';
+    return this.showsService.findAllowMissingOriginalAudioFor(userId, show.id);
+  }
+
   // Spec 109, REQ-15
   @ResolveField(() => Boolean)
   async autoAcquire(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
@@ -168,6 +175,20 @@ export class ShowsResolver {
     const show = await this.showsService.findOneFromDb(showId, userId);
     if (!show) throw i18nError.notFound(ERROR_KEYS.SHOW_NOT_AVAILABLE);
     return this.showsService.setAutoAcquireFor(userId, showId, autoAcquire);
+  }
+
+  // Spec 137, REQ-5
+  @Mutation(() => Boolean, { name: 'setShowAllowMissingOriginalAudio' })
+  async setShowAllowMissingOriginalAudio(
+    @Args('showId', { type: () => Int }) showId: number,
+    @Args('allow', { type: () => Boolean }) allow: boolean,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    await this.mediaCapabilitiesService.assertEnabled(MEDIA_TYPE.SHOW);
+    const userId = principal.type === 'user' ? principal.id : '';
+    const show = await this.showsService.findOneFromDb(showId, userId);
+    if (!show) throw i18nError.notFound(ERROR_KEYS.SHOW_NOT_AVAILABLE);
+    return this.showsService.setAllowMissingOriginalAudioFor(userId, showId, allow);
   }
 
   @Mutation(() => Show, {

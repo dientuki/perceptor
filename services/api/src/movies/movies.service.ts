@@ -313,6 +313,27 @@ export class MoviesService implements MediaTypeService {
     return mandatory;
   }
 
+  // Spec 137, REQ-5
+  async findAllowMissingOriginalAudioFor(userId: string, movieId: number): Promise<boolean> {
+    const row = await this.prisma.userMovie.findUnique({
+      where: { userId_movieId: { userId, movieId } },
+    });
+    return row?.allowMissingOriginalAudio ?? false;
+  }
+
+  // Spec 137, REQ-5
+  async setAllowMissingOriginalAudioFor(
+    userId: string,
+    movieId: number,
+    allow: boolean,
+  ): Promise<boolean> {
+    await this.prisma.userMovie.update({
+      where: { userId_movieId: { userId, movieId } },
+      data: { allowMissingOriginalAudio: allow },
+    });
+    return allow;
+  }
+
   // Spec 109, REQ-15
   async findAutoAcquireFor(userId: string, movieId: number): Promise<boolean> {
     const row = await this.prisma.userMovie.findUnique({

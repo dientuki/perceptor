@@ -504,7 +504,8 @@ a real multiplier at the start of an encode.
 
 ## Last error and resume (`065-pipeline-error-resume`)
 
-`DownloadRow` renders `DownloadErrorLine` when `download.lastError` is set: the stage label
+`DownloadRow` renders `DownloadErrorLine` when `download.lastError` is set (since `137` it adds a
+hint under `error.encode.no_original_audio` pointing at the title's "Cambiar" modal): the stage label
 (`downloads.panel.stage.*`) plus the message translated through `translateErrorKey`, the pure helper
 extracted from `translateGraphQLError` (`lib/graphql-error.ts`) so the server and the client share one
 key/params/fallback rule. `lastError.params` is a JSON string and is parsed inside a `try`, unlike
@@ -651,7 +652,10 @@ revert only the field that failed" shape** (established by `PreferencesForm.tsx`
   opens `TitleLanguagesModal.tsx`, which hosts `TitleLanguagesForm.tsx` (new in `039`, the per-title
   twin of `PreferencesForm`'s tab: two `LanguagePickerField`s under one _Guardar_ plus the
   `audioMandatory` `Checkbox`, submitting `set{Movie,Show}PreferredTrackLanguagesAction` and
-  `set{Movie,Show}AudioMandatoryAction` together). The form fires `onSaved` only when all three
+  `set{Movie,Show}AudioMandatoryAction` together). Since `137` a second `Checkbox`, "Permitir
+  codificar sin el audio original" (`Movie`/`Show.allowMissingOriginalAudio`, the caller's own value),
+  is the fourth member of that `Promise.all` (`set{Movie,Show}AllowMissingOriginalAudioAction`); a
+  failed save shows the inline error and reverts the box. The form fires `onSaved` only when all
   actions succeed; the modal closes and the panel calls `router.refresh()`. A refusal keeps the modal
   open. Do not lift the form's state above the modal: `Modal` returns `null` when closed, and that
   unmount is what discards an abandoned selection. `Movie.tsx` and `Show.tsx` each render one panel;

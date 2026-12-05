@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import {
+  setShowAllowMissingOriginalAudioAction,
   setShowAudioMandatoryAction,
   setShowPreferredTrackLanguagesAction,
 } from "@/actions/languages";
@@ -43,6 +44,8 @@ export default async function Show({
     "SUBTITLE",
   );
   const setShowAudioMandatory = setShowAudioMandatoryAction.bind(null, show.id);
+  const setShowAllowMissingOriginalAudio =
+    setShowAllowMissingOriginalAudioAction.bind(null, show.id);
   const setShowContentKind = setShowContentKindAction.bind(
     null,
     Number(show.id),
@@ -141,9 +144,11 @@ export default async function Show({
           audioSelected={audioLanguages}
           subtitleSelected={subtitleLanguages}
           audioMandatory={audioMandatory}
+          allowMissingOriginalAudio={show.allowMissingOriginalAudio ?? false}
           setAudioAction={setShowAudioLanguages}
           setSubtitleAction={setShowSubtitleLanguages}
           setAudioMandatoryAction={setShowAudioMandatory}
+          setAllowMissingOriginalAudioAction={setShowAllowMissingOriginalAudio}
         />
       </div>
     </div>

@@ -28,7 +28,12 @@ const mockWrite = vi.mocked(writeVerdict);
 const FILE = { path: '/a.mkv', size: 1000, mtimeMs: 5 };
 const signal = new AbortController().signal;
 
-const details = { compressionEnabled: true, originalLanguageIso3: 'jpn', allowedAudioLanguagesIso3: ['jpn', 'eng'] };
+const details = {
+  compressionEnabled: true,
+  originalLanguageIso3: 'jpn',
+  allowedAudioLanguagesIso3: ['jpn', 'eng'],
+  allowMissingOriginalAudio: false,
+};
 const stream = (index: number, tags: Record<string, string> | undefined, extra: Record<string, unknown> = {}) => ({
   index,
   codec_type: 'audio',
@@ -143,6 +148,14 @@ describe('resolveAudioLanguages outcomes (REQ-6)', () => {
     expect(error.key).toBe('error.encode.original_audio_undetermined');
     expect(error.params).toEqual({ iso3: 'jpn' });
     expect(mockWrite).toHaveBeenCalledWith('audio-language', expect.anything(), { undecided: true });
+  });
+
+  it('does not throw the undetermined key when the owner allows a missing original (Spec 137, REQ-7)', async () => {
+    script({ votes: [line('ja', 0.3)], vad: '' });
+    const m = meta([stream(1, undefined), stream(2, { language: 'eng' })]);
+    const result = await resolveAudioLanguages({ ...details, allowMissingOriginalAudio: true }, '/a.mkv', m, signal);
+    expect(result.undetermined).toEqual([1]);
+    expect(result.metadata.streams[1].tags.language).toBe('eng');
   });
 
   it('returns without throwing when every candidate was decided as another language', async () => {

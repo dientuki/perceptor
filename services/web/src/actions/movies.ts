@@ -43,6 +43,8 @@ export interface Movie {
   audioLanguages: Language[];
   subtitleLanguages: Language[];
   audioMandatory: boolean;
+  // Spec 137, REQ-5
+  allowMissingOriginalAudio: boolean;
   // Spec 108, REQ-6
   fileAudioLanguages?: string[] | null;
   fileSubtitleLanguages?: string[] | null;
@@ -88,6 +90,7 @@ const GET_MOVIE_QUERY = `
         name
       }
       audioMandatory
+      allowMissingOriginalAudio
       fileAudioLanguages
       fileSubtitleLanguages
       otherOwners

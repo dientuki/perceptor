@@ -122,6 +122,7 @@ describe('resolveStreamEndTrim', () => {
     originalLanguageIso3: 'eng',
     allowedAudioLanguagesIso3: ['eng'],
     allowedAudioLanguageTags: [] as string[],
+    allowMissingOriginalAudio: false,
   };
 
   function packets(ends: Record<number, number>) {
@@ -255,6 +256,7 @@ describe('resolveStreamEndTrim verdict persistence', () => {
     originalLanguageIso3: 'eng',
     allowedAudioLanguagesIso3: ['eng'],
     allowedAudioLanguageTags: [] as string[],
+    allowMissingOriginalAudio: false,
   };
   let dir: string;
   let file: string;

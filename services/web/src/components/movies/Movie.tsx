@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import {
+  setMovieAllowMissingOriginalAudioAction,
   setMovieAudioMandatoryAction,
   setMoviePreferredTrackLanguagesAction,
 } from "@/actions/languages";
@@ -91,6 +92,8 @@ export default function Movie({
     null,
     movie.id,
   );
+  const setMovieAllowMissingOriginalAudio =
+    setMovieAllowMissingOriginalAudioAction.bind(null, movie.id);
   const handleContentKindSave = (kind: ContentKind) =>
     setMovieContentKindAction(Number(movie.id), kind);
   const handleGrainModeSave = (mode: GrainMode) =>
@@ -240,9 +243,11 @@ export default function Movie({
           audioSelected={movie.audioLanguages}
           subtitleSelected={movie.subtitleLanguages}
           audioMandatory={movie.audioMandatory}
+          allowMissingOriginalAudio={movie.allowMissingOriginalAudio}
           setAudioAction={setMovieAudioLanguages}
           setSubtitleAction={setMovieSubtitleLanguages}
           setAudioMandatoryAction={setMovieAudioMandatory}
+          setAllowMissingOriginalAudioAction={setMovieAllowMissingOriginalAudio}
           latestSubtitleSearch={movie.latestSubtitleSearch}
           footer={
             <>

@@ -784,6 +784,56 @@ describe('ProcessJobsService', () => {
     });
   });
 
+  // Spec 137, REQ-6: the effective switch decides whether an encode with no
+  // original-language audio fails or proceeds. A wrong `false` (AND instead of
+  // OR, or the column missing from the `select`) makes one owner's switch do
+  // nothing and the encode fails with the same no_original_audio as before; a
+  // wrong `true` lets a dub-only release through for owners who never agreed.
+  // Neither throws. The fake findMany honours the `select`, so a column
+  // dropped from it reads absent here exactly as it would from Prisma.
+  describe('getEncodeJobDetails — allowMissingOriginalAudio', () => {
+    const withSwitch = (on: boolean) => ({
+      ...owner(['spa'], ['es-419']),
+      allowMissingOriginalAudio: on,
+    });
+
+    const honourSelect =
+      (owners: Array<Record<string, unknown>>) =>
+      async ({ select }: { select: Record<string, unknown> }) =>
+        owners.map((row) =>
+          Object.fromEntries(Object.entries(row).filter(([key]) => key in select)),
+        );
+
+    const read = async (owners: Array<Record<string, unknown>>, kind: 'movie' | 'episode' = 'movie') => {
+      prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
+      prisma.userMovie.findMany.mockImplementation(honourSelect(owners));
+      prisma.userShow.findMany.mockImplementation(honourSelect(owners));
+      prisma.processJob.findUnique.mockResolvedValue(
+        kind === 'movie' ? movieProcessJob() : episodeProcessJob(),
+      );
+      return (await service.getEncodeJobDetails(kind === 'movie' ? 1 : 2)).allowMissingOriginalAudio;
+    };
+
+    it('is true when one owner of two has it on', async () => {
+      expect(await read([withSwitch(false), withSwitch(true)])).toBe(true);
+      expect(prisma.userMovie.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { movieId: 42 } }),
+      );
+    });
+
+    it('is false when no owner has it on', async () => {
+      expect(await read([withSwitch(false), withSwitch(false)])).toBe(false);
+    });
+
+    it("reads an episode's series owners", async () => {
+      expect(await read([withSwitch(false), withSwitch(true)], 'episode')).toBe(true);
+      expect(prisma.userShow.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { showId: 77 } }),
+      );
+      expect(prisma.userMovie.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   // Spec 099, REQ-2: a wrong read here silently trims every encode's stream
   // tail, or none, with no error anywhere. Only the exact string 'true'
   // enables it, it is independent of dub_trim_enabled, and the episode arm

@@ -18,6 +18,7 @@ function details(overrides: Partial<EncodeInput> = {}): EncodeInput {
     isShort: false,
     dubTrimEnabled: false,
     streamEndTrimEnabled: false,
+    allowMissingOriginalAudio: false,
     mediaSourceId: 1,
     containerTitle: 'Some Title',
     sourceTag: 'some/source.mkv',

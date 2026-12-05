@@ -157,6 +157,7 @@
     "encode": {
       "no_video_stream": "El archivo de entrada no tiene pista de video",
       "no_original_audio": "El archivo no tiene pista de audio en el idioma original ({iso3})",
+      "no_allowed_audio": "El archivo no tiene ninguna pista de audio en los idiomas elegidos ({languages})",
       "original_audio_undetermined": "Ninguna pista de audio está marcada en el idioma original ({iso3}) y no se pudo detectar el idioma de las pistas sin marcar",
       "probe_failed": "No se pudo analizar el archivo de video ({filePath}): {detail}",
       "ffmpeg_failed": "ffmpeg terminó con código {code}: {stderr}",
@@ -617,7 +618,9 @@
       "saving": "Guardando...",
       "audioLabel": "Idiomas de audio",
       "subtitleLabel": "Idiomas de subtítulos",
-      "audioMandatoryLabel": "Audio obligatorio"
+      "audioMandatoryLabel": "Audio obligatorio",
+      "allowMissingOriginalAudioLabel": "Permitir codificar sin el audio original",
+      "allowMissingOriginalAudioHelp": "Si el archivo no trae el idioma original, se codifica igual con los idiomas elegidos."
     },
     "languagesPanel": {
       "title": "Idiomas",
@@ -773,6 +776,7 @@
   },
   "downloads": {
     "panel": {
+      "noOriginalAudioHint": "Podés permitir codificar sin el audio original desde «Cambiar» en los idiomas del título.",
       "title": "Descargas",
       "filterCompleted": "Completadas",
       "filterWorking": "En curso",

@@ -48,6 +48,12 @@ export default function DownloadErrorLine({
     <div className="mt-1 text-base text-error-500">
       {stageLabel && <span className="font-medium">{stageLabel}: </span>}
       {message}
+      {/* Spec 137, REQ-10 */}
+      {error.key === "error.encode.no_original_audio" && (
+        <p className="text-gray-500 dark:text-gray-400">
+          {t("noOriginalAudioHint")}
+        </p>
+      )}
     </div>
   );
 }

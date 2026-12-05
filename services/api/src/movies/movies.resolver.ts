@@ -64,6 +64,13 @@ export class MoviesResolver {
     return this.moviesService.findAutoAcquireFor(userId, movie.id);
   }
 
+  // Spec 137, REQ-5
+  @ResolveField(() => Boolean)
+  async allowMissingOriginalAudio(@Parent() movie: Movie, @CurrentUser() principal: AuthPrincipal) {
+    const userId = principal.type === 'user' ? principal.id : '';
+    return this.moviesService.findAllowMissingOriginalAudioFor(userId, movie.id);
+  }
+
   // 067-title-removal: other users holding this film, only when selected —
   // a per-row count, so it must never be part of a listing.
   @ResolveField(() => Int)
@@ -206,6 +213,20 @@ export class MoviesResolver {
     const movie = await this.moviesService.findOneFromDb(movieId, userId);
     if (!movie) throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id: movieId });
     return this.moviesService.setAudioMandatoryFor(userId, movieId, mandatory);
+  }
+
+  // Spec 137, REQ-5
+  @Mutation(() => Boolean, { name: 'setMovieAllowMissingOriginalAudio' })
+  async setMovieAllowMissingOriginalAudio(
+    @Args('movieId', { type: () => Int }) movieId: number,
+    @Args('allow', { type: () => Boolean }) allow: boolean,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    await this.mediaCapabilitiesService.assertEnabled(MEDIA_TYPE.MOVIE);
+    const userId = principal.type === 'user' ? principal.id : '';
+    const movie = await this.moviesService.findOneFromDb(movieId, userId);
+    if (!movie) throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id: movieId });
+    return this.moviesService.setAllowMissingOriginalAudioFor(userId, movieId, allow);
   }
 
   @Mutation(() => Movie, {

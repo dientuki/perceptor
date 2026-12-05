@@ -44,6 +44,7 @@ type AllowedLanguages = {
   subtitleTags: string[];
   audioVariantDetection: boolean;
   subtitleVariantDetection: boolean;
+  allowMissingOriginalAudio: boolean;
 };
 
 type OwnerLanguageRows = Array<{
@@ -140,6 +141,7 @@ export class ProcessJobsService {
         subtitleTags: allowedSubtitleLanguageTags,
         audioVariantDetection,
         subtitleVariantDetection,
+        allowMissingOriginalAudio,
       } = await this.mergeMovieAllowedLanguages(movie.id, original);
       // Spec 048, REQ-12; Spec 048, REQ-13
       const outputSettingKey =
@@ -174,6 +176,8 @@ export class ProcessJobsService {
         allowedSubtitleLanguageTags,
         audioVariantDetection,
         subtitleVariantDetection,
+        // Spec 137, REQ-6
+        allowMissingOriginalAudio,
       };
     }
 
@@ -190,6 +194,7 @@ export class ProcessJobsService {
         subtitleTags: allowedSubtitleLanguageTags,
         audioVariantDetection,
         subtitleVariantDetection,
+        allowMissingOriginalAudio,
       } = await this.mergeShowAllowedLanguages(show.id, original);
       return {
         ...base,
@@ -216,6 +221,8 @@ export class ProcessJobsService {
         allowedSubtitleLanguageTags,
         audioVariantDetection,
         subtitleVariantDetection,
+        // Spec 137, REQ-6
+        allowMissingOriginalAudio,
       };
     }
 
@@ -253,6 +260,8 @@ export class ProcessJobsService {
     const owners = await this.prisma.userMovie.findMany({
       where: { movieId },
       select: {
+        // Spec 137, REQ-6
+        allowMissingOriginalAudio: true,
         languages: {
           select: {
             kind: true,
@@ -283,6 +292,8 @@ export class ProcessJobsService {
     const owners = await this.prisma.userShow.findMany({
       where: { showId },
       select: {
+        // Spec 137, REQ-6
+        allowMissingOriginalAudio: true,
         languages: {
           select: {
             kind: true,
@@ -339,6 +350,7 @@ export class ProcessJobsService {
   private async collectAllowedLanguages(
     original: { tag: string; iso3: string },
     owners: Array<{
+      allowMissingOriginalAudio: boolean;
       languages: OwnerLanguageRows;
       user: { audioVariantDetection: boolean; languages: OwnerLanguageRows };
     }>,
@@ -376,6 +388,8 @@ export class ProcessJobsService {
     return {
       audioVariantDetection,
       subtitleVariantDetection,
+      // Spec 137, REQ-6
+      allowMissingOriginalAudio: owners.some((owner) => owner.allowMissingOriginalAudio),
       audioIso3Codes: Array.from(audioIso3Codes),
       audioTags: Array.from(audioTags),
       subtitleIso3Codes: Array.from(subtitleIso3Codes),
