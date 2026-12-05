@@ -25,6 +25,7 @@ import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
+import MusicTagsPanel from "@/components/settings/MusicTagsPanel";
 import MusicTorrentFallbackPanel from "@/components/settings/MusicTorrentFallbackPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
@@ -237,7 +238,7 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9 */}
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7 */}
           <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
@@ -254,6 +255,10 @@ export default function SettingsForm({
             <MusicLibraryPanel
               libraryLayout={getSettingValue("music_library_layout")}
               compilationsFolder={getSettingValue("music_compilations_folder")}
+            />
+            <MusicTagsPanel
+              coverSize={getSettingValue("music_cover_size")}
+              genresMax={getSettingValue("music_genres_max")}
             />
             <MusicArtworkPanel
               fanartClientKey={getSettingValue("fanart_client_key")}

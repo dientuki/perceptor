@@ -129,6 +129,8 @@ export const ERROR_KEYS = {
   SETTING_EXPECTED_CRON: 'error.setting.expected_cron',
   // Spec 128, REQ-1
   SETTING_EXPECTED_FOLDER_NAME: 'error.setting.expected_folder_name',
+  // Spec 138, NFR-2
+  SETTING_OUT_OF_RANGE: 'error.setting.out_of_range',
   LANGUAGE_DUPLICATE: 'error.language.duplicate',
   LANGUAGE_UNAVAILABLE: 'error.language.unavailable',
   TORRENT_GROUP_NOT_FOUND: 'error.torrent_group.not_found',

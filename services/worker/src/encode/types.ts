@@ -24,6 +24,8 @@ export type EncodeInput = {
   audioVariantDetection?: boolean;
   // Spec 118, REQ-3
   subtitleVariantDetection?: boolean;
+  // Spec 137, REQ-6
+  allowMissingOriginalAudio: boolean;
   mediaSourceId: number;
   containerTitle: string;
   sourceTag: string;

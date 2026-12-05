@@ -14,6 +14,7 @@ export interface StreamEndTrimDetails {
   originalLanguageIso3: string;
   allowedAudioLanguagesIso3: string[];
   allowedAudioLanguageTags?: string[];
+  allowMissingOriginalAudio: boolean;
 }
 
 export interface StreamEndDecision {
@@ -123,6 +124,7 @@ export async function resolveStreamEndTrim(
       details.originalLanguageIso3,
       details.allowedAudioLanguageTags ?? [],
       audioVariants,
+      details.allowMissingOriginalAudio,
     );
     if (kept.length === 0) throw new Error('no kept audio stream');
 

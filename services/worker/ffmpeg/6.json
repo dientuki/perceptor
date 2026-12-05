@@ -340,6 +340,8 @@
     "copy",
     "-metadata:s:s:0",
     "title=Français",
+    "-metadata:s:s:0",
+    "language=fre",
     "-map_metadata:g",
     "-1",
     "-metadata",

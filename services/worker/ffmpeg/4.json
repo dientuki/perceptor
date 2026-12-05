@@ -382,6 +382,8 @@
     "srt",
     "-metadata:s:s:0",
     "title=English",
+    "-metadata:s:s:0",
+    "language=eng",
     "-map_metadata:g",
     "-1",
     "-metadata",

@@ -504,7 +504,8 @@ a real multiplier at the start of an encode.
 
 ## Last error and resume (`065-pipeline-error-resume`)
 
-`DownloadRow` renders `DownloadErrorLine` when `download.lastError` is set: the stage label
+`DownloadRow` renders `DownloadErrorLine` when `download.lastError` is set (since `137` it adds a
+hint under `error.encode.no_original_audio` pointing at the title's "Cambiar" modal): the stage label
 (`downloads.panel.stage.*`) plus the message translated through `translateErrorKey`, the pure helper
 extracted from `translateGraphQLError` (`lib/graphql-error.ts`) so the server and the client share one
 key/params/fallback rule. `lastError.params` is a JSON string and is parsed inside a `try`, unlike
@@ -651,7 +652,10 @@ revert only the field that failed" shape** (established by `PreferencesForm.tsx`
   opens `TitleLanguagesModal.tsx`, which hosts `TitleLanguagesForm.tsx` (new in `039`, the per-title
   twin of `PreferencesForm`'s tab: two `LanguagePickerField`s under one _Guardar_ plus the
   `audioMandatory` `Checkbox`, submitting `set{Movie,Show}PreferredTrackLanguagesAction` and
-  `set{Movie,Show}AudioMandatoryAction` together). The form fires `onSaved` only when all three
+  `set{Movie,Show}AudioMandatoryAction` together). Since `137` a second `Checkbox`, "Permitir
+  codificar sin el audio original" (`Movie`/`Show.allowMissingOriginalAudio`, the caller's own value),
+  is the fourth member of that `Promise.all` (`set{Movie,Show}AllowMissingOriginalAudioAction`); a
+  failed save shows the inline error and reverts the box. The form fires `onSaved` only when all
   actions succeed; the modal closes and the panel calls `router.refresh()`. A refusal keeps the modal
   open. Do not lift the form's state above the modal: `Modal` returns `null` when closed, and that
   unmount is what discards an abandoned selection. `Movie.tsx` and `Show.tsx` each render one panel;
@@ -825,7 +829,7 @@ Covers come from `coverartarchive.org`, which redirects to `*.archive.org`. Both
 `next.config.ts` `images.remotePatterns`. The album page swaps `front-250` for `front-500` through
 `src/lib/music-cover.ts`.
 
-Since `128`, Settings → Medios has the `path_music` folder (disabled while music is off) and the Música tab has `MusicLibraryPanel` (the layout `Select`, labelled with an example path, and the compilations folder); `TrackList` shows a track's `artistCredit` when it differs from the album artist and, for an admin, its `libraryPath` (api nulls it for anyone else); the three `error.music.file_*` keys render through `DownloadErrorLine` like `127`'s.
+Since `128`, Settings → Medios has the `path_music` folder (disabled while music is off) and the Música tab has `MusicLibraryPanel` (the layout `Select`, labelled with an example path, and the compilations folder), and since `138` `MusicTagsPanel` (`music_cover_size` input; "Un género"/"Varios géneros" radio with `name=""` and a hidden `music_genres_max`, 1 or the 2–10 maximum shown only in multi mode); `TrackList` shows a track's `artistCredit` when it differs from the album artist and, for an admin, its `libraryPath` (api nulls it for anyone else); the three `error.music.file_*` keys render through `DownloadErrorLine` like `127`'s.
 
 ## Music acquisition (`126-youtube-music-acquisition`)
 

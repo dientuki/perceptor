@@ -420,6 +420,25 @@ raw probe onward.
 - The ISO 639-1 to 639-2/B table is `iso1ToIso3` in `src/ffmpeg/iso639.ts`; a code it does not map is
   undecided. Fixtures: `fixtures/audio-language/` (real captured output of both binaries).
 
+## `lat` read as Latin American Spanish, and a missing original allowed per title (`137-latin-tag-and-missing-original-audio`)
+
+- **Relabel.** `relabelLatinAsSpanish` (`src/ffmpeg/variants.ts`, pure, `structuredClone`) runs in
+  `encode.ffmpeg.ts` after `onProbe` (raw probe) and **before** `resolveAudioLanguages`: an audio or
+  subtitle stream whose `normalizeIso3(language)` is `lat` and whose `detectVariant` is `es-419` gets
+  `tags.language = 'spa'`. `lat` with no Latin American marker stays Latin. `las` joined
+  `LATIN_AMERICAN_MARKERS`. The corpus harness (`cases.spec.ts`) applies the same relabel, so an unwired
+  call in the driver is caught only by `encode.ffmpeg.spec.ts`.
+- **Subtitle `language=`.** Since `137` subtitles write `-metadata:s:s:N language=<iso3>` beside the title
+  through `trackTagArgs`, shared with audio (`und` when untagged), so a relabelled subtitle leaves as
+  `spa`.
+- **Missing original.** `EncodeJobDetails.allowMissingOriginalAudio` (missing or non-boolean → `false`
+  plus a log in `encode.job.ts`, not gated on compression) reaches `EncodeInput` and the required
+  `allowMissingOriginal` of `selectAudioStreams`/`getAudioParams` (also passed by `stream-end-trim.ts`).
+  With it on, `no_original_audio` and `122`'s `original_audio_undetermined` are skipped; no candidate in
+  any allowed language throws `error.encode.no_allowed_audio {languages}` (comma-joined iso3).
+  `findAudioCandidates` is unchanged. Corpus: `7`–`9.json` (relabel), `10`–`12.json` (the flag), all from
+  one real release's probe; `8`/`9.json` hand-edit one stream and say so in their `title`.
+
 ## Blu-ray disc releases are assembled before the encode (`100-bluray-disc-remux`)
 
 A **film** source (`movieId !== null`) whose files hold exactly one disc root (`BDMV/PLAYLIST/*.mpls`
@@ -728,7 +747,7 @@ never `0`).
 
 ## Music filing (`128-music-library-filing`)
 
-`src/jobs/music-file.job.ts` files one converted track into the library. Order: `musicFileDetails` → `musicFileStarted` → the held check (`src/music/held-file.ts`, the folder of `outputRoot/relativeStem`, the prefixes `api` sent, `.part.<ext>` names never count) → the input check (`error.music.file_input_missing`) → `mkdir`, remove a leftover `.part`, copy the input to `<final>.part.<ext>` → hash the audio packets (`-map 0:a -c copy -f md5`), prepare the cover (`src/music/cover.ts`: a ≤ 500×500 MJPEG used as is, else a temporary JPEG resized with `scale='min(500,iw)':'min(500,ih)':force_original_aspect_ratio=decrease`, never upscaled; a missing cover is not a failure), write the tags (`src/music/write-tags.ts` → `python/music_tag.py`, mutagen 1.47.0, every old tag and picture removed first; ID3v2.3 with `TYER`, Vorbis comments with `METADATA_BLOCK_PICTURE`, MP4 atoms) and hash again → `placeWithoutReplace` (`src/music/place-without-replace.ts`: `link` then `unlink`, `EEXIST` means `exists`; `EPERM`/`ENOTSUP`/`ENOSYS`/`EOPNOTSUPP` falls back to `lstat` + `rename`; the `.part` is gone in every outcome) → `musicTrackFiled` (`adopted` when held or `exists`). The destination is `join(outputRoot, relativeStem + extname(inputPath))` and nothing else. The worker never deletes the input or the staged cover; `api` does. Cancellation (`music-convert:cancel`) removes the `.part` and reports nothing; `download_gone` abandons silently. `resolveMusicTagScript()` prefers `/app/python/music_tag.py` (the dev bind mount) and falls back to the image's `/opt/perceptor/python/music_tag.py`.
+`src/jobs/music-file.job.ts` files one converted track into the library. Order: `musicFileDetails` → `musicFileStarted` → the held check (`src/music/held-file.ts`, the folder of `outputRoot/relativeStem`, the prefixes `api` sent, `.part.<ext>` names never count) → the input check (`error.music.file_input_missing`) → `mkdir`, remove a leftover `.part`, copy the input to `<final>.part.<ext>` → hash the audio packets (`-map 0:a -c copy -f md5`), prepare the cover (`src/music/cover.ts`: since `138` the side comes from `MusicFileDetails.coverSize` (`api`'s `music_cover_size`) through `musicCoverSize` (100–3000, anything else 500 with a warning); a square MJPEG no larger than the side is used as is, else a temporary JPEG made with `crop='min(iw,ih)':'min(iw,ih)',scale='min(side,iw)':'min(side,ih)':flags=lanczos` — centred square, never upscaled, no pad; a missing cover is not a failure), write the tags (`src/music/write-tags.ts` → `python/music_tag.py`, mutagen 1.47.0, every old tag and picture removed first; ID3v2.3 with `TYER`, Vorbis comments with `METADATA_BLOCK_PICTURE`, MP4 atoms) and hash again → `placeWithoutReplace` (`src/music/place-without-replace.ts`: `link` then `unlink`, `EEXIST` means `exists`; `EPERM`/`ENOTSUP`/`ENOSYS`/`EOPNOTSUPP` falls back to `lstat` + `rename`; the `.part` is gone in every outcome) → `musicTrackFiled` (`adopted` when held or `exists`). The destination is `join(outputRoot, relativeStem + extname(inputPath))` and nothing else. The worker never deletes the input or the staged cover; `api` does. Cancellation (`music-convert:cancel`) removes the `.part` and reports nothing; `download_gone` abandons silently. `resolveMusicTagScript()` prefers `/app/python/music_tag.py` (the dev bind mount) and falls back to the image's `/opt/perceptor/python/music_tag.py`.
 
 The library root must be writable by the worker's uid for a new `path_music` folder: on a host whose library root is owned by another user (setgid group-writable), the worker, which has no supplementary group, fails `mkdir` with `EACCES` and the track reads `file_failed`.
 

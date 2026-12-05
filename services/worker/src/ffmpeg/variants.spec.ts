@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { getAudioParams, selectAudioStreams } from './params';
-import { NO_AUDIO_VARIANTS, detectVariant, detectWithTags, narrowToVariants, requestedVariants } from './variants';
+import { NO_AUDIO_VARIANTS, detectVariant, detectWithTags, narrowToVariants, relabelLatinAsSpanish, requestedVariants } from './variants';
 
 function stream(overrides: Record<string, any>) {
   return {
@@ -159,8 +159,8 @@ describe('audio variant resolution (Spec 110)', () => {
     const streams = [spanish(2, 6), spanish(3, 2)];
     const audioVariants = { tags: new Map([[2, 'es-ES'], [3, 'es-419']]), duplicates: new Set<number>() };
 
-    const selection = selectAudioStreams(streams, ['spa'], 'spa', ['es-419'], audioVariants);
-    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], {}, audioVariants);
+    const selection = selectAudioStreams(streams, ['spa'], 'spa', ['es-419'], audioVariants, false);
+    const params = getAudioParams(streams, ['spa'], 'spa', ['es-419'], {}, audioVariants, false);
 
     expect(selection.streams.map((s) => s.index)).toEqual([3]);
     expect(params).toContain('title=Latino Stereo (Opus)');
@@ -170,7 +170,7 @@ describe('audio variant resolution (Spec 110)', () => {
     const streams = [spanish(2, 6), spanish(3, 2)];
     const audioVariants = { tags: new Map<number, string>(), duplicates: new Set([2]) };
 
-    const selection = selectAudioStreams(streams, ['spa'], 'spa', [], audioVariants);
+    const selection = selectAudioStreams(streams, ['spa'], 'spa', [], audioVariants, false);
 
     expect(selection.streams.map((s) => s.index)).toEqual([3]);
   });
@@ -178,6 +178,48 @@ describe('audio variant resolution (Spec 110)', () => {
   it('is a no-op with an empty resolution', () => {
     const streams = [spanish(2, 6), spanish(3, 2)];
 
-    expect(selectAudioStreams(streams, ['spa'], 'spa', [], NO_AUDIO_VARIANTS).streams.map((s) => s.index)).toEqual([2]);
+    expect(selectAudioStreams(streams, ['spa'], 'spa', [], NO_AUDIO_VARIANTS, false).streams.map((s) => s.index)).toEqual([2]);
+  });
+});
+
+// Spec 137, REQ-1 REQ-2 REQ-3
+describe('relabelLatinAsSpanish', () => {
+  const probe = () => ({
+    format: { duration: '100' },
+    streams: [
+      { index: 0, codec_type: 'video', tags: { language: 'lat', title: 'LAS' } },
+      { index: 1, codec_type: 'audio', tags: { language: 'lat', title: 'LAS [DUB] - 2ch' } },
+      { index: 2, codec_type: 'audio', tags: { language: 'lat', title: 'DUB - 2ch' } },
+      { index: 3, codec_type: 'audio', tags: { language: 'spa', title: 'SPA [DUB] - 2ch' } },
+      { index: 4, codec_type: 'subtitle', tags: { language: ' LAT ', title: 'LAS' } },
+      { index: 5, codec_type: 'audio', tags: { language: 'eng', title: 'ENG LAS' } },
+    ],
+  });
+
+  it('detects the bare "LAS" spelling as a Latin American marker', () => {
+    expect(detectVariant(stream({ tags: { title: 'LAS [DUB] - 2ch' } }))).toBe('es-419');
+  });
+
+  it('rewrites a lat audio or subtitle track whose title names Latin America to spa', () => {
+    const out = relabelLatinAsSpanish(probe());
+    expect(out.streams[1].tags.language).toBe('spa');
+    expect(out.streams[4].tags.language).toBe('spa');
+  });
+
+  it('leaves the input object unchanged', () => {
+    const input = probe();
+    relabelLatinAsSpanish(input);
+    expect(input).toEqual(probe());
+  });
+
+  it('keeps a lat track with no Latin American marker as lat', () => {
+    expect(relabelLatinAsSpanish(probe()).streams[2].tags.language).toBe('lat');
+  });
+
+  it('never touches a spa track, another language with a marker, or a non audio/subtitle stream', () => {
+    const out = relabelLatinAsSpanish(probe());
+    expect(out.streams[3].tags).toEqual({ language: 'spa', title: 'SPA [DUB] - 2ch' });
+    expect(out.streams[5].tags.language).toBe('eng');
+    expect(out.streams[0].tags.language).toBe('lat');
   });
 });

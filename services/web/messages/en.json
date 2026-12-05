@@ -129,7 +129,9 @@
     "setting": {
       "expected_cron": "The value of {key} must be a valid cron expression",
       "expected_enum_list": "{key} may only contain: {options}",
-      "expected_folder_name": "{key} must be a valid folder name, with no slashes"
+      "expected_folder_name": "{key} must be a valid folder name, with no slashes",
+      "expected_int": "{key} must be a whole number",
+      "out_of_range": "{key} must be between {min} and {max}"
     },
     "calendar": {
       "invalid_date": "Invalid date: {value}",
@@ -157,6 +159,7 @@
     "encode": {
       "no_video_stream": "The input file has no video stream",
       "no_original_audio": "The file has no audio track in the original language ({iso3})",
+      "no_allowed_audio": "The file has no audio track in any of the chosen languages ({languages})",
       "original_audio_undetermined": "No audio track is tagged with the original language ({iso3}) and the language of the untagged tracks could not be detected",
       "probe_failed": "Could not analyse the video file ({filePath}): {detail}",
       "ffmpeg_failed": "ffmpeg exited with code {code}: {stderr}",
@@ -617,7 +620,9 @@
       "saving": "Saving...",
       "audioLabel": "Audio languages",
       "subtitleLabel": "Subtitle languages",
-      "audioMandatoryLabel": "Mandatory audio"
+      "audioMandatoryLabel": "Mandatory audio",
+      "allowMissingOriginalAudioLabel": "Allow encoding without the original audio",
+      "allowMissingOriginalAudioHelp": "If the file lacks the original language, it is encoded anyway with the chosen languages."
     },
     "languagesPanel": {
       "title": "Languages",
@@ -773,6 +778,7 @@
   },
   "downloads": {
     "panel": {
+      "noOriginalAudioHint": "You can allow encoding without the original audio from “Change” in the title's languages.",
       "title": "Downloads",
       "filterCompleted": "Completed",
       "filterWorking": "Working",
@@ -1105,6 +1111,12 @@
       },
       "compilationsFolderLabel": "Compilations folder",
       "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved.",
+      "coverSizeLabel": "Cover size (px)",
+      "genresLabel": "Genres",
+      "genresSingle": "One genre",
+      "genresMulti": "Several genres",
+      "genresMaxLabel": "Maximum genres",
+      "tagsHint": "The cover is always square: it is cropped to the centre and never enlarged beyond its original size. MP3 files keep a single genre whatever you choose. Changes apply only to tracks filed from now on; nothing already in the library is re-tagged.",
       "fanartClientKeyLabel": "Fanart.tv API key",
       "fanartClientKeyHint": "Artist logos and photos come from fanart.tv with this key. Sign in on fanart.tv and copy the personal API key from your profile on <link>its API key page</link>. Leave it empty and fanart.tv is never asked; images then come from TheAudioDB alone.",
       "theAudioDbApiKeyLabel": "TheAudioDB API key",

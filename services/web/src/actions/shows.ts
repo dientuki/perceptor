@@ -66,6 +66,8 @@ export interface Show {
   audioLanguages?: Language[];
   subtitleLanguages?: Language[];
   audioMandatory?: boolean;
+  // Spec 137, REQ-5
+  allowMissingOriginalAudio?: boolean;
   // Spec 117, REQ-7
   fileAudioLanguages?: string[] | null;
   fileSubtitleLanguages?: string[] | null;
@@ -103,6 +105,7 @@ const GET_SHOW_QUERY = `
         name
       }
       audioMandatory
+      allowMissingOriginalAudio
       otherOwners
       seasons {
         id

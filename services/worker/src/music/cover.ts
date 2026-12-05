@@ -7,7 +7,9 @@ import { runFfmpegCapture } from '../ffmpeg/capture';
 import { EncodeCancelledError } from '../encode/cancellation';
 
 const LOG = '[music-file]';
-const MAX_SIDE = 500;
+const DEFAULT_COVER_SIZE = 500;
+const MIN_COVER_SIZE = 100;
+const MAX_COVER_SIZE = 3000;
 const STDERR_TAIL = 1_000;
 
 export interface PreparedCover {
@@ -15,7 +17,7 @@ export interface PreparedCover {
   temporary: boolean;
 }
 
-interface ProbedImage {
+export interface ProbedImage {
   codec_type?: string;
   codec_name?: string;
   width?: number;
@@ -30,7 +32,23 @@ async function isRegularFile(path: string): Promise<boolean> {
   }
 }
 
-function usableAsIs(streams: ProbedImage[]): boolean {
+// Spec 138, NFR-3
+export function musicCoverSize(raw: unknown): number {
+  if (
+    typeof raw === 'number' &&
+    Number.isInteger(raw) &&
+    raw >= MIN_COVER_SIZE &&
+    raw <= MAX_COVER_SIZE
+  ) {
+    return raw;
+  }
+
+  console.warn(`${LOG} unrecognised coverSize ${JSON.stringify(raw)}, defaulting to ${DEFAULT_COVER_SIZE}`);
+  return DEFAULT_COVER_SIZE;
+}
+
+// Spec 138, REQ-2 REQ-3
+export function usableAsIs(streams: ProbedImage[], side: number): boolean {
   if (streams.length !== 1) return false;
   const [image] = streams;
   return (
@@ -40,18 +58,19 @@ function usableAsIs(streams: ProbedImage[]): boolean {
     typeof image.height === 'number' &&
     image.width > 0 &&
     image.height > 0 &&
-    image.width <= MAX_SIDE &&
-    image.height <= MAX_SIDE
+    image.width === image.height &&
+    image.width <= side
   );
 }
 
-export function coverResizeArgs(coverPath: string, outputPath: string): string[] {
+// Spec 138, REQ-2 REQ-3
+export function coverResizeArgs(coverPath: string, outputPath: string, side: number): string[] {
   return [
     '-v', 'error',
     '-nostdin',
     '-y',
     '-i', coverPath,
-    '-vf', `scale='min(${MAX_SIDE},iw)':'min(${MAX_SIDE},ih)':force_original_aspect_ratio=decrease:flags=lanczos`,
+    '-vf', `crop='min(iw,ih)':'min(iw,ih)',scale='min(${side},iw)':'min(${side},ih)':flags=lanczos`,
     '-frames:v', '1',
     '-q:v', '3',
     '-f', 'image2',
@@ -60,10 +79,11 @@ export function coverResizeArgs(coverPath: string, outputPath: string): string[]
   ];
 }
 
-// Spec 128, REQ-9 NFR-3
+// Spec 128, REQ-9 NFR-3; Spec 138, REQ-3 NFR-4
 export async function prepareMusicCover(
   id: number,
   coverPath: string | null,
+  side: number,
   signal: AbortSignal,
 ): Promise<PreparedCover | null> {
   if (coverPath === null || coverPath === '') return null;
@@ -81,13 +101,13 @@ export async function prepareMusicCover(
   }
   if (signal.aborted) throw new EncodeCancelledError();
 
-  if (usableAsIs(streams)) {
+  if (usableAsIs(streams, side)) {
     return { path: coverPath, temporary: false };
   }
 
   const outputPath = join(tmpdir(), `perceptor-music-cover-${id}-${randomUUID()}.jpg`);
   try {
-    const result = await runFfmpegCapture(coverResizeArgs(coverPath, outputPath), signal);
+    const result = await runFfmpegCapture(coverResizeArgs(coverPath, outputPath, side), signal);
     if (result.code !== 0 || !(await isRegularFile(outputPath))) {
       throw new Error(`ffmpeg exited with code ${result.code}: ${result.stderr.slice(-STDERR_TAIL)}`);
     }

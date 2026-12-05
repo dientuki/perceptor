@@ -106,6 +106,9 @@ type Movie {
   audioMandatory: Boolean!
   autoAcquire: Boolean!
 
+  """The caller's own switch (137 REQ-5)."""
+  allowMissingOriginalAudio: Boolean!
+
   """
   How many *other* users have this film in their library. 0 when the caller is the last owner.
   """
@@ -524,6 +527,11 @@ type MusicFileDetails {
   """
   coverPath: String
   tags: MusicFileTags!
+
+  """
+  Side, in pixels, of the square cover to embed (music_cover_size at resolution time).
+  """
+  coverSize: Int!
 }
 
 type YoutubeCookiesStatus {
@@ -735,6 +743,9 @@ type Show {
   audioMandatory: Boolean!
   autoAcquire: Boolean!
 
+  """The caller's own switch (137 REQ-5)."""
+  allowMissingOriginalAudio: Boolean!
+
   """
   How many *other* users have this series in their library. 0 when the caller is the last owner.
   """
@@ -878,6 +889,11 @@ type EncodeJobDetails {
   Effective opt-in for subtitle variant detection on this job (118 REQ-3).
   """
   subtitleVariantDetection: Boolean!
+
+  """
+  True when any owner allows encoding without the original audio (137 REQ-6).
+  """
+  allowMissingOriginalAudio: Boolean!
   allowedSubtitleFormats: [String!]!
   libraryLayout: String!
 }
@@ -1775,6 +1791,7 @@ type Mutation {
   Marca si el audio en el idioma preferido es obligatorio para esta película
   """
   setMovieAudioMandatory(movieId: Int!, mandatory: Boolean!): Boolean!
+  setMovieAllowMissingOriginalAudio(movieId: Int!, allow: Boolean!): Boolean!
 
   """Marca o desmarca una película como corto (048-shorts-category)"""
   setMovieShort(movieId: Int!, isShort: Boolean!): Movie!
@@ -1985,6 +2002,7 @@ type Mutation {
   Marca si las búsquedas automáticas pueden adquirir esta serie para el usuario
   """
   setShowAutoAcquire(showId: Int!, autoAcquire: Boolean!): Boolean!
+  setShowAllowMissingOriginalAudio(showId: Int!, allow: Boolean!): Boolean!
 
   """
   Reclasifica el estilo de animación de una serie (057-content-kind-classification)

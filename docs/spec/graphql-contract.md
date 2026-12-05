@@ -831,7 +831,7 @@ The full vocabulary, by owner:
 | `api` — uploads (GraphQL) | `error.upload.target_ambiguous` |
 | `api` — uploads (REST) | `error.upload.ticket_expired`, `error.upload.ticket_wrong_movie`, `error.upload.ticket_wrong_episode`, `error.upload.metadata_incomplete` |
 | `api` — DTO validation | `error.validation.setting_key_required`, `error.validation.setting_value_required`, `error.validation.user_id_required`, `error.validation.login_username_required`, `error.validation.login_password_required`, `error.validation.user_name_required`, `error.validation.username_min_length`, `error.validation.password_min_length` |
-| `worker` — encode pipeline | `error.encode.no_video_stream`, `error.encode.no_original_audio`, `error.encode.original_audio_undetermined` (`{iso3}`, `122`), `error.encode.probe_failed`, `error.encode.ffmpeg_failed`, `error.encode.no_output`, `error.encode.mkvmerge_failed`, `error.encode.episode_numbers_missing`, `error.encode.unknown_driver`, `error.encode.move_failed` (`032-optional-compression`, the passthrough path used when compression is off), `error.encode.disc_remux_failed` (`{code}`, `{stderr}`; `mkvmerge` could not assemble a Blu-ray playlist into an MKV — `100-bluray-disc-remux`), `error.source.disc_playlist_ambiguous` (`{playlists}`; reported through `sourceScanFailed` when two playlists tie for the main film — `100-bluray-disc-remux`), `error.encode.unexpected` (catch-all for a non-`KeyedError` throw — `encodeFailed`'s `errorKey` is required, so a failure never reports with no key) |
+| `worker` — encode pipeline | `error.encode.no_video_stream`, `error.encode.no_original_audio`, `error.encode.original_audio_undetermined` (`{iso3}`, `122`), `error.encode.no_allowed_audio` (`{languages}`, `137`: the per-title switch allowed a missing original, and no audio track is in any allowed language either), `error.encode.probe_failed`, `error.encode.ffmpeg_failed`, `error.encode.no_output`, `error.encode.mkvmerge_failed`, `error.encode.episode_numbers_missing`, `error.encode.unknown_driver`, `error.encode.move_failed` (`032-optional-compression`, the passthrough path used when compression is off), `error.encode.disc_remux_failed` (`{code}`, `{stderr}`; `mkvmerge` could not assemble a Blu-ray playlist into an MKV — `100-bluray-disc-remux`), `error.source.disc_playlist_ambiguous` (`{playlists}`; reported through `sourceScanFailed` when two playlists tie for the main film — `100-bluray-disc-remux`), `error.encode.unexpected` (catch-all for a non-`KeyedError` throw — `encodeFailed`'s `errorKey` is required, so a failure never reports with no key) |
 | `worker` — reused from `api` | `error.processJob.not_found`, `error.source.no_target`, `error.source.no_download_path` |
 
 **Locale resolution never crosses the GraphQL boundary as a header or argument.** `web` resolves
@@ -3542,7 +3542,7 @@ type MusicTrack {
   artistCredit: String   # MusicBrainz artist credit; null when the catalog has none
   source: String         # YOUTUBE | TORRENT: where the held file was downloaded from (the download row's videoId); null with no file or for an adopted track; any caller. Additive, no spec (web album page icon)
 }
-type MusicFileDetails { id: Int!  inputPath: String!  outputRoot: String!  relativeStem: String!  heldPrefixes: [String!]!  coverPath: String  tags: MusicFileTags! }   # service-only
+type MusicFileDetails { id: Int!  inputPath: String!  outputRoot: String!  relativeStem: String!  heldPrefixes: [String!]!  coverPath: String  coverSize: Int!  tags: MusicFileTags! }   # service-only (coverSize since 138)
 type MusicFileTags { title: String!  artist: String!  albumArtist: String!  album: String!  trackNumber: Int!  trackTotal: Int!  discNumber: Int!  discTotal: Int!  year: Int  genres: [String!]!  isrc: String  compilation: Boolean!  recordingMbid: String!  releaseMbid: String!  releaseGroupMbid: String!  artistMbids: [String!]!  albumArtistMbid: String! }   # service-only
 musicFileDetails(id: Int!): MusicFileDetails!
 musicFileStarted(id: Int!): Boolean!
@@ -3933,6 +3933,75 @@ Cross-service rules not in the SDL:
 - `PERCEPTOR_VERSION` does not cross the boundary: the worker writes its own image's version;
 - the five tag names are exact and upper case in every container: Vorbis fields, ID3v2.3 `TXXX`
   frames and `----:com.apple.iTunes:` MP4 atoms.
+
+## 137 — Latin-tagged Spanish tracks and encoding without the original audio
+
+```graphql
+type Movie {
+  """The caller's own switch (137 REQ-5)."""
+  allowMissingOriginalAudio: Boolean!
+}
+
+type Show {
+  """The caller's own switch (137 REQ-5)."""
+  allowMissingOriginalAudio: Boolean!
+}
+
+type EncodeJobDetails {
+  """True when any owner allows encoding without the original audio (137 REQ-6)."""
+  allowMissingOriginalAudio: Boolean!
+}
+
+type Mutation {
+  setMovieAllowMissingOriginalAudio(movieId: Int!, allow: Boolean!): Boolean!
+  setShowAllowMissingOriginalAudio(showId: Int!, allow: Boolean!): Boolean!
+}
+```
+
+Cross-service rules not in the SDL:
+
+- `Movie`/`Show.allowMissingOriginalAudio` is the **caller's own** value (`UserMovie`/
+  `UserShow.allowMissingOriginalAudio`, default `false`). `EncodeJobDetails.allowMissingOriginalAudio`
+  is the OR over every current owner (an episode reads its series' owners), resolved on every details
+  query and never snapshotted, so a change applies to the next encode or retry.
+- Both mutations are user principal only, call `assertEnabled` for their media type, and check
+  ownership in the resolver: `error.movie.not_found` / `error.show.not_available`. They return the
+  stored value.
+- The worker treats a missing or non-boolean `allowMissingOriginalAudio` as `false` and logs.
+- With the flag on, the worker never raises `error.encode.no_original_audio` or
+  `error.encode.original_audio_undetermined`; when no audio track is in any allowed language it raises
+  `error.encode.no_allowed_audio` (`{languages}`, a comma-joined iso3 string) and writes nothing.
+- The `lat` → `spa` reading of a track whose title carries a Latin American marker (`LAS` among them)
+  is worker-local and never crosses the boundary: `api`'s allowed-language lists are not widened.
+- Unlike `audioMandatory` (inert, see above), this switch is read by the worker.
+
+## 138 — Music cover size and genre count settings
+
+```graphql
+type MusicFileDetails {
+  """Side, in pixels, of the square cover to embed (music_cover_size at resolution time)."""
+  coverSize: Int!
+}
+```
+
+Cross-service rules not in the SDL:
+
+- `coverSize` is the stored `music_cover_size` (or 500 when the stored value is not an in-range
+  integer), never the staged image's side, and never null. The worker crops the staged cover to a
+  centred square and scales it to `min(coverSize, shorter source side)`, never enlarging.
+- The worker treats a missing, non-integer or out-of-range (100–3000) `coverSize` as 500 and logs.
+- `MusicFileTags.genres` arrives already cut to `music_genres_max` in vote order; the worker never
+  re-cuts it. MP3 keeps writing only the first genre.
+- Two installation-wide settings travel through the existing `settings`/`updateSettings`, no new
+  SDL: `music_cover_size` (`int`, 100–3000, default `500`) and `music_genres_max` (`int`, 1–10,
+  default `3`; `1` means one genre).
+
+| Condition | Error key | Params |
+| :-- | :-- | :-- |
+| `music_cover_size` or `music_genres_max` is not an integer | `error.setting.expected_int` (existing) | `{ key }` |
+| `music_cover_size` outside 100–3000, `music_genres_max` outside 1–10 | `error.setting.out_of_range` | `{ key, min, max }` |
+
+Either error writes no entry of the `updateSettings` call.
 
 ## Known debt
 

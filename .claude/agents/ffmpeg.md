@@ -159,8 +159,21 @@ later, separate pass.
     channels, not on the marking.
 - **A5.** No track in `originalLanguageIso3` is a hard failure:
   `error.encode.no_original_audio`, with the `iso3` as a param. Never a copy-all fallback — that
-  shipped files with the wrong audio and reported success. No case in the corpus currently exercises
-  the `throws` path — the one that did (`7.json`) was retired (REQ-8 of `024`).
+  shipped files with the wrong audio and reported success. Case `10.json` (`137` AC-4) pins the
+  `throws` path on a real dub-only release.
+- **A5a (`137`, the original-audio exception).** `EncodeJobDetails.allowMissingOriginalAudio`
+  (resolved by `api`: true when any owner of the film, or of the episode's series, ticked "Permitir
+  sin audio original") lifts A5 and nothing else. With it on and no original-language track, A1–A4
+  run unchanged over the allowed languages that are present: case `11.json` (`137` AC-5) keeps the
+  `lat`/`LAS` dub as `Latino` and drops the unmarked `spa` one by A4. `findAudioCandidates` is
+  unchanged and still answers "is the original present"; the flag is a required parameter of
+  `selectAudioStreams`/`getAudioParams`, never read from anywhere else. `122`'s
+  `original_audio_undetermined` throw is skipped under the same flag (an undecided untagged track
+  stays untagged and selection decides). With the flag off, everything fails exactly as before.
+- **A5b (`137`, `no_allowed_audio`).** When no candidate survives A1–A2 at all, the encode fails
+  with `error.encode.no_allowed_audio`, param `languages` (the normalized allowed `iso3` list,
+  comma-joined). A file with no audio is never written. Only reachable with A5a on, since with it off
+  A5 fires first. Case `12.json` (`137` AC-6).
 - **A6.** A missing track in any *other* allowed language is logged and skipped, not an error.
 - **A7 (`115`, case `6.json`).** A selected track whose `codec_name` is `opus` is stream-copied
   (`-map 0:<index> -c:a:<n> copy`) and never re-encoded: no `-vbr`, `-b`, `-filter` or
@@ -235,8 +248,12 @@ random and silently lose the right one.
 
 ### Language identity
 
-- **L1 (regional Spanish).** Latin American markers: `latino`, `latin`, `latin america`, `LA`,
-  `419`, `es-419`. Castilian markers: `españa`, `spain`, `castellano`, `EU`, `es-ES`.
+- **L1 (regional Spanish).** Latin American markers: `latino`, `latin`, `latin america`,
+  `latinoamerica`, `LA`, `LAS`, `419`, `es-419`. Castilian markers: `españa`, `spain`, `castellano`,
+  `EU`, `es-ES`. `LAS` came from a LightEssence BDRemux titling its Latin dub `LAS [DUB] - 2ch`
+  (`137`, cases `7.json`, `9.json`, `11.json`); like `LA` it is also a Spanish article, a risk
+  accepted because a marker only resolves a variant and never moves a track between languages,
+  except through L3.
   The bare `LA`/`EU` spellings are real and came from a file tagging tracks `BTM DDP5.1 LA` vs
   `BTM DD 5.1 EU` — a rule matching only `latin|latino` misses that file entirely and picks the
   Spanish track by accident of codec ranking. The case that pinned it was retired (REQ-8 of `024`);
@@ -276,7 +293,13 @@ random and silently lose the right one.
   audio title is the table's answer followed by the layout — `English Surround 5.1 (Opus)`,
   `Latino Surround 5.1 (Opus)`, `Español (España) Stereo (Opus)` — where it used to be a
   language-less `Surround 5.1 (Opus)`. The `language` metadata stays the ISO-639-2 code from the
-  source; the name lives in the title, because `spa` is all a player reads off the former.
+  source (after L3), lower-cased, `und` when the source has none; the name lives in the title,
+  because `spa` is all a player reads off the former. Since `137` (REQ-4) subtitles write the same
+  `-metadata:s:s:N language=<code>` beside their title, through the same helper as audio
+  (`trackTagArgs`); before that a subtitle carried only a title and the source's tag leaked through,
+  so a relabelled `lat` subtitle came out `lat`. Case `9.json` freezes `language=spa` on the
+  `Latino` subtitle; `1.json`, `3.json`, `4.json` and `6.json` were refrozen for this argument and
+  differ from their previous command only by the added `language=` pairs.
 
   As of `051-language-track-titles`, the four *variant* rows above (Latin American and Castilian
   Spanish) are the only ones still worker-local, in `src/ffmpeg/variants.ts` — everything else comes
@@ -289,6 +312,16 @@ random and silently lose the right one.
   title and add it to the seed. A `trackTitles` GraphQL failure or an unseeded language both degrade
   to the bare ISO code (`map[iso3] ?? iso3`) rather than failing the encode; that fallback, not this
   table, is what stays permanently incomplete-on-purpose.
+- **L3 (`lat` read as Latin American Spanish, `137`).** Release groups tag a Latin American Spanish
+  dub `lat`, which ISO 639-2 assigns to Latin. An audio or subtitle stream tagged `lat`
+  (through `normalizeIso3`) whose title L1 resolves to `es-419` is rewritten to `spa` before any
+  rule reads the probe: `relabelLatinAsSpanish` in `variants.ts`, pure, on a deep copy, applied by
+  the encode driver before `122`'s language identification (the raw probe still goes to `onProbe`)
+  and mirrored in the corpus harness. Every later rule (A1–A5, S1–S5, C1–C3, `110`/`118` pairing,
+  L2's tag and title) then sees an ordinary `spa`/`es-419` track. A `lat` stream with no L1 Latin
+  American marker stays Latin and behaves exactly as before. Cases: `7.json` (audio kept as
+  `Latino`, the unmarked `spa` dub dropped), `8.json` (same probe, marker removed, not kept),
+  `9.json` (subtitle kept as `Latino`, `language=spa`).
 
 ## The corpus
 
@@ -303,7 +336,8 @@ not read by anything; `title` identifies the case.
     "allowedLanguagesIso3": ["eng", "spa"],
     "allowedLanguageTags": ["en", "es-419"],
     "originalLanguageIso3": "eng",
-    "isLiveAction": true
+    "isLiveAction": true,
+    "allowMissingOriginalAudio": false
   },
   "ffprobe": { "streams": [], "format": {} },
   "ffmpeg": ["-i", "…"]
@@ -315,11 +349,17 @@ not read by anything; `title` identifies the case.
   `src/ffmpeg/metadata.ts`. Redacting a path or a release name is fine. Hand-editing a stream to
   manufacture a case is not: a synthetic stream belongs in `params.spec.ts`, which stays for exactly
   that (the `fre`/`fra` pairing has no real file behind it).
+  **One recorded exception (`137`):** when the rule under test turns on a title or a track the real
+  file lacks, the real probe may be edited by the one field or stream the rule needs, and the case's
+  `title` must say exactly what was edited. `8.json` changes stream 10's title from
+  `LAS [DUB] - 2ch` to `DUB - 2ch`; `9.json` appends stream 18, a copy of the real ENG ASS stream 17
+  retagged `language=lat`, `title=LAS`. Everything else in both probes is verbatim.
 - `ffmpeg` is the complete ordered argument array. Show it to the user as a formatted command when
   you discuss it; store it as an array, because `-svtav1-params keyint=10s:scd=1:…` and
   `title=AV1 1080p (Downscaled from 4K DoVi)` cannot be re-split out of one string.
 - A case that must fail carries `"throws": "error.encode.…"` **instead of** `ffmpeg`.
-- One probe can back several cases when they differ in something other than the `ffprobe` itself.
+- One probe can back several cases when they differ in something other than the `ffprobe` itself. `7.json`, `10.json`, `11.json` and `12.json` share one real probe.
+- `input.allowMissingOriginalAudio` is optional and defaults to `false` (A5a).
 
 To probe a real file:
 
@@ -348,7 +388,7 @@ Everything through `bin/` (Constitution, Article I). Never `npm`, `npx` or `tsc`
 
 ```bash
 bin/npm worker test -- src/ffmpeg/cases.spec.ts   # the corpus alone
-bin/npm worker test                               # everything — baseline 12 suites / 93 tests
+bin/npm worker test                               # everything — 83 files / 1395 tests as of 137
 bin/cli worker npx --no tsc --noEmit              # strict: true, a real gate
 ```
 

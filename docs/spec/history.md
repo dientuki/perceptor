@@ -23,6 +23,79 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-05: `138-music-cover-and-genre-settings` (implemented, 3 of 11 ACs observed)
+
+**Scope.** `api`, `web`, `worker`.
+
+- Two installation-wide settings under Settings → Música: `music_cover_size` (`int`, 100–3000,
+  default 500) and `music_genres_max` (`int`, 1–10, default 3). `SettingCatalogEntry` gained optional
+  `min`/`max`; `updateMany` refuses outside them with the new `error.setting.out_of_range`
+  `{ key, min, max }` before writing anything.
+- `api` stages the smallest Cover Art Archive tier (250/500/1200/original) large enough for N, as
+  `<albumId>-<tier>.jpg`, falling back to smaller tiers then the release group; `MusicFilingService`
+  reads both settings once per `details()`, cuts the genres and returns `coverSize`.
+- The worker crops the cover to a centred square and scales it to `min(N, shorter side)`, never
+  enlarging; a bad `coverSize` reads as 500 with a warning. `web` adds `MusicTagsPanel`.
+
+**Migration.** None. Two create-only seed rows. `prisma migrate status`: up to date.
+
+**GraphQL contract.** `schema.gql` grew exactly the spec delta: `MusicFileDetails.coverSize: Int!`.
+`graphql-contract.md` gains a `138` section and the `128` line lists `coverSize`.
+
+**Measured.**
+- `bin/npm api test`: 167 suites, 3091 tests pass (3082 before Amendments 0.1.1, the per-album memory of cover tiers that could not be fetched, and 0.1.2, a smaller staged cover used when every fetch misses). `tsc --noEmit`: 0 errors.
+- `bin/npm worker test`: 84 files, 1416 tests pass. `tsc --noEmit`: 0 errors.
+- `web`: `tsc --noEmit` 0 errors; `check-messages.mjs` OK (1328 keys); Biome on the changed files:
+  0 errors, 2 pre-existing warnings. The whole-tree `bin/npm web run lint` still reports 133 errors in
+  untouched files, the same count as `137`'s entry.
+- `bin/comments`: PASS (4335 locators).
+
+**Live pass** (dev stack, Settings → Music, UI in English). AC-1 (defaults shown), AC-7 (the maximum
+hides for one genre and comes back at 3 after a stored 1) and AC-8's cover half (50 refused with
+"music_cover_size must be between 100 and 3000", nothing in the same save written) observed. AC-2–6
+and AC-9–11 need a live album filing and stay open; the worker ran the shipped crop/scale filter by
+hand in its container (1200×1000 → 500×500 centred, 600×600 at side 1000 → 600×600).
+
+## 2026-12-05: `137-latin-tag-and-missing-original-audio` (implemented, 8 of 9 ACs observed)
+
+**Scope.** `api`, `web`, `worker`.
+
+- The worker reads a track tagged `lat` whose title carries a Latin American marker (`LAS` added to
+  the marker list) as `spa`/`es-419`, for audio and subtitles (`relabelLatinAsSpanish`, applied once
+  in the encode driver before `122`'s identification). Subtitles now write `language=` beside their
+  title, as audio did (T006b, found during implementation: REQ-4 did not hold for subtitles).
+- A per-owner, per-title switch (`UserMovie`/`UserShow.allowMissingOriginalAudio`) in the title's
+  "Cambiar" modal, ORed over owners onto `EncodeJobDetails.allowMissingOriginalAudio`. With it on,
+  `no_original_audio`/`original_audio_undetermined` are skipped and nothing allowed throws the new
+  `error.encode.no_allowed_audio {languages}`. A `no_original_audio` row hints at the switch.
+
+**Migration.** `20261205023646_user_title_allow_missing_original_audio`: two `ADD COLUMN … NOT NULL
+DEFAULT false`, no backfill. `prisma migrate status`: up to date (75 migrations).
+
+**GraphQL contract.** `schema.gql` grew exactly the spec delta: `Movie`/`Show.allowMissingOriginalAudio`,
+`EncodeJobDetails.allowMissingOriginalAudio`, `setMovieAllowMissingOriginalAudio`,
+`setShowAllowMissingOriginalAudio`. `graphql-contract.md` gains a `137` section and the new worker key.
+
+**Measured.**
+- `bin/npm api test`: 166 suites, 3049 tests pass. `tsc --noEmit`: 0 errors.
+- `bin/npm worker test`: 83 files, 1395 tests pass (corpus 12 cases; `1`, `3`, `4`, `6`, `9.json`
+  refrozen with the subtitle `language=` arguments only). `tsc --noEmit`: 0 errors.
+- `web`: `tsc --noEmit` 0 errors; `check-messages.mjs` OK (1320 keys); Biome on the 9 changed files:
+  0 errors, 4 pre-existing warnings. The whole-tree `bin/npm web run lint` reports 133 errors in
+  untouched files and a Biome schema/CLI mismatch (config `2.2.0`, CLI `2.6.9`) — not this feature.
+- `bin/comments`: PASS (4275 locators).
+
+**Live pass** (dev stack, a copy of the real release under `perceptor-dev/spec137-pokemon2000/`,
+original `ja`, title audio `es-419`). Flag off: job 15 failed `no_original_audio (jpn)` and `/downloads`
+showed the hint (AC-4). The box ticked in "Cambiar" stored `1` and survived a reload (AC-9, first half).
+Play with the flag on built `-map 0:10 … title=Latino Stereo (Opus) … language=spa`, no `SPA` track, no
+`jpn` (AC-1's command). The first run never finished: another session's edits to
+`services/worker/src/music/` restarted the dev `worker` twice and `054` failed the job
+`error.processJob.recovery_exhausted`. A second Play completed (AC-5): the library file holds AV1, one
+Opus 2.0 `spa`/`Latino Stereo (Opus)` and one `eng` SubRip, no Japanese and no `SPA` track, and no
+further `no_original_audio` was logged. AC-9's second owner was not seen (no other user owns the film). The row's progress also
+read 0 % and speed `NULL` for the whole run while `.working.mkv` grew — not investigated.
+
 ## 2026-12-04: `136-music-provenance-tags` (implemented, 7 of 10 ACs observed)
 
 **Scope.** `api` and `worker`.

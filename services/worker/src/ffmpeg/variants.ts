@@ -32,7 +32,8 @@ export interface LanguageVariant {
   title: string;
 }
 
-const LATIN_AMERICAN_MARKERS = ['latino', 'latin america', 'latinoamerica', 'latin', 'la', '419'];
+// Spec 137, REQ-1
+const LATIN_AMERICAN_MARKERS = ['latino', 'latin america', 'latinoamerica', 'latin', 'la', 'las', '419'];
 const CASTILIAN_MARKERS = ['españa', 'spain', 'castellano', 'eu', 'es-es'];
 
 const LANGUAGE_VARIANTS: LanguageVariant[] = [
@@ -44,6 +45,18 @@ const LANGUAGE_VARIANTS: LanguageVariant[] = [
 export function detectVariant(stream: any): string | undefined {
   const variant = LANGUAGE_VARIANTS.find((v) => titleMarks(stream, v.markers));
   return variant?.tag;
+}
+
+// Spec 137, REQ-2 REQ-3 REQ-4
+export function relabelLatinAsSpanish<T extends { streams?: any[] }>(metadata: T): T {
+  const copy = structuredClone(metadata);
+  (copy.streams ?? []).forEach((stream) => {
+    if (stream.codec_type !== 'audio' && stream.codec_type !== 'subtitle') return;
+    if (normalizeIso3(stream.tags?.language || '') !== 'lat') return;
+    if (detectVariant(stream) !== 'es-419') return;
+    stream.tags.language = 'spa';
+  });
+  return copy;
 }
 
 export interface AudioVariantResolution {

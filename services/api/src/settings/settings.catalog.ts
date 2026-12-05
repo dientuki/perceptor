@@ -17,6 +17,8 @@ export type SettingCatalogEntry = {
   kind: SettingKind;
   rootId?: string;
   options?: string[];
+  min?: number;
+  max?: number;
 };
 
 // Resolution cap the worker's downscale logic implements today (042/044/058) —
@@ -45,6 +47,10 @@ export const MUSIC_LIBRARY_LAYOUTS = [
   'album_year',
   'disc_folders',
 ] as const;
+
+// Spec 138, REQ-1 REQ-6 NFR-1
+export const DEFAULT_MUSIC_COVER_SIZE = 500;
+export const DEFAULT_MUSIC_GENRES_MAX = 3;
 
 export const SUBTITLE_TEXT_FORMATS = [
   'srt',
@@ -81,6 +87,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   music_compilations_folder: { kind: 'folder_name' },
   // Spec 131, REQ-10
   music_torrent_fallback_enabled: { kind: 'boolean' },
+  // Spec 138, REQ-1 REQ-6 NFR-2
+  music_cover_size: { kind: 'int', min: 100, max: 3000 },
+  music_genres_max: { kind: 'int', min: 1, max: 10 },
   compression_enabled: { kind: 'boolean' },
   compression_resolution: {
     kind: 'enum',

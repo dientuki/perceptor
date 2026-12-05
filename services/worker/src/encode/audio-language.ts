@@ -30,6 +30,7 @@ export interface AudioLanguageDetails {
   compressionEnabled?: boolean;
   originalLanguageIso3: string;
   allowedAudioLanguagesIso3: string[];
+  allowMissingOriginalAudio: boolean;
 }
 
 export interface AudioLanguageResolution {
@@ -192,7 +193,8 @@ export async function resolveAudioLanguages(
     details.originalLanguageIso3,
     NO_AUDIO_VARIANTS,
   );
-  if (!after.hasOriginal && undetermined.length > 0) {
+  // Spec 137, REQ-7
+  if (!after.hasOriginal && undetermined.length > 0 && !details.allowMissingOriginalAudio) {
     const params = { iso3: details.originalLanguageIso3 };
     throw new KeyedError(
       ERROR_ENCODE_ORIGINAL_AUDIO_UNDETERMINED,
