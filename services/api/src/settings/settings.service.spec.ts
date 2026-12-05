@@ -488,3 +488,78 @@ describe('SettingsService — music library filing', () => {
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'path_music' } }));
   });
 });
+
+// This suite exists because otherwise a `music_cover_size` of 50000 or a
+// `music_genres_max` of 0 would be stored with no error anywhere and only
+// surface later as every filed track carrying an absurd cover or no genre at
+// all. It also pins the range as opt-in per catalog entry: a range leaking
+// onto `media_server_port` would refuse valid ports, and a refused entry must
+// not let an earlier valid one in the same save be written.
+describe('SettingsService — int range', () => {
+  let service: SettingsService;
+  let upsert: jest.Mock;
+
+  beforeEach(async () => {
+    upsert = jest.fn().mockResolvedValue({});
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SettingsService,
+        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
+        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
+        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+      ],
+    }).compile();
+    service = module.get<SettingsService>(SettingsService);
+  });
+
+  // Spec 138, NFR-2 AC-8
+  it.each([
+    ['music_cover_size', '99', 100, 3000],
+    ['music_cover_size', '3001', 100, 3000],
+    ['music_genres_max', '0', 1, 10],
+    ['music_genres_max', '11', 1, 10],
+  ])('refuses %s = %s with out_of_range and its bounds', async (key, value, min, max) => {
+    await expect(service.updateMany([{ key, value }])).rejects.toMatchObject({
+      response: { i18n: { key: 'error.setting.out_of_range', params: { key, min, max } } },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  // Spec 138, REQ-1 REQ-6
+  it.each([
+    ['music_cover_size', '100'],
+    ['music_cover_size', '3000'],
+    ['music_genres_max', '1'],
+    ['music_genres_max', '10'],
+  ])('accepts %s = %s', async (key, value) => {
+    await service.updateMany([{ key, value }]);
+
+    expect(upsert).toHaveBeenCalledWith({ where: { key }, update: { value }, create: { key, value } });
+  });
+
+  // Spec 138, NFR-2
+  it('refuses a non-integer cover size with expected_int', async () => {
+    await expect(service.updateMany([{ key: 'music_cover_size', value: '500.5' }])).rejects.toMatchObject({
+      response: { i18n: { key: 'error.setting.expected_int', params: { key: 'music_cover_size' } } },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('still accepts media_server_port = 70000, which declares no range', async () => {
+    await service.updateMany([{ key: 'media_server_port', value: '70000' }]);
+
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'media_server_port' } }));
+  });
+
+  // Spec 138, NFR-2 AC-8
+  it('a refused entry leaves the other entries of the same call unwritten', async () => {
+    await expect(
+      service.updateMany([
+        { key: 'music_cover_size', value: '1000' },
+        { key: 'music_format', value: 'flac' },
+        { key: 'music_genres_max', value: '11' },
+      ]),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+});

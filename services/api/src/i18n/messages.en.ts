@@ -165,6 +165,7 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.SETTING_NOT_EDITABLE]: 'Unknown or read-only setting: "{key}"',
   [ERROR_KEYS.SETTING_EXPECTED_BOOLEAN]: '"{key}" must be "true" or "false"',
   [ERROR_KEYS.SETTING_EXPECTED_INT]: '"{key}" must be a number',
+  [ERROR_KEYS.SETTING_OUT_OF_RANGE]: '"{key}" must be between {min} and {max}',
   [ERROR_KEYS.SETTING_EXPECTED_ENUM]: '"{key}" must be one of: {options}',
   [ERROR_KEYS.SETTING_EXPECTED_ENUM_LIST]: '{key} may only contain: {options}',
   [ERROR_KEYS.SETTING_MISSING]:

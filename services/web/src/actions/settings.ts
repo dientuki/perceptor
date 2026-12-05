@@ -107,6 +107,8 @@ const EDITABLE_KEYS = [
   "music_format",
   "music_library_layout",
   "music_compilations_folder",
+  "music_cover_size",
+  "music_genres_max",
 ] as const;
 
 // Rendered through Checkbox.tsx + a hidden input carrying an explicit

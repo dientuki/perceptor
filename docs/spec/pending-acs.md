@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-04**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-05**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 52 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **84** de 136 |
-| ACs pendientes | **686** |
-| ACs totales del proyecto | 1712 |
-| ACs verificados | 1026 (60%) |
+| Specs con ACs pendientes | **86** de 138 |
+| ACs pendientes | **695** |
+| ACs totales del proyecto | 1732 |
+| ACs verificados | 1037 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 138 | music-cover-and-genre-settings | Implemented | 8/11 | 2, 3, 4, 5, 6, 9, 10, 11 | **Una corrida de pipeline.** Implementada el 2026-12-05. Tildadas en vivo en Settings → Music: 1 (defaults 500 / varios / 3), 7 (el maximo se oculta con un genero y vuelve en 3 tras un 1 guardado), 8 (50 rechazado con `out_of_range`, nada del mismo guardado escrito; la mitad `music_genres_max=11` solo por `settings.service.spec.ts`). Las ocho abiertas piden archivar un album real despues del cambio: el ultimo `music_track_downloads.filedAt` en dev es 2026-12-04, anterior a la 138 (77 temas archivados). Debajo ya esta verde: tiers y fallback de CAA (`music-cover.service.spec.ts`, 9 y 10), corte de generos (`music-filing.service.spec.ts`, 5 y 6), args de crop/scale (`cover.spec.ts`), y el filtro corrido a mano en el contenedor del worker (1200×1000 → 500×500 centrado, 600×600 a 1000 → 600×600; 3 y 4). 11 necesita un `sha256sum` antes y despues de un cambio de setting. |
+| 137 | latin-tag-and-missing-original-audio | Implemented | 1/9 | 9 | **Un segundo usuario.** Implementada el 2026-12-05 sobre una copia del release real (Pokemon 2000, LightEssence) en dev. Tildadas en vivo: 1 y 5 (el archivo en la biblioteca tiene una sola pista de audio, Opus `spa` `Latino Stereo (Opus)`, sin `SPA` ni japones; la primera corrida murio por reinicios de `tsx watch` del `worker` y la segunda completo), 4 (`no_original_audio (jpn)` con la pista en `/downloads`); 2, 3 y 6 por el corpus (`8`, `9`, `12.json`), 7 y 8 por tests de `api`. La 9: la casilla guardada sobrevive el reload (`allowMissingOriginalAudio = 1` para `admin`); falta otro duenio de la peli que vea su propio valor, y `musicb` no la tiene. |
 | 136 | music-provenance-tags | Implemented | 3/10 | 2, 3, 9 | **Un release con el formato pedido.** Implementada el 2026-12-04. Tildadas en vivo: 1 (enmendada en 0.1.1, Opus a MP3), 3b, 4, 5, 6, 7 y 8 (detalle en `tasks.md` § T009). 5 se vio al rebajar la discografia FLAC de Black Mages: 31 archivos, sin magnet, `tr=` ni hash. En 2 y 3 la mitad de torrent esta vista (`PROVIDER=torrent`, `SOURCE` relativo con `<release>/<archivo>.flac`), pero el release es FLAC 16-bit/44.1 kHz. Falta uno en MP3 320 CBR y otro en FLAC 24/96, y los dos strings ya pasan en `source-quality.spec.ts`. 9 esta vista en vivo para Opus y MP3. FLAC y M4A solo en `write-tags.spec.ts` (mutagen real), y MediaInfo no esta en el stack. |
 | 134 | seed-admin-no-promotion | Implemented | 1/9 | 9 | **Una instalacion fresca.** Implementada el 2026-12-03; 1 a 8 vistas en vivo en dev (renombres por SQL, reinicios de `api`, reset por nombre via `dist` sin tocar el hash de qBittorrent ni el `config.xml` de Prowlarr, selector sobre el admin renombrado con login `admin` aceptado en las dos herramientas, warning sin admin), todo restaurado desde respaldos. Falta solo la 9: `install.sh` en un directorio vacio contra imagenes `prod` de esta rama; el modo por nombre que usa ya se vio leer exactamente dos lineas por stdin. |
 | 133 | installation-provided-keys | Implemented | 7/14 | 3, 4, 6, 8, 10, 11, 12 | **La proxima RC y las keys reales del admin.** Implementada el 2026-12-03; tildadas en vivo 1, 2, 5, 7, 9, 13 y 14 (imagen `prod` sin `/app/secrets`, guardado sin key rechazado sin escribir nada, Portishead con imagenes de TheAudioDB con fanart vacio, Massive Attack sin ningun pedido con las dos keys vacias). 3, 10 y 11 piden la proxima RC: un release sin secrets, `install.sh` baja `.env.example` del tag publicado, y el upgrade desde una imagen con la key adentro (en dev ya se vio que la cuenta sin key queda no configurada). 4, 6 y la parte de logs de 12 piden que el admin cargue a mano sus keys reales de OpenSubtitles y fanart.tv; la parte de respuestas de 12 se vio (el payload de `/settings` no trae la key) y `not_editable` esta en `settings.service.spec`. 8 pide una instalacion fresca (`bin/dbreset` borraria dev); lo cubre `production-seed.spec`. |
@@ -117,16 +119,16 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 686 ACs pendientes no son 686 problemas distintos. Se reducen a 35 destrabes, y los dos primeros se llevan el 49%:
+Los 695 ACs pendientes no son 695 problemas distintos. Se reducen a 35 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
-| Una corrida de pipeline | 156 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127 |
+| Una corrida de pipeline | 164 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127, 138 |
 | Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
-| Un segundo usuario | 19 | 042, 071, 126, 129 |
+| Un segundo usuario | 20 | 042, 071, 126, 129, 137 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Nada: no esta implementada | 17 | 081 |
 | Un indexer de musica en Prowlarr | 17 | 132 |

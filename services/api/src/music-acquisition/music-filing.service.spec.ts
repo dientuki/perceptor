@@ -5,6 +5,7 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import type { MediaServerService } from '@/media-server/media-server.service';
 import type { SettingsService } from '@/settings/settings.service';
+import { DEFAULT_MUSIC_COVER_SIZE } from '@/settings/settings.catalog';
 import type { PrismaService } from '@/prisma/prisma.service';
 import type { TitleStatusService } from '@/title-status/title-status.service';
 import type { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
@@ -108,6 +109,7 @@ describe('MusicFilingService', () => {
       h.convertQueue as unknown as MusicConvertQueueService,
       mediaServer as unknown as MediaServerService,
       h.torrentCleanup,
+      settingsService,
     );
 
     await h.acquisition.acquireAlbum(h.album.id, OWNER);
@@ -203,6 +205,7 @@ describe('MusicFilingService', () => {
         relativeStem: `${ALBUM_FOLDER}/02 Track 2`,
         heldPrefixes: ['02 '],
         coverPath: COVER,
+        coverSize: DEFAULT_MUSIC_COVER_SIZE,
         tags: {
           title: 'Track 2',
           artist: 'Gustavo Cerati feat. Zeta',
@@ -228,10 +231,107 @@ describe('MusicFilingService', () => {
           provenanceSourceQuality: null,
         },
       });
-      expect(cover.stage).toHaveBeenCalledWith({
-        id: h.album.id,
-        mbid: 'release-group-mbid',
-        editionMbid: 'edition-mbid',
+      expect(cover.stage).toHaveBeenCalledWith(
+        {
+          id: h.album.id,
+          mbid: 'release-group-mbid',
+          editionMbid: 'edition-mbid',
+        },
+        DEFAULT_MUSIC_COVER_SIZE,
+      );
+    });
+
+    // Spec 138, REQ-6 REQ-8 NFR-5 AC-5 AC-6
+    describe('genre cut (music_genres_max)', () => {
+      const seven = [
+        ['rock', 9],
+        ['pop', 8],
+        ['alternative', 7],
+        ['new wave', 6],
+        ['latin', 5],
+        ['post-punk', 4],
+        ['synth-pop', 3],
+      ] as const;
+      const seedSeven = () => {
+        for (const [name, votes] of [...seven].reverse()) {
+          h.prisma.seed('musicAlbumGenre', {
+            albumId: h.album.id,
+            genreId: genre(name).id,
+            votes,
+          });
+        }
+      };
+
+      it('writes only the most voted genre when the maximum is 1', async () => {
+        const id = await converted(0);
+        seedSeven();
+        h.settings.music_genres_max = '1';
+
+        const { tags } = await filing.details(id);
+
+        expect(tags.genres).toEqual(['rock']);
+      });
+
+      it('writes every genre in vote order when there are fewer than the maximum', async () => {
+        const id = await converted(0);
+        seedSeven();
+        h.settings.music_genres_max = '10';
+
+        const { tags } = await filing.details(id);
+
+        expect(tags.genres).toEqual(seven.map(([name]) => name));
+      });
+
+      it('cuts at 3 when the setting is missing', async () => {
+        const id = await converted(0);
+        seedSeven();
+        delete h.settings.music_genres_max;
+
+        const { tags } = await filing.details(id);
+
+        expect(tags.genres).toEqual(['rock', 'pop', 'alternative']);
+      });
+
+      it('cuts at 3 when the stored value is garbage or out of range', async () => {
+        const id = await converted(0);
+        seedSeven();
+        for (const value of ['abc', '0', '11']) {
+          h.settings.music_genres_max = value;
+
+          const { tags } = await filing.details(id);
+
+          expect(tags.genres).toEqual(['rock', 'pop', 'alternative']);
+        }
+      });
+    });
+
+    // Spec 138, REQ-1 REQ-3 REQ-4 REQ-10 NFR-5
+    describe('cover size (music_cover_size)', () => {
+      it('echoes the setting and stages the cover for that side', async () => {
+        const id = await converted(0);
+        h.settings.music_cover_size = '1000';
+
+        const details = await filing.details(id);
+
+        expect(details.coverSize).toBe(1000);
+        expect(cover.stage).toHaveBeenCalledWith(
+          expect.objectContaining({ id: h.album.id }),
+          1000,
+        );
+      });
+
+      it('falls back to 500 for a missing, garbage or out-of-range stored value', async () => {
+        const id = await converted(0);
+        for (const value of [undefined, 'big', '12.5', '99', '3001']) {
+          if (value === undefined) delete h.settings.music_cover_size;
+          else h.settings.music_cover_size = value;
+          cover.stage.mockClear();
+
+          const details = await filing.details(id);
+
+          expect(details.coverSize).toBe(500);
+          expect(cover.stage).toHaveBeenCalledWith(expect.anything(), 500);
+        }
       });
     });
 

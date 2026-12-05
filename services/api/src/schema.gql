@@ -527,6 +527,11 @@ type MusicFileDetails {
   """
   coverPath: String
   tags: MusicFileTags!
+
+  """
+  Side, in pixels, of the square cover to embed (music_cover_size at resolution time).
+  """
+  coverSize: Int!
 }
 
 type YoutubeCookiesStatus {

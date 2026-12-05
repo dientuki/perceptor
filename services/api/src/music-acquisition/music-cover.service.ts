@@ -12,58 +12,122 @@ const MAX_BYTES = 5 * 1024 * 1024;
 
 export type CoverAlbum = { id: number; mbid: string; editionMbid: string };
 
-export function stagedCoverPath(albumId: number): string {
+// Spec 138, REQ-4
+export const COVER_TIERS = ['250', '500', '1200', 'original'] as const;
+export type CoverTier = (typeof COVER_TIERS)[number];
+
+// Spec 138, REQ-4
+export function neededTier(n: number): CoverTier {
+  for (const tier of COVER_TIERS) {
+    if (tier !== 'original' && Number(tier) >= n) return tier;
+  }
+  return 'original';
+}
+
+// Spec 138, REQ-5
+export function stagedCoverPath(albumId: number, tier: CoverTier): string {
+  return `${STAGING_DIR}/${albumId}-${tier}.jpg`;
+}
+
+function legacyStagedCoverPath(albumId: number): string {
   return `${STAGING_DIR}/${albumId}.jpg`;
+}
+
+function caaImage(tier: CoverTier): string {
+  return tier === 'original' ? 'front' : `front-${tier}`;
 }
 
 // Spec 128, REQ-9 NFR-3
 @Injectable()
 export class MusicCoverService {
   private readonly logger = new Logger(MusicCoverService.name);
+  // Spec 138, REQ-5
+  private readonly missedTiers = new Map<number, CoverTier>();
 
   constructor(
     private readonly roots: MediaRootsService,
     private readonly files: MusicFilesService,
   ) {}
 
-  // Spec 128, REQ-9 NFR-3
-  async stage(album: CoverAlbum): Promise<string | null> {
-    let target: string;
+  // Spec 128, REQ-9 NFR-3; Spec 138, REQ-4 REQ-5
+  async stage(album: CoverAlbum, n: number): Promise<string | null> {
+    const needed = COVER_TIERS.indexOf(neededTier(n));
+    const targets = new Map<CoverTier, string>();
     try {
-      target = await this.roots.resolveFromRoot('downloads', stagedCoverPath(album.id));
-      if (await this.exists(target)) return target;
+      for (const tier of COVER_TIERS) {
+        targets.set(tier, await this.roots.resolveFromRoot('downloads', stagedCoverPath(album.id, tier)));
+      }
     } catch (err) {
       this.logger.warn(`album ${album.id}: cover not staged: ${reason(err)}`);
       return null;
     }
 
-    const urls = [
-      `${COVER_ART_ARCHIVE}/release/${album.editionMbid}/front-500`,
-      `${COVER_ART_ARCHIVE}/release-group/${album.mbid}/front-500`,
+    for (const tier of COVER_TIERS.slice(needed)) {
+      const staged = targets.get(tier)!;
+      if (await this.exists(staged)) return staged;
+    }
+
+    const missed = this.missedTiers.get(album.id);
+    if (missed !== undefined && COVER_TIERS.indexOf(missed) >= needed) {
+      return this.largestStagedBelow(targets, needed);
+    }
+
+    const downward = COVER_TIERS.slice(0, needed + 1).reverse();
+    const candidates = [
+      ...downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/release/${album.editionMbid}/${caaImage(tier)}` })),
+      ...downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/release-group/${album.mbid}/${caaImage(tier)}` })),
     ];
     const misses: string[] = [];
-    for (const url of urls) {
+    for (const { tier, url } of candidates) {
       try {
         const bytes = await this.fetchImage(url);
+        const target = targets.get(tier)!;
         await mkdir(dirname(target), { recursive: true });
         const part = `${target}.part`;
         await writeFile(part, bytes);
         await rename(part, target);
+        if (COVER_TIERS.indexOf(tier) < needed) this.rememberMiss(album.id, COVER_TIERS[needed]);
         return target;
       } catch (err) {
         misses.push(`${url}: ${reason(err)}`);
       }
     }
+    this.rememberMiss(album.id, COVER_TIERS[needed]);
+    // Spec 138, REQ-4
+    const fallback = await this.largestStagedBelow(targets, needed);
+    if (fallback !== null) {
+      this.logger.log(`album ${album.id}: needed cover not fetched, using a smaller staged one (${misses.join('; ')})`);
+      return fallback;
+    }
     this.logger.log(`album ${album.id}: no cover, filing without one (${misses.join('; ')})`);
     return null;
   }
 
-  // Spec 128, NFR-3
+  private async largestStagedBelow(targets: Map<CoverTier, string>, needed: number): Promise<string | null> {
+    for (const tier of COVER_TIERS.slice(0, needed).reverse()) {
+      const staged = targets.get(tier)!;
+      if (await this.exists(staged)) return staged;
+    }
+    return null;
+  }
+
+  private rememberMiss(albumId: number, tier: CoverTier): void {
+    const previous = this.missedTiers.get(albumId);
+    if (previous === undefined || COVER_TIERS.indexOf(tier) > COVER_TIERS.indexOf(previous)) {
+      this.missedTiers.set(albumId, tier);
+    }
+  }
+
+  // Spec 128, NFR-3; Spec 138, REQ-5
   async drop(albumId: number): Promise<void> {
-    try {
-      await this.files.deleteFile(stagedCoverPath(albumId));
-    } catch (err) {
-      this.logger.error(`could not delete the staged cover of album ${albumId}: ${reason(err)}`);
+    this.missedTiers.delete(albumId);
+    const names = [...COVER_TIERS.map((tier) => stagedCoverPath(albumId, tier)), legacyStagedCoverPath(albumId)];
+    for (const name of names) {
+      try {
+        await this.files.deleteFile(name);
+      } catch (err) {
+        this.logger.error(`could not delete the staged cover ${name} of album ${albumId}: ${reason(err)}`);
+      }
     }
   }
 

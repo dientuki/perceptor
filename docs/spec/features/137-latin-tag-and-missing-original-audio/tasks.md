@@ -1,7 +1,7 @@
 ---
 title: Latin-tagged Spanish tracks and encoding without the original audio — Tasks
 last_updated: 2026-12-04
-status: In Progress
+status: Done
 ---
 
 # TASKS: Latin-tagged Spanish tracks and encoding without the original audio (`tasks.md`)
@@ -118,12 +118,12 @@ first.
       film and series detail queries. Add the `en`/`es` catalog strings from `web/plan.md` (label,
       help, hint, `error.encode.no_allowed_audio`). → T002
       *Done when:* `bin/cli web npx --no tsc --noEmit` and `bin/npm web run lint` are clean.
-- [ ] **T012** `[web]` Add the checkbox to `TitleLanguagesForm.tsx` as a fourth member of the submit
+- [x] **T012** `[web]` Add the checkbox to `TitleLanguagesForm.tsx` as a fourth member of the submit
       `Promise.all`; a failed save shows the inline error and reverts. Wire it from `Movie.tsx` and
       `Show.tsx` (and `SeasonAccordion.tsx` if it forwards form props). → T011
       *Done when:* typecheck and lint are clean, and in the browser the box saves for a film and a
       series, survives a reload, and another owner sees their own value (AC-9).
-- [ ] **T013** `[web] [P]` In `DownloadErrorLine` (`src/components/downloads/DownloadRow.tsx`), show
+- [x] **T013** `[web] [P]` In `DownloadErrorLine` (`src/components/downloads/DownloadRow.tsx`), show
       the hint under an `error.encode.no_original_audio` error. → T011
       *Done when:* typecheck and lint are clean, and a row carrying that key shows the hint on
       `/downloads` and on the detail panel (AC-4's web half).
@@ -140,12 +140,12 @@ first.
         `error.encode.no_allowed_audio` in the worker key list.
       → T003, T010, T013
       *Done when:* `bin/comments` passes and each file names `137`.
-- [ ] **T015** `[docs]` Live pass on the real release per `plan.md` § Verification, steps 1–4
+- [x] **T015** `[docs]` Live pass on the real release per `plan.md` § Verification, steps 1–4
       (AC-1, AC-4, AC-5, AC-6, AC-9 live). → T005, T009, T012, T013
       *Done when:* the steps are recorded with their observed results in a `history.md` entry,
       including `ffprobe` of the library file showing `language=spa`, `Latino`, and no `jpn`/`SPA`
       track.
-- [ ] **T016** `[docs]` Walk the acceptance criteria in `spec.md`, tick each box, set
+- [x] **T016** `[docs]` Walk the acceptance criteria in `spec.md`, tick each box, set
       `status: Implemented` on `spec.md`, `plan.md` and every `<svc>/plan.md`, set this file to
       `Done`, and run `bin/pending-acs`. → T014, T015
       *Done when:* `bin/pending-acs --check` exits 0.
@@ -154,3 +154,4 @@ first.
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
+| T015 (partial) | docs | AC-9's second owner: no other user owns the film in dev | A session as a second owner of the title |

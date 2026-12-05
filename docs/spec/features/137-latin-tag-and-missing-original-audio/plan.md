@@ -2,7 +2,7 @@
 title: Latin-tagged Spanish tracks and encoding without the original audio — Implementation Plan
 spec_version: 0.1.0
 last_updated: 2026-12-04
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Latin-tagged Spanish tracks and encoding without the original audio (`plan.md`)

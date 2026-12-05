@@ -129,7 +129,9 @@
     "setting": {
       "expected_cron": "El valor de {key} tiene que ser una expresión cron válida",
       "expected_enum_list": "El valor de {key} sólo puede contener: {options}",
-      "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras"
+      "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras",
+      "expected_int": "El valor de {key} tiene que ser un número entero",
+      "out_of_range": "El valor de {key} tiene que estar entre {min} y {max}"
     },
     "calendar": {
       "invalid_date": "Fecha inválida: {value}",
@@ -1109,6 +1111,12 @@
       },
       "compilationsFolderLabel": "Carpeta de recopilaciones",
       "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
+      "coverSizeLabel": "Tamaño de portada (px)",
+      "genresLabel": "Géneros",
+      "genresSingle": "Un género",
+      "genresMulti": "Varios géneros",
+      "genresMaxLabel": "Máximo de géneros",
+      "tagsHint": "La portada siempre queda cuadrada: se recorta al centro y nunca se agranda más allá del tamaño original. Los archivos MP3 guardan un solo género, elijas lo que elijas. Los cambios se aplican solo a los temas que se guarden a partir de ahora; nada de lo que ya está en la biblioteca se vuelve a etiquetar.",
       "fanartClientKeyLabel": "API key de fanart.tv",
       "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
       "theAudioDbApiKeyLabel": "API key de TheAudioDB",

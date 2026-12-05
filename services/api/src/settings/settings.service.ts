@@ -64,6 +64,21 @@ export class SettingsService {
         throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_INT, { key: entry.key });
       }
 
+      // Spec 138, NFR-2
+      if (catalogEntry.kind === 'int' && (catalogEntry.min !== undefined || catalogEntry.max !== undefined)) {
+        const value = Number(entry.value);
+        if (
+          (catalogEntry.min !== undefined && value < catalogEntry.min) ||
+          (catalogEntry.max !== undefined && value > catalogEntry.max)
+        ) {
+          throw i18nError.badRequest(ERROR_KEYS.SETTING_OUT_OF_RANGE, {
+            key: entry.key,
+            min: catalogEntry.min ?? '',
+            max: catalogEntry.max ?? '',
+          });
+        }
+      }
+
       if (catalogEntry.kind === 'enum' && !catalogEntry.options!.includes(entry.value)) {
         throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_ENUM, {
           key: entry.key,

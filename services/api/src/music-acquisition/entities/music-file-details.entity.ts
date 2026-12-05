@@ -38,4 +38,11 @@ export class MusicFileDetails {
 
   @Field(() => MusicFileTags)
   tags: MusicFileTags;
+
+  // Spec 138, REQ-3
+  @Field(() => Int, {
+    description:
+      'Side, in pixels, of the square cover to embed (music_cover_size at resolution time).',
+  })
+  coverSize: number;
 }
