@@ -4,6 +4,9 @@ import {
   DURATION_TOLERANCE_MIN_MS,
   DURATION_TOLERANCE_RATIO,
   MATCH_THRESHOLD,
+  SAME_ALBUM_TOLERANCE_RATIO,
+  SONG_DURATION_TOLERANCE_MIN_MS,
+  SONG_DURATION_TOLERANCE_RATIO,
   scoreCandidates,
   type MatchOptions,
 } from '../src/match/score';
@@ -22,6 +25,14 @@ const TOLERANCES: Array<[number, number]> = [
   [8_000, 0.03],
   [10_000, 0.05],
 ];
+const SONG_TOLERANCES: Array<[number, number]> = [
+  [3_000, 0.02],
+  [5_000, 0.03],
+  [8_000, 0.04],
+  [10_000, 0.05],
+  [15_000, 0.08],
+];
+const SAME_ALBUM_RATIOS = [0.04, 0.06, 0.08, 0.1, 0.15, 0.25];
 
 function cases(videoOnly: boolean): Case[] {
   return loadMatchingFixtures().flatMap((fixture) =>
@@ -68,6 +79,10 @@ function row(label: string, t: Tally, current: boolean): string {
   );
 }
 
+function toleranceLabel(minMs: number, ratio: number): string {
+  return `${String(minMs).padStart(6)} ms, ${(ratio * 100).toFixed(0)} %`.padEnd(15);
+}
+
 function report(title: string, all: Case[]) {
   const withAnswer = all.filter((c) => c.acceptable.length > 0).length;
   console.log(`\n${title}: ${all.length} tracks, ${withAnswer} with an acceptable candidate`);
@@ -76,12 +91,27 @@ function report(title: string, all: Case[]) {
     const t = tally(all, { ...DEFAULT_MATCH_OPTIONS, threshold });
     console.log(row(threshold.toFixed(2).padStart(9), t, threshold === MATCH_THRESHOLD));
   }
-  console.log('tolerance (min ms, ratio) at the current threshold');
+  console.log('VIDEO/UPLOAD tolerance (min ms, ratio) at the current threshold and SONG window');
   console.log('tolerance        precision  recall   tp  fp  fn  tn');
   for (const [toleranceMinMs, toleranceRatio] of TOLERANCES) {
     const t = tally(all, { ...DEFAULT_MATCH_OPTIONS, toleranceMinMs, toleranceRatio });
     const current = toleranceMinMs === DURATION_TOLERANCE_MIN_MS && toleranceRatio === DURATION_TOLERANCE_RATIO;
-    console.log(row(`${String(toleranceMinMs).padStart(6)} ms, ${(toleranceRatio * 100).toFixed(0)} %`.padEnd(15), t, current));
+    console.log(row(toleranceLabel(toleranceMinMs, toleranceRatio), t, current));
+  }
+  console.log('SONG tolerance (min ms, ratio) at the current threshold and VIDEO/UPLOAD window');
+  console.log('tolerance        precision  recall   tp  fp  fn  tn');
+  for (const [songToleranceMinMs, songToleranceRatio] of SONG_TOLERANCES) {
+    const t = tally(all, { ...DEFAULT_MATCH_OPTIONS, songToleranceMinMs, songToleranceRatio });
+    const current =
+      songToleranceMinMs === SONG_DURATION_TOLERANCE_MIN_MS && songToleranceRatio === SONG_DURATION_TOLERANCE_RATIO;
+    console.log(row(toleranceLabel(songToleranceMinMs, songToleranceRatio), t, current));
+  }
+  console.log('SONG on the same album: ratio at the current threshold and windows');
+  console.log('ratio            precision  recall   tp  fp  fn  tn');
+  for (const sameAlbumToleranceRatio of SAME_ALBUM_RATIOS) {
+    const t = tally(all, { ...DEFAULT_MATCH_OPTIONS, sameAlbumToleranceRatio });
+    const label = `${(sameAlbumToleranceRatio * 100).toFixed(0)} %`.padStart(4).padEnd(15);
+    console.log(row(label, t, sameAlbumToleranceRatio === SAME_ALBUM_TOLERANCE_RATIO));
   }
   for (const failure of tally(all, DEFAULT_MATCH_OPTIONS).failures) console.log(`  ${failure}`);
 }
@@ -89,7 +119,9 @@ function report(title: string, all: Case[]) {
 const fixtures = loadMatchingFixtures();
 console.log(`corpus: ${fixtures.length} albums, ${fixtures.reduce((n, f) => n + f.tracks.length, 0)} tracks`);
 console.log(
-  `current threshold: ${MATCH_THRESHOLD}, duration tolerance: max(${DURATION_TOLERANCE_MIN_MS} ms, ${DURATION_TOLERANCE_RATIO * 100} %)`,
+  `current threshold: ${MATCH_THRESHOLD}, duration tolerance: VIDEO/UPLOAD max(${DURATION_TOLERANCE_MIN_MS} ms, ${DURATION_TOLERANCE_RATIO * 100} %), ` +
+    `SONG max(${SONG_DURATION_TOLERANCE_MIN_MS} ms, ${SONG_DURATION_TOLERANCE_RATIO * 100} %), ` +
+    `SONG on the same album max(${SONG_DURATION_TOLERANCE_MIN_MS} ms, ${SAME_ALBUM_TOLERANCE_RATIO * 100} %)`,
 );
 report('as searched', cases(false));
 report('song results removed (official upload only on a video)', cases(true));

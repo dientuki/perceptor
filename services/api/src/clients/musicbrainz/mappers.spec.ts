@@ -94,3 +94,44 @@ describe('video media are ignored by editions', () => {
     expect(mapReleaseDetail(raw).tracks).toHaveLength(11);
   });
 });
+
+// This suite exists because the recording disambiguation is the only place
+// MusicBrainz says a track is a live recording when its title does not; if the
+// mapper drops it again, `music` rejects every correct "(Live at …)" candidate
+// and the track reads no_match with no error anywhere (Spec 139, REQ-5).
+
+describe('recording disambiguation', () => {
+  function release(disambiguation?: string): MbRawRelease {
+    return {
+      ...CD_ONLY,
+      media: [
+        {
+          position: 1,
+          format: 'CD',
+          'track-count': 1,
+          tracks: [
+            {
+              position: 1,
+              title: 'Perfect Strangers',
+              length: 300000,
+              recording: { id: 'rec-1', title: 'Perfect Strangers', disambiguation },
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  it('carries the recording disambiguation onto the track', () => {
+    const live = 'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
+    expect(mapReleaseDetail(release(live)).tracks[0].recordingDisambiguation).toBe(live);
+  });
+
+  it('maps an empty disambiguation to null', () => {
+    expect(mapReleaseDetail(release('')).tracks[0].recordingDisambiguation).toBeNull();
+  });
+
+  it('maps an absent disambiguation to null', () => {
+    expect(mapReleaseDetail(release()).tracks[0].recordingDisambiguation).toBeNull();
+  });
+});

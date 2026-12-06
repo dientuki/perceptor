@@ -1,10 +1,11 @@
 import {
+  ERROR_MUSIC_AGE_RESTRICTED,
   ERROR_MUSIC_DOWNLOAD_FAILED,
   ERROR_MUSIC_VIDEO_UNAVAILABLE,
   ERROR_MUSIC_YOUTUBE_BLOCKED,
 } from '../i18n/error-keys';
 
-export type FailureKind = 'blocked' | 'video_unavailable' | 'download_failed';
+export type FailureKind = 'blocked' | 'age_restricted' | 'video_unavailable' | 'download_failed';
 
 export type ClassifiedFailure = {
   kind: FailureKind;
@@ -24,6 +25,9 @@ const BLOCKED = [
   /too many requests/i,
 ];
 
+// Spec 139, REQ-7
+const AGE_RESTRICTED = [/sign in to confirm your age/i, /age[- ]restricted/i];
+
 const UNAVAILABLE = [
   /video unavailable/i,
   /private video/i,
@@ -33,8 +37,6 @@ const UNAVAILABLE = [
   /account associated with this video has been terminated/i,
   /copyright (claim|grounds)/i,
   /not made this video available in your country/i,
-  /sign in to confirm your age/i,
-  /age[- ]restricted/i,
   /members[- ]only/i,
   /available to this channel's members/i,
   /this live event will begin/i,
@@ -47,6 +49,9 @@ const UNAVAILABLE = [
 export function classifyFailure(stderr: string): ClassifiedFailure {
   if (BLOCKED.some((pattern) => pattern.test(stderr))) {
     return { kind: 'blocked', errorKey: ERROR_MUSIC_YOUTUBE_BLOCKED, retryable: true };
+  }
+  if (AGE_RESTRICTED.some((pattern) => pattern.test(stderr))) {
+    return { kind: 'age_restricted', errorKey: ERROR_MUSIC_AGE_RESTRICTED, retryable: true };
   }
   if (UNAVAILABLE.some((pattern) => pattern.test(stderr))) {
     return { kind: 'video_unavailable', errorKey: ERROR_MUSIC_VIDEO_UNAVAILABLE, retryable: false };

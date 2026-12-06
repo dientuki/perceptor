@@ -100,7 +100,7 @@ describe('scoreCandidates: a track whose official upload sits on a VIDEO result 
           entry.acceptable.includes(c.videoId) &&
           c.durationMs !== null &&
           entry.track.durationMs !== null &&
-          Math.abs(c.durationMs - entry.track.durationMs) <= durationToleranceMs(entry.track.durationMs),
+          Math.abs(c.durationMs - entry.track.durationMs) <= durationToleranceMs(entry.track.durationMs, c.kind),
       );
       if (reachable.length === 0) return [];
       const { chosen } = scoreCandidates(entry.track, videos);
@@ -148,11 +148,19 @@ describe('scoreCandidates: normalization and ranking', () => {
     expect(scoreCandidate(accented, candidate({ videoId: 'accents0000', title: 'No Soy Un Extrano (feat. Someone)', channel: 'Charly Garcia', durationMs: 196_000 })).passed).toBe(true);
   });
 
-  it('refuses a candidate outside max(3 s, 2 %) of the track duration', () => {
-    expect(durationToleranceMs(100_000)).toBe(3_000);
-    expect(durationToleranceMs(400_000)).toBe(8_000);
-    expect(scoreCandidate(paranoid, { ...official, durationMs: 383_000 + 7_660 }).passed).toBe(true);
-    expect(scoreCandidate(paranoid, { ...official, durationMs: 383_000 + 7_700 }).passed).toBe(false);
+  it('refuses a VIDEO or UPLOAD outside max(3 s, 2 %) of the track duration', () => {
+    expect(durationToleranceMs(100_000, 'VIDEO')).toBe(3_000);
+    expect(durationToleranceMs(400_000, 'UPLOAD')).toBe(8_000);
+    const video = { ...official, kind: 'VIDEO' as const };
+    expect(scoreCandidate(paranoid, { ...video, durationMs: 383_000 + 7_660 }).passed).toBe(true);
+    expect(scoreCandidate(paranoid, { ...video, durationMs: 383_000 + 7_700 }).passed).toBe(false);
+  });
+
+  it('refuses a SONG outside max(8 s, 4 %) of the track duration', () => {
+    expect(durationToleranceMs(100_000, 'SONG')).toBe(8_000);
+    expect(durationToleranceMs(400_000, 'SONG')).toBe(16_000);
+    expect(scoreCandidate(paranoid, { ...official, durationMs: 383_000 + 15_320 }).passed).toBe(true);
+    expect(scoreCandidate(paranoid, { ...official, durationMs: 383_000 + 15_400 }).passed).toBe(false);
   });
 
   it('matches on title and artist alone when the track has no duration', () => {
@@ -188,5 +196,159 @@ describe('scoreCandidates: normalization and ranking', () => {
     expect(result.chosen).toBeNull();
     expect(result.candidates).toHaveLength(1);
     expect(result.candidates[0].passed).toBe(false);
+  });
+});
+
+describe('scoreCandidates: concept-album titles, numbering, articles and typos still match (spec 139)', () => {
+  const dreamTheater = (trackTitle: string, durationMs = 300_000): TrackQuery => ({
+    artistName: 'Dream Theater',
+    trackTitle,
+    albumTitle: 'Metropolis Pt. 2: Scenes From a Memory',
+    durationMs,
+  });
+  const song = (title: string, durationMs = 300_000) =>
+    candidate({ videoId: 'dreamthtr00', title, channel: 'Dream Theater', durationMs });
+
+  it('matches a hierarchical MusicBrainz title against its tail', () => {
+    expect(scoreCandidate(dreamTheater('Act I: Scene One: Regression'), song('Scene One: Regression')).passed).toBe(true);
+    expect(scoreCandidate(dreamTheater('Act II: Scene Six: I. Home'), song('Scene Six: Home')).passed).toBe(true);
+  });
+
+  it('treats Part I, Pt. 1, Pt. I and Part 1 as the same number, and never picks Pt. 2 for Part I', () => {
+    const track = dreamTheater('In the Presence of Enemies, Part I', 540_000);
+    for (const title of ['In the Presence of Enemies, Pt. 1', 'In the Presence of Enemies, Pt. I', 'In the Presence of Enemies, Part 1']) {
+      expect(scoreCandidate(track, song(title, 540_000)).passed).toBe(true);
+    }
+    expect(scoreCandidate(track, song('In the Presence of Enemies, Pt. 2', 998_000)).passed).toBe(false);
+    const result = scoreCandidates(track, [
+      candidate({ videoId: 'enemiespt2x', title: 'In the Presence of Enemies, Pt. 2', channel: 'Dream Theater', durationMs: 998_000 }),
+      candidate({ videoId: 'enemiespt1x', title: 'In the Presence of Enemies, Pt. 1', channel: 'Dream Theater', durationMs: 540_000 }),
+    ]);
+    expect(result.chosen?.videoId).toBe('enemiespt1x');
+  });
+
+  it('keeps passing the three tracks a list-marker rule alone would regress', () => {
+    for (const title of [
+      'Act I: Scene Two: I. Overture 1928',
+      'Act I: Scene Two: II. Strange Deja Vu',
+      'Act II: Scene Seven: II. One Last Time',
+    ]) {
+      expect(scoreCandidate(dreamTheater(title), song(title)).passed).toBe(true);
+      const tail = title.split(': ').slice(1).join(': ');
+      expect(scoreCandidate(dreamTheater(title), song(tail)).passed).toBe(true);
+    }
+  });
+
+  it('keeps a bare pronoun I that is not a list marker', () => {
+    const track: TrackQuery = { artistName: 'The Beatles', trackTitle: 'I Want You', albumTitle: 'Abbey Road', durationMs: 467_000 };
+    expect(scoreCandidate(track, candidate({ videoId: 'wantyou0000', title: 'Want You', channel: 'The Beatles', durationMs: 467_000 })).passed).toBe(false);
+    expect(scoreCandidate(track, candidate({ videoId: 'wantyou0001', title: "I Want You (She's So Heavy)", channel: 'The Beatles', durationMs: 467_000 })).passed).toBe(true);
+  });
+
+  it('ignores a leading article on either side, never one elsewhere', () => {
+    expect(scoreCandidate(dreamTheater('The Ytse Jam'), song('Ytse Jam')).passed).toBe(true);
+    expect(scoreCandidate(dreamTheater('Ytse Jam'), song('The Ytse Jam')).passed).toBe(true);
+    expect(scoreCandidate(dreamTheater('Through the Night'), song('Through Night')).passed).toBe(false);
+  });
+
+  it('forgives one edit in a word of five letters or more, never in a shorter one', () => {
+    expect(scoreCandidate(dreamTheater('Act I: Scene Three: I. Throug My Words'), song('Scene Three: Through My Words')).passed).toBe(true);
+    expect(scoreCandidate(dreamTheater('Throug My Words'), song('Through My Words')).passed).toBe(true);
+    expect(scoreCandidate(dreamTheater('Rain Song'), song('Rail Song')).passed).toBe(false);
+  });
+});
+
+describe('scoreCandidates: a SONG result gets a wider duration window than a VIDEO (spec 139)', () => {
+  const aerodynamic: TrackQuery = { artistName: 'Daft Punk', trackTitle: 'Aerodynamic', albumTitle: 'Discovery', durationMs: 207_533 };
+  const result = (kind: SearchCandidate['kind'], durationMs: number) =>
+    candidate({ videoId: 'aerodynam00', kind, title: 'Aerodynamic', channel: 'Daft Punk', durationMs });
+
+  it('passes a SONG 5.5 s off a 207 s track and refuses a VIDEO with the same offset', () => {
+    expect(scoreCandidate(aerodynamic, result('SONG', 213_000)).passed).toBe(true);
+    expect(scoreCandidate(aerodynamic, result('VIDEO', 213_000)).passed).toBe(false);
+  });
+
+  it('passes a SONG of a track whose MusicBrainz duration is rounded to the minute', () => {
+    const gift: TrackQuery = { artistName: 'Dream Theater', trackTitle: 'The Gift of Music', albumTitle: 'The Astonishing', durationMs: 240_000 };
+    expect(scoreCandidate(gift, candidate({ videoId: 'giftmusic00', title: 'The Gift of Music', channel: 'Dream Theater', durationMs: 248_000 })).passed).toBe(true);
+  });
+});
+
+describe('scoreCandidates: a SONG on the track\'s own album gets a wider, still bounded, window (spec 139 0.3.0)', () => {
+  const lookingGlass: TrackQuery = {
+    artistName: 'Avantasia',
+    trackTitle: 'The Looking Glass',
+    albumTitle: 'The Metal Opera Part II',
+    durationMs: 276_893,
+  };
+  const glass = (album: string | null, durationMs = 293_000) =>
+    candidate({ videoId: 'lookglass00', title: 'The Looking Glass', channel: 'Avantasia', durationMs, album });
+
+  it('passes a SONG 16 s off when YouTube files it under the same album, numbering written differently', () => {
+    expect(scoreCandidate(lookingGlass, glass('The Metal Opera, Pt. 2')).passed).toBe(true);
+  });
+
+  it('refuses the same SONG with no album, or filed under another album', () => {
+    expect(scoreCandidate(lookingGlass, glass(null)).passed).toBe(false);
+    expect(scoreCandidate(lookingGlass, glass('The Metal Opera')).passed).toBe(false);
+    expect(scoreCandidate(lookingGlass, glass('The Metal Opera, Pt. 1')).passed).toBe(false);
+  });
+
+  it('never widens a VIDEO, whatever album it claims', () => {
+    const video = { ...glass('The Metal Opera, Pt. 2'), kind: 'VIDEO' as const };
+    expect(scoreCandidate(lookingGlass, video).passed).toBe(false);
+  });
+
+  it('still refuses the other part of a two-part song on the same album', () => {
+    const enemiesOne: TrackQuery = {
+      artistName: 'Dream Theater',
+      trackTitle: 'In the Presence of Enemies, Part 1',
+      albumTitle: 'Systematic Chaos',
+      durationMs: 540_000,
+    };
+    const partTwo = candidate({
+      videoId: 'enemiestwo0',
+      title: 'In the Presence of Enemies, Pt. 2',
+      channel: 'Dream Theater',
+      durationMs: 999_000,
+      album: 'Systematic Chaos',
+    });
+    expect(scoreCandidate(enemiesOne, partTwo).passed).toBe(false);
+  });
+
+  it('widens the SONG window to 8 % only on the same album', () => {
+    expect(durationToleranceMs(300_000, 'SONG', undefined, true)).toBe(24_000);
+    expect(durationToleranceMs(300_000, 'SONG')).toBe(12_000);
+  });
+});
+
+describe('scoreCandidates: a live recording is matched only when MusicBrainz says it is live (spec 139)', () => {
+  const liveTrack = (recordingDisambiguation: string | null): TrackQuery => ({
+    artistName: 'Dream Theater',
+    trackTitle: 'Metropolis Part I',
+    albumTitle: 'Score: 20th Anniversary World Tour',
+    durationMs: 600_000,
+    recordingDisambiguation,
+  });
+  const liveAt = candidate({
+    videoId: 'liveradio00',
+    title: 'Metropolis Part I (Live at Radio City Music Hall)',
+    channel: 'Dream Theater',
+    durationMs: 601_000,
+  });
+
+  it('passes a (Live at …) candidate when the disambiguation says live', () => {
+    expect(scoreCandidate(liveTrack('live, 2006-04-01: Radio City Music Hall, New York City, NY, USA'), liveAt).passed).toBe(true);
+  });
+
+  it('refuses the same candidate with no disambiguation, null or empty', () => {
+    expect(scoreCandidate(liveTrack(null), liveAt).passed).toBe(false);
+    expect(scoreCandidate(liveTrack(''), liveAt).passed).toBe(false);
+    expect(scoreCandidate({ ...liveTrack(null), recordingDisambiguation: undefined }, liveAt).passed).toBe(false);
+  });
+
+  it('allows only the markers the disambiguation names', () => {
+    const acoustic = candidate({ videoId: 'acoustic000', title: 'Metropolis Part I (Live Acoustic)', channel: 'Dream Theater', durationMs: 601_000 });
+    expect(scoreCandidate(liveTrack('live, 2006-04-01'), acoustic).passed).toBe(false);
   });
 });

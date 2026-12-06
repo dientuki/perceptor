@@ -1,0 +1,1625 @@
+{
+  "artist": "Daft Punk",
+  "album": "Discovery",
+  "musicbrainzReleaseId": null,
+  "recordedAt": "2026-12-05",
+  "note": "Production 2026-12-05: \"Aerodynamic\" was no_match: the SONG is 5.5 s longer than MusicBrainz's 207533 ms (REQ-6). Radio edits and the Alive \"Too Long / Steam Machine\" are wrong answers.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "One More Time",
+        "albumTitle": "Discovery",
+        "durationMs": 320840,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "wU26xVT_vBU",
+          "title": "One More Time (Radio Edit)",
+          "channel": "Daft Punk",
+          "durationMs": 321000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/_pY9BvNbeIpT2PUw_hQszOM3PZzmBRdi5uGNL8U6ZVE8AvApw7WqgMotzoGg7kk_ip8yj9VBkAJlgwv7_A=w120-h120-l90-rj",
+          "album": "One More Time"
+        },
+        {
+          "videoId": "fa5IWHDbftI",
+          "title": "One More Time",
+          "channel": "Daft Punk",
+          "durationMs": 321000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "SL4X55zd9Xk",
+          "title": "ワンモアタイム - One More Time (feat. Ryoji Tokito)",
+          "channel": "TeddyLoid",
+          "durationMs": 168000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gpK_oZ-a9jObFsQtzGNSeG9FXZIfO7vnxHypiFXPrd-4AMp3fD9LMHkWcOch5YhShqVOiKuyTw6WMeo2=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ZUYN1EBWqkY",
+          "title": "one more time",
+          "channel": "тёмный принц",
+          "durationMs": 111000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/29FKpPndofrqUpeCgFQS5SxeAyLujiTxhgYnQzviIDQKbi8z2Dqp_2seNd3xTH2jE-U0ipn-iiEti0vp=w120-h120-l90-rj",
+          "album": "MILITANTUM"
+        },
+        {
+          "videoId": "gWqXTt8nGvk",
+          "title": "One More Time",
+          "channel": "Velvet Voice Blues",
+          "durationMs": 293000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DYMR_kDqYCBgV04hTEISad2xRTI7QIQM7kVmXKPP3NZvXRf3AMa_z0FpD5kbR3MqlCLcv9UtNzGtx3Wqcw=w120-h120-l90-rj",
+          "album": "Velvet Rhythm"
+        },
+        {
+          "videoId": "qNbUGZYCM7c",
+          "title": "One more time",
+          "channel": "C-YU",
+          "durationMs": 172000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LE6q-8sL3sgKHz_WWnQ0XmSo5uvVxhFyyYTy_ETUp_j6WdmPu-CmQAf2jnAk5soGMUQXTaQpqgn5VLuw=w120-h120-l90-rj",
+          "album": "One more time"
+        },
+        {
+          "videoId": "FGBhQbmPwH8",
+          "title": "One More Time",
+          "channel": "Daft Punk",
+          "durationMs": 322000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FGBhQbmPwH8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3_qY4XRLapf4YMTv5EuAp3xtbfw"
+        },
+        {
+          "videoId": "ISxSXGQDUVw",
+          "title": "Rayman Legends Retold - NEW Music Level \"One More Time\" [PS5 Pro 4K 60FPS]",
+          "channel": "Ben-Gun",
+          "durationMs": 218000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ISxSXGQDUVw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nFF-vlXeA8LtTYlYL8bdN26wz9Ug"
+        },
+        {
+          "videoId": "1MZrqX-Wqbw",
+          "title": "Daft Punk - One More Time (2001) [Vinyl Video]",
+          "channel": "Gramophone",
+          "durationMs": 321000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1MZrqX-Wqbw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nuIYfb3dFIdd2WNumAmR5epaJVgg"
+        },
+        {
+          "videoId": "a5uQMwRMHcs",
+          "title": "Instant Crush (feat. Julian Casablancas)",
+          "channel": "Daft Punk",
+          "durationMs": 340000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/a5uQMwRMHcs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lr_-asr943kjNKr21YiUt96WbHUA"
+        },
+        {
+          "videoId": "XreBWBF79Mc",
+          "title": "Alliance Dance Unit | Daft Punk - One More Time Dance Routine | ADU C3",
+          "channel": "Alliance Arts",
+          "durationMs": 67000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XreBWBF79Mc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lj2nLaVWSSGLYNgIhcXSOHtoY8yA"
+        },
+        {
+          "videoId": "99gALreUFGY",
+          "title": "Britney Spears Vs Daft Punk - Baby One More Time X One More Time ( Dj Fabrizio Mashup Club )",
+          "channel": "Dj Fabrizio",
+          "durationMs": 202000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/99gALreUFGY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzVk8p4RKThkVCxPaV7bDbnAQHXw"
+        }
+      ],
+      "acceptable": [
+        "wU26xVT_vBU",
+        "fa5IWHDbftI",
+        "FGBhQbmPwH8"
+      ],
+      "note": "The \"(Radio Edit)\" SONG runs 321000 ms, the album length (the real radio edit is about 3:55): YouTube Music mislabels the album recording. The 126 scorer picked it too, and production downloaded it."
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Aerodynamic",
+        "albumTitle": "Discovery",
+        "durationMs": 207533,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "52fNscjkST4",
+          "title": "Aerodynamic",
+          "channel": "Daft Punk",
+          "durationMs": 213000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "OMSFr2-QeR8",
+          "title": "Aéro Dynamik (2009 Remaster)",
+          "channel": "Kraftwerk",
+          "durationMs": 305000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-igWWHJLNIN3V3SVu_xBDbpILcE_142wNT7y9a8TnxSE7aTS079H1o2g98o8wsjflM71P76_P4AMbsM=w120-h120-l90-rj",
+          "album": "Tour de France (2009 Remaster)"
+        },
+        {
+          "videoId": "G5yY78vFXvU",
+          "title": "Burnin'",
+          "channel": "Daft Punk",
+          "durationMs": 415000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1gXa4i8m_NecS7xNqLqzxy6rdOWBh_L6U91YYv5ULNdmvvYT1Pr6ld7_SyUs5L52pEQheVyfU9SnXUm9=w120-h120-l90-rj",
+          "album": "Homework"
+        },
+        {
+          "videoId": "Can7kOYrGpI",
+          "title": "Short Circuit",
+          "channel": "Daft Punk",
+          "durationMs": 207000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "uqaEYdtwtR0",
+          "title": "Aerodynamic",
+          "channel": "Blaze and the Monster Machines",
+          "durationMs": 45000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7PgyiKpEctKPXEqG3fLdWrHfrXQ8p6fIgtdDgwUj9XNL6_Vx_R7gWPRdDEPs00SmgRWkQq7A6sx2efczlg=w120-h120-l90-rj",
+          "album": "Rockin' Ride-Along Songs"
+        },
+        {
+          "videoId": "CdJ39AZM48I",
+          "title": "Aerodynamic",
+          "channel": null,
+          "durationMs": 494000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/GpOKDfXlFgNUg1kW5msu86H64Fj9wmhtbWIKITTuSnWyi-ZU0-rCZ7EnhuD1drr7D2omLagf6m9x0NcS=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "L93-7vRfxNs",
+          "title": "Aerodynamic",
+          "channel": "Daft Punk",
+          "durationMs": 213000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/L93-7vRfxNs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nhFF5KYrmgE7jIVPsyHThOAw_TzA"
+        },
+        {
+          "videoId": "a5uQMwRMHcs",
+          "title": "Instant Crush (feat. Julian Casablancas)",
+          "channel": "Daft Punk",
+          "durationMs": 340000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/a5uQMwRMHcs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lr_-asr943kjNKr21YiUt96WbHUA"
+        },
+        {
+          "videoId": "9IeoRRRi1UE",
+          "title": "'Daft Funk Live' in Amsterdam 2025 - Happy 28th Birthday to 'Around the World'",
+          "channel": "Daft Funk Live",
+          "durationMs": 456000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9IeoRRRi1UE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nrwNFyoqmvPvXSsInNNd4vvZb5Gg"
+        },
+        {
+          "videoId": "SPXmgewow7I",
+          "title": "Daft Punk \"Aerodynamic\" on piano - Native Instruments Kore 2 & Ableton Live",
+          "channel": "TORLEY",
+          "durationMs": 64000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SPXmgewow7I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lSBc-sAL4w4IJ3d2iFWF6ZYthzCw"
+        },
+        {
+          "videoId": "Mjpu0-o9iek",
+          "title": "Aerodynamic",
+          "channel": "Daft Punk",
+          "durationMs": 213000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Mjpu0-o9iek/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZIYJF6OJI24X9YQVOANeCKPy-XA"
+        },
+        {
+          "videoId": "tuScLmzNfeg",
+          "title": "Daft Punk - Aerodynamic guitar solo",
+          "channel": "tuberic76",
+          "durationMs": 332000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tuScLmzNfeg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m2nydkuJHZ3a_BMaCw0Xnbsx0jjQ"
+        }
+      ],
+      "acceptable": [
+        "52fNscjkST4",
+        "L93-7vRfxNs",
+        "Mjpu0-o9iek"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Digital Love",
+        "albumTitle": "Discovery",
+        "durationMs": 298333,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "Smi8vAbm_8o",
+          "title": "Digital Love",
+          "channel": "Daft Punk",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "itkVADokZHk",
+          "title": "Digital Love",
+          "channel": "Komashov, KENSHO (ofc)",
+          "durationMs": 380000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/69picsOlgLD_35x_9VeJLd1O3xILyiiJ-5Iy-tsK_PIHj9UWxAoSd7PWHhopsMFItItMx0hKW_opO0A=w120-h120-l90-rj",
+          "album": "Digital Love"
+        },
+        {
+          "videoId": "cFZoD71-O2w",
+          "title": "Digital Love",
+          "channel": null,
+          "durationMs": 132000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/C-q5ttqqOk1jd2tnUbfRr7i2fDUkz_o2kLkp8S_tzg5gk01BbajWMtYdk8kwImehZfyp-cFmuPmz44o=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DpbtX-Ma_Zc",
+          "title": "Digital Love",
+          "channel": "Rubicela",
+          "durationMs": 238000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/miLfXY6ugZjZSGicbf81GpSATjuS9xWU_GFp-klm7tZSTcimufIlSVWsyBdHnA6e-sTdcojZHvYqR_V1=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "GvbbCQ2llmU",
+          "title": "Digital Love",
+          "channel": "Fuse One Six",
+          "durationMs": 226000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/C2o0GJFe7XFVrV4QEl8pWeirXAG6Ya_03tN14V-vKVFA5hl68c05-ahiD-VXlbO2jpb4U-GGQuPi7RZC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "B1hCKesAqao",
+          "title": "digital:love",
+          "channel": "lilbesh ramko",
+          "durationMs": 118000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ds_12vmPoNdtEXUqqKLRzopHA_h7gf9Q9PVZOSNWewCGue2RooWSDQgIpX97wN1sH6Iu0pfj51e8uVAA=w120-h120-l90-rj",
+          "album": "haikaicollection"
+        },
+        {
+          "videoId": "4whD6uAryMs",
+          "title": "Digital Love",
+          "channel": "Daft Punk",
+          "durationMs": 302000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4whD6uAryMs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kp7hYbibiNugifS9V3vLIt-v6m-Q"
+        },
+        {
+          "videoId": "oEhdyyEe3x8",
+          "title": "Daft Punk - Digital Love (piano cover)",
+          "channel": "David Gogi",
+          "durationMs": 225000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oEhdyyEe3x8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mq757Fuxqvw0VF_5Y1aKjVjxA1kg"
+        },
+        {
+          "videoId": "7uK93sBoonM",
+          "title": "Daft Punk - Digital Love (Cantada en Español / Spanish)",
+          "channel": "Alejandro Covarrubias",
+          "durationMs": 304000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7uK93sBoonM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n54jHObgDk9L8pg78mL2_UdRuCwQ"
+        },
+        {
+          "videoId": "fx0RRcZKfcM",
+          "title": "Daft Punk - Digital Love (Drum Cover)",
+          "channel": "Anthony Bartens",
+          "durationMs": 297000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fx0RRcZKfcM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mXXEj7UemkYqIjwvgSIPRtllzSvw"
+        },
+        {
+          "videoId": "FxzBvqY5PP0",
+          "title": "Digital Love",
+          "channel": "Daft Punk",
+          "durationMs": 265000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FxzBvqY5PP0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k50myhXrues8XyDTlUvO1gKBHn-g"
+        },
+        {
+          "videoId": "GQN8eGtQ_zU",
+          "title": "DAFT PUNK \"Digital Love\" Cover",
+          "channel": "gattobus",
+          "durationMs": 265000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/GQN8eGtQ_zU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kKkBDRcLo9hl6PuXiuV-roojxblw"
+        }
+      ],
+      "acceptable": [
+        "Smi8vAbm_8o",
+        "4whD6uAryMs"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Harder, Better, Faster, Stronger",
+        "albumTitle": "Discovery",
+        "durationMs": 224293,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "JhulBGMA7G4",
+          "title": "Harder, Better, Faster, Stronger",
+          "channel": "Daft Punk",
+          "durationMs": 227000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "pHWj-hRP-cY",
+          "title": "Touch It / Technologic",
+          "channel": "Daft Punk",
+          "durationMs": 330000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj",
+          "album": "Alive 2007"
+        },
+        {
+          "videoId": "52fNscjkST4",
+          "title": "Aerodynamic",
+          "channel": "Daft Punk",
+          "durationMs": 213000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "F6e2rM2-oLY",
+          "title": "Television Rules the Nation / Crescendolls",
+          "channel": "Daft Punk",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj",
+          "album": "Alive 2007"
+        },
+        {
+          "videoId": "OwnpzeQ6EGM",
+          "title": "Faster Stronger Harder Better",
+          "channel": null,
+          "durationMs": 154000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/0Jt1trJEhOqejkLKdLNm-H9eTLZXRv8Bw_vjZSrxglv8jtA1qHnQWSaffaFV2mxZQKGhL9rmminR4Qk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BFXPoALzo1A",
+          "title": "Harder, Better, Faster, Stronger",
+          "channel": "Device Orchestra",
+          "durationMs": 81000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/IaAr0pbUBIleqJFjYYsMHq74GnKUrcDZwLYoXsorwiw7XXTWYCU33FpBogoD0UIozSIX00bHSXv2iiI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "gAjR4_CbPpQ",
+          "title": "Harder, Better, Faster, Stronger",
+          "channel": "Daft Punk",
+          "durationMs": 223000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gAjR4_CbPpQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3krzcqw5IGYqVlEcMxMYnj_CKWBow"
+        },
+        {
+          "videoId": "VMxGtEswxHE",
+          "title": "Daft Punk - Around the world/ Harder, Better, Faster, Stronger (Live)",
+          "channel": "LD FOREVER PH Channel",
+          "durationMs": 365000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VMxGtEswxHE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k2QDbCueXuSETXpMyC8qmsJ_Fg4Q"
+        },
+        {
+          "videoId": "Uh2Ufm0FToU",
+          "title": "Daft Punk - Harder, Better, Faster, Stronger (Phanatic Remix)",
+          "channel": "LudakLudi",
+          "durationMs": 388000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Uh2Ufm0FToU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lZMkk_T2iNMABuhiojC0oNtsiAGQ"
+        },
+        {
+          "videoId": "vwf2uvWlL_c",
+          "title": "Daft Punk - Harder Better Faster Stronger (Lorenz Rhode talkbox cover)",
+          "channel": "Lorenz Rhode",
+          "durationMs": 184000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vwf2uvWlL_c/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nOI5xLzrg6uH264P7r8dbHiTEoGw"
+        },
+        {
+          "videoId": "_nOWWQTUtQw",
+          "title": "Daft Punk - Harder, Better, Faster, Stronger (RetroVision Flip)",
+          "channel": "RetroVision",
+          "durationMs": 215000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_nOWWQTUtQw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k2xp9aqBmLyPcnZ3WRj0ebU4xhSA"
+        },
+        {
+          "videoId": "1nXEeHNAIKI",
+          "title": "Harder, Better, Faster, Stronger | Daft Punk Cover by Willa Amai | Full Version | We Are Hear",
+          "channel": "ON THE AIR",
+          "durationMs": 182000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1nXEeHNAIKI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lVSWKpKoIycTEIHAPVap_oulBY9A"
+        }
+      ],
+      "acceptable": [
+        "JhulBGMA7G4",
+        "gAjR4_CbPpQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Crescendolls",
+        "albumTitle": "Discovery",
+        "durationMs": 211640,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "AuTRLEWSfTo",
+          "title": "Crescendolls",
+          "channel": "Daft Punk",
+          "durationMs": 212000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "F6e2rM2-oLY",
+          "title": "Television Rules the Nation / Crescendolls",
+          "channel": "Daft Punk",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj",
+          "album": "Alive 2007"
+        },
+        {
+          "videoId": "JwdZy7OExlY",
+          "title": "Musique",
+          "channel": "Daft Punk",
+          "durationMs": 414000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Bl8JlFKPf_ap4pquPjvDLjKR0usVFZb6rfPTCGuuJoncyghJdHllbKcSkjsCYZa8sOH8Da5ve2_g_XQi=w120-h120-l90-rj",
+          "album": "Da Funk"
+        },
+        {
+          "videoId": "081pT0SD64c",
+          "title": "Superheroes / Human After All / Rock'n Roll",
+          "channel": "Daft Punk",
+          "durationMs": 342000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj",
+          "album": "Alive 2007"
+        },
+        {
+          "videoId": "RRMbhEdmhYw",
+          "title": "Touch (feat. Paul Williams)",
+          "channel": "Daft Punk, Paul Williams",
+          "durationMs": 499000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N55arCGj69gtw6thXK8JUPisxoVYiwuIEQ7I6SGlkEyNcSJ7xIWPe76Vuu1SiUqRyx5w9qvR_zV8fV3CWQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tuoSS5o4CSI",
+          "title": "Teachers",
+          "channel": "Daft Punk",
+          "durationMs": 174000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1gXa4i8m_NecS7xNqLqzxy6rdOWBh_L6U91YYv5ULNdmvvYT1Pr6ld7_SyUs5L52pEQheVyfU9SnXUm9=w120-h120-l90-rj",
+          "album": "Homework"
+        },
+        {
+          "videoId": "6S3ISlvlEbs",
+          "title": "Daft Punk - Crescendolls (Official Video)",
+          "channel": "Daft Punk",
+          "durationMs": 235000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6S3ISlvlEbs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lN2iFpS4TPcGlmysHa_tImrgitEw"
+        },
+        {
+          "videoId": "oor2uIqys8M",
+          "title": "Daft Punk - Crescendolls (Official Audio)",
+          "channel": "Daft Punk",
+          "durationMs": 212000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oor2uIqys8M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kVYmQOEn55S_WQkDfFEvpsEPpefg"
+        },
+        {
+          "videoId": "5ghU_V1NR2Q",
+          "title": "Daft Punk - Crescendolls",
+          "channel": "Daftworld",
+          "durationMs": 212000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5ghU_V1NR2Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mL7Trt7443F2VlDiL50pfg7Sll1g"
+        },
+        {
+          "videoId": "bRt5z880CFY",
+          "title": "Superheroes",
+          "channel": "Daft Punk",
+          "durationMs": 235000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bRt5z880CFY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRWLz66tzOn6PKjF_QIq6a7mRmBA"
+        },
+        {
+          "videoId": "b66YcrXMEhI",
+          "title": "Daft Punk - Crescendolls",
+          "channel": "DaftPunkMusic",
+          "durationMs": 211000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/b66YcrXMEhI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nvl4WP6MozJWkPwgWqjGjnqPEF2g"
+        },
+        {
+          "videoId": "sOS9aOIXPEk",
+          "title": "Something About Us",
+          "channel": "Daft Punk",
+          "durationMs": 229000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sOS9aOIXPEk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ltm3_U8JuyUXrjeWnv0ab5w6zuRQ"
+        }
+      ],
+      "acceptable": [
+        "AuTRLEWSfTo",
+        "oor2uIqys8M"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Nightvision",
+        "albumTitle": "Discovery",
+        "durationMs": 104466,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "iRHo9cz2wFc",
+          "title": "Nightvision",
+          "channel": "Daft Punk",
+          "durationMs": 105000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "J1WfH4-cwWc",
+          "title": "Night Vision / One by One",
+          "channel": "Max Richter",
+          "durationMs": 303000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KWC9nVbB8p4idqKPcub3pVyBxvgeX4aP8VcUUGlNaZD1jWBR75j1CnqkKY1vGpgUa2Jdr9oWurE5NaI=w120-h120-l90-rj",
+          "album": "Morgan (Original Motion Picture Soundtrack)"
+        },
+        {
+          "videoId": "f903wQHlE3w",
+          "title": "Infinity Repeating (2013 Demo) [feat. Julian Casablancas+The Voidz]",
+          "channel": "Daft Punk, Julian Casablancas, The Voidz",
+          "durationMs": 240000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/R5gMfIj_BHfnfJv_X24gjqUskPT9gwonal56ydS9bIkxsHxaaebzNwHjbIruM54pvcMwcI9PpTJpYPAJ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6u9xMu1Jqs4",
+          "title": "Human After All / Together / One More Time / Music Sounds Better with You",
+          "channel": "Daft Punk - Stardust",
+          "durationMs": 599000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "khnokW3Mw24",
+          "title": "Instant Crush (feat. Julian Casablancas)",
+          "channel": "Daft Punk, Julian Casablancas",
+          "durationMs": 338000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N55arCGj69gtw6thXK8JUPisxoVYiwuIEQ7I6SGlkEyNcSJ7xIWPe76Vuu1SiUqRyx5w9qvR_zV8fV3CWQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7VYgrfWQ8Ss",
+          "title": "On / Off",
+          "channel": "Daft Punk",
+          "durationMs": 20000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/de_LGA6dRsGlm0NI9KgQ-wiqDVqBldUYx6ALEmETACSS0Da6Ae2UOIs1aIh-7HAAa-br8QskT9G1gP-i=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "xBTqRd09y3E",
+          "title": "Nightvision",
+          "channel": "Daft Punk",
+          "durationMs": 112000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xBTqRd09y3E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m7p7DLT4myBG5DsfwBjFr9kV6Egw"
+        },
+        {
+          "videoId": "NQ-mm1H7uJw",
+          "title": "Nightvision",
+          "channel": "Daft Punk",
+          "durationMs": 105000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NQ-mm1H7uJw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lnLuZpuCxtWJ8oBsINKGfIPoqvPg"
+        },
+        {
+          "videoId": "JrPinX3VDuE",
+          "title": "Daft Punk - Nightvision Extended Version",
+          "channel": "Luis Gonzalez",
+          "durationMs": 663000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JrPinX3VDuE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kUwgsEFAREtmVcvwnghy2_WGUtyA"
+        },
+        {
+          "videoId": "dVbpCfGZ5n8",
+          "title": "Voyager - Daft Punk (slowed + reverb)",
+          "channel": "C B",
+          "durationMs": 248000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dVbpCfGZ5n8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nJ4h8lQL083rK-Ke_O4ysbQlK-GQ"
+        },
+        {
+          "videoId": "6S3ISlvlEbs",
+          "title": "Daft Punk - Crescendolls (Official Video)",
+          "channel": "Daft Punk",
+          "durationMs": 235000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6S3ISlvlEbs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lN2iFpS4TPcGlmysHa_tImrgitEw"
+        },
+        {
+          "videoId": "Dkik97YkiE0",
+          "title": "Daft Punk - Voyager",
+          "channel": "alexdaftpunk91",
+          "durationMs": 237000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Dkik97YkiE0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nanUF8FNWr31uK8T5AQjOq_olWcA"
+        }
+      ],
+      "acceptable": [
+        "iRHo9cz2wFc",
+        "NQ-mm1H7uJw"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Superheroes",
+        "albumTitle": "Discovery",
+        "durationMs": 237800,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "mZdfvOuRvFc",
+          "title": "Superheroes",
+          "channel": "Daft Punk",
+          "durationMs": 238000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "pz8hjiI6K0c",
+          "title": "Superhero",
+          "channel": "Swanky Tunes",
+          "durationMs": 186000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/OonZUOccB80FN9HhX3hBMer3niEN9doolYHjYt53Q4VZ5AwYhAu7K64mYcfBzFp8Fgs5FbTA-xY8THJE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "VpffGBcgUbI",
+          "title": "Superhero",
+          "channel": "Gabe KLF",
+          "durationMs": 228000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/CdinaFxgaQbiFoXCmMX19stGiDyu1_1uMx_BKLRzBN0MJrlqebIpOkgID3FzKwNb40lVBxBBPNFfwZBS=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "081pT0SD64c",
+          "title": "Superheroes / Human After All / Rock'n Roll",
+          "channel": "Daft Punk",
+          "durationMs": 342000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QbwUjQmUymU",
+          "title": "SUPER HEROES",
+          "channel": "Minyon Bond",
+          "durationMs": 141000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ATKaEch9hAwvovsdzQgzkYzUUnncynOxrX5l0-sEN7CKme3EXjbRG6NzPNqv_K80weIdEredDpORsGu_=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-BrMA2tVfZA",
+          "title": "Superheroes",
+          "channel": "Piano Project",
+          "durationMs": 243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/dft6iVW02FDBV4Y6DW6lGgV_fnLzCy2R25PdjpdfHP9tjL9W6y5di4ubIxKmW5emfxzss2ONGi1Sd2dzOg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UBGfS7S9BYg",
+          "title": "Superheroes",
+          "channel": "Daft Punk",
+          "durationMs": 238000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UBGfS7S9BYg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kH55qar5cxZJ-BNOhkhOVDXnlGlw"
+        },
+        {
+          "videoId": "zhl-Cs1-sG4",
+          "title": "Giorgio by Moroder (Official Audio)",
+          "channel": "Daft Punk",
+          "durationMs": 554000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/zhl-Cs1-sG4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lPaS5RkmFplRO0Z12B23hGyMp9SQ"
+        },
+        {
+          "videoId": "bRt5z880CFY",
+          "title": "Superheroes",
+          "channel": "Daft Punk",
+          "durationMs": 235000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bRt5z880CFY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRWLz66tzOn6PKjF_QIq6a7mRmBA"
+        },
+        {
+          "videoId": "cnHblkiCdBI",
+          "title": "Daft Punk - Superheroes / Human After All / Rock'n Roll - Alive 2007",
+          "channel": "thedaftzagu",
+          "durationMs": 344000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/cnHblkiCdBI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3leGPNXZ2gSZ7oTQxptvE9VWQNovQ"
+        },
+        {
+          "videoId": "ZbbTmR6Xaag",
+          "title": "Contact",
+          "channel": "Daft Punk",
+          "durationMs": 288000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZbbTmR6Xaag/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-AJXIexb8sbTAB2ceIcek9QFHaQ"
+        },
+        {
+          "videoId": "D8K90hX4PrE",
+          "title": "Technologic",
+          "channel": "Daft Punk",
+          "durationMs": 176000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/D8K90hX4PrE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lmaRLeUCKmg3Vkcj5Ybpu83QPvDg"
+        }
+      ],
+      "acceptable": [
+        "mZdfvOuRvFc",
+        "UBGfS7S9BYg",
+        "bRt5z880CFY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "High Life",
+        "albumTitle": "Discovery",
+        "durationMs": 201800,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "IUpgPigGJ5s",
+          "title": "High Life",
+          "channel": "Daft Punk",
+          "durationMs": 202000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "BDLiwQcqqr8",
+          "title": "High Life",
+          "channel": "Brian Jacques",
+          "durationMs": 204000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/dAHmSB3y9pmfIXRi9pl2G8hOFrK51er8sfgrEWnNLO5__qwaUZ5_16ZOpve8h9lRqHWPxybJWn8z3NqE7w=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "F6e2rM2-oLY",
+          "title": "Television Rules the Nation / Crescendolls",
+          "channel": "Daft Punk",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "vbJbFBXWN9Q",
+          "title": "Human After All",
+          "channel": "Daft Punk",
+          "durationMs": 320000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TDi8v62WJ6d-EcnAAAuAUIioLbBaxbUHGRvGRKmqBZ35fluw70DCbQUd4b2-d9T6IQaL1LCzKgOA8Vgm=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "pZrn07w8Z_M",
+          "title": "High Life (Radio Edit) (feat. Paul Bartolome)",
+          "channel": "High Life",
+          "durationMs": 184000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ABEkOVi37MNGIFAUv68EteTjtrhCrMgAqa7Y393B50kcXxcby-h2mk2pH0aRTitzXRGVqjX-1bQsFjBIig=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-vGu14scBh4",
+          "title": "High Life",
+          "channel": "Big Gigantic",
+          "durationMs": 228000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7zj1YNn9GimjOr1fnpdwSW_pIP0QClS5Hj_pdem7QNXbiKFNnDDOkYjN4nVf7OJszr4zcnifuQpS28qu=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HoQN7K6HdRw",
+          "title": "High Life",
+          "channel": "Daft Punk",
+          "durationMs": 197000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HoQN7K6HdRw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvsbG9JTMMMwI75ffeWcdfGmlLxQ"
+        },
+        {
+          "videoId": "UBGfS7S9BYg",
+          "title": "Superheroes",
+          "channel": "Daft Punk",
+          "durationMs": 238000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UBGfS7S9BYg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kH55qar5cxZJ-BNOhkhOVDXnlGlw"
+        },
+        {
+          "videoId": "LsJ3KolDM4w",
+          "title": "eSQUIRE vs Daft Punk - High Life 2011",
+          "channel": "HouseDotBlog2",
+          "durationMs": 361000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LsJ3KolDM4w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nTdCwcMBnYFSGHQKaWoPnfbYQZ4Q"
+        },
+        {
+          "videoId": "6S3ISlvlEbs",
+          "title": "Daft Punk - Crescendolls (Official Video)",
+          "channel": "Daft Punk",
+          "durationMs": 235000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6S3ISlvlEbs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lN2iFpS4TPcGlmysHa_tImrgitEw"
+        },
+        {
+          "videoId": "bRt5z880CFY",
+          "title": "Superheroes",
+          "channel": "Daft Punk",
+          "durationMs": 235000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bRt5z880CFY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRWLz66tzOn6PKjF_QIq6a7mRmBA"
+        },
+        {
+          "videoId": "KlUtJOTmmk8",
+          "title": "High Life",
+          "channel": "Daft Punk",
+          "durationMs": 202000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/KlUtJOTmmk8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZOxXq2FeBEjnaLHdzCx_Ux22OVA"
+        }
+      ],
+      "acceptable": [
+        "IUpgPigGJ5s",
+        "HoQN7K6HdRw",
+        "KlUtJOTmmk8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Something About Us",
+        "albumTitle": "Discovery",
+        "durationMs": 231066,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "URzOGF_QGls",
+          "title": "Something About Us",
+          "channel": "Daft Punk",
+          "durationMs": 233000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KWKJfEfasVPd53ha--VXKCrjQPtCYMbjtTAg25IhmODgYDud5bqPgZXwzaLY4Mhq1MTEjjvyFRbLSuw=w120-h120-l90-rj",
+          "album": "Something About Us (Love Theme from Interstella)"
+        },
+        {
+          "videoId": "IUpgPigGJ5s",
+          "title": "High Life",
+          "channel": "Daft Punk",
+          "durationMs": 202000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "iNjGNNoUjkk",
+          "title": "Within",
+          "channel": "Daft Punk",
+          "durationMs": 229000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N55arCGj69gtw6thXK8JUPisxoVYiwuIEQ7I6SGlkEyNcSJ7xIWPe76Vuu1SiUqRyx5w9qvR_zV8fV3CWQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MfO6EYbVBFw",
+          "title": "Digital Love (Radio Edit)",
+          "channel": "Daft Punk",
+          "durationMs": 241000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/hIMMxILHagqf_V5itwkb97bNtsPheyYai6_lDgsWzZ3b8yAyN1uq0PlKapRkFU6yVAQMfKE0qDnqrosWQQ=w120-h120-l90-rj",
+          "album": "Digital Love"
+        },
+        {
+          "videoId": "okb_XH6AMpc",
+          "title": "Something About Us",
+          "channel": "Xavier",
+          "durationMs": 258000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/avhfi9-YFAyKSEIPSDoO2haDUFX2rCOb3uw08h9xZr3eATZH8m9awSGKjWFUfoomd9sleG3J5-7M3PyV=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "lXJBgptkmC0",
+          "title": "Something About Us (Radio Edit)",
+          "channel": null,
+          "durationMs": 261000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5FvDLkj8lmNe-kX-nTY97-qMKZheu53XtV_8Yowp46S7sMDY-evEf7XQ9miuUgAMsudb5c6IPpMkbL0E=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tTa_J-cUcz8",
+          "title": "Daft Punk - Something About Us (Allure Remix) // OFFICIAL",
+          "channel": "ALLURE",
+          "durationMs": 229000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tTa_J-cUcz8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3myOxKbIBbzGuffPnr_SvXQQ5Stwg"
+        },
+        {
+          "videoId": "sOS9aOIXPEk",
+          "title": "Something About Us",
+          "channel": "Daft Punk",
+          "durationMs": 229000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sOS9aOIXPEk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ltm3_U8JuyUXrjeWnv0ab5w6zuRQ"
+        },
+        {
+          "videoId": "HhZaHf8RP6g",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 407000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HhZaHf8RP6g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwKnIxHHFYbd2Wn6r-bhxn_6bvUA"
+        },
+        {
+          "videoId": "FF0kvYTTOro",
+          "title": "Daft Punk - Something About Us (Xristo Remix)",
+          "channel": "SuicideSheeep",
+          "durationMs": 302000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FF0kvYTTOro/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ns6Y6XX4pMI4aAfTTli6uqg60CjQ"
+        },
+        {
+          "videoId": "PGZC3oc5Hbw",
+          "title": "Daft Punk  - Something About us",
+          "channel": "Alvaro Gonzalez",
+          "durationMs": 233000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PGZC3oc5Hbw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l5_d3Uk3-JuDJZ6AhA8c4ihdfkGw"
+        },
+        {
+          "videoId": "RdXU81Y2JL8",
+          "title": "Daft Punk - Something About Us | Piano Joe",
+          "channel": "Joe Jeremiah",
+          "durationMs": 221000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RdXU81Y2JL8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mII66Vuc8XkGCU6l1UobO4rgL_kA"
+        }
+      ],
+      "acceptable": [
+        "URzOGF_QGls",
+        "sOS9aOIXPEk"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Voyager",
+        "albumTitle": "Discovery",
+        "durationMs": 227866,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "OWiVJMgms9E",
+          "title": "Voyager",
+          "channel": "Daft Punk",
+          "durationMs": 228000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "_7Osyzg8lAA",
+          "title": "Voyager",
+          "channel": null,
+          "durationMs": 294000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/S4vIs9JYIhnl8nNz4jwuba-68ePZvw7SIKoyry29XcpH5-Yq4kGzPxAsB7hXRqjkS9KFuyfEnh39Z2c=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "AuTRLEWSfTo",
+          "title": "Crescendolls",
+          "channel": "Daft Punk",
+          "durationMs": 212000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "F6e2rM2-oLY",
+          "title": "Television Rules the Nation / Crescendolls",
+          "channel": "Daft Punk",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj",
+          "album": "Alive 2007"
+        },
+        {
+          "videoId": "EEVLXB3z6uY",
+          "title": "Voyager",
+          "channel": null,
+          "durationMs": 452000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/su_XxhZiKHyg79uGDyzFz9HHJr9sYSphCOSMwdjn3gLgMyMuyMDiHZpMB351xNK8Yl_x4_F1rIRVDlM=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "f903wQHlE3w",
+          "title": "Infinity Repeating (2013 Demo) [feat. Julian Casablancas+The Voidz]",
+          "channel": "Daft Punk, Julian Casablancas, The Voidz",
+          "durationMs": 240000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/R5gMfIj_BHfnfJv_X24gjqUskPT9gwonal56ydS9bIkxsHxaaebzNwHjbIruM54pvcMwcI9PpTJpYPAJ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "INbgG9M0WYE",
+          "title": "Voyager",
+          "channel": "Daft Punk",
+          "durationMs": 228000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/INbgG9M0WYE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kQNjsE_5oitNZFuS1fCIi93lBs_g"
+        },
+        {
+          "videoId": "TmaQFM7Auj0",
+          "title": "Daft Punk Voyager (original song)",
+          "channel": "Loureiro",
+          "durationMs": 224000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TmaQFM7Auj0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3narDxtHiMP4agpibEW3B_bxDMzKw"
+        },
+        {
+          "videoId": "L93-7vRfxNs",
+          "title": "Aerodynamic",
+          "channel": "Daft Punk",
+          "durationMs": 213000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/L93-7vRfxNs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nhFF5KYrmgE7jIVPsyHThOAw_TzA"
+        },
+        {
+          "videoId": "77PHOABe_68",
+          "title": "Voyager 1's Endless Journey • Daft Punk - Voyager (Fan Music Video | NASA Eyes on the Solar System",
+          "channel": "Mr. Thunderbolt",
+          "durationMs": 222000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/77PHOABe_68/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nAp9m9eJbXoxe8aI746xSCA9lyQw"
+        },
+        {
+          "videoId": "I0FeSGPXgo8",
+          "title": "Daft Punk-Voyager, Tron Legacy Music Video",
+          "channel": "Kevin Blizzardous",
+          "durationMs": 227000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/I0FeSGPXgo8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ntP0j9lw-uVlu9RDHZBcMor0DZSw"
+        },
+        {
+          "videoId": "HhZaHf8RP6g",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 407000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HhZaHf8RP6g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwKnIxHHFYbd2Wn6r-bhxn_6bvUA"
+        }
+      ],
+      "acceptable": [
+        "OWiVJMgms9E",
+        "INbgG9M0WYE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Veridis Quo",
+        "albumTitle": "Discovery",
+        "durationMs": 344893,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "qe8Q7mjxjig",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 346000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KWKJfEfasVPd53ha--VXKCrjQPtCYMbjtTAg25IhmODgYDud5bqPgZXwzaLY4Mhq1MTEjjvyFRbLSuw=w120-h120-l90-rj",
+          "album": "Something About Us (Love Theme from Interstella)"
+        },
+        {
+          "videoId": "wmSkU6R9Zi8",
+          "title": "Doin' it Right (feat. Panda Bear)",
+          "channel": "Daft Punk, Panda Bear",
+          "durationMs": 252000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N55arCGj69gtw6thXK8JUPisxoVYiwuIEQ7I6SGlkEyNcSJ7xIWPe76Vuu1SiUqRyx5w9qvR_zV8fV3CWQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LfYKcJvUrQY",
+          "title": "Emotion",
+          "channel": "Daft Punk",
+          "durationMs": 418000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/de_LGA6dRsGlm0NI9KgQ-wiqDVqBldUYx6ALEmETACSS0Da6Ae2UOIs1aIh-7HAAa-br8QskT9G1gP-i=w120-h120-s-l90-rj",
+          "album": "Human After All"
+        },
+        {
+          "videoId": "-WXyT4jT10Q",
+          "title": "Verdis Quo",
+          "channel": "The Greatest Bits",
+          "durationMs": 160000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/tlwfonAHuFGwwhm1azvKGRI0zQzB9-R5qrf5V2Uv1REDQiDiPJBnwR99KhgrtfRDy25mqDFAyK3M2roL=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XqL63hOfjRg",
+          "title": "Veridis Quo",
+          "channel": null,
+          "durationMs": 135000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/hHo_DsFlwHOjT0OMXYvWCljoHQ8lhvNx1s4_mJ_kxHKFTfA8IrgOpiYrT1QLoZblC9VSJrJnBCqBrBAb=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "iRHo9cz2wFc",
+          "title": "Nightvision",
+          "channel": "Daft Punk",
+          "durationMs": 105000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TCd6PfxOy0Y",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 346000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TCd6PfxOy0Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mP6uEPIB23jsKUKX2o2O5aCA-cfA"
+        },
+        {
+          "videoId": "HhZaHf8RP6g",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 407000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HhZaHf8RP6g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwKnIxHHFYbd2Wn6r-bhxn_6bvUA"
+        },
+        {
+          "videoId": "4uBWj_rZeW4",
+          "title": "Daft Punk - Veridis Quo (piano cover) (it builds up so stick around)",
+          "channel": "David Gogi",
+          "durationMs": 110000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4uBWj_rZeW4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m4DkofvZHOrF25WvDBNFHKbmm4kg"
+        },
+        {
+          "videoId": "ddi9ZD1nliQ",
+          "title": "Famitracker - Daft Punk - Veridis Quo (8-Bit Remix)",
+          "channel": "8BitDanooct1",
+          "durationMs": 338000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ddi9ZD1nliQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lwtvhyAX-u52_hcVzNKLwvHMad-Q"
+        },
+        {
+          "videoId": "Yb35mRaBo-I",
+          "title": "Daft Punk - Veridis Quo (Y&V Remix)",
+          "channel": "EDM Bot",
+          "durationMs": 183000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Yb35mRaBo-I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3matK85RqbHgmt3-PADLH_wjhRv-Q"
+        },
+        {
+          "videoId": "CCIycT14v1E",
+          "title": "Daft Punk 11 Veridis Quo(HQ CD 44100Hz 16Bits)",
+          "channel": "Ty Ju AUDIO HQ",
+          "durationMs": 342000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/CCIycT14v1E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k_FB5ADKP-DcMkTdmu84zhU8Uc4A"
+        }
+      ],
+      "acceptable": [
+        "qe8Q7mjxjig",
+        "TCd6PfxOy0Y"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Short Circuit",
+        "albumTitle": "Discovery",
+        "durationMs": 206866,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "Can7kOYrGpI",
+          "title": "Short Circuit",
+          "channel": "Daft Punk",
+          "durationMs": 207000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "S3KAz-0dYKY",
+          "title": "Short Circuit",
+          "channel": null,
+          "durationMs": 253000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NSSNOGcTcfd_PB6DERnEVeIx-AWPncgU1-6oJRcSSYO8m2hEw_WG4hlYJDXzdv_5wUqb3t8bzZFgGW0=w120-h120-l90-rj",
+          "album": "Insane Drum & Bass 2022"
+        },
+        {
+          "videoId": "qe8Q7mjxjig",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 346000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KWKJfEfasVPd53ha--VXKCrjQPtCYMbjtTAg25IhmODgYDud5bqPgZXwzaLY4Mhq1MTEjjvyFRbLSuw=w120-h120-l90-rj",
+          "album": "Something About Us (Love Theme from Interstella)"
+        },
+        {
+          "videoId": "H1zdxloRUJw",
+          "title": "Robot Rock / Oh Yeah",
+          "channel": "Daft Punk",
+          "durationMs": 388000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "S0d4iqEvnS0",
+          "title": "Shortcircuit (Club Version)",
+          "channel": "DJ Antrocid, XS",
+          "durationMs": 426000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fRvA7cmfdnIyOtKFp9bSMC08mxKsE1VtS6vnliVL5_tYYGaCXSz8y2cVGke-IaDYxgolbL5l_8t1OQS3=w120-h120-l90-rj",
+          "album": "Electro House Stage"
+        },
+        {
+          "videoId": "MNVcs2RSG60",
+          "title": "One More Time / Aerodynamic",
+          "channel": "Daft Punk",
+          "durationMs": 371000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9hhVnRTNVmM",
+          "title": "Short Circuit",
+          "channel": "Daft Punk",
+          "durationMs": 207000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9hhVnRTNVmM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mjj83kjB2dF5hlKm_veqesRXSP0w"
+        },
+        {
+          "videoId": "1-yzqgwTVi8",
+          "title": "Short Circuit",
+          "channel": "Daft Punk",
+          "durationMs": 197000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1-yzqgwTVi8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mGdtjhy1hJwb5ul1cLC6S_JTUluw"
+        },
+        {
+          "videoId": "RvGdUt0znTw",
+          "title": "Daft Punk   Short Circuit",
+          "channel": "obitokarb93",
+          "durationMs": 207000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RvGdUt0znTw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lFs1XbrUZFpFSzglkyqs9CAX5nKQ"
+        },
+        {
+          "videoId": "BCoUJxjYdpo",
+          "title": "Daft Punk - Short Circuit",
+          "channel": "LoveIHateToWait",
+          "durationMs": 208000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BCoUJxjYdpo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n6Q3MHQK_67napZOJ-rOd-CVnaIA"
+        },
+        {
+          "videoId": "y3tfeCA1toI",
+          "title": "Daft Punk - Short Circuit",
+          "channel": "rodolfhino10",
+          "durationMs": 207000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/y3tfeCA1toI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m1f3Eh9RZfyJYjH8Lv0aGdYHS3xA"
+        },
+        {
+          "videoId": "fslVYGQZ6eA",
+          "title": "Daft Punk - Short Circuit",
+          "channel": "HDtoka",
+          "durationMs": 208000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fslVYGQZ6eA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n7OakhJ1FvqQksVYrIVZaeOTHIKg"
+        }
+      ],
+      "acceptable": [
+        "Can7kOYrGpI",
+        "9hhVnRTNVmM"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Face to Face",
+        "albumTitle": "Discovery",
+        "durationMs": 240173,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "qXI87eMP-bs",
+          "title": "Face to Face",
+          "channel": "Daft Punk",
+          "durationMs": 241000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "yjjnml-0kc4",
+          "title": "Face To Face",
+          "channel": null,
+          "durationMs": 107000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9kyn84Ei2YbXzqmyA1XrcFqqxfuMqelWHCmBiKtSGUd9kglgrtVLWlj_cS0drmiTsDYHvQpkLwh0vSHW=w120-h120-l90-rj",
+          "album": "Down For the Core 2005"
+        },
+        {
+          "videoId": "9DCy6yPsS90",
+          "title": "Face To Face",
+          "channel": null,
+          "durationMs": 242000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/xvdUWTP7nNWvxlzjdYQDj6-sLIdSI4Y7k3ck-bjm6yrPt4U_mUlq9nrHCd-WF3IDn8DFCuAfhaK4Tag=w120-h120-l90-rj",
+          "album": "The Home Demos"
+        },
+        {
+          "videoId": "bmjsUsS8QuM",
+          "title": "One More Time (12 Mix)",
+          "channel": "Daft Punk",
+          "durationMs": 481000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/_pY9BvNbeIpT2PUw_hQszOM3PZzmBRdi5uGNL8U6ZVE8AvApw7WqgMotzoGg7kk_ip8yj9VBkAJlgwv7_A=w120-h120-l90-rj",
+          "album": "One More Time"
+        },
+        {
+          "videoId": "VgEfcBhUPMA",
+          "title": "FACE TO FACE (SLOWED)",
+          "channel": "KUTE",
+          "durationMs": 165000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/QgfeV96C-cUGkg1K-76iNg62rFi7mSYQeVhBewWDRTspgTFRhCEyKdpDka-d2GAADwajCHxsfLc3Jyzr=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fm4ghPS_JUw",
+          "title": "Face to Face",
+          "channel": "Ben Union",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9C1DZMzo3oCKRKYSDH1otdZroqpXXKIfw3nEUb1cu5AXMoWNPtuDBGs7knc793-LEBCxBaRICbeVTBPEng=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TCd6PfxOy0Y",
+          "title": "Veridis Quo",
+          "channel": "Daft Punk",
+          "durationMs": 346000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TCd6PfxOy0Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mP6uEPIB23jsKUKX2o2O5aCA-cfA"
+        },
+        {
+          "videoId": "qFLhGq0060w",
+          "title": "I Feel It Coming ft. Daft Punk (Official Video)",
+          "channel": "The Weeknd",
+          "durationMs": 298000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qFLhGq0060w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mliCEMNwacYatgjBx_v64YyEx6Iw"
+        },
+        {
+          "videoId": "UKYWWfR_GKA",
+          "title": "Face to Face",
+          "channel": "Daft Punk",
+          "durationMs": 241000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UKYWWfR_GKA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nSqEfEA7mj9rOW2p6F-QqmVJ9pTg"
+        },
+        {
+          "videoId": "SZe0ExZ0xqI",
+          "title": "Daft Punk Alive 2007 -  Face to Face / Short Circuit #07",
+          "channel": "listentobeats",
+          "durationMs": 296000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SZe0ExZ0xqI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3minFAHcjSBKVJ5bqgSA1eKkP9dVg"
+        },
+        {
+          "videoId": "nlWj3cy6w1E",
+          "title": "Daft Punk -  Face To Face (karaoke)",
+          "channel": "Lemmy Caution Karaoke",
+          "durationMs": 270000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nlWj3cy6w1E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nq5VLLqt1KbzPTIKFWNHQevmuPxQ"
+        },
+        {
+          "videoId": "FGBhQbmPwH8",
+          "title": "One More Time",
+          "channel": "Daft Punk",
+          "durationMs": 322000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FGBhQbmPwH8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3_qY4XRLapf4YMTv5EuAp3xtbfw"
+        }
+      ],
+      "acceptable": [
+        "qXI87eMP-bs",
+        "UKYWWfR_GKA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Daft Punk",
+        "trackTitle": "Too Long",
+        "albumTitle": "Discovery",
+        "durationMs": 600293,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "TZhxu5iCDnI",
+          "title": "Too Long",
+          "channel": "Daft Punk",
+          "durationMs": 601000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qrY7xjdjqL0FEneZKHk845JeeFjdWOgexUa_BhsUxskJ2iflhzpbofqGJZBcPHDGU9JjoZflE4yn3P74=w120-h120-l90-rj",
+          "album": "Discovery"
+        },
+        {
+          "videoId": "6u9xMu1Jqs4",
+          "title": "Human After All / Together / One More Time / Music Sounds Better with You",
+          "channel": "Daft Punk - Stardust",
+          "durationMs": 599000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WcxKKKOBAyf3a4qI8N2FjOyylr6Th1wDdoofTEO3rDw5kmjI-DF2h0hPJeGURrCqPCs9BIhJAQj3f10=w120-h120-l90-rj",
+          "album": "Alive 2007"
+        },
+        {
+          "videoId": "H5z0tp9bmYo",
+          "title": "Human After All (Medley)",
+          "channel": "Daft Punk",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FhNgMx--sDtRaiPRGR3jWAj7c5ID50YSxXOG-VYyDVbxcDciBFBkfpaeHIsgbVFBxqQ1TX1ZC37RBf0b=w120-h120-l90-rj",
+          "album": "Human After All (Medley)"
+        },
+        {
+          "videoId": "euNfImHQgCw",
+          "title": "Too Long",
+          "channel": "Loso",
+          "durationMs": 160000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ivQrfM4itsEqjE6IDRgmNpp1c471Ld9bSx40g0pdK2FTwHzY5uM92JBJuATnQ2s563ZpAqm6ZgEhYRs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "F6dMKqiDhGk",
+          "title": "Ouverture",
+          "channel": "Daft Punk",
+          "durationMs": 161000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/d0VgIAIZ6UPoU-Keo7b1sjf-enl8JXmt3P5Lx_JsIcDkLwfevwBQd4labAbbcGcZI59BMAo1EvQqbkPbLg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JwdZy7OExlY",
+          "title": "Musique",
+          "channel": "Daft Punk",
+          "durationMs": 414000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Bl8JlFKPf_ap4pquPjvDLjKR0usVFZb6rfPTCGuuJoncyghJdHllbKcSkjsCYZa8sOH8Da5ve2_g_XQi=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ROF4uNjrB4U",
+          "title": "Too Long / Steam Machine",
+          "channel": "Daft Punk",
+          "durationMs": 601000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ROF4uNjrB4U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lxl7A4rCY5eR9-1y6rmnYF6khZgg"
+        },
+        {
+          "videoId": "3GBDyDJxxD0",
+          "title": "daft punk - too long (español)",
+          "channel": "prd1026",
+          "durationMs": 195000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3GBDyDJxxD0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mAMjHiJwJAWuQt4W07qQEckWtJGQ"
+        },
+        {
+          "videoId": "Z6_ZNW1DACE",
+          "title": "Too Long / Steam Machine",
+          "channel": "Daft Punk",
+          "durationMs": 600000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Z6_ZNW1DACE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m53wQX6pS9xj2ypi1Nn-2UG0gcrw"
+        },
+        {
+          "videoId": "dKJfJMMsqX4",
+          "title": "Face to Face",
+          "channel": "Daft Punk",
+          "durationMs": 239000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dKJfJMMsqX4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nhnuEC6LuQ7E0Gp6E29uD5a0mHZA"
+        },
+        {
+          "videoId": "K0HSD_i2DvA",
+          "title": "Around the World",
+          "channel": "Daft Punk",
+          "durationMs": 242000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/K0HSD_i2DvA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mrN-atQ6S94rADYgLlZUz24xwFwQ"
+        },
+        {
+          "videoId": "HoQN7K6HdRw",
+          "title": "High Life",
+          "channel": "Daft Punk",
+          "durationMs": 197000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HoQN7K6HdRw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvsbG9JTMMMwI75ffeWcdfGmlLxQ"
+        }
+      ],
+      "acceptable": [
+        "TZhxu5iCDnI"
+      ],
+      "note": ""
+    }
+  ]
+}

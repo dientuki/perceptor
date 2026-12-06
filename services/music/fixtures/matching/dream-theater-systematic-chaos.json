@@ -1,0 +1,924 @@
+{
+  "artist": "Dream Theater",
+  "album": "Systematic Chaos",
+  "musicbrainzReleaseId": null,
+  "recordedAt": "2026-12-05",
+  "note": "Production 2026-12-05: both \"In the Presence of Enemies\" parts were no_match: MusicBrainz says \"Part I\"/\"Part II\", YouTube Music \"Pt. 1\"/\"Pt. 2\" (REQ-2). The other part is a wrong answer kept out by duration.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "In the Presence of Enemies, Part I",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 540066,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "methQx40Vd8",
+          "title": "In the Presence of Enemies, Pt. 1",
+          "channel": "Dream Theater",
+          "durationMs": 541000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "N395GZdXtkw",
+          "title": "In the Presence of Enemies - Part 1 (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 524000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "yWW4kEAwahc",
+          "title": "Animate-Inanimate",
+          "channel": "John Petrucci",
+          "durationMs": 697000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/f8_QLgfGg0aPxLWjQIqJVTBehnqOpCLQumWFa4ufCHGEdhi7dXu6KcixsDLs1rAdzGXhe5jWtaUQyCQ=w120-h120-l90-rj",
+          "album": "Suspended Animation"
+        },
+        {
+          "videoId": "KOqFAHwYETg",
+          "title": "In the Presence of Enemies, Pt. 2",
+          "channel": "Dream Theater",
+          "durationMs": 999000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "mycqym0xVyE",
+          "title": "Far from Heaven",
+          "channel": "Dream Theater",
+          "durationMs": 237000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EbjcixbasME",
+          "title": "A Fortune In Lies",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "E4puQBhWb2w",
+          "title": "Dream Theater - In the Presence of Enemies, Pt  1 - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 535000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/E4puQBhWb2w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lNPllsSn1XzIJgGGGt-biIoeGbvA"
+        },
+        {
+          "videoId": "sCmeoVSlz-g",
+          "title": "Dream Theater - In The Presence Of Enemies (Part 1)",
+          "channel": "Marko Vlasic",
+          "durationMs": 543000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sCmeoVSlz-g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mw1NuC8vT_CQCxmovngKVY-lCxeA"
+        },
+        {
+          "videoId": "IqsRH67Rua4",
+          "title": "Dream Theater - In the Presence of Enemies II (sub español)",
+          "channel": "Skogen Satyricon",
+          "durationMs": 998000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IqsRH67Rua4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nkDXj7UKcRmKPUGL5fR6V6Rz_daQ"
+        },
+        {
+          "videoId": "-CNBK6NRlLY",
+          "title": "In the Presence of Enemies Part 1- Dream Theater",
+          "channel": "guitarmaster9000",
+          "durationMs": 541000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-CNBK6NRlLY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kjpfFEFAiiER5ZwH0OvrEUQOi1cw"
+        },
+        {
+          "videoId": "vGBUOI4zM3Q",
+          "title": "Dream Theater - In The Presence Of Enemies PT-2 (chaos in motion)",
+          "channel": "hoshdt1",
+          "durationMs": 509000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vGBUOI4zM3Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nmtMB5Yb14uHMI_mdHo4cjBsipCQ"
+        },
+        {
+          "videoId": "muRqGmz6iSw",
+          "title": "Dream Theater  In The Presence of Enemies Pt . I",
+          "channel": "Arkadiusz NIZIOL Niziołek",
+          "durationMs": 557000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/muRqGmz6iSw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mVVrAcOhz2alnrLYzW61OqnaiZhg"
+        }
+      ],
+      "acceptable": [
+        "methQx40Vd8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Forsaken",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 335560,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "7XX5KXbIra4",
+          "title": "Forsaken",
+          "channel": "Dream Theater",
+          "durationMs": 336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "u04aD9G_Phg",
+          "title": "Forsaken Dream",
+          "channel": "Nora En Pure",
+          "durationMs": 216000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DOnzOUwHy8M23xKxe8uckAVePbozlNxKrQQmF7uEADpDOehhZKtBkHbvksan3erMze5SrERJFwVMR7h4=w120-h120-l90-rj",
+          "album": "Gratitude"
+        },
+        {
+          "videoId": "EbjcixbasME",
+          "title": "A Fortune In Lies",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "BgWfqujHn4Y",
+          "title": "The Looking Glass",
+          "channel": "Dream Theater",
+          "durationMs": 294000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj",
+          "album": "Dream Theater"
+        },
+        {
+          "videoId": "ARno9X2R0KQ",
+          "title": "Forsaken",
+          "channel": "Twinkle Twinkle Little Rock Star",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/E_11EOW9Y_fCEDkX-FSLYG4LKmNsDlqM0vEp3HdLDNetkD0QqnlIaFTPFTgdiZ3w-22JKx5aahuKMJUvpQ=w120-h120-l90-rj",
+          "album": "Lullaby Versions of Dream Theater"
+        },
+        {
+          "videoId": "34abrwv2n7E",
+          "title": "Beneath the Surface",
+          "channel": "Dream Theater",
+          "durationMs": 327000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dRBP1rpE5y8",
+          "title": "Forsaken",
+          "channel": "Dream Theater",
+          "durationMs": 338000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dRBP1rpE5y8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mP4JYE5pXQ7WavmXKTmJVSNjO65g"
+        },
+        {
+          "videoId": "-boKk8uhmcY",
+          "title": "Wither",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-boKk8uhmcY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kY612Mq3nyZRw6rYOE_Pd2a4w3qw"
+        },
+        {
+          "videoId": "z_OB1IK-kP4",
+          "title": "Forsaken - Dream Theater | Guitar Solo Cover By มีนเนี่ยน",
+          "channel": "musicconceptthailand",
+          "durationMs": 39000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/z_OB1IK-kP4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kK5hOXM78qVrCUMyLeI4Y8hocfAg"
+        },
+        {
+          "videoId": "gylxuO6dKOw",
+          "title": "Untethered Angel",
+          "channel": "Dream Theater",
+          "durationMs": 375000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gylxuO6dKOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lU8MZE5g0bGCLaT93TZyES2BiE3w"
+        },
+        {
+          "videoId": "ZABiyD_7X_s",
+          "title": "Mike Portnoy & Jordan Rudess Play “The Dance Of Eternity” | Dream Theater",
+          "channel": "Drumeo",
+          "durationMs": 501000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZABiyD_7X_s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lEWP9C5guTuHDJbRkvQlHsl9Pybg"
+        },
+        {
+          "videoId": "oa7oOdYPOSk",
+          "title": "Mike Portnoy Plays \"Panic Attack\" | Dream Theater",
+          "channel": "Drumeo",
+          "durationMs": 445000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oa7oOdYPOSk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kteKufQIDrNZE4-lVB0NgDlkqNtA"
+        }
+      ],
+      "acceptable": [
+        "7XX5KXbIra4",
+        "dRBP1rpE5y8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Constant Motion",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 415373,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "_wa8p2egcBg",
+          "title": "Constant Motion",
+          "channel": "Dream Theater",
+          "durationMs": 416000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "zcF-3hhg-M4",
+          "title": "Bend the Clock",
+          "channel": "Dream Theater",
+          "durationMs": 445000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj",
+          "album": "Parasomnia"
+        },
+        {
+          "videoId": "NvFu1VNCiJk",
+          "title": "Panic Attack",
+          "channel": "Dream Theater",
+          "durationMs": 494000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/POjxSgGzndXTPW_-PatCNKR4-L5rI7Z6qgtYe7lGLolkJPH-XLSKKpD_DFsKRKEET8YhQgsRxFPRQlfH=w120-h120-l90-rj",
+          "album": "00s Rock Anthems"
+        },
+        {
+          "videoId": "Eq5xIiQquZU",
+          "title": "I Walk Beside You",
+          "channel": "Dream Theater",
+          "durationMs": 269000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6AcnjhyZhCY",
+          "title": "Peruvian Skies",
+          "channel": "Dream Theater",
+          "durationMs": 403000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YVA8cW9bm1c",
+          "title": "Prophets of War",
+          "channel": "Dream Theater",
+          "durationMs": 361000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "jbwBsAGCMLE",
+          "title": "Dream Theater - Constant Motion",
+          "channel": "George Simeonov",
+          "durationMs": 416000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/jbwBsAGCMLE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvI2ts5exoQVDWpPDSSU7PF8mpwA"
+        },
+        {
+          "videoId": "RSCNKlUJVI8",
+          "title": "Dream Theater Constant Motion lyrics",
+          "channel": "lapercanta",
+          "durationMs": 420000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RSCNKlUJVI8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kRkH7EervfsPlBNygHZUmq4UJxZw"
+        },
+        {
+          "videoId": "RFiexmXEccE",
+          "title": "Constant Motion",
+          "channel": "Dream Theater",
+          "durationMs": 305000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RFiexmXEccE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kSxJhTruavSIvzXHTSs-16Bif0tw"
+        },
+        {
+          "videoId": "LX8upvDG-pE",
+          "title": "Dream Theater - Constant Motion 8-Bit",
+          "channel": "xTwilightxxPrincessx",
+          "durationMs": 405000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LX8upvDG-pE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nbK1E-bYHfhLiBigMbZ9ubXcmwGg"
+        },
+        {
+          "videoId": "fLATPBTAJzQ",
+          "title": "Dream theater - Constant motion - Keyboard solo",
+          "channel": "Nima Zare",
+          "durationMs": 29000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fLATPBTAJzQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lvoObS77XNlU8B86YkOkDCkScNYg"
+        },
+        {
+          "videoId": "WsT4tN_Doyk",
+          "title": "Dream Theater - Constant Motion / Quarantième: Live à Paris 2025 HD",
+          "channel": "dt-moments",
+          "durationMs": 421000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/WsT4tN_Doyk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kv7ZkSjb4rCm-cmf8ejC_FjQarnw"
+        }
+      ],
+      "acceptable": [
+        "_wa8p2egcBg"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Dark Eternal Night",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 533533,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "M-ZSLUdceX8",
+          "title": "The Dark Eternal Night",
+          "channel": "Dream Theater",
+          "durationMs": 532000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "kLpLNZCF4OE",
+          "title": "Ytse Jam",
+          "channel": "Dream Theater",
+          "durationMs": 342000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DcLr6YX7Fu1i8EYhc9X_B0_Eks5iTuPb5dG-Sbtf8yE5Sqts1APXalWExefcikB3goKFkd_eG2y6g3b5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Bgxtc6eQhgE",
+          "title": "Lie",
+          "channel": "Dream Theater",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj",
+          "album": "Greatest Hit (...and 21 Other Pretty Cool Songs)"
+        },
+        {
+          "videoId": "H7yZZWjGaBI",
+          "title": "Illumination Theory",
+          "channel": "Dream Theater",
+          "durationMs": 1336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "jTXTGCTrYv8",
+          "title": "This Is the Life",
+          "channel": "Dream Theater",
+          "durationMs": 418000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj",
+          "album": "A Dramatic Turn of Events"
+        },
+        {
+          "videoId": "EpCUy-91aUo",
+          "title": "Never Enough",
+          "channel": "Dream Theater",
+          "durationMs": 407000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Yosq5Of7WBk",
+          "title": "Dream Theater - The Dark Eternal Night - Legendado - Português e Inglês",
+          "channel": "Dream Theater Legendado",
+          "durationMs": 582000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Yosq5Of7WBk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lR_JyFkno3_DyXhZmOj6tb7YtmWg"
+        },
+        {
+          "videoId": "7QnHAlEDHEY",
+          "title": "Dream Theater - The Dark Eternal Night guitar cover",
+          "channel": "Sunghyun Kim",
+          "durationMs": 537000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7QnHAlEDHEY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kFVuGi502mYoGzbs8vRGNG_iJIeg"
+        },
+        {
+          "videoId": "vC5lzd8MfzQ",
+          "title": "Dream Theater- The Dark Eternal Night N.A.D.S. Animation / Chaos In Motion",
+          "channel": "MrDreamTheater3",
+          "durationMs": 318000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vC5lzd8MfzQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nt0yuHkTI2BDN26mHgYdLDbSqmAA"
+        },
+        {
+          "videoId": "gylxuO6dKOw",
+          "title": "Untethered Angel",
+          "channel": "Dream Theater",
+          "durationMs": 375000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gylxuO6dKOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lU8MZE5g0bGCLaT93TZyES2BiE3w"
+        },
+        {
+          "videoId": "vdaauutRmo8",
+          "title": "Dream theater - The dark eternal night [intro] (guitar cover) | Imanol Rio",
+          "channel": "Imanol Rio",
+          "durationMs": 71000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vdaauutRmo8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ktzBHk091bTPY6AVsNSnEiHjiEHA"
+        },
+        {
+          "videoId": "oa7oOdYPOSk",
+          "title": "Mike Portnoy Plays \"Panic Attack\" | Dream Theater",
+          "channel": "Drumeo",
+          "durationMs": 445000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oa7oOdYPOSk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kteKufQIDrNZE4-lVB0NgDlkqNtA"
+        }
+      ],
+      "acceptable": [
+        "M-ZSLUdceX8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Repentance",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 643426,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "8dXImxOtjPY",
+          "title": "Repentance",
+          "channel": "Dream Theater",
+          "durationMs": 644000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "cHqi2hoAXYQ",
+          "title": "Pull Me Under",
+          "channel": "Dream Theater",
+          "durationMs": 494000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ssrlS5xtFfs",
+          "title": "Are We Dreaming?",
+          "channel": "Dream Theater",
+          "durationMs": 89000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "tzRiCUj135E",
+          "title": "Repentance",
+          "channel": "Dapnom",
+          "durationMs": 739000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qDw0yZ7SrDRMYOzrLElMelqlxhpptxrZFQ-isMFTqC2MI4DW-wo3oNK22pknEosquWNX-K_xBnW0YyE=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "methQx40Vd8",
+          "title": "In the Presence of Enemies, Pt. 1",
+          "channel": "Dream Theater",
+          "durationMs": 541000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "QK6OpqAhbuU",
+          "title": "The Answer Lies Within",
+          "channel": "Dream Theater",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BY2avTkKxjk",
+          "title": "Repentance - Dream Theater by DaruDak",
+          "channel": "Dak Murdocks",
+          "durationMs": 651000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BY2avTkKxjk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lKidd_xd1UWHtwdcKYcA9EevdMdw"
+        },
+        {
+          "videoId": "NPdfc0E97WE",
+          "title": "Dream Theater - Repentance",
+          "channel": "Salomón Orrego Gómez",
+          "durationMs": 75000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NPdfc0E97WE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRAbJ61zQXd3aBWUcCRFwSfjdVUw"
+        },
+        {
+          "videoId": "9x7ERQaNGeg",
+          "title": "Dream Theater  -  Repentance",
+          "channel": "Sânderson Souza",
+          "durationMs": 82000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9x7ERQaNGeg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSggrQIP5VEOORG6KW9kT5Dgt9OQ"
+        },
+        {
+          "videoId": "yrrU4KC82xI",
+          "title": "Dream Theater Repentance solo",
+          "channel": "Kohoutek",
+          "durationMs": 68000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yrrU4KC82xI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mVXebH4oiBVkwlFKbF5f85nUlo1w"
+        },
+        {
+          "videoId": "XPmb2zEo__w",
+          "title": "Dream Theater – Repentance (Solo Cover)",
+          "channel": "Valrt Mozgo Tyy",
+          "durationMs": 98000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XPmb2zEo__w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mzuXPxDPsmfBqRpa4gqOGN5jZWTg"
+        },
+        {
+          "videoId": "szF7E82j7cE",
+          "title": "Dream Theater - Repentance solo",
+          "channel": "Mauro Pozzi",
+          "durationMs": 70000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/szF7E82j7cE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mKLhAwUXcxs9FZrgJwcZ975-PbiA"
+        }
+      ],
+      "acceptable": [
+        "8dXImxOtjPY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Prophets of War",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 360706,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "YVA8cW9bm1c",
+          "title": "Prophets of War",
+          "channel": "Dream Theater",
+          "durationMs": 361000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "uY52HfmdPd4",
+          "title": "Prophets of War (Live in Tokyo, 2010)",
+          "channel": "Dream Theater",
+          "durationMs": 428000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kfd2gObx7i4sa60gShtqTK_vhqw9M5kCkx98xex8vv5pNovLe6rC1t-HVog0Th7nz8V0fV9JUaYTmvjp=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ce0oetLgoZg",
+          "title": "New Millennium",
+          "channel": "Dream Theater",
+          "durationMs": 501000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-Ieo7t341zLwPFu3NgDyHZbplmLK1umGX2HH_XKUsTq-CMe6dcvgYvUHDRAUl1XQrAHA1nXw9K1pL6gV=w120-h120-l90-rj",
+          "album": "Falling into Infinity"
+        },
+        {
+          "videoId": "QK6OpqAhbuU",
+          "title": "The Answer Lies Within",
+          "channel": "Dream Theater",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj",
+          "album": "Octavarium"
+        },
+        {
+          "videoId": "HZlYCvamxKM",
+          "title": "Breaking All Illusions",
+          "channel": "Dream Theater",
+          "durationMs": 746000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj",
+          "album": "A Dramatic Turn of Events"
+        },
+        {
+          "videoId": "mt1fgbYWu04",
+          "title": "Solitary Shell",
+          "channel": "Dream Theater",
+          "durationMs": 251000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj",
+          "album": "Greatest Hit (...and 21 Other Pretty Cool Songs)"
+        },
+        {
+          "videoId": "HEBfWQfyagY",
+          "title": "Dream Theater - Prophets of war by CoLapS3 aka Gabriel",
+          "channel": "migrappel",
+          "durationMs": 369000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HEBfWQfyagY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nIukJheTswDL_0Vp5dMNb44bq3_w"
+        },
+        {
+          "videoId": "JSLn3qGKT6U",
+          "title": "Dream Theater - Beneath The Surface \"Live At Luna Park\"",
+          "channel": "Deny Santos",
+          "durationMs": 359000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JSLn3qGKT6U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lAblVSx-Dm1LyBsYMPMPx-aU8Ciw"
+        },
+        {
+          "videoId": "9w-43_syeAc",
+          "title": "Dream Theater - Prophets Of War Bass cover by (Kex)",
+          "channel": "Kenshex11",
+          "durationMs": 369000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9w-43_syeAc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m5HBxU9fnCwRC8DW-Cn8MxhEH3MA"
+        },
+        {
+          "videoId": "-boKk8uhmcY",
+          "title": "Wither",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-boKk8uhmcY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kY612Mq3nyZRw6rYOE_Pd2a4w3qw"
+        },
+        {
+          "videoId": "c6mlq-1UomA",
+          "title": "Terjemah lirik  I walk beside you - Dreamtheater",
+          "channel": "SANREGGAE",
+          "durationMs": 269000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/c6mlq-1UomA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kMT5GsBSq3m52xeEYO_EqSaQu32w"
+        },
+        {
+          "videoId": "IPoUr3Fjjqg",
+          "title": "Dream Theater ~ Disappear ~ Live at Budokan [2004] [HD 1080p] [CC]",
+          "channel": "MysticRhythmsLive",
+          "durationMs": 366000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IPoUr3Fjjqg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-wptRWhAxjJleo-XaHsZqXIWgZw"
+        }
+      ],
+      "acceptable": [
+        "YVA8cW9bm1c"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Ministry of Lost Souls",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 897066,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "R5dC6ivNRH8",
+          "title": "The Ministry of Lost Souls",
+          "channel": "Dream Theater",
+          "durationMs": 898000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "sH3SjnKfS8M",
+          "title": "The Count of Tuscany (Live in Tokyo, 2010)",
+          "channel": "Dream Theater",
+          "durationMs": 1278000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kfd2gObx7i4sa60gShtqTK_vhqw9M5kCkx98xex8vv5pNovLe6rC1t-HVog0Th7nz8V0fV9JUaYTmvjp=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JGm39nelEZQ",
+          "title": "Sound Of The Valley Of Lost Souls",
+          "channel": null,
+          "durationMs": 227000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/i8R7mcg_7pRxUtcl4aKvWR7HaLMwh_5Z5BEbCHV0RQMILGQxcFqNFPcLbbdSIbIfhxxIDUaBCUAuVEIv=w120-h120-l90-rj",
+          "album": "Sound Of The Valley Of Lost Souls"
+        },
+        {
+          "videoId": "LcqFgOw81yE",
+          "title": "Build Me Up, Break Me Down",
+          "channel": "Dream Theater",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "D3apSCpy5d8",
+          "title": "The Answer Lies Within (2009 Remaster)",
+          "channel": "Dream Theater",
+          "durationMs": 333000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lTOPdxcMqFBnOfHszfdQ-KEaWbgghxxfRk0oelV9UhvCC9mG4VzSkkZ_LqaxLbXg_atgwW6bilIoqgI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "RltFpDBJxcs",
+          "title": "The Ministry of Lost Souls (Live at Orpheum Theater, Vancouver, Canada, 5/6/2008)",
+          "channel": "Dream Theater",
+          "durationMs": 910000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/G0WYvmVta6Huy7Wk_9QlzuTJVmht_0e_ORcgw7POYvhs7SZp8pS5Cv8HpE2pFjzkUTqePyxajnOp0r1J=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YtHcM29klfQ",
+          "title": "Dream Theater - The Ministry of Lost Souls [Live]",
+          "channel": "FullUser",
+          "durationMs": 909000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YtHcM29klfQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mff14fVlmPtEvIsrJ6_MNx076cSQ"
+        },
+        {
+          "videoId": "PB06auioy0Y",
+          "title": "Dream Theater - Finally free  ( Live From The Boston Opera House ) - with lyrics",
+          "channel": "D T F O R E V E R",
+          "durationMs": 709000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PB06auioy0Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRF4hMSZMGGv18Ujh_O5DEbpsmcw"
+        },
+        {
+          "videoId": "nEjXV-m5634",
+          "title": "Dream Theater - The Ministry Of Lost Souls PT-1 (chaos in motion)",
+          "channel": "hoshdt1",
+          "durationMs": 456000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nEjXV-m5634/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nYt0uB2i6tjifQ2mYsC3Ggc9Do0A"
+        },
+        {
+          "videoId": "Oy_7MaiuGNc",
+          "title": "Dream Theater - The Ministry of Lost Souls #1 Budokan 2008",
+          "channel": "JustinMetal88",
+          "durationMs": 416000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Oy_7MaiuGNc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lb8TEgQhln9QfiXoAoiSO9oeDz6A"
+        },
+        {
+          "videoId": "qQNwclvMRXE",
+          "title": "Dream Theater - The Count of Tuscany",
+          "channel": "Ronaldo Kanashiro",
+          "durationMs": 1215000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qQNwclvMRXE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXan97RCOtyk8E75nt7LSiB0RfEw"
+        },
+        {
+          "videoId": "dRBP1rpE5y8",
+          "title": "Forsaken",
+          "channel": "Dream Theater",
+          "durationMs": 338000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dRBP1rpE5y8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mP4JYE5pXQ7WavmXKTmJVSNjO65g"
+        }
+      ],
+      "acceptable": [
+        "R5dC6ivNRH8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "In the Presence of Enemies, Part II",
+        "albumTitle": "Systematic Chaos",
+        "durationMs": 998426,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "KOqFAHwYETg",
+          "title": "In the Presence of Enemies, Pt. 2",
+          "channel": "Dream Theater",
+          "durationMs": 999000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "yWW4kEAwahc",
+          "title": "Animate-Inanimate",
+          "channel": "John Petrucci",
+          "durationMs": 697000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/f8_QLgfGg0aPxLWjQIqJVTBehnqOpCLQumWFa4ufCHGEdhi7dXu6KcixsDLs1rAdzGXhe5jWtaUQyCQ=w120-h120-l90-rj",
+          "album": "Suspended Animation"
+        },
+        {
+          "videoId": "7XX5KXbIra4",
+          "title": "Forsaken",
+          "channel": "Dream Theater",
+          "durationMs": 336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj",
+          "album": "Systematic Chaos"
+        },
+        {
+          "videoId": "86h3BYGrRp8",
+          "title": "Awaken the Master",
+          "channel": "Dream Theater",
+          "durationMs": 588000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Uo-52tmjg__t0OeGNSuXPdKv6bk7sennl_7mIFUlOh5Yh-U_5eaJGL-86n039Q1NlouTse4y_gtG5-bn=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "xJinRZkANVs",
+          "title": "Sacrificed Sons",
+          "channel": "Dream Theater",
+          "durationMs": 643000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TqQYESwuyks",
+          "title": "VIII. Losing Time / Grand Finale",
+          "channel": "Dream Theater",
+          "durationMs": 360000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Dsa6zIWzbRA3Tv39rgsBGT3GqA0LtfFI3TRtuCSXfWSrF_rbRI40nT5W2eyfRGrDCn2q-RHfKcsRoX5w=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "RjrO5WwaRVs",
+          "title": "Dream Theater - In the Presence of Enemies 2 #1 Budokan 2008",
+          "channel": "JustinMetal88",
+          "durationMs": 572000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RjrO5WwaRVs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mnBbAEztsW8B9R5ykow3gM_hJ3UA"
+        },
+        {
+          "videoId": "e26d5uHhrfI",
+          "title": "Dream Theater - In the Presence of Enemies 2 #2 Budokan 2008",
+          "channel": "JustinMetal88",
+          "durationMs": 462000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/e26d5uHhrfI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m36EzO8wMt2IEVZQ5aQLaXtAVWkg"
+        },
+        {
+          "videoId": "esTbiZtUDp4",
+          "title": "Dream Theater - In The Presence Of Enemies Part 1 (VST cover)",
+          "channel": "Biocaust",
+          "durationMs": 527000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/esTbiZtUDp4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kUc_TXvjaaHfJ9hSipkSwka-dznA"
+        },
+        {
+          "videoId": "F-CEYJkCq2E",
+          "title": "Dream Theater - In The Presence of Enemies Pt 2 (1/2) Drums",
+          "channel": "sayeghdrummer",
+          "durationMs": 435000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/F-CEYJkCq2E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lVl8j6Q4XmFVETHjKsg2hMnbS1tA"
+        },
+        {
+          "videoId": "8K8GQANFdso",
+          "title": "In the Presence of Enemies Part 2 - Dream Theater Keyboard Cover",
+          "channel": "viniciusdm",
+          "durationMs": 196000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8K8GQANFdso/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lWQdUXJs5y5x-BgPojKnQFwjfnag"
+        },
+        {
+          "videoId": "30Qw0MWN79Y",
+          "title": "Dream Theater - In The Presence Of Enemies Pt.1 Ending Unison Solo",
+          "channel": "GuitarBear",
+          "durationMs": 28000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/30Qw0MWN79Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m64YlxJWlvy5N3pbeeFmmALZwMog"
+        }
+      ],
+      "acceptable": [
+        "KOqFAHwYETg"
+      ],
+      "note": ""
+    }
+  ]
+}

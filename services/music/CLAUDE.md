@@ -34,7 +34,7 @@ music-track-<id>`, one attempt, removed on complete/fail.
 `music-track.job.ts` (`runMusicTrack` holds the logic; `handleMusicTrack` wraps it for BullMQ):
 
 1. `musicTrackDownloadDetails(id)`: artist, album, title, duration, `youtubeVideoId`, `outputDir`,
-   `youtubeCookies`. `outputDir` is a resolved container directory inside the downloads root,
+   `youtubeCookies`, `recordingDisambiguation` (`139`, copied into the `TrackQuery`). `outputDir` is a resolved container directory inside the downloads root,
    never built from env (Article V). `api` does not create it; the job `mkdir -p`s it.
 2. `musicTrackDownloadStarted(id)`.
 3. With no `youtubeVideoId`: `src/match/search.ts` (youtubei.js, a song search plus a video search),
@@ -51,7 +51,11 @@ music-track-<id>`, one attempt, removed on complete/fail.
    the file is really in `outputDir`.
 6. Failures (`src/download/classify-failure.ts`): bot check, 429, IP block → `musicServiceBlocked`
    (`api` holds the whole queue and picks the `_with_cookies` key); `Video unavailable` and kin →
-   `musicTrackDownloadFailed(video_unavailable, false)`; anything else → `download_failed`, retryable.
+   `musicTrackDownloadFailed(video_unavailable, false)`; an age gate (`Sign in to confirm your age`,
+   `age-restricted`, checked before the unavailable list and absent from it, `139` REQ-7) →
+   `musicTrackDownloadFailed(error.music.age_restricted, true)`, and `api` stores
+   `error.music.age_restricted_with_cookies` instead when cookies are configured (`music` never
+   sends that variant); anything else → `download_failed`, retryable.
    A search error is blocked on a bot check or 429, else `download_failed`.
 
 How `api`'s answers are handled:
@@ -112,13 +116,36 @@ be exercised without getting an IP blocked. Searches still go to YouTube Music. 
 ## Matching and its measurement
 
 `src/match/score.ts` is pure: it normalises case, accents, punctuation, `feat.` clauses and
-bracketed suffixes, compares title and artist, applies the duration tolerance `max(3000 ms, 2 %)`,
-penalises version markers (live, cover, karaoke…) absent from the track, and ranks `SONG` >
-`VIDEO` > `UPLOAD` at an equal score. `MATCH_THRESHOLD` and the tolerance constants move only with
-the corpus:
+bracketed suffixes, compares title and artist (each at least 0.85), applies a duration window per
+result kind, penalises version markers (live, cover, karaoke…) absent from the track, and ranks
+`SONG` > `VIDEO` > `UPLOAD` at an equal score. Since `139`:
+
+- **Title tails (REQ-1).** A track title with `:` also compares each tail after a colon, so
+  `Act I: Scene One: Regression` matches `Scene One: Regression`.
+- **Numbering (REQ-2).** `Part`/`Pt`/`Pt.` followed by a Roman numeral I–X or an Arabic number reads
+  as one canonical form on both sides (`Part I` = `Pt. 1`, never `Pt. 2`); a Roman list marker
+  `I.`–`X.` at the start or after `:`, `/`, `(` is dropped; a bare pronoun `I` is kept.
+- **Articles (REQ-3).** A leading `the`/`a`/`an` is optional on both sides.
+- **Typos (REQ-4).** Inside `dice`, two words of 5+ characters at edit distance 1 count as shared
+  (exact matches first, each word consumed once); shorter words must match exactly.
+- **Duration window per kind (REQ-6).** A `SONG` passes within `max(8 s, 4 %)`
+  (`songToleranceMinMs`/`songToleranceRatio`); `VIDEO` and `UPLOAD` keep `max(3 s, 2 %)`. The
+  slope beyond the window is relative to that kind's window.
+- **Same-album window (REQ-6a, Amendments 0.3.0).** `search.ts` keeps a `SONG` result's album
+  (`SearchCandidate.album`, never sent to `api`). A `SONG` whose album matches the track's album
+  (`sameAlbum`: normalized like titles, so `Pt. 2` = `Pt. II`, dice at the threshold) passes within
+  `max(8 s, 8 %)` (`sameAlbumToleranceRatio`). A `VIDEO`/`UPLOAD`, or a `SONG` with no album or
+  another album, keeps the window above. It is bounded on purpose: two parts of one song on the
+  same album differ only by duration.
+- **Disambiguation (REQ-5).** `TrackQuery.recordingDisambiguation` is MusicBrainz's recording
+  disambiguation (`live, 2006-04-01: …`), from `musicTrackDownloadDetails`. Its folded words join
+  the track and album titles as allowed text in `versionMismatch`, so a marker it names (`live`) is
+  never a mismatch; a marker it does not name still is. `null`, `""` and absent mean none.
+
+`MATCH_THRESHOLD` and the tolerance constants move only with the corpus:
 
 ```bash
-bin/npm music run measure-matching          # precision/recall per threshold over fixtures/matching/
+bin/npm music run measure-matching          # precision/recall per threshold and per window (VIDEO/UPLOAD, SONG, SONG on the same album) over fixtures/matching/
 bin/cli music npx --no tsx scripts/record-matching.ts <albums.json>   # record new fixtures (hits YouTube)
 bin/cli music npx --no tsx scripts/search-track.ts "<artist>" "<title>" [album] [durationMs]
 ```

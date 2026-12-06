@@ -258,6 +258,8 @@ export class MusicLibraryService {
           barcode: detail.barcode,
           tracksSyncedAt: new Date(),
           torrentFallbackAt: null,
+          // Spec 139, NFR-3
+          disambiguationBackfilledAt: new Date(),
         },
       });
     });
