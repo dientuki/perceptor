@@ -14,6 +14,7 @@ type ListItem = {
   artists?: Person[];
   authors?: Person[];
   author?: Person;
+  album?: { name?: string } | null;
   thumbnail?: { contents?: { url: string; width: number }[] } | null;
 };
 
@@ -57,6 +58,7 @@ function toCandidate(item: ListItem, kind: CandidateKind): SearchCandidate | nul
     durationMs: item.duration ? Math.round(item.duration.seconds * 1000) : null,
     kind,
     thumbnailUrl: largestThumbnail(item),
+    album: kind === 'SONG' ? (item.album?.name ?? null) : null,
   };
 }
 

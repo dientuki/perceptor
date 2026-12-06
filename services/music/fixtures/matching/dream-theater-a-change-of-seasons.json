@@ -1,0 +1,588 @@
+{
+  "artist": "Dream Theater",
+  "album": "A Change of Seasons",
+  "musicbrainzReleaseId": null,
+  "recordedAt": "2026-12-05",
+  "note": "Production 2026-12-05: the four covers were no_match because every candidate says \"(Live at Ronnie Scott's Jazz Club…)\" and the version-marker penalty fired. MusicBrainz marks those recordings \"live, 1995-01-31: …\" (REQ-5, recordingDisambiguation). Only the Ronnie Scott's recording is acceptable for them.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A Change of Seasons: I. The Crimson Sunrise / II. Innocence / III. Carpe Diem / IV. The Darkest of Winters / V. Another World / VI. The Inevitable Summer / VII. The Crimson Sunset",
+        "albumTitle": "A Change of Seasons",
+        "durationMs": 1389000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "i9qZ4Tntg8I",
+          "title": "A Change of Seasons - The Crimson Sunrise / Innocence / Carpe Diem / The Darkest of Winters / Another World / The Inevitable Summer / The Crimson Sunset",
+          "channel": "Dream Theater",
+          "durationMs": 1389000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "yasVUTbPpk4",
+          "title": "A Change of Seasons I - The Crimson Sunrise (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 237000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj",
+          "album": "Once in a Livetime"
+        },
+        {
+          "videoId": "40QXPac2sQM",
+          "title": "like i need u",
+          "channel": "keshi",
+          "durationMs": 183000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kWSuovGFK8vdGuwBSbD2rF9r8OzJry4YhlARKyTx-gafuyLS7UZsaMdzF5USL0jdJ64BBnhQTfwi-20=w120-h120-l90-rj",
+          "album": "The Reaper"
+        },
+        {
+          "videoId": "_KaocnFqtg4",
+          "title": "A Change of Seasons - VII. The Crimson Sunset (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj",
+          "album": "Once in a Livetime"
+        },
+        {
+          "videoId": "ina-aU-NCMA",
+          "title": "A Change of Seasons (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 1473000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "v8BCa4ab258",
+          "title": "A Change of Seasons IV - The Darkest of Winters (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 198000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj",
+          "album": "Once in a Livetime"
+        },
+        {
+          "videoId": "N5-KxhsF688",
+          "title": "DREAM THEATER - A Change Of Seasons (Full Album 1995 EP)",
+          "channel": "Mr.Gaetano",
+          "durationMs": 3448000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/N5-KxhsF688/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3moOH_TukhuJLBpCgfzEW4nsnX6tQ"
+        },
+        {
+          "videoId": "LDIhGoOxxDA",
+          "title": "A Change Of Seasons - Encore Live (Sherinian, LaBrie, Myung, Petrucci and Portnoy) - Dream Theater",
+          "channel": "Edna T. Rudolf",
+          "durationMs": 1373000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LDIhGoOxxDA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mJW5jtCxQguvMAbuhIkvwzwZHZ9w"
+        },
+        {
+          "videoId": "YQhSjwHtguQ",
+          "title": "A Change of Seasons",
+          "channel": "Just Wild Beat",
+          "durationMs": 1226000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YQhSjwHtguQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mmLsyltZL_58zMQvxyDidq-H9Grw"
+        },
+        {
+          "videoId": "emAvtTDemjU",
+          "title": "Dream Theater - A Change of Seasons",
+          "channel": "Serban Nastasescu",
+          "durationMs": 1387000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/emAvtTDemjU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nZqNVCp30uWIByufW3UCvQfXGAaQ"
+        },
+        {
+          "videoId": "TBcFHdDvlpg",
+          "title": "Dream Theater - Home For The Holidays Vol.3",
+          "channel": "Steve Vazquez",
+          "durationMs": 8015000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TBcFHdDvlpg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kmfoU4U5mA_zmTA_o_cIRCC4UpPw"
+        },
+        {
+          "videoId": "AqVLXj_1tjs",
+          "title": "Dream Theater - A Change Of Seasons: III. Carpe Diem Arpeggio",
+          "channel": "Sunghyun Kim",
+          "durationMs": 113000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AqVLXj_1tjs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mOj6OuPvybIkZYX9Dc-wS4KbKu3Q"
+        }
+      ],
+      "acceptable": [
+        "i9qZ4Tntg8I"
+      ],
+      "note": "YouTube Music lists the suite without the roman numerals."
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Funeral for a Friend / Love Lies Bleeding",
+        "albumTitle": "A Change of Seasons",
+        "durationMs": 649000,
+        "recordingDisambiguation": "live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK"
+      },
+      "candidates": [
+        {
+          "videoId": "O8CFWQpJQpk",
+          "title": "Funeral for a Friend / Love Lies Bleeding (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 650000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "9cbD1VCrdOg",
+          "title": "Magic Theater (For Madmen Only)",
+          "channel": null,
+          "durationMs": 325000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xM6TuhE7SdA3DF9Nq4Gcdm1JB_E47yZAxaDRqh2ZBjk1wZW3L0I5kvB3_CfqkbiIrHcfUZUjP-3dv2gmw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "REfKNbNndzo",
+          "title": "Funeral For A Friend / Love Lies Bleeding",
+          "channel": "Elton John",
+          "durationMs": 667000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/unJnxDEPuJzB3e9NF9H49ZkIBsccjJabj0MnHjGNt6Rdtgz8DTGFMFTOACDwB4Fy6xzNkrEEm31hDg3m=w120-h120-l90-rj",
+          "album": "Goodbye Yellow Brick Road"
+        },
+        {
+          "videoId": "He_V9IjywBc",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "RN0zLD9K6wU",
+          "title": "Spirits of Dead",
+          "channel": "Theatre of Love",
+          "durationMs": 292000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/dPykga6JyuXXp4BlE2w9MjXYl09HPR3v4hWyJi_NAa0eyqsvTAMAjIclwoM3gEb_GhQvjOO9l6LSjV7vOw=w120-h120-l90-rj",
+          "album": "My Love Is Dedde"
+        },
+        {
+          "videoId": "cCDLqz0NdCY",
+          "title": "Scene Three: II. Fatal Tragedy",
+          "channel": "Dream Theater",
+          "durationMs": 410000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "mPSzokpzJ9g",
+          "title": "Dream Theater - Funeral For A Friend/Love Lies Bleeding [Better Audio Quality]",
+          "channel": "Thomas Glenn",
+          "durationMs": 650000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mPSzokpzJ9g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m0NuuK-nkj8u0IhFqgmEfmufpu0Q"
+        },
+        {
+          "videoId": "TEUlL3HTjM8",
+          "title": "Dream Theater - Funeral For A Friend / Love Lies Bleeding (HQ)",
+          "channel": "Cigla54",
+          "durationMs": 639000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TEUlL3HTjM8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lO_sLrccOHY9zp6aQTn-foXO7i8Q"
+        },
+        {
+          "videoId": "E3INywSrEY8",
+          "title": "DEJA VOODOO BAND - DVB - Funeral for a Friend - Love Lies Bleeding Elton John cover",
+          "channel": "DrumFun11",
+          "durationMs": 643000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/E3INywSrEY8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nkiEjxZ-14XX65fdatB0hEdIle7w"
+        },
+        {
+          "videoId": "BzaLAcTWUuE",
+          "title": "🎧 Dream Theater - Funeral For a Friend - Love Lies Bleeding #AnimatedAlbumCover",
+          "channel": "💿 Animated Album Covers",
+          "durationMs": 662000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BzaLAcTWUuE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kL6O6ASPG8t7oSLwWquAGk2pOrOQ"
+        },
+        {
+          "videoId": "gaiIVGx_iNc",
+          "title": "Elton John - Funeral for a Friend / Love Lies Bleeding",
+          "channel": "OfficialTalOfer",
+          "durationMs": 387000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gaiIVGx_iNc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mC0kA6Hlvv_f36J99sAf6lYjWngw"
+        },
+        {
+          "videoId": "Mcxyz_gKzU4",
+          "title": "epsilon live holbrook 09  - funeral for a friend / love lies bleeding (elton john)",
+          "channel": "Marky Daly",
+          "durationMs": 603000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Mcxyz_gKzU4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m4HF0mYEsvybbdGMHG7dTTqvXtfQ"
+        }
+      ],
+      "acceptable": [
+        "O8CFWQpJQpk"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Perfect Strangers",
+        "albumTitle": "A Change of Seasons",
+        "durationMs": 333000,
+        "recordingDisambiguation": "live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK"
+      },
+      "candidates": [
+        {
+          "videoId": "o0KD3jaBxAM",
+          "title": "Perfect Strangers (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "Okd5a_O0-zw",
+          "title": "Perfect Strangers",
+          "channel": "Munich All Stars",
+          "durationMs": 202000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/W2VXTLRhXAzTkMtYNPlLr1QzKzzWFPtYpn6r0FCsjOV429g7fh0NId3ZRSuNCjzplYPMwL0mRPtk-FdT=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fuwqChvHPfk",
+          "title": "Lifting Shadows Off a Dream",
+          "channel": "Dream Theater",
+          "durationMs": 370000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj",
+          "album": "Greatest Hit (...and 21 Other Pretty Cool Songs)"
+        },
+        {
+          "videoId": "hMEFWpVmI_A",
+          "title": "Perfect Strangers",
+          "channel": "Freak on a Leash",
+          "durationMs": 330000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Uka_he80hsaeLnfBNz6eDK-5xU0QyJ7GRxYbUqL-rNamzqgJkusIx3jTMEI0pqzFGP4HbyJ2-e5M7dNPFg=w120-h120-l90-rj",
+          "album": "Aces High Metal"
+        },
+        {
+          "videoId": "tYQBp7VZ2Mk",
+          "title": "Child In Time",
+          "channel": "Perfect Strangers",
+          "durationMs": 691000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/tBAPKVoSRiVK7qbASTItRcOX-H2iRtV2yVXbbl8ZQNYwHvWruoqy5z-zqYhOzs4P99bqajX2RgF6sne2-w=w120-h120-l90-rj",
+          "album": "Purple Party Tribute To Deep Purple"
+        },
+        {
+          "videoId": "HH56cH252T8",
+          "title": "A Tempting Offer",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "9Ci8dpsJp2g",
+          "title": "Dream Theater - Perfect Strangers",
+          "channel": "feriacc02",
+          "durationMs": 336000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9Ci8dpsJp2g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3llzzz73YY0k7f3xNbTilQLja_QbQ"
+        },
+        {
+          "videoId": "EfLYvbRi0zA",
+          "title": "Strange Kind of Women - Perfect Strangers - live at La Grande Ourse Concert Hall",
+          "channel": "Strange Kind of Women",
+          "durationMs": 383000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EfLYvbRi0zA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kLm3xBujnTdYLaY75Yw492cF7VxQ"
+        },
+        {
+          "videoId": "L7_IzSsVEgE",
+          "title": "Dream Theater - Perfect Strangers (O'Rock Cover)",
+          "channel": "Jombond channel",
+          "durationMs": 283000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/L7_IzSsVEgE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kHOCAy_gEf1Ri-RD6sBS-1dbBmOQ"
+        },
+        {
+          "videoId": "dEu27Vlw7pc",
+          "title": "Perfect Strangers",
+          "channel": "Animallouthan",
+          "durationMs": 334000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dEu27Vlw7pc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mgB8qQkujuTse60VqTKNNVckJthQ"
+        },
+        {
+          "videoId": "6mMHbBbkxas",
+          "title": "12 Rockada - Perfect Strangers (Deep Purple/Dream Theater cover)",
+          "channel": "Ivo Minchev",
+          "durationMs": 336000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6mMHbBbkxas/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l6JcPJoP22CnCP9SjpmOtrIioZ_Q"
+        },
+        {
+          "videoId": "7_sYMlK1plY",
+          "title": "dream theater perfect strangers  (black jack cover)",
+          "channel": "Wiji Setiawan ( ROCK'n FISHING )",
+          "durationMs": 368000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7_sYMlK1plY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mAxhPPu_QGi9nAVACZAkctrh210Q"
+        }
+      ],
+      "acceptable": [
+        "o0KD3jaBxAM"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Rover / Achilles Last Stand / The Song Remains the Same",
+        "albumTitle": "A Change of Seasons",
+        "durationMs": 449000,
+        "recordingDisambiguation": "live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK"
+      },
+      "candidates": [
+        {
+          "videoId": "-585zzA5bMs",
+          "title": "Led Zeppelin Medley - The Rover / Achilles Last Stand / The Song Remains the Same (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 449000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "zOYpduX68js",
+          "title": "Addams Family Theme",
+          "channel": null,
+          "durationMs": 53000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/G_XGmML2XqrcBTB8gyokOaawJm8bsO1S0cmgMkdKArNU0rZyWWqFQrlqpdNjnHVVWuSRumCR8ND-dlhn=w120-h120-l90-rj",
+          "album": "The Addams Family (Original Motion Picture Soundtrack)"
+        },
+        {
+          "videoId": "364qY0Oz-xs",
+          "title": "Only Love Can Break Your Heart",
+          "channel": "Neil Young",
+          "durationMs": 189000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zrJZnkoiQPYkFZUKPIxJfFH9Q-wLu91sPjyCrzgcaVXgEEol572c9I_mtjePHaziWEF1anjAqdGNHW1D=w120-h120-l90-rj",
+          "album": "After the Gold Rush (2009 Remaster)"
+        },
+        {
+          "videoId": "gYyasBjwoCc",
+          "title": "Flowers Never Bend with the Rainfall",
+          "channel": "Paul Simon",
+          "durationMs": 138000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SYC-BPDsQw6C9tJRcbZ_yQKOpYhs3Y2qxSJ6p4uMU4RmYeoYiHPvSnMjjzSJJx7WoeTr1m2KUOdHEKZj_A=w120-h120-l90-rj",
+          "album": "The Paul Simon Songbook"
+        },
+        {
+          "videoId": "BniLfmgga78",
+          "title": "Death by Design",
+          "channel": "Lloyd Banks",
+          "durationMs": 244000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/YvyVe7n1qNoe7ACTkvqIPlddjYf4TsnP1-DjiWryIrQxbJYRppFjzR2_eTexGiBfPMAz2Ve-APd67__K=w120-h120-l90-rj",
+          "album": "The Course of the Inevitable"
+        },
+        {
+          "videoId": "nwT7AobR2No",
+          "title": "Sit around the Fire",
+          "channel": "Jon Hopkins, Ram Dass",
+          "durationMs": 503000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ppwwIIw2mjRQCFAimiCR_WY_ZjuU2LS4cQBPFd7wFajzXOLF9C7ARoCtFRXKty_mlZeutNvLA7xnrXv7=w120-h120-l90-rj",
+          "album": "Sit around the Fire"
+        },
+        {
+          "videoId": "kPusvpkNA04",
+          "title": "Dream Theater - The Rover - Achilles Last Stand - The Song Remains The Same (Live)",
+          "channel": "Dream Theater Songs",
+          "durationMs": 450000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kPusvpkNA04/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nYEIvNiv9o_BQm0bX-6sOsF1ylvw"
+        },
+        {
+          "videoId": "3Hp8m4SWjfY",
+          "title": "The Rover - Achilles Last Stand (The Smedleys)",
+          "channel": "Paulo Malaman",
+          "durationMs": 392000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3Hp8m4SWjfY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nlFOy7TH11tmfua6cWgSXUO44ixQ"
+        },
+        {
+          "videoId": "hW_WLxseq0o",
+          "title": "Kashmir (Remaster)",
+          "channel": "Led Zeppelin",
+          "durationMs": 542000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hW_WLxseq0o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m1BviJVG11e36ALOujwqQUCAtxkg"
+        },
+        {
+          "videoId": "4gT63xovuWE",
+          "title": "Led Zeppelin - Since I've Been Loving You (Live at Madison Square Garden 1973) [Official Video]",
+          "channel": "Led Zeppelin",
+          "durationMs": 489000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4gT63xovuWE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lkpyRGowBxUpcMDXZ-pPUE6g_Jfw"
+        },
+        {
+          "videoId": "mBCNLzhHYYo",
+          "title": "Dream Theater - The Spirit Carries On Score",
+          "channel": "Santeri Rusila",
+          "durationMs": 587000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mBCNLzhHYYo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nr-O1lNjVmcKPsgR-7YgpgNh7I9w"
+        },
+        {
+          "videoId": "kW3xDZrlBQs",
+          "title": "No Quarter (Live at MSG 1973)",
+          "channel": "Led Zeppelin",
+          "durationMs": 198000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kW3xDZrlBQs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nOiEZlBNebojozUAUQkF3_o0TQnQ"
+        }
+      ],
+      "acceptable": [
+        "-585zzA5bMs"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Big Medley: In the Flesh? / Carry On Wayward Son / Bohemian Rhapsody / Lovin, Touchin, Squeezin / Cruise Control / Turn It On Again",
+        "albumTitle": "A Change of Seasons",
+        "durationMs": 634000,
+        "recordingDisambiguation": "live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK"
+      },
+      "candidates": [
+        {
+          "videoId": "Oog4WsKPJ7I",
+          "title": "The Big Medley - In the Flesh? / Carry on Wayward Son / Bohemian Rhapsody / Lovin, Touchin, Squeezin / Cruise Control / Turn It on Again (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 634000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "i9qZ4Tntg8I",
+          "title": "A Change of Seasons - The Crimson Sunrise / Innocence / Carpe Diem / The Darkest of Winters / Another World / The Inevitable Summer / The Crimson Sunset",
+          "channel": "Dream Theater",
+          "durationMs": 1389000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "ZFsx_VnWabQ",
+          "title": "Tenement Funster / Flick of the Wrist / Lily of the Valley",
+          "channel": "Dream Theater",
+          "durationMs": 499000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fKOGxwgK6fKUutN3EMMBCzey92xsoW50d36ww-TzYJqib_AlNxZ2GN0zQ8BtkxAwtuXnksFeCLzbhhyV=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-585zzA5bMs",
+          "title": "Led Zeppelin Medley - The Rover / Achilles Last Stand / The Song Remains the Same (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 449000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj",
+          "album": "A Change of Seasons"
+        },
+        {
+          "videoId": "41Z1amot0QM",
+          "title": "These Walls",
+          "channel": "Dream Theater",
+          "durationMs": 457000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "L7jV2n9mLd4",
+          "title": "Lovin', Touchin', Squeezin'",
+          "channel": "Journey",
+          "durationMs": 231000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/G8PjkqLrLCuVT9lDD7o3ErXxfYqfGrjaJGQQPltuUWOCGeE3hO_xqL30dQznNakax19ZQhFzKqXofCc0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "nhDPIgM1xQw",
+          "title": "The Big Medley - Dream Theater (Good sound quality)",
+          "channel": "XD",
+          "durationMs": 635000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nhDPIgM1xQw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3llM07iLfbqeYx3h5_sDHiWIgsw1w"
+        },
+        {
+          "videoId": "gfzSSX6EOJA",
+          "title": "DREAM THEATER - The Big Medley (LIVE)",
+          "channel": "Christophe AUDEBERT",
+          "durationMs": 634000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gfzSSX6EOJA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k4-82SkO3pJvxpRoAQ0g5xQRR32Q"
+        },
+        {
+          "videoId": "dztb6wqUVNg",
+          "title": "Dream Theater - The Best of Times - Guitar Solo",
+          "channel": "Dr.Viossy",
+          "durationMs": 244000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dztb6wqUVNg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzfhjYSDZZslufMZWG0kqH4mfBpA"
+        },
+        {
+          "videoId": "wp-x6HRwA6o",
+          "title": "Dream Theater Plays Metallica Live@ Leipzig 2025",
+          "channel": "Eilenburg Chapter",
+          "durationMs": 96000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wp-x6HRwA6o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k7LHhLnm5YHeCI6tfjniEWBkrUvQ"
+        },
+        {
+          "videoId": "PrbOF99HECE",
+          "title": "Dream Theater - The Big Medley (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Alessandro Rossi",
+          "durationMs": 634000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PrbOF99HECE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kEMVYKJJzxwFaF0SoDG7XMlYNrWw"
+        },
+        {
+          "videoId": "rCMpMeCX7sA",
+          "title": "Dream Theater - Full Show - Rochester, NY 3/17/2025",
+          "channel": "Project Live Music",
+          "durationMs": 9988000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rCMpMeCX7sA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lavEMPXBjXbqZ5B98fHmBBc1wTMQ"
+        }
+      ],
+      "acceptable": [
+        "Oog4WsKPJ7I"
+      ],
+      "note": ""
+    }
+  ]
+}

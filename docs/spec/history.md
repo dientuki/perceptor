@@ -23,6 +23,61 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-05: `139` Amendments 0.3.0, same-album `SONG` window (`music` only)
+
+**Scope.** `music` only: no schema change, no contract change. A `SONG` whose YouTube Music album
+matches the track's album passes within `max(8 s, 8 %)` (REQ-6a). Avantasia *The Metal Opera,
+Pt. II* is recorded as a 13th fixture, and the album was filled into the other 12 by re-searching.
+
+| Check | Result |
+| :-- | :-- |
+| `music` tests | 10 files, 133 tests passed |
+| `music` typecheck | 0 errors |
+
+- **`measure-matching`.** 13 albums, 160 tracks. As searched: precision 100 %, recall 99.4 %. With
+  song results removed: precision 100 %, recall 93.5 %.
+- **Without the widening.** Recall is 97.5 %, with the three Avantasia tracks missed.
+- **Production check.** 219 of 219 unchanged.
+
+Both runs used a throwaway `node:24.18.0-alpine` container, because the dev stack was down and
+`ptor` was running.
+
+## 2026-12-05: `139-youtube-match-false-negatives` (implemented, 9 of 11 ACs observed)
+
+**Scope.** `api`, `music`, `web`.
+
+- **Scorer.** `music`'s `score.ts` adds the following rules:
+  - title tails after `:`;
+  - `Part`/`Pt.` numbering and Roman list markers canonicalized;
+  - leading `the`/`a`/`an` ignored on both sides;
+  - one edit tolerated in title words of 5+ letters;
+  - a per-kind duration window: `SONG` `max(8 s, 4 %)`, `VIDEO`/`UPLOAD` unchanged.
+- **Disambiguation.** `api` stores `MusicTrack.recordingDisambiguation`, serves it on `MusicTrackDownloadDetails` and fills existing albums with a boot pass, marked by `MusicAlbum.disambiguationBackfilledAt`. Its words allow version markers, so a `live, …` recording matches `(Live at …)`.
+- **Age gate.** yt-dlp's age gate is `error.music.age_restricted`, retryable. `api` stores `_with_cookies` when cookies are stored. `web` has both strings in `en`/`es`.
+
+**Migration.** `20261205224417_music_track_disambiguation`, two nullable columns. `prisma migrate status`: 76 migrations, up to date. The dev backfill filled 390 + 30 albums, with 858 tracks carrying a disambiguation.
+
+**Contract.** `schema.gql` gains one hunk: `recordingDisambiguation: String` on `MusicTrackDownloadDetails`, as in the spec's delta. `graphql-contract.md` has a new `## 139` section.
+
+**Measurement.**
+
+| Check | Result |
+| :-- | :-- |
+| `bin/npm api run test` | 169 suites, 3107 tests passed |
+| `bin/npm music test` | 10 files, 128 tests passed |
+| `bin/npm worker test` | 84 files, 1416 tests passed |
+| `api` typecheck | 0 errors |
+| `music` typecheck | 0 errors |
+| `web` typecheck | 0 errors |
+| `check-messages.mjs` | OK, 1330 keys |
+| `bin/comments` | PASS, 4359 locators |
+
+- **Lint.** `bin/npm web run lint` fails with 133 pre-existing errors, none in `messages/`.
+- **`measure-matching`.** It ran over 12 fixtures and 150 tracks, 6 of them recorded live for this spec. As searched: precision 100 %, recall 99.3 %. With song results removed: precision 100 %, recall 93.5 %.
+- **Production check (`ptor` export).** 219 of 219 automatic matches are unchanged, and 17 of 18 former `no_match` tracks now match.
+
+**Live pass.** The dev stack ran 22 acquisitions, all matched or adopted correctly. AC-4 and AC-10 were exercised with a forced backfill and with MusicBrainz blocked in the `api` container. AC-7 is open on a real adult-account cookie file. AC-8 is open on a known removed video id. A made-up id surfaced a pre-existing classifier gap: yt-dlp's "This video is unavailable" reads `download_failed`.
+
 ## 2026-12-05: `138-music-cover-and-genre-settings` (implemented, 3 of 11 ACs observed)
 
 **Scope.** `api`, `web`, `worker`.

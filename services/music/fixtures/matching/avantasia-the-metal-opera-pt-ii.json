@@ -1,0 +1,1229 @@
+{
+  "artist": "Avantasia",
+  "album": "The Metal Opera, Pt. II",
+  "musicbrainzReleaseId": "f1e7918c-0651-4b85-b14b-60324effe2c2",
+  "recordedAt": "2026-12-06",
+  "note": "Durations are the production edition's (ptor, album 945), which run 0-16 s shorter than YouTube Music's. Acceptable ids are the ones production holds; six of them were picked by hand before the same-album window existed.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "The Seven Angels",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 844986
+      },
+      "candidates": [
+        {
+          "videoId": "kuQCeNyFr5c",
+          "title": "The Seven Angels",
+          "channel": "Avantasia",
+          "durationMs": 858000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "mAVVYmq2M5I",
+          "title": "The Moorlands At Twilight (feat. Michael Kiske)",
+          "channel": "Avantasia",
+          "durationMs": 310000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "ZIHHtcSG1C8",
+          "title": "Mystery of a Blood Red Rose",
+          "channel": "Avantasia",
+          "durationMs": 231000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rWb-k32cVfot8Uv9WF6Ap-UVOTcRm8QsXKWTxadGz_y6qCBSHCJaC3nUd768NNvBIBblJ5qh_jbD-ugA=w120-h120-l90-rj",
+          "album": "Ghostlights"
+        },
+        {
+          "videoId": "zoaz3_uYYKk",
+          "title": "Blizzard On A Broken Mirror (feat. Andre Matos)",
+          "channel": "Avantasia",
+          "durationMs": 367000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/13jjIb__ws0x1AuXoSrQTZQdl6mlGpJdjWIYFvqIn5-rks__f24Mv1gPIHM6p7qvhnkCVuW8vtPkX5C2=w120-h120-l90-rj",
+          "album": "The Wicked Symphony"
+        },
+        {
+          "videoId": "ZqHEkCaMTzY",
+          "title": "The Toy Master (Alternative Version)",
+          "channel": "Avantasia",
+          "durationMs": 380000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "Qt3Xir_cLu8",
+          "title": "Promised Land (feat. Jorn Lande)",
+          "channel": "Avantasia",
+          "durationMs": 287000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/eTGdoNUX0bMXl6trN4E3KFUT5QmzU5KmyfeQ3eJ4M6VFnNez-nX5n91_s5YNVKCKygXHwmlrJbOCOnCm=w120-h120-l90-rj",
+          "album": "Angel Of Babylon"
+        },
+        {
+          "videoId": "4TJMzypT2UI",
+          "title": "1 The Seven Angels (The Metal Opera 2) \"AVANTASIA\"",
+          "channel": "ELMUNDODETOBISAMET",
+          "durationMs": 858000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4TJMzypT2UI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kLmjhoL6D_fZbYcGCz-2_IspjtKQ",
+          "album": null
+        },
+        {
+          "videoId": "EC3nqLhkR9Q",
+          "title": "Avantasia - Sign Of The Cross (The Flying Opera Around The World In Twenty Days)",
+          "channel": "TheDreamaker1987",
+          "durationMs": 517000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EC3nqLhkR9Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kIk-uPLI-h5gt-U1bMsOQnDirVLA",
+          "album": null
+        },
+        {
+          "videoId": "NvgsAWuQsVo",
+          "title": "Avantasia - The Seven Angels",
+          "channel": "뇨뇨",
+          "durationMs": 882000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NvgsAWuQsVo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kWx4zu960DEzWKIGm0oejmigQ3kQ",
+          "album": null
+        },
+        {
+          "videoId": "wcVNbz2Xh_Y",
+          "title": "Avantasia - The Seven Angels (SUB En Español)",
+          "channel": "IA MUSIC",
+          "durationMs": 851000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wcVNbz2Xh_Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3noPP0hqFLZYygD1XbdkyTuIdN5lw",
+          "album": null
+        },
+        {
+          "videoId": "rEQSHVm91tM",
+          "title": "Avantasia-The Seven Angels 1/2 (by Korean amateur musicians)",
+          "channel": "voclover",
+          "durationMs": 449000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rEQSHVm91tM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l1bhtY9wEcneqLzlVRkCnDAa8JDw",
+          "album": null
+        },
+        {
+          "videoId": "yg-32mWU8_E",
+          "title": "The Witch (Instrumental)",
+          "channel": "Avantasia",
+          "durationMs": 256000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yg-32mWU8_E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kZRWgMk6mRdXxcthd7aw03IB2hmA",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "kuQCeNyFr5c"
+      ],
+      "note": "SONG on the album, +13.0 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "No Return",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 264493
+      },
+      "candidates": [
+        {
+          "videoId": "rqebhllNMqM",
+          "title": "No Return",
+          "channel": "Avantasia",
+          "durationMs": 269000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "vOyVAkMQ5oQ",
+          "title": "The Wicked Symphony (feat. Jorn Lande & Russell Allen)",
+          "channel": "Avantasia",
+          "durationMs": 569000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/13jjIb__ws0x1AuXoSrQTZQdl6mlGpJdjWIYFvqIn5-rks__f24Mv1gPIHM6p7qvhnkCVuW8vtPkX5C2=w120-h120-l90-rj",
+          "album": "The Wicked Symphony"
+        },
+        {
+          "videoId": "-GqwSDTQzL8",
+          "title": "Bring On The Night (80s Version)",
+          "channel": "Avantasia",
+          "durationMs": 250000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "k4wvLG3MwdE",
+          "title": "I Don't Believe In Your Love (feat. Oliver Hartmann & Rudolf Schenker)",
+          "channel": "Avantasia",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "V4_E-5uDaLs",
+          "title": "Lost in Space (feat. Amanda Somerville)",
+          "channel": "Avantasia",
+          "durationMs": 233000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "nh1Oxy9uTuM",
+          "title": "What's Left of Me",
+          "channel": "Avantasia",
+          "durationMs": 309000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Z0fFhCU9cvV-01VQpt_BJjxIaUqcaU0Daqz5L6EjOPYnKwk_eZRxh9SUWHLermxdeSUhzOQTI8s1STw=w120-h120-l90-rj",
+          "album": "The Mystery of Time"
+        },
+        {
+          "videoId": "VSi56STfBuw",
+          "title": "Avantasia - No Return ( The Flying Opera ) .",
+          "channel": "Leonardo Costa",
+          "durationMs": 328000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VSi56STfBuw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kz0fLAEdp-u6sAQwiCqZZhsVEZhw",
+          "album": null
+        },
+        {
+          "videoId": "V9OxLoWrypw",
+          "title": "Avantasia - No Return Lyrics",
+          "channel": "NilDerp",
+          "durationMs": 269000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/V9OxLoWrypw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kRuosy-bKsas42e31Y6y26DguEwA",
+          "album": null
+        },
+        {
+          "videoId": "SRYyG_TKxXk",
+          "title": "Andre Matos - I Will Return (OFFICIAL VIDEO)",
+          "channel": "Andre Matos - Maestro Of Rock - Documentary",
+          "durationMs": 310000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SRYyG_TKxXk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m6CKFKy8Mec2Q-0bJI1QoQ39jKbw",
+          "album": null
+        },
+        {
+          "videoId": "h3kbWVKl_kY",
+          "title": "Avantasia - No Return [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 271000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/h3kbWVKl_kY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ltiFqfIzbvhykHsjaVdxkgZCQ5_A",
+          "album": null
+        },
+        {
+          "videoId": "BwUPM65TnKw",
+          "title": "Avantasia - Farewell (Amanda Somerville) [The Flying Opera 2011]",
+          "channel": "Fernando Power 7",
+          "durationMs": 393000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BwUPM65TnKw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k9HCp3AgvneMdxruy0toWuhP-zNA",
+          "album": null
+        },
+        {
+          "videoId": "vrlKNMnVpRs",
+          "title": "Avantasia - No Return",
+          "channel": "Icarus Metal",
+          "durationMs": 269000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vrlKNMnVpRs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lNCJ8jghvI5PMwR5tYpBNnL5QBOA",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "rqebhllNMqM"
+      ],
+      "note": "SONG on the album, +4.5 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "The Looking Glass",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 276893
+      },
+      "candidates": [
+        {
+          "videoId": "hRYVfVn0Yzs",
+          "title": "The Looking Glass",
+          "channel": "Avantasia",
+          "durationMs": 293000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "Fimac-FW0n4",
+          "title": "Cry Just A Little (feat. Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "rzJwIuOalic",
+          "title": "Bring On The Night (feat. Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 249000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "czJJBH-7J5s",
+          "title": "The Raven Child (feat. Hansi Kürsch & Jorn Lande)",
+          "channel": "Avantasia",
+          "durationMs": 675000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fSnn3Gwd6x0EPMaia4eXK1Z-7KgAYwtFh6l0GXZO0tNEvw-dq55VePMd1MiWM4Vsh4ulyTyFNMKDUOzd2Q=w120-h120-l90-rj",
+          "album": "Moonglow"
+        },
+        {
+          "videoId": "4ma70dG3zjY",
+          "title": "Misplaced Among The Angels (feat. Floor Jansen)",
+          "channel": "Avantasia",
+          "durationMs": 317000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Dvvh7rIfnEoiP4yrybnOBYjU3w3X3kEn1h6Y_EPe6HcvG6X1F_7wpS7IUjvOmgjn0aiL0Zf6F5U1NhA=w120-h120-l90-rj",
+          "album": "A Paranormal Evening with the Moonflower Society"
+        },
+        {
+          "videoId": "Ls46nq50VC0",
+          "title": "Here Be Dragons (feat. Geoff Tate)",
+          "channel": "Avantasia",
+          "durationMs": 534000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "ibU9zsrbF5A",
+          "title": "Avantasia - The Looking Glass",
+          "channel": "Avantasia & Edguy Fanclub",
+          "durationMs": 290000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ibU9zsrbF5A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k6sLHPelD3ESQaIuFV_kCDZWvRaw",
+          "album": null
+        },
+        {
+          "videoId": "WsbLLB0r9Xc",
+          "title": "Avantasia - The Looking Glass [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 288000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/WsbLLB0r9Xc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nomiz0mHXoUVObRYQaF8zSNkTYOQ",
+          "album": null
+        },
+        {
+          "videoId": "LeMJjXj64V8",
+          "title": "Avantasia-The Looking Glass",
+          "channel": "gabsteck",
+          "durationMs": 279000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LeMJjXj64V8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOOsQvyT3ig5Dy5Q_OBX32lVLKHg",
+          "album": null
+        },
+        {
+          "videoId": "PKseHClfrJg",
+          "title": "STAR WARS BATTLEFRONT「GMV」- THE LOOKING GLASS",
+          "channel": "Ghost Produções",
+          "durationMs": 296000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PKseHClfrJg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m6Fvc-eZz-jyrSOA4oulY6eOOoGw",
+          "album": null
+        },
+        {
+          "videoId": "Pv9CbFUDpF0",
+          "title": "Return to the Looking Glass (feat. Merethe Soltvedt)",
+          "channel": "Eternal Eclipse",
+          "durationMs": 136000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Pv9CbFUDpF0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mK-aN-s800FS_mhZiVJlkcSeESnQ",
+          "album": null
+        },
+        {
+          "videoId": "gBQf1sLwrrE",
+          "title": "Avantasia - Runaway Train with Lyrics",
+          "channel": "Matija Lazovic",
+          "durationMs": 525000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gBQf1sLwrrE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nFVsGpM3kyimQH-asXlBoYer7YeQ",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "hRYVfVn0Yzs"
+      ],
+      "note": "SONG on the album, +16.1 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "In Quest For",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 226920
+      },
+      "candidates": [
+        {
+          "videoId": "pOomQtWgOWI",
+          "title": "In Quest For",
+          "channel": "Avantasia",
+          "durationMs": 234000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "Ls46nq50VC0",
+          "title": "Here Be Dragons (feat. Geoff Tate)",
+          "channel": "Avantasia",
+          "durationMs": 534000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "1wuALDsEQgc",
+          "title": "The Scarecrow (feat. Jorn Lande & Michael Kiske)",
+          "channel": "Avantasia",
+          "durationMs": 673000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "2Dsw2mOq-aM",
+          "title": "What Kind Of Love (feat. Amanda Somerville & Michael Kiske)",
+          "channel": "Avantasia",
+          "durationMs": 296000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "A5XFnEjtz9k",
+          "title": "The Final Sacrifice",
+          "channel": "Avantasia",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XuvVHmnPFZminBA9EgL_E1l9fswl4bzAA3IqSzu7Ge3JM6V__K7_7ODjd0LVyp8BQZe-gLOe0Hhv7l_nyQ=w120-h120-l90-rj",
+          "album": "Avantasia"
+        },
+        {
+          "videoId": "mKV680WPMpw",
+          "title": "Ride The Sky",
+          "channel": "Avantasia",
+          "durationMs": 176000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/f_hMlo_QguNvgrJgg6FKuntkMVy5A36yG42gjRwV7hwvoaOuXUfrXfYMg297xZuhe5tvxxgXbIFOGFUTQA=w120-h120-l90-rj",
+          "album": "Lost in Space (Pt. 1 & Pt. 2)"
+        },
+        {
+          "videoId": "qYmzx_JkiU0",
+          "title": "Avantasia - In Quest For",
+          "channel": "Kengkung3695",
+          "durationMs": 235000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qYmzx_JkiU0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n9MVnQTb-vOas5WzxBDtnXMISTEw",
+          "album": null
+        },
+        {
+          "videoId": "K_N_6_hsr_g",
+          "title": "Avantasia - In Quest For [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 234000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/K_N_6_hsr_g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kM4TQNioRn4hcFRbWIrHpEvdLC8w",
+          "album": null
+        },
+        {
+          "videoId": "MJkrz8XWM3M",
+          "title": "Avantasia - Neverland ✨ [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 301000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MJkrz8XWM3M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lNj5ZxejW6_APq304-h9NENbbshg",
+          "album": null
+        },
+        {
+          "videoId": "Qzi4QNhNPsg",
+          "title": "In Quest For - Apresentação Nelsom Novembro 2015",
+          "channel": "Micaela Zen Garcia",
+          "durationMs": 91000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Qzi4QNhNPsg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m_Yn3JsY7cBJ1yHXvWSrujfoSdlQ",
+          "album": null
+        },
+        {
+          "videoId": "4pPgqZryitM",
+          "title": "The Cross and You - Avantasia - subtitulado",
+          "channel": "MetalAlchemist",
+          "durationMs": 265000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4pPgqZryitM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mk4TyKFy3e_-ACLD7VkwiMlvdxHA",
+          "album": null
+        },
+        {
+          "videoId": "rgzaJe1jMwY",
+          "title": "Avantasia - Anywhere (Piano cover) !",
+          "channel": "TheWolves",
+          "durationMs": 214000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rgzaJe1jMwY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mfICRGkXKyPEAs3PCUfh5B0_ICsA",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "pOomQtWgOWI"
+      ],
+      "note": "SONG on the album, +7.1 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "The Final Sacrifice",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 302666
+      },
+      "candidates": [
+        {
+          "videoId": "6MOQ3mNxPiw",
+          "title": "The Final Sacrifice",
+          "channel": "Avantasia",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "A5XFnEjtz9k",
+          "title": "The Final Sacrifice",
+          "channel": "Avantasia",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XuvVHmnPFZminBA9EgL_E1l9fswl4bzAA3IqSzu7Ge3JM6V__K7_7ODjd0LVyp8BQZe-gLOe0Hhv7l_nyQ=w120-h120-l90-rj",
+          "album": "Avantasia"
+        },
+        {
+          "videoId": "Fimac-FW0n4",
+          "title": "Cry Just A Little (feat. Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "3TaOG5eHXGg",
+          "title": "Creepshow",
+          "channel": "Avantasia",
+          "durationMs": 188000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/sv1Y74vlibMCPqdaWFoPvqvsNQ4F9VCysbFloPDpczV_wlBC61VchC31go5JWM8_3QOnjTFu5PpZocg=w120-h120-l90-rj",
+          "album": "Creepshow"
+        },
+        {
+          "videoId": "OOck2kHDii8",
+          "title": "The Story Ain't Over",
+          "channel": "Avantasia",
+          "durationMs": 300000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7w1PTkabftoV-e8tktuI18KXqsMBFm9yBaSnPRuE_ZchH5ikruW418x7LL7wT7lMkrZti6sBA34rcWtD=w120-h120-l90-rj",
+          "album": "Lost in Space - Pt. 1"
+        },
+        {
+          "videoId": "zoaz3_uYYKk",
+          "title": "Blizzard On A Broken Mirror (feat. Andre Matos)",
+          "channel": "Avantasia",
+          "durationMs": 367000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/13jjIb__ws0x1AuXoSrQTZQdl6mlGpJdjWIYFvqIn5-rks__f24Mv1gPIHM6p7qvhnkCVuW8vtPkX5C2=w120-h120-l90-rj",
+          "album": "The Wicked Symphony"
+        },
+        {
+          "videoId": "BwUPM65TnKw",
+          "title": "Avantasia - Farewell (Amanda Somerville) [The Flying Opera 2011]",
+          "channel": "Fernando Power 7",
+          "durationMs": 393000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BwUPM65TnKw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k9HCp3AgvneMdxruy0toWuhP-zNA",
+          "album": null
+        },
+        {
+          "videoId": "qQ0dEhERPcs",
+          "title": "Rock'n'roll Avantasia-The Final Sacrifice",
+          "channel": "Silas de moraes",
+          "durationMs": 298000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qQ0dEhERPcs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZ3nOZliBaGDn6jUfXEaH0Ij0vzA",
+          "album": null
+        },
+        {
+          "videoId": "6jJ3uB2DCQ0",
+          "title": "Avantasia - The Final Sacrifice [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 301000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6jJ3uB2DCQ0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k1KwEqLLY3Y_JBg6U4Oiyhxuw8ZQ",
+          "album": null
+        },
+        {
+          "videoId": "NzGU86bi6-8",
+          "title": "final sacrifice",
+          "channel": "pitbullbaco1209",
+          "durationMs": 283000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NzGU86bi6-8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kw4ahb8LK95H3iIQjFebEPX874mA",
+          "album": null
+        },
+        {
+          "videoId": "oQsdXFQGoGY",
+          "title": "Naruto The Final Sacrifice",
+          "channel": "ichiggo69",
+          "durationMs": 333000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oQsdXFQGoGY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kdAcvjNYr8lxItVVBtJq6VAL2V2g",
+          "album": null
+        },
+        {
+          "videoId": "S_CzwEIKk_Y",
+          "title": "Avantasia - Sign of the Cross / The Seven Angels (feat. all singers) - Live at Wacken Open Air 2022",
+          "channel": "WackenTV",
+          "durationMs": 537000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/S_CzwEIKk_Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ktfUkCPdmtBItPyyOU5pv872GdhQ",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "6MOQ3mNxPiw"
+      ],
+      "note": "SONG on the album, -0.7 s off the production edition; A5XFnEjtz9k is the same title on the 'Avantasia' EP, left out as another release"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "Neverland",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 288666
+      },
+      "candidates": [
+        {
+          "videoId": "Q13pXa4SB2I",
+          "title": "Neverland",
+          "channel": "Avantasia",
+          "durationMs": 301000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "V4_E-5uDaLs",
+          "title": "Lost in Space (feat. Amanda Somerville)",
+          "channel": "Avantasia",
+          "durationMs": 233000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "8BLR2onLBko",
+          "title": "Shelter From The Rain (feat. Michael Kiske & Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 369000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "1wuALDsEQgc",
+          "title": "The Scarecrow (feat. Jorn Lande & Michael Kiske)",
+          "channel": "Avantasia",
+          "durationMs": 673000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "Ls46nq50VC0",
+          "title": "Here Be Dragons (feat. Geoff Tate)",
+          "channel": "Avantasia",
+          "durationMs": 534000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "pOomQtWgOWI",
+          "title": "In Quest For",
+          "channel": "Avantasia",
+          "durationMs": 234000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "_ybBFhsz_hg",
+          "title": "Neverland / Avantasia",
+          "channel": "Songswar",
+          "durationMs": 293000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_ybBFhsz_hg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lDFBDljjEyHvlM1GsvzyOCYJK12w",
+          "album": null
+        },
+        {
+          "videoId": "MJkrz8XWM3M",
+          "title": "Avantasia - Neverland ✨ [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 301000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MJkrz8XWM3M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lNj5ZxejW6_APq304-h9NENbbshg",
+          "album": null
+        },
+        {
+          "videoId": "L-PkfKZAT6E",
+          "title": "Avantasia - The Scarecrow (HD)",
+          "channel": "VforValenti",
+          "durationMs": 673000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/L-PkfKZAT6E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lwAcLCQx_mRO0ZRpkY1xj_bPNCMg",
+          "album": null
+        },
+        {
+          "videoId": "LTyxnUZMA1k",
+          "title": "Avantasia - The Scarecrow (The Flying Opera) live HD",
+          "channel": "Unia",
+          "durationMs": 715000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LTyxnUZMA1k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ki6eZANxZBVqiXEj3b0by8EUc82Q",
+          "album": null
+        },
+        {
+          "videoId": "k9LoTLv1a4U",
+          "title": "AVANTASIA   'Neverland' Lyrics",
+          "channel": "Shan Stanford",
+          "durationMs": 292000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/k9LoTLv1a4U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mF0xsolIYdNfsmz5CY2l8DeEUUAg",
+          "album": null
+        },
+        {
+          "videoId": "GYzVu-JrDZE",
+          "title": "Avantasia - Inside - Tradução + Interpretação da Letra",
+          "channel": "Rock with Subtitles",
+          "durationMs": 469000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/GYzVu-JrDZE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nXDGH4QZv8Hlu3wCCimjZ1FOs_Rw",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "Q13pXa4SB2I"
+      ],
+      "note": "SONG on the album, +12.3 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "Anywhere",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 317466
+      },
+      "candidates": [
+        {
+          "videoId": "b7QBNkiyL7g",
+          "title": "Anywhere",
+          "channel": "Avantasia",
+          "durationMs": 329000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "OOck2kHDii8",
+          "title": "The Story Ain't Over",
+          "channel": "Avantasia",
+          "durationMs": 300000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7w1PTkabftoV-e8tktuI18KXqsMBFm9yBaSnPRuE_ZchH5ikruW418x7LL7wT7lMkrZti6sBA34rcWtD=w120-h120-l90-rj",
+          "album": "Lost in Space - Pt. 1"
+        },
+        {
+          "videoId": "Fimac-FW0n4",
+          "title": "Cry Just A Little (feat. Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "49zj4fUVIQc",
+          "title": "Lay All Your Love On Me",
+          "channel": "Avantasia",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7w1PTkabftoV-e8tktuI18KXqsMBFm9yBaSnPRuE_ZchH5ikruW418x7LL7wT7lMkrZti6sBA34rcWtD=w120-h120-l90-rj",
+          "album": "Lost in Space - Pt. 1"
+        },
+        {
+          "videoId": "6t5Ygp_E0JE",
+          "title": "Anywhere",
+          "channel": "Second Class",
+          "durationMs": 172000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Ak4n3HOrWimfRG96gXu4Zx6kmUT7xePIbWyHebRYGySDhDDQ6qbQeccCbGLyA4hqCuc19orcpnPckre8Pw=w120-h120-l90-rj",
+          "album": "Falling on Deaf Ears"
+        },
+        {
+          "videoId": "czJJBH-7J5s",
+          "title": "The Raven Child (feat. Hansi Kürsch & Jorn Lande)",
+          "channel": "Avantasia",
+          "durationMs": 675000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fSnn3Gwd6x0EPMaia4eXK1Z-7KgAYwtFh6l0GXZO0tNEvw-dq55VePMd1MiWM4Vsh4ulyTyFNMKDUOzd2Q=w120-h120-l90-rj",
+          "album": "Moonglow"
+        },
+        {
+          "videoId": "G8ioQI5siZY",
+          "title": "Avantasia   Anywhere",
+          "channel": "@icram",
+          "durationMs": 327000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/G8ioQI5siZY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nMbg6VmG4rf9_2_kJ-JlLcbOrW4w",
+          "album": null
+        },
+        {
+          "videoId": "3KEiVYAzi6E",
+          "title": "Story Ain't Over - Avantasia ; Lyrics ; Sub Español ~ ( Metal Family )",
+          "channel": "E d e l -",
+          "durationMs": 307000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3KEiVYAzi6E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nUCC4QkMKADepuKjPT0TQ6DHr9Ow",
+          "album": null
+        },
+        {
+          "videoId": "9O9iEHeE3Dc",
+          "title": "Avantasia - Anywhere [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 325000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9O9iEHeE3Dc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nD5XNZc7l9VFIzDR0ueFQ22WBpqw",
+          "album": null
+        },
+        {
+          "videoId": "dD-ziynWtCM",
+          "title": "Avantasia - Anywhere with lyric",
+          "channel": "Irhasam mjd",
+          "durationMs": 327000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dD-ziynWtCM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lJcQcHI-CVdcLhN9WELvFPglzOFA",
+          "album": null
+        },
+        {
+          "videoId": "hThNciLC1nY",
+          "title": "Avantasia - Anywhere (Cover Alex NA70)",
+          "channel": "Alex Yoan Napitupulu",
+          "durationMs": 293000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hThNciLC1nY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lCLHkTPtcXzMQVhvuekxO3EDJ12Q",
+          "album": null
+        },
+        {
+          "videoId": "MJA-rkJ9Isc",
+          "title": "Avantasia - ''Anywhere'' ( The Metal Opera Part 2 )  (solo cover)",
+          "channel": "diobelek76",
+          "durationMs": 98000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MJA-rkJ9Isc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nYcxTvXip_bvneuEDvSDWCvoBtJA",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "b7QBNkiyL7g"
+      ],
+      "note": "SONG on the album, +11.5 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "Chalice of Agony",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 357480
+      },
+      "candidates": [
+        {
+          "videoId": "TJ7uOY8yTSQ",
+          "title": "Chalice of Agony",
+          "channel": "Avantasia",
+          "durationMs": 361000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "muW3LMS0vkQ",
+          "title": "Devil In The Belfry (feat. Jorn Lande)",
+          "channel": "Avantasia",
+          "durationMs": 282000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "vOyVAkMQ5oQ",
+          "title": "The Wicked Symphony (feat. Jorn Lande & Russell Allen)",
+          "channel": "Avantasia",
+          "durationMs": 569000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/13jjIb__ws0x1AuXoSrQTZQdl6mlGpJdjWIYFvqIn5-rks__f24Mv1gPIHM6p7qvhnkCVuW8vtPkX5C2=w120-h120-l90-rj",
+          "album": "The Wicked Symphony"
+        },
+        {
+          "videoId": "Ls46nq50VC0",
+          "title": "Here Be Dragons (feat. Geoff Tate)",
+          "channel": "Avantasia",
+          "durationMs": 534000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "eHZZkRC1gbw",
+          "title": "Master of the Pendulum",
+          "channel": "Avantasia",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rWb-k32cVfot8Uv9WF6Ap-UVOTcRm8QsXKWTxadGz_y6qCBSHCJaC3nUd768NNvBIBblJ5qh_jbD-ugA=w120-h120-l90-rj",
+          "album": "Ghostlights"
+        },
+        {
+          "videoId": "Fimac-FW0n4",
+          "title": "Cry Just A Little (feat. Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "NKJ9uz8W-0s",
+          "title": "8 Chalice Of Agony (The Metal Opera 2) \"AVANTASIA\"",
+          "channel": "ELMUNDODETOBISAMET",
+          "durationMs": 363000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NKJ9uz8W-0s/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kzpyjpa3Mx7mREnszTpRI7LrKtSQ",
+          "album": null
+        },
+        {
+          "videoId": "SFUhvEgy76o",
+          "title": "Avantasia - Chalice Of Agony 🍷 [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 361000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SFUhvEgy76o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m7EzUKY9Ta5-IohatU4tv3fVFytg",
+          "album": null
+        },
+        {
+          "videoId": "bOLHTx1o0WM",
+          "title": "Edguy Monuments Chalice Of Agony",
+          "channel": "DouglasDeJesus",
+          "durationMs": 402000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bOLHTx1o0WM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mPHD-6EfweQDw48peBxlV320XeDw",
+          "album": null
+        },
+        {
+          "videoId": "1wIdBC1bhtI",
+          "title": "Avantasia ft Andre Matos - No Return (FHD AI Upscale Remaster + Recolor)",
+          "channel": "Mandy's Edits",
+          "durationMs": 298000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1wIdBC1bhtI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mHzcs3yyMMbQ7SXqUyFsMLJyWj2A",
+          "album": null
+        },
+        {
+          "videoId": "yWAOddVyf-g",
+          "title": "Avantasia - Chalice Of Agony",
+          "channel": "Icarus Metal",
+          "durationMs": 361000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yWAOddVyf-g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l28hdM76fMUoNeiuFjRPKGTUpKaQ",
+          "album": null
+        },
+        {
+          "videoId": "-Hhzk-qVixc",
+          "title": "10 Onto The Unknown (The Metal Opera 2) \"AVANTASIA\"",
+          "channel": "ELMUNDODETOBISAMET",
+          "durationMs": 268000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-Hhzk-qVixc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mdVN2WhKkpDT3kqvSFCz4S8lHuTA",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "TJ7uOY8yTSQ"
+      ],
+      "note": "SONG on the album, +3.5 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "Memory",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 330040
+      },
+      "candidates": [
+        {
+          "videoId": "ofBUsqpz3cQ",
+          "title": "Memory",
+          "channel": "Avantasia",
+          "durationMs": 344000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "Fimac-FW0n4",
+          "title": "Cry Just A Little (feat. Bob Catley)",
+          "channel": "Avantasia",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "zsqK9ATDCj0",
+          "title": "Crestfallen (feat. Jorn Lande)",
+          "channel": "Avantasia",
+          "durationMs": 242000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/13jjIb__ws0x1AuXoSrQTZQdl6mlGpJdjWIYFvqIn5-rks__f24Mv1gPIHM6p7qvhnkCVuW8vtPkX5C2=w120-h120-l90-rj",
+          "album": "The Wicked Symphony"
+        },
+        {
+          "videoId": "1wuALDsEQgc",
+          "title": "The Scarecrow (feat. Jorn Lande & Michael Kiske)",
+          "channel": "Avantasia",
+          "durationMs": 673000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj",
+          "album": "The Scarecrow"
+        },
+        {
+          "videoId": "Qt3Xir_cLu8",
+          "title": "Promised Land (feat. Jorn Lande)",
+          "channel": "Avantasia",
+          "durationMs": 287000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/eTGdoNUX0bMXl6trN4E3KFUT5QmzU5KmyfeQ3eJ4M6VFnNez-nX5n91_s5YNVKCKygXHwmlrJbOCOnCm=w120-h120-l90-rj",
+          "album": "Angel Of Babylon"
+        },
+        {
+          "videoId": "cYOyZfAXO_4",
+          "title": "Symphony Of Life (feat. Cloudy Yang)",
+          "channel": "Avantasia",
+          "durationMs": 271000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/eTGdoNUX0bMXl6trN4E3KFUT5QmzU5KmyfeQ3eJ4M6VFnNez-nX5n91_s5YNVKCKygXHwmlrJbOCOnCm=w120-h120-l90-rj",
+          "album": "Angel Of Babylon"
+        },
+        {
+          "videoId": "vHAcpO22-NQ",
+          "title": "Avantasia - Memory",
+          "channel": "Icarus Metal",
+          "durationMs": 344000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vHAcpO22-NQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ma_1h7z2wH0n3iC-_mV3fKt735og",
+          "album": null
+        },
+        {
+          "videoId": "S3feZyfmVdo",
+          "title": "Avantasia - Memory [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 344000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/S3feZyfmVdo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzV6zaIJBF5KLLjRCqNC4yyYi5KA",
+          "album": null
+        },
+        {
+          "videoId": "FPmaE7As3YM",
+          "title": "memory - sfreekheetiww (full version)",
+          "channel": "joey12jet",
+          "durationMs": 350000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FPmaE7As3YM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m6kx_fNmt-eRqO5NinJkIaOuwm6g",
+          "album": null
+        },
+        {
+          "videoId": "VO9Kcx58h8k",
+          "title": "Avantasia - Reach Out For The Light (Andre Matos) [The Flying Opera 2011]",
+          "channel": "Fernando Power 7",
+          "durationMs": 494000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VO9Kcx58h8k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n0KTeVqEOjXdpCGOkfh-q3slIwAg",
+          "album": null
+        },
+        {
+          "videoId": "vV0T-UCVqlo",
+          "title": "Avantasia - Avantasia (27-11-2025) - Buenos Aires",
+          "channel": "envivoenbuenosaires",
+          "durationMs": 377000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vV0T-UCVqlo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kdy52g24dwQq5SiXW5a8ufKcmpig",
+          "album": null
+        },
+        {
+          "videoId": "AOyhpGWHkf4",
+          "title": "Avantasia - Farewell [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 394000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AOyhpGWHkf4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lJJKsX0CU0OXuP2UpHLd4z1PmC1A",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "ofBUsqpz3cQ"
+      ],
+      "note": "SONG on the album, +14.0 s off the production edition"
+    },
+    {
+      "track": {
+        "artistName": "Avantasia",
+        "trackTitle": "Into the Unknown",
+        "albumTitle": "The Metal Opera, Pt. II",
+        "durationMs": 263387
+      },
+      "candidates": [
+        {
+          "videoId": "OhUh99cuzLk",
+          "title": "Into the Unknown",
+          "channel": "Avantasia",
+          "durationMs": 270000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/A80kQqA0Y7aPbIJF6o6eIXxlASdqFUhMsXYP6iLZAJ2WmeKXeoZEZofA5nS-lnDRbDVlhuY40M25F0Y=w120-h120-l90-rj",
+          "album": "The Metal Opera, Pt. 2"
+        },
+        {
+          "videoId": "kO8jW-cAzPE",
+          "title": "Reach Out For The Light (Live 2024)",
+          "channel": "Avantasia",
+          "durationMs": 455000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "Ls46nq50VC0",
+          "title": "Here Be Dragons (feat. Geoff Tate)",
+          "channel": "Avantasia",
+          "durationMs": 534000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "i2oabbslPcI",
+          "title": "Farewell (Live 2024)",
+          "channel": "Avantasia",
+          "durationMs": 402000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LmUWuiQXVuHG7TskE5rsUtB7zF5h95EPjJthbWOL6SIcEJ0FgQauM6l5VcEfkuE178PaQKeDkoF4alsy=w120-h120-l90-rj",
+          "album": "Here Be Dragons"
+        },
+        {
+          "videoId": "QqUPXvAFZAk",
+          "title": "The Unknown",
+          "channel": "Haldre",
+          "durationMs": 206000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Ywigw1kQhmULeolBf0AIcn0AOsv4ke4lN-MWSaiu0qvJC1Yh5pFGnqb7xadz8gLyjibiR9O2m9sP4Uc=w120-h120-l90-rj",
+          "album": "Darker,"
+        },
+        {
+          "videoId": "I1QXTBvMrt8",
+          "title": "Fear The Beast",
+          "channel": "Beast In Black",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rjhPxk8OCBc7Y_opydHFw2Y_QlSKEMKm8xzL74cftejvUSbS-GwvoSv1BjxrIqCcRilVvHSEHtEZzrkD=w120-h120-l90-rj",
+          "album": "Fear The Beast"
+        },
+        {
+          "videoId": "Oe_Lbsg3oIQ",
+          "title": "Avantasia - Into The Unknown",
+          "channel": "Icarus Metal",
+          "durationMs": 270000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Oe_Lbsg3oIQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nMwV5IylZoaP2SZqqequTIIGL69g",
+          "album": null
+        },
+        {
+          "videoId": "HJCz2biwDf4",
+          "title": "Avantasia - Into The Unknown [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 261000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HJCz2biwDf4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lT5gmgyye5QmnBPUzza7PKzzWz0w",
+          "album": null
+        },
+        {
+          "videoId": "7iDcF7L1-n4",
+          "title": "Avantasia - The Seven Angels 🪽🔥✨ [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 850000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7iDcF7L1-n4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kdCw7ZcP8GuSBsN5FKJJSGG0mDwg",
+          "album": null
+        },
+        {
+          "videoId": "S3feZyfmVdo",
+          "title": "Avantasia - Memory [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 344000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/S3feZyfmVdo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzV6zaIJBF5KLLjRCqNC4yyYi5KA",
+          "album": null
+        },
+        {
+          "videoId": "XKHL6VhtdO8",
+          "title": "The Uninvited Guest",
+          "channel": "Mercyful Fate",
+          "durationMs": 257000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XKHL6VhtdO8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lvr_cmwZziWnaCkWznpujw_1-jBQ",
+          "album": null
+        },
+        {
+          "videoId": "L16X7VxCg1A",
+          "title": "Avantasia - The Tower [Subtitulos al Español / Lyrics]",
+          "channel": "Toto Alberto",
+          "durationMs": 580000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/L16X7VxCg1A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nCH4CzCxkul0URtYnwtexv3NrS8g",
+          "album": null
+        }
+      ],
+      "acceptable": [
+        "OhUh99cuzLk"
+      ],
+      "note": "SONG on the album, +6.6 s off the production edition"
+    }
+  ]
+}

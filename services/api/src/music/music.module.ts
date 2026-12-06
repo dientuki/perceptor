@@ -14,9 +14,10 @@ import { MusicSearchService } from './music-search.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { MusicLibraryService } from './music-library.service';
 import { MusicMetadataBackfillService } from './music-metadata-backfill.service';
+import { MusicDisambiguationBackfillService } from './music-disambiguation-backfill.service';
 import { ArtistImagesService } from './artist-images.service';
 
-// Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007
+// Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004
 @Module({
   imports: [RedisModule, SettingsModule, MediaCapabilitiesModule, MusicAcquisitionModule],
   providers: [
@@ -29,6 +30,7 @@ import { ArtistImagesService } from './artist-images.service';
     MusicRegistrationService,
     MusicLibraryService,
     MusicMetadataBackfillService,
+    MusicDisambiguationBackfillService,
     FanartClient,
     TheAudioDbClient,
     ArtistImagesService,

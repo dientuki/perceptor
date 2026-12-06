@@ -79,6 +79,7 @@ function release(mbid: string, groupMbid: string): MbReleaseDetail {
         isrcs: [],
         artistCredit: 'Cher feat. Christina Aguilera',
         artistMbids: ['a1', 'a2'],
+        recordingDisambiguation: null,
       },
     ],
   };
@@ -283,6 +284,7 @@ describe('MusicRegistrationService', () => {
 
       const data = prisma.musicAlbum.create.mock.calls[0][0].data;
       expect(data.metadataBackfilledAt).toEqual(expect.any(Date));
+      expect(data.disambiguationBackfilledAt).toEqual(expect.any(Date));
       expect(data.tracks.createMany.data).toEqual([
         expect.objectContaining({
           artistCredit: 'Cher feat. Christina Aguilera',

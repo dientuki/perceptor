@@ -898,6 +898,8 @@ model MusicAlbum {
   metadataBackfilledAt DateTime?
   // Spec 131, REQ-10
   torrentFallbackAt DateTime?
+  // Spec 139, NFR-3
+  disambiguationBackfilledAt DateTime?
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
@@ -929,6 +931,8 @@ model MusicTrack {
   artistCredit        String?     @db.VarChar(1024)
   artistMbids         Json        @default("[]")
   filePath            String?     @db.VarChar(1000)
+  // Spec 139, REQ-5
+  recordingDisambiguation String? @db.VarChar(512)
 
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]

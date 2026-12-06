@@ -82,6 +82,10 @@ export const MESSAGES_EN: Record<string, string> = {
     'YouTube is blocking downloads even with cookies uploaded. They may have expired: upload new ones in Settings → Music.',
   [ERROR_KEYS.MUSIC_VIDEO_UNAVAILABLE]:
     'The chosen video is no longer available.',
+  [ERROR_KEYS.MUSIC_AGE_RESTRICTED]:
+    'YouTube asks to confirm age for this video. Upload a cookies.txt from an adult account in Settings → Music and press Retry.',
+  [ERROR_KEYS.MUSIC_AGE_RESTRICTED_WITH_COOKIES]:
+    'YouTube asks to confirm age even with cookies uploaded. They may have expired or the account cannot view this content: upload new ones in Settings → Music.',
   [ERROR_KEYS.MUSIC_DOWNLOAD_FAILED]: 'The track download failed.',
   [ERROR_KEYS.MUSIC_INTERRUPTED]:
     'The download was interrupted twice in a row.',

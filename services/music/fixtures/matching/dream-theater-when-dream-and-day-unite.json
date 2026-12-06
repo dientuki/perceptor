@@ -1,0 +1,924 @@
+{
+  "artist": "Dream Theater",
+  "album": "When Dream and Day Unite",
+  "musicbrainzReleaseId": null,
+  "recordedAt": "2026-12-05",
+  "note": "Production 2026-12-05: \"The Ytse Jam\" was no_match against \"Ytse Jam\" (REQ-3 leading article). Demo and live versions are wrong answers.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A Fortune in Lies",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 309840,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "EbjcixbasME",
+          "title": "A Fortune In Lies",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "OHtT5bN19xE",
+          "title": "A Fortune in Lies (Live at the Marquee Club, London, England, UK, 4/23/1993)",
+          "channel": "Dream Theater",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VAeUeE-m04nnZjjhZPcKvAbzJmJenN624I9gt3XcaCyWFsUdf_gTS8qD2aXdsp_6AniIuV1JsowdsUNc=w120-h120-l90-rj",
+          "album": "Live at the Marquee"
+        },
+        {
+          "videoId": "ZFsx_VnWabQ",
+          "title": "Tenement Funster / Flick of the Wrist / Lily of the Valley",
+          "channel": "Dream Theater",
+          "durationMs": 499000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fKOGxwgK6fKUutN3EMMBCzey92xsoW50d36ww-TzYJqib_AlNxZ2GN0zQ8BtkxAwtuXnksFeCLzbhhyV=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "PqKZFSZ_6yU",
+          "title": "This Dying Soul",
+          "channel": "Dream Theater",
+          "durationMs": 685000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kmqsyZ2rKd-jJHJ1LA8I8wbxkinaYjbyuervcNcbiOcDccYLeZn4s5hwQRH_7U4DwSBeoM0x7WWldMam=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "UfsQvCvd4fw",
+          "title": "6:00 (Demo 1994)",
+          "channel": "Dream Theater",
+          "durationMs": 332000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5SzjGRZC5rDldwkhOFQBqOc-Baepfu6s_-OBZAOGVfLSzQvNQMHEWjQpkrDqL9y_HoHxiWlZ2WpsguGA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "S9E0_LZoN1U",
+          "title": "Ytse Jam",
+          "channel": "Dream Theater",
+          "durationMs": 342000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj"
+        },
+        {
+          "videoId": "-QM4BFl6KSI",
+          "title": "Dream Theater - Fortune in Lies",
+          "channel": "Rodrums -",
+          "durationMs": 311000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-QM4BFl6KSI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kMIi0JcJgkeOINDXitUuvw94w14Q"
+        },
+        {
+          "videoId": "dL2u8vvyT6A",
+          "title": "Dream Theater -  A fortune lies (  Live in Chile ) - with lyrics",
+          "channel": "D T F O R E V E R",
+          "durationMs": 313000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dL2u8vvyT6A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kbFJYSGq5RowOCho2VkRxvITXvVA"
+        },
+        {
+          "videoId": "6l326glc1XQ",
+          "title": "Dream Theater - A Fortune in Lies",
+          "channel": "Daniele C",
+          "durationMs": 315000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6l326glc1XQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nvo6v5xOGdFfZBLTn5YnUaDrUWgA"
+        },
+        {
+          "videoId": "qQNwclvMRXE",
+          "title": "Dream Theater - The Count of Tuscany",
+          "channel": "Ronaldo Kanashiro",
+          "durationMs": 1215000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qQNwclvMRXE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXan97RCOtyk8E75nt7LSiB0RfEw"
+        },
+        {
+          "videoId": "XppMl_kCqQc",
+          "title": "Dream Theater - When Images and Words Unite Medley (Live in Seoul, Korea, 2000) (Restored)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 685000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XppMl_kCqQc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kCkKdb_mak9jzb7Qndqm8mlVH-Hw"
+        },
+        {
+          "videoId": "dGa-jLY4di0",
+          "title": "Dream Theater - A Fortune In Lies (Brasilia 01.09.2012)",
+          "channel": "Daniel Vilar",
+          "durationMs": 300000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dGa-jLY4di0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mhvCS7988HDvX2FOLhUterS66Fdg"
+        }
+      ],
+      "acceptable": [
+        "EbjcixbasME"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Status Seeker",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 254200,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "vInxZkSDxhc",
+          "title": "Status Seeker",
+          "channel": "Dream Theater",
+          "durationMs": 257000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "0ovE0wI5BHE",
+          "title": "Status Seeker (Live)",
+          "channel": "Dream Theater",
+          "durationMs": 293000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/t4bzMfeJcwdMZoISnIaUAWbXX8cO7znb9YhCGYJVAXJfNKjd-kUgVk8RenmaXGfAosfX4MssbFMuakhb=w120-h120-l90-rj",
+          "album": "Images And Words, Summerfest Milwaukee, Wi 29. June 93- Live"
+        },
+        {
+          "videoId": "JjR06p2MU1Y",
+          "title": "Status Seeker (Live in Los Angeles, 2004)",
+          "channel": "Dream Theater",
+          "durationMs": 279000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7AnODVv_HL1zJVDHc1ISNmwkC55ORPYY3fPC8cavyKmalx8QD3PUCqbKqSk3AX5CkQzDu7797ad1SEGs7g=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: When Dream And Day Reunite (Live)"
+        },
+        {
+          "videoId": "pe4KHCittS4",
+          "title": "Status Seeker",
+          "channel": "Result of Choice",
+          "durationMs": 50000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SrSA5LaxQilj18BgrKu_Ss2ho-r9po8o7dPmVW91rJximgyXYGiTQX5ghqyNcRp3ZaTPL93f1B2wm3p8=w120-h120-l90-rj",
+          "album": "Discography"
+        },
+        {
+          "videoId": "cK3EGGT5FH0",
+          "title": "Light Fuse and Get Away",
+          "channel": "Code: Ytse",
+          "durationMs": 450000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5YAYwHy3JOH670DXU_Gy7h1AT7nyB6tPEyzxjA7pZVVECDVwWHaA_zATw0-YQQZ4muvvtMarIkvkNnZA3A=w120-h120-l90-rj",
+          "album": "Deja Vu: A Tribute to Dream Theater"
+        },
+        {
+          "videoId": "hmCjUl7FjOM",
+          "title": "Drama",
+          "channel": "Status Minor",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rRwftHobJP7d8N4S7sWD5Va1pecfvftHONHQ2Ua9IajcdecmtdZZwBdyZ7lWAA5OQ3RckUWR8ccXhxFs=w120-h120-l90-rj",
+          "album": "Embrace the Sun - Lion Music Japan Benefit Album"
+        },
+        {
+          "videoId": "dXdazXcldVA",
+          "title": "Dream Theater Live at Budokan - New Millenium",
+          "channel": "Santeri Rusila",
+          "durationMs": 481000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dXdazXcldVA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k4cNX-lcX-E06inSXXtDXxwLp_kw"
+        },
+        {
+          "videoId": "Sp0WRM1tGvM",
+          "title": "status seeker por WBernal",
+          "channel": "Waldo Ovidio Bernal Castro",
+          "durationMs": 312000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Sp0WRM1tGvM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3e_whkHCumuTXfRvToo6OYKfQFQ"
+        },
+        {
+          "videoId": "-zlaEno1oBU",
+          "title": "Dream Theater - Status Seeker",
+          "channel": "Daniele C",
+          "durationMs": 260000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-zlaEno1oBU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lTY8wpWpRE-fesd4157Es7IF4XGg"
+        },
+        {
+          "videoId": "XZdzodl5PNY",
+          "title": "A Trip With Dream Theater #2 - Status Seeker - Drum Cover",
+          "channel": "Alberto Battezzati",
+          "durationMs": 258000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XZdzodl5PNY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kpnP3DBhxso_27trfEZprf1jQpuQ"
+        },
+        {
+          "videoId": "ClTD2cnnVc0",
+          "title": "Dream Theater - When Dream and Day Reunite Live, 2004 (UHD)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 4915000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ClTD2cnnVc0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3njTsyETrt7ErXgK0t-JWZA6ifoFA"
+        },
+        {
+          "videoId": "MX1VXd1szys",
+          "title": "Dream Theater - When Dream And Day Reunite - 3-Status Seeker (eng)",
+          "channel": "tawer01",
+          "durationMs": 280000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MX1VXd1szys/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lB4tgfBoB-JvS1HnnO_pwA6dBYOA"
+        }
+      ],
+      "acceptable": [
+        "vInxZkSDxhc"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Ytse Jam",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 343813,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "S9E0_LZoN1U",
+          "title": "Ytse Jam",
+          "channel": "Dream Theater",
+          "durationMs": 342000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "9JO92xxePi0",
+          "title": "Ytse Jam (Instrumental Demo)",
+          "channel": "Dream Theater",
+          "durationMs": 355000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/MM_co4s5P4uEfCf-9I8bIuFOnlUnz1fQ9ton57sjVqUImhdA1DBetwng4IP-2juYvHs8btvu0HhYEmC_=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "R0_T8EtMcsw",
+          "title": "Ytse Jam / Drum Solo (Live in NYC - 1993)",
+          "channel": "Dream Theater",
+          "durationMs": 602000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/u5a7Fpi4_MfDnuoCb_-RRgj8OrtJaX5CQKe5BhWuS1a-fKS0YySG3QGfPHMSdIkUWwePg4Qiy2etZF01=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "_5JAu-qEkXg",
+          "title": "Ytse Jam (WDADU Pre-Production Demo)",
+          "channel": "Dream Theater",
+          "durationMs": 352000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/MM_co4s5P4uEfCf-9I8bIuFOnlUnz1fQ9ton57sjVqUImhdA1DBetwng4IP-2juYvHs8btvu0HhYEmC_=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "kLpLNZCF4OE",
+          "title": "Ytse Jam",
+          "channel": "Dream Theater",
+          "durationMs": 342000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DcLr6YX7Fu1i8EYhc9X_B0_Eks5iTuPb5dG-Sbtf8yE5Sqts1APXalWExefcikB3goKFkd_eG2y6g3b5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YvW7PoMR-4g",
+          "title": "Ytse Jam (Live in New Jersey, 1996)",
+          "channel": "Dream Theater",
+          "durationMs": 371000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5xRikhNTHWjB6vVltb8Xk1WxZhgpCfQ0D7ocSiggIXjWCghl7nEa9c6XgVk40tt2GmGwyxtQDh0-M1Ei=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MEo2GUM4SFI",
+          "title": "Dream Theater - Ytse Jam",
+          "channel": "Beanbandit27",
+          "durationMs": 664000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MEo2GUM4SFI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m_JOBeHonwT8OFw9BlRfdOK_wzSQ"
+        },
+        {
+          "videoId": "RdWoucOJfzo",
+          "title": "Dream Theater - Ytse Jam (Live 2004) (HD)",
+          "channel": "JosephG",
+          "durationMs": 364000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RdWoucOJfzo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mfq6PwTPEvi9vJ2pTnn7maS9PekQ"
+        },
+        {
+          "videoId": "FRVQAIkHBDk",
+          "title": "Dream Theater - Scarred/Darkest Of Winters/YtseJam/Drum Solo/New Millennium (1997-11-22)",
+          "channel": "The Majesty Basement",
+          "durationMs": 1775000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FRVQAIkHBDk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kAoQk42ICP2gkNx-vAgAjO-9soUA"
+        },
+        {
+          "videoId": "cnUPrAanMLk",
+          "title": "Dream Theater - The Ytse Jam",
+          "channel": "George Simeonov",
+          "durationMs": 347000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/cnUPrAanMLk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzOktE5R1E91IAJuWNPXQoQqGuDg"
+        },
+        {
+          "videoId": "sEU_AnxK4c0",
+          "title": "Dream Theater - The Ytse Jam",
+          "channel": "dreamtallica123",
+          "durationMs": 346000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sEU_AnxK4c0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSJHgL4jHgnVhu8jhYzAQbEwuzFA"
+        },
+        {
+          "videoId": "F2AiNuGpjeI",
+          "title": "Dream Theater 'Ytse Jam/Drum Solo' [Live In Tokyo]",
+          "channel": "Daniele Francani",
+          "durationMs": 663000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/F2AiNuGpjeI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nZ4kEa6ETOa4EC1suId_mDNI50ww"
+        }
+      ],
+      "acceptable": [
+        "S9E0_LZoN1U",
+        "kLpLNZCF4OE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Killing Hand",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 518866,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "W30yH0IdQlI",
+          "title": "The Killing Hand",
+          "channel": "Dream Theater",
+          "durationMs": 520000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "SL51-zSUaSE",
+          "title": "Another Hand - The Killing Hand (Live at the Marquee Club, London, England, UK, 4/23/1993)",
+          "channel": "Dream Theater",
+          "durationMs": 647000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/VAeUeE-m04nnZjjhZPcKvAbzJmJenN624I9gt3XcaCyWFsUdf_gTS8qD2aXdsp_6AniIuV1JsowdsUNc=w120-h120-l90-rj",
+          "album": "Live at the Marquee"
+        },
+        {
+          "videoId": "a-0joPqS4OY",
+          "title": "The Killing Hand (Live in Los Angeles, 2004)",
+          "channel": "Dream Theater",
+          "durationMs": 751000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7AnODVv_HL1zJVDHc1ISNmwkC55ORPYY3fPC8cavyKmalx8QD3PUCqbKqSk3AX5CkQzDu7797ad1SEGs7g=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: When Dream And Day Reunite (Live)"
+        },
+        {
+          "videoId": "ZFsx_VnWabQ",
+          "title": "Tenement Funster / Flick of the Wrist / Lily of the Valley",
+          "channel": "Dream Theater",
+          "durationMs": 499000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fKOGxwgK6fKUutN3EMMBCzey92xsoW50d36ww-TzYJqib_AlNxZ2GN0zQ8BtkxAwtuXnksFeCLzbhhyV=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BVykt8LzEWI",
+          "title": "The Shadow Man Incident",
+          "channel": "Dream Theater",
+          "durationMs": 1173000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj",
+          "album": "Parasomnia"
+        },
+        {
+          "videoId": "LcqFgOw81yE",
+          "title": "Build Me Up, Break Me Down",
+          "channel": "Dream Theater",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "eYoeZ3U67Mg",
+          "title": "Dream Theater - The Killing Hand (When Dream and Day Reunite) #HDREMASTER",
+          "channel": "Ledones",
+          "durationMs": 745000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/eYoeZ3U67Mg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m-BA_lw-cqUpKeboFbqJ7ijYYrIw"
+        },
+        {
+          "videoId": "qudzI6JvJag",
+          "title": "The Killing Hand (Dream Theater)performed By Endless Mind",
+          "channel": "endlessmindvideo",
+          "durationMs": 584000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qudzI6JvJag/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lv7CHtIvHdXkTpJl9gpOu8Fg3Hxg"
+        },
+        {
+          "videoId": "w8oKj0lADJQ",
+          "title": "Dream Theater -  Live 1995 Tokyo Full Show (HD RESTORED)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 7171000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/w8oKj0lADJQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nQPp8JzDfIxsc2yg-FXM7nnNDKsA"
+        },
+        {
+          "videoId": "oez4tDWeEHA",
+          "title": "Dream Theater - The Killing Hand",
+          "channel": "Daniele C",
+          "durationMs": 524000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oez4tDWeEHA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kbV5Vvi4Pd9WizHqZtDcGX0wZn6g"
+        },
+        {
+          "videoId": "RTubHv82FQ8",
+          "title": "Dream Theater - Another Hand & The Killing Hand (Live in Bucharest, Romania - 2002) (UHD)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 833000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RTubHv82FQ8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kmemm9JQrWP9aQxHA0Aue3w_Adag"
+        },
+        {
+          "videoId": "VQXDI1oS0EA",
+          "title": "The Killing Hand (Intro) (Dream Theater Cover)",
+          "channel": "Charsyndrome2",
+          "durationMs": 39000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VQXDI1oS0EA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mzJ9JFKNcaLzT5wJYMu0E2IRcSNg"
+        }
+      ],
+      "acceptable": [
+        "W30yH0IdQlI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Light Fuse and Get Away",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 440773,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "aFVfixvVtNI",
+          "title": "Light Fuse And Get Away",
+          "channel": "Dream Theater",
+          "durationMs": 443000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "ALE8DJc6mU4",
+          "title": "Light Fuse and Get Away (Live in Los Angeles, 2004)",
+          "channel": "Dream Theater",
+          "durationMs": 510000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7AnODVv_HL1zJVDHc1ISNmwkC55ORPYY3fPC8cavyKmalx8QD3PUCqbKqSk3AX5CkQzDu7797ad1SEGs7g=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: When Dream And Day Reunite (Live)"
+        },
+        {
+          "videoId": "H2UHWFU5uFY",
+          "title": "Scene One: Regression",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "T-wmFzi0RuY",
+          "title": "Lie",
+          "channel": "Dream Theater",
+          "durationMs": 394000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/UnvtiP_0IsKL7bAeJ0XuYBunGVwXYpbnWVZmFurGEzAmdIJfcBsfUpPmqX9aMFfcyeQX02IQEoOYBi85=w120-h120-l90-rj",
+          "album": "New York Rocks"
+        },
+        {
+          "videoId": "bSmMGQm9tAk",
+          "title": "A Life Left Behind",
+          "channel": "Dream Theater",
+          "durationMs": 350000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "9j9RL3aIPY0",
+          "title": "Get Away",
+          "channel": "Seams of Reason",
+          "durationMs": 194000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/gzju8vKo1VN50lZB5SfkAJobIoTN_xiRxhbl-NhcAmF1oxLdxrVWJJCm4_klrD1Rq3LhXLcGNPIhtKePUA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "yEm1XjZORxg",
+          "title": "Dream Theater - Light Fuse and Get Away",
+          "channel": "Daniele C",
+          "durationMs": 446000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yEm1XjZORxg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kmNQyiOTWT0Xfn2aEVtPXt0SBsbQ"
+        },
+        {
+          "videoId": "gylxuO6dKOw",
+          "title": "Untethered Angel",
+          "channel": "Dream Theater",
+          "durationMs": 375000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gylxuO6dKOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lU8MZE5g0bGCLaT93TZyES2BiE3w"
+        },
+        {
+          "videoId": "ZNVbXqagnvo",
+          "title": "Dream Theater - Endless Sacrifice - Guitar Cover",
+          "channel": "Santiago Ruiz",
+          "durationMs": 686000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZNVbXqagnvo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kvId80-mW2RdVz9k07w36q4G_Cbw"
+        },
+        {
+          "videoId": "Q_EhlRCbIcg",
+          "title": "Dream Theater - Light fuse and get away - with lyrics",
+          "channel": "D T F O R E V E R",
+          "durationMs": 502000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Q_EhlRCbIcg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mVmIZYVmyL4LSoLQhHCKi7wlhkSg"
+        },
+        {
+          "videoId": "T27uaIb_D2Q",
+          "title": "Dream Theater - Pull Me Under (Live At Luna Park)",
+          "channel": "Dream Theater",
+          "durationMs": 524000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/T27uaIb_D2Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kBFXkEAWIWVdcBMtWYBuMMXIskGg"
+        },
+        {
+          "videoId": "mBCNLzhHYYo",
+          "title": "Dream Theater - The Spirit Carries On Score",
+          "channel": "Santeri Rusila",
+          "durationMs": 587000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mBCNLzhHYYo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nr-O1lNjVmcKPsgR-7YgpgNh7I9w"
+        }
+      ],
+      "acceptable": [
+        "aFVfixvVtNI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Afterlife",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 324946,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "ci7g8QJ6ZJ8",
+          "title": "Afterlife",
+          "channel": "Dream Theater",
+          "durationMs": 327000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "0ZeIbshzioM",
+          "title": "Afterlife (with the Octavarium Orchestra) [Live at Radio City Music Hall, New York City, NY, 4/1/2006]",
+          "channel": "Dream Theater",
+          "durationMs": 348000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/hk5vGy3z7MmL75jiSRz3HZ_Xk9WtGcp81hfMFKttmq0uG_lCLSjYFFPZne2p7OIE1W0pvyYGcA93sK7P=w120-h120-l90-rj",
+          "album": "Score: 20th Anniversary World Tour Live with the Octavarium Orchestra [w/Interactive Booklet]"
+        },
+        {
+          "videoId": "OfM7_BHzpKQ",
+          "title": "Another Day",
+          "channel": "Dream Theater",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj",
+          "album": "Images and Words"
+        },
+        {
+          "videoId": "w9vPA4J--4I",
+          "title": "Learning to Live (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XQUgwWSB-TQ",
+          "title": "Midnight Messiah",
+          "channel": "Dream Theater",
+          "durationMs": 479000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "T9UnlRZR8tg",
+          "title": "In the Name of God",
+          "channel": "Dream Theater",
+          "durationMs": 855000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kmqsyZ2rKd-jJHJ1LA8I8wbxkinaYjbyuervcNcbiOcDccYLeZn4s5hwQRH_7U4DwSBeoM0x7WWldMam=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "s6JJJyMaIfg",
+          "title": "Dream Theater - Afterlife (from Score)",
+          "channel": "Dream Theater",
+          "durationMs": 450000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/s6JJJyMaIfg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kR0ru9R8rNDG6sIEjEYuv_9iKccw"
+        },
+        {
+          "videoId": "3tvoPUYfNDI",
+          "title": "Dream Theater - Afterlife [Subtitulado al Español] | Live Score 2006",
+          "channel": "Subtituland",
+          "durationMs": 348000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3tvoPUYfNDI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mtntIWd9IF_61K7MUrxu72yI-CVA"
+        },
+        {
+          "videoId": "Sq5fcvSFMXo",
+          "title": "Dream Theater - Afterlife (Rare Remix Version) HQ",
+          "channel": "Park Kh",
+          "durationMs": 332000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Sq5fcvSFMXo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3na5oSdBGFEGfyKmQsZo6pPgquXlA"
+        },
+        {
+          "videoId": "PvKJR84VcQM",
+          "title": "Dream Theatre -  Afterlife",
+          "channel": "MetalMusicN0w",
+          "durationMs": 328000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PvKJR84VcQM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mWl0KLGXPZOJDJB0DQVlsrg-UNMA"
+        },
+        {
+          "videoId": "HIRNdveLnJI",
+          "title": "Afterlife",
+          "channel": "Avenged Sevenfold",
+          "durationMs": 243000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HIRNdveLnJI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kWv7QbhzzHxnkPesWhczNHX-HKEQ"
+        },
+        {
+          "videoId": "IZiyadFEHB0",
+          "title": "Afterlife - Dream Theater - Score 20th Anniversary DVD",
+          "channel": "DreamTheaterStuff",
+          "durationMs": 442000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IZiyadFEHB0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nyceeeeMfFoiddwiYTM1TxNRkEcQ"
+        }
+      ],
+      "acceptable": [
+        "ci7g8QJ6ZJ8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Ones Who Help to Set the Sun",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 481973,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "eUG04kszO20",
+          "title": "The One Who Help To Set The Sun",
+          "channel": "Dream Theater",
+          "durationMs": 484000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "EQhgIV7Esh4",
+          "title": "The Ones Who Help to Set the Sun (Live in Los Angeles, 2004)",
+          "channel": "Dream Theater",
+          "durationMs": 474000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7AnODVv_HL1zJVDHc1ISNmwkC55ORPYY3fPC8cavyKmalx8QD3PUCqbKqSk3AX5CkQzDu7797ad1SEGs7g=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: When Dream And Day Reunite (Live)"
+        },
+        {
+          "videoId": "QK6OpqAhbuU",
+          "title": "The Answer Lies Within",
+          "channel": "Dream Theater",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fOF9gIPdCKs",
+          "title": "The Answer",
+          "channel": "Dream Theater",
+          "durationMs": 113000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OfM7_BHzpKQ",
+          "title": "Another Day",
+          "channel": "Dream Theater",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-iMPifZu2UA",
+          "title": "Lifting Shadows Off a Dream",
+          "channel": "Dream Theater",
+          "durationMs": 833000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/vyt3VVIFaVi1EOPuWhe13vo6LZvVmFc7kRUHOj0mzLAnEdKE5KMVs40joEDr8SxRxKG9ULeIhMir_MuM=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Guf3-gbC2J8",
+          "title": "Dream Theater - The Ones Who Help to Set the Sun",
+          "channel": "Daniele C",
+          "durationMs": 487000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Guf3-gbC2J8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mePK9X2NI5NbOrYmrFevjpd15R2Q"
+        },
+        {
+          "videoId": "j72Q0WiyoBc",
+          "title": "Dream Theater - The Ones Who Help to Set the Sun",
+          "channel": "Felipe",
+          "durationMs": 484000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/j72Q0WiyoBc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3npURsEvcDk-zZPZYoe1gRZgT7F5A"
+        },
+        {
+          "videoId": "9dqcGMGztbI",
+          "title": "Dream Theater - Quarantième (Live in Paris, 2024)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 10466000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9dqcGMGztbI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQ3UakfORNRa7Rr8uMQAvTx813Zw"
+        },
+        {
+          "videoId": "-boKk8uhmcY",
+          "title": "Wither",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-boKk8uhmcY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kY612Mq3nyZRw6rYOE_Pd2a4w3qw"
+        },
+        {
+          "videoId": "ly8LwWZ3n2k",
+          "title": "Dream Theater - Derek Sherinian First Show",
+          "channel": "ꦏꦸꦏꦸꦃ",
+          "durationMs": 6411000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ly8LwWZ3n2k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mUt-wy_sIkWI6AzBdpX6jUFVe0rA"
+        },
+        {
+          "videoId": "mBCNLzhHYYo",
+          "title": "Dream Theater - The Spirit Carries On Score",
+          "channel": "Santeri Rusila",
+          "durationMs": 587000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mBCNLzhHYYo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nr-O1lNjVmcKPsgR-7YgpgNh7I9w"
+        }
+      ],
+      "acceptable": [
+        "eUG04kszO20"
+      ],
+      "note": "YouTube Music misspells it (\"The One Who Help To Set The Sun\"); the recording is right. Two words differ, so no title rule reaches it: expected miss."
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Only a Matter of Time",
+        "albumTitle": "When Dream and Day Unite",
+        "durationMs": 395666,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "TqyGBxpMUyY",
+          "title": "Only A Matter Of Time",
+          "channel": "Dream Theater",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "QkSvW8qUkhM",
+          "title": "Only a Matter of Time (Live at Budokan Hall, Tokyo, Japan, 4/26/2004)",
+          "channel": "Dream Theater",
+          "durationMs": 442000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KKJvILwsH0X9-P-3-pn2NPLRD5GmOleBKytE-XOyTBi4gAsyfU31l_O-6Zj25Q0Bi01fh_mZzF8B7pU4=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EbjcixbasME",
+          "title": "A Fortune In Lies",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zSn-1JiZOuImpIFghKb41uFH7Fc1u53qGIRpV4oMtCO0BcIAPYiQCY4U7i8IaQjfz66BGX5T61K7xhpVnQ=w120-h120-s-l90-rj",
+          "album": "When Dream And Day Unite"
+        },
+        {
+          "videoId": "bSQGHR07gPM",
+          "title": "The Best of Times (Mike Portnoy Vocal Demo)",
+          "channel": "Dream Theater",
+          "durationMs": 787000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/amZQBqrz5CO-_lU1vKRkn9vFm1jXwqqWfi91rIgis3hSCSI8BYXG94kGMZUp9EFyNNfn_CyF6xYg43yu=w120-h120-l90-rj",
+          "album": "Wither"
+        },
+        {
+          "videoId": "cCDLqz0NdCY",
+          "title": "Scene Three: II. Fatal Tragedy",
+          "channel": "Dream Theater",
+          "durationMs": 410000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QK6OpqAhbuU",
+          "title": "The Answer Lies Within",
+          "channel": "Dream Theater",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "VMvfcFAAfgs",
+          "title": "Dream Theater - Only a Matter of Time (Live at Budokan, 2004) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 443000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VMvfcFAAfgs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k7HK2h0aCRw_cLSMdcA9KDubVjPQ"
+        },
+        {
+          "videoId": "kXD4gonkJIA",
+          "title": "Dream Theater - Only a Matter of Time",
+          "channel": "PeriPoland",
+          "durationMs": 398000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kXD4gonkJIA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lh5KW4T8DxT4RjPQRWA9IiDQqXXA"
+        },
+        {
+          "videoId": "6T4jbl1nCK8",
+          "title": "Silent Instrument Only a Matter of Time",
+          "channel": "Silentinstrument",
+          "durationMs": 442000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6T4jbl1nCK8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nUmjA-2OzXGBvA6e-ihHGY3s7C5Q"
+        },
+        {
+          "videoId": "f4En-2FfOgA",
+          "title": "Dream Theater - Overture 1928 / Strange Déjà Vu (Quarantième Live à Paris)",
+          "channel": "Dream Theater",
+          "durationMs": 511000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/f4En-2FfOgA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nqXlxoXSACjCvr1rdAfonW2TRgAw"
+        },
+        {
+          "videoId": "EGrxamDCEd8",
+          "title": "Rob Rock: Only A Matter Of Time LIVE",
+          "channel": "Henry Fernandez",
+          "durationMs": 461000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EGrxamDCEd8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzSWUG3FLHtuQ06Pqd1O2Y2TYVxQ"
+        },
+        {
+          "videoId": "eBpq7MctZcc",
+          "title": "Dream Theater - Stream Of Consciousness [Live at Budokan]",
+          "channel": "japanin poika",
+          "durationMs": 674000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/eBpq7MctZcc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m727JsiTW2JKvsT9s0I5j4zhMmxA"
+        }
+      ],
+      "acceptable": [
+        "TqyGBxpMUyY"
+      ],
+      "note": ""
+    }
+  ]
+}

@@ -25,6 +25,18 @@ const ERROR_CLASS =
 const NOTICE_CLASS =
   "rounded-lg bg-warning-50 p-3 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400";
 
+// https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies
+const YT_DLP_COOKIES_URL =
+  "https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies";
+
+const GUIDE_STEPS = [
+  "guideStep1",
+  "guideStep2",
+  "guideStep3",
+  "guideStep4",
+  "guideStep5",
+] as const;
+
 // Spec 126, REQ-14 REQ-15
 export default function MusicPanel({ initial }: MusicPanelProps) {
   const t = useTranslations("settings.music");
@@ -129,6 +141,31 @@ export default function MusicPanel({ initial }: MusicPanelProps) {
           </Button>
         )}
       </div>
+
+      <details className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+        <summary className="cursor-pointer font-medium text-gray-700 dark:text-gray-300">
+          {t("guideTitle")}
+        </summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-gray-500 dark:text-gray-400">
+          {GUIDE_STEPS.map((step) => (
+            <li key={step}>{t(step)}</li>
+          ))}
+        </ol>
+        <p className="mt-3 text-theme-sm text-gray-500 dark:text-gray-400">
+          {t.rich("guideMore", {
+            link: (chunks) => (
+              <a
+                href={YT_DLP_COOKIES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-brand-500 underline hover:text-brand-600 dark:text-brand-400"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
+        </p>
+      </details>
 
       <div className={NOTICE_CLASS}>{t("accountWarning")}</div>
       <div className={NOTICE_CLASS}>{t("termsNotice")}</div>

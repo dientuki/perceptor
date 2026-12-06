@@ -4,6 +4,10 @@ import type { CandidateKind, SearchCandidate, TrackQuery } from './candidate';
 export const MATCH_THRESHOLD = 0.85;
 export const DURATION_TOLERANCE_MIN_MS = 3_000;
 export const DURATION_TOLERANCE_RATIO = 0.02;
+// Spec 139, REQ-6
+export const SONG_DURATION_TOLERANCE_MIN_MS = 8_000;
+export const SONG_DURATION_TOLERANCE_RATIO = 0.04;
+export const SAME_ALBUM_TOLERANCE_RATIO = 0.08;
 export const MAX_KEPT_CANDIDATES = 5;
 
 export const ARTIST_IN_TITLE_SCORE = 0.5;
@@ -15,12 +19,18 @@ export type MatchOptions = {
   threshold: number;
   toleranceMinMs: number;
   toleranceRatio: number;
+  songToleranceMinMs: number;
+  songToleranceRatio: number;
+  sameAlbumToleranceRatio: number;
 };
 
 export const DEFAULT_MATCH_OPTIONS: MatchOptions = {
   threshold: MATCH_THRESHOLD,
   toleranceMinMs: DURATION_TOLERANCE_MIN_MS,
   toleranceRatio: DURATION_TOLERANCE_RATIO,
+  songToleranceMinMs: SONG_DURATION_TOLERANCE_MIN_MS,
+  songToleranceRatio: SONG_DURATION_TOLERANCE_RATIO,
+  sameAlbumToleranceRatio: SAME_ALBUM_TOLERANCE_RATIO,
 };
 
 export type MatchResult = {
@@ -52,6 +62,13 @@ const VERSION_MARKERS = [
   'reverse', '432hz', '432 hz', '528hz', 'bass boosted', 'pitched',
 ];
 
+const ROMAN: Record<string, string> = {
+  i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10',
+};
+
+const PART_NUMBER = /\b(?:part|pt)(?:\.\s*|\s+)([ivx]+|\d+)\b/g;
+const LIST_MARKER = /(^|[:/(])(\s*)([ivx]+)\.(?=\s|$)/g;
+
 const CHANNEL_NOISE = new Set(['topic', 'vevo', 'official', 'oficial', 'officiel', 'channel', 'tv']);
 
 function fold(value: string): string {
@@ -74,6 +91,18 @@ function words(value: string): string {
     .replace(/\s+/g, ' ');
 }
 
+// Spec 139, REQ-2
+function canonicalNumbering(value: string): string {
+  return value
+    .replace(PART_NUMBER, (match, number: string) => {
+      const arabic = /^\d+$/.test(number) ? String(Number(number)) : ROMAN[number];
+      return arabic === undefined ? match : ` pt ${arabic} `;
+    })
+    .replace(LIST_MARKER, (match, before: string, space: string, numeral: string) =>
+      ROMAN[numeral] === undefined ? match : `${before}${space}`,
+    );
+}
+
 function isNoise(segment: string): boolean {
   const tokens = words(segment).split(' ').filter(Boolean);
   return tokens.every((t) => NOISE_WORDS.has(t) || /^\d+$/.test(t));
@@ -86,7 +115,7 @@ export type NormalizedTitle = {
 };
 
 export function normalizeTitle(raw: string): NormalizedTitle {
-  const folded = fold(raw);
+  const folded = canonicalNumbering(fold(raw));
   const everything = words(folded);
   const kept: string[] = [];
   const unbracketed = folded.replace(/[([{]([^()[\]{}]*)[)\]}]/g, (_match, inner: string) => {
@@ -113,17 +142,54 @@ function tokenSet(value: string): Set<string> {
   return new Set(value.split(' ').filter(Boolean));
 }
 
-function dice(a: string, b: string): number {
+const TYPO_MIN_LENGTH = 5;
+
+function oneEditApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else {
+      i += 1;
+      j += 1;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+function dice(a: string, b: string, tolerateTypos = false): number {
   const left = tokenSet(a);
   const right = tokenSet(b);
   if (left.size === 0 || right.size === 0) return 0;
   let shared = 0;
   for (const token of left) if (right.has(token)) shared += 1;
+  if (tolerateTypos) {
+    // Spec 139, REQ-4
+    const free = [...right].filter((token) => !left.has(token) && token.length >= TYPO_MIN_LENGTH);
+    for (const token of left) {
+      if (right.has(token) || token.length < TYPO_MIN_LENGTH) continue;
+      const index = free.findIndex((other) => oneEditApart(token, other));
+      if (index === -1) continue;
+      shared += 1;
+      free.splice(index, 1);
+    }
+  }
   return (2 * shared) / (left.size + right.size);
 }
 
+// Spec 139, REQ-3
 function withoutArticle(value: string): string {
-  return value.replace(/^the /, '');
+  return value.replace(/^(the|a|an) /, '');
 }
 
 function squashed(value: string): string[] {
@@ -147,26 +213,58 @@ function channelSimilarity(artist: string, channel: string | null): number {
   return Math.max(...names.map((name) => artistSimilarity(artist, name)));
 }
 
-function titleSimilarity(trackTitle: string, candidate: NormalizedTitle, artist: string): number {
+function withArticleVariants(values: Iterable<string>): string[] {
+  return [...new Set([...values].flatMap((v) => [v, withoutArticle(v)]))].filter(Boolean);
+}
+
+// Spec 139, REQ-1 REQ-3
+function trackTitleVariants(raw: string): string[] {
+  const parts = fold(raw).split(':');
+  const tails = parts.slice(1).map((_part, i) => normalizeTitle(parts.slice(i + 1).join(':')).full);
+  return withArticleVariants([normalizeTitle(raw).full, ...tails]);
+}
+
+function titleSimilarity(trackTitles: string[], candidate: NormalizedTitle, artist: string): number {
   const variants = new Set<string>([candidate.full, ...candidate.segments]);
   if (candidate.segments.length > 1) {
     const withoutArtist = candidate.segments.filter((s) => artistSimilarity(artist, s) < 0.9);
     variants.add(withoutArtist.join(' '));
   }
-  return Math.max(0, ...[...variants].filter(Boolean).map((v) => dice(trackTitle, v)));
+  const candidates = withArticleVariants(variants);
+  return Math.max(0, ...trackTitles.flatMap((t) => candidates.map((v) => dice(t, v, true))));
 }
 
 function hasMarker(text: string, marker: string): boolean {
   return ` ${text} `.includes(` ${marker} `);
 }
 
+// Spec 139, REQ-5
 function versionMismatch(track: TrackQuery, candidate: SearchCandidate, title: NormalizedTitle): boolean {
-  const allowed = `${words(fold(track.trackTitle))} ${words(fold(track.albumTitle))}`;
+  const disambiguation = words(fold(track.recordingDisambiguation ?? ''));
+  const allowed = `${words(fold(track.trackTitle))} ${words(fold(track.albumTitle))} ${disambiguation}`;
   const observed = `${title.everything} ${candidate.channel ? words(fold(candidate.channel)) : ''}`;
   return VERSION_MARKERS.some((m) => hasMarker(observed, m) && !hasMarker(allowed, m));
 }
 
-export function durationToleranceMs(trackMs: number, options: MatchOptions = DEFAULT_MATCH_OPTIONS): number {
+// Spec 139, REQ-6a
+export function sameAlbum(track: TrackQuery, candidate: SearchCandidate, threshold = MATCH_THRESHOLD): boolean {
+  if (candidate.kind !== 'SONG' || !candidate.album || !track.albumTitle) return false;
+  const expected = withArticleVariants([normalizeTitle(track.albumTitle).full]);
+  const observed = withArticleVariants([normalizeTitle(candidate.album).full]);
+  return expected.some((a) => observed.some((b) => dice(a, b) >= threshold));
+}
+
+// Spec 139, REQ-6 REQ-6a
+export function durationToleranceMs(
+  trackMs: number,
+  kind: CandidateKind,
+  options: MatchOptions = DEFAULT_MATCH_OPTIONS,
+  onSameAlbum = false,
+): number {
+  if (kind === 'SONG') {
+    const ratio = onSameAlbum ? Math.max(options.songToleranceRatio, options.sameAlbumToleranceRatio) : options.songToleranceRatio;
+    return Math.max(options.songToleranceMinMs, trackMs * ratio);
+  }
   return Math.max(options.toleranceMinMs, trackMs * options.toleranceRatio);
 }
 
@@ -179,11 +277,11 @@ export function scoreCandidate(
   candidate: SearchCandidate,
   options: MatchOptions = DEFAULT_MATCH_OPTIONS,
 ): ScoredCandidate {
-  const trackTitle = normalizeTitle(track.trackTitle).full;
+  const trackTitles = trackTitleVariants(track.trackTitle);
   const artist = normalizeArtist(track.artistName);
   const title = normalizeTitle(candidate.title);
 
-  const titleScore = titleSimilarity(trackTitle, title, artist);
+  const titleScore = titleSimilarity(trackTitles, title, artist);
   const artistInTitle = title.segments.some((s) => artistSimilarity(artist, s) >= 0.9);
   const artistScore = Math.max(
     channelSimilarity(artist, candidate.channel),
@@ -197,7 +295,8 @@ export function scoreCandidate(
     if (candidate.durationMs === null) {
       durationOk = false;
     } else {
-      const tolerance = durationToleranceMs(track.durationMs, options);
+      const onSameAlbum = sameAlbum(track, candidate, options.threshold);
+      const tolerance = durationToleranceMs(track.durationMs, candidate.kind, options, onSameAlbum);
       const diff = Math.abs(candidate.durationMs - track.durationMs);
       durationOk = diff <= tolerance;
       durationScore = durationOk ? 1 : Math.max(0, 1 - (diff - tolerance) / (4 * tolerance));
