@@ -107,6 +107,8 @@ export class MusicReportsService {
       outputDir: await this.files.sourceDir(source.downloadPath),
       youtubeCookies: await this.cookies.read(),
       matchOnly: row.matchOnly,
+      // Spec 139, REQ-5
+      recordingDisambiguation: track.recordingDisambiguation,
     };
   }
 
@@ -283,15 +285,21 @@ export class MusicReportsService {
     errorKey: string,
     retryable: boolean,
   ): Promise<boolean> {
+    // Spec 139, REQ-7
+    const key =
+      errorKey === ERROR_KEYS.MUSIC_AGE_RESTRICTED &&
+      (await this.cookies.isConfigured())
+        ? ERROR_KEYS.MUSIC_AGE_RESTRICTED_WITH_COOKIES
+        : errorKey.slice(0, 100);
     const row = await this.liveRow(id);
-    if (row.status === 'ERROR' && row.errorKey === errorKey) return true;
+    if (row.status === 'ERROR' && row.errorKey === key) return true;
     if (!IN_FLIGHT.includes(row.status)) throw gone();
     await this.write(
       id,
       IN_FLIGHT,
       {
         status: 'ERROR',
-        errorKey: errorKey.slice(0, 100),
+        errorKey: key,
         retryable,
         progress: 0,
       },

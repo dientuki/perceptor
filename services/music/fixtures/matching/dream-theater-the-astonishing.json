@@ -1,0 +1,3936 @@
+{
+  "artist": "Dream Theater",
+  "album": "The Astonishing",
+  "musicbrainzReleaseId": null,
+  "recordedAt": "2026-12-05",
+  "note": "Production 2026-12-05: \"The Gift of Music\" was no_match: MusicBrainz 240000 ms against the SONG's 248000 ms (REQ-6 SONG window max(8 s, 4 %)).",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Descent of the NOMACS",
+        "albumTitle": "The Astonishing",
+        "durationMs": 70000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "NjTa4oksfnI",
+          "title": "Descent of the NOMACS",
+          "channel": "Dream Theater",
+          "durationMs": 71000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "-rdfzsPdn7k",
+          "title": "Caught in a Web - Mike Portnoy Drum Solo",
+          "channel": "Dream Theater",
+          "durationMs": 563000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/vyt3VVIFaVi1EOPuWhe13vo6LZvVmFc7kRUHOj0mzLAnEdKE5KMVs40joEDr8SxRxKG9ULeIhMir_MuM=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "WQVz0YcET5Y",
+          "title": "The Oddfather",
+          "channel": "John Petrucci",
+          "durationMs": 386000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/L7NsS5KVlvYSzT4a4XNIglveepsf38bq5zJdAkzWBjh-TNS4RACszAZv-kPYjRfHXM5tetaRLgs9oElV=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "9ai__Gx3LIs",
+          "title": "These Walls",
+          "channel": "Twinkle Twinkle Little Rock Star",
+          "durationMs": 249000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/E_11EOW9Y_fCEDkX-FSLYG4LKmNsDlqM0vEp3HdLDNetkD0QqnlIaFTPFTgdiZ3w-22JKx5aahuKMJUvpQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "t9w8_SY_jmY",
+          "title": "Descent",
+          "channel": "Jonathan Crawford",
+          "durationMs": 339000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/srixAhNeyTKmDdCwqs51ZnqMCqMtYhq7GLt-7OZTT-F1zjrSpft_2g_pZBI_OS98HktRK_VsXCfxvpNI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BPM2jooV4cQ",
+          "title": "Notes from Africa",
+          "channel": "Devin Townsend",
+          "durationMs": 463000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5gq1g5JSU-guE0AtTorPyM_rwFvJWzfGKtA1AK8P1hm54PbK7I7YkhRVD4ap5sVFCW_qyIRNuFuQoQk=w120-h120-l90-rj",
+          "album": "Synchestra"
+        },
+        {
+          "videoId": "eEZKQHqYR6Q",
+          "title": "Descent of the NOMACS",
+          "channel": "Dream Theater",
+          "durationMs": 72000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/eEZKQHqYR6Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lOm-PHKBcP6YR1lhJ8ahGjjGSX-g"
+        },
+        {
+          "videoId": "oROHZMhKDug",
+          "title": "Dream Theater - As I Am (Lyrics in description)",
+          "channel": "HeR3tOSt4Y",
+          "durationMs": 468000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/oROHZMhKDug/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n_9hOTAZb2yEC9Z_VrI9sdh0heoQ"
+        },
+        {
+          "videoId": "ZTAoZP8zue4",
+          "title": "Dream Theater - Astonishing",
+          "channel": "Amazing Music",
+          "durationMs": 353000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZTAoZP8zue4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3micLu1Z6zs6BnlwS5rMOXt_nhipQ"
+        },
+        {
+          "videoId": "8J7Z00ysIg4",
+          "title": "AWAKE - Dystopian Overture (Dream Theater - The Astonishing)",
+          "channel": "Awake Tribute DT Romania",
+          "durationMs": 315000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8J7Z00ysIg4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lzMUxbadcafX-tseEisFkz3P_ldQ"
+        },
+        {
+          "videoId": "kHMVbudMTa4",
+          "title": "Dream Theater  - A Better Life - The Astonishing Album",
+          "channel": "Carlos Souza",
+          "durationMs": 281000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kHMVbudMTa4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nMwq9LqnGEbg5KuaAXwH7UBrwkSg"
+        },
+        {
+          "videoId": "6OKBK4HnWfg",
+          "title": "Dream Theater - A Life Left Behind",
+          "channel": "Amazing Music",
+          "durationMs": 353000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/6OKBK4HnWfg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lbVzWY-ppwiVfo-WUo8MP4H2mgpQ"
+        }
+      ],
+      "acceptable": [
+        "NjTa4oksfnI",
+        "eEZKQHqYR6Q"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Dystopian Overture",
+        "albumTitle": "The Astonishing",
+        "durationMs": 290000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "7zSMyFlrCE8",
+          "title": "Dystopian Overture",
+          "channel": "Dream Theater",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "gwWE5dc_ukY",
+          "title": "Odyssey Overture (Original Soundtrack)",
+          "channel": "Starcadian",
+          "durationMs": 108000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/p5sp16L0vSqGLk8Hd8OY7wWLhAK92PCwaVh3aCj0epiocvOU1-rKgWqvxUVisxNhySP71OmYbZuOGx0T=w120-h120-l90-rj",
+          "album": "Deep Cuts"
+        },
+        {
+          "videoId": "CeUaHU8CbdU",
+          "title": "Utopia Overture",
+          "channel": "Cristobal Tapia de Veer",
+          "durationMs": 213000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cM3MWTSUdyGlFHl9xzEzTuU7wiBATS0ll1TIJrH9lH8xZwrnUkvuAy-aO6B2isC9DD0G_8aYUHEEn45h=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MhPWk9pGwQM",
+          "title": "Way to Dystopia",
+          "channel": "Zuroth",
+          "durationMs": 491000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bmqJRieW1GaXxTB-IM03vC9QStJNdfOZJbiscwewwiIbYNc9k2NnBtND2y7ZuyVxNQ1OJroao6lVhqU=w120-h120-l90-rj",
+          "album": "Time for Change"
+        },
+        {
+          "videoId": "e33qAL-PdX4",
+          "title": "Liquid Overture",
+          "channel": "Elysium Project",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NV_LSaKROz1YrNW9SwkKDiv39TFr5RbfgaNsQ5R1RU3P_gdaz_EV_UrRVxL7J6fZLttXZ4wdwZ5MB9Envg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DSvQktTnSI4",
+          "title": "Overture",
+          "channel": "NEO BREAK",
+          "durationMs": 45000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/qD2z8LZDELjWMm1qy1C--ozMtC3Mg8WHetkI7f5eL9RDZMTXninXC6Q6AQ8dtBCql_8g2yFhLggfKlGAoQ=w120-h120-l90-rj",
+          "album": "FIRST IMPACT"
+        },
+        {
+          "videoId": "VUayZvdXCaw",
+          "title": "Dystopian Overture",
+          "channel": "Dream Theater",
+          "durationMs": 291000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VUayZvdXCaw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lGXKca-VNoJ8y4qrOJtbzhyjvV_g"
+        },
+        {
+          "videoId": "N3V6oMpBLVA",
+          "title": "Dream Theater - Descent Of The Nomacs/Dystopian Overture/The Gift Of Music (subtítulos en español)",
+          "channel": "Hugo Cavaz Petrelli",
+          "durationMs": 613000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/N3V6oMpBLVA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwx8iPNAFmn7kHvtg6IhxGPaS6GA"
+        },
+        {
+          "videoId": "rQnXQcmOKzo",
+          "title": "🎧 Dream Theater - Dystopian Overture #AnimatedAlbumCover",
+          "channel": "💿 Animated Album Covers",
+          "durationMs": 291000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rQnXQcmOKzo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mEZR2kskly9AYfR15tzpEkUDDU1g"
+        },
+        {
+          "videoId": "f23EZzYeWdg",
+          "title": "Dream Theater - Descent Of The Nomacs+Dystopian Overture (Vinyl)",
+          "channel": "Alex. F.",
+          "durationMs": 365000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/f23EZzYeWdg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kHH23Pdj7Kw_v2YWf3lOPu4X1Jfw"
+        },
+        {
+          "videoId": "HeO1ml6RZLA",
+          "title": "Dream Theater - Dystopian Overture (cover)",
+          "channel": "Aderis Drum Cover",
+          "durationMs": 293000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HeO1ml6RZLA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l6kjwRG2R_SDyuuEh-CMPvJrkhcg"
+        },
+        {
+          "videoId": "ghZzEiv0K0A",
+          "title": "Dream Theater - Dystopian Overture Intro [COVER] by DONALD",
+          "channel": "D O N A L D",
+          "durationMs": 79000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ghZzEiv0K0A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nujBGuBzO5S6CVQ4sej1EwyMSWVA"
+        }
+      ],
+      "acceptable": [
+        "7zSMyFlrCE8",
+        "VUayZvdXCaw"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Gift of Music",
+        "albumTitle": "The Astonishing",
+        "durationMs": 240000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "kFEkQnzIUKQ",
+          "title": "The Gift of Music",
+          "channel": "Dream Theater",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DNnTtVYUF_vaRSIdTGn0QXZI1yRIeN7vMPl3EWeFfieBiNWeZ8PJCseqhKRS0okK1QQLllfdMTrrYLht=w120-h120-l90-rj",
+          "album": "The Gift of Music"
+        },
+        {
+          "videoId": "g2sqZh-nhyo",
+          "title": "The Gift of Music",
+          "channel": "Monkey Biznizz",
+          "durationMs": 375000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/09LcXnfmttdftxuvkoIJLvrANSW5O9QgNImchM0D6s6EGYVJ7be6bq4_iVknY4D4iyEBSgjbo8wO0MmM5g=w120-h120-l90-rj",
+          "album": "Raise Your Hands"
+        },
+        {
+          "videoId": "He_V9IjywBc",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "t22qgp38eBs",
+          "title": "Pull Me Under (Live)",
+          "channel": "Dream Theater",
+          "durationMs": 608000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/u08jfOBuumOgFbatSYhg-smp4SFvW8SUNUFsACHw6qghBb9Kr-8zpA69IDxgQgpHYztmMlTEjv7eg2qxYQ=w120-h120-l90-rj",
+          "album": "Dream Theatre: Dying To Live Forever - Summerfest Broadcast, Milwaukee 1993"
+        },
+        {
+          "videoId": "HH56cH252T8",
+          "title": "A Tempting Offer",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "R7KGewvZnMU",
+          "title": "Our New World (Live at Budokan, Tokyo, Japan, 2017)",
+          "channel": "Dream Theater",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/OeETrGGrCq4_M3rxi7jahL5auojEtDecEKoE_wn_eCyvexK78xQcbnYn_Gy8SSYFaYiufQIqpbxJsDGw_A=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fae4FQ4McSY",
+          "title": "The Gift of Music",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fae4FQ4McSY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mJnVCYk42Vh6grhIUAkj52iRSJFw"
+        },
+        {
+          "videoId": "lEy3FSgTaDs",
+          "title": "Dream Theater The Gift Of Music",
+          "channel": "Jeshua Natanael Torres Arevalo",
+          "durationMs": 249000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/lEy3FSgTaDs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kY35hrWsWAidWuvFXQ46qy7YPejw"
+        },
+        {
+          "videoId": "dRBP1rpE5y8",
+          "title": "Forsaken",
+          "channel": "Dream Theater",
+          "durationMs": 338000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dRBP1rpE5y8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mP4JYE5pXQ7WavmXKTmJVSNjO65g"
+        },
+        {
+          "videoId": "IgU-0__fpXY",
+          "title": "Hollow Years (Live at Budokan Hall, Tokyo, Japan, 4/26/2004)",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IgU-0__fpXY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvGsNolqehadbRGxjcrbg_5uaDIA"
+        },
+        {
+          "videoId": "-boKk8uhmcY",
+          "title": "Wither",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-boKk8uhmcY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kY612Mq3nyZRw6rYOE_Pd2a4w3qw"
+        },
+        {
+          "videoId": "LHNNaGpO1Bc",
+          "title": "The Gift Of Music- Dream Theater (solo cover)",
+          "channel": "Samiul Haque",
+          "durationMs": 35000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LHNNaGpO1Bc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nbgipjBi7NcfK7Xc2BVvb_kDC48w"
+        }
+      ],
+      "acceptable": [
+        "kFEkQnzIUKQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Answer",
+        "albumTitle": "The Astonishing",
+        "durationMs": 112000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "fOF9gIPdCKs",
+          "title": "The Answer",
+          "channel": "Dream Theater",
+          "durationMs": 113000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "QK6OpqAhbuU",
+          "title": "The Answer Lies Within",
+          "channel": "Dream Theater",
+          "durationMs": 334000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj",
+          "album": "Octavarium"
+        },
+        {
+          "videoId": "fCLm4xFQ0hM",
+          "title": "Lie (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 406000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DeIhhABub-8",
+          "title": "Surrender to Reason",
+          "channel": "Dream Theater",
+          "durationMs": 395000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2meNESLV5nU",
+          "title": "Disappear",
+          "channel": "Dream Theater",
+          "durationMs": 406000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EigMSc4sOIo",
+          "title": "When Your Time Has Come",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "l9b25atc-rw",
+          "title": "Dream Theater - The Answer Lies Within",
+          "channel": "huginm",
+          "durationMs": 334000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/l9b25atc-rw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k7m5YnUjyffcMZzTZTOOceD1NyHw"
+        },
+        {
+          "videoId": "Xc5tRUkiAe8",
+          "title": "Dream Theater - Hollow Years (Live at Budokan)",
+          "channel": "japanin poika",
+          "durationMs": 560000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Xc5tRUkiAe8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kDhkyamIWOyGRJJPXgwaiCIbZFMw"
+        },
+        {
+          "videoId": "r-iKUkDWAs4",
+          "title": "The Answer Lies Within - Dream Theater",
+          "channel": "Ripper87",
+          "durationMs": 329000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/r-iKUkDWAs4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lcxJHqnHuDFcO_jMChtA0CJttYHw"
+        },
+        {
+          "videoId": "2gf8_kVS1OE",
+          "title": "Dream Theater - Octavarium (LIVE Score - 2006) (UHD)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 1615000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2gf8_kVS1OE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mW-_HikqYqAChNaA8aeroJDuEIBg"
+        },
+        {
+          "videoId": "wTDcAkSjuzc",
+          "title": "Dream Theater - \"The Spirit Carries On\" Lyrics In Video (HD)",
+          "channel": "Adam Harper",
+          "durationMs": 398000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wTDcAkSjuzc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lqJxIqowZI3fYFAOJBR3qalglw-A"
+        },
+        {
+          "videoId": "qQNwclvMRXE",
+          "title": "Dream Theater - The Count of Tuscany",
+          "channel": "Ronaldo Kanashiro",
+          "durationMs": 1215000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qQNwclvMRXE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXan97RCOtyk8E75nt7LSiB0RfEw"
+        }
+      ],
+      "acceptable": [
+        "fOF9gIPdCKs"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A Better Life",
+        "albumTitle": "The Astonishing",
+        "durationMs": 279000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "VdoDfRuugek",
+          "title": "A Better Life",
+          "channel": "Dream Theater",
+          "durationMs": 280000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "D3apSCpy5d8",
+          "title": "The Answer Lies Within (2009 Remaster)",
+          "channel": "Dream Theater",
+          "durationMs": 333000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lTOPdxcMqFBnOfHszfdQ-KEaWbgghxxfRk0oelV9UhvCC9mG4VzSkkZ_LqaxLbXg_atgwW6bilIoqgI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2z8b0WBJQT0",
+          "title": "Song 03 (Out of Reach) (Demo 2018)",
+          "channel": "Dream Theater",
+          "durationMs": 245000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ghspHpKtstLRh77--CKF3MSak_BksDnOfPICJZB3ooz0RHWk_08UDkZcF9Bhe9VDU8JOAsyjeEdp6nNo=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "dExoZKBu_sA",
+          "title": "The Answer Lies Within",
+          "channel": "Dream Theater",
+          "durationMs": 316000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OfM7_BHzpKQ",
+          "title": "Another Day",
+          "channel": "Dream Theater",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj",
+          "album": "Images and Words"
+        },
+        {
+          "videoId": "Px6GH1EDBe8",
+          "title": "Misunderstood",
+          "channel": "Dream Theater",
+          "durationMs": 573000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Dsa6zIWzbRA3Tv39rgsBGT3GqA0LtfFI3TRtuCSXfWSrF_rbRI40nT5W2eyfRGrDCn2q-RHfKcsRoX5w=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "GaIQnX67ETM",
+          "title": "A Better Life",
+          "channel": "Dream Theater",
+          "durationMs": 280000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/GaIQnX67ETM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3oO6iAQUDSfMB4d_tU-AmNCnwwQ"
+        },
+        {
+          "videoId": "08rN46poDw4",
+          "title": "Dream Theater - Live at Budokan, 2004 (Full Show) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 9437000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/08rN46poDw4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mTTwp6OtQjxBM3glpGRusZo378VA"
+        },
+        {
+          "videoId": "8Ik9qECIWgc",
+          "title": "Dream Theater - The Dance Of Eternity [Breaking The Fourth Wall]",
+          "channel": "japanin poika",
+          "durationMs": 396000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8Ik9qECIWgc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSMoxPMCwnzdmuYGdfhqPjWoC_eA"
+        },
+        {
+          "videoId": "9dqcGMGztbI",
+          "title": "Dream Theater - Quarantième (Live in Paris, 2024)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 10466000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9dqcGMGztbI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQ3UakfORNRa7Rr8uMQAvTx813Zw"
+        },
+        {
+          "videoId": "vcTliJjIUDw",
+          "title": "Dream Theater - A Better Life (Audio)",
+          "channel": "SenwodCamrock",
+          "durationMs": 280000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vcTliJjIUDw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k5JOgz15Jr5WkjtbxYxRk8BOxajQ"
+        },
+        {
+          "videoId": "f4En-2FfOgA",
+          "title": "Dream Theater - Overture 1928 / Strange Déjà Vu (Quarantième Live à Paris)",
+          "channel": "Dream Theater",
+          "durationMs": 511000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/f4En-2FfOgA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nqXlxoXSACjCvr1rdAfonW2TRgAw"
+        }
+      ],
+      "acceptable": [
+        "VdoDfRuugek",
+        "GaIQnX67ETM"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Lord Nafaryus",
+        "albumTitle": "The Astonishing",
+        "durationMs": 208000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "cHFomd-8InA",
+          "title": "Lord Nafaryus",
+          "channel": "Dream Theater",
+          "durationMs": 209000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "yeg7Ycyp-hk",
+          "title": "Bridges in the Sky",
+          "channel": "Dream Theater",
+          "durationMs": 662000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj",
+          "album": "A Dramatic Turn of Events"
+        },
+        {
+          "videoId": "XYV8Zt2k0RQ",
+          "title": "Octavarium",
+          "channel": "Dream Theater",
+          "durationMs": 1441000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj",
+          "album": "Octavarium"
+        },
+        {
+          "videoId": "T9UnlRZR8tg",
+          "title": "In the Name of God",
+          "channel": "Dream Theater",
+          "durationMs": 855000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kmqsyZ2rKd-jJHJ1LA8I8wbxkinaYjbyuervcNcbiOcDccYLeZn4s5hwQRH_7U4DwSBeoM0x7WWldMam=w120-h120-l90-rj",
+          "album": "Train of Thought"
+        },
+        {
+          "videoId": "R5dC6ivNRH8",
+          "title": "The Ministry of Lost Souls",
+          "channel": "Dream Theater",
+          "durationMs": 898000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "H7yZZWjGaBI",
+          "title": "Illumination Theory",
+          "channel": "Dream Theater",
+          "durationMs": 1336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "u2VrK1IpauA",
+          "title": "Lord Nafaryus",
+          "channel": "Dream Theater",
+          "durationMs": 209000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/u2VrK1IpauA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lJXp_Akn-Eel9wdVtrxes5eQl8VA"
+        },
+        {
+          "videoId": "wp-x6HRwA6o",
+          "title": "Dream Theater Plays Metallica Live@ Leipzig 2025",
+          "channel": "Eilenburg Chapter",
+          "durationMs": 96000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wp-x6HRwA6o/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k7LHhLnm5YHeCI6tfjniEWBkrUvQ"
+        },
+        {
+          "videoId": "X302IjwKIwU",
+          "title": "Dream Theater - Lord Nafaryus - Guitar Cover",
+          "channel": "Tarcísio Santana",
+          "durationMs": 217000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/X302IjwKIwU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lYJTxNVH6vkjIlfyHVXeD8crBEJA"
+        },
+        {
+          "videoId": "n9VCXgqib3g",
+          "title": "Dream Theater - Breaking the Fourth Wall, 2014 (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 9755000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/n9VCXgqib3g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lfmBPg6FkyPrwFyt0Fzcwsvl5o8Q"
+        },
+        {
+          "videoId": "JfTganSU_qE",
+          "title": "Act II: Scene Eight: The Spirit Carries On",
+          "channel": "Dream Theater",
+          "durationMs": 401000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JfTganSU_qE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRIJH7-Q7iXUIDMam7YVV-TPxxsg"
+        },
+        {
+          "videoId": "WHAhZsSbxUc",
+          "title": "Brother, Can You Hear Me?",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/WHAhZsSbxUc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnDn0Pcdnx7rSxs0wa14IsSylwZA"
+        }
+      ],
+      "acceptable": [
+        "cHFomd-8InA",
+        "u2VrK1IpauA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A Savior in the Square",
+        "albumTitle": "The Astonishing",
+        "durationMs": 253000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "l1dSpXLPL8g",
+          "title": "A Savior in the Square",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "3gy8hkVMqwQ",
+          "title": "Scene Five: Through Her Eyes",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "E61TVT2lrfo",
+          "title": "Metropolis - Part I: \"The Miracle and the Sleeper\" (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 637000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "ausdbnVwICo",
+          "title": "Tunnel Vision",
+          "channel": "John Petrucci",
+          "durationMs": 396000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/f8_QLgfGg0aPxLWjQIqJVTBehnqOpCLQumWFa4ufCHGEdhi7dXu6KcixsDLs1rAdzGXhe5jWtaUQyCQ=w120-h120-l90-rj",
+          "album": "Suspended Animation"
+        },
+        {
+          "videoId": "1wuALDsEQgc",
+          "title": "The Scarecrow (feat. Jorn Lande & Michael Kiske)",
+          "channel": "Avantasia",
+          "durationMs": 673000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lmILZHcG_pCDRFZUAGIsmn-s3iw2kfjjLwN197Rf1rtm_BgogZ94eJyw9fSQqH0mNe9md3puAHDJsPII=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fH4MNFBES0A",
+          "title": "Ya Mon",
+          "channel": "Liquid Tension Experiment",
+          "durationMs": 924000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kiHuLZRN7aPuNQjsfLVuB-6sds3kYuSO1KD5Rsmz_G2epZyXX807mZRPzZw_uIPXrVZb-t5n7UOVECG-=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EOfXhgDuQWc",
+          "title": "A Savior in the Square",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EOfXhgDuQWc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ngYfC1yLf84UJqH38R5AF5hefklg"
+        },
+        {
+          "videoId": "AqeurVGn4GI",
+          "title": "A Saviour In The Square (intro) - Dream Theater",
+          "channel": "Guillermo Medina",
+          "durationMs": 95000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AqeurVGn4GI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kyMmWdSK-cIYFbO7TmXaF1ArrEnA"
+        },
+        {
+          "videoId": "n8tEVPDC25U",
+          "title": "a savior in the square - Dream Theater solo ( focal dystonic)",
+          "channel": "pokky4",
+          "durationMs": 64000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/n8tEVPDC25U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n0MgMcg5TFYcuMDnRwzP90nCM3Fw"
+        },
+        {
+          "videoId": "r1q8C9U4Dq4",
+          "title": "🎧 Dream Theater - A Savior in the Square #AnimatedAlbumCover",
+          "channel": "💿 Animated Album Covers",
+          "durationMs": 254000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/r1q8C9U4Dq4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nhJP8e9fyzdkoE-cpZB0dhM93ufA"
+        },
+        {
+          "videoId": "OoKhPKV19dw",
+          "title": "Dream Theater - A Savior In The Square Guitar Cover",
+          "channel": "Boy Kassumawijaya",
+          "durationMs": 74000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OoKhPKV19dw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kYwqv59-S0xe8cRn9bQywqlYOeYA"
+        },
+        {
+          "videoId": "9S_lEk-GmyM",
+          "title": "Dream Theater - A Savior in The Square (The Astonishing)",
+          "channel": "Rafael Mabosch",
+          "durationMs": 72000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9S_lEk-GmyM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l99EZR3l0s3-v9Gjri3Anqag9-9Q"
+        }
+      ],
+      "acceptable": [
+        "l1dSpXLPL8g",
+        "EOfXhgDuQWc"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "When Your Time Has Come",
+        "albumTitle": "The Astonishing",
+        "durationMs": 259000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "EigMSc4sOIo",
+          "title": "When Your Time Has Come",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "aAnLIhXKziM",
+          "title": "Mike Portnoy Drum Solo (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj",
+          "album": "Once in a Livetime"
+        },
+        {
+          "videoId": "LcqFgOw81yE",
+          "title": "Build Me Up, Break Me Down",
+          "channel": "Dream Theater",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "cvZ7YAXkr-g",
+          "title": "Your Time Is Coming",
+          "channel": "Industrial Strength",
+          "durationMs": 256000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zvmLV8tqjjE3XnjAYip-dQK9TgIYOx-IQkTVW6ulxbhwe634_lA_-8VxPBeV3_HcXv6_-9xu8_-0gQn_Dg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "wcw5hraX-6k",
+          "title": "Time Has Come",
+          "channel": "Imagine Music",
+          "durationMs": 147000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ILfeoZ51oX6EZ3kAWVMrs0oVX7ZxDLCq6Bqftyp3AHPP3LOp9d4tSzLjDzczcDGvJl_yE1uj7aaAhjg=w120-h120-l90-rj",
+          "album": "Infinity"
+        },
+        {
+          "videoId": "AdrFBQpbwmc",
+          "title": "The Time Has Come",
+          "channel": "Sharon Etrogi",
+          "durationMs": 256000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/eSwEPVryFB_UMGvKRd7Ec3i7MQ67Lb5_ZGEgACLhiUrmN3vck50n0GBrZUjtZoBMOUxkS4ogQHdNwHpM8g=w120-h120-l90-rj",
+          "album": "Eye Contact"
+        },
+        {
+          "videoId": "vUlIjH8Aa1I",
+          "title": "When Your Time Has Come",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vUlIjH8Aa1I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mMXLKVO4AlATgmdyp_csxc6qoHeA"
+        },
+        {
+          "videoId": "QonXpLjZ_Ek",
+          "title": "John Petrucci Solos - 'The Astonishing' (2016) - Dream Theater",
+          "channel": "Rhythm is Life",
+          "durationMs": 656000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QonXpLjZ_Ek/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kh8iuACN9XjBp0c7gYAFg4Pc_daQ"
+        },
+        {
+          "videoId": "5p_4XJHWgTU",
+          "title": "Dream Theater - When Your Time Has Come lyrics",
+          "channel": "robertolippi1",
+          "durationMs": 259000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5p_4XJHWgTU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l-bXVpbJ7pxhjgEDgp8Rqfdqnk6A"
+        },
+        {
+          "videoId": "H9CbngyQ-4g",
+          "title": "08/34 Dream Theater - When Your Time Has Come (Sub. español)",
+          "channel": "JosNac Studios",
+          "durationMs": 260000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/H9CbngyQ-4g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kSRYl37RpXeIKFnl0AmDHs9ooMsQ"
+        },
+        {
+          "videoId": "upqBstfehKs",
+          "title": "Dream Theater - Take The Time(solo) - Cover by Evlee",
+          "channel": "Evlee",
+          "durationMs": 101000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/upqBstfehKs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mlA3ewqSeZ835tyjaXxFSEyO8DmQ"
+        },
+        {
+          "videoId": "2xkS1k0utqs",
+          "title": "Petrucci and Portnoy crying on stage for Spirit Carries On - Zagreb, 29/10/24 - Dream Theater",
+          "channel": "Turistika Tourism Visual Solutions (Turistika)",
+          "durationMs": 478000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2xkS1k0utqs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l6mtDsU_szWDzQNl_0k9gddtHVNg"
+        }
+      ],
+      "acceptable": [
+        "EigMSc4sOIo",
+        "vUlIjH8Aa1I"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act of Faythe",
+        "albumTitle": "The Astonishing",
+        "durationMs": 300000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "B7DEX4K5qQE",
+          "title": "Act of Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 301000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "yx00olDy70A",
+          "title": "Losing Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "QC4Nw3-jUs0",
+          "title": "Chosen",
+          "channel": "Dream Theater",
+          "durationMs": 273000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "2ryWtA-zYK0",
+          "title": "Siren Song",
+          "channel": "Sara Singer",
+          "durationMs": 174000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/K9quJaQDes49Efo4XaT5GepR8T_DuXa6wtFrUWIoDWtuZFID0tcHYKYDym3mXrvGtujjjsi6CYCE2nUr=w120-h120-l90-rj",
+          "album": "Siren Song"
+        },
+        {
+          "videoId": "eYCYGpu0OxM",
+          "title": "Scene Seven: I. The Dance of Eternity",
+          "channel": "Dream Theater",
+          "durationMs": 374000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "QhRikE-ngvE",
+          "title": "Merre Liye",
+          "channel": "Mohammad Faiz, Himesh Reshammiya",
+          "durationMs": 240000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/O-l0am6J7GPQEL8toReukP4Mo1aR6Jd5PeIsDx2OFryOHSXjt_vPFFA-5I-d-Bz3p-CAsXYbD2divio5=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "i-BO6s03acM",
+          "title": "Act of Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 302000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/i-BO6s03acM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mmPBMipCBO50il9nF1-44gl_nXPQ"
+        },
+        {
+          "videoId": "XFo8UgrUkNA",
+          "title": "Dream Theater Instrumedley PORTNOY ONLY - \"The Dance of Instrumentals\"",
+          "channel": "Felipe Rodrigues",
+          "durationMs": 741000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XFo8UgrUkNA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kAcS-tgojVssGxGC54GApRNbXogQ"
+        },
+        {
+          "videoId": "tM0Y1Ajqq7g",
+          "title": "Dream Theater Instrumedley multi display full version - \"The Dance of Instrumentals\"",
+          "channel": "Felipe Rodrigues",
+          "durationMs": 741000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tM0Y1Ajqq7g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kw1sVWjK3Q3kquyNndZd91sFz1kg"
+        },
+        {
+          "videoId": "LZARllYCda8",
+          "title": "Dream Theater - Act Of Faythe (with Lyrics)",
+          "channel": "Bang Jey ",
+          "durationMs": 302000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LZARllYCda8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lGQakr1FfBdpNtzDoQ05FcY62AtQ"
+        },
+        {
+          "videoId": "4Z1SggcDXls",
+          "title": "Dream Theater ~ Act Of Faythe with",
+          "channel": "Ayo Makan",
+          "durationMs": 301000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/4Z1SggcDXls/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kSszpJ9AHaGs74XsUQEWwd3-O65Q"
+        },
+        {
+          "videoId": "sOi_F5Fl5c8",
+          "title": "Three Days",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sOi_F5Fl5c8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mtrP586ad3_i1xoWuxAUvAU-RY6Q"
+        }
+      ],
+      "acceptable": [
+        "B7DEX4K5qQE",
+        "i-BO6s03acM"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Three Days",
+        "albumTitle": "The Astonishing",
+        "durationMs": 224000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "dowMhHy6TMY",
+          "title": "Three Days",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "VD4PYP7WUCA",
+          "title": "The Unforgiven III",
+          "channel": "Metallica",
+          "durationMs": 467000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/jKSy3N15Nd2vF0OG4m10y4A-GgN94CJQIyseGZ0HjJIDUL9dqfY1SI4mqOuJkuUdmaOQ-HRI9q_9BXo=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "H2UHWFU5uFY",
+          "title": "Scene One: Regression",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "-SeR2j--ZO8",
+          "title": "In The Moment (Live)",
+          "channel": "John Petrucci, Jordan Rudess",
+          "durationMs": 388000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/638tihgAn7q7R9nFnKzvNkm9jKX1YqFbnO7ThTw2rl8XtG7Vu0A-_ESp7W1uHgNsB5dB8ULqX2TsRcFf=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "eamCps8j0yc",
+          "title": "A New Day in Our New World",
+          "channel": null,
+          "durationMs": 1243000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9_phFxcv_XPwyWvlZixnmYGKV3425fdJPUq-dXL-VcYKJkYiAouaDH4Bv5IahRfDBnpcI9j2Oy1mbm11rA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "RD83oy7ksUE",
+          "title": "The Day That Never Comes",
+          "channel": "Metallica",
+          "durationMs": 477000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/jKSy3N15Nd2vF0OG4m10y4A-GgN94CJQIyseGZ0HjJIDUL9dqfY1SI4mqOuJkuUdmaOQ-HRI9q_9BXo=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sOi_F5Fl5c8",
+          "title": "Three Days",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sOi_F5Fl5c8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mtrP586ad3_i1xoWuxAUvAU-RY6Q"
+        },
+        {
+          "videoId": "5NMilK8JqTI",
+          "title": "Dream Theater - Another Day (HQ)",
+          "channel": "Frank Rovers",
+          "durationMs": 264000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5NMilK8JqTI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k-eB3eYERCBAX162CSSIF8lktq7g"
+        },
+        {
+          "videoId": "COwpuZ71Jeo",
+          "title": "Dream Theater - Another Day (Live in New York, 2004) (UHD)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 316000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/COwpuZ71Jeo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lzVIs23LugtRcECCJp-b0BdrHOpQ"
+        },
+        {
+          "videoId": "Xc5tRUkiAe8",
+          "title": "Dream Theater - Hollow Years (Live at Budokan)",
+          "channel": "japanin poika",
+          "durationMs": 560000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Xc5tRUkiAe8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kDhkyamIWOyGRJJPXgwaiCIbZFMw"
+        },
+        {
+          "videoId": "pP-Jbwd4m9g",
+          "title": "Dream Theater   Three Days (Cover)",
+          "channel": "N.E.Ø",
+          "durationMs": 223000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/pP-Jbwd4m9g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l5A5KGnuVdxU-adPdHERQYv1Nu_w"
+        },
+        {
+          "videoId": "fm7ntyycGbU",
+          "title": "Dream Theater - Another day",
+          "channel": "pizzipuzzi",
+          "durationMs": 267000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fm7ntyycGbU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mZZ_Cf0czV3bdWykYFuNvqg88iQQ"
+        }
+      ],
+      "acceptable": [
+        "dowMhHy6TMY",
+        "sOi_F5Fl5c8"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Hovering Sojourn",
+        "albumTitle": "The Astonishing",
+        "durationMs": 27000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "T4NfGYsk24I",
+          "title": "The Hovering Sojourn",
+          "channel": "Dream Theater",
+          "durationMs": 28000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "e2i4yQ7lugQ",
+          "title": "Transcending Time",
+          "channel": "Dream Theater",
+          "durationMs": 385000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Uo-52tmjg__t0OeGNSuXPdKv6bk7sennl_7mIFUlOh5Yh-U_5eaJGL-86n039Q1NlouTse4y_gtG5-bn=w120-h120-l90-rj",
+          "album": "A View from the Top of the World"
+        },
+        {
+          "videoId": "C312DsHYVds",
+          "title": "Power Down",
+          "channel": "Dream Theater",
+          "durationMs": 86000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "ps-e0RHEmL0",
+          "title": "Digital Discord",
+          "channel": "Dream Theater",
+          "durationMs": 48000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "41Z1amot0QM",
+          "title": "These Walls",
+          "channel": "Dream Theater",
+          "durationMs": 457000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JQrxY_YHZlw",
+          "title": "Astonishing",
+          "channel": "Dream Theater",
+          "durationMs": 352000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "kGB3KXDepDI",
+          "title": "The Hovering Sojourn",
+          "channel": "Dream Theater",
+          "durationMs": 29000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kGB3KXDepDI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kOYOjuPscQneV5KKz0IvA29uG1Bg"
+        },
+        {
+          "videoId": "qwtr02RPHvY",
+          "title": "Dream Theater - The Astonishing - \"A New Beginning\"",
+          "channel": "Francisco Javier",
+          "durationMs": 463000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qwtr02RPHvY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nipVWTFufgk5lw5itfPxpIEQSW6A"
+        },
+        {
+          "videoId": "gylxuO6dKOw",
+          "title": "Untethered Angel",
+          "channel": "Dream Theater",
+          "durationMs": 375000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gylxuO6dKOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lU8MZE5g0bGCLaT93TZyES2BiE3w"
+        },
+        {
+          "videoId": "aeQB_XUuIPg",
+          "title": "Dream Theater - The Astonishing 2.06 Machine Chatter",
+          "channel": "Carlos H.",
+          "durationMs": 59000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/aeQB_XUuIPg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nrm0SRyIrBCJAkmRzdpZQbLoTIcw"
+        },
+        {
+          "videoId": "bUSaEtJowsA",
+          "title": "Descent Of The Nomacs Dream Theater",
+          "channel": "Jorge Núñez",
+          "durationMs": 71000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bUSaEtJowsA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kWuA9nCNB8iUDmg9q7hHvDdyOIXw"
+        },
+        {
+          "videoId": "D33QzgK5pPk",
+          "title": "Dream Theater - Six Degrees of Inner Turbulence (LIVE Score - 2006) (UHD)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 2476000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/D33QzgK5pPk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwhr3Y7k4MypvZL70Ew1GraGwijg"
+        }
+      ],
+      "acceptable": [
+        "T4NfGYsk24I",
+        "kGB3KXDepDI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Brother, Can You Hear Me?",
+        "albumTitle": "The Astonishing",
+        "durationMs": 311000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "QpSWQ0kluLw",
+          "title": "Brother, Can You Hear Me?",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "VCQW6rRl8eE",
+          "title": "Hymn of a Thousand Voices",
+          "channel": "Dream Theater",
+          "durationMs": 219000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "Oog4WsKPJ7I",
+          "title": "The Big Medley - In the Flesh? / Carry on Wayward Son / Bohemian Rhapsody / Lovin, Touchin, Squeezin / Cruise Control / Turn It on Again (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 634000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TLiV9OM33bU",
+          "title": "Can You Hear Me",
+          "channel": "Danielle Alura",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/f4fQByA_uBHIHJ1xRRByfOD7PsrcjjJSTg2gwC4MpQ6Xz5tWL84QyfI_x71wIqrZ6V9604QQrRp5HWk=w120-h120-l90-rj",
+          "album": "Can You Hear Me"
+        },
+        {
+          "videoId": "oGAHh0GPKRA",
+          "title": "The Glass Prison",
+          "channel": "Dream Theater",
+          "durationMs": 833000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Dsa6zIWzbRA3Tv39rgsBGT3GqA0LtfFI3TRtuCSXfWSrF_rbRI40nT5W2eyfRGrDCn2q-RHfKcsRoX5w=w120-h120-l90-rj",
+          "album": "Six Degrees of Inner Turbulence"
+        },
+        {
+          "videoId": "6VglCHCkFq8",
+          "title": "Can You Hear Me",
+          "channel": "Singtank",
+          "durationMs": 252000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KWd6yK_cCGgLzfwLPMRVZ8cdFyEIJnI14hFzH3j8DiGeRAq_cd18Ie28_0IJAJc9boQowOJm-ngO-P4t=w120-h120-l90-rj",
+          "album": "Ceremonies"
+        },
+        {
+          "videoId": "WHAhZsSbxUc",
+          "title": "Brother, Can You Hear Me?",
+          "channel": "Dream Theater",
+          "durationMs": 312000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/WHAhZsSbxUc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnDn0Pcdnx7rSxs0wa14IsSylwZA"
+        },
+        {
+          "videoId": "gylxuO6dKOw",
+          "title": "Untethered Angel",
+          "channel": "Dream Theater",
+          "durationMs": 375000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gylxuO6dKOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lU8MZE5g0bGCLaT93TZyES2BiE3w"
+        },
+        {
+          "videoId": "IIyoGPOwqLM",
+          "title": "As I Am (Live at Madison Square Garden 2010)",
+          "channel": "Dream Theater",
+          "durationMs": 513000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IIyoGPOwqLM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k2oHl-a9d44HICUih_jTMO6ZYxQw"
+        },
+        {
+          "videoId": "l7j0rB4hC0A",
+          "title": "Dream Theater - As I Am (Live at Budokan, 2004) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 454000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/l7j0rB4hC0A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n1vsAO8PbCHNe7kuJPiC3AAYcYBw"
+        },
+        {
+          "videoId": "08rN46poDw4",
+          "title": "Dream Theater - Live at Budokan, 2004 (Full Show) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 9437000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/08rN46poDw4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mTTwp6OtQjxBM3glpGRusZo378VA"
+        },
+        {
+          "videoId": "RzhktEzPKkU",
+          "title": "Dream Theater - Bridges in the sky",
+          "channel": "Raphael G",
+          "durationMs": 662000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RzhktEzPKkU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nvPWm_30iiee3U7T3qCtyZACtPZQ"
+        }
+      ],
+      "acceptable": [
+        "QpSWQ0kluLw",
+        "WHAhZsSbxUc"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A Life Left Behind",
+        "albumTitle": "The Astonishing",
+        "durationMs": 349000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "bSmMGQm9tAk",
+          "title": "A Life Left Behind",
+          "channel": "Dream Theater",
+          "durationMs": 350000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "LMacl-77ntQ",
+          "title": "As You Lie There",
+          "channel": "Paul McCartney",
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rVjH-7RTnpHe0dFRfez0uGGqng6izzHw5SKAw7JJmkLpmiA4ny8EdCeW7Gxj6sqYtiryaXS7aezH4Anc=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8zLKDWz3Zn0",
+          "title": "In the Days I Left Behind",
+          "channel": "1001",
+          "durationMs": 220000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-3WgLudpFTdzc6LaHZQCInP2-YIdn2TTw9S0yND0fhcQePJMe9-_HnzJB7kiRK92LxpPVaGT-sbRlz0=w120-h120-l90-rj",
+          "album": "1001"
+        },
+        {
+          "videoId": "5H99tg2_pwA",
+          "title": "Leave Out All The Rest",
+          "channel": "Linkin Park",
+          "durationMs": 210000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BtAKhqmTBoZWEQPlcF9tgpqILWNkQ4vc0tk0nlSrIpdvhW9sf9K-tQDoym1zh9Svl-8PnpFCY_6vNYg7=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LLKg28xEw9w",
+          "title": "The Lives We Leave Behind",
+          "channel": "Farhampton",
+          "durationMs": 330000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6Z3PDNspI5IfAjE_mAiJlIc21JLCnOOVLMNuoW8hv85EA6aPopXajpTrTslPCxuJaCvDQ1tYm0Cld5T2=w120-h120-l90-rj",
+          "album": "The Lives We Leave Behind"
+        },
+        {
+          "videoId": "AXswZwMJSoU",
+          "title": "The World We've Left Behind",
+          "channel": "Marc Ribler",
+          "durationMs": 283000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5iacALV3NpDGW5zjnSFW_JghGGcWmaOrPFdT4KaPEfMUab5ISFigFCXVJfsvvQEcXDwgH7OIpsocG_20=w120-h120-l90-rj",
+          "album": "This Life"
+        },
+        {
+          "videoId": "FWs3iDg5aDY",
+          "title": "A Life Left Behind",
+          "channel": "Dream Theater",
+          "durationMs": 351000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FWs3iDg5aDY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k_-Sfy5OyRq1cPlSjArYlecrY4fQ"
+        },
+        {
+          "videoId": "nelGZPvml34",
+          "title": "On The Backs Of Angels",
+          "channel": "Dream Theater",
+          "durationMs": 513000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nelGZPvml34/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ml2GObOXRmaWmfmTZ-PyQuBVv6Qw"
+        },
+        {
+          "videoId": "XxAZT8IJD9w",
+          "title": "Dream Theater - Learning To Live (Metropolis 2000: Scenes From New York)",
+          "channel": "axl43210",
+          "durationMs": 841000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XxAZT8IJD9w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k2yQM5dO7s0RjpXCuEcHeSB3qFAQ"
+        },
+        {
+          "videoId": "m_Zx3BzcUjA",
+          "title": "The Enemy Inside",
+          "channel": "Dream Theater",
+          "durationMs": 407000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/m_Zx3BzcUjA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3llyQXMYW7sk0i-ED25lZTNlyn-_w"
+        },
+        {
+          "videoId": "OaUbq3fghWQ",
+          "title": "Dream Theater - Illumination Theory ( Live From The Boston Opera House ) - with lyrics",
+          "channel": "D T F O R E V E R",
+          "durationMs": 1185000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OaUbq3fghWQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mvztoY-fWL3viScVDNuNobYc44rw"
+        },
+        {
+          "videoId": "T27uaIb_D2Q",
+          "title": "Dream Theater - Pull Me Under (Live At Luna Park)",
+          "channel": "Dream Theater",
+          "durationMs": 524000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/T27uaIb_D2Q/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kBFXkEAWIWVdcBMtWYBuMMXIskGg"
+        }
+      ],
+      "acceptable": [
+        "bSmMGQm9tAk",
+        "FWs3iDg5aDY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Ravenskill",
+        "albumTitle": "The Astonishing",
+        "durationMs": 361000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "m7znKWlboKo",
+          "title": "Ravenskill",
+          "channel": "Dream Theater",
+          "durationMs": 362000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "XYV8Zt2k0RQ",
+          "title": "Octavarium",
+          "channel": "Dream Theater",
+          "durationMs": 1441000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3yrfvk24TGEaS8xBe7NA6p57doya6-x5SDq0KNJ3D80OLJ4hxggpWSUVX02EQcHn9wIw43YdtctpVHw=w120-h120-l90-rj",
+          "album": "Octavarium"
+        },
+        {
+          "videoId": "ZFsx_VnWabQ",
+          "title": "Tenement Funster / Flick of the Wrist / Lily of the Valley",
+          "channel": "Dream Theater",
+          "durationMs": 499000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fKOGxwgK6fKUutN3EMMBCzey92xsoW50d36ww-TzYJqib_AlNxZ2GN0zQ8BtkxAwtuXnksFeCLzbhhyV=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "XQUgwWSB-TQ",
+          "title": "Midnight Messiah",
+          "channel": "Dream Theater",
+          "durationMs": 479000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "F_IvUZbja_w",
+          "title": "Outcry",
+          "channel": "Dream Theater",
+          "durationMs": 685000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8dXImxOtjPY",
+          "title": "Repentance",
+          "channel": "Dream Theater",
+          "durationMs": 644000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-xJYgpU-K6XIxc94YCOBrVLAfva5_sJqljU8m_Gi3Y7Brb_bvRQHjTV_MsoVx3sB7h9NpyT4WgiCjwI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8ddtGKtoYtg",
+          "title": "Ravenskill",
+          "channel": "Dream Theater",
+          "durationMs": 363000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8ddtGKtoYtg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ncgP_UTGkHx1VmEbxtgLudmsNJlw"
+        },
+        {
+          "videoId": "ZyZDDGQ5UV8",
+          "title": "Dream Theater - Illumination Theory excerpt with \"fixed\" drum sound",
+          "channel": "The Ravenskill Rebel Militia",
+          "durationMs": 431000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ZyZDDGQ5UV8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m8ZG2or3EZBDHxGVRFG-a3QNT1Zw"
+        },
+        {
+          "videoId": "x9b-Qc8e_vk",
+          "title": "Barstool Warrior",
+          "channel": "Dream Theater",
+          "durationMs": 404000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/x9b-Qc8e_vk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nttL8Sj4Xt5ZeakugH8eU-6-52ow"
+        },
+        {
+          "videoId": "7BqbZ5Etv40",
+          "title": "Dream Theater - Metropolis 2000: Scenes from New York (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 5561000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7BqbZ5Etv40/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nJlYc_mgbazJfNC3733aMKZSfmXw"
+        },
+        {
+          "videoId": "8Ik9qECIWgc",
+          "title": "Dream Theater - The Dance Of Eternity [Breaking The Fourth Wall]",
+          "channel": "japanin poika",
+          "durationMs": 396000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8Ik9qECIWgc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSMoxPMCwnzdmuYGdfhqPjWoC_eA"
+        },
+        {
+          "videoId": "OcS-E5wjoCM",
+          "title": "Top 50 Dream Theater songs",
+          "channel": "Glenn Matthews",
+          "durationMs": 930000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OcS-E5wjoCM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nBzvEjSdDk6Zq1I7QpKMLq0IxZmQ"
+        }
+      ],
+      "acceptable": [
+        "m7znKWlboKo",
+        "8ddtGKtoYtg"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Chosen",
+        "albumTitle": "The Astonishing",
+        "durationMs": 272000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "QC4Nw3-jUs0",
+          "title": "Chosen",
+          "channel": "Dream Theater",
+          "durationMs": 273000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "Hrsd3aGEX64",
+          "title": "Dream Theater",
+          "channel": "Germanbakes",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Jz5mls9OcSSmL_mcOMd2_cjT_MTxzPxOW75ztXDYnX_ks1nHCqWIoX7EYwgkw6yPOPLbleH9uHq7pOFfEA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "2FeI_uyrtZc",
+          "title": "Want It All",
+          "channel": "Chosen",
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5zThtW4wfE5LYj7lJUoH7GOvqXOLu8xl84ZUHpapA1JWjuU9aWPM8ZJ6qfWSglTCq3sUaekkWgGIXgI=w120-h120-l90-rj",
+          "album": "Bi-Polar (Welcome to My Nightmare)"
+        },
+        {
+          "videoId": "t6vM7_tv7D8",
+          "title": "Chosen",
+          "channel": "Bscotty",
+          "durationMs": 181000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9cvFNAwvNI5Xwtabn6N2yuMW1CpOoWdvvJe7Mo5f6x6LydtHJzLbp6cm7mjqsBFdpZPLHyBjQtVT7LB7=w120-h120-l90-rj",
+          "album": "Chosen"
+        },
+        {
+          "videoId": "v8eDr49F_ZA",
+          "title": "Chosen",
+          "channel": "Josh DWH",
+          "durationMs": 168000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/I1jxIdZlwLBWvqfhhd8lyKi5qG10VICpTdjh9w3fOgZxECRFuGAQYT1aaUnmZ37JVnG7m20oBLLuhNRq=w120-h120-l90-rj",
+          "album": "Virtues & Vices, Vol. 1"
+        },
+        {
+          "videoId": "ZI6FSsmPX6w",
+          "title": "Chosen",
+          "channel": "Joshua j Crespo",
+          "durationMs": 197000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/w1W1dyKhdRE8a_LdOW-0inwMwamt5sO6bga58BnnddQBUkEqVpvjZq0xLwmbfI0PW14aPhcFCIrlvQk92g=w120-h120-l90-rj",
+          "album": "Chosen"
+        },
+        {
+          "videoId": "IG6s_AAO1vA",
+          "title": "Chosen",
+          "channel": "Dream Theater",
+          "durationMs": 273000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/IG6s_AAO1vA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lVVrgBkbKuGvrSPFuOLkyVUVJO8A"
+        },
+        {
+          "videoId": "iCqiXRWQhFg",
+          "title": "Dream Theater - Chosen (Guitar Cover)",
+          "channel": "Marc Bernad Casanova",
+          "durationMs": 81000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/iCqiXRWQhFg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mKjzcG1_DzKtAYM2y8mv22zpvSJw"
+        },
+        {
+          "videoId": "DJhovaowGOo",
+          "title": "Dream Theater - Chosen Solo",
+          "channel": "Joel Poggi",
+          "durationMs": 45000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/DJhovaowGOo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3leXP9pCfJ4pJwuanbz4ldMMjB08w"
+        },
+        {
+          "videoId": "FgzVIYr7mvU",
+          "title": "Dream Theater - Chosen solo Raw",
+          "channel": "Lilach Cohen",
+          "durationMs": 31000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FgzVIYr7mvU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m_fZQkld2qYowJodyzvc6S6VLS-w"
+        },
+        {
+          "videoId": "mVfmWJQ9iVA",
+          "title": "Dream Theater - Chosen solo",
+          "channel": "Lilach Cohen",
+          "durationMs": 33000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mVfmWJQ9iVA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kDtLyEwhi4RS9Kpqe3oyHxCtLP0Q"
+        },
+        {
+          "videoId": "3R6lhk2wytM",
+          "title": "Dream theater - chosen solo",
+          "channel": "Giamp Pres",
+          "durationMs": 36000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3R6lhk2wytM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l6TKFgDQMPUOpiTfmYrZz7YwfTqg"
+        }
+      ],
+      "acceptable": [
+        "QC4Nw3-jUs0",
+        "IG6s_AAO1vA"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A Tempting Offer",
+        "albumTitle": "The Astonishing",
+        "durationMs": 259000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "HH56cH252T8",
+          "title": "A Tempting Offer",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "t22qgp38eBs",
+          "title": "Pull Me Under (Live)",
+          "channel": "Dream Theater",
+          "durationMs": 608000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/u08jfOBuumOgFbatSYhg-smp4SFvW8SUNUFsACHw6qghBb9Kr-8zpA69IDxgQgpHYztmMlTEjv7eg2qxYQ=w120-h120-l90-rj",
+          "album": "Dream Theatre: Dying To Live Forever - Summerfest Broadcast, Milwaukee 1993"
+        },
+        {
+          "videoId": "He_V9IjywBc",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "2Wl6UUkCvh4",
+          "title": "Wishful Thinking",
+          "channel": "John Petrucci",
+          "durationMs": 449000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/f8_QLgfGg0aPxLWjQIqJVTBehnqOpCLQumWFa4ufCHGEdhi7dXu6KcixsDLs1rAdzGXhe5jWtaUQyCQ=w120-h120-l90-rj",
+          "album": "Suspended Animation"
+        },
+        {
+          "videoId": "86j52ljy3ic",
+          "title": "Nightmarish Dream",
+          "channel": "Wiktor Mazurkiewicz",
+          "durationMs": 271000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8ifXwXGShhm0Yc_SGvKg0d63Cu7Y2IFc_sopJzRgqO4-mLNXm2FaHU46C6ZimxeK-Bx4M92OGktm7i63=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Xaxqn8tVXR4",
+          "title": "Tempting Time (Live)",
+          "channel": "Steve Vai, Generation Axe, Tosin Abasi",
+          "durationMs": 329000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/osTNE_PW9A3dh8qn5LBS9MABpt3EF3lHZK_ORYFoN1c77fef176-Ptg01N0zlaeO_dGJfP07rUfW8cph=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "qN5b-SuTt7E",
+          "title": "A Tempting Offer",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qN5b-SuTt7E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nCj2PQgQhe5CbRLqcQykhF9wMEpA"
+        },
+        {
+          "videoId": "LWLrF1LpfqQ",
+          "title": "Live Scenes From New York (Full Concert) - Dream Theater - (Subtítulos en Español)",
+          "channel": "Zona G",
+          "durationMs": 5556000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LWLrF1LpfqQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lGMf5i00aD0GrYaj4AoN_wn51IDg"
+        },
+        {
+          "videoId": "08rN46poDw4",
+          "title": "Dream Theater - Live at Budokan, 2004 (Full Show) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 9437000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/08rN46poDw4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mTTwp6OtQjxBM3glpGRusZo378VA"
+        },
+        {
+          "videoId": "fbW9pOilsvM",
+          "title": "Dream Theater - Another Day (Official Music Video)",
+          "channel": "RHINO",
+          "durationMs": 267000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fbW9pOilsvM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-JCSxu01YbEc9-OCO2pIDvmbBGA"
+        },
+        {
+          "videoId": "J5_DWzp_gio",
+          "title": "Dream Theater - The Glass Prison (Live GiganTour, 2005) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 795000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/J5_DWzp_gio/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mrPojStU-nk1VIRcfdV1UJkUuZfw"
+        },
+        {
+          "videoId": "VEYop7ZCZX4",
+          "title": "Dream Theater - A Tempting Offer (The Astonishing) | DRUM COVER by Mathias Biehl",
+          "channel": "AAXplosion",
+          "durationMs": 235000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VEYop7ZCZX4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nkEBEidRnMduBvf3ACu4H02OWw-w"
+        }
+      ],
+      "acceptable": [
+        "HH56cH252T8",
+        "qN5b-SuTt7E"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Digital Discord",
+        "albumTitle": "The Astonishing",
+        "durationMs": 47000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "ps-e0RHEmL0",
+          "title": "Digital Discord",
+          "channel": "Dream Theater",
+          "durationMs": 48000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "jagobipMF-8",
+          "title": "Scarred",
+          "channel": "Dream Theater",
+          "durationMs": 660000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RFODLOjArYwZ-JOhhzEe43S_eBTo5QBXnaIi0Zhvc7lqM-IAZMch-ZDGiQ06dZvfzQOp24At06O0dsYl=w120-h120-l90-rj",
+          "album": "Awake"
+        },
+        {
+          "videoId": "ssrlS5xtFfs",
+          "title": "Are We Dreaming?",
+          "channel": "Dream Theater",
+          "durationMs": 89000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj",
+          "album": "Parasomnia"
+        },
+        {
+          "videoId": "YaNxroBFWBU",
+          "title": "Wait for Sleep",
+          "channel": "Dream Theater",
+          "durationMs": 152000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj",
+          "album": "Images and Words"
+        },
+        {
+          "videoId": "H7yZZWjGaBI",
+          "title": "Illumination Theory",
+          "channel": "Dream Theater",
+          "durationMs": 1336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj",
+          "album": "Dream Theater"
+        },
+        {
+          "videoId": "TS6kqBllgGU",
+          "title": "The Great Debate",
+          "channel": "Dream Theater",
+          "durationMs": 826000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Dsa6zIWzbRA3Tv39rgsBGT3GqA0LtfFI3TRtuCSXfWSrF_rbRI40nT5W2eyfRGrDCn2q-RHfKcsRoX5w=w120-h120-l90-rj",
+          "album": "Six Degrees of Inner Turbulence"
+        },
+        {
+          "videoId": "kFcMYiaEFuo",
+          "title": "Dream Theater - The Astonishing 1.17 Digital Discord",
+          "channel": "Carlos H.",
+          "durationMs": 48000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kFcMYiaEFuo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lxRbSe9VlxczIxLdIQjTlm-tbjTQ"
+        },
+        {
+          "videoId": "j3hFJezQnCw",
+          "title": "Dream Theater - Digital Discord",
+          "channel": "WhirSound",
+          "durationMs": 87000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/j3hFJezQnCw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3klK7kDRKXr_sSC5wWvcQDIm6Mukw"
+        },
+        {
+          "videoId": "NpkfpXLBqE0",
+          "title": "Digital Discord",
+          "channel": "Dream Theater",
+          "durationMs": 48000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NpkfpXLBqE0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kaDFyol3j-IM8gvc0ocRKHDubRsw"
+        },
+        {
+          "videoId": "sQV9wuybhYI",
+          "title": "{Clone Hero} - Digital Discord by Dream Theater - Expert Guitar 100% FC",
+          "channel": "Xxb4tcountryQCXX",
+          "durationMs": 306000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sQV9wuybhYI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m2rjdSl1dwYMAiQJmjtZsolHpVMw"
+        },
+        {
+          "videoId": "1UV6kNuD70w",
+          "title": "Dream Theater - Honor Thy Father Drum Cover Remake",
+          "channel": "Blastbeatthefolf",
+          "durationMs": 642000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1UV6kNuD70w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kd_86SbXRzBLKpaTOd1fzXMMVraw"
+        },
+        {
+          "videoId": "hXvo3qyL5us",
+          "title": "Dream Theater - Chosen (Solo Cover)",
+          "channel": "Shize Hu",
+          "durationMs": 42000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hXvo3qyL5us/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lwIYJ2dB-cmzhG-yGhUCzaIjLkAw"
+        }
+      ],
+      "acceptable": [
+        "ps-e0RHEmL0",
+        "NpkfpXLBqE0"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The X Aspect",
+        "albumTitle": "The Astonishing",
+        "durationMs": 253000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "e--lPgIlgyM",
+          "title": "The X Aspect",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "B7DEX4K5qQE",
+          "title": "Act of Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 301000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "7NuiVUxZQfs",
+          "title": "Scene Eight: The Spirit Carries On",
+          "channel": "Dream Theater",
+          "durationMs": 399000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "EjlJoPPfSK4",
+          "title": "The Road to Revolution",
+          "channel": "Dream Theater",
+          "durationMs": 216000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6qNgrtyUIQQ",
+          "title": "Scene Six: Home",
+          "channel": "Dream Theater",
+          "durationMs": 774000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "7zSMyFlrCE8",
+          "title": "Dystopian Overture",
+          "channel": "Dream Theater",
+          "durationMs": 291000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "_zopCaFSsgc",
+          "title": "The X Aspect",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_zopCaFSsgc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mLNcpraR9DHmIEgv9vrXRa0yZM0w"
+        },
+        {
+          "videoId": "9dqcGMGztbI",
+          "title": "Dream Theater - Quarantième (Live in Paris, 2024)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 10466000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9dqcGMGztbI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQ3UakfORNRa7Rr8uMQAvTx813Zw"
+        },
+        {
+          "videoId": "rFkPPokCL6E",
+          "title": "Dream Theater - Breaking All Illusions [LIVE] [Breaking the Fourth Wall]",
+          "channel": "DT2BLZ",
+          "durationMs": 753000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rFkPPokCL6E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nLlLLYE5xWavPgcfheno4eX9kGCA"
+        },
+        {
+          "videoId": "A33cFobqHdY",
+          "title": "18/34 Dream Theater - The X Aspect (Sub. español)",
+          "channel": "JosNac Studios",
+          "durationMs": 254000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/A33cFobqHdY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lrMxNyoB5PY0HVuXbDRsuDfUlZMQ"
+        },
+        {
+          "videoId": "w17cuBnhfHI",
+          "title": "Dream Theater - The X Aspect (Lyrics)",
+          "channel": "MV LIRIK",
+          "durationMs": 254000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/w17cuBnhfHI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mhpBJ2viHtNqoT_TPDztvbMMJrQg"
+        },
+        {
+          "videoId": "vUlIjH8Aa1I",
+          "title": "When Your Time Has Come",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vUlIjH8Aa1I/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mMXLKVO4AlATgmdyp_csxc6qoHeA"
+        }
+      ],
+      "acceptable": [
+        "e--lPgIlgyM",
+        "_zopCaFSsgc"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "A New Beginning",
+        "albumTitle": "The Astonishing",
+        "durationMs": 460000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "uJx_RCkAapY",
+          "title": "A New Beginning",
+          "channel": "Dream Theater",
+          "durationMs": 461000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "Oog4WsKPJ7I",
+          "title": "The Big Medley - In the Flesh? / Carry on Wayward Son / Bohemian Rhapsody / Lovin, Touchin, Squeezin / Cruise Control / Turn It on Again (Live at Ronnie Scott's Jazz Club, London, England, UK, 1/31/1995)",
+          "channel": "Dream Theater",
+          "durationMs": 634000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/WckllrI-NhSpSjydImDMr-AcO1-PsbR76t2rDYAO14PnDnBGUseUcriNci6NyPcyLpUNITW2Ohwa5icb=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ylvq_tGQedI",
+          "title": "Brand New Theater!",
+          "channel": "MILLIONSTARS",
+          "durationMs": 311000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rBKll36kzimOuVS9AfEjnCvnnEHe8LzHuEnOsSAWYOE-3JsmJO-6pifrrNCFFtjfE1P1L5-vwYSSc8s=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "zO8X3wHZOPQ",
+          "title": "A New Beginning",
+          "channel": "A New Beginning",
+          "durationMs": 302000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/L9T5_LD0mW4YEJN9Gm-5nNOAMaMgwBqn-2acPoBjT2UlZ3iFd5_ZwchLQpgbg0RityVLMjbmbftWsob8FQ=w120-h120-l90-rj",
+          "album": "A New Beginning EP"
+        },
+        {
+          "videoId": "v_hARsiUGOc",
+          "title": "New Beginning (feat. xo sad)",
+          "channel": "Midsplit, Lost Capital",
+          "durationMs": 185000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/uMwu_bO6xQIity0XH7CASllqspYODSt2z1_FHN1fkKtAJ3ZpLY4xpErOm4w-AaXmcFdmvFVRN1oVgYqP=w120-h120-l90-rj",
+          "album": "New Beginning (feat. xo sad)"
+        },
+        {
+          "videoId": "H2UHWFU5uFY",
+          "title": "Scene One: Regression",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "sm2ozMjYB5w",
+          "title": "A New Beginning",
+          "channel": "Dream Theater",
+          "durationMs": 462000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sm2ozMjYB5w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ndwIHPmlxDltOhhYlUI4qRsW9_-g"
+        },
+        {
+          "videoId": "9dqcGMGztbI",
+          "title": "Dream Theater - Quarantième (Live in Paris, 2024)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 10466000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9dqcGMGztbI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQ3UakfORNRa7Rr8uMQAvTx813Zw"
+        },
+        {
+          "videoId": "aqW7wHNCc9M",
+          "title": "A New Beginning",
+          "channel": "Majestica",
+          "durationMs": 275000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/aqW7wHNCc9M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mLuxVnbqhnMAkIDsVTdRfOOa3jdQ"
+        },
+        {
+          "videoId": "qFREsdKSmIk",
+          "title": "Dream Theater - A New Beginning (Lyrics)",
+          "channel": "MV LIRIK",
+          "durationMs": 462000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/qFREsdKSmIk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nxf-b62xypVS-PCy1kHsi5EFP2fg"
+        },
+        {
+          "videoId": "yo2_dpTHgN8",
+          "title": "A New Beginning - Dream Theater Cover [Keyboard Only]",
+          "channel": "Riku Okamiya",
+          "durationMs": 469000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yo2_dpTHgN8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l3oUwvjtg09uf71oiu0b3CTQOK5w"
+        },
+        {
+          "videoId": "7IMGKul85Mc",
+          "title": "In the Arms of Morpheus",
+          "channel": "Dream Theater",
+          "durationMs": 323000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7IMGKul85Mc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lbKj5QpmsMI9s_Q12dyCPLZhEWLg"
+        }
+      ],
+      "acceptable": [
+        "uJx_RCkAapY",
+        "sm2ozMjYB5w"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Road to Revolution",
+        "albumTitle": "The Astonishing",
+        "durationMs": 215000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "EjlJoPPfSK4",
+          "title": "The Road to Revolution",
+          "channel": "Dream Theater",
+          "durationMs": 216000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "R5pr9lDaEyw",
+          "title": "Floods",
+          "channel": "Pantera",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cujS03qEkJCwX8K4Au_vP0Bx92un8VGybq9ZtVat_MmvLShT-u1fbf5WshN9yytgh_MmQIKmxkyOPkVo9w=w120-h120-l90-rj",
+          "album": "The Great Southern Trendkill"
+        },
+        {
+          "videoId": "CcazHQ3_0qo",
+          "title": "Prologue: Ragtime",
+          "channel": null,
+          "durationMs": 564000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/fyQaBvWWh4t6BXTYh24HJQhb43PE_tXIshFSB8R5ciWl11mMH4KyVqm859SQqRy70Pt9r_F98VeE3Ek=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NAkQVL61BRI",
+          "title": "Raga of Revenge (From \"DC\")",
+          "channel": "Anirudh Ravichander",
+          "durationMs": 132000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rfk664Pl2AHH44a0Du2czXg-EhFwgKw_R3K-DEPmSz9zvM-rf4r5izHzB1cqqYuLuVUnszM464q0nml-=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "qczrfKtSAs8",
+          "title": "The Ghost",
+          "channel": "Dream Company",
+          "durationMs": 235000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/vH-1pJpdXfn4e0JCwQ2F6Dnh-9IcPF6y5OHr3nqUE3IfKqPwyRAxaZWGChv_gcCLKBOgS2qSPv8XAKf32Q=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ISAEj_LPop0",
+          "title": "Kiss Me Goodnight",
+          "channel": "KC Roberts and the Live Revolution",
+          "durationMs": 360000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3Cc16UpfLkNpUrQLSnZ1t9AKA5tsYAu7yssL1G5DeCh4dBV4_GfDhT8oOYFjcn04ol9CANBqvJqNRp6l=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Yhlzm0fLldE",
+          "title": "The Road to Revolution",
+          "channel": "Dream Theater",
+          "durationMs": 216000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Yhlzm0fLldE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lbL-gyUh818zODAXkIRU-Jc4smjw"
+        },
+        {
+          "videoId": "a45GI-IPoaI",
+          "title": "The Road to Revolution",
+          "channel": "Dream Theater",
+          "durationMs": 216000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/a45GI-IPoaI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nPi7DMAAlmWM20KULCsMwcleT0Cw"
+        },
+        {
+          "videoId": "JfTganSU_qE",
+          "title": "Act II: Scene Eight: The Spirit Carries On",
+          "channel": "Dream Theater",
+          "durationMs": 401000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JfTganSU_qE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRIJH7-Q7iXUIDMam7YVV-TPxxsg"
+        },
+        {
+          "videoId": "_X_WV_5Wynw",
+          "title": "Dream Theater - Never Enough",
+          "channel": "Foldoe",
+          "durationMs": 394000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_X_WV_5Wynw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l_vNZOGr2DzLbSuTNpEuZE5HD5Gw"
+        },
+        {
+          "videoId": "i8Pt02ZZ84k",
+          "title": "Vlogging On The Road...",
+          "channel": "༼Kristian Joy༽ (Documentary Channel)",
+          "durationMs": 225000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/i8Pt02ZZ84k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n2smlVlib6RCYat0EYeYHhzJkQKQ"
+        },
+        {
+          "videoId": "bkbQF-_Ahoc",
+          "title": "Dream Theater - The Holiday Spirit Carries On - What if Mike Portnoy Played It?",
+          "channel": "Glen Monturi",
+          "durationMs": 314000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bkbQF-_Ahoc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l16GxvVw-knF1AQcI5v_dTMihmSg"
+        }
+      ],
+      "acceptable": [
+        "EjlJoPPfSK4",
+        "Yhlzm0fLldE",
+        "a45GI-IPoaI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "2285 Entr’acte",
+        "albumTitle": "The Astonishing",
+        "durationMs": 140000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "V07mIbtFR-Y",
+          "title": "2285 Entr'acte",
+          "channel": "Dream Theater",
+          "durationMs": 141000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "V70AlHW4urw",
+          "title": "Thaai Kelavi (From \"Thiruchitrambalam\")",
+          "channel": "Dhanush, Anirudh Ravichander",
+          "durationMs": 259000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/PT0SGP5ojsedR6f9vyRnad73ZtQplSDmrP5lMUKYgZI-HPIHiYa79fnHRXYZuahrqAVKkHa0pn6_ipfi=w120-h120-l90-rj",
+          "album": "Thaai Kelavi (From \"Thiruchitrambalam\")"
+        },
+        {
+          "videoId": "bd3Rce7YUxE",
+          "title": "ICC Men's T20 World Cup 2021 Official Anthem",
+          "channel": "Amit Trivedi, Sharvi Yadav, Anand Bhaskar",
+          "durationMs": 169000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/OIwHF_vjM-36onIi0YOegHYcL7NIHXe8amrYQtf7CdU3qAAHdVPusltxuLC00I4LkMqrt3j3TMaO67kN=w120-h120-l90-rj",
+          "album": "ICC Men's T20 World Cup 2021 Official Anthem"
+        },
+        {
+          "videoId": "RGMCQOcs8rs",
+          "title": "KHARCH KAROD",
+          "channel": "VIKAS KUMAR, VIPIN PATWA",
+          "durationMs": 144000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/FX6CRlMgNEQrSNPbsTZ0TzpCz_38mV4tezR8H5GjJB8A8FhnjL2_EhfQUwjiJ8mRl1sIahfdEnRUxl2b=w120-h120-l90-rj",
+          "album": "LAAL RANG"
+        },
+        {
+          "videoId": "yoI3cMiwkl0",
+          "title": "Entr'acte",
+          "channel": null,
+          "durationMs": 190000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/TWpnY85qF8b_FBZrnCbGtUB-wQF1RLQUKNl06yJ4uTU2MQy1rStRr2w3JWFUr_ZQcu6b94qo9um1gGk=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "v_qqfecliXU",
+          "title": "Entr’acte",
+          "channel": "Bézier",
+          "durationMs": 286000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bltvDxL5RD_6SixBT0NHNp6Y9kvgMSL2LZZAIBXBnmYTurq5i16pjbg7iivjuIcaZCc2Gbb8Zsdmpgza=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "0c-hMDZoxsI",
+          "title": "2285 Entr'acte",
+          "channel": "Dream Theater",
+          "durationMs": 141000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0c-hMDZoxsI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m_4F0ZoxybGeuiB_QDXYXovP_vRw"
+        },
+        {
+          "videoId": "NOGoMsMn8aU",
+          "title": "Dream Theater Descent of the nomacs",
+          "channel": "roberto eduardo",
+          "durationMs": 72000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NOGoMsMn8aU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nv0c-CftN2xrcYD2F22EBnQxN4JA"
+        },
+        {
+          "videoId": "Fg3ScpmASuk",
+          "title": "Dream Theater - Dystopian Overture / 2285 Entr'acte (The Astonishing) - SPLIT SCREEN Cover",
+          "channel": "lennon robledo",
+          "durationMs": 539000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Fg3ScpmASuk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mBg0GMvUg-ThJEvk1fzI0xtenMFA"
+        },
+        {
+          "videoId": "8R8CgHreTls",
+          "title": "Dream Theater - The Nafaryus Suite",
+          "channel": "Oslam Phoenix",
+          "durationMs": 513000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8R8CgHreTls/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lYDWlpdgyNqER61iqn61s73yc5Tg"
+        },
+        {
+          "videoId": "tQ5Eid6ChlI",
+          "title": "Dream Theater - Dystopian Overture",
+          "channel": "Thales Sobral",
+          "durationMs": 294000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/tQ5Eid6ChlI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nYQsgUBv1czncfdSYER83tc6XZFw"
+        },
+        {
+          "videoId": "_6-hgu5o4W8",
+          "title": "Dream Theater - The Astonishing - Dystopian Overture ( Bass Cover )",
+          "channel": "Bwd Sound",
+          "durationMs": 297000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_6-hgu5o4W8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nr9LuGHmCxFfqTvAL_mNn17272Nw"
+        }
+      ],
+      "acceptable": [
+        "V07mIbtFR-Y",
+        "0c-hMDZoxsI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Moment of Betrayal",
+        "albumTitle": "The Astonishing",
+        "durationMs": 371000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "ltaCA-cO5eM",
+          "title": "Moment of Betrayal",
+          "channel": "Dream Theater",
+          "durationMs": 372000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "H2UHWFU5uFY",
+          "title": "Scene One: Regression",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "64N3x58Ud8Y",
+          "title": "Her Eyes Shined of Betrayal",
+          "channel": "EBE-2",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/uwHLOQ8iEr2prEY-TSxBxznXanu7ZsiLDxECVRT1cU8DqE6l8QzjmPPqvsRYBgjYW6l2jGxW5XDyH4Si=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "DQ_1vSINWG8",
+          "title": "For All the Things I Bleed",
+          "channel": "Signs of Betrayal",
+          "durationMs": 228000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9eJirBhxsoPl2z14dOc2vV3iZPbLolBPHNu5Nb5r4cRSlwJivWUZfIsiMvfNDvxMjK7gzeKYGFY17Vdv=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "bSmMGQm9tAk",
+          "title": "A Life Left Behind",
+          "channel": "Dream Theater",
+          "durationMs": 350000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "Z45wG0HBa5M",
+          "title": "Lifting Shadows Off a Dream",
+          "channel": "Dream Theater",
+          "durationMs": 366000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RFODLOjArYwZ-JOhhzEe43S_eBTo5QBXnaIi0Zhvc7lqM-IAZMch-ZDGiQ06dZvfzQOp24At06O0dsYl=w120-h120-l90-rj",
+          "album": "Awake"
+        },
+        {
+          "videoId": "0yhFSTAyHWs",
+          "title": "Moment of Betrayal",
+          "channel": "Dream Theater",
+          "durationMs": 373000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0yhFSTAyHWs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwRYJRSb7StHHVgIvv_CkCXE8t7g"
+        },
+        {
+          "videoId": "sEaGmoBpKNk",
+          "title": "🎧 Dream Theater - Moment of Betrayal #AnimatedAlbumCover",
+          "channel": "💿 Animated Album Covers",
+          "durationMs": 372000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sEaGmoBpKNk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mmEz2Rk6nMhMC-4vE7MZcsCoJLxg"
+        },
+        {
+          "videoId": "S-PpGs8GgDk",
+          "title": "Moment of Betrayal dream theater Giovanni Tarantino in Mike Mangini (drum cover)",
+          "channel": "Giovanni Tarantino",
+          "durationMs": 364000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/S-PpGs8GgDk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mJPAKqGGisEYw9x-RhN5_4arCvNw"
+        },
+        {
+          "videoId": "uD3JQVteXfs",
+          "title": "Dream theater cover moment of betrayal split screen",
+          "channel": "Alessio Paone",
+          "durationMs": 409000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/uD3JQVteXfs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nGMwRDDtr6Yg3YbqF0dPjzpvmlHw"
+        },
+        {
+          "videoId": "-6o4DtOse9E",
+          "title": "Wog - Moment Of Betrayal (1988)",
+          "channel": "CollisionOfDance Molla",
+          "durationMs": 316000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-6o4DtOse9E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nEGhHU0wwmCO3A0b3WfLQvRED9QA"
+        },
+        {
+          "videoId": "2EfbNQWe_ww",
+          "title": "Dream Theater - Moment of Betrayal [Astonishing] FC 98,02%",
+          "channel": "Skama - VOD",
+          "durationMs": 386000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/2EfbNQWe_ww/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nJq6CG9AqHaKnafkobdqX0j8mB4w"
+        }
+      ],
+      "acceptable": [
+        "ltaCA-cO5eM",
+        "0yhFSTAyHWs"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Heaven’s Cove",
+        "albumTitle": "The Astonishing",
+        "durationMs": 259000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "KhdygjsZDO4",
+          "title": "Heaven's Cove",
+          "channel": "Dream Theater",
+          "durationMs": 260000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "dVeodzg8dp4",
+          "title": "Haven a Dream",
+          "channel": "Eric Ross",
+          "durationMs": 409000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Xb8n6gdq3w8xh3mUvLSbMEFmMbdbpW3Nen11uf-9dN9iKecCDVlfp5JLDDmShh8OTiSnDBwY0Avs14c=w120-h120-l90-rj",
+          "album": "Haven a Dream"
+        },
+        {
+          "videoId": "bQ1yhsYr-hg",
+          "title": "Victim",
+          "channel": "Avenged Sevenfold",
+          "durationMs": 450000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/YpLk6Su_qtyjiCeDXvftPpR1znW5TEO4hRlxuYcT6Sqs7eUn_-95IjvE-RXOturNU3Y3sdE65YULM31q=w120-h120-l90-rj",
+          "album": "Nightmare"
+        },
+        {
+          "videoId": "Bf01riuiJWA",
+          "title": "Exit Music (For A Film)",
+          "channel": "Radiohead",
+          "durationMs": 268000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/SPHeXqlEhzw-pPbAx3AQU4HSD-XuSMlPtLsptfvHOjOTd6F_1ZbELaOYn1d8-jGZ5HW8O1R0pLqausuVZw=w120-h120-l90-rj",
+          "album": "OK Computer"
+        },
+        {
+          "videoId": "cz2CAtExXgQ",
+          "title": "Green Grass & High Tides",
+          "channel": "The Outlaws",
+          "durationMs": 592000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/5yxwH4n9TlcBcTCZC4TbzVBcfCAJi1w1xubTMqxiePjKI7Ve4VfgCIK_ObObCOCScJGd1Mfd1akWvdV5Dw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "72ZMiVBDNtU",
+          "title": "Secrets",
+          "channel": "Odd Logic",
+          "durationMs": 310000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/bRrrFTyJl6PzsAWcu3AIoZeumMhRJPJDk67dIQsw1rTp5tb4z9VjnCH_nzEEBSifHEy8890YZE1SnQL5dg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "A_yK-0qF6us",
+          "title": "Heaven's Cove",
+          "channel": "Dream Theater",
+          "durationMs": 261000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/A_yK-0qF6us/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nTXQ_6azO1uwaKq8C8YivtSdmWbw"
+        },
+        {
+          "videoId": "_zIdR5tP9Ck",
+          "title": "Dream Theater: A Symphonic Suite",
+          "channel": "Joseph Stevenson",
+          "durationMs": 823000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_zIdR5tP9Ck/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l7EOoeSKwaXo_MlUSAqsx4Ut1Pgg"
+        },
+        {
+          "videoId": "ionoUH76roU",
+          "title": "Another bit of Dream Theater @ London Palladium 19-Feb-16",
+          "channel": "Tubelistic",
+          "durationMs": 260000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/ionoUH76roU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kYQoC9BMXIprO3Oxe24j6OEZve3w"
+        },
+        {
+          "videoId": "9ykX4jsUWF0",
+          "title": "Dream Theater - Heavens Cove - Live Stockholm, Cirkus, 20160301",
+          "channel": "Mattias Engström",
+          "durationMs": 220000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/9ykX4jsUWF0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k2CFZBossc7FDKSS6-Sh1arQoLTQ"
+        },
+        {
+          "videoId": "FJN1soppTTc",
+          "title": "Heaven's Cove intro Cover",
+          "channel": "sobuj faisal",
+          "durationMs": 63000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FJN1soppTTc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k5bowjMd2uflIzo2JU6JsFTOKQFQ"
+        },
+        {
+          "videoId": "slR9BFK-eeI",
+          "title": "Dream Theater - Far From Heaven vocal cover",
+          "channel": "Doc Music",
+          "durationMs": 230000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/slR9BFK-eeI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnncF21eCjmCEwFMefXt13du8owg"
+        }
+      ],
+      "acceptable": [
+        "KhdygjsZDO4",
+        "A_yK-0qF6us"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Begin Again",
+        "albumTitle": "The Astonishing",
+        "durationMs": 234000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "A8E6G2tZ2yM",
+          "title": "Begin Again",
+          "channel": "Dream Theater",
+          "durationMs": 235000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "mSiNpUnUy1w",
+          "title": "Scene Two: II. Strange Déjà Vu",
+          "channel": "Dream Theater",
+          "durationMs": 313000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "u9D0yM_GX9c",
+          "title": "Details, Start Again",
+          "channel": "Cast",
+          "durationMs": 523000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/JJHZ3BUtLZhX6pt8cSr4k2q2kZf08NsyXCEJtzEdREZ3T89bkQuXMG7n-UE9QWY7YVnMDu4I2L4slBqN=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "A7ksG8-3neg",
+          "title": "Start Again",
+          "channel": null,
+          "durationMs": 266000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Ycu_YenJ5UTiq_tuGDilACew8L2x1t9U8EDHpvDSuu5_Bf6SImaJjHzqPbgWeoLLTTWgGoxBlNdBQ2kW=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "3gy8hkVMqwQ",
+          "title": "Scene Five: Through Her Eyes",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HZlYCvamxKM",
+          "title": "Breaking All Illusions",
+          "channel": "Dream Theater",
+          "durationMs": 746000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj",
+          "album": "A Dramatic Turn of Events"
+        },
+        {
+          "videoId": "u2iWardV_7E",
+          "title": "Begin Again",
+          "channel": "Dream Theater",
+          "durationMs": 236000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/u2iWardV_7E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ky3zIlJRRhTLUEnPUumQyQTjOsPQ"
+        },
+        {
+          "videoId": "fT0eFDpLQzE",
+          "title": "Begin Again - Dream Theater (Lirik & Terjemahan)",
+          "channel": "Anisa Alfaini",
+          "durationMs": 181000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/fT0eFDpLQzE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mdxp45BUzMMeYT0KB4n1LXKeeOiQ"
+        },
+        {
+          "videoId": "FxYPUFSB1rY",
+          "title": "iliminal - Act of Faythe [Dream Theater]",
+          "channel": "iliminal",
+          "durationMs": 312000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FxYPUFSB1rY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n57goSA_ec3V3s9n3PuDfvVU2STA"
+        },
+        {
+          "videoId": "8ddtGKtoYtg",
+          "title": "Ravenskill",
+          "channel": "Dream Theater",
+          "durationMs": 363000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8ddtGKtoYtg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ncgP_UTGkHx1VmEbxtgLudmsNJlw"
+        },
+        {
+          "videoId": "wLwi5N4vI3Y",
+          "title": "Could We Start Again, Please? | Jesus Christ Superstar (1973) | Screen Bites",
+          "channel": "Screen Bites",
+          "durationMs": 177000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wLwi5N4vI3Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-Fep6HshWF_pEPka4aQvG40pUgg"
+        },
+        {
+          "videoId": "dNJRQnxx_gM",
+          "title": "Fates Warning - Begin again(bass cover)",
+          "channel": "TELIS KAFKAS",
+          "durationMs": 242000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dNJRQnxx_gM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kMP25daoYJu8_vkGznhlDYcS9zkQ"
+        }
+      ],
+      "acceptable": [
+        "A8E6G2tZ2yM",
+        "u2iWardV_7E"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Path That Divides",
+        "albumTitle": "The Astonishing",
+        "durationMs": 309000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "Uiq-8l6WFMA",
+          "title": "The Path That Divides",
+          "channel": "Dream Theater",
+          "durationMs": 310000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "7XI4B2ckhog",
+          "title": "E.T. (feat. Kanye West)",
+          "channel": "Katy Perry",
+          "durationMs": 230000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/D-tfKnf-qYws4c-7fY01Th-SuSnDOcQxc_vRPI0aR2vKcbdaO54glh6Vlbi3JzrlrtaaB4nXJreX6a6f=w120-h120-l90-rj",
+          "album": "Teenage Dream: The Complete Confection"
+        },
+        {
+          "videoId": "zhPJ_CH3bLc",
+          "title": "Hiyare Lakhimi",
+          "channel": "Zubeen Garg",
+          "durationMs": 326000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ssyHTDHx4UabPI5C_23VYbWhh8RR0ubKfRFgaXd50LYvXKo_RjDiyPVCY9Dq2HafmjjcRKSxWr5rZlsp=w120-h120-l90-rj",
+          "album": "Hiyare Lakhimi"
+        },
+        {
+          "videoId": "6tUhokcaYyY",
+          "title": "Something To Remember Me By",
+          "channel": "The Horrors",
+          "durationMs": 401000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/O4WPMrrZNJkjrSbTI-wIRdmdVmapkxrXNkoHcL6mTGrg6WkE20fpL-6T5dJIivA5WlOg4ZfJpxOX5MMc=w120-h120-l90-rj",
+          "album": "V"
+        },
+        {
+          "videoId": "XF7hbKeXsbs",
+          "title": "Kaattu Payale (From \"Soorarai Pottru\")",
+          "channel": "G.V. Prakash Kumar, Dhee",
+          "durationMs": 246000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/90grVqfdd6ibIXivmlywh4A0-rt0TC5OQGXHk3gLRjb3E1sfsEEWwP_7rD8vJtdMFeH9cQ3E_H3bNK9_=w120-h120-l90-rj",
+          "album": "Kaattu Payale (From \"Soorarai Pottru\")"
+        },
+        {
+          "videoId": "ApCYR2ymUnc",
+          "title": "Time Chakda",
+          "channel": "Nimrat Khaira, Desi Crew",
+          "durationMs": 179000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/27oPDKP6C_ybE5Dla75vkGte6CBIXqidBjMbpK7ar_YPfTTf-kBPDOqQbc6mFDx3oIekTi74C3apaACO=w120-h120-l90-rj",
+          "album": "Time Chakda"
+        },
+        {
+          "videoId": "m88MfJN3vK0",
+          "title": "The Path That Divides",
+          "channel": "Dream Theater",
+          "durationMs": 310000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/m88MfJN3vK0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lljI5yuoPcQxekG0E7qUoDENPgJw"
+        },
+        {
+          "videoId": "m_Zx3BzcUjA",
+          "title": "The Enemy Inside",
+          "channel": "Dream Theater",
+          "durationMs": 407000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/m_Zx3BzcUjA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3llyQXMYW7sk0i-ED25lZTNlyn-_w"
+        },
+        {
+          "videoId": "rFkPPokCL6E",
+          "title": "Dream Theater - Breaking All Illusions [LIVE] [Breaking the Fourth Wall]",
+          "channel": "DT2BLZ",
+          "durationMs": 753000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rFkPPokCL6E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nLlLLYE5xWavPgcfheno4eX9kGCA"
+        },
+        {
+          "videoId": "pYEwb6cJYf0",
+          "title": "At Wit's End",
+          "channel": "Dream Theater",
+          "durationMs": 561000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/pYEwb6cJYf0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3myLsCt_Cj0BOQOAfAbY135sCNspQ"
+        },
+        {
+          "videoId": "OvfzyEH-yRk",
+          "title": "Dream Theater - The Path That Divides",
+          "channel": "Amazing Music",
+          "durationMs": 312000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OvfzyEH-yRk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n87t6DdXyrH3-6TWQ3eRtDoUfA8w"
+        },
+        {
+          "videoId": "8Ik9qECIWgc",
+          "title": "Dream Theater - The Dance Of Eternity [Breaking The Fourth Wall]",
+          "channel": "japanin poika",
+          "durationMs": 396000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8Ik9qECIWgc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSMoxPMCwnzdmuYGdfhqPjWoC_eA"
+        }
+      ],
+      "acceptable": [
+        "Uiq-8l6WFMA",
+        "m88MfJN3vK0"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Machine Chatter",
+        "albumTitle": "The Astonishing",
+        "durationMs": 63000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "DH_ljhjBmqw",
+          "title": "Machine Chatter",
+          "channel": "Dream Theater",
+          "durationMs": 64000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "R4C0pm9FKCo",
+          "title": "Enigma Machine",
+          "channel": "Dream Theater",
+          "durationMs": 362000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj",
+          "album": "Dream Theater"
+        },
+        {
+          "videoId": "zclUo3X6t7o",
+          "title": "Enigma Machine (Live at the Boston Opera House, Boston, MA, 3/25/2014)",
+          "channel": "Dream Theater",
+          "durationMs": 501000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3fkN2wvoPDBaBOjt5wNyVB0WUvehRbmACWJwGOMnCOn-CwPXfnpYxYdnpRZsLYresXQu6L2ySuKAO3QX=w120-h120-l90-rj",
+          "album": "Breaking the Fourth Wall (Live at the Boston Opera House, Boston, MA, 3/25/2014)"
+        },
+        {
+          "videoId": "8Foxl-EjdSs",
+          "title": "Berfore the Birth of the New Dimension / Vor der Geburt der neuen Dimension",
+          "channel": "A.R. & Machines",
+          "durationMs": 138000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/jg3KP3fXEhWGWmXojid5lekSLg6aasuZUH2fwk4NBCj7WTFBAIQjoEgimd09F3iTz95P7ETAn3YASsRH=w120-h120-l90-rj",
+          "album": "The Art of German Psychedelic (Period 1970 - 74)"
+        },
+        {
+          "videoId": "BVykt8LzEWI",
+          "title": "The Shadow Man Incident",
+          "channel": "Dream Theater",
+          "durationMs": 1173000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj",
+          "album": "Parasomnia"
+        },
+        {
+          "videoId": "H7yZZWjGaBI",
+          "title": "Illumination Theory",
+          "channel": "Dream Theater",
+          "durationMs": 1336000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj",
+          "album": "Dream Theater"
+        },
+        {
+          "videoId": "5zZOYVTJ7AI",
+          "title": "Machine Chatter",
+          "channel": "Dream Theater",
+          "durationMs": 64000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5zZOYVTJ7AI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nhb2aMXr4RwosIkdfTqSzQvc2SBQ"
+        },
+        {
+          "videoId": "bhWR0R_g8j8",
+          "title": "Dream Theater - Stream of Consciousness (Live in Paris, 2024)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 645000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/bhWR0R_g8j8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kqtSR6lAGRmjs6oLsXY12w-otWAQ"
+        },
+        {
+          "videoId": "YLcy01HjPo4",
+          "title": "11/34 Dream Theater - The Hovering Sojourn",
+          "channel": "JosNac Studios",
+          "durationMs": 28000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YLcy01HjPo4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m12NT3y0HPvBEYG5x7rv_DaBcnXg"
+        },
+        {
+          "videoId": "7BqbZ5Etv40",
+          "title": "Dream Theater - Metropolis 2000: Scenes from New York (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 5561000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7BqbZ5Etv40/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nJlYc_mgbazJfNC3733aMKZSfmXw"
+        },
+        {
+          "videoId": "kFcMYiaEFuo",
+          "title": "Dream Theater - The Astonishing 1.17 Digital Discord",
+          "channel": "Carlos H.",
+          "durationMs": 48000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/kFcMYiaEFuo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lxRbSe9VlxczIxLdIQjTlm-tbjTQ"
+        },
+        {
+          "videoId": "J7kRM3PNxgE",
+          "title": "Dream Theater - The Astonishing 1.11 The Hovering Sojourn",
+          "channel": "Carlos H.",
+          "durationMs": 25000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/J7kRM3PNxgE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nofaGb-enzR4p_FOItVYe1YY-2-A"
+        }
+      ],
+      "acceptable": [
+        "DH_ljhjBmqw",
+        "5zZOYVTJ7AI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "The Walking Shadow",
+        "albumTitle": "The Astonishing",
+        "durationMs": 178000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "TA1VMZnjw9Q",
+          "title": "The Walking Shadow",
+          "channel": "Dream Theater",
+          "durationMs": 179000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "BVykt8LzEWI",
+          "title": "The Shadow Man Incident",
+          "channel": "Dream Theater",
+          "durationMs": 1173000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj",
+          "album": "Parasomnia"
+        },
+        {
+          "videoId": "se2pBOC6zQk",
+          "title": "Where's The Sun (Vocal Version)",
+          "channel": null,
+          "durationMs": 398000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/pUFfzEZKCKFMKiczMh2XE9JvzJCRpCCZWT1R0UMfgPxdBeHIiag3Y8xCCutZ48T0Cy_ltUWGOOfayl0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8nuxDm_gH3w",
+          "title": "Be Not So Fearful",
+          "channel": "A.C. Newman",
+          "durationMs": 139000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/xrsrOGAEfowaYgllK6Phezugj_tuCFbeP8Jj2uPH1apDUJgpGATlo6OovValdqesN5jY3UmPjw0yyzrY=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ZbLRi8mzk7Y",
+          "title": "My Last Walk",
+          "channel": "Man Down",
+          "durationMs": 197000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/t-Z2XIMZ-Hc5S5UzHW8NhUQUf0meO7JQONc6N_5NGaihaEkVEB-GRf7_Fq9yf4OYGGesNilAmm35OAbBGg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Cj_3NCbb3OM",
+          "title": "Shadows",
+          "channel": "Stefanie Heinzmann",
+          "durationMs": 189000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/6ggNzGYIzy1h_IPuYcPQ5uOoZeGg755iNyYtfwKKSoq_phdh2-0cMkIXzlg-BOAQ7IbXHg5nT4Dox2k=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Qm2Naoui7JE",
+          "title": "The Walking Shadow",
+          "channel": "Dream Theater",
+          "durationMs": 179000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Qm2Naoui7JE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lVlrI2r4O-uzV8HQOjN49O261q8w"
+        },
+        {
+          "videoId": "-G-jet7LTFo",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 403000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-G-jet7LTFo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lcu-7EhjQBh6u7lMM9IDS4IgCySA"
+        },
+        {
+          "videoId": "a4dhQ6vDObY",
+          "title": "Bend the Clock",
+          "channel": "Dream Theater",
+          "durationMs": 445000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/a4dhQ6vDObY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ng5HZHfN_8zUz7oAzaZLyLQoOJRA"
+        },
+        {
+          "videoId": "rFkPPokCL6E",
+          "title": "Dream Theater - Breaking All Illusions [LIVE] [Breaking the Fourth Wall]",
+          "channel": "DT2BLZ",
+          "durationMs": 753000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/rFkPPokCL6E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nLlLLYE5xWavPgcfheno4eX9kGCA"
+        },
+        {
+          "videoId": "JfTganSU_qE",
+          "title": "Act II: Scene Eight: The Spirit Carries On",
+          "channel": "Dream Theater",
+          "durationMs": 401000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JfTganSU_qE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRIJH7-Q7iXUIDMam7YVV-TPxxsg"
+        },
+        {
+          "videoId": "D9ukwL5Y1Do",
+          "title": "walking shadow",
+          "channel": "Nakayla Official Music",
+          "durationMs": 226000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/D9ukwL5Y1Do/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k8aatpGdDThnR71ZUiac-ptsQ_Fw"
+        }
+      ],
+      "acceptable": [
+        "TA1VMZnjw9Q",
+        "Qm2Naoui7JE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "My Last Farewell",
+        "albumTitle": "The Astonishing",
+        "durationMs": 224000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "He_V9IjywBc",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "O5v0NaBa_NM",
+          "title": "Farewell",
+          "channel": "Kruk",
+          "durationMs": 360000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Qzl4nynQY22zkd1z04CyZyOjaCH_JLmwe70sMyrypCZoVazZEsIfZ9ENE2Glv3B0fTu--h7jBGDOMxfK=w120-h120-l90-rj",
+          "album": "Before"
+        },
+        {
+          "videoId": "5H99tg2_pwA",
+          "title": "Leave Out All The Rest",
+          "channel": "Linkin Park",
+          "durationMs": 210000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/BtAKhqmTBoZWEQPlcF9tgpqILWNkQ4vc0tk0nlSrIpdvhW9sf9K-tQDoym1zh9Svl-8PnpFCY_6vNYg7=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "u2jFBbsByzQ",
+          "title": "Farewell",
+          "channel": "Patagon",
+          "durationMs": 324000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/tB1nRd3lAEXfgH8BwnasOKu4CHNZWeu8Sk94oBXT2yRt5bSXf8wvEkqtydlRtJDdU829W1Reep4hQ0K3=w120-h120-l90-rj",
+          "album": "At Last, We're Here"
+        },
+        {
+          "videoId": "3z4z5QLCvH8",
+          "title": "Farewell",
+          "channel": "Avantasia",
+          "durationMs": 393000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KtqWGbD-_b_aIeC01betYWcoQ_V9wrVsQf5K16H9uM3S8rvL47N7yUKCQe4vrmmzRIK-LMGBs8ueFGWCAQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "5foQanhdArA",
+          "title": "No More Tears",
+          "channel": "Ozzy Osbourne",
+          "durationMs": 444000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/9eebweuatIEvr--s0C-zCSrcTC5mBRpArc5ghOz2wlpTGLN78r7BY5-xZUw0zB5tZkY9ofz99nho0ZWheA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "c1aoe2_SWNY",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/c1aoe2_SWNY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mk6ca-lGqCNH5mjGSAi2l8Dv-iFg"
+        },
+        {
+          "videoId": "-G-jet7LTFo",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 403000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-G-jet7LTFo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lcu-7EhjQBh6u7lMM9IDS4IgCySA"
+        },
+        {
+          "videoId": "Xc5tRUkiAe8",
+          "title": "Dream Theater - Hollow Years (Live at Budokan)",
+          "channel": "japanin poika",
+          "durationMs": 560000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Xc5tRUkiAe8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kDhkyamIWOyGRJJPXgwaiCIbZFMw"
+        },
+        {
+          "videoId": "QonXpLjZ_Ek",
+          "title": "John Petrucci Solos - 'The Astonishing' (2016) - Dream Theater",
+          "channel": "Rhythm is Life",
+          "durationMs": 656000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QonXpLjZ_Ek/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kh8iuACN9XjBp0c7gYAFg4Pc_daQ"
+        },
+        {
+          "videoId": "uuIimoecezM",
+          "title": "Dream Theater - My Last Farewell - Live Stockholm, Cirkus, 20160301",
+          "channel": "Mattias Engström",
+          "durationMs": 262000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/uuIimoecezM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nnu0rnEkDgAl3CEzhe7otSQsNQ2A"
+        },
+        {
+          "videoId": "5m6iMguSPXI",
+          "title": "My Last Farewell",
+          "channel": "austinmanalo",
+          "durationMs": 352000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/5m6iMguSPXI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nZ6RoFrZBck5VYnKFfhC2EU3AjZA"
+        }
+      ],
+      "acceptable": [
+        "He_V9IjywBc",
+        "c1aoe2_SWNY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Losing Faythe",
+        "albumTitle": "The Astonishing",
+        "durationMs": 253000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "yx00olDy70A",
+          "title": "Losing Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "ce0oetLgoZg",
+          "title": "New Millennium",
+          "channel": "Dream Theater",
+          "durationMs": 501000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-Ieo7t341zLwPFu3NgDyHZbplmLK1umGX2HH_XKUsTq-CMe6dcvgYvUHDRAUl1XQrAHA1nXw9K1pL6gV=w120-h120-l90-rj",
+          "album": "Falling into Infinity"
+        },
+        {
+          "videoId": "H2UHWFU5uFY",
+          "title": "Scene One: Regression",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "T-wmFzi0RuY",
+          "title": "Lie",
+          "channel": "Dream Theater",
+          "durationMs": 394000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/UnvtiP_0IsKL7bAeJ0XuYBunGVwXYpbnWVZmFurGEzAmdIJfcBsfUpPmqX9aMFfcyeQX02IQEoOYBi85=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "LcqFgOw81yE",
+          "title": "Build Me Up, Break Me Down",
+          "channel": "Dream Theater",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj",
+          "album": "A Dramatic Turn of Events"
+        },
+        {
+          "videoId": "oGAHh0GPKRA",
+          "title": "The Glass Prison",
+          "channel": "Dream Theater",
+          "durationMs": 833000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Dsa6zIWzbRA3Tv39rgsBGT3GqA0LtfFI3TRtuCSXfWSrF_rbRI40nT5W2eyfRGrDCn2q-RHfKcsRoX5w=w120-h120-l90-rj",
+          "album": "Six Degrees of Inner Turbulence"
+        },
+        {
+          "videoId": "WxIYmv-g5xo",
+          "title": "Losing Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 254000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/WxIYmv-g5xo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mi4BgfnyLwmZGQG53bwkx2Vc1_GA"
+        },
+        {
+          "videoId": "k8-PdusuFns",
+          "title": "Dream Theater - Losing Faythe (Lyrics)",
+          "channel": "MV LIRIK",
+          "durationMs": 254000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/k8-PdusuFns/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3noWrfxFR3ZnM5jbgvNQ7K8i8_duw"
+        },
+        {
+          "videoId": "Wxotc3K5vko",
+          "title": "tes nyanyi losing faythe",
+          "channel": "Elqisya Balqis",
+          "durationMs": 89000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Wxotc3K5vko/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lTAvy07VAhPODEBUUks3L7FKfZDw"
+        },
+        {
+          "videoId": "PfrjwiR8ZJw",
+          "title": "29/34 Dream Theater - Losing Faythe (Sub. español)",
+          "channel": "JosNac Studios",
+          "durationMs": 249000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PfrjwiR8ZJw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nmWlLSaqcCdUGjvWKF7hsISx672w"
+        },
+        {
+          "videoId": "i-BO6s03acM",
+          "title": "Act of Faythe",
+          "channel": "Dream Theater",
+          "durationMs": 302000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/i-BO6s03acM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mmPBMipCBO50il9nF1-44gl_nXPQ"
+        },
+        {
+          "videoId": "l3kg448X-F4",
+          "title": "Dream Theater- Innocence Faded (Subtitulada Español)",
+          "channel": "TheUniversomerodea",
+          "durationMs": 341000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/l3kg448X-F4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3na0BAbLdDmUUKROafIVJp60jgLYQ"
+        }
+      ],
+      "acceptable": [
+        "yx00olDy70A",
+        "WxIYmv-g5xo"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Whispers on the Wind",
+        "albumTitle": "The Astonishing",
+        "durationMs": 97000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "rD9l-SdZOwI",
+          "title": "Whispers on the Wind",
+          "channel": "Dream Theater",
+          "durationMs": 98000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "Ec4S5WOIo4c",
+          "title": "Whispers in the Wind",
+          "channel": null,
+          "durationMs": 178000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/tD5G_XbBqhduAHOtWw6aSnN9cMwPgsEk0IamNN6Ej0BBfaMuOz_1jsj4Q-qN71LtbMv66mQGxpB3Tdy1=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fuwqChvHPfk",
+          "title": "Lifting Shadows Off a Dream",
+          "channel": "Dream Theater",
+          "durationMs": 370000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "He_V9IjywBc",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 225000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "KSeVD_HgoVk",
+          "title": "Whisper in the Wind",
+          "channel": null,
+          "durationMs": 130000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/CfauznBxSt6KYVhoL-Zf9Eh4Gi8u5bvOqHx_RABWofu67rd9GNaIJPHOTs8K2Yy1pgJ_7I9IrYRoNzMQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "HZlYCvamxKM",
+          "title": "Breaking All Illusions",
+          "channel": "Dream Theater",
+          "durationMs": 746000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "1tNT4pMXmNM",
+          "title": "Whispers on the Wind",
+          "channel": "Dream Theater",
+          "durationMs": 98000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1tNT4pMXmNM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nRpkkkZGYYGGceAPRMBnbiQ2MVJg"
+        },
+        {
+          "videoId": "g_N941mNjOI",
+          "title": "Angel Whispers On The Wind",
+          "channel": "lgrant56",
+          "durationMs": 267000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/g_N941mNjOI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kB9-IKuwTBfl8Ohp4mXAmvBfp7Mg"
+        },
+        {
+          "videoId": "n9VCXgqib3g",
+          "title": "Dream Theater - Breaking the Fourth Wall, 2014 (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 9755000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/n9VCXgqib3g/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lfmBPg6FkyPrwFyt0Fzcwsvl5o8Q"
+        },
+        {
+          "videoId": "xWvybaSyuO4",
+          "title": "whispers in the wind",
+          "channel": "stormdino",
+          "durationMs": 275000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xWvybaSyuO4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kObY9BdNsyxM-zj3oDbA4DY3A55w"
+        },
+        {
+          "videoId": "J5_DWzp_gio",
+          "title": "Dream Theater - The Glass Prison (Live GiganTour, 2005) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 795000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/J5_DWzp_gio/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mrPojStU-nk1VIRcfdV1UJkUuZfw"
+        },
+        {
+          "videoId": "nNVeWqmA97U",
+          "title": "Vlog At RBA: The Wind Whispers...",
+          "channel": "༼Kristian Joy༽ (Documentary Channel)",
+          "durationMs": 125000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/nNVeWqmA97U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nzEHjwYqu40gc5UwexvVl-B1Kluw"
+        }
+      ],
+      "acceptable": [
+        "rD9l-SdZOwI",
+        "1tNT4pMXmNM"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Hymn of a Thousand Voices",
+        "albumTitle": "The Astonishing",
+        "durationMs": 218000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "VCQW6rRl8eE",
+          "title": "Hymn of a Thousand Voices",
+          "channel": "Dream Theater",
+          "durationMs": 219000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "cjnkwpoKoMg",
+          "title": "Can't Help Falling in Love",
+          "channel": "André Rieu, Johann Strauss Orchestra",
+          "durationMs": 171000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DYS9fF58qO2nj490So5SoccXa7TAe84T_zS9rmNlrnMDMnsnq2PGhTlaZ_G0lWtseMo5xEiLHoyweoaE=w120-h120-l90-rj",
+          "album": "Happy Together"
+        },
+        {
+          "videoId": "kG5UAHp2zjU",
+          "title": "All I Have in Mind",
+          "channel": "Dandy Déjàvu",
+          "durationMs": 248000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/07p5ZO8XKMhpCByjqI2KgSfogr16v8VEY6yoPpc6QbE9VT6l-A_dQSLcb7WXaUTvkln_g3Xj6tMLa5g=w120-h120-l90-rj",
+          "album": "All I Have in Mind"
+        },
+        {
+          "videoId": "Io4M-MuNHj0",
+          "title": "Kokko-Eagle Of Fire",
+          "channel": "Amberian Dawn",
+          "durationMs": 198000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/cyD0DRsSbPZrraj-RtLNgDkKgSdITG-kJDteDwbgv3ksUY2qJZ-K46HZupsuBnPikQ6PxxX9w0NiFj-b=w120-h120-s-l90-rj",
+          "album": "The Clouds Of Nortland Thunder"
+        },
+        {
+          "videoId": "5-ejnF268z0",
+          "title": "Riverside Wind",
+          "channel": "Spiritual Music Collection",
+          "durationMs": 192000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/u4BAzpbZP2oeGDpt-8wF-WmNuFzl59NhmvZ-kXNA1Yx4fqc1thvqlEywInLE7NpcrvTF8gQfjqoTIDTJdQ=w120-h120-l90-rj",
+          "album": "Spiritual Drones"
+        },
+        {
+          "videoId": "rWWUNku--_o",
+          "title": "Right Track",
+          "channel": "Nicole Sabouné",
+          "durationMs": 200000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4OHaO7TWV4gx7WcCCiFYtxqBl_2TKyvJZOO4sIwiHJ-nBKYVPr80D8fJXef6DAz_lr6X0DBn5xXOYDSd=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "z3MuX0DfeZw",
+          "title": "Hymn of a Thousand Voices",
+          "channel": "Dream Theater",
+          "durationMs": 220000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/z3MuX0DfeZw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lcVXLonE8t5CA4g0uURj1MMyf-lA"
+        },
+        {
+          "videoId": "dml7W37AWlY",
+          "title": "Hymn of a Thousand Voices",
+          "channel": "Dream Theater",
+          "durationMs": 215000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dml7W37AWlY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mxCQ74GHG_TSj-4nWrSvUvDcm2kg"
+        },
+        {
+          "videoId": "MNPZ4vFSL3c",
+          "title": "Dream Theater - 2285 Entr'acte (with Vocals)",
+          "channel": "JMFV",
+          "durationMs": 141000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/MNPZ4vFSL3c/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mueZkVcoOILS34pzQ7qsdCIi1JWQ"
+        },
+        {
+          "videoId": "FD7qt57Mp-w",
+          "title": "Dream Theater - Hymn Of A Thousand Voices (Lyrics)",
+          "channel": "MV LIRIK",
+          "durationMs": 219000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FD7qt57Mp-w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nL5_YKBP4Xxpvp39jIa1G54y2MeQ"
+        },
+        {
+          "videoId": "yHFfKnd2yrA",
+          "title": "FEARLESS FRADKIM - SONG OF A THOUSAND VOICES",
+          "channel": "William Venes",
+          "durationMs": 210000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yHFfKnd2yrA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k8pU5mhMkVyCsmBY9Df24r4-Sqsg"
+        },
+        {
+          "videoId": "C4WIzc9aJOw",
+          "title": "31/34 Dream Theater - Hymn Of A Thousand Voices (Sub. español)",
+          "channel": "JosNac Studios",
+          "durationMs": 216000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/C4WIzc9aJOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mjBy6fr_NURncgKw7CL1QUKqNcWQ"
+        }
+      ],
+      "acceptable": [
+        "VCQW6rRl8eE",
+        "z3MuX0DfeZw",
+        "dml7W37AWlY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Our New World",
+        "albumTitle": "The Astonishing",
+        "durationMs": 252000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "X9yP-EKHMDs",
+          "title": "Our New World",
+          "channel": "Dream Theater",
+          "durationMs": 253000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "6XGo_JceYgU",
+          "title": "Our New World (feat. Lzzy Hale)",
+          "channel": "Dream Theater",
+          "durationMs": 205000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/-04GonBoXfA7r3yZsjIGFhi7AGfkGv-R8-ZeORA9jkiRnEMPl2mKKTKQG_b8WSPlnmxFiOLOBIRGnTY=w120-h120-l90-rj",
+          "album": "Our New World"
+        },
+        {
+          "videoId": "d51gyegvw8A",
+          "title": "Our New World",
+          "channel": "nolongerhuman",
+          "durationMs": 275000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ShwqTnzJlJBBNSc3iVVL5JIAQDZKGoR5QvGKZe5ruqLVwvuCQxEwsGwDcX8t7Kv6FAgs6FlMqvLXwqJ2eQ=w120-h120-l90-rj",
+          "album": "Antipathy"
+        },
+        {
+          "videoId": "v8BCa4ab258",
+          "title": "A Change of Seasons IV - The Darkest of Winters (Live at Le Bataclan, Paris, France, 6/25/1998)",
+          "channel": "Dream Theater",
+          "durationMs": 198000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1fOoGRreTz_-FHjfF5yXbt6m2ukggukHYyIV2TF5LFk9FJLftCR46UUiKBE3gd7woEiYKS-ZdwFacPI=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OfM7_BHzpKQ",
+          "title": "Another Day",
+          "channel": "Dream Theater",
+          "durationMs": 264000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj",
+          "album": "Images and Words"
+        },
+        {
+          "videoId": "sHvpCS119mI",
+          "title": "Welcome to Our New World",
+          "channel": "IT Exists",
+          "durationMs": 271000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/DgmaugvRr8sYYEyGX91NoG79fcwDoLLA9o6Bsnf4hVqBex2wZdozBp0xLtVKpRouQ0VK3plnMCVtBnw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "JnLdx2FyNqg",
+          "title": "Our New World",
+          "channel": "Dream Theater",
+          "durationMs": 249000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/JnLdx2FyNqg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kAoOSpaCVFvoJpaUgkrmMwMMqhQA"
+        },
+        {
+          "videoId": "agXk_VyRtZM",
+          "title": "Dream Theater - Our New World (alternate version)",
+          "channel": "Maciej Kowalski",
+          "durationMs": 346000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/agXk_VyRtZM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXg1W6b4pp_448TpE6OZAVj4-uHQ"
+        },
+        {
+          "videoId": "3itGelQda0w",
+          "title": "Dream Theater - Our New World solo w/ tab",
+          "channel": "Zil Ikram",
+          "durationMs": 61000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3itGelQda0w/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lBARVIlQkNCubylpzQaL53MV-4qg"
+        },
+        {
+          "videoId": "iqnKXJB1zZE",
+          "title": "Dream Theater - Our New World guitar cover (solo guitar only)",
+          "channel": "jefry cloud",
+          "durationMs": 45000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/iqnKXJB1zZE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nSL9Wp2t04PqfzuXGw1TvDMU5TWg"
+        },
+        {
+          "videoId": "V462IsOV3js",
+          "title": "The Alien",
+          "channel": "Dream Theater",
+          "durationMs": 573000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/V462IsOV3js/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-dNeIe6Hcl7hShTXPMpWNxeLsFQ"
+        },
+        {
+          "videoId": "OgS3Vc-Fnyk",
+          "title": "\"Dream Theater - Our New World\" Guitar Solo Cover",
+          "channel": "Shamik Mukherjee",
+          "durationMs": 51000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OgS3Vc-Fnyk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lbaUcMbc1oCK0gRZ56_D7fbEs24A"
+        }
+      ],
+      "acceptable": [
+        "X9yP-EKHMDs",
+        "JnLdx2FyNqg"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Power Down",
+        "albumTitle": "The Astonishing",
+        "durationMs": 85000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "C312DsHYVds",
+          "title": "Power Down",
+          "channel": "Dream Theater",
+          "durationMs": 86000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "fiPEn2W_8oE",
+          "title": "Cemetery Gates",
+          "channel": "Pantera",
+          "durationMs": 423000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Fh_6AvnTZOqIWACWz7N84J4Y2hNQhAwgbSGwXTdIIrGRRREcZvGN6BZSCsDEdL9xKloWn-BpnDiMi__b=w120-h120-s-l90-rj",
+          "album": "Cowboys from Hell (Deluxe)"
+        },
+        {
+          "videoId": "ljKYp10LXgY",
+          "title": "You Won't Break Me Down",
+          "channel": "Emerald Sun",
+          "durationMs": 311000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/0xBVtpv9il59m_mK98WzFhYzvF02z-ee-Yh072fQ2wx6uV5tpJBX3zV_WxaiOESeRWcKIROS1uVjfA1g=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "WdoXZf-FZyA",
+          "title": "Symphony Of Destruction",
+          "channel": "Megadeth",
+          "durationMs": 247000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/iW8-t64O1oGuiHwZVZxn2heHKIvSCuniUyZXoWci1yc9xE6ceKZxdwvevrZA9iswy32ej_35fo3L_tc=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "R2qrnRw5ZW8",
+          "title": "Damage, Inc.",
+          "channel": "Metallica",
+          "durationMs": 333000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/YJnPs_Bt9C6ATA_z3PpKqWJ3Vh3vR9K1ulx8_cWhfckC5n_HT8afg4IIFVyZXr4gFKFspX3CddOndHXM=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "6t3SOeKuzXU",
+          "title": "Dream Of King",
+          "channel": "Lovebites",
+          "durationMs": 364000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/mOZXJOwa7QUAJcg7qdYbsvc7scABAfcrPx1oQpb_fLSRQ8z5oHUR3flDGTmYM1tQofG36fS9sLJc4a77=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "h_WjsYWgb7U",
+          "title": "Power Down",
+          "channel": "Dream Theater",
+          "durationMs": 86000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/h_WjsYWgb7U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kSZrlQ2bzJVOuGL8Lxun4Egtvhcw"
+        },
+        {
+          "videoId": "CMTCpNL0ELo",
+          "title": "Dream Theater: Chaos in Motion",
+          "channel": "InfraStudio",
+          "durationMs": 11245000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/CMTCpNL0ELo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kl6HpUKUC3uGGbGIz0ttsHwOO3bQ"
+        },
+        {
+          "videoId": "gylxuO6dKOw",
+          "title": "Untethered Angel",
+          "channel": "Dream Theater",
+          "durationMs": 375000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/gylxuO6dKOw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lU8MZE5g0bGCLaT93TZyES2BiE3w"
+        },
+        {
+          "videoId": "z0wxerPmPYA",
+          "title": "Dream Theater - VII-About to Crash (Reprise) VIII-Losing Time/Grand Finale (SCORE)",
+          "channel": "faxter10",
+          "durationMs": 561000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/z0wxerPmPYA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kXOrCtSuNwf0ttatwvBGlVXoQBMw"
+        },
+        {
+          "videoId": "wTDcAkSjuzc",
+          "title": "Dream Theater - \"The Spirit Carries On\" Lyrics In Video (HD)",
+          "channel": "Adam Harper",
+          "durationMs": 398000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/wTDcAkSjuzc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lqJxIqowZI3fYFAOJBR3qalglw-A"
+        },
+        {
+          "videoId": "CFgZBZiv9l0",
+          "title": "Mike Portnoy Plays \"Home\" | Dream Theater",
+          "channel": "Drumeo Clips",
+          "durationMs": 720000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/CFgZBZiv9l0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nKO0aEScUnHxo-7EVqP06TapQdXg"
+        }
+      ],
+      "acceptable": [
+        "C312DsHYVds",
+        "h_WjsYWgb7U"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Astonishing",
+        "albumTitle": "The Astonishing",
+        "durationMs": 351000,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "JQrxY_YHZlw",
+          "title": "Astonishing",
+          "channel": "Dream Theater",
+          "durationMs": 352000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj",
+          "album": "The Astonishing"
+        },
+        {
+          "videoId": "LcqFgOw81yE",
+          "title": "Build Me Up, Break Me Down",
+          "channel": "Dream Theater",
+          "durationMs": 420000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/4EfBN-F58hC7God-RsxsFyXByWAYQl2p6HqGDW9oQ7y2QB6I4cW7jUTDsHvIuN4Iq16YprB4sbLMHuZ5pQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "ssrlS5xtFfs",
+          "title": "Are We Dreaming?",
+          "channel": "Dream Theater",
+          "durationMs": 89000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NA4zpuGqIFkADNJ91RSiNw7Hg_StScQ62s_m3PhJER5GOOPCZNkihNm46g3BJmkyVmTO1kvj7-u6vvoR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "B84ms7dz3tQ",
+          "title": "The Alien",
+          "channel": "Dream Theater",
+          "durationMs": 572000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Uo-52tmjg__t0OeGNSuXPdKv6bk7sennl_7mIFUlOh5Yh-U_5eaJGL-86n039Q1NlouTse4y_gtG5-bn=w120-h120-l90-rj",
+          "album": "A View from the Top of the World"
+        },
+        {
+          "videoId": "5jPYlBtQ_Zw",
+          "title": "Paralyzed",
+          "channel": "Dream Theater",
+          "durationMs": 258000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/vP--QgLgFtOo_9WeNKEv6bOrgTl8HbHHc-LFx26Tc7uQH8lZHBIgNNtBSdi1mHCTeRuYOmok9geiJODG=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "fULE6VNAxiU",
+          "title": "Surrounded",
+          "channel": "Dream Theater",
+          "durationMs": 331000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/XDMbg6Z7w3-Ll2RLWRinUjACsmZWEWqgNgvNY2AJX3VsnkC46C7LZoZqoyFqHKsnOTlAnEu31-3LKkNAdg=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "-G-jet7LTFo",
+          "title": "My Last Farewell",
+          "channel": "Dream Theater",
+          "durationMs": 403000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-G-jet7LTFo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lcu-7EhjQBh6u7lMM9IDS4IgCySA"
+        },
+        {
+          "videoId": "vWdX8ttyjPY",
+          "title": "Chosen (Dream Theater - The Astonishing) Accoustic Cover by Trio Katel",
+          "channel": "Dean Prapanca",
+          "durationMs": 263000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/vWdX8ttyjPY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mt5Lc0ct_pdc4dmCud0uLPwktY7Q"
+        },
+        {
+          "videoId": "dml7W37AWlY",
+          "title": "Hymn of a Thousand Voices",
+          "channel": "Dream Theater",
+          "durationMs": 215000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dml7W37AWlY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mxCQ74GHG_TSj-4nWrSvUvDcm2kg"
+        },
+        {
+          "videoId": "AvPRKk7K1_U",
+          "title": "Dream Theater - The Astonishing - A Life Left Behind 2016",
+          "channel": "dexdexaglia_tv",
+          "durationMs": 350000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/AvPRKk7K1_U/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m7MTAbbFCa1qiMt0ErzXI38HgD1g"
+        },
+        {
+          "videoId": "D8Y_z4o75AE",
+          "title": "Dream Theater - The Astonishing - Our New World 2016",
+          "channel": "dexdexaglia_tv",
+          "durationMs": 253000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/D8Y_z4o75AE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kP7w9m_D41vNc_E5QfapsCQ1g4Rg"
+        },
+        {
+          "videoId": "HCAUp2D0IjU",
+          "title": "Dream Theater Astonishing (Unofficial Music Video)",
+          "channel": "Adam Satrio Jatingaleh",
+          "durationMs": 395000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HCAUp2D0IjU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mJra9b2dDBIRPzWwzROx8z7C2WPA"
+        }
+      ],
+      "acceptable": [
+        "JQrxY_YHZlw"
+      ],
+      "note": ""
+    }
+  ]
+}

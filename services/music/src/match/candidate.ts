@@ -7,6 +7,7 @@ export type SearchCandidate = {
   durationMs: number | null;
   kind: CandidateKind;
   thumbnailUrl: string | null;
+  album?: string | null;
 };
 
 export type TrackQuery = {
@@ -14,4 +15,5 @@ export type TrackQuery = {
   trackTitle: string;
   albumTitle: string;
   durationMs: number | null;
+  recordingDisambiguation?: string | null;
 };

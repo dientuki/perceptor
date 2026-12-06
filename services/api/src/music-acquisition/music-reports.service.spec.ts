@@ -95,6 +95,16 @@ describe('MusicReportsService', () => {
       });
     });
 
+    // Spec 139, REQ-5
+    it('serves the recording disambiguation so a live recording can match its live candidates', async () => {
+      const live = 'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
+      h.track(h.tracks[0].id).recordingDisambiguation = live;
+      h.track(h.tracks[1].id).recordingDisambiguation = null;
+
+      expect((await h.reports.details(row(0).id)).recordingDisambiguation).toBe(live);
+      expect((await h.reports.details(row(1).id)).recordingDisambiguation).toBeNull();
+    });
+
     it('pauses a queued row and answers download_gone while music is off', async () => {
       h.settings.music_enabled = 'false';
 
@@ -333,6 +343,47 @@ describe('MusicReportsService', () => {
       expect(row(1).errorKey).toBe(
         ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
       );
+    });
+  });
+
+  // Spec 139, REQ-7
+  describe('age restriction', () => {
+    it('stores the plain key, retryable, when no cookies are configured', async () => {
+      await startAndMatch();
+
+      await expect(
+        h.reports.failed(row().id, ERROR_KEYS.MUSIC_AGE_RESTRICTED, true),
+      ).resolves.toBe(true);
+
+      expect(row()).toMatchObject({
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_AGE_RESTRICTED,
+        retryable: true,
+      });
+    });
+
+    it('names the cookies when cookies are configured', async () => {
+      await h.cookies.set(COOKIES);
+      await startAndMatch();
+
+      await h.reports.failed(row().id, ERROR_KEYS.MUSIC_AGE_RESTRICTED, true);
+
+      expect(row()).toMatchObject({
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_AGE_RESTRICTED_WITH_COOKIES,
+        retryable: true,
+      });
+    });
+
+    it('acknowledges a repeated report after substituting the cookies key, instead of download_gone', async () => {
+      await h.cookies.set(COOKIES);
+      await startAndMatch();
+      await h.reports.failed(row().id, ERROR_KEYS.MUSIC_AGE_RESTRICTED, true);
+
+      await expect(
+        h.reports.failed(row().id, ERROR_KEYS.MUSIC_AGE_RESTRICTED, true),
+      ).resolves.toBe(true);
+      expect(row().errorKey).toBe(ERROR_KEYS.MUSIC_AGE_RESTRICTED_WITH_COOKIES);
     });
   });
 

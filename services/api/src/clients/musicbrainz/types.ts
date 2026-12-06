@@ -155,6 +155,8 @@ export interface MbTrack {
   isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
+  // Spec 139, REQ-5
+  recordingDisambiguation: string | null;
 }
 
 // Spec 129, REQ-4

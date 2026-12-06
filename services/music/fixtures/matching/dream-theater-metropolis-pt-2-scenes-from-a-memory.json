@@ -1,0 +1,1400 @@
+{
+  "artist": "Dream Theater",
+  "album": "Metropolis, Pt. 2: Scenes From a Memory",
+  "musicbrainzReleaseId": null,
+  "recordedAt": "2026-12-05",
+  "note": "Production 2026-12-05: 8 of 12 tracks were no_match with the right SONG stored first. MusicBrainz titles carry an \"Act I: \" prefix (REQ-1 tails) and \"I.\"/\"II.\" list markers (REQ-2); the right SONG drops the act. Overture 1928, Strange Deja Vu and One Last Time regress under REQ-2 alone. Live releases at the same duration are wrong answers.",
+  "tracks": [
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene One: Regression",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 127040,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "H2UHWFU5uFY",
+          "title": "Scene One: Regression",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "axz4ktJnCpE",
+          "title": "Scene One: Regression (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 167000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "mQiiD_20X3Q",
+          "title": "Scene One: Regression (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 127000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "Vtl4QSCooLQ",
+          "title": "Regression (Acoustic Guitar Outtake & Alternate Vocal Take)",
+          "channel": "Dream Theater",
+          "durationMs": 123000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7aU2YVVtXJYo3CtzDtT-lKrP5h4bJRmnYH4XMN_BWRjPxhblPNHCfcobsqpCsdy-2OFgQJPCwywJMkJM=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: The Making Of Scenes From A Memory - The Sessions (1999)"
+        },
+        {
+          "videoId": "z2ovXX_gS2Q",
+          "title": "The Chase",
+          "channel": null,
+          "durationMs": 284000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/1a-dlfzGeD8qMgIyYcRl-qs4O0UC2X2kxTO-3_PzBv7r7CDm4Fty4foQSx4asIqY4da6ARnLbnBOaXpMww=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8VNlqICBA9w",
+          "title": "In Your Face",
+          "channel": "Whitenoiz",
+          "durationMs": 315000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RW9G7e2-N8xhorwaO2WeuQlsTlIpJ8x8dk9ruKTwWFGthqYl0swrYMq-x1oHhkCHz3NODDjuocOHrVQ4=w120-h120-l90-rj",
+          "album": "Sovereign Name"
+        },
+        {
+          "videoId": "YKcrXZA0dNc",
+          "title": "Scene One: Regression (Dream Theater/Demo)",
+          "channel": "Chicky Spring",
+          "durationMs": 82000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YKcrXZA0dNc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kdA1aIm4U-sZWnn12F3_58aUKj1g"
+        },
+        {
+          "videoId": "7fkd5t8AHxQ",
+          "title": "Dream Theater - Regression + Overture 1928 -Finland 2020-01-17",
+          "channel": "AappoDaCapo",
+          "durationMs": 316000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7fkd5t8AHxQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mqgJoIcAbNHdwHTnYFP-L3IazHOA"
+        },
+        {
+          "videoId": "mDvhgvCVtxU",
+          "title": "Dream Theater  Metropolis 2000   Regression Overture mov",
+          "channel": "DELY",
+          "durationMs": 303000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/mDvhgvCVtxU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3naGiYg3FJ5dNOBgiwg3IeAQR5uFA"
+        },
+        {
+          "videoId": "pUHQ89XIE1k",
+          "title": "Dream Theater - Scene One - Regression",
+          "channel": "Dream Theater Unofficial Fans",
+          "durationMs": 129000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/pUHQ89XIE1k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nRgMmvHYJibWf96ECFanxtkXeD4Q"
+        },
+        {
+          "videoId": "A6T-rQyWTao",
+          "title": "Dream Theater Scene One: Regression / Scene Two: I. Overture 1928 / Scene Two: II. Strange Déjà Vu",
+          "channel": "Adam Satrio Jatingaleh",
+          "durationMs": 656000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/A6T-rQyWTao/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kbdIjU4Jz8_l7XQgASQmx5P7Ikkw"
+        },
+        {
+          "videoId": "hJ6DDo05EIA",
+          "title": "Dream Theater - Regression (edited)",
+          "channel": "Robson Gonçalves",
+          "durationMs": 62000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hJ6DDo05EIA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mK2LSlZ0tRghASW2UTKysgZZDmcQ"
+        }
+      ],
+      "acceptable": [
+        "H2UHWFU5uFY"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene Two: I. Overture 1928",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 217840,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "36bUoh0HMIE",
+          "title": "Scene Two: I. Overture 1928",
+          "channel": "Dream Theater",
+          "durationMs": 218000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "7GE6IpfUpKc",
+          "title": "Scene Two: I. Overture 1928 (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 212000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "ukoQE83odlI",
+          "title": "Scene Two: I. Overture 1928 (Live at the Boston Opera House, Boston, MA, 3/25/2014)",
+          "channel": "Dream Theater",
+          "durationMs": 222000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3fkN2wvoPDBaBOjt5wNyVB0WUvehRbmACWJwGOMnCOn-CwPXfnpYxYdnpRZsLYresXQu6L2ySuKAO3QX=w120-h120-l90-rj",
+          "album": "Breaking the Fourth Wall (Live at the Boston Opera House, Boston, MA, 3/25/2014)"
+        },
+        {
+          "videoId": "YjPAXI0YISE",
+          "title": "Scene Two: I. Overture 1928 (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 219000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "Ul4coTFCL5Y",
+          "title": "False Awakening Suite",
+          "channel": "Dream Theater",
+          "durationMs": 163000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RrjfVX35nP83MIMKuZMwxR8N6CJhBa9PoBNDMQ_iw46v4ulVzedDA8nxaFkcdoSNEDo8AeeHIaSKWrfiEA=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "TA1VMZnjw9Q",
+          "title": "The Walking Shadow",
+          "channel": "Dream Theater",
+          "durationMs": 179000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/lzT9AHYDCp_VGA-T8cqf94PvuAgk4VZZ4nvRFFLYmLWlCm930QINLyGbMjG40DEPFRbNggmnkWDIpXow=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "NKfRP9QY6m4",
+          "title": "Dream Theater - Scene Two: I. Overture 1928 / Breaking the Fourth Wall 2014 HD",
+          "channel": "dt-moments",
+          "durationMs": 220000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/NKfRP9QY6m4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n9f1LhIhgJpw6hiZczM-P1TdlP8g"
+        },
+        {
+          "videoId": "p729F_yrepM",
+          "title": "Dream Theater 🎭 Act I: Scene Two: I. Overture 1928",
+          "channel": "La Música del Diablo🤘🏽",
+          "durationMs": 349000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/p729F_yrepM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nVAFT_IhounxzqFCVkW8LOs2pUVg"
+        },
+        {
+          "videoId": "HjNnDFYNcIw",
+          "title": "Act I Scene Two I  Overture 1928- Dream Theater",
+          "channel": "Tut",
+          "durationMs": 60000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HjNnDFYNcIw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kRi69HO2fi8c05-m9aMsJW3DkVjA"
+        },
+        {
+          "videoId": "TJ_B3hDoTIk",
+          "title": "Dream Theater - Scene Two: I. Overture 1928 - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 219000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TJ_B3hDoTIk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n2NTVU56icuLrQ8SNEjsbWax0I1Q"
+        },
+        {
+          "videoId": "dau5acQfaww",
+          "title": "Dream Theater - Fatal Tragedy (from Distant Memories - Live in London)",
+          "channel": "Dream Theater",
+          "durationMs": 416000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dau5acQfaww/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3knuw6ZKAxkF_ifWDcqWikrKbvgsg"
+        },
+        {
+          "videoId": "aPu6MT2Dtes",
+          "title": "Act I: Scene Two: I. Overture 1928 - Dream Theater (Chile - 2024)",
+          "channel": "ChileMetal Files",
+          "durationMs": 206000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/aPu6MT2Dtes/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-gzBrENxNwk_3u50qcJ6vbQDrQg"
+        }
+      ],
+      "acceptable": [
+        "36bUoh0HMIE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene Two: II. Strange Deja Vu",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 312360,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "mSiNpUnUy1w",
+          "title": "Scene Two: II. Strange Déjà Vu",
+          "channel": "Dream Theater",
+          "durationMs": 313000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "ojIxc3SnM7s",
+          "title": "Scene Two: II. Strange Déjà Vu (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 303000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "JNJsxkCvgE4",
+          "title": "Scene Two: II. Strange Déjà Vu (Live at the Boston Opera House, Boston, MA, 3/25/2014)",
+          "channel": "Dream Theater",
+          "durationMs": 309000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3fkN2wvoPDBaBOjt5wNyVB0WUvehRbmACWJwGOMnCOn-CwPXfnpYxYdnpRZsLYresXQu6L2ySuKAO3QX=w120-h120-l90-rj",
+          "album": "Breaking the Fourth Wall (Live at the Boston Opera House, Boston, MA, 3/25/2014)"
+        },
+        {
+          "videoId": "e2_VEsyc7uM",
+          "title": "Scene Two: II. Strange Déjà Vu (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 304000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "p2pBBKPyVR0",
+          "title": "Take the Time (Live at Budokan, Tokyo, Japan, 2017)",
+          "channel": "Dream Theater",
+          "durationMs": 766000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/EdasqVB8M8mcY11lBEcYx4XTz3vh857HAEGcIE5MQz_eV0ObpSfJnMD8WzQUGA6Veos51QBdgnQHL6dmeQ=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "X1SrzLblCto",
+          "title": "The Bigger Picture (Live at Budokan, Tokyo, Japan, 2017)",
+          "channel": "Dream Theater",
+          "durationMs": 453000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/OeETrGGrCq4_M3rxi7jahL5auojEtDecEKoE_wn_eCyvexK78xQcbnYn_Gy8SSYFaYiufQIqpbxJsDGw_A=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "8kj6Fv2LEic",
+          "title": "Dream Theater - Scene Two: II. Strange Déjà Vu - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 304000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8kj6Fv2LEic/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lY7YJJ52ezNea6sXHGkYGfhqDmYA"
+        },
+        {
+          "videoId": "f4En-2FfOgA",
+          "title": "Dream Theater - Overture 1928 / Strange Déjà Vu (Quarantième Live à Paris)",
+          "channel": "Dream Theater",
+          "durationMs": 511000,
+          "kind": "VIDEO",
+          "thumbnailUrl": "https://i.ytimg.com/vi/f4En-2FfOgA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nqXlxoXSACjCvr1rdAfonW2TRgAw"
+        },
+        {
+          "videoId": "7BqbZ5Etv40",
+          "title": "Dream Theater - Metropolis 2000: Scenes from New York (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 5561000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7BqbZ5Etv40/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nJlYc_mgbazJfNC3733aMKZSfmXw"
+        },
+        {
+          "videoId": "-GAguB5H9p0",
+          "title": "Dream Theater - Overture 1928 | Strange Deja Vu / Live in Concert (Dubai, 27 Jan 2026)",
+          "channel": "D3-Tunes",
+          "durationMs": 515000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/-GAguB5H9p0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n6BzltDk9pvCpEUBnDFpa4j8U5uA"
+        },
+        {
+          "videoId": "HTKzdm7Obs8",
+          "title": "Dream Theater - Strange Déjà Vu (Metropolis Pt. 2, Live in San Francisco, 2000) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 303000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HTKzdm7Obs8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3moQ3EUWJNKNYrrVqVE7ODCZpv5cg"
+        },
+        {
+          "videoId": "HoVijVyGkg4",
+          "title": "Dream Theater-Act I: Scene Two: II. Strange Déjà Vu",
+          "channel": "shadowyashatoura",
+          "durationMs": 286000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HoVijVyGkg4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kgPbV7ZFzJN-CG0K0wZVlUxxvmgw"
+        }
+      ],
+      "acceptable": [
+        "mSiNpUnUy1w"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene Three: I. Throug My Words",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 62173,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "TPOfOuMSNKg",
+          "title": "Scene Three: I. Through My Words",
+          "channel": "Dream Theater",
+          "durationMs": 63000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "BpoeuSm3uQw",
+          "title": "Scene Three: I. Through My Words (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 103000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "lKvxIexPSlU",
+          "title": "Scene Three: I. Through My Words (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 63000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "PTrqz3FWDxc",
+          "title": "Loving the Sinner Hating the Sin",
+          "channel": "The Dream Syndicate",
+          "durationMs": 271000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kyYjvULLY7WBXXdncqrcqG-gnSXu4zbIJwnKy6zGpu8lVRmIMV3WVHiY6n9pyMZMyi-xoPJ1WjQ1KVs=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "MwTIYSvxJwA",
+          "title": "Times Are Hard for Dreamers",
+          "channel": "Original Cast of Amélie",
+          "durationMs": 198000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NcVpYeqw915TiA4H9V0hKqwhI5iNwtyqXCtrNb4pM-yRFF8v0x5Bu6H9zfmduMZRwYGg0UvCOlSyjFOD=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "vdvnOH060Qg",
+          "title": "Happiness Is A Warm Gun (Remastered 2009)",
+          "channel": "The Beatles",
+          "durationMs": 165000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/8MFj-k2DNUXPKOw8BawKI291ty1Wh8V4M3J6fiq4itWkjw34ncAem60h80eMzsD2XjczahdZEF69CQ8=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "YFXDScgXiV4",
+          "title": "Dream Theater - Scene Three: I. Through My Words - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 61000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/YFXDScgXiV4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lBY3keHyVw4GHI-cVlBqaXQEGlzw"
+        },
+        {
+          "videoId": "V4L60AlhM7E",
+          "title": "Dream Theater Through My Words Subtitulado Español",
+          "channel": "dfdfdfdfdfdfdf",
+          "durationMs": 63000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/V4L60AlhM7E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kdxjuBs1NhWy23m3yBGp3wfGXKXA"
+        },
+        {
+          "videoId": "naYlq6jq4hY",
+          "title": "Dream Theater Through My Words/Fatal Tragedy  [Subtitled]",
+          "channel": "miserishii gonzalez",
+          "durationMs": 472000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/naYlq6jq4hY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-dD022x4xDufb3NVXZWfZY4vxUw"
+        },
+        {
+          "videoId": "sP8bpNVTCvo",
+          "title": "Dream Theater - Scene Three: I. Through My Words (Instrumental)",
+          "channel": "Music Hall",
+          "durationMs": 63000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/sP8bpNVTCvo/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lpZe4SIS7iFkw6Z_4DxxReFCXHeQ"
+        },
+        {
+          "videoId": "TZYNsP1J51k",
+          "title": "Scene Three: I. Through My Words - Tuned 2 steps down (Standard E Tuning to D tuning)",
+          "channel": "Nectarineon",
+          "durationMs": 63000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TZYNsP1J51k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mqTOI5ZDBLBDxTkFSd_MrN2cMFSQ"
+        },
+        {
+          "videoId": "EnCkrbjXYM4",
+          "title": "Dream Theater- Through My Words (Subtitulada Español) HD (Live Scenes From New York: 2000)",
+          "channel": "TheUniversomerodea",
+          "durationMs": 70000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/EnCkrbjXYM4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3d23fgPINwG1A6vmKF2ypNaZ1WQ"
+        }
+      ],
+      "acceptable": [
+        "TPOfOuMSNKg"
+      ],
+      "note": "MusicBrainz misspells the title (\"Throug\"); REQ-4 one-edit tolerance."
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene Three: II. Fatal Tragedy",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 409386,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "cCDLqz0NdCY",
+          "title": "Scene Three: II. Fatal Tragedy",
+          "channel": "Dream Theater",
+          "durationMs": 410000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "sX1HIc4fQaw",
+          "title": "Scene Three: II. Fatal Tragedy (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 414000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/uj0EmRwHBJsdqSxdr3_2JvmIJ9XOdFqTLLz6168ovwFQvc0aLc6g1HpUymrp_AisNOrl0RcA7g2KdlEABQ=w120-h120-l90-rj",
+          "album": "Scene Three: II. Fatal Tragedy (Hammersmith Apollo, London, UK) [2020] [Live]"
+        },
+        {
+          "videoId": "YX8NaXQPVS8",
+          "title": "Scene Three: II. Fatal Tragedy (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 382000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "vziwN52ecqE",
+          "title": "Fatal Tragedy",
+          "channel": "Dream Theater",
+          "durationMs": 410000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Kiu2nxUP64sbIMHTQUw4CbEQJPUhBZwI3CXMICp__aRalnFP0XoFMBzMlHa4zEZCS94SeUCgUNBWU_k=w120-h120-l90-rj",
+          "album": "American Progressive"
+        },
+        {
+          "videoId": "ZY2o4THZRgE",
+          "title": "Fatal Tragedy (Writing, Basic Tracks & Vocals)",
+          "channel": "Dream Theater",
+          "durationMs": 241000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7aU2YVVtXJYo3CtzDtT-lKrP5h4bJRmnYH4XMN_BWRjPxhblPNHCfcobsqpCsdy-2OFgQJPCwywJMkJM=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: The Making Of Scenes From A Memory - The Sessions (1999)"
+        },
+        {
+          "videoId": "OBNytpKzsks",
+          "title": "Viper King (Bonus track)",
+          "channel": "Dream Theater",
+          "durationMs": 241000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/vP--QgLgFtOo_9WeNKEv6bOrgTl8HbHHc-LFx26Tc7uQH8lZHBIgNNtBSdi1mHCTeRuYOmok9geiJODG=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "naYlq6jq4hY",
+          "title": "Dream Theater Through My Words/Fatal Tragedy  [Subtitled]",
+          "channel": "miserishii gonzalez",
+          "durationMs": 472000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/naYlq6jq4hY/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n-dD022x4xDufb3NVXZWfZY4vxUw"
+        },
+        {
+          "videoId": "PzL6qjejZyM",
+          "title": "Dream Theater - Scene III：Through My Words 、Fatal Tragedy",
+          "channel": "White Jimmy",
+          "durationMs": 478000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PzL6qjejZyM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kwL8_lFSOTWDYbEtk0-DExXWCEMw"
+        },
+        {
+          "videoId": "8Ik9qECIWgc",
+          "title": "Dream Theater - The Dance Of Eternity [Breaking The Fourth Wall]",
+          "channel": "japanin poika",
+          "durationMs": 396000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8Ik9qECIWgc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSMoxPMCwnzdmuYGdfhqPjWoC_eA"
+        },
+        {
+          "videoId": "XX4n2_UDGg4",
+          "title": "Dream Theater - Fatal Tragedy [Alternate and Final Mix Combined]",
+          "channel": "squidvicious",
+          "durationMs": 410000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XX4n2_UDGg4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lZ1RfETpIyIKrH-aBHxf02ovek5Q"
+        },
+        {
+          "videoId": "q0nXwxuhk4M",
+          "title": "Dream Theater - Metropolis Part 2: Scene Three: II. Fatal Tragedy Piano Cover",
+          "channel": "Papaceira Piano",
+          "durationMs": 481000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/q0nXwxuhk4M/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lP18EHrr4zxT6kMAJUq1wdPQVDoQ"
+        },
+        {
+          "videoId": "dIhtkG_mI34",
+          "title": "Dream Theater – Scenes From A Memory  – Scene Three: II. Fatal Tragedy [HUNGARIAN SUBTITLES]",
+          "channel": "Metal Head Translations",
+          "durationMs": 410000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dIhtkG_mI34/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kf2T4qUGJfdFntG63nrx8v3dulxQ"
+        }
+      ],
+      "acceptable": [
+        "cCDLqz0NdCY",
+        "vziwN52ecqE"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene Four: I. Beyond This Life",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 682706,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "-rhxFcAVYmI",
+          "title": "Scene Four: Beyond This Life",
+          "channel": "Dream Theater",
+          "durationMs": 683000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "TNzEbSgvwxA",
+          "title": "Scene Four: Beyond This Life (Live at Budokan Hall, Tokyo, Japan, 4/26/2004)",
+          "channel": "Dream Theater",
+          "durationMs": 1178000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/KKJvILwsH0X9-P-3-pn2NPLRD5GmOleBKytE-XOyTBi4gAsyfU31l_O-6Zj25Q0Bi01fh_mZzF8B7pU4=w120-h120-l90-rj",
+          "album": "Live at Budokan"
+        },
+        {
+          "videoId": "KeLHJrN-Moc",
+          "title": "Scene Four: Beyond This Life (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 687000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "m5bzZ5utssY",
+          "title": "Beyond This Life (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 677000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "7njSImWy65c",
+          "title": "Beyond This Life",
+          "channel": "Fen",
+          "durationMs": 269000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/ck5YCl9oemLqGihFfWmWtrbueQZMImf9Jl_Sb3W5BLOhnz72vUp_wfbhPdnjZnkoqL9PNmGvakotIw=w120-h120-l90-rj",
+          "album": "Beyond This Life"
+        },
+        {
+          "videoId": "qPXVXNPxjDQ",
+          "title": "Beyond This Life (Writing, Basic Tracks & Vocals)",
+          "channel": "Dream Theater",
+          "durationMs": 423000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7aU2YVVtXJYo3CtzDtT-lKrP5h4bJRmnYH4XMN_BWRjPxhblPNHCfcobsqpCsdy-2OFgQJPCwywJMkJM=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "_0JnGAAAn_A",
+          "title": "Dream Theater - Beyond This Life",
+          "channel": "Aleksey Kapliienko",
+          "durationMs": 1185000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_0JnGAAAn_A/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSB3vt1vVo0yZg81GwIok88KV__g"
+        },
+        {
+          "videoId": "VEhelu3DKuw",
+          "title": "Dream Theater - Scene Four: Beyond This Life - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 688000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VEhelu3DKuw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lpWGj4ENCsJ01DFcASuVYbSang1Q"
+        },
+        {
+          "videoId": "yTdbGToJ6aU",
+          "title": "Dream Theater - Beyond This Life (Live in Seoul, Korea, 2000) (Restored)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 685000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yTdbGToJ6aU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n3UM62rAWTavWZetJ-QpZk9FStfw"
+        },
+        {
+          "videoId": "QrS9fViJ0v8",
+          "title": "Dream Theater - Beyond this Life 4/13/2019",
+          "channel": "Same2u",
+          "durationMs": 682000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/QrS9fViJ0v8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m-uv8bF9GRQV9fdOHoESvZFu6wXQ"
+        },
+        {
+          "videoId": "xqOrBTnAbQ0",
+          "title": "BEYOND THIS LIFE - DREAM THEATER - DRUM COVER",
+          "channel": "John Pyro",
+          "durationMs": 655000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/xqOrBTnAbQ0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lWHCU1_JwXGNotN42pnV_69HJb_Q"
+        },
+        {
+          "videoId": "FNaPDgrpjpQ",
+          "title": "Dream Theater - Beyond this life (Live Scenes from New York)",
+          "channel": "Moises Esquivel",
+          "durationMs": 676000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FNaPDgrpjpQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n_HHlK6KVE_EwuSq0lyhXD4jphwg"
+        }
+      ],
+      "acceptable": [
+        "-rhxFcAVYmI"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act I: Scene Five: I. Through Her Eyes",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 329266,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "3gy8hkVMqwQ",
+          "title": "Scene Five: Through Her Eyes",
+          "channel": "Dream Theater",
+          "durationMs": 330000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "yOkEclmS_q8",
+          "title": "Scene Five: Through Her Eyes",
+          "channel": "Dream Theater",
+          "durationMs": 364000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj",
+          "album": "Greatest Hit (...and 21 Other Pretty Cool Songs)"
+        },
+        {
+          "videoId": "vZRgspMb2V8",
+          "title": "Scene Five: Through Her Eyes (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 406000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "TCyaxzfh7QE",
+          "title": "Scene Five: Through Her Eyes (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 378000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "Eq5xIiQquZU",
+          "title": "I Walk Beside You",
+          "channel": "Dream Theater",
+          "durationMs": 269000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "qbgqlSWTt2o",
+          "title": "Innocence Faded",
+          "channel": "Dream Theater",
+          "durationMs": 343000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/RFODLOjArYwZ-JOhhzEe43S_eBTo5QBXnaIi0Zhvc7lqM-IAZMch-ZDGiQ06dZvfzQOp24At06O0dsYl=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "yTR0_xXx73c",
+          "title": "Dream Theater - Scene Five: Through Her Eyes - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 407000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yTR0_xXx73c/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nS2VngjB3u4ydPNLA4cIaNwxVGFg"
+        },
+        {
+          "videoId": "7fzmZ4HoIOM",
+          "title": "Dream Theater - Act I - Scene Five - Through Her Eyes",
+          "channel": "Krosofert",
+          "durationMs": 374000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7fzmZ4HoIOM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kZOTMEyMLYb0ir5bRqIuMpVHOUFw"
+        },
+        {
+          "videoId": "f5mWxfjzpwg",
+          "title": "Dream Theater- Through Her Eyes (Subtitulada Español) HD (Live Scenes From New York: 2000)",
+          "channel": "TheUniversomerodea",
+          "durationMs": 574000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/f5mWxfjzpwg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lO7aIxascTloU04nQlEgK2wWdtnQ"
+        },
+        {
+          "videoId": "RNi2AujAgXE",
+          "title": "Dream Theater - Through Her Eyes (Live in Seoul, Korea, 2000) (Restored)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 366000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/RNi2AujAgXE/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kHVc7gevvdmRnTZ0kHADtIbYxZnQ"
+        },
+        {
+          "videoId": "yb9CJIBZ3sw",
+          "title": "Through Her Eyes (Scene Five) - Dream Theater - visual video effects - june6av",
+          "channel": "june6av",
+          "durationMs": 332000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/yb9CJIBZ3sw/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mVzCMI3tF74-WyaOy7meP21F27BQ"
+        },
+        {
+          "videoId": "UophPtRv910",
+          "title": "Dream Theater - Act I - Scene Five - Through Her Eyes (Lyrics)",
+          "channel": "Metal Lyric Videos",
+          "durationMs": 330000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/UophPtRv910/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k4JaAWryFdXIYYRuiwyidiDj0MqA"
+        }
+      ],
+      "acceptable": [
+        "3gy8hkVMqwQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act II: Scene Six: I. Home",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 773373,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "6qNgrtyUIQQ",
+          "title": "Scene Six: Home",
+          "channel": "Dream Theater",
+          "durationMs": 774000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "On7yyp1XKIo",
+          "title": "Scene Six: Home",
+          "channel": "Dream Theater",
+          "durationMs": 339000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj",
+          "album": "Greatest Hit (...and 21 Other Pretty Cool Songs)"
+        },
+        {
+          "videoId": "zZfMIEVYlIU",
+          "title": "Scene Six: Home (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 802000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "wJscaqpuikA",
+          "title": "Act II, Scene Six: Home (Live at Madison Square Garden 2010)",
+          "channel": "Dream Theater",
+          "durationMs": 675000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/Hkmxf4WZMHruB2eWRiNOGxNDmORNaakvn5xS6wK1z2lf8BQBgi1EUFPlch1KeCGFQFMTTtzCoOPI_ow=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: Live at Madison Square Garden (2010)"
+        },
+        {
+          "videoId": "il9DOTYUy5w",
+          "title": "Scene Six: Home (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 782000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "YVLTEhkKjnM",
+          "title": "Ballet Shoes, Act I Scene 6: Mr Simpson's Motorcar",
+          "channel": "London Children's Ballet Orchestra",
+          "durationMs": 554000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/oE5P2uNg6MCS3oXuF94qcwVpJY3hNfX7fgWehbGLC7JrkB_Gu3-M0xiPbMiK6v4o4QMRIWp5wwcKjuC9Vw=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "OQkMaugNbsc",
+          "title": "Scene Six: Home | Dream Theater Live at London [HD]",
+          "channel": "Metal Life",
+          "durationMs": 775000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/OQkMaugNbsc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ms3hDTMig1QKirbsUqpVSSTONPbg"
+        },
+        {
+          "videoId": "A9zcEj5ez8k",
+          "title": "Dream Theater - Act II - Scene Six - Home (Lyrics)",
+          "channel": "Metal Lyric Videos",
+          "durationMs": 774000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/A9zcEj5ez8k/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lNASk2nqtQdxjIeePgIzlSXj8_iA"
+        },
+        {
+          "videoId": "40E109H7Los",
+          "title": "Dream Theater - Home (guitar cover, outro)",
+          "channel": "PanduGus",
+          "durationMs": 70000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/40E109H7Los/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nGPF5mV1RUilTt_Zv96qE3FXSgOQ"
+        },
+        {
+          "videoId": "_7EGa_BuhPA",
+          "title": "Dream Theater - Home - tradução português",
+          "channel": "D T F O R E V E R",
+          "durationMs": 800000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/_7EGa_BuhPA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m24fybHIlFFfQm25KpP_8_5YIChA"
+        },
+        {
+          "videoId": "0zhWb1NMHEI",
+          "title": "Dream Theater - Home (Live in Paris, 2024)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 787000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/0zhWb1NMHEI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nvaqxvv3gpElBy37qGSl3aI97aUw"
+        },
+        {
+          "videoId": "h9TolQilPuQ",
+          "title": "Dream Theater-Scene Six: Home Solo",
+          "channel": "Daniel Peev",
+          "durationMs": 84000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/h9TolQilPuQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k4184zLMoXD1hhel23JZbqs8-pxg"
+        }
+      ],
+      "acceptable": [
+        "6qNgrtyUIQQ"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act II: Scene Seven: I. The Dance of Eternity",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 373693,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "eYCYGpu0OxM",
+          "title": "Scene Seven: I. The Dance of Eternity",
+          "channel": "Dream Theater",
+          "durationMs": 374000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "MiUlDl2S2QE",
+          "title": "Scene Seven: I. The Dance of Eternity (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 385000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "UxTG3fBA-Vk",
+          "title": "Scene Seven: I. The Dance of Eternity (Live at the Boston Opera House, Boston, MA, 3/25/2014)",
+          "channel": "Dream Theater",
+          "durationMs": 377000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3fkN2wvoPDBaBOjt5wNyVB0WUvehRbmACWJwGOMnCOn-CwPXfnpYxYdnpRZsLYresXQu6L2ySuKAO3QX=w120-h120-l90-rj",
+          "album": "Breaking the Fourth Wall (Live at the Boston Opera House, Boston, MA, 3/25/2014)"
+        },
+        {
+          "videoId": "Rzog-Hto9dQ",
+          "title": "Scene Seven: I. The Dance of Eternity (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 370000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "KBz9XDACuow",
+          "title": "The Dance of Eternity (Scene Seven)",
+          "channel": "Dream Theater",
+          "durationMs": 374000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/REF-k2zcZsXGBfn-a-93JlteUNaoS5IRtdJj2IJjIg32vv1DyBQy4jeo0nDxQ-9QIeOuhqTqidGW-agSJg=w120-h120-l90-rj",
+          "album": "Heavy Hits"
+        },
+        {
+          "videoId": "Anqx8h9DZAA",
+          "title": "Scene Seven: I. The Dance of Eternity (Live in Berlin, 2019)",
+          "channel": "Dream Theater",
+          "durationMs": 379000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/zzjm2WDWMAdOjcS3aladgVLRGXadtS6Q2_XQHuj1zQNEUxcc825LMIJ5ROb9F6XuIWk_tJ_4g4hRvasyuw=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: Live in Berlin (2019)"
+        },
+        {
+          "videoId": "S9uPstVil9c",
+          "title": "Dream Theater - Scene Seven: I. The Dance of Eternity - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 370000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/S9uPstVil9c/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lWiLRx3M0gfq3lmj2lcG-InhPLbQ"
+        },
+        {
+          "videoId": "8Ik9qECIWgc",
+          "title": "Dream Theater - The Dance Of Eternity [Breaking The Fourth Wall]",
+          "channel": "japanin poika",
+          "durationMs": 396000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8Ik9qECIWgc/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mSMoxPMCwnzdmuYGdfhqPjWoC_eA"
+        },
+        {
+          "videoId": "Id8rsKAd2Q8",
+          "title": "Dream Theater - Scene Seven: I. The Dance Of Eternity (2025 reissue)",
+          "channel": "Nothing Like Vinyl",
+          "durationMs": 374000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/Id8rsKAd2Q8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lIzsKwwcm6BgFxFrKNETklGB8ipg"
+        },
+        {
+          "videoId": "7BqbZ5Etv40",
+          "title": "Dream Theater - Metropolis 2000: Scenes from New York (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 5561000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/7BqbZ5Etv40/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nJlYc_mgbazJfNC3733aMKZSfmXw"
+        },
+        {
+          "videoId": "pWSzTP_r-1E",
+          "title": "Dream Theater Metropolis Pt. 2: Scenes From A Memory / 9. The Dance Of Eternity",
+          "channel": "Sunghyun Kim",
+          "durationMs": 382000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/pWSzTP_r-1E/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3n_78PdBZ4cDxSmGXvdUpz08sogyQ"
+        },
+        {
+          "videoId": "3JA4mvwUrVI",
+          "title": "Dream Theater - The Dance of Eternity | 'Scenes from a Memory' Drum Tribute by @PanosGeo",
+          "channel": "Panos Geo Covers",
+          "durationMs": 383000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/3JA4mvwUrVI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3k0ZhJYmePeB9fZvGtxwxdqL90lFQ"
+        }
+      ],
+      "acceptable": [
+        "eYCYGpu0OxM",
+        "KBz9XDACuow"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act II: Scene Seven: II. One Last Time",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 226733,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "K6mC13XIvCk",
+          "title": "Scene Seven: II. One Last Time",
+          "channel": "Dream Theater",
+          "durationMs": 227000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "AKhU-gYGTdI",
+          "title": "Scene Seven: II. One Last Time (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 229000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "gP8iKkyzVV8",
+          "title": "One Last Time (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 252000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "IlsPKUrTAwM",
+          "title": "Party On My Mind",
+          "channel": "Pritam Chakraborty, KK, Shefali Alvares, Yo Yo Honey Singh",
+          "durationMs": 223000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/N7KO59wRkKwFnIIGi5iG4epxKo-DG-cxAAbr2hYAJINjampoRG411qkllXw1wcJRm9ZuqEg9EstzWS8RXQ=w120-h120-l90-rj",
+          "album": "Race 2 (Original Motion Picture Soundtrack)"
+        },
+        {
+          "videoId": "V70AlHW4urw",
+          "title": "Thaai Kelavi (From \"Thiruchitrambalam\")",
+          "channel": "Dhanush, Anirudh Ravichander",
+          "durationMs": 259000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/PT0SGP5ojsedR6f9vyRnad73ZtQplSDmrP5lMUKYgZI-HPIHiYa79fnHRXYZuahrqAVKkHa0pn6_ipfi=w120-h120-l90-rj",
+          "album": "Thaai Kelavi (From \"Thiruchitrambalam\")"
+        },
+        {
+          "videoId": "Fu44-YoaoCM",
+          "title": "Lazy Susan (feat. Warren Hue & Masiwei)",
+          "channel": "21 Savage, Rich Brian",
+          "durationMs": 280000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rigmO-3o8Jg5di6sbQlVtcSKORC9zsOMrnOJ7ajecTjBmUct8-Ri60jukpwvleDkJ0cpACvKsVxXUpam=w120-h120-l90-rj",
+          "album": "Shang-Chi and The Legend of The Ten Rings: The Album"
+        },
+        {
+          "videoId": "X8J5eaHzKlI",
+          "title": "Scene Seven: II. One Last Time | Dream Theater Live at London [HD]",
+          "channel": "Metal Life",
+          "durationMs": 228000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/X8J5eaHzKlI/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kBAQ73hKyWRnqd-8MLa5nqX-0_Hw"
+        },
+        {
+          "videoId": "m_OwD82_LcM",
+          "title": "Dream Theater - Metropolis 2000 : One Last Time/The Spirit Carries On/Finally Free",
+          "channel": "Jairo Tilleria",
+          "durationMs": 1872000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/m_OwD82_LcM/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kZMkryAiCLiHwZXu1vHD4lL_eSiQ"
+        },
+        {
+          "videoId": "04zlBFOXHRA",
+          "title": "DREAM THEATRE - The Dance of Eternity / One Last Time - Live In London 2019",
+          "channel": "René 51full",
+          "durationMs": 597000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/04zlBFOXHRA/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3m6ujHUUkTaXLS7oCUWwSBW_W00JQ"
+        },
+        {
+          "videoId": "XKCpebOwk38",
+          "title": "Dream Theater - The Dance Of Eternity - One Last Time(Live In Oslo 2009)",
+          "channel": "Henrik Willadsen",
+          "durationMs": 591000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/XKCpebOwk38/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3laUdBt6aqFIm3uLgy6xBpTJMafIw"
+        },
+        {
+          "videoId": "8Jd7ROZMjms",
+          "title": "Dream Theater - One Last Time (  666JSchaffer666 on guitars )",
+          "channel": "Will Shaw",
+          "durationMs": 145000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/8Jd7ROZMjms/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lSODRRXeLg-I5NPQGarjdXaG3DFg"
+        },
+        {
+          "videoId": "W--H6H2hdjs",
+          "title": "The Dance Of Eternity、One Last Time/Dream Theater G-keion2026",
+          "channel": "学習院大学軽音楽部",
+          "durationMs": 593000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/W--H6H2hdjs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kc4Ozwl3MhRTHza4MCcEf9Tzyw3w"
+        }
+      ],
+      "acceptable": [
+        "K6mC13XIvCk"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act II: Scene Eight: The Spirit Carries On",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 398266,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "WYUgsD3bOEc",
+          "title": "Scene Eight: The Spirit Carries On (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 400000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "7NuiVUxZQfs",
+          "title": "Scene Eight: The Spirit Carries On",
+          "channel": "Dream Theater",
+          "durationMs": 399000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "OF5r_uicOds",
+          "title": "Scene Eight: The Spirit Carries On (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 461000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "RFVNcEiZEs0",
+          "title": "Scene Eight: The Spirit Carries On (with the Octavarium Orchestra) [Live at Radio City Music Hall, New York City, NY, 4/1/2006]",
+          "channel": "Dream Theater",
+          "durationMs": 587000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/hk5vGy3z7MmL75jiSRz3HZ_Xk9WtGcp81hfMFKttmq0uG_lCLSjYFFPZne2p7OIE1W0pvyYGcA93sK7P=w120-h120-l90-rj",
+          "album": "Score: 20th Anniversary World Tour Live with the Octavarium Orchestra [w/Interactive Booklet]"
+        },
+        {
+          "videoId": "SFkCb_iola4",
+          "title": "Scene Eight: The Spirit Carries On",
+          "channel": "Dream Theater",
+          "durationMs": 400000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/rz2HrZF6OBL3pvCcmg71DqjlTcZWKidYkZ3wlVyo7PaiHkLcBMqzgolQT2upnHWB8givhL5GKuEYIiAR=w120-h120-l90-rj",
+          "album": "Greatest Hit (...and 21 Other Pretty Cool Songs)"
+        },
+        {
+          "videoId": "b8WecTMQQrQ",
+          "title": "The Spirit Carries On (Live à Paris 2024)",
+          "channel": "Dream Theater",
+          "durationMs": 412000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/LolX1b_WjQfBMqcAYq8xy-iLD0cPruw0wceAH_wccAbs-b7B5GYOensI_VujzIkXcLQV_FGTbo8DRc0=w120-h120-l90-rj"
+        },
+        {
+          "videoId": "BFVPgiBAKVs",
+          "title": "Dream Theater - Act II , Scene Eight - The Spirit Carries On (Solo)",
+          "channel": "Léo Paulista",
+          "durationMs": 117000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/BFVPgiBAKVs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l0gPwWmZm7qaR9bzjsgHGgZnliTA"
+        },
+        {
+          "videoId": "1uNdcqTFjI8",
+          "title": "Dream Theater - The Holiday Spirit Carries On (Christmas Medley)",
+          "channel": "Ferdinand Noya",
+          "durationMs": 315000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1uNdcqTFjI8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ka1K8OcMM1hHAxu4b0z3uspJZx-w"
+        },
+        {
+          "videoId": "FrafImxWqhk",
+          "title": "Scene Eight: The Spirit Carries On | Dream Theater Live at London [HD]",
+          "channel": "Metal Life",
+          "durationMs": 400000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/FrafImxWqhk/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mQ6lqSS3C2LCZKUH00UuNr_hHEAA"
+        },
+        {
+          "videoId": "HuhZt7iyYSs",
+          "title": "The Spirit Carries On - Dream Theater - Backing Track",
+          "channel": "FD ENT STUDIO",
+          "durationMs": 106000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/HuhZt7iyYSs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nHOZ4pFzWJ7l9aWfSh3ysdg87aTw"
+        },
+        {
+          "videoId": "1jP6hJ3fjTQ",
+          "title": "The Spirit Carries On - [LIVE SCORE] - Mike Portnoy (DRUMS ONLY) [HQ]",
+          "channel": "DT2BLZ",
+          "durationMs": 402000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/1jP6hJ3fjTQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nuV49AqxwkTam657Qq3KaYkTeeNQ"
+        },
+        {
+          "videoId": "w1dAnkXQjUU",
+          "title": "Dream Theater - The Spirit Carries On Music Video Harry Potter",
+          "channel": "FMVFilmMusicVideos",
+          "durationMs": 478000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/w1dAnkXQjUU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kK4iNb6NaBRvx9bxpWjCnx2XHcSw"
+        }
+      ],
+      "acceptable": [
+        "7NuiVUxZQfs",
+        "SFkCb_iola4"
+      ],
+      "note": ""
+    },
+    {
+      "track": {
+        "artistName": "Dream Theater",
+        "trackTitle": "Act II: Scene Nine: I. Finally Free",
+        "albumTitle": "Metropolis, Pt. 2: Scenes From a Memory",
+        "durationMs": 721853,
+        "recordingDisambiguation": null
+      },
+      "candidates": [
+        {
+          "videoId": "tdZKo7hPzmE",
+          "title": "Scene Nine: Finally Free",
+          "channel": "Dream Theater",
+          "durationMs": 720000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/kF7ptCej36ws9EURDYJVB9FTMH9gzhW6JfQ9T_EPQHZyO7ZR6JvOjC-YlIhQA3YHu8x2tFrq2sQQlZ0=w120-h120-l90-rj",
+          "album": "Metropolis, Pt. 2: Scenes from a Memory"
+        },
+        {
+          "videoId": "wJhzcav8aUE",
+          "title": "Scene Nine: Finally Free (Live at the Boston Opera House, Boston, MA, 3/25/2014)",
+          "channel": "Dream Theater",
+          "durationMs": 595000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3fkN2wvoPDBaBOjt5wNyVB0WUvehRbmACWJwGOMnCOn-CwPXfnpYxYdnpRZsLYresXQu6L2ySuKAO3QX=w120-h120-l90-rj",
+          "album": "Breaking the Fourth Wall (Live at the Boston Opera House, Boston, MA, 3/25/2014)"
+        },
+        {
+          "videoId": "5DZYtjgkDjs",
+          "title": "Scene Nine: Finally Free (Live at Hammersmith Apollo, London, UK, 2020)",
+          "channel": "Dream Theater",
+          "durationMs": 775000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/3YNiM110rwh_fAUFPRQrhpxrqcVXRUnGGKD3iL2BFc-m8CUCg0PE2ye6g2aFhOhBbxk7kKGkIo-phk-iwA=w120-h120-l90-rj",
+          "album": "Distant Memories (Bonus Track Edition) [London] [Live]"
+        },
+        {
+          "videoId": "P-J6eGQvNpo",
+          "title": "Finally Free (Alternate Vocals & Outro Vamp Outtakes)",
+          "channel": "Dream Theater",
+          "durationMs": 333000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7aU2YVVtXJYo3CtzDtT-lKrP5h4bJRmnYH4XMN_BWRjPxhblPNHCfcobsqpCsdy-2OFgQJPCwywJMkJM=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: The Making Of Scenes From A Memory - The Sessions (1999)"
+        },
+        {
+          "videoId": "3k5fDwfSJ6A",
+          "title": "Finally Free (Live at Roseland Ballroom, New York City, NY, 8/30/2000)",
+          "channel": "Dream Theater",
+          "durationMs": 660000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/NYAutyhb7SziEZ9g8GhKHWGTHO6n82l4i5ddK21eLbcRhzi8WOqn2U1OyhgsiXuQm4fKwzrRR2ztKPmC=w120-h120-l90-rj",
+          "album": "Live Scenes from New York"
+        },
+        {
+          "videoId": "tsSsxnL-oBg",
+          "title": "Finally Free (Original Sequencer Demo)",
+          "channel": "Dream Theater",
+          "durationMs": 463000,
+          "kind": "SONG",
+          "thumbnailUrl": "https://yt3.googleusercontent.com/7aU2YVVtXJYo3CtzDtT-lKrP5h4bJRmnYH4XMN_BWRjPxhblPNHCfcobsqpCsdy-2OFgQJPCwywJMkJM=w120-h120-l90-rj",
+          "album": "Lost Not Forgotten Archives: The Making Of Scenes From A Memory - The Sessions (1999)"
+        },
+        {
+          "videoId": "TahmxpJA-Xs",
+          "title": "✫ Dream Theater ✫   Finally Free",
+          "channel": "k1k4h4l9bl",
+          "durationMs": 751000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/TahmxpJA-Xs/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3no_UpHtFFuN2lvH4gMsi4ulrCBTg"
+        },
+        {
+          "videoId": "SYwbVcxMmq0",
+          "title": "Dream Theater - Scene Nine: Finally Free (Extended Studio Version)",
+          "channel": "Anre",
+          "durationMs": 764000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/SYwbVcxMmq0/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mHoAWyGQnrGvE0gPs0poQluAmOlQ"
+        },
+        {
+          "videoId": "VbbD_SEMwsU",
+          "title": "Dream Theater - Scene Nine: Finally Free - Distant Memories Live in London",
+          "channel": "ADTV",
+          "durationMs": 654000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/VbbD_SEMwsU/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3mL_lnR4MIC17Y5e2WV_BSGUyImlA"
+        },
+        {
+          "videoId": "PB06auioy0Y",
+          "title": "Dream Theater - Finally free  ( Live From The Boston Opera House ) - with lyrics",
+          "channel": "D T F O R E V E R",
+          "durationMs": 709000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/PB06auioy0Y/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lRF4hMSZMGGv18Ujh_O5DEbpsmcw"
+        },
+        {
+          "videoId": "LWLrF1LpfqQ",
+          "title": "Live Scenes From New York (Full Concert) - Dream Theater - (Subtítulos en Español)",
+          "channel": "Zona G",
+          "durationMs": 5556000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/LWLrF1LpfqQ/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3lGMf5i00aD0GrYaj4AoN_wn51IDg"
+        },
+        {
+          "videoId": "hvAHKuUD6S8",
+          "title": "Dream Theater - Finally Free (Breaking the Fourth Wall, 2014) (UHD 4K)",
+          "channel": "Roman Kaslivtsev",
+          "durationMs": 592000,
+          "kind": "UPLOAD",
+          "thumbnailUrl": "https://i.ytimg.com/vi/hvAHKuUD6S8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3l4f_jiqpKyADDpV2nb0acts8xKDQ"
+        }
+      ],
+      "acceptable": [
+        "tdZKo7hPzmE"
+      ],
+      "note": ""
+    }
+  ]
+}

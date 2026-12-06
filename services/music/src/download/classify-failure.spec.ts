@@ -1,7 +1,8 @@
 // Defends against misreading why yt-dlp failed. A bot check, a 429 or an IP block read as an
 // ordinary download_failed keeps the queue hitting YouTube one track at a time until the IP is
 // blocked for good, and a "Video unavailable" read as retryable invites a Retry that can never
-// succeed. Both look like normal failures in every log. The stderr samples are yt-dlp's own wording
+// succeed. An age gate read as unavailable stores a track that cookies from an adult account would
+// download as a dead end with no Retry. All of them look like normal failures in every log. The stderr samples are yt-dlp's own wording
 // (yt_dlp/extractor/youtube/_video.py).
 
 import { describe, expect, it } from 'vitest';
@@ -22,8 +23,12 @@ const UNAVAILABLE = [
   'ERROR: [youtube] fHiGbolFFGw: Private video. Sign in if you\'ve been granted access to this video.',
   'ERROR: [youtube] fHiGbolFFGw: Video unavailable. This video contains content from SME, who has blocked it on copyright grounds.',
   'ERROR: [youtube] fHiGbolFFGw: The uploader has not made this video available in your country',
-  'ERROR: [youtube] fHiGbolFFGw: Sign in to confirm your age. This video may be inappropriate for some users.',
   "ERROR: [youtube] fHiGbolFFGw: Join this channel to get access to members-only content like this video, and other exclusive perks.",
+];
+
+const AGE_RESTRICTED = [
+  'ERROR: [youtube] fHiGbolFFGw: Sign in to confirm your age. This video may be inappropriate for some users.',
+  'ERROR: [youtube] fHiGbolFFGw: This video is age-restricted and only available on YouTube.',
 ];
 
 const OTHER = [
@@ -53,6 +58,16 @@ describe('classifyFailure', () => {
     });
   }
 
+  for (const stderr of AGE_RESTRICTED) {
+    it(`fails as retryable on an age gate: ${stderr.slice(30, 90)}`, () => {
+      expect(classifyFailure(stderr)).toEqual({
+        kind: 'age_restricted',
+        errorKey: 'error.music.age_restricted',
+        retryable: true,
+      });
+    });
+  }
+
   for (const stderr of OTHER) {
     it(`fails as retryable for anything else: ${stderr.slice(0, 60) || '(empty stderr)'}`, () => {
       expect(classifyFailure(stderr)).toEqual({
@@ -65,5 +80,10 @@ describe('classifyFailure', () => {
 
   it('reads the rate-limit wording as a block even though it says Video unavailable', () => {
     expect(classifyFailure(BLOCKED[3]).kind).toBe('blocked');
+  });
+
+  it('keeps Video unavailable and Private video unretryable beside the age gate', () => {
+    expect(classifyFailure(UNAVAILABLE[0])).toMatchObject({ kind: 'video_unavailable', retryable: false });
+    expect(classifyFailure(UNAVAILABLE[2])).toMatchObject({ kind: 'video_unavailable', retryable: false });
   });
 });

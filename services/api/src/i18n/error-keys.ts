@@ -60,6 +60,9 @@ export const ERROR_KEYS = {
   MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES:
     'error.music.youtube_blocked_with_cookies',
   MUSIC_VIDEO_UNAVAILABLE: 'error.music.video_unavailable',
+  // Spec 139, REQ-7
+  MUSIC_AGE_RESTRICTED: 'error.music.age_restricted',
+  MUSIC_AGE_RESTRICTED_WITH_COOKIES: 'error.music.age_restricted_with_cookies',
   MUSIC_DOWNLOAD_FAILED: 'error.music.download_failed',
   MUSIC_INTERRUPTED: 'error.music.interrupted',
   // Spec 127

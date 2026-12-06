@@ -1389,3 +1389,19 @@ Two pure files build the tag values:
   - `encodedAt` as `convertedAt` for `CONVERTED`, else `downloadedAt`.
 
 `MusicFilingService.tags()` spreads it into `MusicFileTags` (`provenance*`, null means omit). It reads the kind with one `mediaSource.findUnique`.
+
+## Recording disambiguation and the age gate (`139-youtube-match-false-negatives`)
+
+- **Recording disambiguation.**
+  - `MusicTrack.recordingDisambiguation` (`VARCHAR(512)`, nullable) stores MusicBrainz's recording disambiguation, e.g. `live, 1995-01-31: Ronnie Scott’s Jazz Club, …`. `mapReleaseDetail` maps it through `text()` (`""` → null), and `trackData` in `music/rows.ts` writes it, cut to 512.
+  - `music` reads it from `MusicTrackDownloadDetails.recordingDisambiguation`, served by `MusicReportsService.details()`, and allows its words as version markers when scoring.
+- **Backfill.**
+  - `music/music-disambiguation-backfill.service.ts` is the boot pass for albums registered before `139`. It sits beside `128`'s metadata backfill, with its own marker `MusicAlbum.disambiguationBackfilledAt`; the metadata marker is already set on every album.
+  - The pass makes one `release(editionMbid)` call per album that is synced and unstamped. It then runs one `updateMany` per track, keyed by disc and position, and writes null too.
+  - It stamps the album only after a successful read, guarded on the marker still being null. It stops after 5 consecutive failures.
+  - Album creation (`MusicRegistrationService`) and `switchEdition` stamp the marker themselves, because their tracks already carry the value.
+  - With MusicBrainz unreachable, the pass leaves the album for the next boot, and boot is never blocked.
+- **Age gate.**
+  - `music` reports an age-gated video as `error.music.age_restricted`, `retryable: true`.
+  - `MusicReportsService.failed()` first computes the key to store: the `_with_cookies` variant when YouTube cookies are configured, mirroring `blocked()`, otherwise the sent key cut to 100 characters.
+  - It then runs its idempotency check against that key, so a repeated report is acknowledged instead of answered `download_gone`.

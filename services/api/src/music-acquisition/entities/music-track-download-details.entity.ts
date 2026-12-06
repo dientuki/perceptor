@@ -49,4 +49,12 @@ export class MusicTrackDownloadDetails {
       "REQ-10's first pass: search and report `musicTrackMatched`, then end the job without downloading.",
   })
   matchOnly: boolean;
+
+  // Spec 139, REQ-5
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'MusicBrainz recording disambiguation, e.g. "live, 1995-01-31: …". Null when MusicBrainz has none or it was never read.',
+  })
+  recordingDisambiguation: string | null;
 }

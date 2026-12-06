@@ -4,6 +4,8 @@
 // reports an outcome resurrects a track the user deleted. A cookies file left behind by a failure
 // keeps a Google account session on disk after the job that needed it is over. A match-only job that
 // still downloads files the album from YouTube while the torrent meant to cover it covers nothing.
+// A recording disambiguation dropped between the details and the scoring sends every track of a
+// live album to no_match although its live videos are on YouTube.
 
 import type { Job } from 'bullmq';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -92,6 +94,7 @@ describe('handleMusicTrack', () => {
       outputDir,
       youtubeCookies: null,
       matchOnly: false,
+      recordingDisambiguation: null,
     };
     reports = {
       details: vi.fn<MusicReports['details']>(async () => details),
@@ -347,6 +350,28 @@ describe('handleMusicTrack', () => {
 
       expect(reports.matched).toHaveBeenCalledWith(ID, expect.any(Array), null);
       expectNothingAfterTheMatch();
+    });
+
+    it('hands the recording disambiguation to the search and the scoring', async () => {
+      details.recordingDisambiguation = 'live, 1992-02-28: Estadio Obras Sanitarias';
+      const live = { videoId: VIDEO_ID, title: 'De música ligera (Live)', channel: 'Soda Stereo', durationMs: 213_000, kind: 'SONG' as const, thumbnailUrl: null };
+      const search = vi.fn<MusicTrackDeps['search']>(async () => [live]);
+      deps.search = search;
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('matched');
+
+      expect(search.mock.calls[0][0].recordingDisambiguation).toBe(details.recordingDisambiguation);
+      expect(reports.matched).toHaveBeenCalledWith(ID, expect.any(Array), VIDEO_ID);
+    });
+
+    it('refuses the same live candidate when the details carry no disambiguation', async () => {
+      deps.search = vi.fn(async () => [
+        { videoId: VIDEO_ID, title: 'De música ligera (Live)', channel: 'Soda Stereo', durationMs: 213_000, kind: 'SONG' as const, thumbnailUrl: null },
+      ]);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('no_match');
+
+      expect(reports.matched).toHaveBeenCalledWith(ID, expect.any(Array), null);
     });
 
     it('holds the queue through musicServiceBlocked on a bot check during the search', async () => {

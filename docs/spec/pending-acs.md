@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **86** de 138 |
-| ACs pendientes | **695** |
-| ACs totales del proyecto | 1732 |
-| ACs verificados | 1037 (60%) |
+| Specs con ACs pendientes | **87** de 139 |
+| ACs pendientes | **697** |
+| ACs totales del proyecto | 1743 |
+| ACs verificados | 1046 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 139 | youtube-match-false-negatives | Implemented | 2/11 | 7, 8 | **Material de YouTube a mano.** AC-7: sin cookies "Fuckboi" (`aQ2rEQARH8Q`) guardó `error.music.age_restricted` con Retry en `/downloads`, y con un `cookies.txt` falso guardó `_with_cookies`, ambos observados en dev 2026-12-05; falta que Retry baje el video con cookies reales de una cuenta adulta. AC-8: `classify-failure.spec.ts` verde con el stderr real ("Video unavailable", "Private video"); falta un id borrado o privado real, porque un id inventado da "This video is unavailable", que hoy cae en `download_failed` (brecha previa a 139). |
 | 138 | music-cover-and-genre-settings | Implemented | 8/11 | 2, 3, 4, 5, 6, 9, 10, 11 | **Una corrida de pipeline.** Implementada el 2026-12-05. Tildadas en vivo en Settings → Music: 1 (defaults 500 / varios / 3), 7 (el maximo se oculta con un genero y vuelve en 3 tras un 1 guardado), 8 (50 rechazado con `out_of_range`, nada del mismo guardado escrito; la mitad `music_genres_max=11` solo por `settings.service.spec.ts`). Las ocho abiertas piden archivar un album real despues del cambio: el ultimo `music_track_downloads.filedAt` en dev es 2026-12-04, anterior a la 138 (77 temas archivados). Debajo ya esta verde: tiers y fallback de CAA (`music-cover.service.spec.ts`, 9 y 10), corte de generos (`music-filing.service.spec.ts`, 5 y 6), args de crop/scale (`cover.spec.ts`), y el filtro corrido a mano en el contenedor del worker (1200×1000 → 500×500 centrado, 600×600 a 1000 → 600×600; 3 y 4). 11 necesita un `sha256sum` antes y despues de un cambio de setting. |
 | 137 | latin-tag-and-missing-original-audio | Implemented | 1/9 | 9 | **Un segundo usuario.** Implementada el 2026-12-05 sobre una copia del release real (Pokemon 2000, LightEssence) en dev. Tildadas en vivo: 1 y 5 (el archivo en la biblioteca tiene una sola pista de audio, Opus `spa` `Latino Stereo (Opus)`, sin `SPA` ni japones; la primera corrida murio por reinicios de `tsx watch` del `worker` y la segunda completo), 4 (`no_original_audio (jpn)` con la pista en `/downloads`); 2, 3 y 6 por el corpus (`8`, `9`, `12.json`), 7 y 8 por tests de `api`. La 9: la casilla guardada sobrevive el reload (`allowMissingOriginalAudio = 1` para `admin`); falta otro duenio de la peli que vea su propio valor, y `musicb` no la tiene. |
 | 136 | music-provenance-tags | Implemented | 3/10 | 2, 3, 9 | **Un release con el formato pedido.** Implementada el 2026-12-04. Tildadas en vivo: 1 (enmendada en 0.1.1, Opus a MP3), 3b, 4, 5, 6, 7 y 8 (detalle en `tasks.md` § T009). 5 se vio al rebajar la discografia FLAC de Black Mages: 31 archivos, sin magnet, `tr=` ni hash. En 2 y 3 la mitad de torrent esta vista (`PROVIDER=torrent`, `SOURCE` relativo con `<release>/<archivo>.flac`), pero el release es FLAC 16-bit/44.1 kHz. Falta uno en MP3 320 CBR y otro en FLAC 24/96, y los dos strings ya pasan en `source-quality.spec.ts`. 9 esta vista en vivo para Opus y MP3. FLAC y M4A solo en `write-tags.spec.ts` (mutagen real), y MediaInfo no esta en el stack. |
@@ -119,7 +120,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 695 ACs pendientes no son 695 problemas distintos. Se reducen a 35 destrabes, y los dos primeros se llevan el 49%:
+Los 697 ACs pendientes no son 697 problemas distintos. Se reducen a 36 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -155,6 +156,7 @@ Los 695 ACs pendientes no son 695 problemas distintos. Se reducen a 35 destrabes
 | Un release con el formato pedido | 3 | 136 |
 | Dos peliculas que esta biblioteca no tiene | 2 | 075 |
 | Pasada en vivo con un archivo real | 2 | 115 |
+| Material de YouTube a mano | 2 | 139 |
 | Una biblioteca vacia | 1 | 007 |
 | Un problema de disenio, no una medicion | 1 | 077 |
 | Un dispositivo real | 1 | 079 |

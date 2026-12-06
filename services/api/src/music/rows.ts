@@ -5,7 +5,7 @@ import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
 
 export const GENRE_INCLUDE = {
-  genres: { select: { genre: { select: { name: true } } } },
+  genres: { select: { votes: true, genre: { select: { name: true } } } },
 } as const;
 
 export type MusicAlbumRow = Prisma.MusicAlbumGetPayload<{ include: typeof GENRE_INCLUDE }>;
@@ -16,8 +16,14 @@ export function jsonStrings(value: Prisma.JsonValue): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
 
-function genreNames(row: { genres: { genre: { name: string } }[] }): string[] {
-  return row.genres.map((link) => link.genre.name).sort();
+function genreNames(row: { genres: { votes: number; genre: { name: string } }[] }): string[] {
+  return [...row.genres]
+    .sort(
+      (a, b) =>
+        b.votes - a.votes ||
+        (a.genre.name < b.genre.name ? -1 : a.genre.name > b.genre.name ? 1 : 0),
+    )
+    .map((link) => link.genre.name);
 }
 
 export function yearOf(date: string | null): number | null {
@@ -85,6 +91,8 @@ export function trackData(tracks: MbTrack[]) {
     // Spec 128, REQ-12
     artistCredit: track.artistCredit,
     artistMbids: track.artistMbids,
+    // Spec 139, REQ-5
+    recordingDisambiguation: track.recordingDisambiguation?.slice(0, 512) ?? null,
   }));
 }
 

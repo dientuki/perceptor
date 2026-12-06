@@ -234,6 +234,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
             tracksSyncedAt: new Date(),
             // Spec 128, NFR-6
             metadataBackfilledAt: new Date(),
+            // Spec 139, NFR-3
+            disambiguationBackfilledAt: new Date(),
             tracks: { createMany: { data: trackData(content.tracks), skipDuplicates: true } },
             genres: { createMany: { data: genreLinks } },
           },

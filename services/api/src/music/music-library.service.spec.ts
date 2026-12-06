@@ -544,6 +544,7 @@ describe('MusicLibraryService', () => {
             isrcs: [],
             artistCredit: 'Cher feat. Christina Aguilera',
             artistMbids: ['a1', 'a2'],
+            recordingDisambiguation: 'live',
           },
         ],
       });
@@ -577,10 +578,16 @@ describe('MusicLibraryService', () => {
             isrcs: [],
             artistCredit: 'Cher feat. Christina Aguilera',
             artistMbids: ['a1', 'a2'],
+            recordingDisambiguation: 'live',
           },
         ],
         skipDuplicates: true,
       });
+      expect(prisma.musicAlbum.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ disambiguationBackfilledAt: expect.any(Date) }),
+        }),
+      );
       expect(album.editionMbid).toBe('new-edition');
     });
 

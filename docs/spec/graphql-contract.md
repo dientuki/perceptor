@@ -4003,6 +4003,35 @@ Cross-service rules not in the SDL:
 
 Either error writes no entry of the `updateSettings` call.
 
+## 139 — YouTube Music matching false negatives
+
+```graphql
+type MusicTrackDownloadDetails {
+  """MusicBrainz recording disambiguation, e.g. "live, 1995-01-31: …". Null when MusicBrainz has none or it was never read."""
+  recordingDisambiguation: String
+}
+```
+
+Cross-service rules not in the SDL:
+
+- `recordingDisambiguation` is MusicBrainz's raw string, `null` when absent, never `""` from `api`.
+  `music` treats `null` and `""` the same: no disambiguation. Its words are allowed as version
+  markers when scoring (a `live, …` disambiguation lets a `(Live at …)` candidate pass).
+- Read only by `music`, through the service-only `musicTrackDownloadDetails(id)`. An older `music`
+  that does not request the field is unaffected (additive).
+- `music` reports an age-gated video with the existing `musicTrackDownloadFailed(id,
+  'error.music.age_restricted', true)` and never sends the `_with_cookies` variant; `api` stores
+  `error.music.age_restricted_with_cookies` instead when YouTube cookies are configured, as it does
+  for `error.music.youtube_blocked`.
+- `error.music.no_match` stays `retryable: false`. The `music-track` queue payload is unchanged.
+
+Stored keys (on `MusicTrackDownload` / `MusicTrack.lastError`, never thrown):
+
+| Condition | Key | `retryable` |
+| :-- | :-- | :-- |
+| yt-dlp: sign in to confirm age / age-restricted, no YouTube cookies stored | `error.music.age_restricted` | `true` |
+| Same, with cookies stored | `error.music.age_restricted_with_cookies` | `true` |
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding
