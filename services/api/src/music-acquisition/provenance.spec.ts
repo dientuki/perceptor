@@ -50,6 +50,17 @@ describe('musicProvenance', () => {
     ).toBeNull();
   });
 
+  // Spec 141, REQ-7 AC-5
+  it('appends the cue track number to the image path, and only when there is one', () => {
+    const image = { kind: 'TORRENT_SEARCH', sourcePath: 'Album/album.flac' };
+    expect(musicProvenance(row({ ...image, cueTrackNumber: 3 })).provenanceSource).toBe(
+      'Album/album.flac [track 03]',
+    );
+    expect(musicProvenance(row({ ...image, cueTrackNumber: null })).provenanceSource).toBe(
+      'Album/album.flac',
+    );
+  });
+
   it('prefixes the listing title to the torrent path, and never to a rejected path', () => {
     const title = '(Rock) [CD] Band - Discography (3 releases) - 2003-2008, FLAC';
     expect(

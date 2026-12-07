@@ -23,7 +23,7 @@ import {
   sharedTorrentFacts,
   toMusicDownload,
 } from './music-download.projection';
-import { MusicFilesService, musicSourceFolder } from './music-files.service';
+import { MusicFilesService, musicSourceFolder, segmentNumber } from './music-files.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { QbittorrentClient } from '@/clients/torrent/client';
 import {
@@ -110,6 +110,8 @@ type ConversionRow = {
   convertStartedAt: Date | null;
   fileStartedAt: Date | null;
   filedAt: Date | null;
+  cueTrackNumber: number | null;
+  cueStartFrame: number | null;
 };
 
 const CONVERSION_SELECT = {
@@ -120,6 +122,8 @@ const CONVERSION_SELECT = {
   convertStartedAt: true,
   fileStartedAt: true,
   filedAt: true,
+  cueTrackNumber: true,
+  cueStartFrame: true,
 } as const;
 
 const pendingConversion = (row: ConversionRow) =>
@@ -713,21 +717,25 @@ export class MusicAcquisitionService {
       },
       select: { ...CONVERSION_SELECT, mediaSourceId: true },
     });
-    const scratch: string[] = [];
+    const scratch: ConversionRow[] = [];
     for (const row of rows) {
       if (pendingFiling(row)) await this.cancelFiling(row);
       else if (row.status === 'READY') {
         await this.cancelConversion(row);
         // Spec 132, REQ-9
         if (keptTorrentSources.has(row.mediaSourceId) && pendingConversion(row))
-          scratch.push(row.relativePath!);
+          scratch.push(row);
       } else if (torrentIds.has(row.mediaSourceId)) continue;
       else if (row.status === 'DOWNLOADING')
         await this.queue.publishCancel(row.id);
       else await this.queue.withdraw(row.id);
     }
 
-    for (const path of scratch) await this.files.deleteConvertScratch(path);
+    for (const row of scratch)
+      await this.files.deleteConvertScratch(
+        row.relativePath!,
+        segmentNumber(row),
+      );
     // Spec 132, REQ-9 REQ-10
     for (const share of shares.values()) {
       if (share.last) await this.deleteSourceFolder(share.downloadPath);
@@ -1132,12 +1140,16 @@ export class MusicAcquisitionService {
         discardedAt: { not: null },
         relativePath: { not: null },
       },
-      select: { id: true, relativePath: true },
+      select: { id: true, relativePath: true, cueStartFrame: true },
     });
     const cleared: number[] = [];
     for (const row of rows) {
       try {
-        if (await this.files.deleteFile(row.relativePath!))
+        // Spec 141, NFR-2
+        if (
+          row.cueStartFrame != null ||
+          (await this.files.deleteFile(row.relativePath!))
+        )
           cleared.push(row.id);
       } catch (err) {
         this.logger.error(
@@ -1154,6 +1166,9 @@ export class MusicAcquisitionService {
           audioCodec: null,
           audioBitrateKbps: null,
           durationMs: null,
+          cueTrackNumber: null,
+          cueStartFrame: null,
+          cueEndFrame: null,
         },
       });
     }
@@ -1626,7 +1641,10 @@ export class MusicAcquisitionService {
         }`,
       );
     }
-    await this.files.deleteConvertScratch(row.relativePath!);
+    await this.files.deleteConvertScratch(
+      row.relativePath!,
+      segmentNumber(row),
+    );
   }
 
   // Spec 128, REQ-14

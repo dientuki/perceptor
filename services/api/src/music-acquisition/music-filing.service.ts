@@ -36,6 +36,7 @@ type Row = {
   id: number;
   mediaSourceId: number;
   trackId: number;
+  cueTrackNumber?: number | null;
   status: string;
   errorKey: string | null;
   relativePath: string | null;

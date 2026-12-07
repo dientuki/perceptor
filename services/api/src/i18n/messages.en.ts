@@ -142,7 +142,9 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_TORRENT_NO_METADATA]:
     'The torrent did not get its metadata within 10 minutes. Try again or pick another one.',
   [ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED]:
-    'This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.',
+    'This torrent holds the disc as a single file that is not FLAC. Only FLAC images can be split: pick another torrent.',
+  [ERROR_KEYS.MUSIC_CUE_INVALID]:
+    'This torrent\'s .cue is incomplete or does not match the audio: pick another torrent.',
   [ERROR_KEYS.MUSIC_TORRENT_NO_MATCH]:
     'No file in the torrent matches the album tracks.',
   [ERROR_KEYS.MUSIC_SCAN_FAILED]: 'Reading the torrent files failed.',

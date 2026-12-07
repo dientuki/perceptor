@@ -433,6 +433,14 @@ type MusicTrackDownloadDetails {
   recordingDisambiguation: String
 }
 
+type MusicSegment {
+  startFrame: Int!
+  endFrame: Int
+
+  """The cue's TRACK number, for the output's name."""
+  trackNumber: Int!
+}
+
 """
 Service-only (SERVICE_TOKEN). Read by the worker when it starts a conversion.
 """
@@ -450,6 +458,9 @@ type MusicConvertDetails {
 
   """`music_conversion_enabled`."""
   conversionEnabled: Boolean!
+
+  """Set when `inputPath` is a disc image and only this range is the track."""
+  segment: MusicSegment
 }
 
 """
@@ -2419,6 +2430,33 @@ input MusicScannedFileInput {
   The number of tracks a .cue beside this file describes in it; null when no .cue refers to it.
   """
   cueTrackCount: Int
+
+  """
+  The cuttable tracks of a FLAC image; null for every other file, and for an image whose cue cannot be cut: `cueTrackCount` > 1 with null here.
+  """
+  cueTracks: [MusicCueTrackInput!]
+}
+
+input MusicCueTrackInput {
+  """The cue's TRACK number."""
+  number: Int!
+
+  """The cue's TITLE for this track."""
+  title: String
+
+  """REM DISCNUMBER of the sheet, when present."""
+  discNumber: Int
+
+  """INDEX 01 in CD frames (1/75 s) from the start of the file."""
+  startFrame: Int!
+
+  """
+  The next track's INDEX 01; null for the last track (to the end of the file).
+  """
+  endFrame: Int
+
+  """Length of the cut."""
+  durationMs: Int!
 }
 
 enum TorrentGroupScope {

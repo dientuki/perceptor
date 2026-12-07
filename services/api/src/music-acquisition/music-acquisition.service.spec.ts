@@ -1052,6 +1052,43 @@ describe('MusicAcquisitionService', () => {
     });
   });
 
+  // Spec 141, NFR-2: deleting "this row's file" would take the image from every sibling track.
+  describe('disc image segments', () => {
+    const segment = async (status: string) => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const relativePath = join('music', String(h.album.id), 'album.flac');
+      const image = await h.writeDownloaded(relativePath);
+      const row = Object.assign(h.liveOf(h.tracks[0].id), {
+        status,
+        relativePath,
+        cueTrackNumber: 1,
+        cueStartFrame: 0,
+        cueEndFrame: 100,
+      });
+      return { row, image };
+    };
+
+    it('Discard of a pending segment row keeps the image and forgets the segment', async () => {
+      const { row, image } = await segment('READY');
+
+      await h.acquisition.discard(row.id, OWNER);
+
+      expect(existsSync(image)).toBe(true);
+      expect(row).toMatchObject({ relativePath: null, cueStartFrame: null });
+    });
+
+    it('adopting a held track retires its failed segment row and keeps the image', async () => {
+      const { row, image } = await segment('ERROR');
+      await h.titleStatus.recomputeMusicTrack(h.tracks[0].id);
+      await h.writeLibrary('Music/Soda Stereo/Canción animal/01 Track 1.opus');
+
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+
+      expect(row).toMatchObject({ relativePath: null, cueStartFrame: null });
+      expect(existsSync(image)).toBe(true);
+    });
+  });
+
   describe('edition lock', () => {
     it('refuses while the album has a source, locking the album row first, and allows it once deleted', async () => {
       await expect(

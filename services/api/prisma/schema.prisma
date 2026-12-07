@@ -1084,6 +1084,10 @@ model MusicTrackDownload {
   filedAt         DateTime?
   // Spec 131, REQ-10
   matchOnly       Boolean   @default(false)
+  // Spec 141, REQ-3 NFR-2
+  cueTrackNumber Int?
+  cueStartFrame  Int?
+  cueEndFrame    Int?
   // Spec 136, REQ-7
   downloadedAt       DateTime?
   sourcePath         String?   @db.VarChar(1000)

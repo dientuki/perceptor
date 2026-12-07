@@ -12,7 +12,21 @@ export type ScannedFile = {
   trackTag: number | null;
   titleTag: string | null;
   cueTrackCount: number | null;
+  codec?: string | null;
+  cueTracks?: CueTrack[] | null;
+  cue?: CueTrack;
 };
+
+export type CueTrack = {
+  number: number;
+  title?: string | null;
+  discNumber?: number | null;
+  startFrame: number;
+  endFrame?: number | null;
+  durationMs: number;
+};
+
+export type ImageRefusal = 'unsupported' | 'invalid';
 
 export type MatchableTrack = {
   id: number;
@@ -86,16 +100,51 @@ function titlesFromName(path: string): string[] {
   return last && last !== rest ? [rest, last] : [rest];
 }
 
-// Spec 131, REQ-9
-export function cueImages<F extends ScannedFile>(
-  files: readonly F[],
-): string[] {
-  return files
-    .filter((file) => file.cueTrackCount !== null && file.cueTrackCount > 1)
-    .map((file) => file.relativePath);
+function isImage(file: ScannedFile): boolean {
+  return file.cueTrackCount !== null && file.cueTrackCount > 1;
+}
+
+function isFlac(file: ScannedFile): boolean {
+  return (
+    file.relativePath.toLowerCase().endsWith('.flac') &&
+    (!file.codec || file.codec.toLowerCase() === 'flac')
+  );
+}
+
+// Spec 141, REQ-9 REQ-10
+export function imageRefusal(
+  files: readonly ScannedFile[],
+): ImageRefusal | null {
+  const images = files.filter(isImage);
+  if (images.some((file) => !isFlac(file))) return 'unsupported';
+  return images.some((file) => !file.cueTracks?.length) ? 'invalid' : null;
+}
+
+function discNamedBy(path: string): number | null {
+  const segments = segmentsOf(path);
+  const stem = stemOf(segments[segments.length - 1] ?? '');
+  const parent = segments.length > 1 ? segments[segments.length - 2] : '';
+  const named = DISC_FOLDER.exec(parent) ?? DISC_FOLDER.exec(stem);
+  return named ? Number(named[1]) : null;
+}
+
+// Spec 141, REQ-1 REQ-4
+export function expandImages<F extends ScannedFile>(files: readonly F[]): F[] {
+  return files.flatMap((file): F[] => {
+    if (!isImage(file)) return [file];
+    return (file.cueTracks ?? []).map((cue) => ({
+      ...file,
+      durationMs: cue.durationMs,
+      discTag: cue.discNumber ?? discNamedBy(file.relativePath),
+      trackTag: cue.number,
+      titleTag: cue.title ?? null,
+      cue,
+    }));
+  });
 }
 
 function fileNumbers(file: ScannedFile, multiDisc: boolean): FileNumbers {
+  if (file.cue) return { disc: file.discTag, track: file.trackTag };
   const fromName = numbersFromName(file.relativePath, multiDisc);
   return {
     disc: file.discTag ?? fromName.disc,
@@ -116,7 +165,7 @@ function numbersAgree(
 function titleAgrees(file: ScannedFile, track: MatchableTrack): boolean {
   const candidates = [
     ...(file.titleTag ? [file.titleTag] : []),
-    ...titlesFromName(file.relativePath),
+    ...(file.cue ? [] : titlesFromName(file.relativePath)),
   ];
   return candidates.some(
     (title) => titleScore(title, track.title) >= MATCH_THRESHOLD,

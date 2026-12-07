@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   failed: vi.fn(),
   metadata: vi.fn(),
   capture: vi.fn(),
+  graphql: vi.fn(),
 }));
 
 vi.mock('../api/music-convert-reports', () => ({
@@ -20,6 +21,9 @@ vi.mock('../api/music-convert-reports', () => ({
   musicConvertStarted: (...a: unknown[]) => h.started(...a),
   musicTrackConverted: (...a: unknown[]) => h.converted(...a),
   musicConvertFailed: (...a: unknown[]) => h.failed(...a),
+}));
+vi.mock('../api/graphql-client', () => ({
+  fetchGraphQL: (...a: unknown[]) => h.graphql(...a),
 }));
 vi.mock('../ffmpeg/metadata', () => ({
   getMetadata: (...a: unknown[]) => h.metadata(...a),
@@ -407,5 +411,118 @@ describe('probedFacts', () => {
       bitrateKbps: 128,
       durationMs: 180000,
     });
+  });
+});
+
+describe('handleMusicConvert — segment of a disc image', () => {
+  const FLAC_IMAGE = {
+    streams: [{ codec_type: 'audio', codec_name: 'flac', sample_rate: '44100', bits_per_raw_sample: '24' }],
+    format: { format_name: 'flac', duration: '2700' },
+  };
+  const CUT = { streams: FLAC_IMAGE.streams, format: { format_name: 'flac', duration: '240' } };
+  const segment = { startFrame: 0, endFrame: 18000, trackNumber: 3 };
+
+  async function image(over: { targetFormat?: string; conversionEnabled?: boolean } = {}) {
+    input = join(dir, 'album.flac');
+    await writeFile(input, INPUT_BYTES);
+    await rm(join(dir, '01 Track.webm'));
+    h.details.mockResolvedValue({ ...details({ targetFormat: 'flac', conversionEnabled: true, ...over }), segment });
+  }
+
+  it.each([
+    ['a FLAC target', { targetFormat: 'flac', conversionEnabled: true }],
+    ['conversion off', { targetFormat: 'opus', conversionEnabled: false }],
+  ])('encodes FLAC beside the image and reports REMUXED with %s', async (_name, over) => {
+    await image(over);
+    probeBy({ [input]: FLAC_IMAGE, [join(dir, 'album.track-03.flac')]: CUT });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    const args = h.capture.mock.calls[0][0] as string[];
+    expect(args).toEqual(expect.arrayContaining(['-c:a', 'flac']));
+    expect(args).not.toContain('copy');
+    expect(args).not.toContain('-ar');
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      relativePath: 'album.track-03.flac',
+      conversion: 'REMUXED',
+      durationMs: 240000,
+      sourceBitDepth: 24,
+    }));
+    expect(await files()).toEqual(['album.flac', 'album.track-03.flac']);
+    await inputUntouched();
+  });
+
+  it('cuts and converts to a lossy target in one step', async () => {
+    await image({ targetFormat: 'mp3' });
+    probeBy({ [input]: FLAC_IMAGE, [join(dir, 'album.track-03.mp3')]: MP3 });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.capture).toHaveBeenCalledTimes(1);
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      relativePath: 'album.track-03.mp3',
+      conversion: 'CONVERTED',
+    }));
+    await inputUntouched();
+  });
+
+  it('leaves only the image when FFmpeg fails', async () => {
+    await image();
+    probeBy({ [input]: FLAC_IMAGE });
+    h.capture.mockImplementation(async (args: string[]) => {
+      await writeFile(args[args.length - 1], 'half');
+      return { code: 1, stdoutBytes: 0, stderr: '' };
+    });
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.failed).toHaveBeenCalledWith(ID, 'error.music.convert_failed', true);
+    expect(await files()).toEqual(['album.flac']);
+    await inputUntouched();
+  });
+
+  it('leaves only the image on cancel and on download_gone', async () => {
+    await image();
+    probeBy({ [input]: FLAC_IMAGE, [join(dir, 'album.track-03.flac')]: CUT });
+    h.capture.mockImplementationOnce(async (args: string[]) => {
+      await writeFile(args[args.length - 1], 'partial');
+      musicConvertCancellation.cancel(ID);
+      throw new EncodeCancelledError();
+    });
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+    expect(await files()).toEqual(['album.flac']);
+
+    ffmpegWrites();
+    h.converted.mockRejectedValue(gone());
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+    expect(await files()).toEqual(['album.flac']);
+    await inputUntouched();
+  });
+
+  it('reports convert_unreadable for an unknown sample rate, running nothing', async () => {
+    await image();
+    probeBy({ [input]: { streams: [{ codec_type: 'audio', codec_name: 'flac' }], format: { format_name: 'flac' } } });
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.failed).toHaveBeenCalledWith(ID, 'error.music.convert_unreadable', true);
+    expect(h.capture).not.toHaveBeenCalled();
+    await inputUntouched();
+  });
+
+  it('asks api for the segment', async () => {
+    const actual = await vi.importActual<typeof import('../api/music-convert-reports')>(
+      '../api/music-convert-reports',
+    );
+    h.graphql.mockResolvedValue({ musicConvertDetails: {} });
+
+    await actual.musicConvertDetails(ID);
+
+    expect(String(h.graphql.mock.calls[0][0]).replace(/\s+/g, ' ')).toContain(
+      'segment { startFrame endFrame trackNumber }',
+    );
   });
 });

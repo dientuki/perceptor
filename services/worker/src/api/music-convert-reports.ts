@@ -1,11 +1,18 @@
 import { deliverReport } from './deliver-report';
 import { fetchGraphQL } from './graphql-client';
 
+export interface MusicSegment {
+  startFrame: number;
+  endFrame: number | null;
+  trackNumber: number;
+}
+
 export interface MusicConvertDetails {
   id: number;
   inputPath: string;
   targetFormat: string;
   conversionEnabled: boolean;
+  segment: MusicSegment | null;
 }
 
 export type MusicConversion = 'CONVERTED' | 'REMUXED' | 'KEPT';
@@ -24,7 +31,7 @@ export interface MusicConvertedFacts {
   sourceSampleRateHz: number | null;
 }
 
-// Spec 127, REQ-8 NFR-3
+// Spec 127, REQ-8 NFR-3; Spec 141, REQ-6
 export function musicConvertDetails(id: number): Promise<MusicConvertDetails> {
   return deliverReport(`musicConvertDetails(${id})`, async () => {
     const data = await fetchGraphQL<{ musicConvertDetails: MusicConvertDetails }>(
@@ -34,6 +41,11 @@ export function musicConvertDetails(id: number): Promise<MusicConvertDetails> {
           inputPath
           targetFormat
           conversionEnabled
+          segment {
+            startFrame
+            endFrame
+            trackNumber
+          }
         }
       }`,
       { id },

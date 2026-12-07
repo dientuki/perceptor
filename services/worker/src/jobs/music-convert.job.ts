@@ -8,15 +8,15 @@ import {
   musicConvertStarted,
   musicTrackConverted,
 } from '../api/music-convert-reports';
-import type { MusicConversion, MusicConvertedFacts } from '../api/music-convert-reports';
+import type { MusicConversion, MusicConvertedFacts, MusicSegment } from '../api/music-convert-reports';
 import { getMetadata } from '../ffmpeg/metadata';
 import { runFfmpegCapture } from '../ffmpeg/capture';
 import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
 import { decideConversion } from '../music/decide-conversion';
-import type { MusicProbe } from '../music/decide-conversion';
+import type { ConversionDecision, MusicProbe } from '../music/decide-conversion';
 import { sourceFacts } from '../music/source-facts';
 import { readMp3BitrateMode } from '../music/mp3-bitrate-mode';
-import { buildMusicConvertArgs, convertTempPath } from '../music/convert-args';
+import { buildMusicConvertArgs, convertTempPath, segmentSuffix } from '../music/convert-args';
 import { KeyedError } from '../i18n/keyed-error';
 import {
   ERROR_MUSIC_CONVERT_FAILED,
@@ -80,6 +80,20 @@ async function measureSource(metadata: MusicProbe, inputPath: string): Promise<S
   }
 }
 
+// Spec 141, REQ-6
+function segmentDecision(decision: ConversionDecision): ConversionDecision {
+  if (decision.outcome !== 'KEPT' && decision.outcome !== 'REMUXED') {
+    return decision;
+  }
+  return {
+    outcome: 'CONVERTED',
+    sourceCodec: decision.sourceCodec,
+    target: 'flac',
+    extension: '.flac',
+    ffmpegFormat: 'flac',
+  };
+}
+
 // Spec 127, NFR-3
 async function reportOrGone<T>(id: number, send: () => Promise<T>): Promise<T> {
   try {
@@ -113,7 +127,7 @@ async function reportFailure(id: number, errorKey: string): Promise<void> {
   }
 }
 
-// Spec 127, REQ-3 REQ-6 REQ-9 REQ-10 REQ-11 NFR-3 T011
+// Spec 127, REQ-3 REQ-6 REQ-9 REQ-10 REQ-11 NFR-3 T011; Spec 141, REQ-6 NFR-2
 export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<void> {
   const id = job.data?.trackDownloadId;
   if (typeof id !== 'number' || !Number.isInteger(id)) {
@@ -124,9 +138,11 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
   let inputPath: string;
   let targetFormat: string;
   let conversionEnabled: boolean;
+  let segment: MusicSegment | null;
   try {
     const details = await reportOrGone(id, () => musicConvertDetails(id));
     ({ inputPath, targetFormat, conversionEnabled } = details);
+    segment = details.segment ?? null;
     await reportOrGone(id, () => musicConvertStarted(id));
   } catch (err) {
     if (err instanceof GoneError) {
@@ -150,7 +166,8 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
   }
 
   const source = await measureSource(metadata, inputPath);
-  const decision = decideConversion({ metadata, inputPath, targetFormat, conversionEnabled });
+  const whole = decideConversion({ metadata, inputPath, targetFormat, conversionEnabled });
+  const decision = segment === null ? whole : segmentDecision(whole);
   console.log(
     `${LOG} ${id}: ${inputPath} target=${targetFormat} enabled=${conversionEnabled} -> ${decision.outcome}`,
   );
@@ -170,12 +187,18 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
     return;
   }
 
-  const tempPath = convertTempPath(inputPath);
+  const audio = (metadata.streams ?? []).find((s) => s.codec_type === 'audio');
+  if (segment !== null && source.sourceSampleRateHz === null) {
+    await reportFailure(id, ERROR_MUSIC_CONVERT_UNREADABLE);
+    return;
+  }
+
+  const tempPath = convertTempPath(inputPath, segment);
+  const suffix = segment === null ? '' : segmentSuffix(segment);
   const finalPath = join(
     dirname(inputPath),
-    `${basename(inputPath, extname(inputPath))}${decision.extension}`,
+    `${basename(inputPath, extname(inputPath))}${suffix}${decision.extension}`,
   );
-  const audio = (metadata.streams ?? []).find((s) => s.codec_type === 'audio');
   const signal = musicConvertCancellation.register(id);
   let written: string | null = null;
 
@@ -183,7 +206,13 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
     let facts: ProbedFacts;
     try {
       await rm(tempPath, { force: true });
-      const args = buildMusicConvertArgs(inputPath, decision, audio?.sample_rate);
+      const args = buildMusicConvertArgs(
+        inputPath,
+        decision,
+        audio?.sample_rate,
+        segment,
+        source.sourceBitDepth,
+      );
       const result = await runFfmpegCapture(args, signal);
       if (signal.aborted) {
         throw new EncodeCancelledError();
@@ -222,7 +251,10 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
       return;
     }
 
-    const conversion: MusicConversion = decision.outcome;
+    const conversion: MusicConversion =
+      segment !== null && decision.outcome === 'CONVERTED' && decision.target === 'flac'
+        ? 'REMUXED'
+        : decision.outcome;
     await deliver(id, { relativePath: basename(finalPath), conversion, ...facts, ...source }, written, inputPath);
   } finally {
     musicConvertCancellation.release(id);

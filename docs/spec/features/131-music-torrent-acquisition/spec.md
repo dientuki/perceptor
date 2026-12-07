@@ -141,6 +141,7 @@ and "Browse library" are unchanged: they receive a music file the way `127`/`128
       than one track is a disc image, not a track. Such a source must fail as a whole with
       `error.music.cue_image_unsupported` before any of its files is matched, and nothing of it is
       converted or filed. Splitting an image is out of scope.
+      Superseded for FLAC images by `141-music-cue-image-split`.
 - [ ] **REQ-10 (Automatic fallback)**: An installation-wide setting `music_torrent_fallback_enabled`
       (boolean, default `false`), edited by an administrator on Settings → Música, must decide where
       an album acquisition goes when YouTube Music lacks part of it. With it off, `126` behaves

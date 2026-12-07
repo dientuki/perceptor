@@ -103,6 +103,7 @@ export const ERROR_KEYS = {
     'error.music.torrent_folder_assignment_invalid',
   MUSIC_TORRENT_NO_METADATA: 'error.music.torrent_no_metadata',
   MUSIC_CUE_IMAGE_UNSUPPORTED: 'error.music.cue_image_unsupported',
+  MUSIC_CUE_INVALID: 'error.music.cue_invalid',
   MUSIC_TORRENT_NO_MATCH: 'error.music.torrent_no_match',
   MUSIC_SCAN_FAILED: 'error.music.scan_failed',
   MUSIC_SCAN_INTERRUPTED: 'error.music.scan_interrupted',

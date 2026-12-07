@@ -23,6 +23,30 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-07: `141-music-cue-image-split` (implemented, 9 of 9 ACs observed)
+
+**Scope.** `api`, `web`, `worker`. Migration `music_cue_segment` (79 in total). Contract:
+`graphql-contract.md` § 141.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 179 suites, 3275 tests passed / 0 errors |
+| `worker` tests / typecheck | 84 files, 1450 tests passed / 0 errors |
+| `music` tests (untouched) | 10 files, 133 tests passed |
+| `web` typecheck | 0 errors |
+| `web` lint | fails tree-wide: 133 errors, 65 warnings, unchanged count |
+| `bin/comments` | PASS, 4587 locators |
+| `prisma migrate status` | up to date |
+
+**Live pass** (dev stack, `path_music=Music-dev`): synthetic tone images for real dev albums, added
+as magnets and handed their metadata through qBittorrent. FLAC output of a 24-bit image
+concatenates to the image's md5. The two-disc release needed the existing file picker (two
+folders). Two entries with near-identical titles and durations (`Digital Love (album version)` /
+`(Digital dub)`) matched neither track, `131`'s ambiguity rule.
+
+**Known gap.** A non-FLAC image whose cue names another extension (`album.wav` beside `album.ape`)
+is not recognised as an image and ends as a no-match instead of `cue_image_unsupported`.
+
 ## 2026-12-07: `140-music-additional-catalogs` (implemented, 6 of 14 ACs observed)
 
 **Scope.** `api`, `web`, `worker`. Migrations `music_additional_catalogs` and `widen_music_cover_url`

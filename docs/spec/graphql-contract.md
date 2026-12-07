@@ -3786,7 +3786,7 @@ their details answer `error.music.download_gone`.
 root; `files` (the selected audio files and the `.cue` files, `.cue` by extension,
 case-insensitive) and every `relativePath` are relative to it. The worker reports facts only: it
 sends `null`, never `0`, for anything unknown, never omits a field, and writes, moves and deletes
-nothing. `musicTorrentScanned` is where `api` refuses CUE images and matches files to tracks. Every
+nothing. `musicTorrentScanned` is where `api` refuses unsplittable CUE images (see § 141) and matches files to tracks. Every
 report is idempotent, and one about a deleted or replaced source is answered
 `error.music.download_gone`.
 
@@ -4179,6 +4179,68 @@ Cross-service rules not in the SDL:
   `Apple Music`), interpolated as is.
 - `settings`/`updateSettings` return `stored` for a stored `discogs_token` (empty otherwise), and
   `updateSettings` ignores an entry whose value is `stored`.
+
+## 141 — Split CUE disc images
+
+```graphql
+input MusicCueTrackInput {
+  """The cue's TRACK number."""
+  number: Int!
+
+  """The cue's TITLE for this track."""
+  title: String
+
+  """REM DISCNUMBER of the sheet, when present."""
+  discNumber: Int
+
+  """INDEX 01 in CD frames (1/75 s) from the start of the file."""
+  startFrame: Int!
+
+  """The next track's INDEX 01; null for the last track (to the end of the file)."""
+  endFrame: Int
+
+  """Length of the cut."""
+  durationMs: Int!
+}
+
+input MusicScannedFileInput {
+  # existing fields unchanged, cueTrackCount included
+
+  """
+  The cuttable tracks of a FLAC image; null for every other file, and for an image whose cue
+  cannot be cut (REQ-10): `cueTrackCount` > 1 with null here.
+  """
+  cueTracks: [MusicCueTrackInput!]
+}
+
+type MusicSegment {
+  startFrame: Int!
+  endFrame: Int
+
+  """The cue's TRACK number, for the output's name."""
+  trackNumber: Int!
+}
+
+type MusicConvertDetails {
+  # existing fields unchanged
+
+  """Set when `inputPath` is a disc image and only this range is the track."""
+  segment: MusicSegment
+}
+```
+
+`musicTrackConverted` keeps its signature. For a segment, `relativePath` is a new file beside the
+image, `conversion` is `CONVERTED` (lossy target) or `REMUXED` (FLAC output), `durationMs` is the
+cut's, and the `source*` facts are the image's.
+
+| Condition | Where | Retryable | Message the user sees |
+| :-- | :-- | :-- | :-- |
+| Image that is not FLAC | `error.music.cue_image_unsupported` on source and tracks | no | `Este torrent trae el disco en un solo archivo que no es FLAC. Solo se pueden separar imágenes FLAC: elegí otro torrent.` |
+| FLAC image with a cue that cannot be cut | `error.music.cue_invalid` on source and tracks (new) | no | `El .cue de este torrent está incompleto o no coincide con el audio: elegí otro torrent.` |
+| Cutting or converting one track fails | `127`'s existing conversion errors on that track | as `127` | unchanged |
+
+`worker` sends `cueTracks` from the scan and honours `segment` on conversion. `web` only translates
+the two keys.
 
 ## Known debt
 

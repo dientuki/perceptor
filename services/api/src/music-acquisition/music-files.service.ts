@@ -12,9 +12,22 @@ export function musicSourceFolder(albumId: number): string {
   return join('music', String(albumId));
 }
 
-// Spec 127, NFR-2 REQ-11
-export function convertScratchPath(rootRelative: string): string {
-  return `${rootRelative}.convert.part`;
+// Spec 127, NFR-2 REQ-11; Spec 141, NFR-2
+export function convertScratchPath(
+  rootRelative: string,
+  segment: number | null = null,
+): string {
+  const track =
+    segment === null ? '' : `.track-${String(segment).padStart(2, '0')}`;
+  return `${rootRelative}${track}.convert.part`;
+}
+
+// Spec 141, NFR-2
+export function segmentNumber(row: {
+  cueStartFrame?: number | null;
+  cueTrackNumber?: number | null;
+}): number | null {
+  return row.cueStartFrame == null ? null : (row.cueTrackNumber ?? null);
 }
 
 // Spec 126, NFR-6
@@ -77,9 +90,12 @@ export class MusicFilesService {
   }
 
   // Spec 127, NFR-2 REQ-11
-  async deleteConvertScratch(rootRelative: string): Promise<void> {
+  async deleteConvertScratch(
+    rootRelative: string,
+    segment: number | null = null,
+  ): Promise<void> {
     try {
-      await this.deleteFile(convertScratchPath(rootRelative));
+      await this.deleteFile(convertScratchPath(rootRelative, segment));
     } catch (err) {
       this.logger.error(
         `could not delete the conversion scratch of ${rootRelative}: ${

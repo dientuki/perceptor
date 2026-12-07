@@ -12,7 +12,7 @@ import type { MusicScannedFile, MusicTorrentScanDetails } from '../api/music-tor
 import { getMetadata } from '../ffmpeg/metadata';
 import { audioFacts, UNREADABLE_FACTS } from '../music/audio-facts';
 import type { AudioFacts } from '../music/audio-facts';
-import { cueTrackCounts, decodeCueBytes } from '../music/cue-sheet';
+import { cueFiles, cueImageTracks, cueTrackCount, decodeCueBytes } from '../music/cue-sheet';
 import { KeyedError } from '../i18n/keyed-error';
 import { ERROR_MUSIC_DOWNLOAD_GONE, ERROR_MUSIC_SCAN_FAILED } from '../i18n/error-keys';
 
@@ -100,7 +100,7 @@ async function probeFile(
   }
 }
 
-// Spec 131, REQ-7 REQ-9 T012
+// Spec 131, REQ-7 REQ-9 T012; Spec 141, REQ-1
 export async function scanFiles(id: number, details: MusicTorrentScanDetails): Promise<MusicScannedFile[]> {
   const { inputDir, files } = details;
   let realInputDir: string;
@@ -117,7 +117,7 @@ export async function scanFiles(id: number, details: MusicTorrentScanDetails): P
 
   const audioPaths = files.filter((f) => !isCue(f));
   const cues = await readCues(id, realInputDir, inputDir, files.filter(isCue));
-  const cueCounts = cueTrackCounts(cues, audioPaths);
+  const sheets = cueFiles(cues, audioPaths);
 
   const scanned: MusicScannedFile[] = [];
   for (const relativePath of audioPaths) {
@@ -130,7 +130,8 @@ export async function scanFiles(id: number, details: MusicTorrentScanDetails): P
       discTag: facts.discTag,
       trackTag: facts.trackTag,
       titleTag: facts.titleTag,
-      cueTrackCount: cueCounts.get(relativePath) ?? null,
+      cueTrackCount: cueTrackCount(sheets.get(relativePath)),
+      cueTracks: cueImageTracks(relativePath, sheets.get(relativePath), facts.durationMs),
     });
   }
   return scanned;
@@ -209,7 +210,7 @@ export async function handleMusicTorrentScan(job: Job<MusicTorrentScanJob>): Pro
 
   for (const file of files) {
     console.log(
-      `${LOG} ${id}: ${file.relativePath} readable=${file.readable} duration=${file.durationMs} codec=${file.codec} disc=${file.discTag} track=${file.trackTag} cue=${file.cueTrackCount}`,
+      `${LOG} ${id}: ${file.relativePath} readable=${file.readable} duration=${file.durationMs} codec=${file.codec} disc=${file.discTag} track=${file.trackTag} cue=${file.cueTrackCount} cueTracks=${file.cueTracks?.length ?? null}`,
     );
   }
 

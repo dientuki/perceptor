@@ -990,7 +990,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     arrival is read from the file list's size, never from `PAUSED` (qBittorrent reads `stoppedDL`).
     `torrent-files.ts` (pure) preselects audio and `.cue` files and decides `awaitingFileSelection`;
     `torrent-match.ts` (pure) matches scanned files to tracks by tags, disc folder and filename
-    numbers, refusing a `.cue` image. `music-torrent.resolver.ts` serves the six user operations,
+    numbers, expanding a FLAC `.cue` image into one candidate per cue entry (`141`; invariant: `cueStartFrame != null` means `relativePath` is a shared image, which no cleanup path may delete). `music-torrent.resolver.ts` serves the six user operations,
     `music-torrent-service.resolver.ts` the four service-principal ones (same principal check as
     `music-service.resolver.ts`). `MusicTorrentCleanupService.finishIfDone` removes the torrent and
     deletes the folder once a settled source has no active row, keeping the folder while
@@ -1043,7 +1043,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     because the torrent service depends on it.
   - `131` error keys thrown: `album_source_busy`, `album_torrent_active`, `torrent_selection_closed`,
     `torrent_no_audio_selected`; stored on a source or track: `torrent_no_metadata`,
-    `cue_image_unsupported`, `torrent_no_match`, `scan_failed`, `scan_interrupted`, `not_in_torrent`
+    `cue_image_unsupported`, `cue_invalid`, `torrent_no_match`, `scan_failed`, `scan_interrupted`, `not_in_torrent`
     (all `error.music.*`).
 
 - **`music-playlists/`** (`129-spotify-playlist-import`). A user pastes a public Spotify playlist
