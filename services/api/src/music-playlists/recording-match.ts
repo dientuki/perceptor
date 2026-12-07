@@ -13,7 +13,7 @@ export type PlaylistEntryQuery = {
 
 export type EditionTrack = {
   id: number;
-  recordingMbid: string;
+  recordingMbid: string | null;
   discNumber: number;
   position: number;
   title: string;

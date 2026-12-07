@@ -1,17 +1,24 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
-import { MusicBrainzClient } from '@/clients/musicbrainz/client';
-import { MbArtist, MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { normalizeQuery } from '@/indexer/indexer.service';
+import { i18nError } from '@/i18n/i18n-error';
+import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicSearchResults } from './entities/music-search-results.entity';
-import { MusicArtistSearchResult } from './entities/music-artist-search-result.entity';
-import { MusicAlbumSearchResult } from './entities/music-album-search-result.entity';
-import { coverUrl } from './cover';
+import { CatalogSearchResult, CatalogSourcesService } from './catalog/catalog-sources.service';
+import {
+  mergeAlbums,
+  mergeArtists,
+  referenceKey,
+  SourceSearchRows,
+} from './catalog/merge-search';
 import { ArtistImagesService, catalogImagesKey } from './artist-images.service';
 
 const MUSIC_SEARCH_TTL_SECONDS = 60 * 10;
 const CATALOG_IMAGE_ROWS = 10;
+// Spec 140, NFR-2
+export const SOURCE_TIMEOUT_MS = 8_000;
 
 type ImagePair = { logoUrl: string | null; thumbUrl: string | null };
 
@@ -27,39 +34,15 @@ function parseImagePair(raw: string | null): ImagePair | undefined {
   }
 }
 
-export type CachedArtistRow = Omit<MusicArtistSearchResult, 'artistId' | 'inLibrary' | 'logoUrl' | 'thumbUrl'>;
-export type CachedAlbumRow = Omit<MusicAlbumSearchResult, 'albumId' | 'inLibrary'>;
-
-export interface CachedMusicSearch {
-  artists: CachedArtistRow[];
-  albums: CachedAlbumRow[];
+// Spec 140, REQ-4
+export function musicSearchCacheKey(source: MusicCatalogSource, query: string): string {
+  return `music:search:v2:${source}:${normalizeQuery(query)}`;
 }
 
-export function musicSearchCacheKey(query: string): string {
-  return `music:search:${normalizeQuery(query)}`;
-}
-
-function toArtistRow(artist: MbArtist): CachedArtistRow {
-  return {
-    mbid: artist.mbid,
-    name: artist.name,
-    disambiguation: artist.disambiguation,
-    artistType: artist.artistType,
-    country: artist.country,
-  };
-}
-
-function toAlbumRow(group: MbReleaseGroup & { artistMbid: string }): CachedAlbumRow {
-  return {
-    mbid: group.mbid,
-    title: group.title,
-    artistName: group.artistName,
-    artistMbid: group.artistMbid,
-    primaryType: group.primaryType,
-    secondaryTypes: group.secondaryTypes,
-    year: group.year,
-    coverUrl: coverUrl(group.mbid),
-  };
+function bySource(rows: { source: MusicCatalogSource; sourceId: string }[]) {
+  const ids = new Map<MusicCatalogSource, string[]>();
+  for (const row of rows) ids.set(row.source, [...(ids.get(row.source) ?? []), row.sourceId]);
+  return [...ids].map(([source, sourceIds]) => ({ source, sourceId: { in: sourceIds } }));
 }
 
 // Spec 125, REQ-4 NFR-2
@@ -70,81 +53,160 @@ export class MusicSearchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    private readonly musicBrainz: MusicBrainzClient,
+    private readonly catalog: CatalogSourcesService,
     private readonly images: ArtistImagesService,
   ) {}
 
   async search(query: string, userId: string): Promise<MusicSearchResults> {
-    if (!query.trim()) return { artists: [], albums: [] };
+    if (!query.trim()) return { artists: [], albums: [], unavailableSources: [] };
 
-    const key = musicSearchCacheKey(query);
-    let rows = await this.readCache(key);
-    if (rows === undefined) {
-      rows = await this.fetchCatalog(query);
-      await this.writeCache(key, rows);
+    // Spec 140, REQ-4 REQ-6
+    const sources = await this.catalog.enabledSources();
+    const answers = await Promise.all(sources.map((source) => this.searchSource(source, query)));
+    const rows = answers.filter((answer): answer is SourceSearchRows => answer !== null);
+    if (rows.length === 0) {
+      throw i18nError.serviceUnavailable(ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE);
     }
 
-    return this.enrich(rows, userId);
-  }
-
-  private async fetchCatalog(query: string): Promise<CachedMusicSearch> {
-    const [artists, groups] = await Promise.all([
-      this.musicBrainz.searchArtists(query),
-      this.musicBrainz.searchReleaseGroups(query),
-    ]);
-    return {
-      artists: artists.map(toArtistRow),
-      albums: groups
-        .filter((group): group is MbReleaseGroup & { artistMbid: string } => group.artistMbid !== null)
-        .map(toAlbumRow),
-    };
-  }
-
-  private async enrich(rows: CachedMusicSearch, userId: string): Promise<MusicSearchResults> {
     const [artists, albums] = await Promise.all([
-      this.registeredArtists(rows.artists.map((row) => row.mbid), userId),
-      this.registeredAlbums(rows.albums.map((row) => row.mbid), userId),
+      this.artistResults(rows, userId),
+      this.albumResults(rows, userId),
     ]);
-    const artistByMbid = new Map(artists.map((row) => [row.mbid, row]));
-    const cached = await this.catalogImages(
-      rows.artists.slice(0, CATALOG_IMAGE_ROWS).filter((row) => !artistByMbid.has(row.mbid)).map((row) => row.mbid),
-    );
-    const albumByMbid = new Map(albums.map((row) => [row.mbid, row]));
-
     return {
-      artists: rows.artists.map((row) => {
-        const registered = artistByMbid.get(row.mbid);
-        const images = registered
-          ? { logoUrl: registered.logoUrl || null, thumbUrl: registered.thumbUrl || null }
-          : (cached.get(row.mbid) ?? { logoUrl: null, thumbUrl: null });
-        return {
-          ...row,
-          ...images,
-          artistId: registered?.id ?? null,
-          inLibrary: (registered?.albums.length ?? 0) > 0,
-        };
-      }),
-      albums: rows.albums.map((row) => {
-        const registered = albumByMbid.get(row.mbid);
-        return {
-          ...row,
-          albumId: registered?.id ?? null,
-          inLibrary: (registered?.users.length ?? 0) > 0,
-        };
-      }),
+      artists,
+      albums,
+      unavailableSources: sources.filter((_, index) => answers[index] === null),
     };
   }
 
-  private async registeredArtists(mbids: string[], userId: string) {
-    if (!mbids.length) return [];
-    return this.prisma.musicArtist.findMany({
-      where: { mbid: { in: mbids } },
+  private async searchSource(
+    source: MusicCatalogSource,
+    query: string,
+  ): Promise<SourceSearchRows | null> {
+    const key = musicSearchCacheKey(source, query);
+    const cached = await this.readCache(key);
+    if (cached) return { source, ...cached };
+
+    try {
+      const found = await this.withTimeout(this.catalog.search(source, query));
+      // Spec 140, REQ-7
+      const result: CatalogSearchResult =
+        source === MusicCatalogSource.MUSICBRAINZ
+          ? { ...found, albums: found.albums.filter((album) => album.artistMbid !== null) }
+          : found;
+      await this.writeCache(key, result);
+      return { source, ...result };
+    } catch (err) {
+      this.logger.warn(`Music search: ${source} unavailable: ${(err as Error).message}`);
+      return null;
+    }
+  }
+
+  // Spec 140, NFR-2
+  private async withTimeout<T>(fetching: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`no answer within ${SOURCE_TIMEOUT_MS} ms`)),
+        SOURCE_TIMEOUT_MS,
+      );
+    });
+    try {
+      return await Promise.race([fetching, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async artistResults(rows: SourceSearchRows[], userId: string) {
+    const links = await this.registeredArtistLinks(
+      rows.flatMap((row) => row.artists),
+      userId,
+    );
+    const registeredBy = new Map(links.map((link) => [referenceKey(link), link.artist]));
+    const merged = mergeArtists(rows, links).map((row) => ({
+      ...row,
+      registered: row.members
+        .map((member) => registeredBy.get(referenceKey(member)))
+        .find((artist) => artist !== undefined),
+    }));
+    const cached = await this.catalogImages(
+      merged
+        .slice(0, CATALOG_IMAGE_ROWS)
+        .flatMap((row) => (!row.registered && row.primary.mbid ? [row.primary.mbid] : [])),
+    );
+
+    return merged.map(({ primary, alsoIn, registered }) => {
+      const images = registered
+        ? { logoUrl: registered.logoUrl || null, thumbUrl: registered.thumbUrl || null }
+        : ((primary.mbid ? cached.get(primary.mbid) : undefined) ?? { logoUrl: null, thumbUrl: null });
+      return {
+        mbid: primary.mbid,
+        source: primary.source,
+        sourceId: primary.sourceId,
+        sourceUrl: primary.sourceUrl,
+        alsoIn,
+        name: primary.name,
+        disambiguation: primary.disambiguation,
+        artistType: primary.artistType,
+        country: primary.country,
+        ...images,
+        artistId: registered?.id ?? null,
+        inLibrary: (registered?.albums.length ?? 0) > 0,
+      };
+    });
+  }
+
+  private async albumResults(rows: SourceSearchRows[], userId: string) {
+    const registered = await this.registeredAlbums(
+      rows.flatMap((row) => row.albums),
+      userId,
+    );
+    const registeredBy = new Map(registered.map((row) => [referenceKey(row), row]));
+
+    return mergeAlbums(rows).map(({ primary, members, alsoIn }) => {
+      const found = members
+        .map((member) => registeredBy.get(referenceKey(member)))
+        .find((album) => album !== undefined);
+      return {
+        mbid: primary.mbid,
+        source: primary.source,
+        sourceId: primary.sourceId,
+        sourceUrl: primary.sourceUrl,
+        alsoIn,
+        title: primary.title,
+        artistName: primary.artistName,
+        artistMbid: primary.artistMbid,
+        artistSourceId: primary.artistSourceId,
+        primaryType: primary.primaryType,
+        secondaryTypes: primary.secondaryTypes,
+        year: primary.year,
+        coverUrl: primary.coverUrl,
+        albumId: found?.id ?? null,
+        inLibrary: (found?.users.length ?? 0) > 0,
+      };
+    });
+  }
+
+  private async registeredArtistLinks(
+    rows: { source: MusicCatalogSource; sourceId: string }[],
+    userId: string,
+  ) {
+    if (!rows.length) return [];
+    return this.prisma.musicArtistCatalogLink.findMany({
+      where: { OR: bySource(rows) },
       select: {
-        id: true,
-        mbid: true,
-        logoUrl: true,
-        thumbUrl: true,
-        albums: { where: { users: { some: { userId } } }, select: { id: true }, take: 1 },
+        artistId: true,
+        source: true,
+        sourceId: true,
+        artist: {
+          select: {
+            id: true,
+            logoUrl: true,
+            thumbUrl: true,
+            albums: { where: { users: { some: { userId } } }, select: { id: true }, take: 1 },
+          },
+        },
       },
     });
   }
@@ -168,26 +230,34 @@ export class MusicSearchService {
     return found;
   }
 
-  private async registeredAlbums(mbids: string[], userId: string) {
-    if (!mbids.length) return [];
+  private async registeredAlbums(
+    rows: { source: MusicCatalogSource; sourceId: string }[],
+    userId: string,
+  ) {
+    if (!rows.length) return [];
     return this.prisma.musicAlbum.findMany({
-      where: { mbid: { in: mbids } },
-      select: { id: true, mbid: true, users: { where: { userId }, select: { userId: true } } },
+      where: { OR: bySource(rows) },
+      select: {
+        id: true,
+        source: true,
+        sourceId: true,
+        users: { where: { userId }, select: { userId: true } },
+      },
     });
   }
 
-  private async readCache(key: string): Promise<CachedMusicSearch | undefined> {
+  private async readCache(key: string): Promise<CatalogSearchResult | undefined> {
     try {
       const raw = await this.redis.get(key);
       if (raw === null) return undefined;
-      return JSON.parse(raw) as CachedMusicSearch;
+      return JSON.parse(raw) as CatalogSearchResult;
     } catch (err) {
       this.logger.error(`Error reading music search cache (${key})`, err as Error);
       return undefined;
     }
   }
 
-  private async writeCache(key: string, rows: CachedMusicSearch): Promise<void> {
+  private async writeCache(key: string, rows: CatalogSearchResult): Promise<void> {
     try {
       await this.redis.set(key, JSON.stringify(rows), 'EX', MUSIC_SEARCH_TTL_SECONDS);
     } catch (err) {

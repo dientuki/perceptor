@@ -10,7 +10,12 @@ const STAGING_DIR = '.perceptor/music-cover';
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export type CoverAlbum = { id: number; mbid: string; editionMbid: string };
+export type CoverAlbum = {
+  id: number;
+  mbid: string | null;
+  editionMbid: string | null;
+  coverOriginalUrl: string | null;
+};
 
 // Spec 138, REQ-4
 export const COVER_TIERS = ['250', '500', '1200', 'original'] as const;
@@ -73,10 +78,17 @@ export class MusicCoverService {
     }
 
     const downward = COVER_TIERS.slice(0, needed + 1).reverse();
-    const candidates = [
-      ...downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/release/${album.editionMbid}/${caaImage(tier)}` })),
-      ...downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/release-group/${album.mbid}/${caaImage(tier)}` })),
-    ];
+    // Spec 140, REQ-17
+    const archived = [
+      album.editionMbid === null ? null : `release/${album.editionMbid}`,
+      album.mbid === null ? null : `release-group/${album.mbid}`,
+    ].filter((path): path is string => path !== null);
+    const candidates: { tier: CoverTier; url: string }[] = archived.flatMap((path) =>
+      downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/${path}/${caaImage(tier)}` })),
+    );
+    if (album.coverOriginalUrl !== null) {
+      candidates.push({ tier: 'original', url: album.coverOriginalUrl });
+    }
     const misses: string[] = [];
     for (const { tier, url } of candidates) {
       try {

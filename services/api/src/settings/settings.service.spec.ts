@@ -563,3 +563,44 @@ describe('SettingsService — int range', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 });
+
+// This suite exists because otherwise a client re-submitting the `stored` mask
+// it was shown would overwrite the real Discogs token with that word, and the
+// only symptom would be Discogs rejecting later requests. Spec 140, NFR-6.
+describe('SettingsService discogs_token mask', () => {
+  const build = () => {
+    const upsert = jest.fn().mockResolvedValue({});
+    const service = new SettingsService(
+      {
+        setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+      } as unknown as PrismaService,
+      {} as MediaRootsService,
+      {} as LanguagesService,
+    );
+    return { service, upsert };
+  };
+
+  it('ignores the mask and still writes the rest of the submission', async () => {
+    const { service, upsert } = build();
+
+    await service.updateMany([
+      { key: 'discogs_token', value: 'stored' },
+      { key: 'music_enabled', value: 'true' },
+    ]);
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { key: 'music_enabled' } }),
+    );
+  });
+
+  it.each(['new-token', ''])('writes %j over the stored token', async (value) => {
+    const { service, upsert } = build();
+
+    await service.updateMany([{ key: 'discogs_token', value }]);
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { value } }),
+    );
+  });
+});

@@ -257,8 +257,8 @@
       "verify_failed": "El archivo reescrito no coincide con el original; se dejó sin cambios."
     },
     "music": {
-      "catalog_unavailable": "No se pudo consultar MusicBrainz. Probá de nuevo en un rato.",
-      "not_found": "MusicBrainz no tiene ese artista o álbum.",
+      "catalog_unavailable": "No se pudo consultar ningún catálogo de música. Probá de nuevo en un rato.",
+      "not_found": "El catálogo no tiene ese artista o álbum.",
       "not_available": "Recurso no disponible para este usuario",
       "edition_not_in_album": "Esa edición no pertenece a este álbum.",
       "invalid_youtube_link": "Ese no es un enlace de YouTube válido.",
@@ -300,7 +300,12 @@
       "scan_interrupted": "La lectura de los archivos se interrumpió dos veces seguidas.",
       "not_in_torrent": "Este tema no está en el torrent.",
       "albums_required": "Elegí al menos un álbum.",
-      "albums_source_busy": "Ya se están descargando: {albums}. Si seguís, se borran esas descargas y se usa este torrent."
+      "albums_source_busy": "Ya se están descargando: {albums}. Si seguís, se borran esas descargas y se usa este torrent.",
+      "invalid_catalog_reference": "Referencia de catálogo inválida.",
+      "catalog_source_disabled": "Ese catálogo no está habilitado en esta instalación.",
+      "catalog_source_unavailable": "No se pudo consultar {source}. Probá de nuevo en un rato.",
+      "discogs_unauthorized": "Discogs rechazó el token configurado en Settings → Música.",
+      "edition_unsupported": "Este álbum no viene de MusicBrainz y no tiene otras ediciones."
     }
   },
   "landing": {
@@ -950,7 +955,7 @@
       "uiLocaleLabel": "Idioma de la aplicación",
       "dateFormatLabel": "Formato de fecha",
       "musicbrainzContactLabel": "Contacto para MusicBrainz",
-      "musicbrainzContactHint": "Opcional. Se envía a MusicBrainz en cada consulta para que puedan contactarte (un email o una URL). Si lo dejás vacío se envía la dirección del proyecto."
+      "musicbrainzContactHint": "Opcional. Se envía a MusicBrainz y a Discogs en cada consulta para que puedan contactarte (un email o una URL). Si lo dejás vacío se envía la dirección del proyecto."
     },
     "scheduling": {
       "timezoneNote": "Los horarios se evalúan en la zona horaria del contenedor de la API (UTC salvo que el host configure TZ). \"03:00\" se refiere a esa zona, no a la tuya.",
@@ -1129,7 +1134,13 @@
       "fanartClientKeyLabel": "API key de fanart.tv",
       "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
       "theAudioDbApiKeyLabel": "API key de TheAudioDB",
-      "theAudioDbApiKeyHint": "TheAudioDB completa los logos y las fotos que fanart.tv no tiene. Viene con la clave pública gratuita de TheAudioDB (123); podés reemplazarla por la tuya, que se consigue en <link>su página de la API</link>. Si la dejás vacía, TheAudioDB no se consulta."
+      "theAudioDbApiKeyHint": "TheAudioDB completa los logos y las fotos que fanart.tv no tiene. Viene con la clave pública gratuita de TheAudioDB (123); podés reemplazarla por la tuya, que se consigue en <link>su página de la API</link>. Si la dejás vacía, TheAudioDB no se consulta.",
+      "itunesEnabledLabel": "Buscar en Apple Music (iTunes)",
+      "discogsEnabledLabel": "Buscar en Discogs",
+      "discogsTokenLabel": "Token de Discogs",
+      "discogsTokenStored": "Guardado",
+      "discogsTokenMissing": "Sin token",
+      "discogsTokenHint": "Discogs solo se consulta con un token de acceso personal, que se genera en <link>la página de desarrolladores de Discogs</link>. El token guardado nunca se muestra; dejá el campo vacío para conservarlo."
     }
   },
   "preferences": {
@@ -1424,7 +1435,8 @@
       "emptyAlbums": "No se encontraron álbumes",
       "errorAdd": "No se pudo agregar. Intentá de nuevo.",
       "errorSearch": "No se pudo buscar música. Intentá de nuevo.",
-      "prompt": "Buscá un artista o un álbum para empezar"
+      "prompt": "Buscá un artista o un álbum para empezar",
+      "sources_unavailable": "No se pudo consultar {sources}; se muestran los demás resultados."
     },
     "type": {
       "album": "Álbum",
@@ -1473,7 +1485,7 @@
       "follow": "Seguir",
       "following": "Siguiendo",
       "followPending": "Siguiendo...",
-      "pending": "Todavía estamos trayendo la discografía desde MusicBrainz. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
+      "pending": "Todavía estamos trayendo la discografía desde el catálogo. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
       "refresh": "Actualizar",
       "empty": "Todavía no hay álbumes de este artista",
       "groups": {
@@ -1487,12 +1499,18 @@
         "label": "Mostrar",
         "downloaded": "Bajado",
         "all": "Todo"
+      },
+      "catalogs": "Catálogos",
+      "linkedBy": {
+        "REGISTRATION": "agregado desde acá",
+        "URL_RELATION": "vinculado por MusicBrainz",
+        "DISCOGRAPHY_OVERLAP": "coincide la discografía"
       }
     },
     "album": {
       "tracks": "Temas",
       "disc": "Disco {number}",
-      "tracksPending": "La lista de temas todavía no llegó desde MusicBrainz.",
+      "tracksPending": "La lista de temas todavía no llegó desde el catálogo.",
       "edition": "Edición",
       "position": "N.º",
       "title": "Título",
@@ -1734,6 +1752,11 @@
         "add": "Agregar a los álbumes marcados",
         "adding": "Agregando…"
       }
+    },
+    "sources": {
+      "MUSICBRAINZ": "MusicBrainz",
+      "DISCOGS": "Discogs",
+      "ITUNES": "Apple Music"
     }
   }
 }

@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-05**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-07**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 52 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **87** de 139 |
-| ACs pendientes | **697** |
-| ACs totales del proyecto | 1743 |
-| ACs verificados | 1046 (60%) |
+| Specs con ACs pendientes | **89** de 141 |
+| ACs pendientes | **714** |
+| ACs totales del proyecto | 1766 |
+| ACs verificados | 1052 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 141 | music-cue-image-split | Approved | 9/9 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 140 | music-additional-catalogs | Implemented | 8/14 | 2, 7, 8, 9, 10, 11, 12, 13 | **Pasada en vivo parcial (2026-12-07, stack dev, token real de Discogs).** AC-2 pide una base que ya siguiera a Beckett antes de actualizar (`ptor`). AC-7, 8, 9, 10, 11 y 12 son casos de falla o de datos puntuales que no se forzaron (cubiertos por unit tests). AC-13: datos verificados, falta archivar un álbum de MusicBrainz después de actualizar. |
 | 139 | youtube-match-false-negatives | Implemented | 2/11 | 7, 8 | **Material de YouTube a mano.** AC-7: sin cookies "Fuckboi" (`aQ2rEQARH8Q`) guardó `error.music.age_restricted` con Retry en `/downloads`, y con un `cookies.txt` falso guardó `_with_cookies`, ambos observados en dev 2026-12-05; falta que Retry baje el video con cookies reales de una cuenta adulta. AC-8: `classify-failure.spec.ts` verde con el stderr real ("Video unavailable", "Private video"); falta un id borrado o privado real, porque un id inventado da "This video is unavailable", que hoy cae en `download_failed` (brecha previa a 139). |
 | 138 | music-cover-and-genre-settings | Implemented | 8/11 | 2, 3, 4, 5, 6, 9, 10, 11 | **Una corrida de pipeline.** Implementada el 2026-12-05. Tildadas en vivo en Settings → Music: 1 (defaults 500 / varios / 3), 7 (el maximo se oculta con un genero y vuelve en 3 tras un 1 guardado), 8 (50 rechazado con `out_of_range`, nada del mismo guardado escrito; la mitad `music_genres_max=11` solo por `settings.service.spec.ts`). Las ocho abiertas piden archivar un album real despues del cambio: el ultimo `music_track_downloads.filedAt` en dev es 2026-12-04, anterior a la 138 (77 temas archivados). Debajo ya esta verde: tiers y fallback de CAA (`music-cover.service.spec.ts`, 9 y 10), corte de generos (`music-filing.service.spec.ts`, 5 y 6), args de crop/scale (`cover.spec.ts`), y el filtro corrido a mano en el contenedor del worker (1200×1000 → 500×500 centrado, 600×600 a 1000 → 600×600; 3 y 4). 11 necesita un `sha256sum` antes y despues de un cambio de setting. |
 | 137 | latin-tag-and-missing-original-audio | Implemented | 1/9 | 9 | **Un segundo usuario.** Implementada el 2026-12-05 sobre una copia del release real (Pokemon 2000, LightEssence) en dev. Tildadas en vivo: 1 y 5 (el archivo en la biblioteca tiene una sola pista de audio, Opus `spa` `Latino Stereo (Opus)`, sin `SPA` ni japones; la primera corrida murio por reinicios de `tsx watch` del `worker` y la segunda completo), 4 (`no_original_audio (jpn)` con la pista en `/downloads`); 2, 3 y 6 por el corpus (`8`, `9`, `12.json`), 7 y 8 por tests de `api`. La 9: la casilla guardada sobrevive el reload (`allowMissingOriginalAudio = 1` para `admin`); falta otro duenio de la peli que vea su propio valor, y `musicb` no la tiene. |
@@ -120,11 +122,11 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 697 ACs pendientes no son 697 problemas distintos. Se reducen a 36 destrabes, y los dos primeros se llevan el 49%:
+Los 714 ACs pendientes no son 714 problemas distintos. Se reducen a 37 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
+| Sin clasificar | 189 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131, 141 |
 | Una corrida de pipeline | 164 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127, 138 |
 | Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -144,6 +146,7 @@ Los 697 ACs pendientes no son 697 problemas distintos. Se reducen a 36 destrabes
 | Fuentes en vuelo | 8 | 063 |
 | Un media server configurado | 8 | 069 |
 | Un encode real con Stop/Play, un reinicio del worker y una fuente Blu-ray | 8 | 111 |
+| Pasada en vivo parcial (2026-12-07, stack dev, token real de Discogs) | 8 | 140 |
 | La proxima RC y las keys reales del admin | 7 | 133 |
 | Archivos de video locales | 6 | 068 |
 | Un host arm64 / GHCR | 5 | 083 |

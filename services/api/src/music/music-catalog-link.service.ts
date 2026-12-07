@@ -1,0 +1,269 @@
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { MusicCatalogLinkReason, MusicCatalogSource } from '@prisma/client';
+import { PrismaService } from '@/prisma/prisma.service';
+import { CatalogSourceError } from '@/clients/catalog-source-error';
+import { MusicBrainzClient } from '@/clients/musicbrainz/client';
+import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
+import { normalizeAlbumTitle, normalizeArtistName, sameAlbum, MatchableAlbum } from './catalog/album-match';
+import { CatalogSourcesService } from './catalog/catalog-sources.service';
+import { isMusicReleaseGroup } from './release-group-filter';
+import { isUniqueViolation, jsonStrings, yearOf } from './rows';
+
+const MAX_CANDIDATES = 5;
+const MIN_MATCHING_ALBUMS = 2;
+
+// https://www.discogs.com , https://music.apple.com
+const ARTIST_PAGES = {
+  DISCOGS: 'https://www.discogs.com/artist/',
+  ITUNES: 'https://music.apple.com/us/artist/',
+} as const;
+
+interface LinkableArtist {
+  id: number;
+  name: string;
+  mbid: string | null;
+}
+
+export function isCatalogNotFound(error: unknown): boolean {
+  return (
+    error instanceof NotFoundException ||
+    (error instanceof CatalogSourceError && error.reason === 'not_found')
+  );
+}
+
+// Spec 140, REQ-9 REQ-11 NFR-5
+@Injectable()
+export class MusicCatalogLinkService {
+  private readonly logger = new Logger(MusicCatalogLinkService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: CatalogSourcesService,
+    private readonly musicBrainz: MusicBrainzClient,
+  ) {}
+
+  async link(artistId: number): Promise<boolean> {
+    const artist = await this.prisma.musicArtist.findUniqueOrThrow({
+      where: { id: artistId },
+      select: {
+        id: true,
+        name: true,
+        mbid: true,
+        catalogLinks: { select: { source: true, sourceId: true } },
+        albums: {
+          select: {
+            source: true,
+            title: true,
+            firstReleaseDate: true,
+            barcode: true,
+            secondaryTypes: true,
+          },
+        },
+      },
+    });
+    const linked = new Set(artist.catalogLinks.map((link) => link.source));
+    let pending = (await this.catalog.enabledSources()).filter((source) => !linked.has(source));
+    const mbid =
+      artist.mbid ??
+      artist.catalogLinks.find((link) => link.source === MusicCatalogSource.MUSICBRAINZ)?.sourceId ??
+      null;
+    let complete = true;
+
+    // Spec 140, REQ-11
+    if (mbid !== null && pending.length > 0) {
+      let refs: CatalogUrlRef[] = [];
+      try {
+        refs = await this.musicBrainz.artistUrlRelations(mbid);
+      } catch (error) {
+        if (!isCatalogNotFound(error)) {
+          this.logger.warn(
+            `Artist ${artist.id} (${artist.name}): URL relationships unreadable: ${(error as Error).message}`,
+          );
+          return false;
+        }
+      }
+      const unresolved: MusicCatalogSource[] = [];
+      for (const source of pending) {
+        if (!(await this.linkByUrl(artist, source, refs))) unresolved.push(source);
+      }
+      pending = unresolved;
+    }
+
+    if (pending.length > 0) {
+      try {
+        const known = await this.knownAlbums(artist, mbid);
+        for (const source of pending) {
+          try {
+            await this.linkByOverlap(artist, source, known);
+          } catch (error) {
+            complete = false;
+            this.logger.warn(
+              `Artist ${artist.id} (${artist.name}): ${source} not linked, it failed: ${(error as Error).message}`,
+            );
+          }
+        }
+      } catch (error) {
+        complete = false;
+        this.logger.warn(
+          `Artist ${artist.id} (${artist.name}): discography unreadable: ${(error as Error).message}`,
+        );
+      }
+    }
+
+    if (complete) {
+      await this.prisma.musicArtist.update({
+        where: { id: artist.id },
+        data: { catalogLinksCheckedAt: new Date() },
+      });
+    }
+    return complete;
+  }
+
+  private async linkByUrl(
+    artist: LinkableArtist,
+    source: MusicCatalogSource,
+    refs: CatalogUrlRef[],
+  ): Promise<boolean> {
+    for (const ref of refs.filter((candidate) => candidate.source === source)) {
+      if (await this.isTaken(source, ref.id)) {
+        this.logger.log(
+          `Artist ${artist.id} (${artist.name}): ${source} ${ref.id} already belongs to another artist`,
+        );
+        continue;
+      }
+      await this.write(
+        artist,
+        source,
+        ref.id,
+        `${ARTIST_PAGES[ref.source]}${ref.id}`,
+        MusicCatalogLinkReason.URL_RELATION,
+      );
+      return true;
+    }
+    return false;
+  }
+
+  private async knownAlbums(
+    artist: LinkableArtist & {
+      albums: {
+        source: MusicCatalogSource;
+        title: string;
+        firstReleaseDate: string | null;
+        barcode: string | null;
+        secondaryTypes: unknown;
+      }[];
+      catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
+    },
+    mbid: string | null,
+  ): Promise<MatchableAlbum[]> {
+    const registered = artist.albums
+      .filter((album) => isMusicReleaseGroup(jsonStrings(album.secondaryTypes as string[])))
+      .map((album) => ({
+        source: album.source,
+        title: album.title,
+        artistName: artist.name,
+        year: yearOf(album.firstReleaseDate),
+        barcode: album.barcode,
+      }));
+    // Spec 140, REQ-11
+    const enabled = await this.catalog.enabledSources();
+    const discographies =
+      mbid !== null
+        ? [{ source: MusicCatalogSource.MUSICBRAINZ, sourceId: mbid }]
+        : artist.catalogLinks.filter((link) => enabled.includes(link.source));
+    const listed: MatchableAlbum[] = [];
+    for (const { source, sourceId } of discographies) {
+      try {
+        const albums = await this.catalog.albumsOfArtist(source, sourceId, 'background');
+        listed.push(...albums.filter((album) => isMusicReleaseGroup(album.secondaryTypes)));
+      } catch (error) {
+        if (!isCatalogNotFound(error)) throw error;
+      }
+    }
+    return [...registered, ...listed];
+  }
+
+  private async linkByOverlap(
+    artist: LinkableArtist,
+    source: MusicCatalogSource,
+    known: MatchableAlbum[],
+  ): Promise<void> {
+    const label = `Artist ${artist.id} (${artist.name}): ${source}`;
+    if (new Set(known.map((album) => normalizeAlbumTitle(album.title))).size < MIN_MATCHING_ALBUMS) {
+      this.logger.log(`${label} not linked, too few albums to compare`);
+      return;
+    }
+    const name = normalizeArtistName(artist.name);
+    const namesakes = (await this.catalog.searchArtists(source, artist.name, 'background'))
+      .filter((candidate) => normalizeArtistName(candidate.name) === name)
+      .slice(0, MAX_CANDIDATES);
+
+    const passing: { sourceId: string; sourceUrl: string | null }[] = [];
+    for (const candidate of namesakes) {
+      if (await this.isTaken(source, candidate.sourceId)) continue;
+      if ((await this.overlap(source, candidate.sourceId, known)) >= MIN_MATCHING_ALBUMS) {
+        passing.push(candidate);
+      }
+    }
+
+    if (passing.length === 1) {
+      const [{ sourceId, sourceUrl }] = passing;
+      await this.write(artist, source, sourceId, sourceUrl, MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP);
+    } else if (passing.length > 1) {
+      this.logger.log(
+        `${label} not linked, ambiguous: ${passing.map((candidate) => candidate.sourceId).join(', ')}`,
+      );
+    } else {
+      this.logger.log(`${label} not linked, no candidate shares ${MIN_MATCHING_ALBUMS} albums`);
+    }
+  }
+
+  private async overlap(
+    source: MusicCatalogSource,
+    sourceId: string,
+    known: MatchableAlbum[],
+  ): Promise<number> {
+    let albums: MatchableAlbum[];
+    try {
+      albums = await this.catalog.albumsOfArtist(source, sourceId, 'background');
+    } catch (error) {
+      if (isCatalogNotFound(error)) return 0;
+      throw error;
+    }
+    const matched = known.filter((mine) =>
+      albums.some((theirs) => sameAlbum(mine, theirs, { withinArtist: true })),
+    );
+    return new Set(matched.map((album) => normalizeAlbumTitle(album.title))).size;
+  }
+
+  // Spec 140, NFR-5
+  private async isTaken(source: MusicCatalogSource, sourceId: string): Promise<boolean> {
+    const link = await this.prisma.musicArtistCatalogLink.findUnique({
+      where: { source_sourceId: { source, sourceId } },
+      select: { artistId: true },
+    });
+    return link !== null;
+  }
+
+  private async write(
+    artist: LinkableArtist,
+    source: MusicCatalogSource,
+    sourceId: string,
+    sourceUrl: string | null,
+    linkedBy: MusicCatalogLinkReason,
+  ): Promise<void> {
+    try {
+      await this.prisma.musicArtistCatalogLink.create({
+        data: { artistId: artist.id, source, sourceId, sourceUrl, linkedBy },
+      });
+      this.logger.log(
+        `Artist ${artist.id} (${artist.name}): linked to ${source} ${sourceId} by ${linkedBy}`,
+      );
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      this.logger.log(
+        `Artist ${artist.id} (${artist.name}): ${source} ${sourceId} was linked concurrently`,
+      );
+    }
+  }
+}

@@ -60,6 +60,12 @@ export const SUBTITLE_TEXT_FORMATS = [
 ] as const;
 export const SUBTITLE_IMAGE_FORMATS = ['pgs', 'vobsub', 'dvb'] as const;
 
+// Spec 140, NFR-6
+export const MASKED_SETTING_KEYS: ReadonlySet<string> = new Set([
+  'discogs_token',
+]);
+export const STORED_SETTING_MASK = 'stored';
+
 export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   path_downloads: { kind: 'path', rootId: 'downloads' },
   path_movies: { kind: 'path', rootId: 'library' },
@@ -79,6 +85,10 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   fanart_client_key: { kind: 'secret' },
   // Spec 133, REQ-9
   theaudiodb_api_key: { kind: 'secret' },
+  // Spec 140, REQ-2 REQ-3 NFR-6
+  discogs_token: { kind: 'secret' },
+  music_catalog_discogs_enabled: { kind: 'boolean' },
+  music_catalog_itunes_enabled: { kind: 'boolean' },
   // Spec 127, REQ-1
   music_format: { kind: 'enum', options: [...MUSIC_FORMATS] },
   music_conversion_enabled: { kind: 'boolean' },

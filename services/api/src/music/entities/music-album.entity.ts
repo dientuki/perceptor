@@ -1,5 +1,6 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { MusicTrack } from './music-track.entity';
+import { MusicCatalogSource } from './music-catalog.enum';
 
 // Spec 125, REQ-8 REQ-9 REQ-10 REQ-14
 @ObjectType()
@@ -7,8 +8,23 @@ export class MusicAlbum {
   @Field(() => Int)
   id: number;
 
+  @Field(() => String, { nullable: true })
+  mbid: string | null;
+
+  // Spec 140, REQ-15
+  @Field(() => MusicCatalogSource)
+  source: MusicCatalogSource;
+
   @Field()
-  mbid: string;
+  sourceId: string;
+
+  @Field(() => String, { nullable: true })
+  sourceUrl: string | null;
+
+  @Field(() => [MusicCatalogSource], {
+    description: 'Catalogs that filled fields its own source left empty.',
+  })
+  enrichedFrom: MusicCatalogSource[];
 
   @Field()
   title: string;
@@ -36,8 +52,8 @@ export class MusicAlbum {
   @Field(() => [String])
   genres: string[];
 
-  @Field()
-  editionMbid: string;
+  @Field(() => String, { nullable: true })
+  editionMbid: string | null;
 
   @Field(() => String, { nullable: true })
   barcode: string | null;

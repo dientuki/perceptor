@@ -329,7 +329,7 @@ type Download {
 
 type MusicTrack {
   id: Int!
-  recordingMbid: String!
+  recordingMbid: String
   discNumber: Int!
   position: Int!
   title: String!
@@ -470,11 +470,11 @@ type MusicFileTags {
   genres: [String!]!
   isrc: String
   compilation: Boolean!
-  recordingMbid: String!
-  releaseMbid: String!
-  releaseGroupMbid: String!
+  recordingMbid: String
+  releaseMbid: String
+  releaseGroupMbid: String
   artistMbids: [String!]!
-  albumArtistMbid: String!
+  albumArtistMbid: String
 
   """
   `youtube` or `torrent`; null when the source is unknown (written as PERCEPTOR_PROVIDER).
@@ -1195,7 +1195,19 @@ type TmdbList {
 }
 
 type MusicArtistSearchResult {
-  mbid: String!
+  mbid: String
+
+  """The catalog this row's identity comes from."""
+  source: MusicCatalogSource!
+
+  """The artist's id in `source`."""
+  sourceId: String!
+
+  """The artist's page in `source`."""
+  sourceUrl: String
+
+  """Other catalogs where the same artist was found."""
+  alsoIn: [MusicCatalogSource!]!
   name: String!
   disambiguation: String
   artistType: String
@@ -1218,12 +1230,33 @@ type MusicArtistSearchResult {
   inLibrary: Boolean!
 }
 
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+}
+
 type MusicAlbumSearchResult {
   """MusicBrainz release-group id."""
-  mbid: String!
+  mbid: String
+
+  """The catalog this row's identity comes from."""
+  source: MusicCatalogSource!
+
+  """The album's id in `source`."""
+  sourceId: String!
+
+  """The album's artist id in `source`."""
+  artistSourceId: String
+
+  """The album's page in `source`."""
+  sourceUrl: String
+
+  """Other catalogs where the same album was found."""
+  alsoIn: [MusicCatalogSource!]!
   title: String!
   artistName: String!
-  artistMbid: String!
+  artistMbid: String
   primaryType: String
   secondaryTypes: [String!]!
   year: Int
@@ -1237,11 +1270,20 @@ type MusicAlbumSearchResult {
 type MusicSearchResults {
   artists: [MusicArtistSearchResult!]!
   albums: [MusicAlbumSearchResult!]!
+
+  """Enabled sources that failed or timed out for this search."""
+  unavailableSources: [MusicCatalogSource!]!
 }
 
 type MusicAlbum {
   id: Int!
-  mbid: String!
+  mbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  sourceUrl: String
+
+  """Catalogs that filled fields its own source left empty."""
+  enrichedFrom: [MusicCatalogSource!]!
   title: String!
   primaryType: String
   secondaryTypes: [String!]!
@@ -1253,7 +1295,7 @@ type MusicAlbum {
   year: Int
   coverUrl: String
   genres: [String!]!
-  editionMbid: String!
+  editionMbid: String
   barcode: String
   inLibrary: Boolean!
 
@@ -1267,9 +1309,31 @@ type MusicAlbum {
   artist: MusicArtist!
 }
 
+type MusicCatalogLink {
+  source: MusicCatalogSource!
+  sourceId: String!
+
+  """The artist's page in that catalog."""
+  sourceUrl: String
+  linkedBy: MusicCatalogLinkReason!
+}
+
+"""How an artist got linked to a catalog."""
+enum MusicCatalogLinkReason {
+  REGISTRATION
+  URL_RELATION
+  DISCOGRAPHY_OVERLAP
+}
+
 type MusicArtist {
   id: Int!
-  mbid: String!
+  mbid: String
+
+  """The catalog the artist was registered from."""
+  source: MusicCatalogSource!
+
+  """Every catalog the artist is linked to, its own source included."""
+  catalogLinks: [MusicCatalogLink!]!
   name: String!
   disambiguation: String
   artistType: String
@@ -2144,12 +2208,12 @@ type Mutation {
   """
   Registers the artist and follows its whole discography. Returns before the discography arrives.
   """
-  addMusicArtist(mbid: String!): MusicArtist!
+  addMusicArtist(mbid: String, source: MusicCatalogSource, sourceId: String): MusicArtist!
 
   """
   Registers one album (release group) and its artist; adds only that album to the caller's library.
   """
-  addMusicAlbum(mbid: String!): MusicAlbum!
+  addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
   setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
   removeMusicArtist(id: Int!): TitleRemoval!
   removeMusicAlbum(id: Int!): TitleRemoval!

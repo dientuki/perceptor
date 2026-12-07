@@ -765,3 +765,8 @@ The library root must be writable by the worker's uid for a new `path_music` fol
 - **Contained.** A listed path that resolves outside `inputDir`, lexically or through a symlink (`realpath`), is never probed or read and is reported `readable: false`. A probe failure or a file with no audio stream is also `readable: false`, never dropped and never a job failure.
 - **Failure.** Details with no `inputDir`/`files`, or an `inputDir` that is missing, report `musicTorrentScanFailed(error.music.scan_failed)`. `error.music.download_gone` from any call ends the job silently; any other keyed refusal (`error.auth.unauthenticated` included) is logged and rethrown as `UnrecoverableError`. Every call goes through `deliverReport`.
 - **Crash.** It runs on the `music-convert` `Worker`, constructed after `encodeWorkerStarted`, so `api` requeues an orphaned scan once (`131` NFR-3).
+
+## Music tracks with no MusicBrainz ids (`140-music-additional-catalogs`)
+
+The four MBID fields of `MusicFileTags` are nullable and `artistMbids` may be empty. `music_tag.py`'s
+`present()`/`strings()` already omit them; never strip or default them in TypeScript.

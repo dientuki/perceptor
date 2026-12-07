@@ -23,6 +23,25 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-07: `140-music-additional-catalogs` (implemented, 6 of 14 ACs observed)
+
+**Scope.** `api`, `web`, `worker`. Migrations `music_additional_catalogs` and `widen_music_cover_url`
+(78 in total). Contract: `graphql-contract.md` § 140; `artistSourceId` amended to nullable.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 179 suites, 3252 tests passed (baseline 169 / 3107) / 0 errors |
+| `worker` tests / typecheck | 84 files, 1420 tests passed / 0 errors |
+| `music` tests (untouched) | 10 files, 133 tests passed |
+| `web` typecheck | 0 errors |
+| `web` lint | fails: 133 errors, 65 warnings, the same count the `web` agent measured before its edits |
+| `bin/comments` | PASS |
+| `prisma migrate status` | up to date |
+
+- **Matcher fix after the pass** (AC-1 duplicates): `api` 3265 tests passed, 0 type errors; AC-1 then held live.
+- **Live pass** (dev stack, real Discogs token): see the table in the spec's Amendments.
+- **Not run.** `bin/npm web run build` (dev stack up).
+
 ## 2026-12-05: `139` Amendments 0.3.0, same-album `SONG` window (`music` only)
 
 **Scope.** `music` only: no schema change, no contract change. A `SONG` whose YouTube Music album

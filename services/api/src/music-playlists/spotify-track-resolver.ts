@@ -22,7 +22,7 @@ export type SpotifyTrackQuery = PlaylistEntryQuery & {
 export type SharedMatch = {
   trackId: number;
   albumId: number;
-  albumMbid: string;
+  albumMbid: string | null;
 };
 
 // Spec 129, REQ-4 REQ-5 REQ-6 REQ-8 REQ-16
@@ -45,7 +45,7 @@ export class SpotifyTrackResolver {
     let albumId: number;
     if (shared !== null) {
       // Spec 129, REQ-8
-      await this.registration.addAlbum(shared.albumMbid, userId);
+      await this.own(shared, userId);
       trackId = shared.trackId;
       albumId = shared.albumId;
     } else {
@@ -78,7 +78,7 @@ export class SpotifyTrackResolver {
       if (trackId !== matched.id) {
         const winner = await this.sharedMatch(track.spotifyTrackId);
         if (winner) {
-          await this.registration.addAlbum(winner.albumMbid, userId);
+          await this.own(winner, userId);
           albumId = winner.albumId;
         }
       }
@@ -86,6 +86,12 @@ export class SpotifyTrackResolver {
 
     await this.acquisition.acquireTrack(trackId, userId);
     return { trackId, albumId };
+  }
+
+  // Spec 140, NFR-3
+  private async own(match: SharedMatch, userId: string): Promise<void> {
+    if (match.albumMbid === null) await this.registration.linkOwners(match.albumId, [userId]);
+    else await this.registration.addAlbum(match.albumMbid, userId);
   }
 
   async sharedMatch(spotifyTrackId: string): Promise<SharedMatch | null> {

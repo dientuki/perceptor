@@ -60,9 +60,18 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS]:
     'This title is already being refreshed, try again in a moment',
   [ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE]:
-    'Could not reach MusicBrainz. Try again in a while.',
-  [ERROR_KEYS.MUSIC_NOT_FOUND]: 'MusicBrainz has no such artist or album.',
+    'Could not reach any music catalog. Try again in a while.',
+  [ERROR_KEYS.MUSIC_NOT_FOUND]: 'The catalog has no such artist or album.',
+  [ERROR_KEYS.MUSIC_INVALID_CATALOG_REFERENCE]: 'Invalid catalog reference.',
+  [ERROR_KEYS.MUSIC_CATALOG_SOURCE_DISABLED]:
+    'That catalog is not enabled on this installation.',
+  [ERROR_KEYS.MUSIC_CATALOG_SOURCE_UNAVAILABLE]:
+    'Could not reach {source}. Try again in a while.',
+  [ERROR_KEYS.MUSIC_DISCOGS_UNAUTHORIZED]:
+    'Discogs rejected the token configured in Settings → Music.',
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]:
+    'This album does not come from MusicBrainz and has no other editions.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
     'That edition does not belong to this album.',
   [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',

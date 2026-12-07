@@ -6,9 +6,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { addMusicArtistAction } from "@/actions/music";
 import Button from "@/components/ui/button/Button";
+import type { MusicCatalogReference } from "@/types/music";
 
 type Props = {
-  mbid: string;
+  reference: MusicCatalogReference | null;
   followed?: boolean;
 };
 
@@ -16,19 +17,27 @@ const ERROR_CLASS =
   "rounded-lg bg-red-50 px-3 py-2 text-theme-sm text-red-700 dark:bg-red-500/10 dark:text-red-400";
 
 // Spec 125, REQ-6
-export default function FollowArtistButton({ mbid, followed = false }: Props) {
+export default function FollowArtistButton({
+  reference,
+  followed = false,
+}: Props) {
   const t = useTranslations("music");
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sourceDisabled, setSourceDisabled] = useState(false);
 
   const handleFollow = async () => {
+    if (!reference) return;
     setPending(true);
     setError(null);
     try {
-      const result = await addMusicArtistAction(mbid);
+      const result = await addMusicArtistAction(reference);
       if ("error" in result) {
         setError(result.error);
+        setSourceDisabled(
+          result.errorKey === "error.music.catalog_source_disabled",
+        );
         return;
       }
       router.refresh();
@@ -54,14 +63,16 @@ export default function FollowArtistButton({ mbid, followed = false }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Button
-        size="sm"
-        onClick={handleFollow}
-        disabled={pending}
-        startIcon={<UserPlus size={18} />}
-      >
-        {pending ? t("artist.followPending") : t("artist.follow")}
-      </Button>
+      {reference && !sourceDisabled && (
+        <Button
+          size="sm"
+          onClick={handleFollow}
+          disabled={pending}
+          startIcon={<UserPlus size={18} />}
+        >
+          {pending ? t("artist.followPending") : t("artist.follow")}
+        </Button>
+      )}
       {error && (
         <p role="alert" className={ERROR_CLASS}>
           {error}

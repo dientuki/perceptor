@@ -489,6 +489,23 @@ describe('MusicLibraryService', () => {
     });
   });
 
+  // Spec 140, REQ-8
+  describe('editions of an album from another catalog', () => {
+    it('refuses to list or switch them and never asks MusicBrainz', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, mbid: null, editionMbid: null });
+
+      for (const call of [service.editions(10, USER), service.setEdition(10, 'r', USER)]) {
+        await expect(call).rejects.toMatchObject({
+          status: 400,
+          response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED } },
+        });
+      }
+      expect(musicBrainz.editionsOfReleaseGroup).not.toHaveBeenCalled();
+      expect(musicBrainz.release).not.toHaveBeenCalled();
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('setMusicAlbumEdition', () => {
     beforeEach(() => {
       prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, mbid: ALBUM_GROUP, editionMbid: 'old' });

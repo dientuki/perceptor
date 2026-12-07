@@ -49,6 +49,12 @@ export const ERROR_KEYS = {
   MUSIC_NOT_FOUND: 'error.music.not_found',
   MUSIC_NOT_AVAILABLE: 'error.music.not_available',
   MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
+  MUSIC_EDITION_UNSUPPORTED: 'error.music.edition_unsupported',
+  // Spec 140, REQ-7
+  MUSIC_INVALID_CATALOG_REFERENCE: 'error.music.invalid_catalog_reference',
+  MUSIC_CATALOG_SOURCE_DISABLED: 'error.music.catalog_source_disabled',
+  MUSIC_CATALOG_SOURCE_UNAVAILABLE: 'error.music.catalog_source_unavailable',
+  MUSIC_DISCOGS_UNAUTHORIZED: 'error.music.discogs_unauthorized',
   // Spec 126
   MUSIC_INVALID_YOUTUBE_LINK: 'error.music.invalid_youtube_link',
   MUSIC_NOT_MATCHED_YET: 'error.music.not_matched_yet',

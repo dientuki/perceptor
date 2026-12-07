@@ -1,0 +1,126 @@
+import { MatchableAlbum, sameAlbum } from './album-match';
+
+function musicBrainz(title: string, year: number | null, barcode: string | null = null): MatchableAlbum {
+  return { source: 'MUSICBRAINZ', title, artistName: 'Beckett', year, barcode };
+}
+
+function itunes(title: string, year: number | null, barcode: string | null = null): MatchableAlbum {
+  return { source: 'ITUNES', title, artistName: 'Beckett', year, barcode };
+}
+
+const within = { withinArtist: true };
+
+// This suite exists because the matcher is wrong without any error anywhere
+// when it misses (Spec 140, REQ-5 AC-1): the same album is registered twice,
+// both acquirable and filed into two folders, and a false match means an album
+// is never registered at all. The Beckett pairs are the titles and years that
+// MusicBrainz, Discogs and the iTunes API answered for that artist on
+// 2026-12-07.
+describe('sameAlbum', () => {
+  it.each([
+    ['The Off-World Project', 2014, 'The Off-World Project', 2014],
+    ['Search of 34', 2014, 'Search Of 34', 2014],
+    ['PRIMETIME', 2016, 'Primetime', 2016],
+    ['AirGames Anthology', 2017, 'Airgames Anthology - EP', 2017],
+    ['FIVE', 2017, 'Five', 2017],
+    ['Lost Sectors. Volume 1', 2018, 'Lost Sectors, Vol. 1', 2019],
+    ['Lost Sectors. Volume 3', 2018, 'Lost Sectors, Vol. 3', 2019],
+    ['Top Run', 2020, 'Top-Run (Original Game Soundtrack) - EP', 2020],
+  ])('matches %s (%i) with %s (%i)', (left, leftYear, right, rightYear) => {
+    expect(sameAlbum(musicBrainz(left, leftYear), itunes(right, rightYear), within)).toBe(true);
+    expect(sameAlbum(itunes(right, rightYear), musicBrainz(left, leftYear), within)).toBe(true);
+  });
+
+  it.each([
+    ['Lost Sectors. Volume 3', 'Lost Sectors, Vol. 4'],
+    ['Vocal Free', 'Vocal Free (Instrumentals)'],
+    ['Retrograde', 'Retrograde (Instrumental Version)'],
+    ['Shine', 'Shine (Acoustic Version)'],
+    ['Moonlight Kiss', 'Moonlight Kiss [Van Derand "Sunset" Remix] - Single'],
+    ['Blue Lines', 'Blue Lines (2012 Remix Mix/Master)'],
+    ['Blue Lines', 'Blue Lines (Instrumental Mix/Master)'],
+    ['Blue Lines', 'Blue Lines (Live 2012 Mix/Master)'],
+    ['Blue Lines', 'Blue Lines (Acoustic Mix/Master)'],
+    ['Blue Lines', 'Blue Lines [Karaoke Mix/Master]'],
+    ['Blue Lines', 'Blue Lines (Demo Mix/Master)'],
+    ['?', '!'],
+  ])('keeps %s apart from %s', (left, right) => {
+    expect(sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within)).toBe(false);
+  });
+
+  it.each([
+    'Primetime (Deluxe Edition)',
+    'Primetime (Remastered 2015)',
+    'Primetime [Expanded]',
+    'Primetime (10th Anniversary Edition)',
+    'Primetime (Bonus Track Version)',
+    'Primetime (2012 Mix/Master)',
+    'Primetime [Mix / Master]',
+    'The Primetime - Single',
+    'Prímetime',
+  ])('drops the edition marker or decoration in %s', (title) => {
+    expect(sameAlbum(musicBrainz('Primetime', 2016), itunes(title, 2016))).toBe(true);
+  });
+
+  it.each([
+    ['Tapeless - テープレス', 'Tapeless', 2019],
+    ['Top-Run: Soundtrack', 'Top Run', 2020],
+    ['Top-Run: Soundtrack', 'Top-Run (Original Game Soundtrack) - EP', 2020],
+  ])('matches the Discogs title %s with %s', (discogs, other, year) => {
+    const left: MatchableAlbum = { ...itunes(discogs, year), source: 'DISCOGS' };
+    for (const right of [musicBrainz(other, year), itunes(other, year)]) {
+      expect(sameAlbum(left, right, within)).toBe(true);
+      expect(sameAlbum(right, left, within)).toBe(true);
+    }
+  });
+
+  it.each([
+    ['Tapeless', 'Tapeless - リミックス'],
+    ['Tapeless', 'Tapeless - インストゥルメンタル'],
+    ['Tapeless', 'Tapeless - ライブ'],
+    ['Tapeless', 'Tapeless - 第二章'],
+    ['Tapeless', 'Tapeless - テープレス 2'],
+    ['Tapeless', 'Tapeless - Remixes'],
+    ['Tapeless - 朝', 'Tapeless - 夜'],
+    ['Top Run', 'Top Run: Remixes'],
+    ['Top Run', 'Top-Run: Soundtrack Vol. 2'],
+    ['Top Run Vol. 1: Soundtrack', 'Top Run Vol. 2: Soundtrack'],
+  ])('does not take the suffix off %s versus %s', (left, right) => {
+    expect(sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within)).toBe(false);
+    expect(sameAlbum(itunes(right, 2020), musicBrainz(left, 2020), within)).toBe(false);
+  });
+
+  it('matches a later Mix/Master reissue inside one artist', () => {
+    expect(
+      sameAlbum(musicBrainz('Blue Lines', 1991), itunes('Blue Lines (2012 Mix/Master)', 2012), within),
+    ).toBe(true);
+  });
+
+  it('matches a barcode whatever the titles say, ignoring leading zeros', () => {
+    expect(
+      sameAlbum(musicBrainz('One title', 2000, '0075678164521'), itunes('Another', 2020, '75678164521')),
+    ).toBe(true);
+  });
+
+  it('does not treat two missing barcodes as the same barcode', () => {
+    expect(sameAlbum(musicBrainz('One', 2000, ''), itunes('Two', 2000, null))).toBe(false);
+  });
+
+  it('accepts a later year only inside one artist and only from a non-MusicBrainz source', () => {
+    expect(sameAlbum(musicBrainz('Retrograde', 2015), itunes('Retrograde', 2022), within)).toBe(true);
+    expect(sameAlbum(musicBrainz('Retrograde', 2015), itunes('Retrograde', 2022))).toBe(false);
+    expect(sameAlbum(musicBrainz('Retrograde', 2022), itunes('Retrograde', 2015), within)).toBe(false);
+  });
+
+  it('never merges two MusicBrainz albums, whatever they share', () => {
+    const album = musicBrainz('FIVE', 2017, '123');
+    expect(sameAlbum(album, { ...album })).toBe(false);
+    expect(sameAlbum(album, { ...album }, within)).toBe(false);
+  });
+
+  it('keeps the same title by another artist apart outside a discography', () => {
+    expect(
+      sameAlbum(musicBrainz('Shine', 2021), { ...itunes('Shine', 2021), artistName: 'Collective Soul' }),
+    ).toBe(false);
+  });
+});

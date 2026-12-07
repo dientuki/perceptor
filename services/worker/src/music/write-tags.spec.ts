@@ -275,6 +275,52 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       }
     });
 
+    // Spec 140, REQ-16
+    it('writes no MusicBrainz tag for missing ids and still writes everything else', async () => {
+      const noMbids: MusicFileTags = {
+        ...FULL,
+        recordingMbid: null,
+        releaseMbid: null,
+        releaseGroupMbid: null,
+        albumArtistMbid: null,
+        artistMbids: [],
+      };
+      const { part, before, after } = await tagged(ext, noMbids, cover, 'no-mbids');
+      expect(after).toBe(before);
+
+      const back = readback(part, ext);
+      expect(Object.keys(back).filter((key) => /musicbrainz/i.test(key))).toEqual([]);
+
+      const { tags, attachedPictures } = probe(part);
+      expect(Object.keys(tags).filter((key) => /musicbrainz/i.test(key))).toEqual([]);
+      expect(tags.title).toBe('Enter Sandman');
+      expect(tags.artist).toBe('Metallica feat. Michael Kamen');
+      expect(tags.album_artist).toBe('Metallica');
+      expect(tags.album).toBe('S&M');
+      expect(tags.date).toBe('1999');
+      expect(tags.compilation).toBe('1');
+      if (ext === 'mp3' || ext === 'm4a') {
+        expect(tags.track).toBe('9/10');
+        expect(tags.disc).toBe('2/2');
+      } else {
+        expect(tags.track).toBe('9');
+        expect(tags.tracktotal).toBe('10');
+        expect(tags.disc).toBe('2');
+        expect(tags.disctotal).toBe('2');
+      }
+      if (ext === 'm4a') expect(back['©gen']).toEqual(['Heavy metal', 'Thrash metal', 'Rock']);
+      else expect(tags.genre).toBe(ext === 'mp3' ? 'Heavy metal' : 'Heavy metal;Thrash metal;Rock');
+      expect(ext === 'mp3' ? tags.tsrc : tags.isrc).toBe(FULL.isrc);
+      expect(perceptorTags(back, ext)).toEqual({
+        PERCEPTOR_SOURCE: 'Metallica S+M/CD2/09 Enter Sandman.flac',
+        PERCEPTOR_PROVIDER: 'torrent',
+        PERCEPTOR_VERSION: perceptorVersion(),
+        PERCEPTOR_ENCODED_AT: '2026-12-04T10:20:30Z',
+        PERCEPTOR_SOURCE_QUALITY: 'MP3 V0',
+      });
+      expect(attachedPictures).toEqual([{ codec: 'mjpeg', width: 64, height: 48 }]);
+    });
+
     it('writes the five PERCEPTOR_ provenance tags in the native form and keeps the packets', async () => {
       const { part, before, after } = await tagged(ext, FULL, cover, 'provenance');
       expect(after).toBe(before);

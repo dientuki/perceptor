@@ -5,6 +5,10 @@ export interface MbRawGenre {
   count?: number;
 }
 
+export interface MbRawUrlRelations {
+  relations?: { url?: { resource?: string } }[];
+}
+
 export interface MbRawArtist {
   id: string;
   name: string;

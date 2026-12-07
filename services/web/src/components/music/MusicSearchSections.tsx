@@ -5,9 +5,15 @@ import { useState } from "react";
 import { addMusicAlbumAction, addMusicArtistAction } from "@/actions/music";
 import AlbumCard from "@/components/music/AlbumCard";
 import ArtistCard from "@/components/music/ArtistCard";
+import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import MusicResultAction from "@/components/music/MusicResultAction";
+import { musicCatalogKey, referenceOf } from "@/lib/music-catalog";
 import { musicTypeLabel } from "@/lib/music-type";
-import type { MusicAddResult, MusicSearchResults } from "@/types/music";
+import type {
+  MusicAddResult,
+  MusicCatalogReference,
+  MusicSearchResults,
+} from "@/types/music";
 
 type Props = {
   results: MusicSearchResults | null;
@@ -15,6 +21,8 @@ type Props = {
   showArtists?: boolean;
   showAlbums?: boolean;
 };
+
+const CATALOG_SOURCE_DISABLED_KEY = "error.music.catalog_source_disabled";
 
 const GRID_CLASS =
   "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4";
@@ -36,24 +44,37 @@ export default function MusicSearchSections({
   const [addedArtists, setAddedArtists] = useState<Record<string, string>>({});
   const [addedAlbums, setAddedAlbums] = useState<Record<string, string>>({});
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
+  const [disabledCards, setDisabledCards] = useState<Record<string, true>>({});
+  const [lastResults, setLastResults] = useState(results);
+
+  // Spec 140, REQ-7
+  if (results !== lastResults) {
+    setLastResults(results);
+    setCardErrors({});
+    setDisabledCards({});
+  }
 
   const add = async (
-    mbid: string,
-    action: (mbid: string) => Promise<MusicAddResult>,
+    key: string,
+    reference: MusicCatalogReference,
+    action: (reference: MusicCatalogReference) => Promise<MusicAddResult>,
     record: (id: string) => void,
   ) => {
-    setAdding(mbid);
-    setCardErrors(({ [mbid]: _cleared, ...rest }) => rest);
+    setAdding(key);
+    setCardErrors(({ [key]: _cleared, ...rest }) => rest);
     try {
-      const result = await action(mbid);
+      const result = await action(reference);
       if ("error" in result) {
-        setCardErrors((prev) => ({ ...prev, [mbid]: result.error }));
+        setCardErrors((prev) => ({ ...prev, [key]: result.error }));
+        if (result.errorKey === CATALOG_SOURCE_DISABLED_KEY) {
+          setDisabledCards((prev) => ({ ...prev, [key]: true }));
+        }
       } else {
         record(result.id);
       }
     } catch (err) {
       console.error("Error al agregar música:", err);
-      setCardErrors((prev) => ({ ...prev, [mbid]: t("search.errorAdd") }));
+      setCardErrors((prev) => ({ ...prev, [key]: t("search.errorAdd") }));
     } finally {
       setAdding(null);
     }
@@ -79,6 +100,18 @@ export default function MusicSearchSections({
 
   return (
     <div className="space-y-6">
+      {results.unavailableSources.length > 0 && (
+        <p
+          role="status"
+          className="rounded-lg bg-warning-50 px-4 py-3 text-warning-700 dark:bg-warning-500/10 dark:text-warning-400"
+        >
+          {t("search.sources_unavailable", {
+            sources: results.unavailableSources
+              .map((source) => t(`sources.${source}`))
+              .join(", "),
+          })}
+        </p>
+      )}
       <section className="space-y-3" hidden={!showArtists}>
         <h2 className={HEADING_CLASS}>{t("search.artists")}</h2>
         {results.artists.length === 0 ? (
@@ -86,14 +119,22 @@ export default function MusicSearchSections({
         ) : (
           <div className={GRID_CLASS}>
             {results.artists.map((artist) => {
+              const key = musicCatalogKey(artist);
               const ownedId =
-                addedArtists[artist.mbid] ??
+                addedArtists[key] ??
                 (artist.inLibrary && artist.artistId !== null
                   ? String(artist.artistId)
                   : null);
               return (
                 <ArtistCard
-                  key={artist.mbid}
+                  key={key}
+                  catalog={
+                    <CatalogSourceBadge
+                      source={artist.source}
+                      sourceUrl={artist.sourceUrl}
+                      alsoIn={artist.alsoIn}
+                    />
+                  }
                   name={artist.name}
                   disambiguation={artist.disambiguation}
                   artistType={artist.artistType}
@@ -104,14 +145,16 @@ export default function MusicSearchSections({
                   action={
                     <MusicResultAction
                       ownedHref={ownedId ? `/music/artists/${ownedId}` : null}
-                      adding={adding === artist.mbid}
-                      error={cardErrors[artist.mbid]}
+                      adding={adding === key}
+                      error={cardErrors[key]}
+                      canAdd={!disabledCards[key]}
                       onAdd={() =>
-                        add(artist.mbid, addMusicArtistAction, (id) =>
-                          setAddedArtists((prev) => ({
-                            ...prev,
-                            [artist.mbid]: id,
-                          })),
+                        add(
+                          key,
+                          referenceOf(artist),
+                          addMusicArtistAction,
+                          (id) =>
+                            setAddedArtists((prev) => ({ ...prev, [key]: id })),
                         )
                       }
                     />
@@ -129,14 +172,22 @@ export default function MusicSearchSections({
         ) : (
           <div className={GRID_CLASS}>
             {results.albums.map((album) => {
+              const key = musicCatalogKey(album);
               const ownedId =
-                addedAlbums[album.mbid] ??
+                addedAlbums[key] ??
                 (album.inLibrary && album.albumId !== null
                   ? String(album.albumId)
                   : null);
               return (
                 <AlbumCard
-                  key={album.mbid}
+                  key={key}
+                  catalog={
+                    <CatalogSourceBadge
+                      source={album.source}
+                      sourceUrl={album.sourceUrl}
+                      alsoIn={album.alsoIn}
+                    />
+                  }
                   title={album.title}
                   artistName={album.artistName}
                   year={album.year}
@@ -150,14 +201,16 @@ export default function MusicSearchSections({
                   action={
                     <MusicResultAction
                       ownedHref={ownedId ? `/music/albums/${ownedId}` : null}
-                      adding={adding === album.mbid}
-                      error={cardErrors[album.mbid]}
+                      adding={adding === key}
+                      error={cardErrors[key]}
+                      canAdd={!disabledCards[key]}
                       onAdd={() =>
-                        add(album.mbid, addMusicAlbumAction, (id) =>
-                          setAddedAlbums((prev) => ({
-                            ...prev,
-                            [album.mbid]: id,
-                          })),
+                        add(
+                          key,
+                          referenceOf(album),
+                          addMusicAlbumAction,
+                          (id) =>
+                            setAddedAlbums((prev) => ({ ...prev, [key]: id })),
                         )
                       }
                     />

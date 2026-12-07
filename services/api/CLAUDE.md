@@ -686,7 +686,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   `MediaSource` on purpose: a cascade would delete the evidence along with the media, and the file
   path is the only (deliberately weak) join key.
 - **`settings/`** — key/value settings with a typed catalog in `settings.catalog.ts` and server-side
-  validation in `updateMany`. Since `029-settings-screen-tabs`, `settings`/`updateSettings` carry
+  validation in `updateMany`. Since `140`, `discogs_token` is masked by the resolver (`stored` or empty) in `settings`/`updateSettings`, and `updateMany` skips an entry whose value is `stored`. Since `029-settings-screen-tabs`, `settings`/`updateSettings` carry
   `@UseGuards(AdminGuard)` **per method** (the `ffprobe-logs.resolver.ts` split, not
   `UsersResolver`'s class-level form), and a third method, `@Public() defaultUiLocale`, deliberately
   sits outside that guard — `web` reads it while rendering `/login`, before it knows who is asking.
@@ -910,13 +910,14 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
 
 - **`music/`** (`125-music-catalog`). The music catalog is a sibling of `media/`, not a third
   `MediaType`. It never goes through `MediaDispatchService`, `CatalogSearchService` or `MEDIA_TYPE`,
-  because its ids are MusicBrainz UUIDs. The module has three services and three resolvers:
+  because its ids are catalog ids (MusicBrainz UUIDs, and since `140` Discogs and iTunes ids; see
+  "Additional music catalogs" below). The module has three services and three resolvers:
   - `music-search.service.ts` caches raw rows for 600 s under `music:search:<normalizeQuery>`, using
     `indexer/`'s exported `normalizeQuery`, and enriches each result for the caller after the
     cache.
   - `music-registration.service.ts` handles `addMusicArtist`/`addMusicAlbum` (P2002 re-read) and the
     detached discography fetch:
-    - the fetch takes a `music:discography:<mbid>` `SET NX` claim, refreshed after each album;
+    - the fetch takes a `music:discography:<artistId>` `SET NX` claim, refreshed after each album;
     - it skips non-music secondary types through `release-group-filter.ts`, links every album to
       every current follower, and stamps `discographySyncedAt` only after a full success;
     - `onApplicationBootstrap` releases every leftover claim. That is sound only because exactly one
@@ -1405,3 +1406,18 @@ Two pure files build the tag values:
   - `music` reports an age-gated video as `error.music.age_restricted`, `retryable: true`.
   - `MusicReportsService.failed()` first computes the key to store: the `_with_cookies` variant when YouTube cookies are configured, mirroring `blocked()`, otherwise the sent key cut to 100 characters.
   - It then runs its idempotency check against that key, so a repeated report is acknowledged instead of answered `download_gone`.
+
+## Additional music catalogs (`140-music-additional-catalogs`)
+
+- **Sources.** `MUSICBRAINZ` > `DISCOGS` > `ITUNES`. `music/catalog/catalog-sources.service.ts` decides what is enabled (Discogs needs `discogs_token`; MusicBrainz cannot be turned off) and adapts every client to the neutral shape in `music/catalog/types.ts`. `clients/discogs/` and `clients/itunes/` each own a `request-gate.ts` gate; background work passes `'background'` priority. The MusicBrainz gate is plain FIFO, so background passes stay sequential.
+- **Identity.** A row is `(source, sourceId)`; an artist is found through `MusicArtistCatalogLink`. MBID columns are nullable, so everything MBID-keyed (editions, artist images, the `128`/`139` backfills, Cover Art Archive requests) skips a row without one.
+- **Matching.** `music/catalog/album-match.ts`: barcode, else normalized title and year (within one artist a later year from a non-MusicBrainz source also matches). It ignores the release type; the discography fetch adds that: an MB group only merges into a registered album of the same type, two entries of one catalog only collapse for iTunes editions of the same type.
+- **Linking** (`music-catalog-link.service.ts`): MusicBrainz URL relationships, else the single namesake sharing two albums. An artist with no MBID is compared through its own linked catalog's discography. A link is never removed.
+- **Discography** (`syncDiscography(artistId)`): clears `discographySyncedAt`, links, then reads each linked and enabled source in priority order. The stamp returns only when linking and every album succeeded, so a failure or a crash is resumed by `resumeIfPending`. An external album with no content is skipped, not failed.
+- **Enrichment** (`music-enrichment.service.ts`) fills only empty fields of an album (cover, genres, a more precise date) and records `enrichedFrom`.
+- **Boot pass** (`music-catalog-backfill.service.ts`): followed artists with no `catalogLinksCheckedAt`, then unchecked albums; five consecutive failures stop it until the next boot.
+- **Filing.** Null MBIDs are passed through, `artistMbids` is `[]`, and `MusicCoverService.stage` falls back to `coverOriginalUrl` after the Cover Art Archive.
+- **Limitations.**
+  - Turning a source on (or storing a Discogs token) later re-runs nothing: artists already stamped `catalogLinksCheckedAt` and albums already stamped `enrichmentCheckedAt` are not revisited by the boot pass, and an already-synced discography is not fetched again.
+  - If MusicBrainz fails during a fetch while another catalog answers, the shared albums are registered with the other catalog's identity and keep it.
+  - A MusicBrainz release group with no edition fails on every fetch, so that artist stays unsynced and is fetched again on each page view.

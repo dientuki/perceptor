@@ -4032,6 +4032,154 @@ Stored keys (on `MusicTrackDownload` / `MusicTrack.lastError`, never thrown):
 | yt-dlp: sign in to confirm age / age-restricted, no YouTube cookies stored | `error.music.age_restricted` | `true` |
 | Same, with cookies stored | `error.music.age_restricted_with_cookies` | `true` |
 
+## 140 — Discogs and iTunes as music catalogs
+
+```graphql
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+}
+
+"""How an artist got linked to a catalog (REQ-9, REQ-11)."""
+enum MusicCatalogLinkReason {
+  REGISTRATION
+  URL_RELATION
+  DISCOGRAPHY_OVERLAP
+}
+
+type MusicCatalogLink {
+  source: MusicCatalogSource!
+  sourceId: String!
+  """The artist's page in that catalog."""
+  sourceUrl: String
+  linkedBy: MusicCatalogLinkReason!
+}
+
+type MusicArtistSearchResult {
+  """Null when MusicBrainz does not know this artist (was String!)."""
+  mbid: String
+  """The catalog this row's identity comes from (REQ-5)."""
+  source: MusicCatalogSource!
+  """The artist's id in `source` (the MBID when source is MUSICBRAINZ)."""
+  sourceId: String!
+  """The artist's page in `source`."""
+  sourceUrl: String
+  """Other catalogs where the same artist was found (REQ-5)."""
+  alsoIn: [MusicCatalogSource!]!
+  # name, disambiguation, artistType, country, artistId, logoUrl, thumbUrl, inLibrary unchanged
+}
+
+type MusicAlbumSearchResult {
+  """Null when MusicBrainz does not know this album (was String!)."""
+  mbid: String
+  """Null when the album's artist is not a MusicBrainz artist (was String!)."""
+  artistMbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  """The album's artist id in `source`. Null when the source's search does not give it (Discogs)."""
+  artistSourceId: String
+  sourceUrl: String
+  alsoIn: [MusicCatalogSource!]!
+  # title, artistName, primaryType, secondaryTypes, year, coverUrl, albumId, inLibrary unchanged
+}
+
+type MusicSearchResults {
+  artists: [MusicArtistSearchResult!]!
+  albums: [MusicAlbumSearchResult!]!
+  """Enabled sources that failed or timed out for this search (REQ-6, NFR-2)."""
+  unavailableSources: [MusicCatalogSource!]!
+}
+
+type MusicArtist {
+  """Null for an artist registered from another catalog (was String!)."""
+  mbid: String
+  """The catalog the artist was registered from."""
+  source: MusicCatalogSource!
+  """Every catalog the artist is linked to, its own source included (REQ-9)."""
+  catalogLinks: [MusicCatalogLink!]!
+  # every other field unchanged
+}
+
+type MusicAlbum {
+  """Null for an album registered from another catalog (was String!)."""
+  mbid: String
+  """Null for an album registered from another catalog (was String!)."""
+  editionMbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  sourceUrl: String
+  """Catalogs that filled fields its own source left empty (REQ-12, REQ-13)."""
+  enrichedFrom: [MusicCatalogSource!]!
+  # every other field unchanged
+}
+
+type MusicTrack {
+  """Null for a track of an album registered from another catalog (was String!)."""
+  recordingMbid: String
+  # every other field unchanged
+}
+
+"""Read by worker's music-file job."""
+type MusicFileTags {
+  recordingMbid: String      # was String!
+  releaseMbid: String        # was String!
+  releaseGroupMbid: String   # was String!
+  albumArtistMbid: String    # was String!
+  artistMbids: [String!]!    # unchanged; empty when unknown
+  # every other field unchanged
+}
+
+type Mutation {
+  """Exactly one of `mbid` or (`source` + `sourceId`) (REQ-7)."""
+  addMusicArtist(mbid: String, source: MusicCatalogSource, sourceId: String): MusicArtist!
+  addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
+}
+```
+
+The new Settings (`discogs_token` secret, the two `music_catalog_*_enabled` booleans) go through
+the existing `settings`/`updateSettings` surface, exactly as `fanart_client_key` and
+`theaudiodb_api_key` do. They add no operation.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `searchMusic` and every enabled source failed or timed out | `ServiceUnavailableException`, `error.music.catalog_unavailable` (text changes) | `No se pudo consultar ningún catálogo de música. Probá de nuevo en un rato.` |
+| `searchMusic` and only some sources failed | none — `unavailableSources` lists them | notice: `No se pudo consultar {sources}; se muestran los demás resultados.` (`web` catalog key `music.search.sources_unavailable`) |
+| `addMusicArtist`/`addMusicAlbum` with neither `mbid` nor `source`+`sourceId`, with both, or with only one of `source`/`sourceId` | `BadRequestException`, `error.music.invalid_catalog_reference` | `Referencia de catálogo inválida.` |
+| `addMusicArtist`/`addMusicAlbum` with a `source` that is disabled, or `DISCOGS` with no token stored | `BadRequestException`, `error.music.catalog_source_disabled` | `Ese catálogo no está habilitado en esta instalación.` |
+| `addMusicArtist`/`addMusicAlbum` and the source answers that the id does not exist | `NotFoundException`, `error.music.not_found` (text changes) | `El catálogo no tiene ese artista o álbum.` |
+| `addMusicArtist`/`addMusicAlbum` and Discogs or iTunes is unreachable or errors after retries | `ServiceUnavailableException`, `error.music.catalog_source_unavailable` (param `source`) | `No se pudo consultar {source}. Probá de nuevo en un rato.` |
+| `addMusicArtist`/`addMusicAlbum` with `source: DISCOGS` and Discogs rejects the token (401) | `ServiceUnavailableException`, `error.music.discogs_unauthorized` | `Discogs rechazó el token configurado en Settings → Música.` |
+| `musicAlbumEditions`/`setMusicAlbumEdition` on an album not registered from MusicBrainz | `BadRequestException`, `error.music.edition_unsupported` | `Este álbum no viene de MusicBrainz y no tiene otras ediciones.` |
+
+A failure while linking (REQ-11) or merging (REQ-12) a discography reaches no client: it happens in
+the background, is logged, and is retried on the next fetch.
+
+What each consumer does with them:
+
+- `web`: in search, it renders partial results with the `unavailableSources` notice and the full
+  error state only for `catalog_unavailable`. The add buttons show the error key's text inline and
+  leave the row addable, except `catalog_source_disabled`, which hides the add button for that row.
+  The album page hides the edition switch when `source` is not `MUSICBRAINZ`, so
+  `edition_unsupported` is only a guard. The artist page lists `catalogLinks`. Every `mbid` read
+  in `web` (`types/music.ts`, `actions/music.ts`, the music components) handles `null`. The add
+  action sends `source` + `sourceId` for every result, an MBID only for a `MUSICBRAINZ` one.
+- `worker`: it treats the four `MusicFileTags` MBID fields as optional and omits the matching tag
+  when one is null (REQ-16). No new error.
+
+Cross-service rules not in the SDL:
+
+- `mbid` stays on every type, nullable, and is never removed.
+- `addMusicArtist`/`addMusicAlbum` keep their names. `source: MUSICBRAINZ, sourceId: <mbid>` is
+  equivalent to `mbid: <mbid>`.
+- `sourceId` is opaque. `web` never parses it and only renders `sourceUrl`.
+- `unavailableSources` is non-null; `[]` on a clean search is not a failure.
+- `MusicFileTags.artistMbids` is `[]` when unknown, never `null` or `[null]`.
+- The `source` param of `error.music.catalog_source_unavailable` is the display name (`Discogs`,
+  `Apple Music`), interpolated as is.
+- `settings`/`updateSettings` return `stored` for a stored `discogs_token` (empty otherwise), and
+  `updateSettings` ignores an entry whose value is `stored`.
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding

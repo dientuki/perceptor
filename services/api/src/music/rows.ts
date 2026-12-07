@@ -1,5 +1,5 @@
-import { Prisma } from '@prisma/client';
-import { MbTrack } from '@/clients/musicbrainz/types';
+import { MusicCatalogSource, Prisma } from '@prisma/client';
+import { CatalogGenre, CatalogTrack } from './catalog/types';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
@@ -14,6 +14,10 @@ export type MusicTrackRow = Prisma.MusicTrackGetPayload<object>;
 
 export function jsonStrings(value: Prisma.JsonValue): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+export function catalogSources(value: Prisma.JsonValue): MusicCatalogSource[] {
+  return jsonStrings(value).filter((v): v is MusicCatalogSource => v in MusicCatalogSource);
 }
 
 function genreNames(row: { genres: { votes: number; genre: { name: string } }[] }): string[] {
@@ -34,6 +38,10 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
   return {
     id: row.id,
     mbid: row.mbid,
+    source: row.source,
+    sourceId: row.sourceId,
+    sourceUrl: row.sourceUrl,
+    enrichedFrom: catalogSources(row.enrichedFrom),
     title: row.title,
     artistId: row.artistId,
     primaryType: row.primaryType,
@@ -52,6 +60,7 @@ export function toMusicArtist(row: MusicArtistRow): MusicArtist {
   return {
     id: row.id,
     mbid: row.mbid,
+    source: row.source,
     name: row.name,
     disambiguation: row.disambiguation,
     artistType: row.artistType,
@@ -80,7 +89,7 @@ export function toMusicTrack(row: MusicTrackRow): MusicTrack {
   };
 }
 
-export function trackData(tracks: MbTrack[]) {
+export function trackData(tracks: CatalogTrack[]) {
   return tracks.map((track) => ({
     recordingMbid: track.recordingMbid,
     discNumber: track.discNumber,
@@ -98,4 +107,29 @@ export function trackData(tracks: MbTrack[]) {
 
 export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
+
+// Spec 128, REQ-12 NFR-6
+export async function ensureGenres(
+  prisma: Pick<Prisma.TransactionClient, 'musicGenre'>,
+  genres: CatalogGenre[],
+): Promise<{ genreId: number; votes: number }[]> {
+  if (!genres.length) return [];
+  const names = genres.map((genre) => genre.name);
+  await prisma.musicGenre.createMany({
+    data: names.map((name) => ({ name })),
+    skipDuplicates: true,
+  });
+  const rows = await prisma.musicGenre.findMany({
+    where: { name: { in: names } },
+    select: { id: true, name: true },
+  });
+  const votesById = new Map<number, number>();
+  for (const row of rows) {
+    const votes = genres
+      .filter((genre) => genre.name.localeCompare(row.name, 'und', { sensitivity: 'base' }) === 0)
+      .reduce((max, genre) => Math.max(max, genre.votes), 0);
+    votesById.set(row.id, Math.max(votesById.get(row.id) ?? 0, votes));
+  }
+  return [...votesById.entries()].map(([genreId, votes]) => ({ genreId, votes }));
 }

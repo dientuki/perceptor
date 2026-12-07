@@ -26,6 +26,7 @@ import type {
   MusicAlbumSort,
   MusicArtist,
   MusicCandidatesResult,
+  MusicCatalogReference,
   MusicEdition,
   MusicEditionSwitchResult,
   MusicEditionsResult,
@@ -45,6 +46,8 @@ const NOT_AVAILABLE_KEY = "error.music.not_available";
 const ALBUM_SUMMARY_FIELDS = `
   id
   mbid
+  source
+  sourceId
   title
   primaryType
   secondaryTypes
@@ -84,6 +87,10 @@ const SEARCH_MUSIC_QUERY = `
     searchMusic(query: $query) {
       artists {
         mbid
+        source
+        sourceId
+        sourceUrl
+        alsoIn
         name
         disambiguation
         artistType
@@ -95,6 +102,11 @@ const SEARCH_MUSIC_QUERY = `
       }
       albums {
         mbid
+        source
+        sourceId
+        artistSourceId
+        sourceUrl
+        alsoIn
         title
         artistName
         artistMbid
@@ -105,6 +117,7 @@ const SEARCH_MUSIC_QUERY = `
         albumId
         inLibrary
       }
+      unavailableSources
     }
   }
 `;
@@ -152,6 +165,13 @@ const MUSIC_ARTIST_QUERY = `
       genres
       followed
       discographyPending
+      source
+      catalogLinks {
+        source
+        sourceId
+        sourceUrl
+        linkedBy
+      }
       albums {
         ${ALBUM_SUMMARY_FIELDS}
       }
@@ -166,6 +186,8 @@ const MUSIC_ALBUM_QUERY = `
       firstReleaseDate
       genres
       editionMbid
+      sourceUrl
+      enrichedFrom
       barcode
       status
       downloadedTrackCount
@@ -193,16 +215,16 @@ const MUSIC_ALBUM_EDITIONS_QUERY = `
 `;
 
 const ADD_MUSIC_ARTIST_MUTATION = `
-  mutation AddMusicArtist($mbid: String!) {
-    addMusicArtist(mbid: $mbid) {
+  mutation AddMusicArtist($source: MusicCatalogSource, $sourceId: String) {
+    addMusicArtist(source: $source, sourceId: $sourceId) {
       id
     }
   }
 `;
 
 const ADD_MUSIC_ALBUM_MUTATION = `
-  mutation AddMusicAlbum($mbid: String!) {
-    addMusicAlbum(mbid: $mbid) {
+  mutation AddMusicAlbum($source: MusicCatalogSource, $sourceId: String) {
+    addMusicAlbum(source: $source, sourceId: $sourceId) {
       id
     }
   }
@@ -320,7 +342,12 @@ async function runMutation<T>(
 export async function searchMusicForPage(
   query: string,
 ): Promise<MusicSearchOutcome> {
-  if (!query.trim()) return { results: { artists: [], albums: [] } };
+  const empty: MusicSearchResults = {
+    artists: [],
+    albums: [],
+    unavailableSources: [],
+  };
+  if (!query.trim()) return { results: empty };
 
   const { data, errors } = await fetchGraphQL<{
     searchMusic: MusicSearchResults;
@@ -331,7 +358,7 @@ export async function searchMusicForPage(
     return toActionError(errors[0]);
   }
 
-  return { results: data?.searchMusic ?? { artists: [], albums: [] } };
+  return { results: data?.searchMusic ?? empty };
 }
 
 // Spec 125, REQ-12
@@ -415,12 +442,13 @@ export async function getMusicAlbumEditionsAction(
 }
 
 // Spec 125, REQ-6
-export async function addMusicArtistAction(
-  mbid: string,
-): Promise<MusicAddResult> {
+export async function addMusicArtistAction({
+  source,
+  sourceId,
+}: MusicCatalogReference): Promise<MusicAddResult> {
   const result = await runMutation<{ addMusicArtist: { id: number } | null }>(
     ADD_MUSIC_ARTIST_MUTATION,
-    { mbid },
+    { source, sourceId },
   );
   if ("error" in result) return result;
   const id = result.data.addMusicArtist?.id;
@@ -430,12 +458,13 @@ export async function addMusicArtistAction(
 }
 
 // Spec 125, REQ-7
-export async function addMusicAlbumAction(
-  mbid: string,
-): Promise<MusicAddResult> {
+export async function addMusicAlbumAction({
+  source,
+  sourceId,
+}: MusicCatalogReference): Promise<MusicAddResult> {
   const result = await runMutation<{ addMusicAlbum: { id: number } | null }>(
     ADD_MUSIC_ALBUM_MUTATION,
-    { mbid },
+    { source, sourceId },
   );
   if ("error" in result) return result;
   const id = result.data.addMusicAlbum?.id;

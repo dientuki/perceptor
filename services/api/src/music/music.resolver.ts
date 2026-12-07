@@ -13,6 +13,7 @@ import { MusicAlbumSort } from './entities/music-album-sort.enum';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicEdition } from './entities/music-edition.entity';
+import { MusicCatalogSource } from './entities/music-catalog.enum';
 
 function callerId(principal: AuthPrincipal): string {
   return principal.type === 'user' ? principal.id : '';
@@ -75,9 +76,15 @@ export class MusicResolver {
     description:
       'Registers the artist and follows its whole discography. Returns before the discography arrives.',
   })
-  async addMusicArtist(@Args('mbid') mbid: string, @CurrentUser() principal: AuthPrincipal) {
+  async addMusicArtist(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('mbid', { type: () => String, nullable: true }) mbid?: string | null,
+    @Args('source', { type: () => MusicCatalogSource, nullable: true })
+    source?: MusicCatalogSource | null,
+    @Args('sourceId', { type: () => String, nullable: true }) sourceId?: string | null,
+  ) {
     await this.capabilities.assertMusicEnabled();
-    return this.registration.addArtist(mbid, callerId(principal));
+    return this.registration.addArtistByReference({ mbid, source, sourceId }, callerId(principal));
   }
 
   @Mutation(() => MusicAlbum, {
@@ -85,9 +92,15 @@ export class MusicResolver {
     description:
       "Registers one album (release group) and its artist; adds only that album to the caller's library.",
   })
-  async addMusicAlbum(@Args('mbid') mbid: string, @CurrentUser() principal: AuthPrincipal) {
+  async addMusicAlbum(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('mbid', { type: () => String, nullable: true }) mbid?: string | null,
+    @Args('source', { type: () => MusicCatalogSource, nullable: true })
+    source?: MusicCatalogSource | null,
+    @Args('sourceId', { type: () => String, nullable: true }) sourceId?: string | null,
+  ) {
     await this.capabilities.assertMusicEnabled();
-    return this.registration.addAlbum(mbid, callerId(principal));
+    return this.registration.addAlbumByReference({ mbid, source, sourceId }, callerId(principal));
   }
 
   @Mutation(() => MusicAlbum, { name: 'setMusicAlbumEdition' })

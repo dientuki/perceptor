@@ -14,6 +14,8 @@ import {
   musicTrackFileFacts,
 } from '@/music-acquisition/music-download.projection';
 import { MusicRegistrationService } from './music-registration.service';
+import { CATALOG_SOURCE_PRIORITY } from './catalog/types';
+import { MusicCatalogLink } from './entities/music-catalog-link.entity';
 import {
   startedAlbumWhere,
   heldArtistWhere,
@@ -182,6 +184,17 @@ export class MusicLibraryService {
     return toMusicArtist(row);
   }
 
+  // Spec 140, REQ-9
+  async catalogLinksOf(artistId: number): Promise<MusicCatalogLink[]> {
+    const links = await this.prisma.musicArtistCatalogLink.findMany({
+      where: { artistId },
+      select: { source: true, sourceId: true, sourceUrl: true, linkedBy: true },
+    });
+    return links.sort(
+      (a, b) => CATALOG_SOURCE_PRIORITY.indexOf(a.source) - CATALOG_SOURCE_PRIORITY.indexOf(b.source),
+    );
+  }
+
   async findAlbum(id: number, userId: string): Promise<MusicAlbum | null> {
     const row = await this.prisma.musicAlbum.findFirst({
       where: { id, ...ownedAlbumWhere(userId) },
@@ -192,6 +205,8 @@ export class MusicLibraryService {
 
   async editions(albumId: number, userId: string): Promise<MusicEdition[]> {
     const album = await this.ownedAlbum(albumId, userId);
+    // Spec 140, REQ-8
+    if (album.mbid === null) throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
     const editions = await this.musicBrainz.editionsOfReleaseGroup(album.mbid);
     return editions.map((edition) => ({
       mbid: edition.mbid,
@@ -212,6 +227,8 @@ export class MusicLibraryService {
     userId: string,
   ): Promise<MusicAlbum> {
     const album = await this.ownedAlbum(albumId, userId);
+    // Spec 140, REQ-8
+    if (album.mbid === null) throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
 
     let detail: MbReleaseDetail;
     try {

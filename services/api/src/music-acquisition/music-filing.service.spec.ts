@@ -374,6 +374,29 @@ describe('MusicFilingService', () => {
       });
     });
 
+    // Spec 140, REQ-16
+    it('serves null MBIDs and an empty artist list for an album MusicBrainz does not know', async () => {
+      Object.assign(h.artist, { mbid: null });
+      Object.assign(h.album, { mbid: null, editionMbid: null, coverOriginalUrl: 'https://apple/3000.jpg' });
+      Object.assign(h.tracks[0], { recordingMbid: null });
+      const id = await converted(0);
+
+      const { tags } = await filing.details(id);
+
+      expect(tags).toMatchObject({
+        recordingMbid: null,
+        releaseMbid: null,
+        releaseGroupMbid: null,
+        albumArtistMbid: null,
+        artistMbids: [],
+        compilation: false,
+      });
+      expect(cover.stage).toHaveBeenCalledWith(
+        expect.objectContaining({ mbid: null, coverOriginalUrl: 'https://apple/3000.jpg' }),
+        expect.any(Number),
+      );
+    });
+
     it('fixes the album folder at the first details, so a later layout change keeps the album together', async () => {
       const first = await converted(0);
       const second = await converted(1);

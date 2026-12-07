@@ -23,8 +23,34 @@ export const MUSIC_ALBUM_SORTS: readonly MusicAlbumSort[] = [
   "YEAR",
 ] as const;
 
+// Spec 140, REQ-1
+export type MusicCatalogSource = "MUSICBRAINZ" | "DISCOGS" | "ITUNES";
+
+// Spec 140, REQ-9
+export type MusicCatalogLinkReason =
+  | "REGISTRATION"
+  | "URL_RELATION"
+  | "DISCOGRAPHY_OVERLAP";
+
+export interface MusicCatalogLink {
+  source: MusicCatalogSource;
+  sourceId: string;
+  sourceUrl: string | null;
+  linkedBy: MusicCatalogLinkReason;
+}
+
+// Spec 140, REQ-7
+export interface MusicCatalogReference {
+  source: MusicCatalogSource;
+  sourceId: string;
+}
+
 export interface MusicArtistSearchResult {
-  mbid: string;
+  mbid: string | null;
+  source: MusicCatalogSource;
+  sourceId: string;
+  sourceUrl: string | null;
+  alsoIn: MusicCatalogSource[];
   name: string;
   disambiguation: string | null;
   artistType: string | null;
@@ -36,10 +62,15 @@ export interface MusicArtistSearchResult {
 }
 
 export interface MusicAlbumSearchResult {
-  mbid: string;
+  mbid: string | null;
+  source: MusicCatalogSource;
+  sourceId: string;
+  artistSourceId: string | null;
+  sourceUrl: string | null;
+  alsoIn: MusicCatalogSource[];
   title: string;
   artistName: string;
-  artistMbid: string;
+  artistMbid: string | null;
   primaryType: string | null;
   secondaryTypes: string[];
   year: number | null;
@@ -51,11 +82,12 @@ export interface MusicAlbumSearchResult {
 export interface MusicSearchResults {
   artists: MusicArtistSearchResult[];
   albums: MusicAlbumSearchResult[];
+  unavailableSources: MusicCatalogSource[];
 }
 
 export interface MusicTrack {
   id: string;
-  recordingMbid: string;
+  recordingMbid: string | null;
   discNumber: number;
   position: number;
   title: string;
@@ -79,7 +111,9 @@ export interface MusicTrack {
 
 export interface MusicAlbumSummary {
   id: string;
-  mbid: string;
+  mbid: string | null;
+  source: MusicCatalogSource;
+  sourceId: string;
   title: string;
   primaryType: string | null;
   secondaryTypes: string[];
@@ -92,7 +126,7 @@ export interface MusicAlbumSummary {
 
 export interface MusicArtistSummary {
   id: string;
-  mbid: string;
+  mbid: string | null;
   name: string;
   disambiguation: string | null;
   artistType: string | null;
@@ -103,6 +137,8 @@ export interface MusicArtistSummary {
 }
 
 export interface MusicArtist extends MusicArtistSummary {
+  source: MusicCatalogSource;
+  catalogLinks: MusicCatalogLink[];
   genres: string[];
   followed: boolean;
   discographyPending: boolean;
@@ -112,7 +148,9 @@ export interface MusicArtist extends MusicArtistSummary {
 export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
   genres: string[];
-  editionMbid: string;
+  editionMbid: string | null;
+  sourceUrl: string | null;
+  enrichedFrom: MusicCatalogSource[];
   otherOwners: number;
   barcode: string | null;
   tracks: MusicTrack[];
