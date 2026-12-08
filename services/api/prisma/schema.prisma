@@ -953,6 +953,9 @@ model MusicAlbum {
   users        UserMusicAlbum[]
   mediaSources MediaSource[]
   editions     MusicAlbumEdition[]
+  // Spec 144, REQ-1 REQ-5
+  genreOverrides MusicAlbumGenreOverride[]
+  retags         MusicAlbumRetag[]
 
   @@unique([source, sourceId])
   @@index([artistId])
@@ -999,7 +1002,10 @@ model MusicTrack {
   recordingDisambiguation String? @db.VarChar(512)
   // Spec 142, REQ-7 REQ-12
   sourceTrackId String? @db.VarChar(64)
+  // Spec 144, REQ-8
+  fileAdopted Boolean @default(false)
 
+  retagItems MusicAlbumRetagItem[]
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]
   // Spec 129, REQ-8
@@ -1016,6 +1022,8 @@ model MusicGenre {
 
   albums  MusicAlbumGenre[]
   artists MusicArtistGenre[]
+  // Spec 144, REQ-1
+  albumOverrides MusicAlbumGenreOverride[]
 
   @@map("music_genres")
 }
@@ -1044,6 +1052,73 @@ model MusicArtistGenre {
   @@id([artistId, genreId])
   @@index([genreId])
   @@map("music_artist_genres")
+}
+
+// Spec 144, REQ-1 REQ-2 REQ-3
+model MusicAlbumGenreOverride {
+  albumId  Int
+  album    MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  genreId  Int
+  genre    MusicGenre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([albumId, genreId])
+  @@unique([albumId, position])
+  @@index([genreId])
+  @@map("music_album_genre_overrides")
+}
+
+// Spec 144, REQ-9
+enum MusicAlbumRetagStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+// Spec 144, REQ-9 REQ-10
+enum MusicRetagOutcome {
+  RETAGGED
+  MISSING
+  FAILED
+}
+
+// Spec 144, REQ-5 REQ-9
+model MusicAlbumRetag {
+  id             Int                   @id @default(autoincrement())
+  albumId        Int
+  album          MusicAlbum            @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  status         MusicAlbumRetagStatus @default(QUEUED)
+  total          Int                   @default(0)
+  processed      Int                   @default(0)
+  retagged       Int                   @default(0)
+  skippedAdopted Int                   @default(0)
+  missing        Int                   @default(0)
+  failed         Int                   @default(0)
+  requestedById  String
+  startedAt      DateTime              @default(now())
+  finishedAt     DateTime?
+
+  items MusicAlbumRetagItem[]
+
+  @@index([albumId])
+  @@map("music_album_retags")
+}
+
+// Spec 144, REQ-9 NFR-4
+model MusicAlbumRetagItem {
+  id          Int                @id @default(autoincrement())
+  retagId     Int
+  retag       MusicAlbumRetag    @relation(fields: [retagId], references: [id], onDelete: Cascade)
+  trackId     Int
+  track       MusicTrack         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  outcome     MusicRetagOutcome?
+  reasonKey   String?            @db.VarChar(100)
+  startedAt   DateTime?
+  orphanCount Int                @default(0)
+
+  @@index([retagId])
+  @@index([trackId])
+  @@map("music_album_retag_items")
 }
 
 // Spec 125, REQ-6 REQ-11

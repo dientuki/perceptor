@@ -145,6 +145,7 @@ describe('MusicRegistrationService', () => {
         create: jest.fn().mockResolvedValue({ id: 7 }),
         update: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       musicAlbum: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -187,6 +188,38 @@ describe('MusicRegistrationService', () => {
       enrichment as unknown as MusicEnrichmentService,
       links as unknown as MusicCatalogLinkService,
     );
+  });
+
+  // Spec 142, REQ-21
+  describe('the artist of an Apple collection', () => {
+    const namesake = (id: number, name: string, ...sources: string[]) => ({
+      id,
+      name,
+      catalogLinks: sources.map((source) => ({ source })),
+    });
+
+    it('links a registered namesake first and uses it when it is that Apple artist', async () => {
+      prisma.musicArtist.findMany.mockResolvedValue([namesake(21, 'Beckett', 'MUSICBRAINZ')]);
+      prisma.musicArtistCatalogLink.findUnique.mockImplementation(async () =>
+        links.link.mock.calls.length ? { artistId: 21 } : null,
+      );
+
+      await expect(service.findAppleArtistId('55', 'BECKETT')).resolves.toBe(21);
+
+      expect(links.link).toHaveBeenCalledWith(21);
+    });
+
+    it('takes no namesake that does not link to that id, or already has another one', async () => {
+      prisma.musicArtist.findMany.mockResolvedValue([
+        namesake(21, 'Beckett', 'MUSICBRAINZ'),
+        namesake(22, 'Beckett', 'ITUNES'),
+        namesake(23, 'Beck'),
+      ]);
+
+      await expect(service.findAppleArtistId('55', 'Beckett')).resolves.toBeNull();
+
+      expect(links.link.mock.calls).toEqual([[21]]);
+    });
   });
 
   // Spec 130, REQ-1
@@ -1059,6 +1092,18 @@ describe('MusicRegistrationService', () => {
       });
       expect(catalog.album).not.toHaveBeenCalled();
       expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    it('follows an artist registered from a Spotify link without asking any catalog', async () => {
+      catalog.isEnabled.mockResolvedValue(false);
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 7 });
+
+      await service.addArtistByReference({ source: 'SPOTIFY', sourceId: 'sp-1' }, 'user-a');
+
+      expect(prisma.userMusicArtist.createMany.mock.calls[0][0].data).toEqual([
+        { userId: 'user-a', artistId: 7 },
+      ]);
+      expect(catalog.artist).not.toHaveBeenCalled();
     });
 
     it.each([

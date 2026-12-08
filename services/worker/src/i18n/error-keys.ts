@@ -92,3 +92,8 @@ export const ERROR_MUSIC_FILE_INPUT_MISSING = 'error.music.file_input_missing';
 
 // Spec 131, REQ-7 T012
 export const ERROR_MUSIC_SCAN_FAILED = 'error.music.scan_failed';
+
+// Spec 144, REQ-9 NFR-2
+export const ERROR_MUSIC_RETAG_UNWRITABLE = 'error.music.retag_unwritable';
+export const ERROR_MUSIC_RETAG_AUDIO_CHANGED = 'error.music.retag_audio_changed';
+export const ERROR_MUSIC_RETAG_FAILED = 'error.music.retag_failed';

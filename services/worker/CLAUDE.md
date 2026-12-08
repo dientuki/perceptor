@@ -770,3 +770,10 @@ The library root must be writable by the worker's uid for a new `path_music` fol
 
 The four MBID fields of `MusicFileTags` are nullable and `artistMbids` may be empty. `music_tag.py`'s
 `present()`/`strings()` already omit them; never strip or default them in TypeScript.
+
+## Music retag (`144-music-album-retag`)
+
+`jobs/music-retag.job.ts` is the only in-place writer of a library music file (constitution Article
+XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before and after, never
+writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and
+`keepCoverWhenNone` are for this job only; the filing leaves both off.

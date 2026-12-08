@@ -11,6 +11,7 @@ import { LibraryTagsService } from '@/library-tags/library-tags.service';
 import { MusicConversionService } from '@/music-acquisition/music-conversion.service';
 import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
+import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
@@ -170,6 +171,10 @@ describe('ProcessJobsService', () => {
         },
         {
           provide: MusicFilingService,
+          useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
+        },
+        {
+          provide: MusicRetagService,
           useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
         },
       ],

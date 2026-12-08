@@ -15,6 +15,7 @@ import {
   LayoutTrack,
   preferredOfOneGroup,
   sameDurations,
+  sameReleaseTitle,
 } from '@/music/catalog/musicbrainz-release-match';
 import {
   editionsWithTrackCount,
@@ -75,7 +76,7 @@ export class SpotifyAlbumRegistrar {
     const facts = await this.embed.albumPage(spotifyId);
     const apple = await this.findOnApple(page, durations);
     const appleArtistId = apple
-      ? await this.registration.findArtistId(MusicCatalogSource.ITUNES, apple.artistSourceId)
+      ? await this.registration.findAppleArtistId(apple.artistSourceId, apple.artistName)
       : null;
     const musicBrainz =
       apple && appleArtistId !== null ? null : await this.findOnMusicBrainz(page, durations);
@@ -192,9 +193,8 @@ export class SpotifyAlbumRegistrar {
     page: EmbedAlbum,
     durations: (number | null)[],
   ): Promise<MusicBrainzMatch | null> {
-    const title = normalizeAlbumTitle(page.name);
     const fits = (release: ReleaseOfGroup) =>
-      normalizeAlbumTitle(release.title) === title && sameDurations(durations, release.tracks);
+      sameReleaseTitle(page.name, release.title) && sameDurations(durations, release.tracks);
     try {
       const groups = (
         await this.musicBrainz.searchAlbumReleaseGroups(
@@ -203,7 +203,7 @@ export class SpotifyAlbumRegistrar {
         )
       ).filter(
         (group) =>
-          normalizeAlbumTitle(group.title) === title &&
+          sameReleaseTitle(page.name, group.title) &&
           sameArtist(group.artistName, page.artistLine),
       );
       const editions = await editionsWithTrackCount(

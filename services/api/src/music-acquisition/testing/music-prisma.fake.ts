@@ -65,6 +65,7 @@ const DEFAULTS: Record<string, Row> = {
     durationMs: null,
     isrcs: [],
     filePath: null,
+    fileAdopted: false,
   },
   musicAlbum: {
     status: 'MISSING',
@@ -85,6 +86,23 @@ const DEFAULTS: Record<string, Row> = {
   },
   userMusicPlaylistEntry: { durationMs: null, errorKey: null },
   spotifyTrackMatch: { chosenByUser: false },
+  // Spec 144, T008
+  musicAlbumRetag: {
+    status: 'QUEUED',
+    total: 0,
+    processed: 0,
+    retagged: 0,
+    skippedAdopted: 0,
+    missing: 0,
+    failed: 0,
+    finishedAt: null,
+  },
+  musicAlbumRetagItem: {
+    outcome: null,
+    reasonKey: null,
+    startedAt: null,
+    orphanCount: 0,
+  },
 };
 
 const MODELS = [
@@ -105,6 +123,10 @@ const MODELS = [
   'userMusicPlaylistEntry',
   'spotifyTrackMatch',
   'userMusicPlaylistRemoval',
+  // Spec 144, T004 T008
+  'musicAlbumGenreOverride',
+  'musicAlbumRetag',
+  'musicAlbumRetagItem',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>
@@ -333,7 +355,16 @@ export class MusicPrismaFake {
       update: async ({ where, data }: Row) => {
         const row = this.rows(model, where)[0];
         if (!row) throw new Error(`fake prisma: ${model} to update not found`);
-        return update(row, data);
+        // Spec 144, T008
+        const resolved = Object.fromEntries(
+          Object.entries(data as Row).map(([field, value]) => [
+            field,
+            isPlainObject(value) && 'increment' in value
+              ? row[field] + value.increment
+              : value,
+          ]),
+        );
+        return update(row, resolved);
       },
       updateMany: async ({ where = {}, data }: Row) => {
         const rows = this.rows(model, where);

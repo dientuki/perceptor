@@ -306,7 +306,14 @@
       "catalog_source_disabled": "That catalog is not enabled on this installation.",
       "catalog_source_unavailable": "Could not query {source}. Try again in a while.",
       "discogs_unauthorized": "Discogs rejected the token set in Settings → Music.",
-      "edition_unsupported": "This album has only one edition."
+      "edition_unsupported": "This album has only one edition.",
+      "genres_invalid": "The genre list must have between 1 and 10 names, up to 191 characters each.",
+      "retag_running": "The tags of this album are already being updated.",
+      "retag_busy": "Some tracks of this album are still being processed. Wait for them to finish before updating the tags.",
+      "retag_unwritable": "The file could not be written.",
+      "retag_audio_changed": "The file's audio changed while writing the tags; check it by hand.",
+      "retag_failed": "The tags could not be written.",
+      "retag_interrupted": "The tag update was interrupted."
     }
   },
   "landing": {
@@ -1759,6 +1766,40 @@
       "DISCOGS": "Discogs",
       "ITUNES": "Apple Music",
       "SPOTIFY": "Spotify"
+    },
+    "retag": {
+      "button": "Update tags",
+      "title": "Update tags",
+      "body": "Genres apply to every user who has this album. Files you added to the library yourself are not touched.",
+      "genres": "Genres",
+      "empty": "The list is empty.",
+      "hint": "Between 1 and 10 genres, up to 191 characters each.",
+      "inputLabel": "New genre",
+      "placeholder": "Type a genre",
+      "add": "Add",
+      "moveUp": "Move {genre} up",
+      "moveDown": "Move {genre} down",
+      "removeGenre": "Remove {genre}",
+      "save": "Save genres",
+      "reset": "Restore catalog genres",
+      "confirm": "Update tags",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "status": {
+        "title": "Tag update",
+        "queued": "Queued",
+        "running": "Updating",
+        "progress": "{processed} of {total} tracks",
+        "finishedAt": "Finished on {date}",
+        "counts": {
+          "retagged": "{count} updated",
+          "skippedAdopted": "{count} skipped (your own files)",
+          "missing": "{count} missing",
+          "failed": "{count} failed"
+        },
+        "failuresTitle": "Tracks with errors",
+        "failureGeneric": "The tags could not be written."
+      }
     }
   }
 }

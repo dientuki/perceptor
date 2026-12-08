@@ -1427,3 +1427,14 @@ Two pure files build the tag values:
   - Turning a source on (or storing a Discogs token) later re-runs nothing: artists already stamped `catalogLinksCheckedAt` and albums already stamped `enrichmentCheckedAt` are not revisited by the boot pass, and an already-synced discography is not fetched again.
   - If MusicBrainz fails during a fetch while another catalog answers, the shared albums are registered with the other catalog's identity and keep it.
   - A MusicBrainz release group with no edition fails on every fetch, so that artist stays unsynced and is fetched again on each page view.
+
+## Music genre edit and retag (`144-music-album-retag`)
+
+- A hand genre list lives in `MusicAlbumGenreOverride`, never in `music_album_genres`: catalog writers
+  need no guard. Readers use the override when present (`ALBUM_GENRE_INCLUDE` in `src/music/rows.ts`,
+  the library genre view and filter, the tag builder).
+- `music-acquisition/music-file-tags.ts` is the one tag builder, shared by filing and retag.
+- `MusicTrack.fileAdopted` marks an adopted file; a retag never creates an item for it.
+- `assertNotRetagging` belongs in acquisition entry points only, never inside `lockAlbum`, which Stop
+  and Play also take. A whole-artist download skips an album being retagged without an error.
+- `music-retag.service.ts` owns the run and its items; orphans are reconciled on the worker's boot.

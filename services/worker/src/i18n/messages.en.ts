@@ -43,6 +43,9 @@ import {
   ERROR_MUSIC_FILE_FAILED,
   ERROR_MUSIC_FILE_INPUT_MISSING,
   ERROR_MUSIC_SCAN_FAILED,
+  ERROR_MUSIC_RETAG_UNWRITABLE,
+  ERROR_MUSIC_RETAG_AUDIO_CHANGED,
+  ERROR_MUSIC_RETAG_FAILED,
 } from './error-keys';
 
 export const messagesEn: Record<string, string> = {
@@ -100,6 +103,10 @@ export const messagesEn: Record<string, string> = {
   [ERROR_MUSIC_FILE_FAILED]: 'The track could not be saved to the library. Try again.',
   [ERROR_MUSIC_FILE_INPUT_MISSING]: 'The downloaded file was not found. Retry to download it again.',
   [ERROR_MUSIC_SCAN_FAILED]: 'The downloaded torrent could not be scanned. Try again.',
+  [ERROR_MUSIC_RETAG_UNWRITABLE]: 'The file could not be written.',
+  [ERROR_MUSIC_RETAG_AUDIO_CHANGED]:
+    'The audio of the file changed while writing the tags; check it by hand.',
+  [ERROR_MUSIC_RETAG_FAILED]: 'The tags could not be written.',
 };
 
 // Fills `{param}` placeholders in a message template with the corresponding

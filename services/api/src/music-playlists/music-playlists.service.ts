@@ -8,7 +8,7 @@ import { requirePlaylistReference } from '@/clients/spotify-embed/playlist-refer
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { musicLastError } from '@/music-acquisition/music-download.projection';
 import {
-  GENRE_INCLUDE,
+  ALBUM_GENRE_INCLUDE,
   isUniqueViolation,
   MusicAlbumRow,
   MusicTrackRow,
@@ -521,7 +521,7 @@ export class MusicPlaylistsService {
     const albums: MusicAlbumRow[] = albumIds.length
       ? await this.prisma.musicAlbum.findMany({
           where: { id: { in: albumIds } },
-          include: GENRE_INCLUDE,
+          include: ALBUM_GENRE_INCLUDE,
         })
       : [];
     const owned = albumIds.length

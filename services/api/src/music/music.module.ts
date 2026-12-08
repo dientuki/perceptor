@@ -16,6 +16,8 @@ import { MusicTrackResolver } from './music-track.resolver';
 import { MusicSearchService } from './music-search.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { MusicLibraryService } from './music-library.service';
+import { MusicAlbumGenresService } from './music-album-genres.service';
+import { MusicAlbumGenresResolver } from './music-album-genres.resolver';
 import { MusicMetadataBackfillService } from './music-metadata-backfill.service';
 import { MusicDisambiguationBackfillService } from './music-disambiguation-backfill.service';
 import { ArtistImagesService } from './artist-images.service';
@@ -35,6 +37,9 @@ import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
     MusicSearchService,
     MusicRegistrationService,
     MusicLibraryService,
+    // Spec 144, T007
+    MusicAlbumGenresService,
+    MusicAlbumGenresResolver,
     MusicMetadataBackfillService,
     MusicDisambiguationBackfillService,
     FanartClient,

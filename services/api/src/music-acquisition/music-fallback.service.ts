@@ -64,6 +64,8 @@ export class MusicFallbackService {
   async onMatchResolved(albumId: number): Promise<void> {
     const decision = await this.prisma.$transaction(async (tx) => {
       await this.acquisition.lockAlbum(tx, albumId);
+      // Spec 144, REQ-12
+      await this.acquisition.assertNotRetagging(tx, albumId);
       const rows = (await tx.musicTrackDownload.findMany({
         where: matchOnlyRows(albumId),
         select: { id: true, mediaSourceId: true, status: true, videoId: true },
@@ -373,6 +375,8 @@ export class MusicFallbackService {
   private relock<T>(albumId: number, body: (tx: Tx) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
       await this.acquisition.lockAlbum(tx, albumId);
+      // Spec 144, REQ-12
+      await this.acquisition.assertNotRetagging(tx, albumId);
       return body(tx);
     });
   }

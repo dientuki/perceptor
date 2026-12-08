@@ -90,6 +90,13 @@ export type MusicFileJob = {
   trackDownloadId: number;
 };
 
+// Spec 144, REQ-5 NFR-3
+export const MUSIC_RETAG_JOB = 'music-retag';
+
+export type MusicRetagJob = {
+  retagItemId: number;
+};
+
 // Spec 131, REQ-7 NFR-3 T012
 export const MUSIC_TORRENT_SCAN_JOB = 'music-torrent-scan';
 

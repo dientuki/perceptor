@@ -943,6 +943,8 @@ describe('MusicAcquisitionService', () => {
       expect(h.track(h.tracks[0].id)).toMatchObject({
         filePath: `${FOLDER}/01 Hand kept.mp3`,
         status: 'COMPLETED',
+        // Spec 144, REQ-8
+        fileAdopted: true,
       });
       expect(h.track(h.tracks[2].id)).toMatchObject({
         filePath: `${FOLDER}/03 Other title.flac`,
@@ -1170,6 +1172,59 @@ describe('MusicAcquisitionService', () => {
 
       expect(row).toMatchObject({ relativePath: null, cueStartFrame: null });
       expect(existsSync(image)).toBe(true);
+    });
+  });
+
+  // Spec 144, REQ-12: an acquisition during a retag replaces or adds files under the worker's
+  // in-place write; a refusal that also caught Stop would leave the user unable to halt anything.
+  describe('retag in progress', () => {
+    const retag = () =>
+      h.prisma.seed('musicAlbumRetag', {
+        albumId: h.album.id,
+        status: 'RUNNING',
+      });
+    const magnet = `magnet:?xt=urn:btih:${'b'.repeat(40)}&dn=Album`;
+
+    it('refuses an album download, writing nothing', async () => {
+      retag();
+
+      expect(
+        await rejectionKey(h.acquisition.acquireAlbum(h.album.id, OWNER)),
+      ).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('refuses a magnet add before the torrent client is touched', async () => {
+      retag();
+
+      expect(
+        await rejectionKey(
+          h.torrents.addMagnet(h.album.id, magnet, true, OWNER),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+      expect(h.torrent.add).not.toHaveBeenCalled();
+      expect(h.prisma.rows('mediaSource')).toHaveLength(0);
+    });
+
+    it('refuses an edition switch', async () => {
+      retag();
+
+      expect(
+        await rejectionKey(
+          h.acquisition.lockEdition(h.prisma as never, h.album.id),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+    });
+
+    it('still stops and starts the album', async () => {
+      const download = await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      retag();
+
+      await h.acquisition.stop(download.mediaSourceId, OWNER);
+      expect(h.liveOf(h.tracks[0].id).status).toBe('PAUSED');
+      await h.acquisition.start(download.mediaSourceId, OWNER);
+      expect(h.liveOf(h.tracks[0].id).status).toBe('QUEUED');
     });
   });
 
