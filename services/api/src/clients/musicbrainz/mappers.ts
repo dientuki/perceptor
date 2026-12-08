@@ -145,6 +145,7 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
       .filter((medium) => !isVideoMedium(medium))
       .reduce((sum, medium) => sum + (medium['track-count'] ?? 0), 0),
     disambiguation: text(raw.disambiguation),
+    ...(text(raw.barcode) !== null && { barcode: text(raw.barcode) }),
   };
 }
 

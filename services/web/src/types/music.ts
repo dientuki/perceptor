@@ -24,7 +24,11 @@ export const MUSIC_ALBUM_SORTS: readonly MusicAlbumSort[] = [
 ] as const;
 
 // Spec 140, REQ-1
-export type MusicCatalogSource = "MUSICBRAINZ" | "DISCOGS" | "ITUNES";
+export type MusicCatalogSource =
+  | "MUSICBRAINZ"
+  | "DISCOGS"
+  | "ITUNES"
+  | "SPOTIFY";
 
 // Spec 140, REQ-9
 export type MusicCatalogLinkReason =
@@ -149,6 +153,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
   genres: string[];
   editionMbid: string | null;
+  // Spec 142, REQ-6
+  editionSourceId: string | null;
   sourceUrl: string | null;
   enrichedFrom: MusicCatalogSource[];
   otherOwners: number;
@@ -159,7 +165,11 @@ export interface MusicAlbum extends MusicAlbumSummary {
 }
 
 export interface MusicEdition {
-  mbid: string;
+  mbid: string | null;
+  // Spec 142, REQ-13
+  source: MusicCatalogSource;
+  sourceId: string;
+  storefront: string | null;
   title: string;
   date: string | null;
   country: string | null;

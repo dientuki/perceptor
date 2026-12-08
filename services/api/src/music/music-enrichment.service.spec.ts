@@ -1,9 +1,10 @@
-import { MusicCatalogSource } from '@prisma/client';
+import { MusicCatalogSource, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { itunesError } from '@/clients/itunes/errors';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
+import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { coverUrl } from './cover';
 
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
@@ -38,6 +39,8 @@ describe('MusicEnrichmentService', () => {
   };
   let catalog: { enabledSources: jest.Mock; albumByBarcode: jest.Mock };
   let fetchMock: jest.SpyInstance;
+  let musicBrainz: Record<string, jest.Mock>;
+  let links: { link: jest.Mock };
 
   beforeEach(() => {
     genreRows = 0;
@@ -52,7 +55,12 @@ describe('MusicEnrichmentService', () => {
       coverOriginalUrl: null,
       enrichedFrom: [],
       enrichmentCheckedAt: null,
-      artist: { name: 'Beckett', catalogLinks: [] },
+      artistId: 1,
+      sourceId: MBID,
+      editionSourceId: null,
+      editions: [],
+      tracks: [],
+      artist: { name: 'Beckett', source: MUSICBRAINZ, catalogLinks: [] },
     };
     prisma = {
       musicAlbum: {
@@ -73,11 +81,14 @@ describe('MusicEnrichmentService', () => {
       enabledSources: jest.fn().mockResolvedValue([MUSICBRAINZ, ITUNES]),
       albumByBarcode: jest.fn().mockResolvedValue(FOUND),
     };
+    musicBrainz = {};
+    links = { link: jest.fn().mockResolvedValue(true) };
     fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ status: 404 } as Response);
     service = new MusicEnrichmentService(
       prisma as unknown as PrismaService,
       catalog as unknown as CatalogSourcesService,
-      {} as MusicBrainzClient,
+      musicBrainz as unknown as MusicBrainzClient,
+      links as unknown as MusicCatalogLinkService,
     );
   });
 
@@ -150,5 +161,198 @@ describe('MusicEnrichmentService', () => {
 
     expect(catalog.albumByBarcode).not.toHaveBeenCalled();
     expect(writes()).toEqual([]);
+  });
+
+  // Spec 142, REQ-7 REQ-8 REQ-9 NFR-4
+  describe('MusicBrainz step for an Apple album', () => {
+    const RELEASE = {
+      mbid: 'release-1',
+      releaseGroupMbid: MBID,
+      title: 'Roots',
+      barcode: '999',
+      tracks: [
+        {
+          recordingMbid: 'rec-1',
+          discNumber: 1,
+          position: 1,
+          title: 'Mist Ache',
+          durationMs: 101_000,
+          isrcs: ['ISRC1'],
+          artistCredit: 'Beckett feat. X',
+          artistMbids: ['artist-1'],
+          recordingDisambiguation: 'remix',
+        },
+      ],
+    };
+
+    beforeEach(() => {
+      Object.assign(row, {
+        mbid: null,
+        source: ITUNES,
+        sourceId: '9',
+        editionSourceId: '9',
+        barcode: null,
+        firstReleaseDate: '2004',
+        coverUrl: 'https://apple/250.jpg',
+        coverOriginalUrl: 'https://apple/3000.jpg',
+        tracks: [{ id: 41, discNumber: 1, position: 1, durationMs: 100_000 }],
+        artist: {
+          name: 'Beckett',
+          source: ITUNES,
+          catalogLinks: [{ source: MUSICBRAINZ, sourceId: 'artist-1' }],
+        },
+      });
+      genreRows = 1;
+      musicBrainz.releaseGroupsOfArtist = jest.fn().mockResolvedValue([
+        { mbid: MBID, title: 'Roots' },
+      ]);
+      musicBrainz.editionsOfReleaseGroup = jest.fn().mockResolvedValue([
+        { mbid: 'release-1', trackCount: 1 },
+      ]);
+      musicBrainz.release = jest.fn().mockResolvedValue(RELEASE);
+      musicBrainz.releaseGroup = jest.fn().mockResolvedValue({
+        genres: [{ name: 'Rock', votes: 3 }],
+      });
+      Object.assign(prisma, { musicTrack: { updateMany: jest.fn() } });
+      Object.assign(prisma.musicAlbumGenre, { deleteMany: jest.fn() });
+      prisma.musicGenre.findMany.mockResolvedValue([{ id: 1, name: 'Rock' }]);
+    });
+
+    const trackWrites = () => (prisma as any).musicTrack.updateMany;
+
+    it('fills ids, ISRCs, credits and genres but never a title, duration, date or cover', async () => {
+      await service.enrich(5);
+
+      expect(writes()).toContainEqual({
+        mbid: MBID,
+        editionMbid: 'release-1',
+        barcode: '999',
+      });
+      expect(trackWrites()).toHaveBeenCalledWith({
+        where: { id: 41 },
+        data: {
+          recordingMbid: 'rec-1',
+          isrcs: ['ISRC1'],
+          artistCredit: 'Beckett feat. X',
+          artistMbids: ['artist-1'],
+          recordingDisambiguation: 'remix',
+        },
+      });
+      expect((prisma.musicAlbumGenre as any).deleteMany).toHaveBeenCalledWith({
+        where: { albumId: 5 },
+      });
+      for (const data of writes()) {
+        for (const field of ['title', 'firstReleaseDate', 'coverUrl', 'coverOriginalUrl']) {
+          expect(data).not.toHaveProperty(field);
+        }
+      }
+      expect(writes()).toContainEqual({ enrichedFrom: [MUSICBRAINZ] });
+      expect(stamped()).toBe(true);
+    });
+
+    // Spec 142, REQ-8 REQ-17
+    it('hits a barcode that Apple resolves to the selected collection among others', async () => {
+      row.artist = { name: 'Beckett', source: ITUNES, country: 'SE', catalogLinks: [] };
+      Object.assign(prisma, {
+        musicArtistCatalogLink: { findMany: jest.fn().mockResolvedValue([]) },
+      });
+      musicBrainz.searchAlbumReleaseGroups = jest
+        .fn()
+        .mockResolvedValue([{ mbid: MBID, title: 'Roots', artistName: 'Beckett' }]);
+      musicBrainz.editionsOfReleaseGroup.mockResolvedValue([
+        { mbid: 'release-1', trackCount: 1, barcode: '999' },
+      ]);
+      Object.assign(catalog, {
+        appleAlbumsByBarcode: jest.fn().mockResolvedValue([{ sourceId: '8' }, { sourceId: '9' }]),
+      });
+
+      await service.enrich(5);
+
+      expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'release-1' }));
+    });
+
+    // Spec 142, REQ-17
+    it('reads releases in preference order and stops at the first that passes', async () => {
+      musicBrainz.releaseGroupsOfArtist.mockResolvedValue([
+        { mbid: MBID, title: 'Roots', year: 2004 },
+      ]);
+      musicBrainz.editionsOfReleaseGroup.mockResolvedValue(
+        [
+          ['reissue', '2010-01-01', 'SE'],
+          ['abroad', '2004-01-01', 'JP'],
+          ['home-wrong-durations', '2004-02-01', 'SE'],
+          ['home', '2004-03-01', 'SE'],
+        ].map(([mbid, date, country]) => ({ mbid, date, country, trackCount: 1 })),
+      );
+      musicBrainz.artist = jest.fn().mockResolvedValue({ country: 'SE' });
+      musicBrainz.release.mockImplementation(async (mbid: string) => ({
+        ...RELEASE,
+        mbid,
+        tracks: [
+          {
+            ...RELEASE.tracks[0],
+            durationMs: mbid === 'home-wrong-durations' ? 200_000 : 101_000,
+          },
+        ],
+      }));
+
+      await service.enrich(5);
+
+      expect(musicBrainz.release.mock.calls.map(([mbid]) => mbid)).toEqual([
+        'home-wrong-durations',
+        'home',
+      ]);
+      expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'home' }));
+    });
+
+    it('takes none when two release groups of that title pass', async () => {
+      musicBrainz.releaseGroupsOfArtist.mockResolvedValue([
+        { mbid: MBID, title: 'Roots' },
+        { mbid: 'other-group', title: 'Roots' },
+      ]);
+
+      await service.enrich(5);
+
+      expect(writes().some((data) => 'mbid' in data)).toBe(false);
+    });
+
+    it('leaves the second album of a release group unenriched without throwing', async () => {
+      prisma.musicAlbum.updateMany.mockImplementation(async ({ data }) => {
+        if ('mbid' in data) {
+          throw new Prisma.PrismaClientKnownRequestError('Unique', {
+            code: 'P2002',
+            clientVersion: 'test',
+          });
+        }
+        return { count: 1 };
+      });
+
+      await expect(service.enrich(5)).resolves.toBe(true);
+
+      expect(trackWrites()).not.toHaveBeenCalled();
+      expect(writes().some((data) => 'enrichedFrom' in data)).toBe(false);
+    });
+
+    it('never touches an Apple album registered before editions were stored', async () => {
+      row.editionSourceId = null;
+
+      await service.enrich(5);
+
+      expect(musicBrainz.releaseGroupsOfArtist).not.toHaveBeenCalled();
+    });
+
+    it('links an unlinked Apple artist before looking for its release', async () => {
+      row.artist = { name: 'Beckett', source: ITUNES, catalogLinks: [] };
+      Object.assign(prisma, {
+        musicArtistCatalogLink: {
+          findMany: jest.fn().mockResolvedValue([{ source: MUSICBRAINZ, sourceId: 'artist-1' }]),
+        },
+      });
+
+      await service.enrich(5);
+
+      expect(links.link).toHaveBeenCalledWith(1);
+      expect(musicBrainz.releaseGroupsOfArtist).toHaveBeenCalledWith('artist-1');
+    });
   });
 });

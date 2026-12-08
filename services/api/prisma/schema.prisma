@@ -858,6 +858,8 @@ enum MusicCatalogSource {
   MUSICBRAINZ
   DISCOGS
   ITUNES
+  // Spec 142, REQ-11
+  SPOTIFY
 }
 
 // Spec 140, REQ-9 REQ-11
@@ -931,6 +933,8 @@ model MusicAlbum {
   coverUrl         String?     @db.VarChar(1000)
   editionMbid      String?     @db.VarChar(36)
   barcode          String?     @db.VarChar(64)
+  // Spec 142, REQ-6
+  editionSourceId  String?     @db.VarChar(191)
   tracksSyncedAt   DateTime?
   // Spec 126, REQ-1
   status           MediaStatus @default(MISSING)
@@ -948,10 +952,28 @@ model MusicAlbum {
   genres       MusicAlbumGenre[]
   users        UserMusicAlbum[]
   mediaSources MediaSource[]
+  editions     MusicAlbumEdition[]
 
   @@unique([source, sourceId])
   @@index([artistId])
   @@map("music_albums")
+}
+
+// Spec 142, REQ-6 REQ-7 NFR-4
+model MusicAlbumEdition {
+  id          Int                @id @default(autoincrement())
+  albumId     Int
+  album       MusicAlbum         @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  source      MusicCatalogSource
+  sourceId    String             @db.VarChar(191)
+  storefront  String?            @db.Char(2)
+  title       String             @db.VarChar(512)
+  releaseDate String?            @db.VarChar(10)
+  trackCount  Int
+
+  @@unique([source, sourceId])
+  @@index([albumId])
+  @@map("music_album_editions")
 }
 
 // Spec 125, REQ-9
@@ -975,6 +997,8 @@ model MusicTrack {
   filePath            String?     @db.VarChar(1000)
   // Spec 139, REQ-5
   recordingDisambiguation String? @db.VarChar(512)
+  // Spec 142, REQ-7 REQ-12
+  sourceTrackId String? @db.VarChar(64)
 
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]

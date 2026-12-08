@@ -55,6 +55,14 @@ export class MusicAlbum {
   @Field(() => String, { nullable: true })
   editionMbid: string | null;
 
+  // Spec 142, REQ-6
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The selected edition's id in `source`. Equals sourceId for a single-edition album.",
+  })
+  editionSourceId: string | null;
+
   @Field(() => String, { nullable: true })
   barcode: string | null;
 

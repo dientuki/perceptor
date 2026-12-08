@@ -3,6 +3,7 @@ import { MusicCatalogSource } from '@prisma/client';
 import { DISCOGS_TOKEN_SETTING, DiscogsClient } from '@/clients/discogs/client';
 import { ItunesClient } from '@/clients/itunes/client';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
+import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { RequestPriority } from '@/clients/request-gate';
 import { SettingsService } from '@/settings/settings.service';
 import { catalogArtistFromMusicBrainz, catalogSummaryFromMusicBrainz } from './from-musicbrainz';
@@ -10,6 +11,7 @@ import {
   CatalogAlbumDetail,
   CatalogAlbumSummary,
   CatalogArtist,
+  CatalogSong,
   ExternalCatalogSource,
 } from './types';
 
@@ -70,9 +72,13 @@ export class CatalogSourcesService {
     source: MusicCatalogSource,
     sourceId: string,
     priority?: RequestPriority,
+    storefront?: string,
   ): Promise<CatalogArtist> {
     if (source === MusicCatalogSource.MUSICBRAINZ) {
       return catalogArtistFromMusicBrainz(await this.musicBrainz.artist(sourceId));
+    }
+    if (source === MusicCatalogSource.ITUNES) {
+      return this.itunes.artist(sourceId, priority, storefront);
     }
     return this.external(source).artist(sourceId, priority);
   }
@@ -89,15 +95,37 @@ export class CatalogSourcesService {
     return this.external(source).searchArtists(name, priority);
   }
 
+  // Spec 142, REQ-11
+  async searchAlbums(
+    source: ExternalCatalogSource,
+    query: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogAlbumSummary[]> {
+    return this.external(source).searchAlbums(query, priority);
+  }
+
+  // Spec 142, REQ-12
+  async searchSongs(
+    term: string,
+    storefront?: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogSong[]> {
+    return this.itunes.searchSongs(term, storefront, priority);
+  }
+
   // Spec 140, REQ-12
   async albumsOfArtist(
     source: MusicCatalogSource,
     sourceId: string,
     priority?: RequestPriority,
+    storefront?: string,
   ): Promise<CatalogAlbumSummary[]> {
     if (source === MusicCatalogSource.MUSICBRAINZ) {
       const groups = await this.musicBrainz.releaseGroupsOfArtist(sourceId);
       return groups.map(catalogSummaryFromMusicBrainz);
+    }
+    if (source === MusicCatalogSource.ITUNES) {
+      return this.itunes.albumsOfArtist(sourceId, priority, storefront);
     }
     return this.external(source).albumsOfArtist(sourceId, priority);
   }
@@ -107,7 +135,11 @@ export class CatalogSourcesService {
     source: ExternalCatalogSource,
     sourceId: string,
     priority?: RequestPriority,
+    storefront?: string,
   ): Promise<CatalogAlbumDetail> {
+    if (source === MusicCatalogSource.ITUNES) {
+      return this.itunes.album(sourceId, priority, storefront);
+    }
     return this.external(source).album(sourceId, priority);
   }
 
@@ -116,13 +148,26 @@ export class CatalogSourcesService {
     source: ExternalCatalogSource,
     barcode: string,
     priority?: RequestPriority,
+    storefront?: string,
   ): Promise<CatalogAlbumSummary | null> {
     return source === MusicCatalogSource.DISCOGS
       ? this.discogs.albumByBarcode(barcode, priority)
-      : this.itunes.albumByUpc(barcode, priority);
+      : this.itunes.albumByUpc(barcode, priority, storefront);
   }
 
-  private external(source: ExternalCatalogSource): DiscogsClient | ItunesClient {
-    return source === MusicCatalogSource.DISCOGS ? this.discogs : this.itunes;
+  // Spec 142, REQ-8
+  appleAlbumsByBarcode(
+    barcode: string,
+    priority?: RequestPriority,
+    storefront?: string,
+  ): Promise<CatalogAlbumSummary[]> {
+    return this.itunes.albumsByUpc(barcode, priority, storefront);
+  }
+
+  // Spec 142, REQ-11
+  private external(source: MusicCatalogSource): DiscogsClient | ItunesClient {
+    if (source === MusicCatalogSource.DISCOGS) return this.discogs;
+    if (source === MusicCatalogSource.ITUNES) return this.itunes;
+    throw new CatalogSourceError(source, 'not_found');
   }
 }

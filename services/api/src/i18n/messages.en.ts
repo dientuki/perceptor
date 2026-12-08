@@ -71,7 +71,7 @@ export const MESSAGES_EN: Record<string, string> = {
     'Discogs rejected the token configured in Settings → Music.',
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
   [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]:
-    'This album does not come from MusicBrainz and has no other editions.',
+    'This album has only one edition.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
     'That edition does not belong to this album.',
   [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',

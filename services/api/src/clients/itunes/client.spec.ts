@@ -112,6 +112,65 @@ describe('ItunesClient', () => {
     expect(urls[3].searchParams.get('limit')).toBe('200');
   });
 
+  // Spec 142, REQ-5
+  it('sends the storefront it is given on every call', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer([COLLECTION, song(1, 'Airbag')])));
+
+    await client.searchArtists('a', undefined, 'JP');
+    await client.searchAlbums('a', undefined, 'JP');
+    await client.searchSongs('a', 'JP');
+    await client.albumsOfArtist('657515', 'background', 'JP');
+    const album = await client.album('1097861387', undefined, 'JP');
+    await client.albumByUpc('634904078164', undefined, 'JP');
+
+    const urls = fetchMock.mock.calls.map(([url]) => new URL(url as string));
+    expect(urls.map((url) => url.searchParams.get('country'))).toEqual(Array(6).fill('JP'));
+    expect(album.storefront).toBe('JP');
+  });
+
+  // Spec 142, REQ-12
+  it('maps a song search to its collection and track ids, US by default', async () => {
+    fetchMock.mockResolvedValue(
+      answer([
+        { ...song(2, 'Paranoid Android'), trackId: 1097861770, artistId: 657515 },
+        { ...song(3, 'Video', 'music-video'), trackId: 5 },
+      ]),
+    );
+
+    const songs = await client.searchSongs('radiohead paranoid android');
+
+    expect(songs).toEqual([
+      expect.objectContaining({
+        collectionId: '1097861387',
+        sourceTrackId: '1097861770',
+        position: 2,
+        durationMs: 287880,
+      }),
+    ]);
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(url.searchParams.get('entity')).toBe('song');
+    expect(url.searchParams.get('country')).toBe('US');
+  });
+
+  // Spec 142, REQ-7
+  it('keeps each track id of an album', async () => {
+    fetchMock.mockResolvedValue(answer([COLLECTION, { ...song(1, 'Airbag'), trackId: 42 }]));
+
+    const album = await client.album('1097861387');
+
+    expect(album.tracks[0].sourceTrackId).toBe('42');
+  });
+
+  // Spec 142, REQ-5
+  it('reads a country with no store as not found, never as an outage', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(answer([], 400)));
+
+    await expect(client.albumsOfArtist('657515', undefined, 'CU')).rejects.toMatchObject({
+      reason: 'not_found',
+    });
+    await expect(client.albumsOfArtist('657515')).rejects.toMatchObject({ reason: 'unavailable' });
+  });
+
   it('reads resultCount 0 as not found for an id and as no match for a UPC', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(answer([])));
 

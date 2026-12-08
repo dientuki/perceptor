@@ -17,6 +17,22 @@ describe('CatalogSourcesService enabled sources', () => {
     );
   }
 
+  // Spec 142, REQ-11
+  it('never sends a Spotify reference to another catalog', async () => {
+    const untouched = { artist: jest.fn(), album: jest.fn(), albumsOfArtist: jest.fn() };
+    const catalog = new CatalogSourcesService(
+      {} as SettingsService,
+      {} as MusicBrainzClient,
+      untouched as unknown as DiscogsClient,
+      untouched as unknown as ItunesClient,
+    );
+
+    await expect(catalog.artist('SPOTIFY', '1')).rejects.toMatchObject({ source: 'SPOTIFY' });
+    await expect(catalog.albumsOfArtist('SPOTIFY', '1')).rejects.toMatchObject({ source: 'SPOTIFY' });
+    expect(untouched.artist).not.toHaveBeenCalled();
+    expect(untouched.albumsOfArtist).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['nothing stored', {}, ['MUSICBRAINZ', 'ITUNES']],
     ['a token stored', { discogs_token: 'abc' }, ['MUSICBRAINZ', 'DISCOGS', 'ITUNES']],

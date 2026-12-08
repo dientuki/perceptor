@@ -186,6 +186,7 @@ const MUSIC_ALBUM_QUERY = `
       firstReleaseDate
       genres
       editionMbid
+      editionSourceId
       sourceUrl
       enrichedFrom
       barcode
@@ -203,6 +204,9 @@ const MUSIC_ALBUM_EDITIONS_QUERY = `
   query MusicAlbumEditions($albumId: Int!) {
     musicAlbumEditions(albumId: $albumId) {
       mbid
+      source
+      sourceId
+      storefront
       title
       date
       country
@@ -231,8 +235,16 @@ const ADD_MUSIC_ALBUM_MUTATION = `
 `;
 
 const SET_MUSIC_ALBUM_EDITION_MUTATION = `
-  mutation SetMusicAlbumEdition($albumId: Int!, $editionMbid: String!) {
-    setMusicAlbumEdition(albumId: $albumId, editionMbid: $editionMbid) {
+  mutation SetMusicAlbumEdition(
+    $albumId: Int!
+    $editionMbid: String
+    $editionSourceId: String
+  ) {
+    setMusicAlbumEdition(
+      albumId: $albumId
+      editionMbid: $editionMbid
+      editionSourceId: $editionSourceId
+    ) {
       id
     }
   }
@@ -473,16 +485,18 @@ export async function addMusicAlbumAction({
   return { success: true, id: String(id) };
 }
 
-// Spec 125, REQ-8
+// Spec 125, REQ-8; Spec 142, REQ-13
 export async function setMusicAlbumEditionAction(
   albumId: string,
-  editionMbid: string,
+  edition: Pick<MusicEdition, "source" | "sourceId">,
 ): Promise<MusicEditionSwitchResult> {
   const result = await runMutation<{
     setMusicAlbumEdition: { id: number } | null;
   }>(SET_MUSIC_ALBUM_EDITION_MUTATION, {
     albumId: Number(albumId),
-    editionMbid,
+    ...(edition.source === "MUSICBRAINZ"
+      ? { editionMbid: edition.sourceId }
+      : { editionSourceId: edition.sourceId }),
   });
   if ("error" in result) return result;
   if (!result.data.setMusicAlbumEdition) return connectionFailed();

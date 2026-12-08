@@ -284,6 +284,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
           mbid: album.mbid,
           editionMbid: album.editionMbid,
           coverOriginalUrl: album.coverOriginalUrl,
+          source: album.source,
         },
         coverSize,
       ),

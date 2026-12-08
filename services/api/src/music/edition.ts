@@ -1,6 +1,11 @@
 import { MbEdition } from '@/clients/musicbrainz/types';
 
-export type EditionCandidate = Pick<MbEdition, 'mbid' | 'status' | 'trackCount' | 'date'>;
+export type EditionCandidate = Pick<MbEdition, 'mbid' | 'status' | 'trackCount' | 'date' | 'country'>;
+
+export interface AlbumOrigin {
+  year: number | null;
+  country: string | null;
+}
 
 function compareEditions(a: EditionCandidate, b: EditionCandidate): number {
   if (a.trackCount !== b.trackCount) return b.trackCount - a.trackCount;
@@ -12,11 +17,20 @@ function compareEditions(a: EditionCandidate, b: EditionCandidate): number {
   return a.mbid < b.mbid ? -1 : a.mbid > b.mbid ? 1 : 0;
 }
 
-// Spec 125, REQ-8
-export function pickEdition<T extends EditionCandidate>(releases: readonly T[]): T | null {
-  const official = releases.filter((release) => release.status === 'Official');
-  const pool = official.length > 0 ? official : releases;
-  return [...pool].sort(compareEditions)[0] ?? null;
+// Spec 142, REQ-16
+export function pickEdition<T extends EditionCandidate>(
+  releases: readonly T[],
+  origin: AlbumOrigin = { year: null, country: null },
+): T | null {
+  let pool = narrow([...releases], (release) => release.status === 'Official');
+  if (origin.year !== null) {
+    const year = String(origin.year);
+    pool = narrow(pool, (release) => release.date?.slice(0, 4) === year);
+  }
+  if (origin.country !== null) {
+    pool = narrow(pool, (release) => release.country === origin.country);
+  }
+  return pool.sort(compareEditions)[0] ?? null;
 }
 
 export interface EditionHint {

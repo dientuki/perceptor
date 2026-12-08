@@ -19,15 +19,22 @@ import { MusicPlaylistsService } from './music-playlists.service';
 import { SpotifyLinkKind } from './entities/spotify-link-import.entity';
 import { SpotifyLinkService } from './spotify-link.service';
 import { SpotifyTrackResolver } from './spotify-track-resolver';
+import { SpotifyAlbumRegistrar } from './spotify-album-registrar';
+import { AppleTrackStep } from './apple-track-step';
+import { CatalogSourcesService } from '@/music/catalog/catalog-sources.service';
+import { CatalogAlbum, CatalogTrack } from '@/music/catalog/types';
+import { itunesError } from '@/clients/itunes/errors';
 
 // This suite exists because a pasted album or track link goes wrong with no error anywhere: an
-// album link that also writes a playlist row or leaves the album unacquired, a no-match that
-// leaves a half-registered album behind or loses the artist and name the UI needs for its search
-// link, a track link that clears another user's removal mark or searches MusicBrainz again for a
+// album link that also writes a playlist row or leaves the album unacquired, that stores another
+// catalog's titles, that reuses a deluxe twin and downloads the wrong track list, or that stops
+// working because Apple is down, a no-match that loses the artist
+// and name the UI needs for its search link, a track link that clears another user's removal mark or searches MusicBrainz again for a
 // Spotify track already matched, and the old playlist mutation quietly widening to take album
 // links. It runs the real MusicAcquisitionService and SpotifyTrackResolver over the in-memory
 // music fake, so "acquired" means a MusicTrackDownload row exists.
 
+// Spec 142, REQ-11 REQ-12 NFR-3
 const ALBUM_ID = '1XsTzL5v2XMwF8eOZeZrZA';
 const TRACK_ID = '4uLU6hMCjMI75M1A2tKUQC';
 const RG = 'a0000000-0000-4000-8000-000000000001';
@@ -50,7 +57,9 @@ const ALBUM_PAGE: EmbedAlbum = {
   name: 'Neon Airlines',
   artistLine: 'LukHash',
   entries: [ENTRY_A, ENTRY_B],
+  coverUrl: 'https://i.scdn.co/image/neon',
 };
+const SPOTIFY_ARTIST_ID = '7wjvo55aw6958lhNBlodwt';
 
 function group(): MbReleaseGroup {
   return {
@@ -110,15 +119,28 @@ describe('SpotifyLinkService', () => {
   let h: MusicHarness;
   let embed: {
     album: jest.Mock;
-    albumReleaseYear: jest.Mock;
+    albumPage: jest.Mock;
     track: jest.Mock;
     playlist: jest.Mock;
   };
   let musicBrainz: {
     searchAlbumReleaseGroups: jest.Mock;
     searchRecordings: jest.Mock;
+    editionsOfReleaseGroup: jest.Mock;
   };
-  let registration: { addAlbum: jest.Mock };
+  let registration: {
+    addAlbum: jest.Mock;
+    addSpotifyAlbum: jest.Mock;
+    findArtistId: jest.Mock;
+    linkOwners: jest.Mock;
+    registerAppleCollection: jest.Mock;
+  };
+  let catalog: {
+    isEnabled: jest.Mock;
+    searchAlbums: jest.Mock;
+    searchSongs: jest.Mock;
+    album: jest.Mock;
+  };
   let playlists: { import: jest.Mock };
   let service: SpotifyLinkService;
 
@@ -153,7 +175,9 @@ describe('SpotifyLinkService', () => {
     h = await createMusicHarness();
     embed = {
       album: jest.fn().mockResolvedValue(ALBUM_PAGE),
-      albumReleaseYear: jest.fn().mockResolvedValue(2013),
+      albumPage: jest
+        .fn()
+        .mockResolvedValue({ releaseDate: '2026-11-06', artistId: SPOTIFY_ARTIST_ID }),
       track: jest.fn().mockResolvedValue(ENTRY_A),
       playlist: jest.fn(),
     };
@@ -162,8 +186,35 @@ describe('SpotifyLinkService', () => {
       searchRecordings: jest
         .fn()
         .mockResolvedValue([recording(ENTRY_A, REC_A)]),
+      editionsOfReleaseGroup: jest.fn().mockResolvedValue([]),
+    };
+    catalog = {
+      isEnabled: jest.fn().mockResolvedValue(true),
+      searchAlbums: jest.fn().mockResolvedValue([]),
+      searchSongs: jest.fn().mockResolvedValue([]),
+      album: jest.fn(),
+    };
+    const own = (userId: string, albumId: number) => {
+      if (h.prisma.rows('userMusicAlbum', { userId, albumId }).length === 0)
+        h.prisma.seed('userMusicAlbum', { userId, albumId });
     };
     registration = {
+      findArtistId: jest.fn().mockResolvedValue(null),
+      linkOwners: jest.fn(async (albumId: number, userIds: string[]) =>
+        userIds.forEach((userId) => own(userId, albumId)),
+      ),
+      registerAppleCollection: jest.fn(),
+      addSpotifyAlbum: jest.fn(async (content: CatalogAlbum, _artist: unknown, userId: string) => {
+        const { tracks, genres: _genres, ...data } = content;
+        const album = h.prisma.seed('musicAlbum', {
+          ...data,
+          artistId: h.artist.id,
+          genres: [],
+        });
+        tracks.forEach((track) => h.prisma.seed('musicTrack', { ...track, albumId: album.id }));
+        own(userId, album.id);
+        return { id: album.id };
+      }),
       addAlbum: jest.fn(async (mbid: string, userId: string) => {
         const album =
           h.prisma.rows('musicAlbum', { mbid })[0] ?? registerAlbum();
@@ -187,11 +238,15 @@ describe('SpotifyLinkService', () => {
     };
 
     const asPrisma = h.prisma as unknown as PrismaService;
+    const asCatalog = catalog as unknown as CatalogSourcesService;
+    const asRegistration = registration as unknown as MusicRegistrationService;
+    const asMusicBrainz = musicBrainz as unknown as MusicBrainzClient;
     const resolver = new SpotifyTrackResolver(
       asPrisma,
-      musicBrainz as unknown as MusicBrainzClient,
-      registration as unknown as MusicRegistrationService,
+      asMusicBrainz,
+      asRegistration,
       h.acquisition,
+      new AppleTrackStep(asPrisma, asCatalog, asRegistration),
     );
     service = new SpotifyLinkService(
       asPrisma,
@@ -199,8 +254,13 @@ describe('SpotifyLinkService', () => {
         getMap: async () => ({ ...h.settings }),
       } as unknown as SettingsService),
       embed as unknown as SpotifyEmbedClient,
-      musicBrainz as unknown as MusicBrainzClient,
-      registration as unknown as MusicRegistrationService,
+      new SpotifyAlbumRegistrar(
+        asPrisma,
+        embed as unknown as SpotifyEmbedClient,
+        asCatalog,
+        asMusicBrainz,
+        asRegistration,
+      ),
       h.acquisition,
       playlists as unknown as MusicPlaylistsService,
       resolver,
@@ -209,57 +269,153 @@ describe('SpotifyLinkService', () => {
 
   afterEach(() => h.cleanup());
 
-  // Spec 129, REQ-15 AC-19 AC-20
+  // Spec 142, REQ-11 AC-7 AC-8 AC-11
   describe('album link', () => {
-    it('registers the album, acquires every track and writes no playlist', async () => {
-      const result = await service.import(
-        `https://open.spotify.com/album/${ALBUM_ID}?si=x`,
-        OWNER,
+    const url = `spotify:album:${ALBUM_ID}`;
+    const spotifyAlbums = () => h.prisma.rows('musicAlbum', { source: 'SPOTIFY' });
+    const seedArtistAlbum = (title: string, durations: number[]) => {
+      const artist = h.prisma.seed('musicArtist', { name: 'LukHash' });
+      const album = h.prisma.seed('musicAlbum', {
+        source: 'ITUNES',
+        sourceId: '100',
+        artistId: artist.id,
+        title,
+        secondaryTypes: [],
+        genres: [],
+      });
+      durations.forEach((durationMs, index) =>
+        h.prisma.seed('musicTrack', {
+          albumId: album.id,
+          discNumber: 1,
+          position: index + 1,
+          title: `Apple ${index + 1}`,
+          durationMs,
+        }),
       );
+      return album;
+    };
+
+    it('registers the embed titles in order, acquires every track and writes no playlist', async () => {
+      const result = await service.import(`https://open.spotify.com/album/${ALBUM_ID}?si=x`, OWNER);
 
       expect(result.kind).toBe(SpotifyLinkKind.ALBUM);
       expect(result.playlist).toBeNull();
-      expect(result.track).toBeNull();
-      expect(result.album?.id).toBe(h.prisma.rows('musicAlbum', { mbid: RG })[0].id);
-      expect(registration.addAlbum).toHaveBeenCalledTimes(1);
-      expect(registration.addAlbum).toHaveBeenCalledWith(RG, OWNER, {
-        year: 2013,
-        trackCount: ALBUM_PAGE.entries.length,
+      const [content, artist] = registration.addSpotifyAlbum.mock.calls[0];
+      expect(content).toMatchObject({
+        source: 'SPOTIFY',
+        sourceId: ALBUM_ID,
+        title: 'Neon Airlines',
+        firstReleaseDate: '2026-11-06',
+        coverOriginalUrl: ALBUM_PAGE.coverUrl,
       });
+      expect(content.tracks.map((t: CatalogTrack) => [t.discNumber, t.position, t.title])).toEqual([
+        [1, 1, 'Showdown'],
+        [1, 2, 'Pixel Crush'],
+      ]);
+      expect(artist).toMatchObject({ source: 'SPOTIFY', sourceId: SPOTIFY_ARTIST_ID });
       expect(downloads()).toHaveLength(2);
       expect(h.prisma.rows('userMusicPlaylist')).toHaveLength(0);
-      expect(embed.album).toHaveBeenCalledWith(ALBUM_ID);
-      expect(musicBrainz.searchAlbumReleaseGroups).toHaveBeenCalledWith(
-        'Neon Airlines',
-        'LukHash',
-      );
     });
 
     it('pasting it again adds no second album and no second live download', async () => {
-      const url = `spotify:album:${ALBUM_ID}`;
       await service.import(url, OWNER);
       await service.import(url, OWNER);
 
-      expect(h.prisma.rows('musicAlbum', { mbid: RG })).toHaveLength(1);
+      expect(spotifyAlbums()).toHaveLength(1);
       expect(downloads()).toHaveLength(2);
     });
 
-    it('fails with the album key, artist and name, and writes nothing when no group qualifies', async () => {
-      musicBrainz.searchAlbumReleaseGroups.mockResolvedValue([
-        { ...group(), artistName: 'Someone Else' },
-      ]);
+    it('reuses a registered album with the same title, count and durations', async () => {
+      const album = seedArtistAlbum('Neon Airlines', [157_000, 189_500]);
 
-      const error = await rejection(
-        service.import(`https://open.spotify.com/album/${ALBUM_ID}`, OWNER),
+      const result = await service.import(url, OWNER);
+
+      expect(result.album?.id).toBe(album.id);
+      expect(registration.addSpotifyAlbum).not.toHaveBeenCalled();
+      expect(downloads()).toHaveLength(2);
+    });
+
+    it('does not reuse a deluxe twin', async () => {
+      seedArtistAlbum('Neon Airlines (Deluxe Edition)', [157_000, 189_500, 200_000]);
+
+      await service.import(url, OWNER);
+
+      expect(spotifyAlbums()).toHaveLength(1);
+    });
+
+    it('takes the disc split and the artist from the matching Apple collection', async () => {
+      catalog.searchAlbums.mockResolvedValue([
+        { sourceId: '500', title: 'Neon Airlines', artistName: 'LukHash', trackCount: 2 },
+      ]);
+      catalog.album.mockResolvedValue({
+        artistSourceId: '55',
+        primaryType: 'Album',
+        tracks: [
+          { discNumber: 2, position: 1, durationMs: 189_000 },
+          { discNumber: 1, position: 1, durationMs: 156_000 },
+        ],
+      });
+      registration.findArtistId.mockImplementation(async (source: string) =>
+        source === 'ITUNES' ? 77 : null,
       );
 
-      expect(error.getResponse().i18n).toEqual({
-        key: ERROR_KEYS.MUSIC_SPOTIFY_ALBUM_NO_MATCH,
-        params: { artist: 'LukHash', name: 'Neon Airlines' },
+      await service.import(url, OWNER);
+
+      const [content, artist] = registration.addSpotifyAlbum.mock.calls[0];
+      expect(content.tracks.map((t: CatalogTrack) => [t.discNumber, t.title])).toEqual([
+        [1, 'Showdown'],
+        [2, 'Pixel Crush'],
+      ]);
+      expect(artist).toBe(77);
+    });
+
+    // Spec 142, REQ-17
+    const twoDiscRelease = () => ({
+      title: 'Neon Airlines',
+      tracks: [
+        { discNumber: 1, position: 1, durationMs: 156_000 },
+        { discNumber: 2, position: 1, durationMs: 189_000 },
+      ],
+    });
+    const musicBrainzHas = (groups: MbReleaseGroup[]) => {
+      musicBrainz.searchAlbumReleaseGroups.mockResolvedValue(groups);
+      musicBrainz.editionsOfReleaseGroup.mockImplementation(async (mbid: string) => [
+        { mbid: `${mbid}-release`, trackCount: 2, status: 'Official', date: null, country: null },
+      ]);
+      Object.assign(musicBrainz, {
+        release: jest.fn(async (mbid: string) => ({ mbid, ...twoDiscRelease() })),
       });
-      expect(registration.addAlbum).not.toHaveBeenCalled();
-      expect(h.prisma.rows('musicAlbum', { mbid: RG })).toHaveLength(0);
-      expect(downloads()).toHaveLength(0);
+    };
+    const discs = () =>
+      registration.addSpotifyAlbum.mock.calls[0][0].tracks.map((t: CatalogTrack) => t.discNumber);
+
+    it('takes the disc split from one of several releases of one release group', async () => {
+      musicBrainzHas([group()]);
+      musicBrainz.editionsOfReleaseGroup.mockResolvedValue(
+        ['one', 'two'].map((mbid) => ({ mbid, trackCount: 2, date: null, country: null })),
+      );
+
+      await service.import(url, OWNER);
+
+      expect(discs()).toEqual([1, 2]);
+    });
+
+    it('takes no disc split when two release groups both match', async () => {
+      musicBrainzHas([group(), { ...group(), mbid: 'other-group' }]);
+
+      await service.import(url, OWNER);
+
+      expect(discs()).toEqual([1, 1]);
+    });
+
+    it('still registers from Spotify with Apple down and MusicBrainz knowing nothing', async () => {
+      catalog.searchAlbums.mockRejectedValue(itunesError('unavailable'));
+      musicBrainz.searchAlbumReleaseGroups.mockResolvedValue([]);
+
+      await service.import(url, OWNER);
+
+      expect(spotifyAlbums()).toHaveLength(1);
+      expect(downloads()).toHaveLength(2);
     });
   });
 
@@ -319,6 +475,58 @@ describe('SpotifyLinkService', () => {
       expect(
         h.prisma.rows('spotifyTrackMatch', { spotifyTrackId: TRACK_ID }),
       ).toHaveLength(0);
+    });
+  });
+
+  // Spec 142, REQ-12 AC-9 AC-11
+  describe('track link resolved on Apple Music', () => {
+    const url = `spotify:track:${TRACK_ID}`;
+    const SONG = {
+      collectionId: '500',
+      sourceTrackId: '9001',
+      title: 'Showdown',
+      collectionTitle: 'Neon Airlines',
+      artistName: 'LukHash',
+      artistSourceId: '55',
+      discNumber: 1,
+      position: 1,
+      durationMs: 156_000,
+    };
+
+    it('registers the Apple album holding the track and never asks MusicBrainz', async () => {
+      catalog.searchSongs.mockResolvedValue([SONG]);
+      registration.registerAppleCollection.mockImplementation(async () => {
+        const album = registerAlbum();
+        h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: album.id });
+        return { id: album.id };
+      });
+
+      const result = await service.import(url, OWNER);
+
+      expect(registration.registerAppleCollection).toHaveBeenCalledWith('500', 'US', OWNER, {
+        selectCollection: true,
+      });
+      expect(result.track?.title).toBe('Showdown');
+      expect(musicBrainz.searchRecordings).not.toHaveBeenCalled();
+      expect(downloads()).toHaveLength(1);
+    });
+
+    it('falls back to MusicBrainz when Apple is down', async () => {
+      catalog.searchSongs.mockRejectedValue(itunesError('unavailable'));
+
+      const result = await service.import(url, OWNER);
+
+      expect(result.track?.recordingMbid).toBe(REC_A);
+      expect(musicBrainz.searchRecordings).toHaveBeenCalled();
+    });
+
+    it('does not ask Apple when iTunes is switched off', async () => {
+      catalog.isEnabled.mockResolvedValue(false);
+
+      await service.import(url, OWNER);
+
+      expect(catalog.searchSongs).not.toHaveBeenCalled();
+      expect(musicBrainz.searchRecordings).toHaveBeenCalled();
     });
   });
 

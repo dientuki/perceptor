@@ -49,6 +49,9 @@ export class MusicCatalogBackfillService implements OnApplicationBootstrap {
           { source: MusicCatalogSource.MUSICBRAINZ },
           { coverUrl: null },
           { genres: { none: {} } },
+          // Spec 142, REQ-8 REQ-14
+          { source: MusicCatalogSource.ITUNES, editionSourceId: { not: null } },
+          { source: MusicCatalogSource.SPOTIFY },
         ],
       },
       select: { id: true },

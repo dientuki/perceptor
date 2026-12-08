@@ -288,6 +288,19 @@ describe('MusicCoverService', () => {
       expect(requested().at(-1)).toBe(OTHER);
     });
 
+    // Spec 142, REQ-10
+    it.each(['ITUNES', 'SPOTIFY'] as const)(
+      'wins over the Cover Art Archive for a %s album that has MBIDs',
+      async (source) => {
+        serve({ [OTHER]: 'apple', [`${RELEASE}/front-500`]: 'caa' });
+
+        await expect(
+          service.stage({ ...ALBUM, coverOriginalUrl: OTHER, source }, 500),
+        ).resolves.toBe(staged('original'));
+        expect(requested()).toEqual([OTHER]);
+      },
+    );
+
     it('is the only request for an album with no MBID', async () => {
       serve({ [OTHER]: 'apple' });
 

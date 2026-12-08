@@ -1245,6 +1245,7 @@ enum MusicCatalogSource {
   MUSICBRAINZ
   DISCOGS
   ITUNES
+  SPOTIFY
 }
 
 type MusicAlbumSearchResult {
@@ -1307,6 +1308,11 @@ type MusicAlbum {
   coverUrl: String
   genres: [String!]!
   editionMbid: String
+
+  """
+  The selected edition's id in `source`. Equals sourceId for a single-edition album.
+  """
+  editionSourceId: String
   barcode: String
   inLibrary: Boolean!
 
@@ -1400,8 +1406,19 @@ enum MusicLibraryView {
 }
 
 type MusicEdition {
-  """MusicBrainz release id."""
-  mbid: String!
+  """MusicBrainz release id; null for an Apple Music edition."""
+  mbid: String
+
+  """The catalog this edition comes from."""
+  source: MusicCatalogSource!
+
+  """
+  The edition's id in `source` (the release MBID for MUSICBRAINZ, the collection id for ITUNES).
+  """
+  sourceId: String!
+
+  """ISO 3166-1 alpha-2 storefront the edition was read from (ITUNES only)."""
+  storefront: String
   title: String!
   date: String
   country: String
@@ -2225,7 +2242,11 @@ type Mutation {
   Registers one album (release group) and its artist; adds only that album to the caller's library.
   """
   addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
-  setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+
+  """
+  Exactly one of `editionMbid` (a MUSICBRAINZ album) or `editionSourceId` (an ITUNES album).
+  """
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String): MusicAlbum!
   removeMusicArtist(id: Int!): TitleRemoval!
   removeMusicAlbum(id: Int!): TitleRemoval!
 

@@ -30,6 +30,8 @@ export interface CatalogTrack {
   artistMbids: string[];
   // Spec 139, REQ-5
   recordingDisambiguation: string | null;
+  // Spec 142, REQ-7 REQ-12
+  sourceTrackId?: string | null;
 }
 
 export interface CatalogAlbum {
@@ -47,6 +49,9 @@ export interface CatalogAlbum {
   coverOriginalUrl: string | null;
   genres: CatalogGenre[];
   tracks: CatalogTrack[];
+  // Spec 142, REQ-5 REQ-6
+  storefront?: string;
+  trackCount?: number;
 }
 
 // Spec 140, REQ-4 REQ-12
@@ -63,19 +68,44 @@ export type CatalogAlbumDetail = CatalogAlbum & {
   artistSourceId: string;
 };
 
-export type ExternalCatalogSource = Exclude<MusicCatalogSource, 'MUSICBRAINZ'>;
+// Spec 142, REQ-11
+export type ExternalCatalogSource = Exclude<MusicCatalogSource, 'MUSICBRAINZ' | 'SPOTIFY'>;
 
-// Spec 140, REQ-5
+export function isExternalCatalogSource(
+  source: MusicCatalogSource,
+): source is ExternalCatalogSource {
+  return source === MusicCatalogSource.DISCOGS || source === MusicCatalogSource.ITUNES;
+}
+
+// Spec 142, REQ-5
+export const DEFAULT_STOREFRONT = 'US';
+
+// Spec 142, REQ-12
+export interface CatalogSong {
+  collectionId: string;
+  sourceTrackId: string;
+  title: string;
+  collectionTitle: string;
+  artistName: string;
+  artistSourceId: string | null;
+  discNumber: number;
+  position: number;
+  durationMs: number | null;
+  compilation?: boolean;
+}
+
+// Spec 142, REQ-1
 export const CATALOG_SOURCE_PRIORITY: readonly MusicCatalogSource[] = [
+  MusicCatalogSource.ITUNES,
   MusicCatalogSource.MUSICBRAINZ,
   MusicCatalogSource.DISCOGS,
-  MusicCatalogSource.ITUNES,
 ];
 
 export const CATALOG_SOURCE_NAMES: Record<MusicCatalogSource, string> = {
   MUSICBRAINZ: 'MusicBrainz',
   DISCOGS: 'Discogs',
   ITUNES: 'Apple Music',
+  SPOTIFY: 'Spotify',
 };
 
 export interface CatalogSourceFailure {

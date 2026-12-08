@@ -23,6 +23,9 @@ const MEANINGFUL_NON_LATIN =
 const BRACKETED = /\(([^()]*)\)|\[([^[\]]*)\]/g;
 const EDITION_MARKER =
   /\b(deluxe|remaster(ed)?|expanded|anniversary|bonus tracks?|edition|version|mix\s*\/\s*master)\b|\boriginal\b.*\bsoundtrack\b/i;
+// Spec 142, REQ-6
+const DEFAULT_EDITION_MARKER =
+  /\b(deluxe|remaster(ed)?|expanded|anniversary|bonus tracks?|edition|version|mix\s*\/\s*master)\b/i;
 const OTHER_RECORDING = /\b(instrumentals?|acoustic|live|remix(es|ed)?|karaoke|demos?)\b/i;
 
 function fold(value: string): string {
@@ -57,6 +60,13 @@ function stripDecorations(title: string): string {
 
 export function normalizeAlbumTitle(title: string): string {
   return fold(stripDecorations(title));
+}
+
+// Spec 142, REQ-6
+export function hasEditionMarker(title: string): boolean {
+  return [...title.matchAll(BRACKETED)].some(([, round, square]) =>
+    DEFAULT_EDITION_MARKER.test(round ?? square ?? ''),
+  );
 }
 
 function withoutTranslation(title: string): string | null {

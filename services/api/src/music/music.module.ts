@@ -47,6 +47,11 @@ import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
     MusicEnrichmentService,
     MusicCatalogBackfillService,
   ],
-  exports: [MusicBrainzClient, MusicRegistrationService, ArtistImagesService],
+  exports: [
+    MusicBrainzClient,
+    MusicRegistrationService,
+    ArtistImagesService,
+    CatalogSourcesService,
+  ],
 })
 export class MusicModule {}

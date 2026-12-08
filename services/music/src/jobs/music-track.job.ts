@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 import { UnrecoverableError, type Job } from 'bullmq';
 import * as musicReports from '../api/music-reports';
 import type { MusicCandidateInput, MusicDownloadedInput, MusicTrackDownloadDetails } from '../api/music-reports';
-import { classifyFailure, type ClassifiedFailure } from '../download/classify-failure';
+import { classifyFailure, isBlockedRequestError, type ClassifiedFailure } from '../download/classify-failure';
 import { COOKIES_DIR, withCookiesFile } from '../download/cookies-file';
 import { isDownloadedFileInPlace, parseFormatFacts } from '../download/format-facts';
 import { DownloadCancelledError, runYtDlp, type RunYtDlpOptions, type YtDlpOutcome } from '../download/run-ytdlp';
@@ -94,8 +94,7 @@ function lastLine(text: string): string {
 
 // Spec 126, REQ-13
 export function classifySearchFailure(error: unknown): ClassifiedFailure {
-  const message = describe(error);
-  if (classifyFailure(message).kind === 'blocked' || /\b429\b/.test(message)) {
+  if (isBlockedRequestError(error)) {
     return { kind: 'blocked', errorKey: ERROR_MUSIC_YOUTUBE_BLOCKED, retryable: true };
   }
   return DOWNLOAD_FAILED;

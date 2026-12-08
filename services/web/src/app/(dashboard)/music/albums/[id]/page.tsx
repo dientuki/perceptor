@@ -165,7 +165,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   artistName={album.artist.name}
                   className="w-full"
                 />
-                {album.source === "MUSICBRAINZ" && (
+                {(album.source === "MUSICBRAINZ" ||
+                  album.source === "ITUNES") && (
                   <EditionButton
                     albumId={album.id}
                     otherOwners={album.otherOwners}

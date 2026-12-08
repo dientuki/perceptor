@@ -15,6 +15,8 @@ export interface ItunesRawResult {
   artworkUrl100?: string;
   releaseDate?: string;
   primaryGenreName?: string;
+  trackId?: number;
+  trackCount?: number;
   trackName?: string;
   trackNumber?: number;
   discNumber?: number;

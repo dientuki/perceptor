@@ -54,6 +54,7 @@ function rows(source: MusicCatalogSource, extra: Partial<SourceSearchRows>): Sou
 // a merged row registers the album a second time beside the MusicBrainz one,
 // and a missed merge shows the same album twice (Spec 140, REQ-5).
 describe('search merge', () => {
+  // Spec 142, REQ-1
   it('keeps the highest-priority identity whatever order the sources arrive in', () => {
     const merged = mergeAlbums([
       rows(ITUNES, { albums: [album(ITUNES, '9', 'Roots - EP')] }),
@@ -62,11 +63,35 @@ describe('search merge', () => {
     ]);
 
     expect(merged).toHaveLength(1);
-    expect(merged[0].primary.sourceId).toBe('mb-1');
-    expect(merged[0].alsoIn).toEqual([DISCOGS, ITUNES]);
+    expect(merged[0].primary.sourceId).toBe('9');
+    expect(merged[0].alsoIn).toEqual([MUSICBRAINZ, DISCOGS]);
   });
 
-  it('lists unmatched rows after the MusicBrainz ranking, in each source order', () => {
+  // Spec 142, REQ-1 AC-1
+  it('gives a row known to iTunes and MusicBrainz the iTunes identity', () => {
+    const merged = mergeAlbums([
+      rows(MUSICBRAINZ, { albums: [album(MUSICBRAINZ, 'mb-1', 'Rise of the Triad')] }),
+      rows(ITUNES, { albums: [album(ITUNES, '9', 'Rise of the Triad')] }),
+    ]);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].primary).toMatchObject({ source: ITUNES, sourceId: '9' });
+    expect(merged[0].alsoIn).toEqual([MUSICBRAINZ]);
+  });
+
+  // Spec 142, REQ-2 AC-12
+  it('keeps the MusicBrainz identity when iTunes answers nothing because it is off', () => {
+    const merged = mergeAlbums([
+      rows(DISCOGS, { albums: [album(DISCOGS, 'master:5', 'Roots')] }),
+      rows(MUSICBRAINZ, { albums: [album(MUSICBRAINZ, 'mb-1', 'Roots')] }),
+    ]);
+
+    expect(merged[0].primary).toMatchObject({ source: MUSICBRAINZ, sourceId: 'mb-1' });
+    expect(merged[0].alsoIn).toEqual([DISCOGS]);
+  });
+
+  // Spec 142, REQ-1
+  it('lists unmatched rows after the iTunes ranking, in each source order', () => {
     const merged = mergeAlbums([
       rows(MUSICBRAINZ, {
         albums: [album(MUSICBRAINZ, 'mb-1', 'One'), album(MUSICBRAINZ, 'mb-2', 'Two')],
@@ -74,7 +99,7 @@ describe('search merge', () => {
       rows(ITUNES, { albums: [album(ITUNES, '3', 'Three'), album(ITUNES, '1', 'One')] }),
     ]);
 
-    expect(merged.map((row) => row.primary.title)).toEqual(['One', 'Two', 'Three']);
+    expect(merged.map((row) => row.primary.title)).toEqual(['Three', 'One', 'Two']);
   });
 
   it('never folds two rows of one catalog on their own', () => {
@@ -113,7 +138,7 @@ describe('search merge', () => {
     );
 
     expect(merged.map((row) => [row.primary.sourceId, row.alsoIn])).toEqual([
-      ['mb-a', [ITUNES]],
+      ['77', [MUSICBRAINZ]],
       ['88', []],
     ]);
   });

@@ -22,6 +22,7 @@ interface LinkableArtist {
   id: number;
   name: string;
   mbid: string | null;
+  source: MusicCatalogSource;
 }
 
 export function isCatalogNotFound(error: unknown): boolean {
@@ -49,6 +50,7 @@ export class MusicCatalogLinkService {
         id: true,
         name: true,
         mbid: true,
+        source: true,
         catalogLinks: { select: { source: true, sourceId: true } },
         albums: {
           select: {
@@ -63,11 +65,34 @@ export class MusicCatalogLinkService {
     });
     const linked = new Set(artist.catalogLinks.map((link) => link.source));
     let pending = (await this.catalog.enabledSources()).filter((source) => !linked.has(source));
-    const mbid =
+    let mbid =
       artist.mbid ??
       artist.catalogLinks.find((link) => link.source === MusicCatalogSource.MUSICBRAINZ)?.sourceId ??
       null;
     let complete = true;
+
+    // Spec 142, REQ-3
+    const appleId = artist.catalogLinks.find(
+      (link) => link.source === MusicCatalogSource.ITUNES,
+    )?.sourceId;
+    if (
+      mbid === null &&
+      artist.source === MusicCatalogSource.ITUNES &&
+      appleId !== undefined &&
+      pending.includes(MusicCatalogSource.MUSICBRAINZ)
+    ) {
+      try {
+        mbid = await this.linkByAppleUrl(artist, appleId);
+        if (mbid !== null) {
+          pending = pending.filter((source) => source !== MusicCatalogSource.MUSICBRAINZ);
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Artist ${artist.id} (${artist.name}): MusicBrainz unreadable: ${(error as Error).message}`,
+        );
+        return false;
+      }
+    }
 
     // Spec 140, REQ-11
     if (mbid !== null && pending.length > 0) {
@@ -117,6 +142,44 @@ export class MusicCatalogLinkService {
       });
     }
     return complete;
+  }
+
+  // Spec 142, REQ-3 NFR-4
+  private async linkByAppleUrl(artist: LinkableArtist, appleId: string): Promise<string | null> {
+    const name = normalizeArtistName(artist.name);
+    const namesake = (candidate: { name: string }) =>
+      Number(normalizeArtistName(candidate.name) === name);
+    const candidates = (
+      await this.catalog.searchArtists(MusicCatalogSource.MUSICBRAINZ, artist.name, 'background')
+    )
+      .sort((a, b) => namesake(b) - namesake(a))
+      .slice(0, MAX_CANDIDATES);
+
+    const pointing: { sourceId: string; sourceUrl: string | null }[] = [];
+    for (const candidate of candidates) {
+      let refs: CatalogUrlRef[];
+      try {
+        refs = await this.musicBrainz.artistUrlRelations(candidate.sourceId);
+      } catch (error) {
+        if (isCatalogNotFound(error)) continue;
+        throw error;
+      }
+      if (refs.some((ref) => ref.source === MusicCatalogSource.ITUNES && ref.id === appleId)) {
+        pointing.push(candidate);
+      }
+    }
+
+    if (pointing.length !== 1) return null;
+    const [{ sourceId, sourceUrl }] = pointing;
+    if (await this.isTaken(MusicCatalogSource.MUSICBRAINZ, sourceId)) return null;
+    await this.write(
+      artist,
+      MusicCatalogSource.MUSICBRAINZ,
+      sourceId,
+      sourceUrl,
+      MusicCatalogLinkReason.URL_RELATION,
+    );
+    return sourceId;
   }
 
   private async linkByUrl(
@@ -264,6 +327,22 @@ export class MusicCatalogLinkService {
       this.logger.log(
         `Artist ${artist.id} (${artist.name}): ${source} ${sourceId} was linked concurrently`,
       );
+      return;
+    }
+    // Spec 142, REQ-3
+    if (
+      source === MusicCatalogSource.MUSICBRAINZ &&
+      artist.source === MusicCatalogSource.ITUNES &&
+      artist.mbid === null
+    ) {
+      try {
+        await this.prisma.musicArtist.update({ where: { id: artist.id }, data: { mbid: sourceId } });
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error;
+        this.logger.log(
+          `Artist ${artist.id} (${artist.name}): MBID ${sourceId} belongs to another artist`,
+        );
+      }
     }
   }
 }

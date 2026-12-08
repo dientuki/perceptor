@@ -51,6 +51,11 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     coverUrl: row.coverUrl,
     genres: genreNames(row),
     editionMbid: row.editionMbid,
+    // Spec 142, REQ-6
+    editionSourceId:
+      row.source === MusicCatalogSource.MUSICBRAINZ
+        ? row.editionMbid
+        : (row.editionSourceId ?? row.sourceId),
     barcode: row.barcode,
     status: row.status,
   };
@@ -102,6 +107,8 @@ export function trackData(tracks: CatalogTrack[]) {
     artistMbids: track.artistMbids,
     // Spec 139, REQ-5
     recordingDisambiguation: track.recordingDisambiguation?.slice(0, 512) ?? null,
+    // Spec 142, REQ-7
+    ...(track.sourceTrackId && { sourceTrackId: track.sourceTrackId }),
   }));
 }
 

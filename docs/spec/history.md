@@ -23,6 +23,21 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-07: `142-apple-music-primary-catalog` (implemented, 6 of 14 ACs observed)
+
+**Scope.** `api`, `web`. Migration `music_apple_primary_catalog` (80 in total). Contract:
+`graphql-contract.md` § 142. Includes amendments 0.2.0 (default edition by year and country) and 0.3.0 (several matching
+MusicBrainz releases; barcode lookups returning several Apple collections).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 183 suites, 3385 tests passed / 0 errors |
+| `worker`, `music` | untouched, not re-measured |
+| `web` typecheck | 0 errors |
+| `bin/comments api` / `web` | PASS, 3322 / 593 locators |
+| `prisma migrate status` | up to date |
+| Live pass | registration only, no download; table in the spec's Amendments |
+
 ## 2026-12-07: `141-music-cue-image-split` (implemented, 9 of 9 ACs observed)
 
 **Scope.** `api`, `web`, `worker`. Migration `music_cue_segment` (79 in total). Contract:

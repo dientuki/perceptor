@@ -135,6 +135,80 @@ describe('MusicCatalogLinkService', () => {
     expect(written()).toEqual([expect.objectContaining({ source: MUSICBRAINZ, sourceId: 'mb-a' })]);
   });
 
+  // Spec 142, REQ-3
+  describe('an artist registered from Apple', () => {
+    const mbArtists = (...ids: string[]) =>
+      ids.map((sourceId) => ({ sourceId, name: 'Beckett', sourceUrl: `https://mb/${sourceId}` }));
+    const appleRef = (id: string) => [{ source: ITUNES, kind: 'artist', id }];
+
+    beforeEach(() => {
+      prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+        id: 7,
+        name: 'Beckett',
+        mbid: null,
+        source: ITUNES,
+        catalogLinks: [{ source: ITUNES, sourceId: '1' }],
+        albums: [],
+      });
+      theirs['1'] = both;
+    });
+
+    it('links the MusicBrainz artist whose URL relationships point at it, and keeps its MBID', async () => {
+      catalog.searchArtists.mockResolvedValue(mbArtists('mb-other', 'mb-a'));
+      musicBrainz.artistUrlRelations.mockImplementation(async (id: string) =>
+        appleRef(id === 'mb-a' ? '1' : '999'),
+      );
+
+      await expect(service.link(7)).resolves.toBe(true);
+
+      expect(written()).toEqual([
+        expect.objectContaining({
+          source: MUSICBRAINZ,
+          sourceId: 'mb-a',
+          linkedBy: MusicCatalogLinkReason.URL_RELATION,
+        }),
+      ]);
+      expect(prisma.musicArtist.update).toHaveBeenCalledWith({
+        where: { id: 7 },
+        data: { mbid: 'mb-a' },
+      });
+    });
+
+    it('falls back to two shared albums when no relationship points at it', async () => {
+      catalog.searchArtists.mockResolvedValue(mbArtists('mb-a'));
+
+      await service.link(7);
+
+      expect(written()).toEqual([
+        expect.objectContaining({
+          source: MUSICBRAINZ,
+          sourceId: 'mb-a',
+          linkedBy: MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP,
+        }),
+      ]);
+    });
+
+    it('links nothing between two namesakes that both share the albums', async () => {
+      catalog.searchArtists.mockResolvedValue(mbArtists('mb-a', 'mb-b'));
+
+      await service.link(7);
+
+      expect(written()).toEqual([]);
+      expect(prisma.musicArtist.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({ data: { mbid: expect.anything() } }),
+      );
+    });
+
+    it('does not guess by name when a relationship could not be read', async () => {
+      catalog.searchArtists.mockResolvedValue(mbArtists('mb-a'));
+      musicBrainz.artistUrlRelations.mockRejectedValue(new Error('503'));
+
+      await expect(service.link(7)).resolves.toBe(false);
+
+      expect(written()).toEqual([]);
+    });
+  });
+
   it('leaves the artist unchecked when the catalog fails', async () => {
     catalog.searchArtists.mockRejectedValue(itunesError('unavailable'));
 

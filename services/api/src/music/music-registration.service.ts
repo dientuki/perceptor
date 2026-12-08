@@ -6,7 +6,8 @@ import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { EditionHint, pickEdition, pickEditionMatching } from './edition';
+import { AlbumOrigin, EditionHint, pickEdition, pickEditionMatching } from './edition';
+import { countryOfArtist } from './musicbrainz-releases';
 import { isMusicReleaseGroup } from './release-group-filter';
 import {
   CATALOG_SOURCE_NAMES,
@@ -16,8 +17,12 @@ import {
   CatalogAlbumSummary,
   CatalogArtist,
   CatalogGenre,
+  DEFAULT_STOREFRONT,
   ExternalCatalogSource,
+  isExternalCatalogSource,
 } from './catalog/types';
+import { defaultEdition, editionKey, editionsInOrder, groupEditions } from './catalog/editions';
+import { RequestPriority } from '@/clients/request-gate';
 import {
   catalogAlbumFromMusicBrainz,
   catalogArtistFromMusicBrainz,
@@ -83,7 +88,56 @@ async function fromCatalog<T>(call: Promise<T>): Promise<T> {
 }
 
 type ComparableAlbum = MatchableAlbum & { primaryType: string | null };
-type RegisteredAlbum = ComparableAlbum & { id: number };
+type RegisteredAlbum = ComparableAlbum & {
+  id: number;
+  sourceId: string;
+  secondaryTypes: string[];
+};
+
+// Spec 142, REQ-4 REQ-5
+interface AppleDiscography {
+  artistSourceId: string;
+  readStorefronts: Set<string>;
+  failed: boolean;
+}
+
+interface AppleEditions {
+  editionSourceId: string;
+  rows: ReturnType<typeof editionRow>[];
+}
+
+export interface AppleCollectionOptions {
+  // Spec 142, REQ-12
+  selectCollection?: boolean;
+  priority?: RequestPriority;
+}
+
+// Spec 142, REQ-5 REQ-7
+function editionRow(summary: CatalogAlbumSummary, trackCount?: number) {
+  return {
+    source: MusicCatalogSource.ITUNES,
+    sourceId: summary.sourceId,
+    storefront: summary.storefront ?? DEFAULT_STOREFRONT,
+    title: summary.title,
+    releaseDate: summary.firstReleaseDate,
+    trackCount: summary.trackCount ?? trackCount ?? 0,
+  };
+}
+
+function summaryOfDetail(detail: CatalogAlbumDetail): CatalogAlbumSummary {
+  const { tracks, editionMbid: _editionMbid, ...album } = detail;
+  return {
+    ...album,
+    artistMbid: null,
+    year: yearOf(album.firstReleaseDate),
+    trackCount: album.trackCount ?? tracks.length,
+  };
+}
+
+// https://musicbrainz.org/doc/Release_Country
+function storefrontOf(country: string | null | undefined): string | null {
+  return country && /^[A-WYZ][A-Z]$/.test(country) ? country : null;
+}
 
 // Spec 140, REQ-5 REQ-12
 function findMatch(registered: RegisteredAlbum[], album: ComparableAlbum): RegisteredAlbum | null {
@@ -91,9 +145,7 @@ function findMatch(registered: RegisteredAlbum[], album: ComparableAlbum): Regis
   const rank = (row: RegisteredAlbum) => (sameType(row) ? 2 : 0) + (row.year === album.year ? 1 : 0);
   const matches = registered.filter((row) => {
     if (!sameAlbum(row, album, { withinArtist: true })) return false;
-    if (row.source === album.source) {
-      return album.source === MusicCatalogSource.ITUNES && sameType(row);
-    }
+    if (row.source === album.source) return false;
     return album.source !== MusicCatalogSource.MUSICBRAINZ || sameType(row);
   });
   return matches.sort((a, b) => rank(b) - rank(a))[0] ?? null;
@@ -155,6 +207,12 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     const { source, sourceId } = parseReference(reference);
     if (source === MusicCatalogSource.MUSICBRAINZ) return this.addAlbum(sourceId, userId);
     await this.assertSourceEnabled(source);
+    if (source === MusicCatalogSource.ITUNES) {
+      return fromCatalog(this.registerAppleCollection(sourceId, DEFAULT_STOREFRONT, userId));
+    }
+    if (!isExternalCatalogSource(source)) {
+      throw i18nError.badRequest(ERROR_KEYS.MUSIC_CATALOG_SOURCE_DISABLED);
+    }
     return this.addExternalAlbum(source, sourceId, userId);
   }
 
@@ -180,7 +238,9 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     if (group.artistMbid === null) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_FOUND);
     const registeredArtistId = await this.findArtistId(MusicCatalogSource.MUSICBRAINZ, group.artistMbid);
     const artistData = registeredArtistId === null ? await this.musicBrainz.artist(group.artistMbid) : null;
-    const content = await this.readAlbumContent(group.mbid, hint);
+    // Spec 142, REQ-16
+    const country = artistData ? artistData.country : await this.artistCountry(registeredArtistId!);
+    const content = await this.readAlbumContent(group.mbid, { year: group.year, country }, hint);
 
     const artistId =
       registeredArtistId ?? (await this.ensureArtist(catalogArtistFromMusicBrainz(artistData!)));
@@ -222,6 +282,123 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       ));
     const albumId = await this.createAlbum(artistId, album, { ownerIds: [userId] });
     return this.loadAlbum(albumId);
+  }
+
+  // Spec 142, REQ-11 NFR-4
+  async addSpotifyAlbum(
+    content: CatalogAlbum,
+    artist: number | CatalogArtist,
+    userId: string,
+  ): Promise<MusicAlbum> {
+    const artistId = typeof artist === 'number' ? artist : await this.ensureArtist(artist);
+    return this.loadAlbum(await this.createAlbum(artistId, content, { ownerIds: [userId] }));
+  }
+
+  // Spec 142, REQ-4 REQ-6 REQ-12 NFR-4
+  async registerAppleCollection(
+    collectionId: string,
+    storefront: string,
+    userId: string,
+    options: AppleCollectionOptions = {},
+  ): Promise<MusicAlbum> {
+    const source = MusicCatalogSource.ITUNES;
+    const { priority } = options;
+    const existingId = await this.findCollectionAlbumId([collectionId]);
+    if (existingId !== null) {
+      await this.linkOwners(existingId, [userId]);
+      return this.loadAlbum(existingId);
+    }
+
+    const detail = await this.catalog.album(source, collectionId, priority, storefront);
+    const group = await this.editionGroupOf(detail, storefront, priority);
+
+    const registeredArtistId = await this.findArtistId(source, detail.artistSourceId);
+    const registered =
+      registeredArtistId === null ? [] : await this.registeredAlbums(registeredArtistId, '');
+    const joinedId = (await this.joinAppleAlbum(detail.artistSourceId, group, registered))[0];
+    if (joinedId !== undefined) {
+      await this.linkOwners(joinedId, [userId]);
+      return this.loadAlbum(joinedId);
+    }
+
+    // Spec 142, REQ-16
+    const country =
+      registeredArtistId === null ? null : await this.artistCountry(registeredArtistId);
+    const identity = defaultEdition(group, country);
+    const selectedId = options.selectCollection ? collectionId : identity.sourceId;
+    const content =
+      selectedId === collectionId
+        ? detail
+        : await this.catalog.album(source, selectedId, priority, storefront);
+    const artistId =
+      registeredArtistId ??
+      (await this.ensureArtist(
+        await this.catalog.artist(source, detail.artistSourceId, priority, storefront),
+      ));
+    const albumId = await this.createAlbum(
+      artistId,
+      { ...content, sourceId: identity.sourceId },
+      { ownerIds: [userId] },
+      {
+        editionSourceId: selectedId,
+        rows: group.map((summary) =>
+          editionRow(summary, summary.sourceId === selectedId ? content.tracks.length : undefined),
+        ),
+      },
+    );
+    return this.loadAlbum(albumId);
+  }
+
+  private async editionGroupOf(
+    detail: CatalogAlbumDetail,
+    storefront: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogAlbumSummary[]> {
+    let listing: CatalogAlbumSummary[] = [];
+    try {
+      listing = await this.catalog.albumsOfArtist(
+        MusicCatalogSource.ITUNES,
+        detail.artistSourceId,
+        priority,
+        storefront,
+      );
+    } catch (error) {
+      if (!isCatalogNotFound(error)) throw error;
+    }
+    if (!listing.some((summary) => summary.sourceId === detail.sourceId)) {
+      listing = [...listing, { ...summaryOfDetail(detail), storefront }];
+    }
+    return groupEditions(listing).find((candidates) =>
+      candidates.some((summary) => summary.sourceId === detail.sourceId),
+    )!;
+  }
+
+  // Spec 142, REQ-13 REQ-14 NFR-4
+  async readAppleEditions(albumId: number, collectionId: string): Promise<void> {
+    const source = MusicCatalogSource.ITUNES;
+    const detail = await this.catalog.album(source, collectionId);
+    const group = await this.editionGroupOf(detail, DEFAULT_STOREFRONT);
+    const others = await this.prisma.musicAlbum.findMany({
+      where: {
+        source,
+        sourceId: { in: group.map((summary) => summary.sourceId) },
+        id: { not: albumId },
+      },
+      select: { sourceId: true },
+    });
+    const taken = new Set(others.map((album) => album.sourceId));
+    await this.prisma.musicAlbumEdition.createMany({
+      data: group
+        .filter((summary) => !taken.has(summary.sourceId))
+        .map((summary) => ({
+          ...editionRow(
+            summary,
+            summary.sourceId === collectionId ? detail.tracks.length : undefined,
+          ),
+          albumId,
+        })),
+      skipDuplicates: true,
+    });
   }
 
   private async follow(artistId: number, userId: string): Promise<MusicArtist> {
@@ -266,16 +443,59 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
 
       const artist = await this.prisma.musicArtist.findUniqueOrThrow({
         where: { id: artistId },
-        select: { name: true, catalogLinks: { select: { source: true, sourceId: true } } },
+        select: {
+          name: true,
+          source: true,
+          country: true,
+          mbid: true,
+          imagesCheckedAt: true,
+          catalogLinks: { select: { source: true, sourceId: true } },
+        },
       });
+      // Spec 142, REQ-3
+      if (
+        artist.source === MusicCatalogSource.ITUNES &&
+        artist.mbid &&
+        artist.imagesCheckedAt === null
+      ) {
+        void this.images.lookup(artistId);
+      }
+      // Spec 142, REQ-5 REQ-16
+      let country: string | null = null;
+      let countryUnread = false;
+      try {
+        country = await this.countryOf(artist);
+      } catch (err) {
+        countryUnread = true;
+        this.logger.warn(
+          `Country of artist ${artistId} unreadable from MusicBrainz: ${(err as Error).message}`,
+        );
+      }
       const enabled = await this.catalog.enabledSources();
       const registered = await this.registeredAlbums(artistId, artist.name);
+      let apple: AppleDiscography | null = null;
       for (const source of CATALOG_SOURCE_PRIORITY) {
         const link = artist.catalogLinks.find((candidate) => candidate.source === source);
         if (!link || !enabled.includes(source)) continue;
-        const synced = await this.syncSource(artistId, source, link.sourceId, registered, claimKey);
+        let synced: boolean;
+        if (source === MusicCatalogSource.ITUNES) {
+          apple = { artistSourceId: link.sourceId, readStorefronts: new Set(), failed: false };
+          synced = await this.syncApple(artistId, apple, country, registered, claimKey);
+          synced = synced && !countryUnread;
+        } else {
+          synced = await this.syncSource(
+            artistId,
+            source as ExternalCatalogSource | 'MUSICBRAINZ',
+            link.sourceId,
+            registered,
+            claimKey,
+            apple,
+            country,
+          );
+        }
         complete = complete && synced;
       }
+      complete = complete && !apple?.failed;
 
       if (!complete) return false;
       await this.prisma.musicArtist.update({
@@ -291,13 +511,202 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     }
   }
 
+  // Spec 142, REQ-4 REQ-5 NFR-3
+  private async syncApple(
+    artistId: number,
+    apple: AppleDiscography,
+    country: string | null,
+    registered: RegisteredAlbum[],
+    claimKey: string,
+  ): Promise<boolean> {
+    let complete = true;
+    const storefronts = [DEFAULT_STOREFRONT];
+    const storefront = storefrontOf(country);
+    if (storefront !== null && storefront !== DEFAULT_STOREFRONT) storefronts.push(storefront);
+
+    const collections = new Map<string, CatalogAlbumSummary>();
+    for (const storefront of storefronts) {
+      try {
+        for (const summary of await this.appleListing(apple.artistSourceId, storefront)) {
+          if (!collections.has(summary.sourceId)) collections.set(summary.sourceId, summary);
+        }
+        apple.readStorefronts.add(storefront);
+      } catch (err) {
+        complete = false;
+        this.logger.warn(
+          `Discography of artist ${artistId} unreadable from ITUNES ${storefront}: ${(err as Error).message}`,
+        );
+      }
+      await this.redis.expire(claimKey, DISCOGRAPHY_CLAIM_TTL_SECONDS);
+    }
+
+    for (const group of groupEditions([...collections.values()])) {
+      try {
+        await this.syncAppleGroup(artistId, apple.artistSourceId, group, country, registered);
+      } catch (err) {
+        complete = false;
+        this.logger.warn(
+          `Skipped ITUNES album ${group[0].sourceId} of artist ${artistId}: ${(err as Error).message}`,
+        );
+      }
+      await this.redis.expire(claimKey, DISCOGRAPHY_CLAIM_TTL_SECONDS);
+    }
+    return complete;
+  }
+
+  private async appleListing(
+    artistSourceId: string,
+    storefront: string,
+  ): Promise<CatalogAlbumSummary[]> {
+    try {
+      const albums = await this.catalog.albumsOfArtist(
+        MusicCatalogSource.ITUNES,
+        artistSourceId,
+        'background',
+        storefront,
+      );
+      return albums.filter((album) => isMusicReleaseGroup(album.secondaryTypes));
+    } catch (error) {
+      if (isCatalogNotFound(error)) return [];
+      throw error;
+    }
+  }
+
+  // Spec 142, REQ-6 REQ-14
+  private async syncAppleGroup(
+    artistId: number,
+    appleArtistId: string,
+    group: CatalogAlbumSummary[],
+    country: string | null,
+    registered: RegisteredAlbum[],
+  ): Promise<boolean> {
+    const joined = await this.joinAppleAlbum(appleArtistId, group, registered);
+    if (joined.length > 0) {
+      for (const albumId of joined) await this.linkFollowers(artistId, albumId);
+      return true;
+    }
+
+    const ordered = editionsInOrder(group, country);
+    const others = registered.filter((row) => row.source !== MusicCatalogSource.ITUNES);
+    const match = findMatch(others, ordered[0]);
+    if (match) {
+      await this.mergeInto(artistId, match, ordered[0]);
+      return true;
+    }
+
+    for (const edition of ordered) {
+      let album: CatalogAlbumDetail;
+      try {
+        album = await this.catalog.album(
+          MusicCatalogSource.ITUNES,
+          edition.sourceId,
+          'background',
+          edition.storefront,
+        );
+      } catch (error) {
+        if (!isCatalogNotFound(error)) throw error;
+        this.logger.log(`ITUNES album ${edition.sourceId} has no content to register`);
+        continue;
+      }
+      // Spec 140, REQ-12
+      if (!isMusicReleaseGroup(album.secondaryTypes)) return false;
+      await this.createFollowed(artistId, album, registered, {
+        editionSourceId: edition.sourceId,
+        rows: group.map((summary) =>
+          editionRow(summary, summary === edition ? album.tracks.length : undefined),
+        ),
+      });
+      return true;
+    }
+    return false;
+  }
+
+  // Spec 142, REQ-6 NFR-4
+  private async joinAppleAlbum(
+    appleArtistId: string,
+    group: CatalogAlbumSummary[],
+    registered: RegisteredAlbum[],
+  ): Promise<number[]> {
+    const source = MusicCatalogSource.ITUNES;
+    const ids = group.map((summary) => summary.sourceId);
+    const select = {
+      id: true,
+      sourceId: true,
+      title: true,
+      firstReleaseDate: true,
+      editions: { select: { sourceId: true } },
+      _count: { select: { tracks: true } },
+    } as const;
+    let holders = await this.prisma.musicAlbum.findMany({
+      where: {
+        OR: [
+          { source, sourceId: { in: ids } },
+          { editions: { some: { source, sourceId: { in: ids } } } },
+        ],
+      },
+      select,
+      orderBy: { id: 'asc' },
+    });
+    if (holders.length === 0 && group[0].artistSourceId === appleArtistId) {
+      const key = editionKey(group[0]);
+      const sibling = registered.find((row) => row.source === source && editionKey(row) === key);
+      if (sibling) {
+        holders = await this.prisma.musicAlbum.findMany({ where: { id: sibling.id }, select });
+      }
+    }
+    if (holders.length === 0) return [];
+
+    const target = holders.find((album) => album.editions.length > 0) ?? holders[0];
+    const taken = new Set(
+      holders.flatMap((album) => [album.sourceId, ...album.editions.map((row) => row.sourceId)]),
+    );
+    const rows = group.filter((summary) => !taken.has(summary.sourceId)).map((s) => editionRow(s));
+    if (!target.editions.some((row) => row.sourceId === target.sourceId)) {
+      const own = group.find((summary) => summary.sourceId === target.sourceId);
+      if (own) rows.push(editionRow(own, target._count.tracks));
+      else if (rows.length > 0) {
+        rows.push({
+          source,
+          sourceId: target.sourceId,
+          storefront: DEFAULT_STOREFRONT,
+          title: target.title,
+          releaseDate: target.firstReleaseDate,
+          trackCount: target._count.tracks,
+        });
+      }
+    }
+    if (rows.length > 0) {
+      await this.prisma.musicAlbumEdition.createMany({
+        data: rows.map((row) => ({ ...row, albumId: target.id })),
+        skipDuplicates: true,
+      });
+    }
+    return [target.id, ...holders.filter((album) => album.id !== target.id).map((album) => album.id)];
+  }
+
+  // Spec 142, NFR-4
+  private async findCollectionAlbumId(collectionIds: string[]): Promise<number | null> {
+    for (const sourceId of collectionIds) {
+      const albumId = await this.findAlbumId(MusicCatalogSource.ITUNES, sourceId);
+      if (albumId !== null) return albumId;
+      const edition = await this.prisma.musicAlbumEdition.findUnique({
+        where: { source_sourceId: { source: MusicCatalogSource.ITUNES, sourceId } },
+        select: { albumId: true },
+      });
+      if (edition) return edition.albumId;
+    }
+    return null;
+  }
+
   // Spec 140, REQ-12
   private async syncSource(
     artistId: number,
-    source: MusicCatalogSource,
+    source: ExternalCatalogSource | 'MUSICBRAINZ',
     sourceId: string,
     registered: RegisteredAlbum[],
     claimKey: string,
+    apple: AppleDiscography | null,
+    country: string | null,
   ): Promise<boolean> {
     let albums: { id: string; sync: () => Promise<void> }[];
     try {
@@ -306,7 +715,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           .filter((group) => isMusicReleaseGroup(group.secondaryTypes))
           .map((group) => ({
             id: group.mbid,
-            sync: () => this.syncGroup(artistId, group, registered),
+            sync: () => this.syncGroup(artistId, group, registered, apple, country),
           }));
       } else {
         albums = (await this.catalog.albumsOfArtist(source, sourceId, 'background'))
@@ -344,31 +753,77 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       select: {
         id: true,
         source: true,
+        sourceId: true,
         title: true,
         primaryType: true,
+        secondaryTypes: true,
         firstReleaseDate: true,
         barcode: true,
       },
     });
-    return rows.map(({ firstReleaseDate, ...row }) => ({
+    return rows.map(({ firstReleaseDate, secondaryTypes, ...row }) => ({
       ...row,
+      secondaryTypes: jsonStrings(secondaryTypes),
       artistName,
       year: yearOf(firstReleaseDate),
     }));
   }
 
-  async readAlbumContent(releaseGroupMbid: string, hint?: EditionHint): Promise<MusicBrainzAlbumContent> {
+  // Spec 142, REQ-5 REQ-16
+  private async countryOf(artist: {
+    source: MusicCatalogSource;
+    country: string | null;
+    catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
+  }): Promise<string | null> {
+    const mbid = artist.catalogLinks.find(
+      (link) => link.source === MusicCatalogSource.MUSICBRAINZ,
+    )?.sourceId;
+    return countryOfArtist(this.musicBrainz, artist, mbid);
+  }
+
+  // Spec 142, REQ-16
+  private async artistCountry(artistId: number): Promise<string | null> {
+    const artist = await this.prisma.musicArtist.findUniqueOrThrow({
+      where: { id: artistId },
+      select: {
+        source: true,
+        country: true,
+        catalogLinks: { select: { source: true, sourceId: true } },
+      },
+    });
+    try {
+      return await this.countryOf(artist);
+    } catch (err) {
+      this.logger.warn(
+        `Country of artist ${artistId} unreadable from MusicBrainz: ${(err as Error).message}`,
+      );
+      return null;
+    }
+  }
+
+  async readAlbumContent(
+    releaseGroupMbid: string,
+    origin: AlbumOrigin,
+    hint?: EditionHint,
+  ): Promise<MusicBrainzAlbumContent> {
     const editions = await this.musicBrainz.editionsOfReleaseGroup(releaseGroupMbid);
-    const edition = hint ? pickEditionMatching(editions, hint) : pickEdition(editions);
+    const edition = hint ? pickEditionMatching(editions, hint) : pickEdition(editions, origin);
     if (!edition) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_FOUND);
     const detail = await this.musicBrainz.release(edition.mbid);
-    return { editionMbid: detail.mbid, barcode: detail.barcode, tracks: detail.tracks };
+    return {
+      editionMbid: detail.mbid,
+      barcode: detail.barcode,
+      tracks: detail.tracks,
+      country: edition.country,
+    };
   }
 
   private async syncGroup(
     artistId: number,
     group: MbReleaseGroup,
     registered: RegisteredAlbum[],
+    apple: AppleDiscography | null,
+    country: string | null,
   ): Promise<void> {
     const existingId =
       (await this.findAlbumId(MusicCatalogSource.MUSICBRAINZ, group.mbid)) ??
@@ -378,8 +833,53 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       await this.linkFollowers(artistId, existingId);
       return;
     }
-    const content = await this.readAlbumContent(group.mbid);
+    const content = await this.readAlbumContent(group.mbid, { year: group.year, country });
+    if (
+      apple &&
+      (await this.syncFromReleaseCountry(artistId, group, content, apple, country, registered))
+    ) {
+      return;
+    }
     await this.createFollowed(artistId, catalogAlbumFromMusicBrainz(group, content), registered);
+  }
+
+  // Spec 142, REQ-5 AC-6
+  private async syncFromReleaseCountry(
+    artistId: number,
+    group: MbReleaseGroup,
+    content: MusicBrainzAlbumContent,
+    apple: AppleDiscography,
+    country: string | null,
+    registered: RegisteredAlbum[],
+  ): Promise<boolean> {
+    const storefront = storefrontOf(content.country);
+    if (storefront === null || apple.readStorefronts.has(storefront)) return false;
+    try {
+      const wanted = catalogSummaryFromMusicBrainz(group);
+      const found = groupEditions(await this.appleListing(apple.artistSourceId, storefront)).find(
+        (candidates) => {
+          const album = defaultEdition(candidates, country);
+          return (
+            album.primaryType === wanted.primaryType &&
+            sameAlbum(wanted, album, { withinArtist: true })
+          );
+        },
+      );
+      if (!found) return false;
+      return await this.syncAppleGroup(
+        artistId,
+        apple.artistSourceId,
+        found,
+        country,
+        registered,
+      );
+    } catch (err) {
+      apple.failed = true;
+      this.logger.warn(
+        `ITUNES ${storefront} unreadable for release group ${group.mbid}: ${(err as Error).message}`,
+      );
+      return false;
+    }
   }
 
   // Spec 140, REQ-12 REQ-13
@@ -436,11 +936,14 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     artistId: number,
     content: CatalogAlbum,
     registered: RegisteredAlbum[],
+    apple?: AppleEditions,
   ): Promise<void> {
-    const id = await this.createAlbum(artistId, content, { followersOf: artistId });
+    const id = await this.createAlbum(artistId, content, { followersOf: artistId }, apple);
     registered.push({
       id,
       source: content.source,
+      sourceId: content.sourceId,
+      secondaryTypes: content.secondaryTypes,
       title: content.title,
       primaryType: content.primaryType,
       artistName: '',
@@ -460,10 +963,17 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       where: { source_sourceId: { source, sourceId } },
       select: { id: true },
     });
-    return row?.id ?? null;
+    if (row) return row.id;
+    if (source !== MusicCatalogSource.MUSICBRAINZ) return null;
+    // Spec 142, NFR-4
+    const matched = await this.prisma.musicAlbum.findUnique({
+      where: { mbid: sourceId },
+      select: { id: true },
+    });
+    return matched?.id ?? null;
   }
 
-  private async findArtistId(source: MusicCatalogSource, sourceId: string): Promise<number | null> {
+  async findArtistId(source: MusicCatalogSource, sourceId: string): Promise<number | null> {
     const link = await this.prisma.musicArtistCatalogLink.findUnique({
       where: { source_sourceId: { source, sourceId } },
       select: { artistId: true },
@@ -511,6 +1021,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     artistId: number,
     content: CatalogAlbum,
     owners: { ownerIds: string[] } | { followersOf: number },
+    apple?: AppleEditions,
   ): Promise<number> {
     const genreLinks = await this.ensureGenres(content.genres);
     try {
@@ -538,6 +1049,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
             disambiguationBackfilledAt: new Date(),
             tracks: { createMany: { data: trackData(content.tracks), skipDuplicates: true } },
             genres: { createMany: { data: genreLinks } },
+            // Spec 142, REQ-6 NFR-4
+            ...(apple && {
+              editionSourceId: apple.editionSourceId,
+              editions: { createMany: { data: apple.rows } },
+            }),
           },
           select: { id: true },
         });
@@ -558,12 +1074,14 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         }
         return album.id;
       });
-      // Spec 140, REQ-13
-      if (content.source === MusicCatalogSource.MUSICBRAINZ) this.enrichDetached(albumId);
+      // Spec 140, REQ-13; Spec 142, REQ-8
+      if (content.source !== MusicCatalogSource.DISCOGS) this.enrichDetached(albumId);
       return albumId;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      const racedId = await this.findAlbumId(content.source, content.sourceId);
+      const racedId = apple
+        ? await this.findCollectionAlbumId(apple.rows.map((row) => row.sourceId))
+        : await this.findAlbumId(content.source, content.sourceId);
       if (racedId === null) throw error;
       if ('ownerIds' in owners) await this.linkOwners(racedId, owners.ownerIds);
       else await this.linkFollowers(owners.followersOf, racedId);

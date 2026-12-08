@@ -49,6 +49,15 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "*.mzstatic.com",
       },
+      // Spec 142, REQ-11 REQ-15
+      {
+        protocol: "https",
+        hostname: "i.scdn.co",
+      },
+      {
+        protocol: "https",
+        hostname: "*.spotifycdn.com",
+      },
     ],
   },
 };

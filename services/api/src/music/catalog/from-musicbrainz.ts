@@ -10,6 +10,8 @@ export interface MusicBrainzAlbumContent {
   editionMbid: string;
   barcode: string | null;
   tracks: MbTrack[];
+  // Spec 142, REQ-5
+  country?: string | null;
 }
 
 // Spec 140, REQ-1

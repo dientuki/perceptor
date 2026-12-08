@@ -306,7 +306,7 @@
       "catalog_source_disabled": "That catalog is not enabled on this installation.",
       "catalog_source_unavailable": "Could not query {source}. Try again in a while.",
       "discogs_unauthorized": "Discogs rejected the token set in Settings → Music.",
-      "edition_unsupported": "This album does not come from MusicBrainz and has no other editions."
+      "edition_unsupported": "This album has only one edition."
     }
   },
   "landing": {
@@ -1524,7 +1524,7 @@
       "download": "If the album has a download, it is deleted before the switch. Files already in the library are not touched.",
       "shared": "{count, plural, one {Another user has this album} other {# other users have this album}}: the switch affects them too.",
       "loading": "Loading editions...",
-      "empty": "MusicBrainz has no other editions of this album.",
+      "empty": "This album has no other editions.",
       "current": "Current",
       "trackCount": "{count, plural, one {# track} other {# tracks}}",
       "confirm": "Change",
@@ -1661,7 +1661,7 @@
         "addingAlbum": "Opening…",
         "inLibrary": "In your library",
         "back": "Back to results",
-        "tracksPending": "This album's track list has not arrived from MusicBrainz yet. Try again in a moment.",
+        "tracksPending": "This album's track list has not arrived yet. Try again in a moment.",
         "reloadTracks": "Reload tracks",
         "albumUnavailable": "The album could not be opened.",
         "shared": "The track you pick replaces the match for every user who has this track in a playlist, and is downloaded for you.",
@@ -1757,7 +1757,8 @@
     "sources": {
       "MUSICBRAINZ": "MusicBrainz",
       "DISCOGS": "Discogs",
-      "ITUNES": "Apple Music"
+      "ITUNES": "Apple Music",
+      "SPOTIFY": "Spotify"
     }
   }
 }

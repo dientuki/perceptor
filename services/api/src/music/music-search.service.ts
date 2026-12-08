@@ -162,7 +162,12 @@ export class MusicSearchService {
       rows.flatMap((row) => row.albums),
       userId,
     );
-    const registeredBy = new Map(registered.map((row) => [referenceKey(row), row]));
+    // Spec 142, REQ-6
+    const registeredBy = new Map(
+      registered.flatMap((row) =>
+        [row, ...(row.editions ?? [])].map((reference) => [referenceKey(reference), row] as const),
+      ),
+    );
 
     return mergeAlbums(rows).map(({ primary, members, alsoIn }) => {
       const found = members
@@ -235,12 +240,16 @@ export class MusicSearchService {
     userId: string,
   ) {
     if (!rows.length) return [];
+    const references = bySource(rows);
     return this.prisma.musicAlbum.findMany({
-      where: { OR: bySource(rows) },
+      where: {
+        OR: [...references, ...references.map((some) => ({ editions: { some } }))],
+      },
       select: {
         id: true,
         source: true,
         sourceId: true,
+        editions: { select: { source: true, sourceId: true } },
         users: { where: { userId }, select: { userId: true } },
       },
     });

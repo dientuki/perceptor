@@ -14,7 +14,7 @@ import MusicCover from "@/components/music/MusicCover";
 import PlaylistSyncButton from "@/components/music/PlaylistSyncButton";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
-import { musicBrainzAlbums, referenceOf } from "@/lib/music-catalog";
+import { referenceOf } from "@/lib/music-catalog";
 import { formatTrackDuration } from "@/lib/music-duration";
 import { playlistEntrySearchText } from "@/lib/music-playlist";
 import {
@@ -86,7 +86,7 @@ export default function PlaylistEntryCorrectionModal({
           setAlbums([]);
           return;
         }
-        setAlbums(musicBrainzAlbums(outcome.results.albums));
+        setAlbums(outcome.results.albums);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -115,7 +115,7 @@ export default function PlaylistEntryCorrectionModal({
         setAlbums([]);
         return;
       }
-      setAlbums(musicBrainzAlbums(outcome.results.albums));
+      setAlbums(outcome.results.albums);
     } catch (err) {
       console.error("Playlist correction search failed:", err);
       setError({ message: connectionFailed, key: null });

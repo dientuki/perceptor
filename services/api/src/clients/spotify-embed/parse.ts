@@ -140,6 +140,16 @@ export interface EmbedAlbum {
   name: string;
   artistLine: string;
   entries: EmbedEntry[];
+  // Spec 142, REQ-11
+  coverUrl: string | null;
+}
+
+function visualCover(visualIdentity: unknown): string | null {
+  if (!isObject(visualIdentity) || !Array.isArray(visualIdentity.image)) return null;
+  const sources = visualIdentity.image.map((image) =>
+    isObject(image) ? { url: image.url, width: image.maxWidth } : null,
+  );
+  return coverUrl({ sources });
 }
 
 // Spec 129, REQ-15 NFR-1 NFR-2
@@ -149,7 +159,7 @@ export function parseEmbedAlbum(html: string): EmbedAlbum {
   const artistLine = text(entity.subtitle, `${ENTITY_PATH}.subtitle`);
   const entries = trackList(entity);
   if (entries.length === 0) throw new EmbedShapeError(`${ENTITY_PATH}.trackList`);
-  return { name, artistLine, entries };
+  return { name, artistLine, entries, coverUrl: visualCover(entity.visualIdentity) };
 }
 
 // Spec 129, REQ-16 NFR-1 NFR-2
@@ -176,10 +186,19 @@ export function parseEmbedTrack(html: string): EmbedEntry {
 }
 
 const RELEASE_DATE_META =
-  /<meta\b[^>]*\bname="music:release_date"[^>]*\bcontent="(\d{4})(?:-\d{2}){0,2}"/;
+  /<meta\b[^>]*\bname="music:release_date"[^>]*\bcontent="(\d{4}(?:-\d{2}){0,2})"/;
+const MUSICIAN_META =
+  /<meta\b[^>]*\bname="music:musician"[^>]*\bcontent="https:\/\/open\.spotify\.com\/artist\/([0-9A-Za-z]{22})"/;
 
-// Spec 129, REQ-15b
-export function parseAlbumReleaseYear(html: string): number | null {
-  const match = RELEASE_DATE_META.exec(html);
-  return match ? Number(match[1]) : null;
+export interface AlbumPageFacts {
+  releaseDate: string | null;
+  artistId: string | null;
+}
+
+// Spec 142, REQ-11
+export function parseAlbumPage(html: string): AlbumPageFacts {
+  return {
+    releaseDate: RELEASE_DATE_META.exec(html)?.[1] ?? null,
+    artistId: MUSICIAN_META.exec(html)?.[1] ?? null,
+  };
 }

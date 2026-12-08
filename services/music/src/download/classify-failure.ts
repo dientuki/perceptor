@@ -58,3 +58,9 @@ export function classifyFailure(stderr: string): ClassifiedFailure {
   }
   return { kind: 'download_failed', errorKey: ERROR_MUSIC_DOWNLOAD_FAILED, retryable: true };
 }
+
+// Spec 126, REQ-13
+export function isBlockedRequestError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return classifyFailure(message).kind === 'blocked' || /\b429\b/.test(message);
+}

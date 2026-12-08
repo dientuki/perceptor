@@ -4252,3 +4252,12 @@ the two keys.
 Both items formerly logged here — `fetchGraphQL` logging full request bodies (including the
 plaintext login password) and the `CONFIG.authTtoken` typo — were fixed by `002-auth-login`
 (REQ-2, REQ-7). See `services/web/CLAUDE.md`'s Auth section for the current shape.
+
+## 142: Apple Music as the primary music catalog
+
+`MusicCatalogSource` gains `SPOTIFY`. `MusicEdition.mbid` is nullable and the type gains `source`,
+`sourceId` and `storefront`. `MusicAlbum.editionSourceId` is new. `setMusicAlbumEdition` takes
+exactly one of `editionMbid` (`MUSICBRAINZ`) or `editionSourceId` (`ITUNES`), else
+`error.music.invalid_catalog_reference`. `importSpotifyLink` no longer raises
+`error.music.spotify_album_no_match` for an album link. Detail:
+`features/142-apple-music-primary-catalog/spec.md`.

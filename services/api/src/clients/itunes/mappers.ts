@@ -2,6 +2,7 @@ import { MusicCatalogSource } from '@prisma/client';
 import {
   CatalogAlbumSummary,
   CatalogArtist,
+  CatalogSong,
   CatalogTrack,
   rankedGenres,
 } from '@/music/catalog/types';
@@ -91,6 +92,23 @@ export function mapItunesAlbum(raw: ItunesRawResult): CatalogAlbumSummary {
     coverUrl: artwork(raw.artworkUrl100, 250),
     coverOriginalUrl: artwork(raw.artworkUrl100, 3000),
     genres: rankedGenres(raw.primaryGenreName ? [raw.primaryGenreName] : []),
+    trackCount: raw.trackCount,
+  };
+}
+
+// Spec 142, REQ-12
+export function mapItunesSong(raw: ItunesRawResult): CatalogSong {
+  return {
+    collectionId: String(raw.collectionId),
+    sourceTrackId: String(raw.trackId),
+    title: text(raw.trackName) ?? '',
+    collectionTitle: text(raw.collectionName) ?? '',
+    artistName: text(raw.artistName) ?? '',
+    artistSourceId: raw.artistId === undefined ? null : String(raw.artistId),
+    discNumber: raw.discNumber ?? 1,
+    position: raw.trackNumber ?? 1,
+    durationMs: raw.trackTimeMillis && raw.trackTimeMillis > 0 ? raw.trackTimeMillis : null,
+    ...(text(raw.collectionArtistName) === VARIOUS_ARTISTS && { compilation: true }),
   };
 }
 
@@ -108,6 +126,8 @@ export function mapItunesTracks(results: ItunesRawResult[]): CatalogTrack[] {
       artistCredit: text(raw.artistName),
       artistMbids: [],
       recordingDisambiguation: null,
+      // Spec 142, REQ-7
+      sourceTrackId: raw.trackId === undefined ? null : String(raw.trackId),
     }))
     .sort((a, b) => a.discNumber - b.discNumber || a.position - b.position);
 }

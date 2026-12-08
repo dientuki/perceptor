@@ -306,7 +306,7 @@
       "catalog_source_disabled": "Ese catálogo no está habilitado en esta instalación.",
       "catalog_source_unavailable": "No se pudo consultar {source}. Probá de nuevo en un rato.",
       "discogs_unauthorized": "Discogs rechazó el token configurado en Settings → Música.",
-      "edition_unsupported": "Este álbum no viene de MusicBrainz y no tiene otras ediciones."
+      "edition_unsupported": "Este álbum tiene una sola edición."
     }
   },
   "landing": {
@@ -1524,7 +1524,7 @@
       "download": "Si el álbum tiene una descarga, se borra antes del cambio. Los archivos que ya están en la biblioteca no se tocan.",
       "shared": "{count, plural, one {Otro usuario tiene este álbum} other {Otros # usuarios tienen este álbum}}: la edición cambia también para {count, plural, one {ese usuario} other {esos usuarios}}.",
       "loading": "Cargando ediciones...",
-      "empty": "MusicBrainz no tiene otras ediciones de este álbum.",
+      "empty": "Este álbum no tiene otras ediciones.",
       "current": "Actual",
       "trackCount": "{count, plural, one {# tema} other {# temas}}",
       "confirm": "Cambiar",
@@ -1661,7 +1661,7 @@
         "addingAlbum": "Abriendo…",
         "inLibrary": "En tu biblioteca",
         "back": "Volver a los resultados",
-        "tracksPending": "La lista de temas de este álbum todavía no llegó desde MusicBrainz. Probá de nuevo en un momento.",
+        "tracksPending": "La lista de temas de este álbum todavía no llegó. Probá de nuevo en un momento.",
         "reloadTracks": "Recargar temas",
         "albumUnavailable": "No se pudo abrir el álbum.",
         "shared": "El tema que elijas reemplaza la coincidencia para todos los usuarios que tengan este tema en una playlist, y se descarga para vos.",
@@ -1757,7 +1757,8 @@
     "sources": {
       "MUSICBRAINZ": "MusicBrainz",
       "DISCOGS": "Discogs",
-      "ITUNES": "Apple Music"
+      "ITUNES": "Apple Music",
+      "SPOTIFY": "Spotify"
     }
   }
 }

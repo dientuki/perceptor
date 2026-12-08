@@ -1,7 +1,7 @@
 import { EditionCandidate, pickEdition, pickEditionMatching } from './edition';
 
 function release(overrides: Partial<EditionCandidate> & { mbid: string }): EditionCandidate {
-  return { status: 'Official', trackCount: 10, date: '2000-01-01', ...overrides };
+  return { status: 'Official', trackCount: 10, date: '2000-01-01', country: null, ...overrides };
 }
 
 // This suite exists because the edition picked at registration decides an
@@ -69,6 +69,62 @@ describe('pickEdition', () => {
     const input = [release({ mbid: 'b', trackCount: 1 }), release({ mbid: 'a', trackCount: 2 })];
     pickEdition(input);
     expect(input.map((r) => r.mbid)).toEqual(['b', 'a']);
+  });
+});
+
+// A skipped or misordered filter registers a later reissue or a foreign pressing,
+// and its track list is acquired with no error anywhere (Spec 142, REQ-16).
+describe('pickEdition by original year and artist country', () => {
+  const origin = { year: 2004, country: 'JP' };
+  const home = release({ mbid: 'home', date: '2004-05-01', country: 'JP' });
+
+  it('prefers the original year over a later reissue with more tracks', () => {
+    const picked = pickEdition(
+      [release({ mbid: 'reissue', date: '2014-01-01', country: 'JP', trackCount: 20 }), home],
+      origin,
+    );
+    expect(picked?.mbid).toBe('home');
+  });
+
+  it('prefers the artist country over a foreign edition with more tracks', () => {
+    const picked = pickEdition(
+      [release({ mbid: 'abroad', date: '2004-01-01', country: 'US', trackCount: 20 }), home],
+      origin,
+    );
+    expect(picked?.mbid).toBe('home');
+  });
+
+  it('applies the year before the country', () => {
+    const picked = pickEdition(
+      [
+        release({ mbid: 'home-reissue', date: '2014-01-01', country: 'JP' }),
+        release({ mbid: 'abroad-original', date: '2004-01-01', country: 'US' }),
+      ],
+      origin,
+    );
+    expect(picked?.mbid).toBe('abroad-original');
+  });
+
+  it('skips the year filter when no edition is from that year', () => {
+    const picked = pickEdition(
+      [
+        release({ mbid: 'abroad', date: '2010-01-01', country: 'US' }),
+        release({ mbid: 'home', date: '2012-01-01', country: 'JP' }),
+      ],
+      origin,
+    );
+    expect(picked?.mbid).toBe('home');
+  });
+
+  it('skips the country filter when no edition is from that country', () => {
+    const picked = pickEdition(
+      [
+        release({ mbid: 'small', date: '2004-01-01', country: 'US' }),
+        release({ mbid: 'big', date: '2004-02-01', country: 'GB', trackCount: 12 }),
+      ],
+      origin,
+    );
+    expect(picked?.mbid).toBe('big');
   });
 });
 
