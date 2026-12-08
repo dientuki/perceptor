@@ -46,6 +46,27 @@ function genres(raw: MbRawGenre[] | undefined): MbGenre[] {
   return [...votes.entries()].map(([name, count]) => ({ name, votes: count }));
 }
 
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+
+function isLatin(value: string): boolean {
+  return !NON_LATIN_LETTER.test(value);
+}
+
+// https://musicbrainz.org/doc/Style/Artist/Sort_Name
+function latinArtistName(raw: MbRawArtist): string {
+  if (isLatin(raw.name)) return raw.name;
+  const alias = raw.aliases?.find(
+    (a) => a.locale === 'en' && a.primary === true && isLatin(a.name),
+  );
+  if (alias) return alias.name;
+  const sortName = text(raw['sort-name']);
+  if (sortName === null || !isLatin(sortName)) return raw.name;
+  const parts = sortName.split(', ');
+  return raw.type === 'Person' && parts.length === 2
+    ? `${parts[1]} ${parts[0]}`
+    : sortName;
+}
+
 function creditText(credits: MbRawArtistCredit[]): string {
   return credits.map((c) => `${c.name}${c.joinphrase ?? ''}`).join('');
 }
@@ -69,7 +90,7 @@ function trackCredit(credits: MbRawArtistCredit[] | undefined): {
 export function mapArtist(raw: MbRawArtist): MbArtist {
   return {
     mbid: raw.id,
-    name: raw.name,
+    name: latinArtistName(raw),
     sortName: text(raw['sort-name']) ?? raw.name,
     disambiguation: text(raw.disambiguation),
     artistType: text(raw.type),

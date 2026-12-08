@@ -115,7 +115,7 @@ export class MusicBrainzClient {
   async artist(mbid: string): Promise<MbArtist> {
     this.assertMbid(mbid);
     return mapArtist(
-      await this.lookup<MbRawArtist>(`/artist/${mbid}`, { inc: 'genres' }),
+      await this.lookup<MbRawArtist>(`/artist/${mbid}`, { inc: 'genres aliases' }),
     );
   }
 

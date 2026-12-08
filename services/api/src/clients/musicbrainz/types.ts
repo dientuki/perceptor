@@ -17,6 +17,7 @@ export interface MbRawArtist {
   type?: string | null;
   country?: string | null;
   genres?: MbRawGenre[];
+  aliases?: { name: string; locale?: string | null; primary?: boolean | null }[];
 }
 
 export interface MbRawArtistCredit {
