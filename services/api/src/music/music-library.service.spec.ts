@@ -31,12 +31,21 @@ const USER = 'user-a';
 // download and a folder nothing points at any more.
 describe('MusicLibraryService', () => {
   let service: MusicLibraryService;
-  let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
+  let prisma: Record<string, Record<string, jest.Mock>> & {
+    $transaction: jest.Mock;
+  };
   let musicBrainz: { release: jest.Mock; editionsOfReleaseGroup: jest.Mock };
-  let registration: { resumeIfPending: jest.Mock; readAppleEditions: jest.Mock };
+  let registration: {
+    resumeIfPending: jest.Mock;
+    readAppleEditions: jest.Mock;
+  };
   let catalog: { album: jest.Mock };
   let enrichment: { enrich: jest.Mock };
-  let acquisition: { lockEdition: jest.Mock; unwindForAlbums: jest.Mock };
+  let acquisition: {
+    lockEdition: jest.Mock;
+    unwindForAlbums: jest.Mock;
+    assertNotRetagging: jest.Mock;
+  };
 
   beforeEach(() => {
     prisma = {
@@ -77,13 +86,16 @@ describe('MusicLibraryService', () => {
       },
       $transaction: jest.fn(),
     } as never;
-    prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+    prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+      fn(prisma),
+    );
     musicBrainz = { release: jest.fn(), editionsOfReleaseGroup: jest.fn() };
     registration = { resumeIfPending: jest.fn(), readAppleEditions: jest.fn() };
     catalog = { album: jest.fn() };
     enrichment = { enrich: jest.fn().mockResolvedValue(true) };
     acquisition = {
       lockEdition: jest.fn().mockResolvedValue(undefined),
+      assertNotRetagging: jest.fn().mockResolvedValue(undefined),
       unwindForAlbums: jest.fn().mockResolvedValue(undefined),
     };
     service = new MusicLibraryService(
@@ -102,7 +114,9 @@ describe('MusicLibraryService', () => {
     });
 
     it('stops following the artist when the caller removes their last album of it', async () => {
-      prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+      prisma.userMusicAlbum.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
 
       await service.removeAlbum(10, USER);
 
@@ -115,7 +129,9 @@ describe('MusicLibraryService', () => {
     });
 
     it('keeps following while the caller still holds another album of the artist', async () => {
-      prisma.userMusicAlbum.count.mockResolvedValueOnce(2).mockResolvedValueOnce(0);
+      prisma.userMusicAlbum.count
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(0);
       prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: USER }]);
 
       await service.removeAlbum(10, USER);
@@ -125,7 +141,9 @@ describe('MusicLibraryService', () => {
 
     it('keeps the album for its other owner and reports it', async () => {
       prisma.userMusicAlbum.findFirst.mockResolvedValue({ userId: 'user-b' });
-      prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+      prisma.userMusicAlbum.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
 
       await expect(service.removeAlbum(10, USER)).resolves.toEqual({
         deleted: false,
@@ -146,9 +164,9 @@ describe('MusicLibraryService', () => {
         select: { userId: true },
       });
       expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
-      expect(acquisition.unwindForAlbums.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.$transaction.mock.invocationCallOrder[0],
-      );
+      expect(
+        acquisition.unwindForAlbums.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.$transaction.mock.invocationCallOrder[0]);
     });
 
     it('removes nothing when the unwind fails', async () => {
@@ -161,14 +179,18 @@ describe('MusicLibraryService', () => {
     });
 
     it('deletes the album but keeps the artist while anyone still owns another album of it', async () => {
-      prisma.userMusicAlbum.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+      prisma.userMusicAlbum.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
       prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: 'user-b' }]);
 
       await expect(service.removeAlbum(10, USER)).resolves.toEqual({
         deleted: true,
         remainingOwners: 0,
       });
-      expect(prisma.musicAlbum.delete).toHaveBeenCalledWith({ where: { id: 10 } });
+      expect(prisma.musicAlbum.delete).toHaveBeenCalledWith({
+        where: { id: 10 },
+      });
       expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
     });
 
@@ -177,8 +199,12 @@ describe('MusicLibraryService', () => {
 
       await service.removeAlbum(10, USER);
 
-      expect(prisma.musicAlbum.delete).toHaveBeenCalledWith({ where: { id: 10 } });
-      expect(prisma.musicArtist.delete).toHaveBeenCalledWith({ where: { id: 7 } });
+      expect(prisma.musicAlbum.delete).toHaveBeenCalledWith({
+        where: { id: 10 },
+      });
+      expect(prisma.musicArtist.delete).toHaveBeenCalledWith({
+        where: { id: 7 },
+      });
     });
 
     it('refuses an album the caller does not own, and removes nothing', async () => {
@@ -189,7 +215,9 @@ describe('MusicLibraryService', () => {
         response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_AVAILABLE } },
       });
       expect(prisma.musicAlbum.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 10, users: { some: { userId: USER } } } }),
+        expect.objectContaining({
+          where: { id: 10, users: { some: { userId: USER } } },
+        }),
       );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
@@ -201,7 +229,10 @@ describe('MusicLibraryService', () => {
     });
 
     it('deletes the artist, and with it every album and track, when the caller was the last holder', async () => {
-      await expect(service.removeArtist(7, USER)).resolves.toEqual({ deleted: true, remainingOwners: 0 });
+      await expect(service.removeArtist(7, USER)).resolves.toEqual({
+        deleted: true,
+        remainingOwners: 0,
+      });
 
       expect(prisma.userMusicAlbum.deleteMany).toHaveBeenCalledWith({
         where: { userId: USER, album: { artistId: 7 } },
@@ -209,14 +240,22 @@ describe('MusicLibraryService', () => {
       expect(prisma.userMusicArtist.deleteMany).toHaveBeenCalledWith({
         where: { userId: USER, artistId: 7 },
       });
-      expect(prisma.musicArtist.delete).toHaveBeenCalledWith({ where: { id: 7 } });
+      expect(prisma.musicArtist.delete).toHaveBeenCalledWith({
+        where: { id: 7 },
+      });
     });
 
     it('keeps the artist for another holder and drops only the albums nobody owns any more', async () => {
       prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: 'user-b' }]);
-      prisma.userMusicArtist.findMany.mockResolvedValue([{ userId: 'user-b' }, { userId: 'user-c' }]);
+      prisma.userMusicArtist.findMany.mockResolvedValue([
+        { userId: 'user-b' },
+        { userId: 'user-c' },
+      ]);
 
-      await expect(service.removeArtist(7, USER)).resolves.toEqual({ deleted: false, remainingOwners: 2 });
+      await expect(service.removeArtist(7, USER)).resolves.toEqual({
+        deleted: false,
+        remainingOwners: 2,
+      });
 
       expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
       expect(prisma.musicAlbum.deleteMany).toHaveBeenCalledWith({
@@ -387,7 +426,9 @@ describe('MusicLibraryService', () => {
       await expect(service.findAlbum(10, USER)).resolves.toBeNull();
 
       expect(prisma.musicAlbum.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 10, users: { some: { userId: USER } } } }),
+        expect.objectContaining({
+          where: { id: 10, users: { some: { userId: USER } } },
+        }),
       );
     });
 
@@ -428,18 +469,35 @@ describe('MusicLibraryService', () => {
     });
 
     it('narrows the library page to the caller, and the genre filter to their albums', async () => {
-      await service.page(USER, MusicLibraryView.ALBUMS, MusicAlbumSort.YEAR, 'rock', 1, 24);
+      await service.page(
+        USER,
+        MusicLibraryView.ALBUMS,
+        MusicAlbumSort.YEAR,
+        'rock',
+        1,
+        24,
+      );
 
       const where = {
         users: { some: { userId: USER } },
         tracks: { some: { status: { not: 'MISSING' } } },
-        genres: { some: { genre: { name: 'rock' } } },
+        OR: [
+          { genreOverrides: { some: { genre: { name: 'rock' } } } },
+          {
+            genreOverrides: { none: {} },
+            genres: { some: { genre: { name: 'rock' } } },
+          },
+        ],
       };
       expect(prisma.musicAlbum.count).toHaveBeenCalledWith({ where });
       expect(prisma.musicAlbum.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where,
-          orderBy: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
+          orderBy: [
+            { firstReleaseDate: 'desc' },
+            { title: 'asc' },
+            { id: 'asc' },
+          ],
           skip: 0,
           take: 24,
         }),
@@ -457,24 +515,147 @@ describe('MusicLibraryService', () => {
     };
 
     it('lists only artists with an album the caller owns and has started', async () => {
-      await service.page(USER, MusicLibraryView.ARTISTS, MusicAlbumSort.ARTIST, null, 1, 24);
+      await service.page(
+        USER,
+        MusicLibraryView.ARTISTS,
+        MusicAlbumSort.ARTIST,
+        null,
+        1,
+        24,
+      );
 
       const where = { albums: { some: owned } };
       expect(prisma.musicArtist.count).toHaveBeenCalledWith({ where });
-      expect(prisma.musicArtist.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+      expect(prisma.musicArtist.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where }),
+      );
     });
 
     it('lists and counts genres over started albums the caller owns', async () => {
-      await service.page(USER, MusicLibraryView.GENRES, MusicAlbumSort.ARTIST, null, 1, 24);
+      await service.page(
+        USER,
+        MusicLibraryView.GENRES,
+        MusicAlbumSort.ARTIST,
+        null,
+        1,
+        24,
+      );
 
-      const where = { albums: { some: { album: owned } } };
+      const catalog = { album: { ...owned, genreOverrides: { none: {} } } };
+      const edited = { album: owned };
+      const where = {
+        OR: [
+          { albums: { some: catalog } },
+          { albumOverrides: { some: edited } },
+        ],
+      };
       expect(prisma.musicGenre.count).toHaveBeenCalledWith({ where });
       expect(prisma.musicGenre.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where,
-          select: { name: true, _count: { select: { albums: { where: { album: owned } } } } },
+          select: {
+            name: true,
+            _count: {
+              select: {
+                albums: { where: catalog },
+                albumOverrides: { where: edited },
+              },
+            },
+          },
         }),
       );
+    });
+  });
+
+  // Spec 144, REQ-2 AC-1: a view or filter still reading the catalog rows lists an album under a
+  // genre its page no longer shows, and hides it under the one it does.
+  describe('hand genre list', () => {
+    type Album = { id: number; overrides: string[]; catalog: string[] };
+    const albums: Album[] = [
+      { id: 1, overrides: ['Indie Rock'], catalog: ['pop'] },
+      { id: 2, overrides: [], catalog: ['pop'] },
+    ];
+    const matches = (album: Album, where: any): boolean => {
+      if (where.OR && !where.OR.some((sub: any) => matches(album, sub)))
+        return false;
+      if (where.genreOverrides?.none && album.overrides.length > 0)
+        return false;
+      const edited = where.genreOverrides?.some?.genre.name;
+      if (edited && !album.overrides.includes(edited)) return false;
+      const catalog = where.genres?.some.genre.name;
+      return !catalog || album.catalog.includes(catalog);
+    };
+    const row = (album: Album) => ({
+      id: album.id,
+      secondaryTypes: [],
+      enrichedFrom: [],
+      firstReleaseDate: null,
+      genres: album.catalog.map((name) => ({ votes: 1, genre: { name } })),
+      genreOverrides: album.overrides.map((name, position) => ({
+        position,
+        genre: { name },
+      })),
+    });
+
+    beforeEach(() => {
+      prisma.musicAlbum.findMany.mockImplementation(async ({ where }) =>
+        albums.filter((album) => matches(album, where)).map(row),
+      );
+      prisma.musicGenre.count.mockResolvedValue(2);
+      prisma.musicGenre.findMany.mockImplementation(async ({ select }) =>
+        ['Indie Rock', 'pop'].map((name) => ({
+          name,
+          _count: {
+            albums: albums.filter(
+              (album) =>
+                matches(album, select._count.select.albums.where.album) &&
+                album.catalog.includes(name),
+            ).length,
+            albumOverrides: albums.filter((album) =>
+              album.overrides.includes(name),
+            ).length,
+          },
+        })),
+      );
+    });
+
+    const filtered = async (genre: string) =>
+      (
+        await service.page(
+          USER,
+          MusicLibraryView.ALBUMS,
+          MusicAlbumSort.YEAR,
+          genre,
+          1,
+          24,
+        )
+      ).albums;
+
+    it('lists an edited album under its hand genre and not under its catalog genre', async () => {
+      expect((await filtered('Indie Rock')).map((album) => album.id)).toEqual([
+        1,
+      ]);
+      expect((await filtered('pop')).map((album) => album.id)).toEqual([2]);
+      expect((await filtered('Indie Rock'))[0]).toMatchObject({
+        genres: ['Indie Rock'],
+        genresEdited: true,
+      });
+    });
+
+    it('counts an edited album under its hand genre only', async () => {
+      const page = await service.page(
+        USER,
+        MusicLibraryView.GENRES,
+        MusicAlbumSort.ARTIST,
+        null,
+        1,
+        24,
+      );
+
+      expect(page.genres).toEqual([
+        { name: 'Indie Rock', albumCount: 1 },
+        { name: 'pop', albumCount: 1 },
+      ]);
     });
   });
 
@@ -485,7 +666,15 @@ describe('MusicLibraryService', () => {
       const fake = new MusicPrismaFake();
       const album = fake.seed('musicAlbum', { title: 'Discovery' });
       const other = fake.seed('musicAlbum', { title: 'Homework' });
-      for (const status of ['COMPLETED', 'COMPLETED', 'DOWNLOADED', 'ENCODING', 'QUEUED', 'MISSING', 'ERROR']) {
+      for (const status of [
+        'COMPLETED',
+        'COMPLETED',
+        'DOWNLOADED',
+        'ENCODING',
+        'QUEUED',
+        'MISSING',
+        'ERROR',
+      ]) {
         fake.seed('musicTrack', { albumId: album.id, status });
       }
       fake.seed('musicTrack', { albumId: other.id, status: 'COMPLETED' });
@@ -512,7 +701,10 @@ describe('MusicLibraryService', () => {
         editionMbid: null,
       });
 
-      for (const call of [service.editions(10, USER), service.setEdition(10, { editionMbid: 'r' }, USER)]) {
+      for (const call of [
+        service.editions(10, USER),
+        service.setEdition(10, { editionMbid: 'r' }, USER),
+      ]) {
         await expect(call).rejects.toMatchObject({
           status: 400,
           response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED } },
@@ -526,7 +718,12 @@ describe('MusicLibraryService', () => {
 
   describe('setMusicAlbumEdition', () => {
     beforeEach(() => {
-      prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, source: 'MUSICBRAINZ', mbid: ALBUM_GROUP, editionMbid: 'old' });
+      prisma.musicAlbum.findFirst.mockResolvedValue({
+        id: 10,
+        source: 'MUSICBRAINZ',
+        mbid: ALBUM_GROUP,
+        editionMbid: 'old',
+      });
     });
 
     it('refuses a release of another release group and leaves the tracks untouched', async () => {
@@ -538,7 +735,9 @@ describe('MusicLibraryService', () => {
         tracks: [],
       });
 
-      await expect(service.setEdition(10, { editionMbid: 'r' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionMbid: 'r' }, USER),
+      ).rejects.toMatchObject({
         status: 400,
         response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
       });
@@ -549,7 +748,9 @@ describe('MusicLibraryService', () => {
     it('refuses a release MusicBrainz does not know as not in the album', async () => {
       musicBrainz.release.mockRejectedValue(musicBrainzError(404));
 
-      await expect(service.setEdition(10, { editionMbid: 'nope' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionMbid: 'nope' }, USER),
+      ).rejects.toMatchObject({
         status: 400,
         response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
       });
@@ -559,7 +760,9 @@ describe('MusicLibraryService', () => {
     it('leaves the tracks untouched when MusicBrainz is unreachable', async () => {
       musicBrainz.release.mockRejectedValue(musicBrainzError(503));
 
-      await expect(service.setEdition(10, { editionMbid: 'r' }, USER)).rejects.toMatchObject({ status: 503 });
+      await expect(
+        service.setEdition(10, { editionMbid: 'r' }, USER),
+      ).rejects.toMatchObject({ status: 503 });
       expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
     });
 
@@ -597,10 +800,16 @@ describe('MusicLibraryService', () => {
         genres: [],
       });
 
-      const album = await service.setEdition(10, { editionMbid: 'new-edition' }, USER);
+      const album = await service.setEdition(
+        10,
+        { editionMbid: 'new-edition' },
+        USER,
+      );
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(prisma.musicTrack.deleteMany).toHaveBeenCalledWith({ where: { albumId: 10 } });
+      expect(prisma.musicTrack.deleteMany).toHaveBeenCalledWith({
+        where: { albumId: 10 },
+      });
       expect(prisma.musicTrack.createMany).toHaveBeenCalledWith({
         data: [
           {
@@ -620,7 +829,9 @@ describe('MusicLibraryService', () => {
       });
       expect(prisma.musicAlbum.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ disambiguationBackfilledAt: expect.any(Date) }),
+          data: expect.objectContaining({
+            disambiguationBackfilledAt: expect.any(Date),
+          }),
         }),
       );
       expect(album.editionMbid).toBe('new-edition');
@@ -648,7 +859,9 @@ describe('MusicLibraryService', () => {
         tracks: [],
       });
       const order: string[] = [];
-      acquisition.unwindForAlbums.mockImplementation(async () => void order.push('unwind'));
+      acquisition.unwindForAlbums.mockImplementation(
+        async () => void order.push('unwind'),
+      );
       prisma.musicTrack.deleteMany.mockImplementation(async () => {
         order.push('replace');
         return { count: 0 };
@@ -696,9 +909,13 @@ describe('MusicLibraryService', () => {
         barcode: null,
         tracks: [],
       });
-      acquisition.lockEdition.mockRejectedValue(i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED));
+      acquisition.lockEdition.mockRejectedValue(
+        i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED),
+      );
 
-      await expect(service.setEdition(10, { editionMbid: 'new-edition' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionMbid: 'new-edition' }, USER),
+      ).rejects.toMatchObject({
         response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_LOCKED } },
       });
       expect(acquisition.lockEdition).toHaveBeenCalledWith(prisma, 10);
@@ -709,7 +926,9 @@ describe('MusicLibraryService', () => {
     it('refuses an album the caller does not own before asking MusicBrainz', async () => {
       prisma.musicAlbum.findFirst.mockResolvedValue(null);
 
-      await expect(service.setEdition(10, { editionMbid: 'r' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionMbid: 'r' }, USER),
+      ).rejects.toMatchObject({
         status: 404,
         response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_AVAILABLE } },
       });
@@ -729,8 +948,22 @@ describe('MusicLibraryService', () => {
       enrichedFrom: ['MUSICBRAINZ', 'DISCOGS'],
     };
     const ROWS = [
-      { source: 'ITUNES', sourceId: '100', storefront: 'US', title: 'Roots', releaseDate: '1996', trackCount: 1 },
-      { source: 'ITUNES', sourceId: '200', storefront: 'JP', title: 'Roots (Deluxe Edition)', releaseDate: '1997', trackCount: 2 },
+      {
+        source: 'ITUNES',
+        sourceId: '100',
+        storefront: 'US',
+        title: 'Roots',
+        releaseDate: '1996',
+        trackCount: 1,
+      },
+      {
+        source: 'ITUNES',
+        sourceId: '200',
+        storefront: 'JP',
+        title: 'Roots (Deluxe Edition)',
+        releaseDate: '1997',
+        trackCount: 2,
+      },
     ];
     const TRACK = {
       recordingMbid: null,
@@ -762,7 +995,9 @@ describe('MusicLibraryService', () => {
     it('lists the stored editions with their storefront', async () => {
       const list = await service.editions(10, USER);
 
-      expect(list.map((e) => [e.sourceId, e.storefront, e.mbid, e.selected])).toEqual([
+      expect(
+        list.map((e) => [e.sourceId, e.storefront, e.mbid, e.selected]),
+      ).toEqual([
         ['100', 'US', null, true],
         ['200', 'JP', null, false],
       ]);
@@ -771,8 +1006,15 @@ describe('MusicLibraryService', () => {
     it('replaces the tracks from the edition storefront and enriches again', async () => {
       await service.setEdition(10, { editionSourceId: '200' }, USER);
 
-      expect(catalog.album).toHaveBeenCalledWith('ITUNES', '200', undefined, 'JP');
-      expect(prisma.musicTrack.deleteMany).toHaveBeenCalledWith({ where: { albumId: 10 } });
+      expect(catalog.album).toHaveBeenCalledWith(
+        'ITUNES',
+        '200',
+        undefined,
+        'JP',
+      );
+      expect(prisma.musicTrack.deleteMany).toHaveBeenCalledWith({
+        where: { albumId: 10 },
+      });
       expect(prisma.musicTrack.createMany.mock.calls[0][0].data).toEqual([
         { ...TRACK, albumId: 10 },
       ]);
@@ -787,9 +1029,13 @@ describe('MusicLibraryService', () => {
     });
 
     it('is locked, with no track replaced, when a download holds the album', async () => {
-      acquisition.lockEdition.mockRejectedValue(i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED));
+      acquisition.lockEdition.mockRejectedValue(
+        i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED),
+      );
 
-      await expect(service.setEdition(10, { editionSourceId: '200' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionSourceId: '200' }, USER),
+      ).rejects.toMatchObject({
         response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_LOCKED } },
       });
       expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
@@ -797,7 +1043,9 @@ describe('MusicLibraryService', () => {
     });
 
     it('refuses an id that is not one of the album editions before asking Apple', async () => {
-      await expect(service.setEdition(10, { editionSourceId: '999' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionSourceId: '999' }, USER),
+      ).rejects.toMatchObject({
         response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
       });
       expect(catalog.album).not.toHaveBeenCalled();
@@ -807,7 +1055,9 @@ describe('MusicLibraryService', () => {
     it('destroys nothing when Apple cannot be read', async () => {
       catalog.album.mockRejectedValue(itunesError('unavailable'));
 
-      await expect(service.setEdition(10, { editionSourceId: '200' }, USER)).rejects.toMatchObject({
+      await expect(
+        service.setEdition(10, { editionSourceId: '200' }, USER),
+      ).rejects.toMatchObject({
         response: {
           i18n: {
             key: ERROR_KEYS.MUSIC_CATALOG_SOURCE_UNAVAILABLE,
@@ -827,7 +1077,10 @@ describe('MusicLibraryService', () => {
     });
 
     it('answers edition_unsupported for a SPOTIFY album', async () => {
-      prisma.musicAlbum.findFirst.mockResolvedValue({ ...ALBUM_ROW, source: 'SPOTIFY' });
+      prisma.musicAlbum.findFirst.mockResolvedValue({
+        ...ALBUM_ROW,
+        source: 'SPOTIFY',
+      });
 
       for (const call of [
         service.editions(10, USER),

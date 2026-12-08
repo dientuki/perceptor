@@ -537,6 +537,23 @@ describe('MusicFilingService', () => {
     );
   });
 
+  // Spec 144, REQ-8: an adopted file left unmarked is later rewritten by a retag.
+  describe('fileAdopted', () => {
+    it('is true when the filing adopted the file', async () => {
+      await fileTrack(0, true);
+
+      expect(h.track(h.tracks[0].id).fileAdopted).toBe(true);
+    });
+
+    it('is false after a real filing, clearing an earlier adoption', async () => {
+      h.tracks[0].fileAdopted = true;
+
+      await fileTrack(0, false);
+
+      expect(h.track(h.tracks[0].id).fileAdopted).toBe(false);
+    });
+  });
+
   describe('failed', () => {
     it('writes ERROR with the key, keeps the converted file, and accepts the repeat', async () => {
       const id = await converted(0);

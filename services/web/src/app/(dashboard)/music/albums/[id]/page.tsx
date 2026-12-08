@@ -9,12 +9,14 @@ import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
+import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
 import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
+import RetagAlbumButton from "@/components/music/RetagAlbumButton";
 import SearchMusicTorrentButton from "@/components/music/SearchMusicTorrentButton";
 import TrackList from "@/components/music/TrackList";
 import StatusBadge from "@/components/status/StatusBadge";
@@ -56,7 +58,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -178,6 +180,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
+                <RetagAlbumButton
+                  albumId={album.id}
+                  genres={album.genres}
+                  genresEdited={album.genresEdited}
+                  retagStatus={album.lastRetag?.status ?? null}
+                  className="w-full"
+                />
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}
@@ -187,6 +196,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               </div>
             )}
           </div>
+
+          {album.lastRetag && <AlbumRetagStatus retag={album.lastRetag} />}
 
           {album.inLibrary && <DownloadsPanel downloads={albumDownloads} />}
 

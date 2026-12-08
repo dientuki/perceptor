@@ -85,6 +85,16 @@ class FakePrisma {
     ),
   };
 
+  // Spec 144, REQ-3
+  musicAlbumGenreOverride = {
+    create: jest.fn(),
+    createMany: jest.fn(),
+    update: jest.fn(),
+    upsert: jest.fn(),
+    delete: jest.fn(),
+    deleteMany: jest.fn(),
+  };
+
   musicAlbumGenre = {
     upsert: jest.fn(async (args: UpsertArgs<'albumId'>) => upsertLink(this.albumGenres, args.create.albumId, args.create.genreId, args.update.votes)),
   };
@@ -240,6 +250,18 @@ describe('MusicMetadataBackfillService', () => {
     expect(row).toMatchObject({ artistCredit: 'Cher feat. Christina Aguilera', artistMbids: ['a1', 'a2'] });
     expect(prisma.albumGenres).toEqual([{ ownerId: 1, genreId: 1, votes: 7 }]);
     expect(prisma.albums[0].metadataBackfilledAt).not.toBeNull();
+  });
+
+  // Spec 144, REQ-3 AC-4
+  it('never writes the hand genre list while filling the catalog genres', async () => {
+    prisma.albums.push(album(1, 1));
+    track(1);
+
+    await service.backfill();
+
+    expect(prisma.albumGenres).not.toEqual([]);
+    for (const write of Object.values(prisma.musicAlbumGenreOverride))
+      expect(write).not.toHaveBeenCalled();
   });
 
   it('does not repeat itself on a second boot', async () => {

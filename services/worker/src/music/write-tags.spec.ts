@@ -9,7 +9,7 @@
 // audio-packet MD5 before and after. It needs python3, mutagen and ffmpeg, which
 // the worker image has; elsewhere it is skipped with the reason logged.
 
-// Spec 128, NFR-8 AC-3
+// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6
 
 import { spawnSync } from 'node:child_process';
 import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -181,6 +181,10 @@ function readback(path: string, ext: Ext): Record<string, any> {
   return JSON.parse(run('python3', ['-I', '-c', READBACK, path, kind]));
 }
 
+function embeddedPicture(path: string): string {
+  return run('ffmpeg', ['-v', 'error', '-i', path, '-map', '0:v', '-c', 'copy', '-f', 'md5', '-']).trim();
+}
+
 describe('capitalizeGenre', () => {
   it('upper-cases only the first letter', () => {
     expect(capitalizeGenre('chiptune')).toBe('Chiptune');
@@ -193,12 +197,15 @@ describe('capitalizeGenre', () => {
 describe.skipIf(missing !== null)('writeMusicTags against the real script', () => {
   let dir: string;
   let cover: string;
+  let otherCover: string;
   const sample: Partial<Record<Ext, string>> = {};
 
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'write-tags-'));
     cover = join(dir, 'cover.jpg');
     run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=64x48', '-frames:v', '1', cover]);
+    otherCover = join(dir, 'other.jpg');
+    run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=blue:s=32x32', '-frames:v', '1', otherCover]);
     for (const { ext, codec } of SAMPLES) {
       const path = join(dir, `source.${ext}`);
       run('ffmpeg', [
@@ -392,6 +399,80 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       for (const key of ['date', 'genre', 'isrc', 'tsrc', 'compilation']) {
         expect(tags[key], key).toBeUndefined();
       }
+    });
+  });
+
+  // Spec 144, REQ-6 REQ-7
+  describe.each(SAMPLES.map((s) => s.ext))('%s retag', (ext) => {
+    const seeded = {
+      source: `Artist/S&M 'Live' <2>/01 Canción = déjà vu.flac`,
+      provider: 'torrent',
+      version: '0.0.1-old',
+      encodedAt: '2025-01-02T03:04:05Z',
+      sourceQuality: 'FLAC 24-bit 96 kHz',
+    };
+    const RETAGGED: MusicFileTags = { ...MINIMAL, title: 'New Title', genres: ['indie rock'] };
+
+    function seed(path: string, provenance: object | null, coverPath: string | null) {
+      const result = spawnSync('python3', [MUSIC_TAG_CHECKOUT_SCRIPT], {
+        input: JSON.stringify({ path, container: musicTagContainer(path), tags: FULL, coverPath, provenance }),
+        encoding: 'utf8',
+      });
+      expect(result.status, result.stderr).toBe(0);
+    }
+
+    async function seededFile(name: string, provenance: object | null, coverPath: string | null) {
+      const path = join(dir, `${name}.${ext}`);
+      await copyFile(sample[ext]!, path);
+      seed(path, provenance, coverPath);
+      return path;
+    }
+
+    async function retag(path: string, coverPath: string | null) {
+      await writeMusicTags(
+        { path, tags: RETAGGED, coverPath, keepProvenance: true, keepCoverWhenNone: true },
+        new AbortController().signal,
+      );
+    }
+
+    it('keeps the five PERCEPTOR_ values and the picture while rewriting every other tag', async () => {
+      const path = await seededFile('retag-keep', seeded, cover);
+      const before = audioMd5(path);
+      const pictureBefore = embeddedPicture(path);
+      await retag(path, null);
+
+      expect(audioMd5(path)).toBe(before);
+      expect(perceptorTags(readback(path, ext), ext)).toEqual({
+        PERCEPTOR_SOURCE: seeded.source,
+        PERCEPTOR_PROVIDER: seeded.provider,
+        PERCEPTOR_VERSION: seeded.version,
+        PERCEPTOR_ENCODED_AT: seeded.encodedAt,
+        PERCEPTOR_SOURCE_QUALITY: seeded.sourceQuality,
+      });
+      const { tags, attachedPictures } = probe(path);
+      expect(tags.title).toBe('New Title');
+      expect(tags.genre).toBe('Indie rock');
+      for (const key of ['date', 'isrc', 'tsrc', 'compilation']) expect(tags[key], key).toBeUndefined();
+      expect(attachedPictures).toEqual([{ codec: 'mjpeg', width: 64, height: 48 }]);
+      expect(embeddedPicture(path)).toBe(pictureBefore);
+    });
+
+    it('adds no provenance to a file that has none, whatever the request carries', async () => {
+      const path = await seededFile('retag-none', null, null);
+      await writeMusicTags(
+        { path, tags: FULL, coverPath: null, keepProvenance: true, keepCoverWhenNone: true },
+        new AbortController().signal,
+      );
+
+      expect(Object.keys(readback(path, ext)).filter((key) => /perceptor/i.test(key))).toEqual([]);
+      expect(probe(path).attachedPictures).toEqual([]);
+    });
+
+    it('replaces the picture with exactly one when a cover is sent', async () => {
+      const path = await seededFile('retag-replace', seeded, cover);
+      await retag(path, otherCover);
+
+      expect(probe(path).attachedPictures).toEqual([{ codec: 'mjpeg', width: 32, height: 32 }]);
     });
   });
 

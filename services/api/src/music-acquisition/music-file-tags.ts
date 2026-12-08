@@ -1,0 +1,201 @@
+import { PrismaService } from '@/prisma/prisma.service';
+import {
+  DEFAULT_MUSIC_COVER_SIZE,
+  DEFAULT_MUSIC_GENRES_MAX,
+  SETTINGS_CATALOG,
+} from '@/settings/settings.catalog';
+import { MusicFileTags } from './entities/music-file-tags.entity';
+import { isVariousArtists } from './library-path';
+import { musicProvenance } from './provenance';
+
+export type MusicProvenance = ReturnType<typeof musicProvenance>;
+
+export type TaggedTrack = {
+  id: number;
+  albumId: number;
+  recordingMbid: string | null;
+  discNumber: number;
+  position: number;
+  title: string;
+  isrcs: unknown;
+  artistCredit: string | null;
+  artistMbids: unknown;
+  filePath: string | null;
+};
+
+export type TaggedAlbum = {
+  id: number;
+  artistId: number;
+  mbid: string | null;
+  editionMbid: string | null;
+  title: string;
+  firstReleaseDate: string | null;
+};
+
+// Spec 144, REQ-6
+const NO_PROVENANCE: MusicProvenance = {
+  provenanceProvider: null,
+  provenanceSource: null,
+  provenanceEncodedAt: null,
+  provenanceSourceQuality: null,
+};
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is string => typeof item === 'string' && item !== '',
+      )
+    : [];
+}
+
+function yearOf(date: string | null): number | null {
+  const match = date ? /^(\d{4})/.exec(date) : null;
+  return match ? Number(match[1]) : null;
+}
+
+// Spec 138, REQ-1 REQ-6 REQ-10
+function intSetting(
+  map: Record<string, string>,
+  key: 'music_cover_size' | 'music_genres_max',
+  fallback: number,
+): number {
+  const raw = map[key];
+  if (raw === undefined || !/^\d+$/.test(raw.trim())) return fallback;
+  const value = Number(raw.trim());
+  const { min, max } = SETTINGS_CATALOG[key];
+  if ((min !== undefined && value < min) || (max !== undefined && value > max))
+    return fallback;
+  return value;
+}
+
+export function musicTagSettings(map: Record<string, string>) {
+  return {
+    coverSize: intSetting(map, 'music_cover_size', DEFAULT_MUSIC_COVER_SIZE),
+    genresMax: intSetting(map, 'music_genres_max', DEFAULT_MUSIC_GENRES_MAX),
+  };
+}
+
+// Spec 138, REQ-8
+function topGenres(
+  rows: { name: string; votes: number }[],
+  max: number,
+): string[] {
+  return [...rows]
+    .sort(
+      (a, b) =>
+        b.votes - a.votes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    )
+    .slice(0, max)
+    .map((row) => row.name);
+}
+
+async function genreNameMap(
+  prisma: PrismaService,
+  ids: number[],
+): Promise<Map<number, string>> {
+  const names = await prisma.musicGenre.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  return new Map(names.map((genre) => [genre.id, genre.name]));
+}
+
+// Spec 128, REQ-8; Spec 144, REQ-2
+export async function effectiveFilingGenres(
+  prisma: PrismaService,
+  albumId: number,
+  artistId: number,
+  max: number,
+): Promise<string[]> {
+  const edited = await prisma.musicAlbumGenreOverride.findMany({
+    where: { albumId },
+    select: { genreId: true, position: true },
+    orderBy: { position: 'asc' },
+  });
+  if (edited.length > 0) {
+    const nameOf = await genreNameMap(
+      prisma,
+      edited.map((row) => row.genreId),
+    );
+    return edited.flatMap((row) => nameOf.get(row.genreId) ?? []).slice(0, max);
+  }
+
+  const albumGenres = await prisma.musicAlbumGenre.findMany({
+    where: { albumId },
+    select: { genreId: true, votes: true },
+  });
+  const votes =
+    albumGenres.length > 0
+      ? albumGenres
+      : await prisma.musicArtistGenre.findMany({
+          where: { artistId },
+          select: { genreId: true, votes: true },
+        });
+  if (votes.length === 0) return [];
+  const nameOf = await genreNameMap(
+    prisma,
+    votes.map((row) => row.genreId),
+  );
+  return topGenres(
+    votes.flatMap((row) => {
+      const name = nameOf.get(row.genreId);
+      return name ? [{ name, votes: row.votes }] : [];
+    }),
+    max,
+  );
+}
+
+// Spec 128, REQ-7 REQ-8 REQ-12 NFR-6; Spec 144, REQ-6
+export async function buildMusicFileTags(
+  prisma: PrismaService,
+  track: TaggedTrack,
+  album: TaggedAlbum,
+  genresMax: number,
+  provenance: MusicProvenance | null,
+): Promise<MusicFileTags> {
+  const artist = await prisma.musicArtist.findUniqueOrThrow({
+    where: { id: album.artistId },
+    select: { id: true, mbid: true, name: true },
+  });
+  const siblings = await prisma.musicTrack.findMany({
+    where: { albumId: album.id },
+    select: { discNumber: true },
+  });
+  const discTotal = Math.max(
+    track.discNumber,
+    ...siblings.map((sibling) => sibling.discNumber),
+  );
+  const trackTotal = Math.max(
+    track.position,
+    siblings.filter((sibling) => sibling.discNumber === track.discNumber)
+      .length,
+  );
+  const artistMbids = strings(track.artistMbids);
+
+  return {
+    title: track.title,
+    artist: track.artistCredit || artist.name,
+    albumArtist: artist.name,
+    album: album.title,
+    trackNumber: track.position,
+    trackTotal,
+    discNumber: track.discNumber,
+    discTotal,
+    year: yearOf(album.firstReleaseDate),
+    genres: await effectiveFilingGenres(prisma, album.id, artist.id, genresMax),
+    isrc: strings(track.isrcs)[0] ?? null,
+    compilation: isVariousArtists(artist.mbid),
+    recordingMbid: track.recordingMbid,
+    releaseMbid: album.editionMbid,
+    releaseGroupMbid: album.mbid,
+    // Spec 140, REQ-16
+    artistMbids:
+      artistMbids.length > 0
+        ? artistMbids
+        : artist.mbid === null
+          ? []
+          : [artist.mbid],
+    albumArtistMbid: artist.mbid,
+    ...(provenance ?? NO_PROVENANCE),
+  };
+}

@@ -31,6 +31,7 @@ import {
 } from './catalog/from-musicbrainz';
 import {
   ensureGenres,
+  ALBUM_GENRE_INCLUDE,
   GENRE_INCLUDE,
   isUniqueViolation,
   jsonStrings,
@@ -46,7 +47,11 @@ import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
 import { isCatalogNotFound, MusicCatalogLinkService } from './music-catalog-link.service';
-import { MatchableAlbum, sameAlbum } from './catalog/album-match';
+import {
+  MatchableAlbum,
+  sameAlbum,
+  normalizeArtistName,
+} from './catalog/album-match';
 
 export const DISCOGRAPHY_CLAIM_TTL_SECONDS = 60 * 10;
 
@@ -220,10 +225,12 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
   async addArtistByReference(reference: MusicCatalogReference, userId: string): Promise<MusicArtist> {
     const { source, sourceId } = parseReference(reference);
     if (source === MusicCatalogSource.MUSICBRAINZ) return this.addArtist(sourceId, userId);
+    const registeredId = await this.findArtistId(source, sourceId);
+    if (registeredId !== null) return this.follow(registeredId, userId);
     await this.assertSourceEnabled(source);
-    const artistId =
-      (await this.findArtistId(source, sourceId)) ??
-      (await this.ensureArtist(await fromCatalog(this.catalog.artist(source, sourceId))));
+    const artistId = await this.ensureArtist(
+      await fromCatalog(this.catalog.artist(source, sourceId)),
+    );
     return this.follow(artistId, userId);
   }
 
@@ -312,7 +319,10 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     const detail = await this.catalog.album(source, collectionId, priority, storefront);
     const group = await this.editionGroupOf(detail, storefront, priority);
 
-    const registeredArtistId = await this.findArtistId(source, detail.artistSourceId);
+    const registeredArtistId = await this.findAppleArtistId(
+      detail.artistSourceId,
+      detail.artistName,
+    );
     const registered =
       registeredArtistId === null ? [] : await this.registeredAlbums(registeredArtistId, '');
     const joinedId = (await this.joinAppleAlbum(detail.artistSourceId, group, registered))[0];
@@ -981,6 +991,30 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     return link?.artistId ?? null;
   }
 
+  // Spec 142, REQ-21
+  async findAppleArtistId(appleArtistId: string, name: string): Promise<number | null> {
+    const source = MusicCatalogSource.ITUNES;
+    const registered = await this.findArtistId(source, appleArtistId);
+    if (registered !== null) return registered;
+    const wanted = normalizeArtistName(name);
+    const namesakes = (
+      await this.prisma.musicArtist.findMany({
+        select: { id: true, name: true, catalogLinks: { select: { source: true } } },
+        orderBy: { id: 'asc' },
+      })
+    ).filter(
+      (artist) =>
+        normalizeArtistName(artist.name) === wanted &&
+        !artist.catalogLinks.some((link) => link.source === source),
+    );
+    for (const namesake of namesakes) {
+      await this.catalogLinks.link(namesake.id);
+      const linked = await this.findArtistId(source, appleArtistId);
+      if (linked !== null) return linked;
+    }
+    return null;
+  }
+
   private async ensureArtist(artist: CatalogArtist): Promise<number> {
     const genreLinks = await this.ensureGenres(artist.genres);
     try {
@@ -1124,7 +1158,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
 
   private async loadAlbum(id: number): Promise<MusicAlbum> {
     return toMusicAlbum(
-      await this.prisma.musicAlbum.findUniqueOrThrow({ where: { id }, include: GENRE_INCLUDE }),
+      await this.prisma.musicAlbum.findUniqueOrThrow({ where: { id }, include: ALBUM_GENRE_INCLUDE }),
     );
   }
 }

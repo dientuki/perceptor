@@ -1,9 +1,9 @@
 ---
 title: Apple Music as the primary music catalog
-spec_version: 0.3.0
+spec_version: 0.4.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-07
-last_updated: 2026-12-07
+last_updated: 2026-12-08
 status: Implemented
 services: [api, web]
 ---
@@ -378,3 +378,31 @@ MusicBrainz data".
 - Fixed with it: Apple's UPC lookup can answer several collections for one barcode; any of them
   being the selected one counts. Seen live on *Ghostlights*, which now gets its release group,
   release, genres and 13 recording ids (this supersedes the note under the live pass).
+
+### 0.4.0 — Spotify albums MusicBrainz knows under a shorter title (2026-12-08)
+
+Approved by the user after a production album (a Spotify live album of Bersuit Vergarabat) got no
+MusicBrainz data and no genre. It changes no contract and no schema. An album already marked as
+checked is not looked up again; removing and re-adding it is the way to enrich it.
+
+- **REQ-18 (Live venue)**: A release or release group title also matches when the album's title
+  equals it once a bracketed `(Live in|at|from …)` is removed from the album's title. Only that side
+  is stripped, and REQ-8's track-count and duration rule still applies.
+- **REQ-19 (No linked artist)**: REQ-8's second rule also applies when the album's artist has no
+  MusicBrainz link, over the release groups found by title whose artist name is the same. Releases
+  of two different groups still take none (REQ-17).
+- **REQ-20 (Link from the match)**: A Spotify artist is linked like an Apple one before the lookup.
+  When a release is then matched for an artist with no MusicBrainz link, that release's artist is
+  linked, unless another artist already holds it. This does not require `140` REQ-11's two albums.
+- **REQ-21 (Registered namesake)**: Before a Spotify album or track link creates an artist for an
+  Apple collection, every registered artist with the same normalized name and no Apple link is
+  linked (`140` REQ-11, REQ-3), and the one that gets that Apple artist id is used. A namesake that
+  does not get it is left alone, so two bands of one name stay apart. Artists already duplicated
+  are not merged.
+- **REQ-22 (One album for Spotify)**: An artist registered from Spotify is linked by name when it
+  shares **one** album with exactly one namesake, instead of `140` REQ-11's two. Following an artist
+  that is already registered asks no catalog and works whatever its source.
+- **REQ-22 (Inherited genres)**: An `ITUNES` or `SPOTIFY` album that got no genre from MusicBrainz
+  takes the genres of the same artist's other albums that have MusicBrainz data (most albums first,
+  at most 5), else the artist's stored genres. They replace Apple's single genre, which stays only
+  when neither exists. An album enriched before the artist had any such album is not revisited.

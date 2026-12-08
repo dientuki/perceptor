@@ -132,6 +132,7 @@ describe('SpotifyLinkService', () => {
     addAlbum: jest.Mock;
     addSpotifyAlbum: jest.Mock;
     findArtistId: jest.Mock;
+    findAppleArtistId: jest.Mock;
     linkOwners: jest.Mock;
     registerAppleCollection: jest.Mock;
   };
@@ -200,6 +201,7 @@ describe('SpotifyLinkService', () => {
     };
     registration = {
       findArtistId: jest.fn().mockResolvedValue(null),
+      findAppleArtistId: jest.fn().mockResolvedValue(null),
       linkOwners: jest.fn(async (albumId: number, userIds: string[]) =>
         userIds.forEach((userId) => own(userId, albumId)),
       ),
@@ -355,9 +357,7 @@ describe('SpotifyLinkService', () => {
           { discNumber: 1, position: 1, durationMs: 156_000 },
         ],
       });
-      registration.findArtistId.mockImplementation(async (source: string) =>
-        source === 'ITUNES' ? 77 : null,
-      );
+      registration.findAppleArtistId.mockResolvedValue(77);
 
       await service.import(url, OWNER);
 

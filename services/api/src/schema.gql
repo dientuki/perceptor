@@ -555,6 +555,98 @@ type YoutubeCookiesStatus {
   uploadedAt: DateTime
 }
 
+type MusicAlbum {
+  id: Int!
+  mbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  sourceUrl: String
+
+  """Catalogs that filled fields its own source left empty."""
+  enrichedFrom: [MusicCatalogSource!]!
+  title: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+
+  """
+  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
+  """
+  firstReleaseDate: String
+  year: Int
+  coverUrl: String
+  genres: [String!]!
+
+  """True while the album has a hand genre list (REQ-1)."""
+  genresEdited: Boolean!
+  editionMbid: String
+
+  """
+  The selected edition's id in `source`. Equals sourceId for a single-edition album.
+  """
+  editionSourceId: String
+  barcode: String
+  inLibrary: Boolean!
+
+  """How many users other than the caller hold this album. Advisory."""
+  otherOwners: Int!
+
+  """Empty until the album's own fetch has finished."""
+  tracks: [MusicTrack!]!
+  status: String!
+  downloadedTrackCount: Int!
+
+  """The latest retag of the album, null when it was never retagged."""
+  lastRetag: MusicAlbumRetag
+  artist: MusicArtist!
+}
+
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+  SPOTIFY
+}
+
+type MusicAlbumRetagFailure {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  reasonKey: String!
+}
+
+type MusicAlbumRetag {
+  id: Int!
+  status: MusicAlbumRetagStatus!
+  total: Int!
+  processed: Int!
+  retagged: Int!
+  skippedAdopted: Int!
+  missing: Int!
+  failed: Int!
+  failures: [MusicAlbumRetagFailure!]!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum MusicAlbumRetagStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+"""
+Worker only (service token). Claims the item, like libraryTagMigrationItem.
+"""
+type MusicRetagItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!
+  coverPath: String
+  coverSize: Int!
+  tags: MusicFileTags!
+}
+
 type TorrentLink {
   downloadUrl: String
 }
@@ -1241,13 +1333,6 @@ type MusicArtistSearchResult {
   inLibrary: Boolean!
 }
 
-enum MusicCatalogSource {
-  MUSICBRAINZ
-  DISCOGS
-  ITUNES
-  SPOTIFY
-}
-
 type MusicAlbumSearchResult {
   """MusicBrainz release-group id."""
   mbid: String
@@ -1285,45 +1370,6 @@ type MusicSearchResults {
 
   """Enabled sources that failed or timed out for this search."""
   unavailableSources: [MusicCatalogSource!]!
-}
-
-type MusicAlbum {
-  id: Int!
-  mbid: String
-  source: MusicCatalogSource!
-  sourceId: String!
-  sourceUrl: String
-
-  """Catalogs that filled fields its own source left empty."""
-  enrichedFrom: [MusicCatalogSource!]!
-  title: String!
-  primaryType: String
-  secondaryTypes: [String!]!
-
-  """
-  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
-  """
-  firstReleaseDate: String
-  year: Int
-  coverUrl: String
-  genres: [String!]!
-  editionMbid: String
-
-  """
-  The selected edition's id in `source`. Equals sourceId for a single-edition album.
-  """
-  editionSourceId: String
-  barcode: String
-  inLibrary: Boolean!
-
-  """How many users other than the caller hold this album. Advisory."""
-  otherOwners: Int!
-
-  """Empty until the album's own fetch has finished."""
-  tracks: [MusicTrack!]!
-  status: String!
-  downloadedTrackCount: Int!
-  artist: MusicArtist!
 }
 
 type MusicCatalogLink {
@@ -1720,6 +1766,7 @@ type Query {
 
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
+  musicRetagItem(id: Int!): MusicRetagItemDetails!
   searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
   searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
   musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
@@ -2061,6 +2108,9 @@ type Mutation {
 
   """Admin only. Idempotent."""
   clearYoutubeCookies: YoutubeCookiesStatus!
+  retagMusicAlbum(albumId: Int!): MusicAlbumRetag!
+  musicRetagItemStarted(id: Int!): Boolean!
+  musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
   addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
   addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
 
@@ -2251,6 +2301,11 @@ type Mutation {
   removeMusicAlbum(id: Int!): TitleRemoval!
 
   """
+  Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
+  """
+  setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
+
+  """
   Starts a 103 subtitle search for a film the caller owns that already holds a file (106).
   """
   searchMovieSubtitles(movieId: Int!, replaceLanguages: [String!]): SubtitleSearch!
@@ -2424,6 +2479,12 @@ input MusicCandidateInput {
   score: Float!
   passed: Boolean!
   thumbnailUrl: String
+}
+
+enum MusicRetagOutcome {
+  RETAGGED
+  MISSING
+  FAILED
 }
 
 """

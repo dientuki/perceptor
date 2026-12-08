@@ -3,11 +3,12 @@ import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
-import { normalizeAlbumTitle, normalizeArtistName, sameAlbum } from './catalog/album-match';
+import { normalizeArtistName, sameAlbum } from './catalog/album-match';
 import {
   chooseRelease,
   LayoutTrack,
   matchTracks,
+  sameReleaseTitle,
 } from './catalog/musicbrainz-release-match';
 import {
   countryOfArtist,
@@ -31,6 +32,7 @@ import { catalogSources, ensureGenres, isUniqueViolation, yearOf } from './rows'
 
 const PROBE_TIMEOUT_MS = 10_000;
 const DISCOGRAPHY_TTL_MS = 10 * 60 * 1000;
+const MAX_INHERITED_GENRES = 5;
 
 type Candidate = Pick<
   CatalogAlbumSummary,
@@ -49,6 +51,7 @@ interface EnrichableAlbum {
   enrichedFrom: MusicCatalogSource[];
   enrichmentCheckedAt: Date | null;
   genreCount: number;
+  genresFromMusicBrainz?: boolean;
   artistId: number;
   artistName: string;
   artistSource: MusicCatalogSource;
@@ -195,7 +198,11 @@ export class MusicEnrichmentService {
     enabled: MusicCatalogSource[],
     state: Run,
   ): Promise<void> {
-    if (album.mbid === null) await this.matchMusicBrainz(album, enabled, state);
+    if (album.mbid === null) {
+      await this.matchMusicBrainz(album, enabled, state);
+      // Spec 142, REQ-22
+      if (!album.genresFromMusicBrainz) await this.inheritArtistGenres(album);
+    }
     if (album.mbid === null || album.coverUrl !== null || album.coverOriginalUrl !== null) return;
     if (await this.lacksCover(album, state)) return;
     if (state.archiveHasNone !== false) return;
@@ -213,7 +220,6 @@ export class MusicEnrichmentService {
     state: Run,
   ): Promise<void> {
     const artistMbid = await this.musicBrainzArtistOf(album);
-    const title = normalizeAlbumTitle(album.title);
     const groups =
       artistMbid === null
         ? (await this.musicBrainz.searchAlbumReleaseGroups(
@@ -224,7 +230,7 @@ export class MusicEnrichmentService {
               normalizeArtistName(group.artistName) === normalizeArtistName(album.artistName),
           )
         : ((await this.orNull(this.musicBrainz.releaseGroupsOfArtist(artistMbid))) ?? []);
-    const titled = groups.filter((group) => normalizeAlbumTitle(group.title) === title);
+    const titled = groups.filter((group) => sameReleaseTitle(album.title, group.title));
     const editions = await editionsWithTrackCount(
       this.musicBrainz,
       titled.map((group) => group.mbid),
@@ -274,7 +280,8 @@ export class MusicEnrichmentService {
         editions.filter((edition) => hits.has(edition.mbid)),
         originOf,
       );
-    } else if (artistMbid !== null) {
+    } else {
+      // Spec 142, REQ-19
       releases = await preferredReleases(
         this.musicBrainz,
         editions,
@@ -292,6 +299,46 @@ export class MusicEnrichmentService {
       return;
     }
     await this.writeMusicBrainz(album, release);
+    // Spec 142, REQ-20
+    const matchedArtist = titled.find(
+      (group) => group.mbid === release.releaseGroupMbid,
+    )?.artistMbid;
+    if (artistMbid === null && album.mbid !== null && matchedArtist) {
+      await this.catalogLinks.linkMatchedRelease(album.artistId, matchedArtist);
+    }
+  }
+
+  // Spec 142, REQ-22
+  private async inheritArtistGenres(album: EnrichableAlbum): Promise<void> {
+    const siblings = await this.prisma.musicAlbumGenre.findMany({
+      where: { album: { artistId: album.artistId, mbid: { not: null }, id: { not: album.id } } },
+      select: { genreId: true, votes: true },
+    });
+    const totals = new Map<number, { albums: number; votes: number }>();
+    for (const { genreId, votes } of siblings) {
+      const total = totals.get(genreId) ?? { albums: 0, votes: 0 };
+      totals.set(genreId, { albums: total.albums + 1, votes: total.votes + votes });
+    }
+    let genres = [...totals]
+      .sort(([, a], [, b]) => b.albums - a.albums || b.votes - a.votes)
+      .map(([genreId, total]) => ({ genreId, votes: total.albums }));
+    if (!genres.length) {
+      genres = await this.prisma.musicArtistGenre.findMany({
+        where: { artistId: album.artistId },
+        select: { genreId: true, votes: true },
+        orderBy: { votes: 'desc' },
+      });
+    }
+    if (!genres.length) return;
+    const links = genres.slice(0, MAX_INHERITED_GENRES);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.musicAlbumGenre.deleteMany({ where: { albumId: album.id } });
+      await tx.musicAlbumGenre.createMany({
+        data: links.map((link) => ({ ...link, albumId: album.id })),
+        skipDuplicates: true,
+      });
+    });
+    album.genreCount = links.length;
   }
 
   // Spec 142, REQ-8
@@ -300,7 +347,12 @@ export class MusicEnrichmentService {
       (link) => link.source === MusicCatalogSource.MUSICBRAINZ,
     );
     if (linked) return linked.sourceId;
-    if (album.artistSource !== MusicCatalogSource.ITUNES) return null;
+    if (
+      album.artistSource !== MusicCatalogSource.ITUNES &&
+      album.artistSource !== MusicCatalogSource.SPOTIFY
+    ) {
+      return null;
+    }
     await this.catalogLinks.link(album.artistId);
     const written = await this.prisma.musicArtistCatalogLink.findMany({
       where: { artistId: album.artistId },
@@ -355,7 +407,10 @@ export class MusicEnrichmentService {
     }
     album.mbid = release.releaseGroupMbid;
     album.barcode = barcode;
-    if (genres.length) album.genreCount = genres.length;
+    if (genres.length) {
+      album.genreCount = genres.length;
+      album.genresFromMusicBrainz = true;
+    }
     await this.record(album, MusicCatalogSource.MUSICBRAINZ);
   }
 

@@ -32,6 +32,7 @@ import {
 import { markRemovedForCaller } from './playlist-removal-marks';
 import {
   catalogSources,
+  ALBUM_GENRE_INCLUDE,
   GENRE_INCLUDE,
   toMusicAlbum,
   toMusicArtist,
@@ -85,6 +86,26 @@ function appleFailure(error: unknown): unknown {
 function priorityOf(source: MusicCatalogSource): number {
   const rank = CATALOG_SOURCE_PRIORITY.indexOf(source);
   return rank === -1 ? CATALOG_SOURCE_PRIORITY.length : rank;
+}
+
+// Spec 144, REQ-2
+function effectiveGenreWhere(name: string): Prisma.MusicAlbumWhereInput {
+  return {
+    OR: [
+      { genreOverrides: { some: { genre: { name } } } },
+      { genreOverrides: { none: {} }, genres: { some: { genre: { name } } } },
+    ],
+  };
+}
+
+// Spec 144, REQ-2
+function genreAlbumLinks(userId: string) {
+  return {
+    catalog: {
+      album: { ...startedAlbumWhere(userId), genreOverrides: { none: {} } },
+    },
+    edited: { album: startedAlbumWhere(userId) },
+  };
 }
 
 function notAvailable() {
@@ -156,8 +177,9 @@ export class MusicLibraryService {
     }
 
     if (view === MusicLibraryView.GENRES) {
+      const { catalog, edited } = genreAlbumLinks(userId);
       const where: Prisma.MusicGenreWhereInput = {
-        albums: { some: { album: startedAlbumWhere(userId) } },
+        OR: [{ albums: { some: catalog } }, { albumOverrides: { some: edited } }],
       };
       const s = slice(
         await this.prisma.musicGenre.count({ where }),
@@ -170,7 +192,8 @@ export class MusicLibraryService {
           name: true,
           _count: {
             select: {
-              albums: { where: { album: startedAlbumWhere(userId) } },
+              albums: { where: catalog },
+              albumOverrides: { where: edited },
             },
           },
         },
@@ -183,7 +206,7 @@ export class MusicLibraryService {
         ...this.counts(s),
         genres: rows.map((row) => ({
           name: row.name,
-          albumCount: row._count.albums,
+          albumCount: row._count.albums + row._count.albumOverrides,
         })),
       };
     }
@@ -191,9 +214,7 @@ export class MusicLibraryService {
     const genreName = genre?.trim();
     const where: Prisma.MusicAlbumWhereInput = {
       ...startedAlbumWhere(userId),
-      ...(genreName
-        ? { genres: { some: { genre: { name: genreName } } } }
-        : {}),
+      ...(genreName ? effectiveGenreWhere(genreName) : {}),
     };
     const s = slice(
       await this.prisma.musicAlbum.count({ where }),
@@ -202,7 +223,7 @@ export class MusicLibraryService {
     );
     const rows = await this.prisma.musicAlbum.findMany({
       where,
-      include: GENRE_INCLUDE,
+      include: ALBUM_GENRE_INCLUDE,
       orderBy: ALBUM_ORDER[sort] ?? ALBUM_ORDER[MusicAlbumSort.ARTIST],
       skip: s.skip,
       take: s.pageSize,
@@ -234,7 +255,7 @@ export class MusicLibraryService {
   async findAlbum(id: number, userId: string): Promise<MusicAlbum | null> {
     const row = await this.prisma.musicAlbum.findFirst({
       where: { id, ...ownedAlbumWhere(userId) },
-      include: GENRE_INCLUDE,
+      include: ALBUM_GENRE_INCLUDE,
     });
     return row ? toMusicAlbum(row) : null;
   }
@@ -308,7 +329,7 @@ export class MusicLibraryService {
     return toMusicAlbum(
       await this.prisma.musicAlbum.findUniqueOrThrow({
         where: { id },
-        include: GENRE_INCLUDE,
+        include: ALBUM_GENRE_INCLUDE,
       }),
     );
   }
@@ -405,6 +426,8 @@ export class MusicLibraryService {
     tracks: CatalogTrack[],
     edition: Prisma.MusicAlbumUpdateInput,
   ): Promise<void> {
+    // Spec 144, REQ-12
+    await this.acquisition.assertNotRetagging(this.prisma, albumId);
     await this.acquisition.unwindForAlbums([albumId]);
 
     await this.prisma.$transaction(async (tx) => {
@@ -527,7 +550,7 @@ export class MusicLibraryService {
   async albumsOf(artistId: number): Promise<MusicAlbum[]> {
     const rows = await this.prisma.musicAlbum.findMany({
       where: { artistId },
-      include: GENRE_INCLUDE,
+      include: ALBUM_GENRE_INCLUDE,
       orderBy: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
     });
     return rows.map(toMusicAlbum);

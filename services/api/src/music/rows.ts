@@ -8,7 +8,13 @@ export const GENRE_INCLUDE = {
   genres: { select: { votes: true, genre: { select: { name: true } } } },
 } as const;
 
-export type MusicAlbumRow = Prisma.MusicAlbumGetPayload<{ include: typeof GENRE_INCLUDE }>;
+// Spec 144, REQ-2
+export const ALBUM_GENRE_INCLUDE = {
+  ...GENRE_INCLUDE,
+  genreOverrides: { select: { position: true, genre: { select: { name: true } } } },
+} as const;
+
+export type MusicAlbumRow = Prisma.MusicAlbumGetPayload<{ include: typeof ALBUM_GENRE_INCLUDE }>;
 export type MusicArtistRow = Prisma.MusicArtistGetPayload<{ include: typeof GENRE_INCLUDE }>;
 export type MusicTrackRow = Prisma.MusicTrackGetPayload<object>;
 
@@ -35,6 +41,8 @@ export function yearOf(date: string | null): number | null {
 }
 
 export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
+  // Spec 144, REQ-2
+  const edited = [...(row.genreOverrides ?? [])].sort((a, b) => a.position - b.position);
   return {
     id: row.id,
     mbid: row.mbid,
@@ -49,7 +57,8 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     firstReleaseDate: row.firstReleaseDate,
     year: yearOf(row.firstReleaseDate),
     coverUrl: row.coverUrl,
-    genres: genreNames(row),
+    genres: edited.length > 0 ? edited.map((link) => link.genre.name) : genreNames(row),
+    genresEdited: edited.length > 0,
     editionMbid: row.editionMbid,
     // Spec 142, REQ-6
     editionSourceId:

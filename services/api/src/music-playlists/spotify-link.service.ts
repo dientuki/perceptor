@@ -4,7 +4,7 @@ import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SpotifyEmbedClient } from '@/clients/spotify-embed/client';
 import { requireSpotifyReference } from '@/clients/spotify-embed/playlist-reference';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
-import { GENRE_INCLUDE, toMusicAlbum, toMusicTrack } from '@/music/rows';
+import { ALBUM_GENRE_INCLUDE, toMusicAlbum, toMusicTrack } from '@/music/rows';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { errorKeyOf } from './playlist-run.service';
@@ -56,7 +56,7 @@ export class SpotifyLinkService {
     await this.acquisition.acquireAlbum(albumId, userId);
     const album = await this.prisma.musicAlbum.findUniqueOrThrow({
       where: { id: albumId },
-      include: GENRE_INCLUDE,
+      include: ALBUM_GENRE_INCLUDE,
     });
     return {
       kind: SpotifyLinkKind.ALBUM,
@@ -89,7 +89,7 @@ export class SpotifyLinkService {
     const [album, track] = await Promise.all([
       this.prisma.musicAlbum.findUniqueOrThrow({
         where: { id: resolved.albumId },
-        include: GENRE_INCLUDE,
+        include: ALBUM_GENRE_INCLUDE,
       }),
       this.prisma.musicTrack.findUniqueOrThrow({
         where: { id: resolved.trackId },

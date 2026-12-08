@@ -108,6 +108,17 @@ export const MESSAGES_EN: Record<string, string> = {
     'The track could not be saved to the library. Try again.',
   [ERROR_KEYS.MUSIC_FILE_INPUT_MISSING]:
     'The downloaded file was not found. Retry to download it again.',
+  [ERROR_KEYS.MUSIC_GENRES_INVALID]:
+    'The genre list needs between 1 and 10 names of up to 191 characters.',
+  [ERROR_KEYS.MUSIC_RETAG_RUNNING]:
+    "This album's tags are already being updated.",
+  [ERROR_KEYS.MUSIC_RETAG_BUSY]:
+    'Some tracks of this album are still in progress. Wait for them to finish before updating the tags.',
+  [ERROR_KEYS.MUSIC_RETAG_UNWRITABLE]: 'The file could not be written.',
+  [ERROR_KEYS.MUSIC_RETAG_AUDIO_CHANGED]:
+    "The file's audio changed while writing the tags; check it by hand.",
+  [ERROR_KEYS.MUSIC_RETAG_FAILED]: 'The tags could not be written.',
+  [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
   [ERROR_KEYS.MUSIC_FILE_INTERRUPTED]:
     'Saving to the library was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID]:

@@ -13,6 +13,17 @@ export interface ReleaseCandidate<T extends LayoutTrack = LayoutTrack> extends E
   tracks: T[];
 }
 
+const LIVE_VENUE = /\s*[([]\s*live\s+(?:in|at|from)\b[^)\]]*[)\]]/gi;
+
+// Spec 142, REQ-18
+export function sameReleaseTitle(album: string, release: string): boolean {
+  const theirs = normalizeAlbumTitle(release);
+  return (
+    normalizeAlbumTitle(album) === theirs ||
+    normalizeAlbumTitle(album.replace(LIVE_VENUE, '')) === theirs
+  );
+}
+
 // Spec 142, REQ-8
 export function withinDurationWindow(mine: number | null, theirs: number | null): boolean {
   if (mine === null || theirs === null) return false;
@@ -69,13 +80,12 @@ export function chooseRelease<R extends ReleaseCandidate>(
   origin?: AlbumOrigin,
 ): R | null {
   const byBarcode = releases.filter((release) => barcodeHits.has(release.mbid));
-  const title = normalizeAlbumTitle(album.title);
   const candidates = byBarcode.length
     ? byBarcode
     : releases.filter(
         (release) =>
           album.tracks.length > 0 &&
-          normalizeAlbumTitle(release.title) === title &&
+          sameReleaseTitle(album.title, release.title) &&
           release.tracks.length === album.tracks.length &&
           matchTracks(album.tracks, release.tracks).length === album.tracks.length,
       );

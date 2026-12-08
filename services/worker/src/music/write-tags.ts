@@ -44,6 +44,9 @@ export interface WriteMusicTagsInput {
   path: string;
   tags: MusicFileTags;
   coverPath: string | null;
+  // Spec 144, REQ-6 REQ-7
+  keepProvenance?: boolean;
+  keepCoverWhenNone?: boolean;
 }
 
 export interface WriteMusicTagsOptions {
@@ -186,6 +189,8 @@ export function writeMusicTags(
       tags: { ...input.tags, genres: input.tags.genres.map(capitalizeGenre) },
       coverPath: input.coverPath,
       provenance: buildProvenance(input.tags),
+      keepProvenance: input.keepProvenance === true,
+      keepCoverWhenNone: input.keepCoverWhenNone === true,
     }));
   });
 }

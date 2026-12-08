@@ -1,0 +1,87 @@
+import {
+  Args,
+  Int,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
+import { MusicRetagOutcome } from '@prisma/client';
+import { AllowService } from '@/auth/decorators/allow-service.decorator';
+import { CurrentUser } from '@/auth/decorators/current-user.decorator';
+import type { AuthPrincipal } from '@/auth/auth.types';
+import { i18nError } from '@/i18n/i18n-error';
+import { ERROR_KEYS } from '@/i18n/error-keys';
+import { MusicAlbum } from '@/music/entities/music-album.entity';
+import { MusicRetagService } from './music-retag.service';
+import {
+  MusicAlbumRetag,
+  MusicRetagItemDetails,
+} from './entities/music-album-retag.entity';
+
+const requireService = (principal: AuthPrincipal) => {
+  if (principal.type !== 'service') {
+    throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
+  }
+};
+
+// Spec 144, REQ-5 REQ-9
+@Resolver(() => MusicAlbum)
+export class MusicRetagResolver {
+  constructor(private readonly retags: MusicRetagService) {}
+
+  @ResolveField(() => MusicAlbumRetag, {
+    nullable: true,
+    description:
+      'The latest retag of the album, null when it was never retagged.',
+  })
+  lastRetag(@Parent() album: MusicAlbum): Promise<MusicAlbumRetag | null> {
+    return this.retags.latest(album.id);
+  }
+
+  @Mutation(() => MusicAlbumRetag, { name: 'retagMusicAlbum' })
+  retagMusicAlbum(
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<MusicAlbumRetag> {
+    return this.retags.start(
+      albumId,
+      principal.type === 'user' ? principal.id : '',
+    );
+  }
+
+  @AllowService()
+  @Query(() => MusicRetagItemDetails, { name: 'musicRetagItem' })
+  musicRetagItem(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<MusicRetagItemDetails> {
+    requireService(principal);
+    return this.retags.claim(id);
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, { name: 'musicRetagItemStarted' })
+  musicRetagItemStarted(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<boolean> {
+    requireService(principal);
+    return this.retags.started(id);
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, { name: 'musicRetagItemFinished' })
+  musicRetagItemFinished(
+    @Args('id', { type: () => Int }) id: number,
+    @Args('outcome', { type: () => MusicRetagOutcome })
+    outcome: MusicRetagOutcome,
+    @Args('reasonKey', { type: () => String, nullable: true })
+    reasonKey: string | null | undefined,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<boolean> {
+    requireService(principal);
+    return this.retags.finished(id, outcome, reasonKey ?? null);
+  }
+}

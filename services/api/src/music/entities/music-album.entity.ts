@@ -52,6 +52,11 @@ export class MusicAlbum {
   @Field(() => [String])
   genres: string[];
 
+  @Field(() => Boolean, {
+    description: 'True while the album has a hand genre list (REQ-1).',
+  })
+  genresEdited: boolean;
+
   @Field(() => String, { nullable: true })
   editionMbid: string | null;
 

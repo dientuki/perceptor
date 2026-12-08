@@ -23,6 +23,8 @@ import type {
   MusicActionError,
   MusicAddResult,
   MusicAlbum,
+  MusicAlbumGenresResult,
+  MusicAlbumRetagResult,
   MusicAlbumSort,
   MusicArtist,
   MusicCandidatesResult,
@@ -80,6 +82,27 @@ const TRACK_FIELDS = `
     params
     message
   }
+`;
+
+// Spec 144, REQ-9
+const RETAG_FIELDS = `
+  id
+  status
+  total
+  processed
+  retagged
+  skippedAdopted
+  missing
+  failed
+  failures {
+    trackId
+    discNumber
+    position
+    title
+    reasonKey
+  }
+  startedAt
+  finishedAt
 `;
 
 const SEARCH_MUSIC_QUERY = `
@@ -193,6 +216,10 @@ const MUSIC_ALBUM_QUERY = `
       status
       downloadedTrackCount
       otherOwners
+      genresEdited
+      lastRetag {
+        ${RETAG_FIELDS}
+      }
       tracks {
         ${TRACK_FIELDS}
       }
@@ -245,6 +272,25 @@ const SET_MUSIC_ALBUM_EDITION_MUTATION = `
       editionMbid: $editionMbid
       editionSourceId: $editionSourceId
     ) {
+      id
+    }
+  }
+`;
+
+// Spec 144, REQ-1 REQ-4
+const SET_MUSIC_ALBUM_GENRES_MUTATION = `
+  mutation SetMusicAlbumGenres($albumId: Int!, $genres: [String!]) {
+    setMusicAlbumGenres(albumId: $albumId, genres: $genres) {
+      id
+      genres
+    }
+  }
+`;
+
+// Spec 144, REQ-5
+const RETAG_MUSIC_ALBUM_MUTATION = `
+  mutation RetagMusicAlbum($albumId: Int!) {
+    retagMusicAlbum(albumId: $albumId) {
       id
     }
   }
@@ -500,6 +546,34 @@ export async function setMusicAlbumEditionAction(
   });
   if ("error" in result) return result;
   if (!result.data.setMusicAlbumEdition) return connectionFailed();
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
+}
+
+// Spec 144, REQ-1 REQ-4
+export async function setMusicAlbumGenresAction(
+  albumId: string,
+  genres: string[] | null,
+): Promise<MusicAlbumGenresResult> {
+  const result = await runMutation<{
+    setMusicAlbumGenres: { id: number; genres: string[] } | null;
+  }>(SET_MUSIC_ALBUM_GENRES_MUTATION, { albumId: Number(albumId), genres });
+  if ("error" in result) return result;
+  const album = result.data.setMusicAlbumGenres;
+  if (!album) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true, genres: album.genres };
+}
+
+// Spec 144, REQ-5
+export async function retagMusicAlbumAction(
+  albumId: string,
+): Promise<MusicAlbumRetagResult> {
+  const result = await runMutation<{
+    retagMusicAlbum: { id: number } | null;
+  }>(RETAG_MUSIC_ALBUM_MUTATION, { albumId: Number(albumId) });
+  if ("error" in result) return result;
+  if (!result.data.retagMusicAlbum) return connectionFailed();
   revalidatePath(`/music/albums/${albumId}`);
   return { success: true };
 }

@@ -15,6 +15,8 @@ import { MusicFilesService } from './music-files.service';
 import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { MusicFilingService } from './music-filing.service';
+import { MusicRetagService } from './music-retag.service';
+import { MusicRetagResolver } from './music-retag.resolver';
 import { YoutubeCookiesService } from './youtube-cookies.service';
 import { IndexerSearchModule } from '@/indexer/indexer-search.module';
 import { MusicTorrentResolver } from './music-torrent.resolver';
@@ -48,6 +50,9 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicCoverService,
     MusicLibraryPathsService,
     MusicFilingService,
+    // Spec 144, T008
+    MusicRetagService,
+    MusicRetagResolver,
     YoutubeCookiesService,
     MusicTorrentResolver,
     MusicTorrentService,
@@ -63,6 +68,7 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicConversionService,
     MusicLibraryPathsService,
     MusicFilingService,
+    MusicRetagService,
   ],
 })
 export class MusicAcquisitionModule {}

@@ -49,7 +49,7 @@ who isn't on your own machine.
   when music is enabled: artist logos and photos (fanart.tv, TheAudioDB) and Spotify playlist covers
   are loaded by your browser straight from those services.
 - **No key in the image.** The published images are public, so they carry no credential at all:
-  every third-party key — TMDB, OpenSubtitles, fanart.tv, TheAudioDB — is one your administrator
+  every third-party key — TMDB, OpenSubtitles, fanart.tv, TheAudioDB, Discogs — is one your administrator
   enters in Settings and is stored in your own database.
 - **What does leave, and to whom.** Catalog requests go to TMDB with your key; searches go to the
   indexers you configured in Prowlarr; downloads are BitTorrent, so your IP is visible to the
@@ -59,8 +59,9 @@ who isn't on your own machine.
   the file's OpenSubtitles hash, nothing about which user asked. If Subdivx is configured too, Spanish
   searches go to the SubX API (a third-party Subdivx gateway) with the administrator's own API key,
   sending the title's IMDb id or, failing that, its name — again nothing about which user asked.
-  With music enabled, searches go to MusicBrainz (at most one request every 1.1 seconds, cached),
-  covers come from the Cover Art Archive, artist images are looked up by MusicBrainz id on fanart.tv
+  With music enabled, searches go to Apple Music (the public iTunes API), MusicBrainz (at most one
+  request every 1.1 seconds, cached) and, only if an administrator enters a token, Discogs; covers
+  come from Apple, the Cover Art Archive or Discogs, artist images are looked up by MusicBrainz id on fanart.tv
   and TheAudioDB with the administrator's keys, tracks are searched and downloaded from YouTube
   Music by the `music` container, and a pasted Spotify link is read once from Spotify's public
   embed page — no Spotify account, no OAuth. Perceptor adds nothing else to that list.
@@ -91,10 +92,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc1`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc5`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and thirty-five feature specs (`001` through `135`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and forty-three feature specs (`001` through `143`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -112,7 +113,7 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
 - **Integrations:** qBittorrent (download client), Prowlarr (indexer aggregation), FlareSolverr
   (Cloudflare challenge proxy for Prowlarr), TMDB API v3 (catalog), OpenSubtitles.com
   and Subdivx through the SubX API (optional subtitle search), Jellyfin or Plex (media server, runs outside the stack);
-  for music, MusicBrainz and the Cover Art Archive (catalog), fanart.tv and TheAudioDB (artist
+  for music, Apple Music (iTunes), MusicBrainz, Discogs and the Cover Art Archive (catalog), fanart.tv and TheAudioDB (artist
   images), YouTube Music (source) and Spotify's public embed pages (playlist import)
 
 ## What it does today
@@ -200,29 +201,38 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
 Off by default; an administrator turns it on in **Settings → Música**.
 
 - 🎵 **Artists and albums in the same search box.** `/search` shows music beside films and series,
-  from MusicBrainz, with covers from the Cover Art Archive and artist logos and photos from
-  fanart.tv and TheAudioDB.
+  asking Apple Music, MusicBrainz and (with your token) Discogs at once and merging the answers,
+  with artist logos and photos from fanart.tv and TheAudioDB. A source that doesn't answer is named
+  instead of failing the search.
 - 💿 **Follow an artist or add one album.** An artist brings its whole discography in the
-  background, leaving out spoken word, interviews and audiobooks. Each album keeps one edition,
-  chosen automatically and switchable, with its tracks and ISRCs.
+  background, leaving out spoken word, interviews and audiobooks, and joining what the linked
+  catalogs know. Apple Music is the source of truth for an album's titles, order, durations, date
+  and cover, with MusicBrainz adding ids, ISRCs, credits and genres. The edition is chosen
+  automatically (original year, the artist's country, most tracks).
 - 📻 **Paste a Spotify link.** A public playlist, album or track link on `/music` is read once, each
-  entry matched to a MusicBrainz recording and only that track acquired. No Spotify account, no
-  OAuth. A match anyone corrects by hand is shared across the installation, and an album you remove
+  entry matched on Apple Music, then MusicBrainz, and only that track acquired. No Spotify account,
+  no OAuth. A match anyone corrects by hand is shared across the installation, and an album you remove
   is never brought back by a later sync.
 - ▶️ **From YouTube Music, matched carefully.** The `music` container searches songs and videos,
-  scores each candidate on title, artist, duration and version markers, and keeps up to five. Any
+  scores each candidate on title, artist, duration and version markers, and keeps up to five. It
+  forgives how catalogs write things differently — concept-album subtitles, `Part I` against
+  `Pt. 1`, a live recording that only the catalog notes says is live. Any
   owner can pick another candidate or paste a YouTube link. A bot check or a block pauses the whole
   queue until you resume it, and an admin can upload a `cookies.txt`, stored encrypted.
 - 🧲 **Or from a torrent.** An album or a whole discography can come from your indexers too, ranked
   by audio format (hi-res lossless first) and seeders. One torrent can feed several albums: files
   are assigned by folder, and a picker opens when that isn't clear. An opt-in fallback tries
-  YouTube first and fills only the gaps from a torrent.
+  YouTube first and fills only the gaps from a torrent. A FLAC disc image with a `.cue` is cut into
+  its tracks, sample exact, without touching the image.
 - 🎚️ **Converted downward, never up.** FLAC, Opus or MP3 V0 — an Opus or AAC source never becomes
-  FLAC — or, with conversion off, only remuxed into its standard container.
+  FLAC — or, with conversion off, only remuxed into its standard container. Stop on an album stops
+  its conversions too, and Play redoes them without downloading again.
 - 🏷️ **Filed and fully tagged.** Every track is filed under your music folder in one of three
-  layouts, with compilations in their own folder, tagged from MusicBrainz (credits, track and disc
-  totals, genres, ISRC, MusicBrainz ids) and given the album cover. A track already in the library
-  is adopted, never overwritten, and your media server is told once per album.
+  layouts, with compilations in their own folder, tagged from the catalog (credits, track and disc
+  totals, genres, ISRC and, when the album has them, MusicBrainz ids) and given a square cover at
+  the size you choose. Each file also records where it came from and its source quality in
+  `PERCEPTOR_*` tags. A track already in the library is adopted, never overwritten, and your media
+  server is told once per album.
 - 🎼 **Mi música** (`/music`) shows only what you actually have, by artist, album or genre, with
   each album's status and an "Incompleto" badge when tracks are missing.
 
@@ -257,6 +267,10 @@ Off by default; an administrator turns it on in **Settings → Música**.
   original language, each track with no language tag is identified by ear — whisper.cpp again,
   offline — and labelled with what it heard, so a correctly dubbed but untagged original isn't
   dropped. A track it can't decide fails the encode with a clear reason instead of guessing.
+- 🌎 **Latin American tracks tagged as Latin.** A track tagged `lat` whose title says it is Latin
+  American Spanish is read and written as Spanish, titled `Latino`.
+- 🚪 **No original audio? Your call.** Per title, you can allow encoding a release that lacks the
+  original language, keeping the allowed languages it does have.
 - 🧠 **Decisions made from the container, not the filename.** Remux vs. web-grade quality comes from
   `ffprobe` metadata, so a badly named release still gets the right treatment.
 - 📦 **Season packs fan out correctly**: every file is enumerated, matched to its episode by
@@ -460,8 +474,9 @@ say — so that language is searched there first and falls back to the default.
 
 ### Music (optional)
 
-Turn music on in **Settings → Música**. It needs no key to work: MusicBrainz and the Cover Art
-Archive are free, and TheAudioDB comes seeded with its public test key. For better artist logos and
+Turn music on in **Settings → Música**. It needs no key to work: Apple Music, MusicBrainz and the
+Cover Art Archive are free, and TheAudioDB comes seeded with its public test key. Each catalog has
+its own switch; Discogs also needs a personal access token from your Discogs account. For better artist logos and
 photos, paste a personal [fanart.tv](https://fanart.tv/get-an-api-key/) key there, and replace
 TheAudioDB's with your own if you have one. Filling **Settings → General → MusicBrainz contact** with
 an email or URL is good manners towards MusicBrainz.
@@ -850,8 +865,9 @@ Rough edges, stated plainly:
   starts earlier than that is not detected.
 - **Music depends on services that rate-limit.** MusicBrainz is asked at most once every 1.1
   seconds, so registering a large discography takes a while; YouTube may answer with a bot check,
-  which pauses the music queue until you resume it (a `cookies.txt` helps). A torrent that holds a
-  single-file CUE image is refused rather than split.
+  which pauses the music queue until you resume it (a `cookies.txt` helps). Only FLAC disc images
+  are split by their `.cue`; other formats are refused. Albums registered before Apple Music became
+  the primary catalog are not re-identified.
 - **No quality profiles, no upgrade loop.** Perceptor normalizes what it gets rather than chasing a
   better release later — a deliberate omission, not a backlog item.
 - **The installer only knows how to repair a *finished* installation.** Re-running `install.sh`
