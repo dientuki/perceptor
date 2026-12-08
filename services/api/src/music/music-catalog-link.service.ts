@@ -144,6 +144,23 @@ export class MusicCatalogLinkService {
     return complete;
   }
 
+  // Spec 142, REQ-20
+  async linkMatchedRelease(artistId: number, mbid: string): Promise<void> {
+    const artist = await this.prisma.musicArtist.findUniqueOrThrow({
+      where: { id: artistId },
+      select: { id: true, name: true, mbid: true, source: true },
+    });
+    if (await this.isTaken(MusicCatalogSource.MUSICBRAINZ, mbid)) return;
+    await this.write(
+      artist,
+      MusicCatalogSource.MUSICBRAINZ,
+      mbid,
+      // https://musicbrainz.org
+      `https://musicbrainz.org/artist/${mbid}`,
+      MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP,
+    );
+  }
+
   // Spec 142, REQ-3 NFR-4
   private async linkByAppleUrl(artist: LinkableArtist, appleId: string): Promise<string | null> {
     const name = normalizeArtistName(artist.name);
@@ -252,7 +269,9 @@ export class MusicCatalogLinkService {
     known: MatchableAlbum[],
   ): Promise<void> {
     const label = `Artist ${artist.id} (${artist.name}): ${source}`;
-    if (new Set(known.map((album) => normalizeAlbumTitle(album.title))).size < MIN_MATCHING_ALBUMS) {
+    // Spec 142, REQ-22
+    const required = artist.source === MusicCatalogSource.SPOTIFY ? 1 : MIN_MATCHING_ALBUMS;
+    if (new Set(known.map((album) => normalizeAlbumTitle(album.title))).size < required) {
       this.logger.log(`${label} not linked, too few albums to compare`);
       return;
     }
@@ -264,7 +283,7 @@ export class MusicCatalogLinkService {
     const passing: { sourceId: string; sourceUrl: string | null }[] = [];
     for (const candidate of namesakes) {
       if (await this.isTaken(source, candidate.sourceId)) continue;
-      if ((await this.overlap(source, candidate.sourceId, known)) >= MIN_MATCHING_ALBUMS) {
+      if ((await this.overlap(source, candidate.sourceId, known)) >= required) {
         passing.push(candidate);
       }
     }
@@ -277,7 +296,7 @@ export class MusicCatalogLinkService {
         `${label} not linked, ambiguous: ${passing.map((candidate) => candidate.sourceId).join(', ')}`,
       );
     } else {
-      this.logger.log(`${label} not linked, no candidate shares ${MIN_MATCHING_ALBUMS} albums`);
+      this.logger.log(`${label} not linked, no candidate shares ${required} albums`);
     }
   }
 
@@ -332,7 +351,8 @@ export class MusicCatalogLinkService {
     // Spec 142, REQ-3
     if (
       source === MusicCatalogSource.MUSICBRAINZ &&
-      artist.source === MusicCatalogSource.ITUNES &&
+      (artist.source === MusicCatalogSource.ITUNES ||
+        artist.source === MusicCatalogSource.SPOTIFY) &&
       artist.mbid === null
     ) {
       try {

@@ -6,21 +6,20 @@ import { MediaServerService } from '@/media-server/media-server.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { SettingsService } from '@/settings/settings.service';
-import {
-  DEFAULT_MUSIC_COVER_SIZE,
-  DEFAULT_MUSIC_GENRES_MAX,
-  SETTINGS_CATALOG,
-} from '@/settings/settings.catalog';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicFileDetails } from './entities/music-file-details.entity';
-import { MusicFileTags } from './entities/music-file-tags.entity';
 import { MusicFilesService } from './music-files.service';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
-import { isVariousArtists } from './library-path';
 import { musicProvenance } from './provenance';
+import {
+  buildMusicFileTags,
+  MusicProvenance,
+  musicTagSettings,
+  TaggedTrack as Track,
+} from './music-file-tags';
 
 const LIBRARY = 'library';
 const PENDING_FILING = {
@@ -55,28 +54,6 @@ type Row = {
   sourceSampleRateHz: number | null;
 };
 
-type Track = {
-  id: number;
-  albumId: number;
-  recordingMbid: string | null;
-  discNumber: number;
-  position: number;
-  title: string;
-  isrcs: unknown;
-  artistCredit: string | null;
-  artistMbids: unknown;
-  filePath: string | null;
-};
-
-type Album = {
-  id: number;
-  artistId: number;
-  mbid: string | null;
-  editionMbid: string | null;
-  title: string;
-  firstReleaseDate: string | null;
-};
-
 function gone() {
   return i18nError.gone(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
 }
@@ -86,51 +63,6 @@ const awaitingFiling = (row: Row) =>
   row.convertedAt !== null &&
   row.filedAt === null &&
   row.relativePath !== null;
-
-function strings(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter(
-        (item): item is string => typeof item === 'string' && item !== '',
-      )
-    : [];
-}
-
-function yearOf(date: string | null): number | null {
-  const match = date ? /^(\d{4})/.exec(date) : null;
-  return match ? Number(match[1]) : null;
-}
-
-// Spec 138, REQ-1 REQ-6 REQ-10
-function intSetting(
-  map: Record<string, string>,
-  key: 'music_cover_size' | 'music_genres_max',
-  fallback: number,
-): number {
-  const raw = map[key];
-  if (raw === undefined || !/^\d+$/.test(raw.trim())) return fallback;
-  const value = Number(raw.trim());
-  const { min, max } = SETTINGS_CATALOG[key];
-  if (
-    (min !== undefined && value < min) ||
-    (max !== undefined && value > max)
-  )
-    return fallback;
-  return value;
-}
-
-// Spec 138, REQ-8
-function topGenres(
-  rows: { name: string; votes: number }[],
-  max: number,
-): string[] {
-  return [...rows]
-    .sort(
-      (a, b) =>
-        b.votes - a.votes || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
-    )
-    .slice(0, max)
-    .map((row) => row.name);
-}
 
 function reason(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -260,16 +192,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
       throw gone();
     }
 
-    const settings = await this.settings.getMap();
-    const coverSize = intSetting(
-      settings,
-      'music_cover_size',
-      DEFAULT_MUSIC_COVER_SIZE,
-    );
-    const genresMax = intSetting(
-      settings,
-      'music_genres_max',
-      DEFAULT_MUSIC_GENRES_MAX,
+    const { coverSize, genresMax } = musicTagSettings(
+      await this.settings.getMap(),
     );
 
     return {
@@ -289,7 +213,13 @@ export class MusicFilingService implements OnApplicationBootstrap {
         coverSize,
       ),
       coverSize,
-      tags: await this.tags(track, album, row, genresMax),
+      tags: await buildMusicFileTags(
+        this.prisma,
+        track,
+        album,
+        genresMax,
+        await this.provenanceOf(row),
+      ),
     };
   }
 
@@ -343,7 +273,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
       if (count === 0) return false;
       await tx.musicTrack.update({
         where: { id: track.id },
-        data: { filePath },
+        // Spec 144, REQ-8
+        data: { filePath, fileAdopted: adopted },
       });
       return true;
     });
@@ -437,15 +368,23 @@ export class MusicFilingService implements OnApplicationBootstrap {
 
   // Spec 128, REQ-11 NFR-3
   private async settleAlbum(albumId: number, notify: boolean): Promise<void> {
+    if (!(await this.dropCoverIfIdle(albumId))) return;
+    if (notify) await this.notifyAlbum(albumId);
+  }
+
+  // Spec 128, REQ-11; Spec 144, REQ-11
+  async dropCoverIfIdle(albumId: number): Promise<boolean> {
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId },
       select: { id: true, status: true },
     });
-    if (tracks.some((track) => IN_FLIGHT.includes(track.status))) return;
-
+    if (tracks.some((track) => IN_FLIGHT.includes(track.status))) return false;
     await this.cover.drop(albumId);
-    if (!notify) return;
+    return true;
+  }
 
+  // Spec 128, REQ-11 NFR-3; Spec 144, REQ-11
+  async notifyAlbum(albumId: number): Promise<void> {
     const album = await this.prisma.musicAlbum.findUnique({
       where: { id: albumId },
       select: { libraryFolder: true },
@@ -467,96 +406,17 @@ export class MusicFilingService implements OnApplicationBootstrap {
     }
   }
 
-  // Spec 128, REQ-7 REQ-8 REQ-12 NFR-6
-  private async tags(
-    track: Track,
-    album: Album,
-    row: Row,
-    genresMax: number,
-  ): Promise<MusicFileTags> {
-    const artist = await this.prisma.musicArtist.findUniqueOrThrow({
-      where: { id: album.artistId },
-      select: { id: true, mbid: true, name: true },
-    });
-    const siblings = await this.prisma.musicTrack.findMany({
-      where: { albumId: album.id },
-      select: { discNumber: true },
-    });
-    const discTotal = Math.max(
-      track.discNumber,
-      ...siblings.map((sibling) => sibling.discNumber),
-    );
-    const trackTotal = Math.max(
-      track.position,
-      siblings.filter((sibling) => sibling.discNumber === track.discNumber)
-        .length,
-    );
-    const artistMbids = strings(track.artistMbids);
-    // Spec 136, REQ-1 REQ-6 NFR-1
+  // Spec 136, REQ-1 REQ-6 NFR-1
+  private async provenanceOf(row: Row): Promise<MusicProvenance> {
     const source = await this.prisma.mediaSource.findUnique({
       where: { id: row.mediaSourceId },
       select: { kind: true, releaseTitle: true },
     });
-    const provenance = musicProvenance({
+    return musicProvenance({
       ...row,
       kind: source?.kind ?? '',
       releaseTitle: source?.releaseTitle ?? null,
     });
-
-    return {
-      title: track.title,
-      artist: track.artistCredit || artist.name,
-      albumArtist: artist.name,
-      album: album.title,
-      trackNumber: track.position,
-      trackTotal,
-      discNumber: track.discNumber,
-      discTotal,
-      year: yearOf(album.firstReleaseDate),
-      genres: await this.genres(album.id, artist.id, genresMax),
-      isrc: strings(track.isrcs)[0] ?? null,
-      compilation: isVariousArtists(artist.mbid),
-      recordingMbid: track.recordingMbid,
-      releaseMbid: album.editionMbid,
-      releaseGroupMbid: album.mbid,
-      // Spec 140, REQ-16
-      artistMbids:
-        artistMbids.length > 0 ? artistMbids : artist.mbid === null ? [] : [artist.mbid],
-      albumArtistMbid: artist.mbid,
-      ...provenance,
-    };
-  }
-
-  // Spec 128, REQ-8
-  private async genres(
-    albumId: number,
-    artistId: number,
-    max: number,
-  ): Promise<string[]> {
-    const albumGenres = await this.prisma.musicAlbumGenre.findMany({
-      where: { albumId },
-      select: { genreId: true, votes: true },
-    });
-    const votes =
-      albumGenres.length > 0
-        ? albumGenres
-        : await this.prisma.musicArtistGenre.findMany({
-            where: { artistId },
-            select: { genreId: true, votes: true },
-          });
-    if (votes.length === 0) return [];
-    const names = await this.prisma.musicGenre.findMany({
-      where: { id: { in: votes.map((row) => row.genreId) } },
-      select: { id: true, name: true },
-    });
-    const nameOf = new Map(names.map((genre) => [genre.id, genre.name]));
-    return topGenres(
-      votes.flatMap((row) => {
-        const name = nameOf.get(row.genreId);
-        return name ? [{ name, votes: row.votes }] : [];
-      }),
-      max,
-    );
   }
 
   private async deleteInput(id: number, inputPath: string): Promise<void> {

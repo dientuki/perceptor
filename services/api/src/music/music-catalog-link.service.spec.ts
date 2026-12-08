@@ -100,6 +100,23 @@ describe('MusicCatalogLinkService', () => {
     expect(prisma.musicArtist.update).toHaveBeenCalled();
   });
 
+  it('links a Spotify artist on the one album it has', async () => {
+    prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+      id: 7,
+      name: 'Beckett',
+      mbid: null,
+      source: MusicCatalogSource.SPOTIFY,
+      catalogLinks: [{ source: MusicCatalogSource.SPOTIFY, sourceId: 'sp-1' }],
+      albums: [{ ...album(MusicCatalogSource.SPOTIFY, 'First', 2010), firstReleaseDate: '2010-01-01' }],
+    });
+    catalog.enabledSources.mockResolvedValue([ITUNES]);
+    theirs['1'] = [album(ITUNES, 'First', 2010)];
+
+    await service.link(7);
+
+    expect(written()).toEqual([expect.objectContaining({ source: ITUNES, sourceId: '1' })]);
+  });
+
   it('links nothing when two namesakes both pass', async () => {
     catalog.searchArtists.mockResolvedValue(candidates('1', '2'));
     theirs['1'] = both;

@@ -306,7 +306,14 @@
       "catalog_source_disabled": "Ese catálogo no está habilitado en esta instalación.",
       "catalog_source_unavailable": "No se pudo consultar {source}. Probá de nuevo en un rato.",
       "discogs_unauthorized": "Discogs rechazó el token configurado en Settings → Música.",
-      "edition_unsupported": "Este álbum tiene una sola edición."
+      "edition_unsupported": "Este álbum tiene una sola edición.",
+      "genres_invalid": "La lista de géneros tiene que tener entre 1 y 10 nombres, de hasta 191 caracteres.",
+      "retag_running": "Ya se están actualizando las etiquetas de este álbum.",
+      "retag_busy": "Hay pistas de este álbum en proceso. Esperá a que terminen para actualizar las etiquetas.",
+      "retag_unwritable": "No se pudo escribir el archivo.",
+      "retag_audio_changed": "El audio del archivo cambió al escribir las etiquetas; revisalo a mano.",
+      "retag_failed": "No se pudieron escribir las etiquetas.",
+      "retag_interrupted": "La actualización de etiquetas se interrumpió."
     }
   },
   "landing": {
@@ -1759,6 +1766,40 @@
       "DISCOGS": "Discogs",
       "ITUNES": "Apple Music",
       "SPOTIFY": "Spotify"
+    },
+    "retag": {
+      "button": "Actualizar etiquetas",
+      "title": "Actualizar etiquetas",
+      "body": "Los géneros valen para todos los usuarios que tienen el álbum. Los archivos que sumaste por tu cuenta a la biblioteca no se tocan.",
+      "genres": "Géneros",
+      "empty": "La lista está vacía.",
+      "hint": "Entre 1 y 10 géneros, de hasta 191 caracteres cada uno.",
+      "inputLabel": "Nuevo género",
+      "placeholder": "Escribí un género",
+      "add": "Agregar",
+      "moveUp": "Subir {genre}",
+      "moveDown": "Bajar {genre}",
+      "removeGenre": "Quitar {genre}",
+      "save": "Guardar géneros",
+      "reset": "Volver a los géneros del catálogo",
+      "confirm": "Actualizar etiquetas",
+      "saving": "Guardando...",
+      "cancel": "Cancelar",
+      "status": {
+        "title": "Actualización de etiquetas",
+        "queued": "En cola",
+        "running": "Actualizando",
+        "progress": "{processed} de {total} temas",
+        "finishedAt": "Terminó el {date}",
+        "counts": {
+          "retagged": "{count, plural, one {# actualizado} other {# actualizados}}",
+          "skippedAdopted": "{count, plural, one {# omitido (archivo propio)} other {# omitidos (archivos propios)}}",
+          "missing": "{count, plural, one {# faltante} other {# faltantes}}",
+          "failed": "{count, plural, one {# fallido} other {# fallidos}}"
+        },
+        "failuresTitle": "Temas con error",
+        "failureGeneric": "No se pudieron escribir las etiquetas."
+      }
     }
   }
 }

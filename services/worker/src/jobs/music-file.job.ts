@@ -9,11 +9,11 @@ import {
   musicTrackFiled,
 } from '../api/music-file-reports';
 import type { MusicFileDetails } from '../api/music-file-reports';
-import { runFfmpegCapture } from '../ffmpeg/capture';
 import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
 import { isInsideRoot } from '../paths/is-inside-root';
 import { findHeldFile } from '../music/held-file';
 import { placeWithoutReplace } from '../music/place-without-replace';
+import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { writeMusicTags } from '../music/write-tags';
 import { musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
 import type { PreparedCover } from '../music/cover';
@@ -25,7 +25,6 @@ import {
 } from '../i18n/error-keys';
 
 const LOG = '[music-file]';
-const STDERR_TAIL = 2_000;
 
 class GoneError extends Error {}
 
@@ -86,21 +85,6 @@ async function isRegularFile(path: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-// Spec 128, REQ-7 NFR-8
-async function audioPacketMd5(path: string, signal: AbortSignal): Promise<string> {
-  const result = await runFfmpegCapture(
-    ['-v', 'error', '-nostdin', '-i', path, '-map', '0:a', '-c', 'copy', '-f', 'md5', '-'],
-    signal,
-    { keepStdout: true },
-  );
-  if (signal.aborted) throw new EncodeCancelledError();
-  const digest = (result.stdout ?? '').trim();
-  if (result.code !== 0 || !/^MD5=[0-9a-f]{32}$/.test(digest)) {
-    throw new Error(`audio hash of ${path} failed (exit ${result.code}): ${result.stderr.slice(-STDERR_TAIL)}`);
-  }
-  return digest;
 }
 
 // Spec 128, REQ-2 REQ-7 REQ-9 REQ-10 NFR-1 NFR-2 NFR-4 NFR-5 T015

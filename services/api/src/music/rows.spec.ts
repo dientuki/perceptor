@@ -1,5 +1,5 @@
 import { MbTrack } from '@/clients/musicbrainz/types';
-import { trackData } from './rows';
+import { MusicAlbumRow, toMusicAlbum, trackData } from './rows';
 
 function track(recordingDisambiguation: string | null): MbTrack {
   return {
@@ -33,5 +33,35 @@ describe('trackData', () => {
   it('cuts a disambiguation to the column width', () => {
     const written = trackData([track('x'.repeat(600))])[0].recordingDisambiguation;
     expect(written).toHaveLength(512);
+  });
+});
+
+// This suite exists because otherwise the album page shows the catalog genres of an album whose
+// owner replaced them, or the hand list in vote or insertion order, with no error anywhere
+// (Spec 144, REQ-2).
+describe('toMusicAlbum genres', () => {
+  const album = (overrides: { position: number; name: string }[]) =>
+    toMusicAlbum({
+      secondaryTypes: [],
+      enrichedFrom: [],
+      firstReleaseDate: null,
+      genres: [
+        { votes: 1, genre: { name: 'electronic' } },
+        { votes: 5, genre: { name: 'pop' } },
+      ],
+      genreOverrides: overrides.map(({ position, name }) => ({ position, genre: { name } })),
+    } as unknown as MusicAlbumRow);
+
+  it('returns the hand list in its own order', () => {
+    expect(
+      album([
+        { position: 1, name: 'Synth-pop' },
+        { position: 0, name: 'Indie Rock' },
+      ]),
+    ).toMatchObject({ genres: ['Indie Rock', 'Synth-pop'], genresEdited: true });
+  });
+
+  it('returns the catalog genres by votes with no hand list', () => {
+    expect(album([])).toMatchObject({ genres: ['pop', 'electronic'], genresEdited: false });
   });
 });

@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.11.1
+version: 1.12.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-03
+last_amended: 2026-12-08
 ---
 
 # Perceptor Constitution
@@ -278,6 +278,19 @@ A third, also narrow, and the only write that changes a library file without rep
    edit is left untouched. A mismatch after the edit is reported and logged with its path for the
    administrator to inspect, and is never "fixed" by a further write.
 
+A fourth, with the same risk as the third and on music files:
+
+4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
+   (`144-music-album-retag`), only through the album retag one of the album's owners asks for. The
+   audio is never touched. Nothing is copied, renamed or deleted. A file Perceptor adopted rather
+   than filed is never touched.
+
+   As in the third exception, the write is **not atomic** and there is no copy to fall back to.
+   Before writing, the worker checks that the file is a regular, readable and writable file that
+   probes as audio, and reads its audio packets. After writing, it reads them again and compares.
+   A file that fails a check before the write is left untouched. A mismatch after the write is
+   reported and logged with its path, and is never "fixed" by a further write.
+
 Everything else in the library stays write-only: no other file, folder or sidecar is ever removed.
 
 This is why every deletion path resolves its target against a media root before touching disk
@@ -314,6 +327,14 @@ The third exception has two checks:
   tag migration job, and none outside tests;
 - the only `api` operation that creates migration work, `startLibraryTagMigration`, is guarded by
   `AdminGuard`.
+
+The fourth exception has two checks:
+
+- the only `api` operation that creates retag items is `retagMusicAlbum`, which refuses a caller who
+  does not own the album, and no item is ever created for an adopted track;
+- `grep -rn "writeMusicTags" services/worker/src --include=*.ts` finds callers only in
+  `music-file.job.ts` (on its own scratch file) and `music-retag.job.ts`, the one in-place writer of
+  a library music file, outside tests.
 
 ## Article XIII — No credential in an image
 
@@ -370,3 +391,4 @@ reads directly.
 | 1.10.1 | 2026-11-29 | Article XII's scratch-file exception and its Check name one more site, ratified alongside `128-music-library-filing` (NFR-2): the music filing job's `<final>.part.<ext>` beside a track's destination, removed on failure, cancellation or completion. Its rename never replaces an existing library file, which is adopted untouched instead. PATCH: a new site under an existing exception, with no new kind of library write. |
 | 1.11.0 | 2026-12-03 | Article XIII (no credential in an image) added. The published GHCR images are public, and the `api` image copied two project keys into `/app/secrets` from BuildKit secret mounts: OpenSubtitles (`107`) and fanart.tv (`130`). Anyone who pulls the image can read them. A third-party credential now belongs to the installation: an administrator Setting, or `.env` at runtime. Unlike earlier amendments, this one does not describe the repository as it is. `107` and `130` violate it when it is ratified, and the change that moves both keys to Settings has to land before the next release. |
 | 1.11.1 | 2026-12-03 | Article XIII gains a third case outside the rule, ratified alongside `133-installation-provided-keys` (REQ-9): a key the provider itself publishes for every client, such as TheAudioDB's free key `123`, may appear in source as the seeded default of the Setting that holds it. The client still reads the Setting, never a constant, and the administrator can replace or empty it. PATCH: it narrows how the rule applies to one kind of value and adds no new kind of credential. |
+| 1.12.0 | 2026-12-08 | Article XII gains a fourth exception, ratified alongside `144-music-album-retag` (NFR-1): an owner-requested album retag may rewrite the tags and embedded cover of a music file Perceptor filed, in place. It is not atomic, like the third exception, and is bounded the same way: checks before and after, never a second write on a mismatch. Adopted files are never touched. The Check gains two lines for it. The article's core is unchanged. |

@@ -4,6 +4,7 @@ import {
   matchTracks,
   ReleaseCandidate,
   sameDurations,
+  sameReleaseTitle,
 } from './musicbrainz-release-match';
 
 // This suite exists because a wrong release choice fails silently and for good:
@@ -98,5 +99,15 @@ describe('sameDurations', () => {
     expect(sameDurations([11_000, 100_000], twoDiscs)).toBe(true);
     expect(sameDurations([100_000, 11_000], twoDiscs)).toBe(false);
     expect(sameDurations([11_000], twoDiscs)).toBe(false);
+  });
+});
+
+describe('sameReleaseTitle', () => {
+  // Spec 142, REQ-18
+  it('drops a live venue bracket the release does not carry, and nothing else', () => {
+    expect(sameReleaseTitle('Roots (Live In Buenos Aires / 2001)', 'Roots')).toBe(true);
+    expect(sameReleaseTitle('Roots (Live)', 'Roots')).toBe(false);
+    expect(sameReleaseTitle('Roots', 'Roots (Live In Buenos Aires)')).toBe(false);
+    expect(sameReleaseTitle('Roots (Live at Leeds)', 'Roots (Live at Hull)')).toBe(false);
   });
 });

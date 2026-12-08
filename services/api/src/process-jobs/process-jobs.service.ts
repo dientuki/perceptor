@@ -32,6 +32,7 @@ import { LibraryTagsService } from '@/library-tags/library-tags.service';
 import { MusicConversionService } from '@/music-acquisition/music-conversion.service';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
+import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { SubtitleSearchRequestService } from '@/subtitle-search/subtitle-search-request.service';
 
 // Spec 054, REQ-4
@@ -83,6 +84,8 @@ export class ProcessJobsService {
     private readonly musicFiling: MusicFilingService,
     // Spec 131, NFR-3
     private readonly musicTorrents: MusicTorrentService,
+    // Spec 144, NFR-4
+    private readonly musicRetag: MusicRetagService,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -703,6 +706,16 @@ export class ProcessJobsService {
     } catch (err) {
       console.error(
         '[reconcileOrphanedEncodes] failed to reconcile music torrent scans:',
+        err,
+      );
+    }
+
+    // Spec 144, NFR-4
+    try {
+      await this.musicRetag.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music retags:',
         err,
       );
     }

@@ -190,6 +190,8 @@ export class MusicAcquisitionService {
     await this.capabilities.assertMusicEnabled();
     await this.assertOwnedAlbum(albumId, userId);
     await this.assertNoActiveTorrent(this.prisma, albumId);
+    // Spec 144, REQ-12
+    await this.assertNotRetagging(this.prisma, albumId);
     await this.adoptHeld(albumId, null);
     const { sourceId } = await this.acquire(
       albumId,
@@ -204,6 +206,8 @@ export class MusicAcquisitionService {
     await this.capabilities.assertMusicEnabled();
     const track = await this.ownedTrack(trackId, userId);
     await this.assertNoActiveTorrent(this.prisma, track.albumId);
+    // Spec 144, REQ-12
+    await this.assertNotRetagging(this.prisma, track.albumId);
     await this.adoptHeld(track.albumId, [trackId]);
     const { sourceId } = await this.acquire(track.albumId, [trackId], true);
     return this.download(sourceId!, userId);
@@ -231,6 +235,8 @@ export class MusicAcquisitionService {
     const downloads: Download[] = [];
     for (const album of albums) {
       if (await this.hasActiveTorrent(this.prisma, album.id)) continue;
+      // Spec 144, REQ-12
+      if (await this.isRetagging(this.prisma, album.id)) continue;
       await this.adoptHeld(album.id, null);
       const { sourceId, created } = await this.acquire(
         album.id,
@@ -292,6 +298,7 @@ export class MusicAcquisitionService {
 
     const { superseded, rowId } = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, track.albumId);
+      await this.assertNotRetagging(tx, track.albumId);
       await this.assertNoActiveTorrent(tx, track.albumId);
       const sourceId = await this.findOrCreateSource(tx, track.albumId);
       const live = await tx.musicTrackDownload.findMany({
@@ -528,6 +535,29 @@ export class MusicAcquisitionService {
       select: { id: true, musicAlbumId: true, downloadPath: true },
     });
     await this.unwind(sources as MusicSource[]);
+    await this.withdrawRetags(albumIds);
+  }
+
+  // Spec 144, REQ-13
+  private async withdrawRetags(albumIds: number[]): Promise<void> {
+    const runs = await this.prisma.musicAlbumRetag.findMany({
+      where: { albumId: { in: albumIds }, status: { in: ['QUEUED', 'RUNNING'] } },
+      select: { id: true },
+    });
+    if (runs.length === 0) return;
+    const items = await this.prisma.musicAlbumRetagItem.findMany({
+      where: { retagId: { in: runs.map((run) => run.id) }, outcome: null },
+      select: { id: true },
+    });
+    for (const item of items) {
+      try {
+        await this.convertQueue.withdrawRetag(item.id);
+      } catch (err) {
+        this.logger.warn(
+          `music retag item ${item.id} not withdrawn: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
   }
 
   // Spec 126, REQ-4 REQ-8; Spec 127, REQ-10 REQ-13; Spec 128, REQ-13 AC-9
@@ -544,6 +574,7 @@ export class MusicAcquisitionService {
 
     const created = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
+      await this.assertNotRetagging(tx, source.musicAlbumId);
       const row = await tx.musicTrackDownload.findUnique({ where: { id } });
       if (!row || row.discardedAt !== null) throw sourceNotFound(id);
       if (row.status !== 'ERROR' || !row.retryable) return null;
@@ -612,9 +643,31 @@ export class MusicAcquisitionService {
     return this.download(source.id, userId);
   }
 
+  // Spec 144, REQ-12
+  async assertNotRetagging(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<void> {
+    if (await this.isRetagging(client, albumId)) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+    }
+  }
+
+  // Spec 144, REQ-12
+  private async isRetagging(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<boolean> {
+    const open = await client.musicAlbumRetag.count({
+      where: { albumId, status: { in: ['QUEUED', 'RUNNING'] } },
+    });
+    return open > 0;
+  }
+
   // Spec 126, REQ-9; Spec 131, REQ-13
   async lockEdition(tx: Tx, albumId: number): Promise<void> {
     await this.lockAlbum(tx, albumId);
+    await this.assertNotRetagging(tx, albumId);
     if (await this.hasSource(tx, albumId)) {
       throw i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED);
     }
@@ -1050,6 +1103,8 @@ export class MusicAcquisitionService {
     const config = await this.settings.getMap();
     const folder = relative(config.path_downloads ?? '.', torrent.downloadPath);
     const url = torrent.downloadUrl;
+    // Spec 144, REQ-12
+    await this.assertNotRetagging(this.prisma, torrent.musicAlbumId);
     try {
       await this.qbittorrent.add(
         [url],
@@ -1103,6 +1158,7 @@ export class MusicAcquisitionService {
     const key = torrent.errorKey!;
     const claimed = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, torrent.musicAlbumId);
+      await this.assertNotRetagging(tx, torrent.musicAlbumId);
       const { count } = await tx.mediaSource.updateMany({
         where: { id: torrent.id, status: 'ERROR', errorKey: key },
         data: {
@@ -1403,6 +1459,11 @@ export class MusicAcquisitionService {
     const outcome = await this.prisma.$transaction(
       async (tx): Promise<Acquisition> => {
         await this.lockAlbum(tx, albumId);
+        // Spec 144, REQ-12
+        if (await this.isRetagging(tx, albumId)) {
+          if (always) throw i18nError.conflict(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+          return { sourceId: null, created: [] };
+        }
         const active = await this.activeSource(tx, albumId);
         if (active !== null && active.kind !== MUSIC_SOURCE_KIND) {
           if (always)
@@ -1524,6 +1585,7 @@ export class MusicAcquisitionService {
     const outcome = await this.prisma.$transaction(
       async (tx): Promise<Acquisition> => {
         await this.lockAlbum(tx, albumId);
+        await this.assertNotRetagging(tx, albumId);
         if ((await this.activeSource(tx, albumId)) !== null)
           return { sourceId: null, created: [] };
         const tracks = await tx.musicTrack.findMany({
@@ -1686,6 +1748,7 @@ export class MusicAcquisitionService {
   private async retryFiling(id: number, source: MusicSource): Promise<boolean> {
     const trackId = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
+      await this.assertNotRetagging(tx, source.musicAlbumId);
       const row = await tx.musicTrackDownload.findUnique({ where: { id } });
       if (!row || row.discardedAt !== null) throw sourceNotFound(id);
       const inPlace =
@@ -1765,7 +1828,8 @@ export class MusicAcquisitionService {
       for (const [trackId, filePath] of held) {
         const { count } = await tx.musicTrack.updateMany({
           where: { id: trackId, filePath: null },
-          data: { filePath },
+          // Spec 144, REQ-8
+          data: { filePath, fileAdopted: true },
         });
         if (count === 0) continue;
         written.push(trackId);
@@ -1793,6 +1857,7 @@ export class MusicAcquisitionService {
   ): Promise<boolean> {
     const trackId = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
+      await this.assertNotRetagging(tx, source.musicAlbumId);
       const row = await tx.musicTrackDownload.findUnique({ where: { id } });
       if (!row || row.discardedAt !== null) throw sourceNotFound(id);
       const inPlace =

@@ -23,6 +23,23 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-08: `144-music-album-retag` (implemented, 13 of 13 ACs observed)
+
+**Scope.** `api`, `worker`, `web`. Migration `20261208051247_music_album_retag`. Contract:
+`graphql-contract.md` § 144. Constitution 1.12.0 (Article XII exception 4). The tree also carried
+earlier uncommitted `api` changes of `142`. Everything ran in throwaway containers.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 186 suites, 3445 tests passed / 0 errors |
+| `worker` tests / typecheck | 85 files, 1477 tests passed / 0 errors |
+| `web` typecheck / lint | 0 errors / `npm run lint` fails as on `HEAD` (133 errors, 65 warnings); changed files pass |
+| `music` | untouched, not re-measured |
+| `bin/comments` | PASS: api 3472, web 620, worker 789, music 75 |
+| `prisma` | 81 migrations applied to a throwaway MariaDB, no drift; `fileAdopted` backfill checked on seeded rows |
+| GraphQL documents | the 3 of `worker` and 17 of `web`'s `actions/music.ts` validate against `schema.gql` |
+| Live pass | later the same day: AC-1…AC-13 on `db`, `redis`, `api`, `worker`, `web`, library root redirected to a throwaway folder |
+
 ## 2026-12-07: `143-music-conversion-stop` (implemented, 0 of 8 ACs observed)
 
 **Scope.** `api`, `web`. No migration, no SDL change. Contract: `graphql-contract.md` § 143.

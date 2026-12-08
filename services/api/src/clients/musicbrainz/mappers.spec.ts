@@ -1,4 +1,4 @@
-import { mapEdition, mapReleaseDetail, mapUrlRelations, parseCatalogUrl } from './mappers';
+import { mapArtist, mapEdition, mapReleaseDetail, mapUrlRelations, parseCatalogUrl } from './mappers';
 import { MbRawMedium, MbRawRelease, MbRawTrack } from './types';
 import { pickEdition } from '@/music/edition';
 
@@ -175,5 +175,27 @@ describe('parseCatalogUrl', () => {
     expect(mapUrlRelations({ relations }, 'artist')).toEqual([
       { source: 'DISCOGS', kind: 'artist', id: '3840' },
     ]);
+  });
+});
+
+describe('mapArtist name', () => {
+  const base = { id: 'a', name: 'アンティック-珈琲店-', 'sort-name': 'An Cafe', type: 'Group' };
+
+  it('keeps a Latin name, accents included', () => {
+    expect(mapArtist({ ...base, name: 'Árbol', 'sort-name': 'Arbol' }).name).toBe('Árbol');
+  });
+
+  it('prefers the primary English alias for a non-Latin name', () => {
+    const aliases = [{ name: 'Antic Cafe', locale: 'en', primary: true }];
+    expect(mapArtist({ ...base, aliases }).name).toBe('Antic Cafe');
+  });
+
+  it('falls back to the sort name', () => {
+    expect(mapArtist(base).name).toBe('An Cafe');
+  });
+
+  it('reorders the sort name of a person', () => {
+    const raw = { ...base, name: '宇多田ヒカル', 'sort-name': 'Utada, Hikaru', type: 'Person' };
+    expect(mapArtist(raw).name).toBe('Hikaru Utada');
   });
 });

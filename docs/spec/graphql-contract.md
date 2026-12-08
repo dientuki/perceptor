@@ -4275,3 +4275,105 @@ torrent only the pressed album's conversions are touched.
 | `downloadStop`/`downloadStart` with nothing to stop or resume | none, the `Download` is returned unchanged | `web`: refreshes the row |
 
 Detail: `features/143-music-conversion-stop/spec.md`.
+
+## 144 — Music album genre edit and retag
+
+```graphql
+enum MusicAlbumRetagStatus { QUEUED RUNNING COMPLETED }
+
+enum MusicRetagOutcome { RETAGGED MISSING FAILED }
+
+type MusicAlbumRetagFailure {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  reasonKey: String!
+}
+
+type MusicAlbumRetag {
+  id: Int!
+  status: MusicAlbumRetagStatus!
+  total: Int!            # tracks with a file, adopted ones included
+  processed: Int!
+  retagged: Int!
+  skippedAdopted: Int!
+  missing: Int!
+  failed: Int!
+  failures: [MusicAlbumRetagFailure!]!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+type MusicAlbum {
+  # every existing field unchanged; `genres` now returns the effective genres (REQ-2)
+  """True while the album has a hand genre list (REQ-1)."""
+  genresEdited: Boolean!
+  """The latest retag of the album, null when it was never retagged."""
+  lastRetag: MusicAlbumRetag
+}
+
+"""Worker only (service token). Claims the item, like libraryTagMigrationItem."""
+type MusicRetagItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!      # the track's filePath, relative to outputRoot
+  coverPath: String          # null = keep the embedded picture (REQ-7)
+  coverSize: Int!
+  tags: MusicFileTags!       # provenance* fields always null: the worker keeps the file's own
+}
+
+type Query {
+  musicRetagItem(id: Int!): MusicRetagItemDetails!                # service only
+}
+
+type Mutation {
+  """Null restores the catalog genres (REQ-4). Returns the album with its effective genres."""
+  setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
+  retagMusicAlbum(albumId: Int!): MusicAlbumRetag!
+  musicRetagItemStarted(id: Int!): Boolean!                        # service only
+  musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!   # service only
+}
+```
+
+Cross-service rules not in the SDL:
+
+- `setMusicAlbumGenres` and `retagMusicAlbum` are user principal only, call `assertMusicEnabled`,
+  and check that the caller owns the album.
+- `retagMusicAlbum` creates one item per filed, non-adopted track and enqueues them; adopted tracks
+  are counted into `skippedAdopted` at creation and never reach the worker. An album with no
+  retaggable track finishes immediately as `COMPLETED` with `retagged: 0`.
+- The worker writes the tags it receives and, for every `PERCEPTOR_*` tag, the value it read from the
+  file before writing. It never builds a tag value itself, as in `128`.
+- `musicRetagItem` answers `error.music.download_gone` for an item whose album was removed; the
+  worker takes it as "abandon silently" (`126`'s posture).
+- `musicRetagItemFinished` is idempotent: a second report of the same item is accepted and changes
+  nothing. `reasonKey` is required for `FAILED`, ignored otherwise.
+- The worker treats a missing or out-of-range `coverSize` as 500 and logs (`138`).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Either user mutation while music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Either user mutation on an album the caller does not own, or that does not exist | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| `setMusicAlbumGenres` with 0 or more than 10 names, or a name empty after trim or longer than 191 characters | `BadRequestException`, new `error.music.genres_invalid` | `La lista de géneros tiene que tener entre 1 y 10 nombres, de hasta 191 caracteres.` |
+| `retagMusicAlbum` while a retag of the album is queued or running | `ConflictException`, new `error.music.retag_running` | `Ya se están actualizando las etiquetas de este álbum.` |
+| `retagMusicAlbum` while a track of the album is downloading, converting or being filed | `ConflictException`, new `error.music.retag_busy` | `Hay pistas de este álbum en proceso. Esperá a que terminen para actualizar las etiquetas.` |
+| An acquisition entry point or edition switch of an album with a retag queued or running | `ConflictException`, `error.music.retag_running` | `Ya se están actualizando las etiquetas de este álbum.` |
+| Item outcome: pre-check failed (not a regular file, not writable, does not probe as audio) | `reasonKey` `error.music.retag_unwritable` | `No se pudo escribir el archivo.` |
+| Item outcome: audio packets changed after writing | `reasonKey` `error.music.retag_audio_changed` | `El audio del archivo cambió al escribir las etiquetas; revisalo a mano.` |
+| Item outcome: tag write failed (mutagen error, timeout) | `reasonKey` `error.music.retag_failed` | `No se pudieron escribir las etiquetas.` |
+| Item outcome: worker crashed twice on the item | `reasonKey` `error.music.retag_interrupted` | `La actualización de etiquetas se interrumpió.` |
+
+What each consumer does with them:
+
+- `web`: `genres_invalid` is shown inline in the genre editor and nothing is saved;
+  `retag_running`/`retag_busy` are shown as a notice beside the button, which stays disabled while
+  `lastRetag.status` is `QUEUED`/`RUNNING`; failure `reasonKey`s are translated in the outcome list.
+  `not_available` and `type_disabled` follow the album page's existing handling.
+- `worker`: `download_gone` abandons the item and reports nothing; any other refusal of a report is
+  logged and the item stops, as in `128`'s `music-file` job.
+
+Also: `genres: null` resets to the catalog (an empty list is `genres_invalid`); `provenance*` null means
+"keep the file's"; there is no cancel message; `retag_running` is the one key for acquisition entry
+points; `total` counts adopted tracks. Job: `music-retag`, `{ retagItemId }`, on `music-convert`.
+Detail: `features/144-music-album-retag/spec.md`.
