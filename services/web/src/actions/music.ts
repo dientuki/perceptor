@@ -146,8 +146,8 @@ const SEARCH_MUSIC_QUERY = `
 `;
 
 const MUSIC_LIBRARY_PAGE_QUERY = `
-  query MusicLibraryPage($view: MusicLibraryView!, $sort: MusicAlbumSort!, $genre: String, $page: Int!, $pageSize: Int!) {
-    musicLibraryPage(view: $view, sort: $sort, genre: $genre, page: $page, pageSize: $pageSize) {
+  query MusicLibraryPage($view: MusicLibraryView!, $sort: MusicAlbumSort!, $genre: String, $page: Int!, $pageSize: Int!, $search: String) {
+    musicLibraryPage(view: $view, sort: $sort, genre: $genre, page: $page, pageSize: $pageSize, search: $search) {
       view
       artists {
         id
@@ -222,6 +222,17 @@ const MUSIC_ALBUM_QUERY = `
       }
       tracks {
         ${TRACK_FIELDS}
+      }
+    }
+  }
+`;
+
+const MUSIC_ARTIST_GENRES_QUERY = `
+  query MusicArtistGenres($id: Int!) {
+    musicArtist(id: $id) {
+      genres
+      albums {
+        genres
       }
     }
   }
@@ -426,6 +437,7 @@ export async function getMusicLibraryPage(
   genre: string | null,
   page: number,
   pageSize: number,
+  search: string | null = null,
 ): Promise<MusicLibraryPage | null> {
   const empty: MusicLibraryPage = {
     view,
@@ -440,7 +452,14 @@ export async function getMusicLibraryPage(
 
   const { data, errors } = await fetchGraphQL<{
     musicLibraryPage: MusicLibraryPage;
-  }>(MUSIC_LIBRARY_PAGE_QUERY, { view, sort, genre, page, pageSize });
+  }>(MUSIC_LIBRARY_PAGE_QUERY, {
+    view,
+    sort,
+    genre,
+    page,
+    pageSize,
+    search,
+  });
 
   if (errors && errors.length > 0) {
     redirectToClearSession(errors);
@@ -485,6 +504,46 @@ export async function getMusicAlbum(id: number): Promise<MusicAlbum | null> {
   }
 
   return data?.musicAlbum ?? null;
+}
+
+// Spec 144, REQ-14
+export async function getMusicGenreSuggestionsAction(
+  artistId: string,
+): Promise<{ artist: string[]; all: string[] }> {
+  const libraryPage = (page: number) =>
+    getMusicLibraryPage(
+      "GENRES",
+      "ARTIST",
+      null,
+      page,
+      Math.max(...PAGE_SIZES),
+    );
+  const [result, first] = await Promise.all([
+    runMutation<{
+      musicArtist: {
+        genres: string[];
+        albums: { genres: string[] }[];
+      } | null;
+    }>(MUSIC_ARTIST_GENRES_QUERY, { id: Number(artistId) }),
+    libraryPage(1),
+  ]);
+  const rest = await Promise.all(
+    Array.from({ length: (first?.totalPages ?? 1) - 1 }, (_, index) =>
+      libraryPage(index + 2),
+    ),
+  );
+  const found = "error" in result ? null : result.data.musicArtist;
+  const own = found
+    ? [...found.genres, ...found.albums.flatMap((album) => album.genres)]
+    : [];
+  const library = [first, ...rest].flatMap(
+    (page) => page?.genres.map((genre) => genre.name) ?? [],
+  );
+  const unique = (names: string[]) =>
+    [...new Map(names.map((name) => [name.toLowerCase(), name])).values()].sort(
+      (a, b) => a.localeCompare(b),
+    );
+  return { artist: unique(own), all: unique([...library, ...own]) };
 }
 
 // Spec 125, REQ-8

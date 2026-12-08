@@ -1487,7 +1487,12 @@
         "ALBUMS": "Todavía no empezaste a bajar ningún álbum",
         "GENRES": "Todavía no hay géneros en tus álbumes"
       },
-      "incomplete": "Incompleto"
+      "incomplete": "Incompleto",
+      "searchLabel": "Buscar en tu biblioteca",
+      "searchPlaceholder": "Artista, álbum o género",
+      "searchButton": "Buscar",
+      "clearSearch": "Borrar la búsqueda",
+      "emptySearch": "Nada en tu biblioteca coincide con «{query}»"
     },
     "artist": {
       "follow": "Seguir",
@@ -1776,6 +1781,7 @@
       "hint": "Entre 1 y 10 géneros, de hasta 191 caracteres cada uno.",
       "inputLabel": "Nuevo género",
       "placeholder": "Escribí un género",
+      "artistGenres": "Géneros del artista",
       "add": "Agregar",
       "moveUp": "Subir {genre}",
       "moveDown": "Bajar {genre}",

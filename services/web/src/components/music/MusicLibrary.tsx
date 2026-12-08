@@ -58,6 +58,7 @@ export default async function MusicLibrary({ searchParams }: Props) {
     state.genre,
     state.page,
     state.pageSize,
+    state.search,
   );
 
   if (result === null) notFound();
@@ -67,9 +68,11 @@ export default async function MusicLibrary({ searchParams }: Props) {
   }
 
   const emptyMessage =
-    state.genre !== null
-      ? t("library.emptyGenre")
-      : t(`library.empty.${state.view}`);
+    state.search !== null
+      ? t("library.emptySearch", { query: state.search })
+      : state.genre !== null
+        ? t("library.emptyGenre")
+        : t(`library.empty.${state.view}`);
 
   const content =
     result.totalCount === 0 ? (

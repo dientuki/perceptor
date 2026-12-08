@@ -533,3 +533,15 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
   MusicBrainz's positions. Both editions now count 11 and the lowest id picks the CD+DVD one, which
   lists exactly its 11 CD tracks. One service, no schema or contract change. Albums registered
   before the fix keep their stored tracks.
+
+### 0.4.0 (2026-12-08, user request)
+
+- **REQ-23 (Library search)**: `/music` has a search box. `musicLibraryPage` takes an optional
+  `search: String`, matched as a substring (case and accents ignored by the collation) against
+  artist name, album title and the album's effective genres, over the caller's library only. Albums
+  shows matching albums, Artists the artists matching by name or through one of those albums,
+  Genres the genres matching by name or holding an album whose title or artist matches. The term
+  lives in the URL (`?q=`), is kept across views and is not remembered in the cookie.
+- **Artist order.** Artists, and Albums sorted by artist, order by the displayed artist name, not
+  `sortName`: MusicBrainz writes `Bowie, David` while the other catalogs repeat the name, so the
+  list did not read as alphabetical. Changed: REQ-12.

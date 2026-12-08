@@ -1,6 +1,6 @@
 "use client";
 
-import { ListMusic, X } from "lucide-react";
+import { ListMusic, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -47,6 +47,16 @@ export default function MusicLibraryToolbar({ state, defaults }: Props) {
     void apply({ view }, null);
   };
 
+  // Spec 125, REQ-23
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get("q");
+    const search = typeof value === "string" ? value.trim() : "";
+    router.push(
+      musicHref(state, { search: search || null, page: 1 }, defaults),
+    );
+  };
+
   const viewButtonClass = (active: boolean) =>
     `inline-flex min-h-11 items-center justify-center rounded-lg border px-4 font-medium ${
       active
@@ -56,6 +66,44 @@ export default function MusicLibraryToolbar({ state, defaults }: Props) {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
+      <search className="w-full">
+        <form
+          key={state.search ?? ""}
+          onSubmit={submitSearch}
+          className="flex items-center gap-2"
+        >
+          <div className="relative flex-1">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              name="q"
+              type="text"
+              defaultValue={state.search ?? ""}
+              aria-label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+              className="min-h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-11 text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:text-white/90"
+            />
+            {state.search !== null && (
+              <Link
+                href={musicHref(state, { search: null, page: 1 }, defaults)}
+                aria-label={t("clearSearch")}
+                title={t("clearSearch")}
+                className="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              >
+                <X size={16} />
+              </Link>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.05]"
+          >
+            {t("searchButton")}
+          </button>
+        </form>
+      </search>
       <div className="flex flex-wrap items-center gap-3">
         <fieldset className="flex gap-1">
           <legend className="sr-only">{t("viewLabel")}</legend>

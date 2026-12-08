@@ -58,10 +58,11 @@ export class MusicResolver {
     @Args('genre', { type: () => String, nullable: true }) genre: string | null | undefined,
     @Args('page', { type: () => Int, defaultValue: 1 }) page: number,
     @Args('pageSize', { type: () => Int, defaultValue: 24 }) pageSize: number,
+    @Args('search', { type: () => String, nullable: true }) search: string | null | undefined,
     @CurrentUser() principal: AuthPrincipal,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.library.page(callerId(principal), view, sort, genre, page, pageSize);
+    return this.library.page(callerId(principal), view, sort, genre, page, pageSize, search);
   }
 
   @Query(() => MusicArtist, { name: 'musicArtist', nullable: true })

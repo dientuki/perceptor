@@ -3361,7 +3361,7 @@ enum MusicLibraryView { ARTISTS ALBUMS GENRES }
 enum MusicAlbumSort { ARTIST TITLE YEAR }
 type MediaCapabilities { musicEnabled: Boolean! }   # added field
 searchMusic(query: String!): MusicSearchResults!
-musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!   # 0.2.0: only the caller's downloaded (COMPLETED) albums, and the artists and genre counts derived from them; no SDL change
+musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24, search: String): MusicLibraryPage!   # 125 0.4.0: `search` matches artist, album title or genre; 0.2.0: only the caller's downloaded (COMPLETED) albums, and the artists and genre counts derived from them; no SDL change
 musicArtist(id: Int!): MusicArtist
 musicAlbum(id: Int!): MusicAlbum
 musicAlbumEditions(albumId: Int!): [MusicEdition!]!

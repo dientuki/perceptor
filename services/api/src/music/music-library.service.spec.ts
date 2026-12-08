@@ -531,6 +531,26 @@ describe('MusicLibraryService', () => {
       );
     });
 
+    // Spec 125, REQ-23
+    it('searches albums by title, artist or genre without widening the caller scope', async () => {
+      await service.page(
+        USER,
+        MusicLibraryView.ALBUMS,
+        MusicAlbumSort.ARTIST,
+        null,
+        1,
+        24,
+        '  beck  ',
+      );
+
+      const { where } = prisma.musicAlbum.count.mock.calls[0][0];
+      expect(where).toMatchObject(owned);
+      expect(where.AND[0].OR.slice(0, 2)).toEqual([
+        { title: { contains: 'beck' } },
+        { artist: { name: { contains: 'beck' } } },
+      ]);
+    });
+
     it('lists and counts genres over started albums the caller owns', async () => {
       await service.page(
         USER,
