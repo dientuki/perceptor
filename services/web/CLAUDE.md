@@ -1249,3 +1249,5 @@ The `subtitles` tab of `SettingsForm.tsx` renders `components/subtitle-providers
 The album page's owner column has `RetagAlbumButton` (modal: ordered genre editor, reset, retag) and
 `AlbumRetagStatus`, which calls `router.refresh()` every 4 s only while a run is queued or running.
 `album.genres` is already the effective list; `web` computes nothing.
+The modal autocompletes from a native `<datalist>` (the artist's and the library's genres) and offers
+the artist's genres, its own plus its albums', as one-click chips.

@@ -1,5 +1,5 @@
 import { MbTrack } from '@/clients/musicbrainz/types';
-import { MusicAlbumRow, toMusicAlbum, trackData } from './rows';
+import { ensureGenres, MusicAlbumRow, toMusicAlbum, trackData } from './rows';
 
 function track(recordingDisambiguation: string | null): MbTrack {
   return {
@@ -63,5 +63,22 @@ describe('toMusicAlbum genres', () => {
 
   it('returns the catalog genres by votes with no hand list', () => {
     expect(album([])).toMatchObject({ genres: ['pop', 'electronic'], genresEdited: false });
+  });
+});
+
+describe('ensureGenres', () => {
+  // Spec 144, REQ-15
+  it('stores every new name with a capital first letter', async () => {
+    const createMany = jest.fn().mockResolvedValue({});
+    const findMany = jest.fn().mockResolvedValue([{ id: 1, name: 'Indie rock' }]);
+
+    await ensureGenres({ musicGenre: { createMany, findMany } } as never, [
+      { name: 'indie rock', votes: 2 },
+    ]);
+
+    expect(createMany).toHaveBeenCalledWith({
+      data: [{ name: 'Indie rock' }],
+      skipDuplicates: true,
+    });
   });
 });

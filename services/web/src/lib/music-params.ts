@@ -27,6 +27,7 @@ export type MusicDisplay = {
 
 export type MusicLibraryState = MusicDisplay & {
   genre: string | null;
+  search: string | null;
   page: number;
 };
 
@@ -105,6 +106,7 @@ export function normalizeMusicParams(
   const pageSize = read("pageSize", asPageSize, defaults.pageSize);
   const page = read("page", asPage, DEFAULT_PAGE);
   const genre = read<string | null>("genre", asGenre, null);
+  const search = read<string | null>("q", asGenre, null);
 
   if (view !== "ALBUMS" && (raw.sort !== undefined || raw.genre !== undefined))
     invalid = true;
@@ -114,6 +116,7 @@ export function normalizeMusicParams(
     sort,
     pageSize,
     page,
+    search,
     genre: view === "ALBUMS" ? genre : null,
   };
 
@@ -132,6 +135,7 @@ export function musicHref(
     params.set("sort", next.sort);
   if (next.view === "ALBUMS" && next.genre !== null)
     params.set("genre", next.genre);
+  if (next.search !== null) params.set("q", next.search);
   if (next.pageSize !== defaults.pageSize)
     params.set("pageSize", String(next.pageSize));
   if (next.page !== DEFAULT_PAGE) params.set("page", String(next.page));

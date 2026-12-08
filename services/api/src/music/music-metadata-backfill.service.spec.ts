@@ -328,7 +328,7 @@ describe('MusicMetadataBackfillService', () => {
 
     it('is made when every genre of the artist reads 0, and writes the votes', async () => {
       prisma.albums.push(album(1, 2));
-      prisma.genres.push({ id: 1, name: 'metal' });
+      prisma.genres.push({ id: 1, name: 'Metal' });
       prisma.artistGenres.push({ ownerId: 2, genreId: 1, votes: 0 });
 
       await service.backfill();
