@@ -8,7 +8,8 @@ import {
   EmbedEntry,
   EmbedPlaylist,
   EmbedShapeError,
-  parseAlbumReleaseYear,
+  AlbumPageFacts,
+  parseAlbumPage,
   parseEmbedAlbum,
   parseEmbedPage,
   parseEmbedTrack,
@@ -23,6 +24,9 @@ const ALBUM_PAGE_BASE_URL = 'https://open.spotify.com/album/';
 export const SPOTIFY_EMBED_TIMEOUT_MS = 15_000;
 export const SPOTIFY_EMBED_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0';
+
+// https://ogp.me/#type_music.album
+export const SPOTIFY_PAGE_USER_AGENT = 'Mozilla/5.0 (compatible)';
 
 // Spec 129, NFR-1 NFR-2 AC-17
 @Injectable()
@@ -43,14 +47,15 @@ export class SpotifyEmbedClient {
     return this.read('album', spotifyId, parseEmbedAlbum);
   }
 
-  // Spec 129, REQ-15b
-  async albumReleaseYear(spotifyId: string): Promise<number | null> {
-    if (!isSpotifyId(spotifyId)) return null;
+  // Spec 142, REQ-11
+  async albumPage(spotifyId: string): Promise<AlbumPageFacts> {
+    const unknown = { releaseDate: null, artistId: null };
+    if (!isSpotifyId(spotifyId)) return unknown;
     try {
       const res = await this.fetchFn(`${ALBUM_PAGE_BASE_URL}${spotifyId}`, {
         method: HTTP_METHOD.GET,
         headers: {
-          'User-Agent': SPOTIFY_EMBED_USER_AGENT,
+          'User-Agent': SPOTIFY_PAGE_USER_AGENT,
           Accept: 'text/html',
         },
         credentials: 'omit',
@@ -59,12 +64,12 @@ export class SpotifyEmbedClient {
       });
       if (!res.ok) {
         this.logger.warn(`Spotify album page answered ${res.status}`);
-        return null;
+        return unknown;
       }
-      return parseAlbumReleaseYear(await res.text());
+      return parseAlbumPage(await res.text());
     } catch (error) {
       this.logger.warn(`Spotify album page unreadable: ${(error as Error).name}`);
-      return null;
+      return unknown;
     }
   }
 

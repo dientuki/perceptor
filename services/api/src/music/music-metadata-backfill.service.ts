@@ -6,13 +6,18 @@ import { MusicRegistrationService } from './music-registration.service';
 
 export const MAX_CONSECUTIVE_FAILURES = 5;
 
+type StoredAlbum = Omit<PendingAlbum, 'mbid' | 'editionMbid'> & {
+  mbid: string | null;
+  editionMbid: string | null;
+};
+
 interface PendingAlbum {
   id: number;
   mbid: string;
   title: string;
   editionMbid: string;
   artistId: number;
-  artist: { mbid: string };
+  artist: { mbid: string | null };
 }
 
 interface Lookups {
@@ -47,8 +52,14 @@ export class MusicMetadataBackfillService implements OnApplicationBootstrap {
   }
 
   private async run(): Promise<number> {
-    const albums: PendingAlbum[] = await this.prisma.musicAlbum.findMany({
-      where: { metadataBackfilledAt: null, tracksSyncedAt: { not: null } },
+    const stored: StoredAlbum[] = await this.prisma.musicAlbum.findMany({
+      // Spec 140, NFR-3
+      where: {
+        metadataBackfilledAt: null,
+        tracksSyncedAt: { not: null },
+        mbid: { not: null },
+        editionMbid: { not: null },
+      },
       select: {
         id: true,
         mbid: true,
@@ -59,6 +70,9 @@ export class MusicMetadataBackfillService implements OnApplicationBootstrap {
       },
       orderBy: { id: 'asc' },
     });
+    const albums = stored.filter(
+      (album): album is PendingAlbum => album.mbid !== null && album.editionMbid !== null,
+    );
     if (albums.length === 0) return 0;
     this.logger.log(`Music metadata backfill: ${albums.length} album(s) to re-read`);
 
@@ -131,9 +145,10 @@ export class MusicMetadataBackfillService implements OnApplicationBootstrap {
   private async lookups(album: PendingAlbum, artistsRead: Set<number>): Promise<Lookups> {
     const release = await this.musicBrainz.release(album.editionMbid);
     const group = await this.musicBrainz.releaseGroup(album.mbid);
-    const artist = (await this.artistNeedsVotes(album.artistId, artistsRead))
-      ? await this.musicBrainz.artist(album.artist.mbid)
-      : null;
+    const artist =
+      album.artist.mbid !== null && (await this.artistNeedsVotes(album.artistId, artistsRead))
+        ? await this.musicBrainz.artist(album.artist.mbid)
+        : null;
     return { release, group, artist };
   }
 

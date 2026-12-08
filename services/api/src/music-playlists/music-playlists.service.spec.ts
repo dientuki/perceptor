@@ -133,7 +133,7 @@ describe('MusicPlaylistsService', () => {
       tracks: { recordingMbid: string; title: string; durationMs: number }[];
     }
   >;
-  let registration: { addAlbum: jest.Mock };
+  let registration: { addAlbum: jest.Mock; linkOwners: jest.Mock };
   let runner: PlaylistRunService;
   let service: MusicPlaylistsService;
   let runs: jest.SpyInstance;
@@ -242,6 +242,12 @@ describe('MusicPlaylistsService', () => {
           h.prisma.seed('userMusicAlbum', { userId, albumId: album.id });
         }
         return { id: album.id };
+      }),
+      linkOwners: jest.fn(async (albumId: number, userIds: string[]) => {
+        for (const userId of userIds) {
+          if (h.prisma.rows('userMusicAlbum', { userId, albumId }).length === 0)
+            h.prisma.seed('userMusicAlbum', { userId, albumId });
+        }
       }),
     };
 

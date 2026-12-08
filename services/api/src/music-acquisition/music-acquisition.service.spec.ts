@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -795,20 +796,103 @@ describe('MusicAcquisitionService', () => {
       expect(existsSync(scratch)).toBe(true);
     });
 
-    it('Stop and Play leave a downloaded track that waits for its conversion untouched', async () => {
+    // Spec 143, REQ-2 REQ-4 REQ-5 NFR-3 NFR-4 NFR-5
+    it('Stop pauses the running and the queued conversion, keeping their inputs', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
-      const { row, scratch } = await downloaded(0, true);
+      const running = await downloaded(0, true);
+      const waiting = await downloaded(1, false);
 
       await h.acquisition.stop(sourceId(), OWNER);
+
+      for (const { row, input, scratch } of [running, waiting]) {
+        expect(row).toMatchObject({
+          status: 'PAUSED',
+          progress: 0,
+          errorKey: null,
+          convertStartedAt: null,
+        });
+        expect(existsSync(input)).toBe(true);
+        expect(existsSync(scratch)).toBe(false);
+      }
+      expect(h.convertQueue.publishCancel.mock.calls).toEqual([
+        [running.row.id],
+      ]);
+      expect(h.convertQueue.withdraw.mock.calls).toEqual([[waiting.row.id]]);
+      expect(h.track(h.tracks[0].id).status).toBe('PAUSED');
+    });
+
+    it('Stop leaves a converted track waiting to be filed alone', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const { row, scratch } = await downloaded(0, false);
+      row.convertedAt = new Date();
+
+      await h.acquisition.stop(sourceId(), OWNER);
+
+      expect(row.status).toBe('READY');
+      expect(existsSync(scratch)).toBe(true);
+      expect(h.convertQueue.withdraw).not.toHaveBeenCalled();
+      expect(h.convertQueue.publishCancel).not.toHaveBeenCalled();
+    });
+
+    it('Play converts a paused conversion again without downloading it', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await downloaded(0, true);
+      await h.acquisition.stop(sourceId(), OWNER);
+      h.queue.enqueue.mockClear();
+
       await h.acquisition.start(sourceId(), OWNER);
 
-      expect(row).toMatchObject({ status: 'READY', convertedAt: null });
-      expect(row.convertStartedAt).toBeInstanceOf(Date);
-      expect(h.convertQueue.publishCancel).not.toHaveBeenCalled();
-      expect(h.convertQueue.withdraw).not.toHaveBeenCalled();
-      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
-      expect(existsSync(scratch)).toBe(true);
+      expect(row).toMatchObject({
+        status: 'READY',
+        convertedAt: null,
+        convertStartedAt: null,
+        relativePath: join(albumDir(), `${row.id}.webm`),
+      });
+      expect(h.convertQueue.enqueue.mock.calls).toEqual([[row.id]]);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
       expect(h.track(h.tracks[0].id).status).toBe('ENCODING');
+    });
+
+    it('Play downloads again only the tracks stopped before their download finished', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const { row } = await downloaded(0, false);
+      const others = [1, 2].map((index) => h.liveOf(h.tracks[index].id));
+      await h.acquisition.stop(sourceId(), OWNER);
+      h.queue.enqueue.mockClear();
+
+      await h.acquisition.start(sourceId(), OWNER);
+
+      expect(others.map((other) => other.status)).toEqual(['QUEUED', 'QUEUED']);
+      expect(h.queue.enqueue.mock.calls).toEqual(
+        others.map((other) => [other.id]),
+      );
+      expect(row.status).toBe('READY');
+      expect(h.convertQueue.enqueue.mock.calls).toEqual([[row.id]]);
+    });
+
+    it('Play while music is disabled leaves a paused conversion PAUSED', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await downloaded(0, false);
+      await h.acquisition.stop(sourceId(), OWNER);
+      h.settings.music_enabled = 'false';
+
+      await h.acquisition.start(sourceId(), OWNER);
+
+      expect(row.status).toBe('PAUSED');
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('Stop still pauses the track when the cancel cannot reach Redis', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await downloaded(0, true);
+      h.convertQueue.publishCancel.mockRejectedValue(new Error('redis down'));
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+
+      await h.acquisition.stop(sourceId(), OWNER);
+
+      expect(row.status).toBe('PAUSED');
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('redis down'));
+      warn.mockRestore();
     });
   });
 
@@ -1049,6 +1133,43 @@ describe('MusicAcquisitionService', () => {
 
       expect(row.discardedAt).toBeInstanceOf(Date);
       expect(h.convertQueue.publishCancel).toHaveBeenCalledWith(row.id);
+    });
+  });
+
+  // Spec 141, NFR-2: deleting "this row's file" would take the image from every sibling track.
+  describe('disc image segments', () => {
+    const segment = async (status: string) => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      const relativePath = join('music', String(h.album.id), 'album.flac');
+      const image = await h.writeDownloaded(relativePath);
+      const row = Object.assign(h.liveOf(h.tracks[0].id), {
+        status,
+        relativePath,
+        cueTrackNumber: 1,
+        cueStartFrame: 0,
+        cueEndFrame: 100,
+      });
+      return { row, image };
+    };
+
+    it('Discard of a pending segment row keeps the image and forgets the segment', async () => {
+      const { row, image } = await segment('READY');
+
+      await h.acquisition.discard(row.id, OWNER);
+
+      expect(existsSync(image)).toBe(true);
+      expect(row).toMatchObject({ relativePath: null, cueStartFrame: null });
+    });
+
+    it('adopting a held track retires its failed segment row and keeps the image', async () => {
+      const { row, image } = await segment('ERROR');
+      await h.titleStatus.recomputeMusicTrack(h.tracks[0].id);
+      await h.writeLibrary('Music/Soda Stereo/Canción animal/01 Track 1.opus');
+
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+
+      expect(row).toMatchObject({ relativePath: null, cueStartFrame: null });
+      expect(existsSync(image)).toBe(true);
     });
   });
 

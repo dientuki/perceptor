@@ -436,6 +436,7 @@ describe('music torrent controls', () => {
       expect(h.prisma.locks.map((lock) => lock[1])).toEqual([
         h.album.id,
         pair.signos.id,
+        pair.signos.id,
       ]);
     });
 
@@ -546,6 +547,86 @@ describe('music torrent controls', () => {
       expect(fresh).toHaveLength(1);
       expect(fresh[0].musicTorrentId).toBe(pair.torrent.id);
       expect(pair.second.status).toBe('DOWNLOADING');
+    });
+
+    // Spec 143, REQ-6 REQ-7
+    const converting = (
+      pair: Awaited<ReturnType<typeof sharedPair>>,
+      row: Record<string, any>,
+      status = 'READY',
+    ) =>
+      Object.assign(row, {
+        status,
+        relativePath: join(pair.torrent.downloadPath, `${row.id}.flac`),
+      });
+
+    it("Stop and Play on a scanned album pause and resume only its conversions, never the client", async () => {
+      const pair = await sharedPair('SCANNED', 'READY');
+      for (const row of [...pair.firstRows, ...pair.secondRows])
+        converting(pair, row);
+
+      await h.acquisition.stop(pair.first.id, OWNER);
+
+      expect(pair.firstRows.map((row) => row.status)).toEqual(
+        Array(3).fill('PAUSED'),
+      );
+      expect(pair.secondRows.map((row) => row.status)).toEqual(
+        Array(2).fill('READY'),
+      );
+
+      await h.acquisition.start(pair.first.id, OWNER);
+
+      expect(pair.firstRows.map((row) => row.status)).toEqual(
+        Array(3).fill('READY'),
+      );
+      expect(h.convertQueue.enqueue.mock.calls).toEqual(
+        pair.firstRows.map((row) => [row.id]),
+      );
+      expect(h.torrent.stop).not.toHaveBeenCalled();
+      expect(h.torrent.start).not.toHaveBeenCalled();
+      youtubeQueueUntouched();
+    });
+
+    it("Play on a held shared torrent leaves another album's paused conversion alone", async () => {
+      const pair = await sharedPair('PAUSED', 'PAUSED');
+      const row = converting(pair, pair.secondRows[0], 'PAUSED');
+
+      await h.acquisition.start(pair.first.id, OWNER);
+
+      expect(row.status).toBe('PAUSED');
+      expect(pair.secondRows[1].status).toBe('QUEUED');
+    });
+
+    // Spec 143, REQ-7
+    it('a paused conversion does not hold the torrent back from an album that joins it', async () => {
+      const pair = await sharedPair('PENDING', 'QUEUED');
+      pair.first.status = 'SCANNED';
+      converting(pair, pair.firstRows[0], 'PAUSED');
+      h.torrent.files.mockResolvedValue([
+        file(0, 'Cancion Animal/01 Track 1.flac'),
+        file(1, 'Signos/01 Signos 1.flac'),
+        file(2, 'Signos/02 Signos 2.flac'),
+      ]);
+
+      await h.torrents.tick();
+
+      expect(pair.second.status).toBe('QUEUED');
+      expect(h.torrent.start).toHaveBeenCalledWith(HASH);
+    });
+
+    it('cleanup keeps the torrent and folder while a paused conversion holds its input', async () => {
+      const pair = await sharedPair('SCANNED', 'READY');
+      for (const row of [...pair.firstRows, ...pair.secondRows])
+        Object.assign(row, { convertedAt: new Date(), filedAt: new Date() });
+      Object.assign(converting(pair, pair.firstRows[0], 'PAUSED'), {
+        convertedAt: null,
+        filedAt: null,
+      });
+
+      await h.acquisition.discard(pair.firstRows[1].id, OWNER);
+
+      expect(h.torrent.remove).not.toHaveBeenCalled();
+      expect(existsSync(pair.folder)).toBe(true);
     });
 
     describe('cleanup', () => {

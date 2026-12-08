@@ -19,7 +19,7 @@ import {
 // real mkdtemp downloads root because reuse is decided by which files exist on
 // disk; only the network (fetch) is mocked.
 describe('MusicCoverService', () => {
-  const ALBUM = { id: 42, mbid: 'rg-mbid', editionMbid: 'release-mbid' };
+  const ALBUM = { id: 42, mbid: 'rg-mbid', editionMbid: 'release-mbid', coverOriginalUrl: null };
   const RELEASE = 'https://coverartarchive.org/release/release-mbid';
   const GROUP = 'https://coverartarchive.org/release-group/rg-mbid';
 
@@ -271,6 +271,43 @@ describe('MusicCoverService', () => {
 
       await expect(service.stage(ALBUM, 1000)).resolves.toBeNull();
       expect(requested()).toEqual(missesAt1000);
+    });
+  });
+
+  // Spec 140, REQ-17
+  describe('a cover from another catalog', () => {
+    const OTHER = 'https://is1-ssl.mzstatic.com/image/3000x3000bb.jpg';
+
+    it('is fetched after every Cover Art Archive candidate missed', async () => {
+      serve({ [OTHER]: 'apple' });
+
+      await expect(service.stage({ ...ALBUM, coverOriginalUrl: OTHER }, 500)).resolves.toBe(
+        staged('original'),
+      );
+      expect(requested()).toHaveLength(5);
+      expect(requested().at(-1)).toBe(OTHER);
+    });
+
+    // Spec 142, REQ-10
+    it.each(['ITUNES', 'SPOTIFY'] as const)(
+      'wins over the Cover Art Archive for a %s album that has MBIDs',
+      async (source) => {
+        serve({ [OTHER]: 'apple', [`${RELEASE}/front-500`]: 'caa' });
+
+        await expect(
+          service.stage({ ...ALBUM, coverOriginalUrl: OTHER, source }, 500),
+        ).resolves.toBe(staged('original'));
+        expect(requested()).toEqual([OTHER]);
+      },
+    );
+
+    it('is the only request for an album with no MBID', async () => {
+      serve({ [OTHER]: 'apple' });
+
+      await expect(
+        service.stage({ id: ALBUM.id, mbid: null, editionMbid: null, coverOriginalUrl: OTHER }, 500),
+      ).resolves.toBe(staged('original'));
+      expect(requested()).toEqual([OTHER]);
     });
   });
 

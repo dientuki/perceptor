@@ -4,11 +4,13 @@ import { HTTP_METHOD } from '@/types/http';
 import { boundedRetryAfterMs } from '../retry-after';
 import { musicBrainzError } from './errors';
 import {
+  CatalogUrlRef,
   mapArtist,
   mapEdition,
   mapRecording,
   mapReleaseDetail,
   mapReleaseGroup,
+  mapUrlRelations,
 } from './mappers';
 import {
   MbArtist,
@@ -21,6 +23,7 @@ import {
   MbRawReleaseGroupBrowse,
   MbRawReleaseGroupSearch,
   MbRawRecordingSearch,
+  MbRawUrlRelations,
   MbRecording,
   MbReleaseDetail,
   MbReleaseGroup,
@@ -158,6 +161,22 @@ export class MusicBrainzClient {
         inc: 'recordings isrcs release-groups artist-credits',
       }),
     );
+  }
+
+  // Spec 140, REQ-11
+  async artistUrlRelations(mbid: string): Promise<CatalogUrlRef[]> {
+    this.assertMbid(mbid);
+    const body = await this.lookup<MbRawUrlRelations>(`/artist/${mbid}`, { inc: 'url-rels' });
+    return mapUrlRelations(body, 'artist');
+  }
+
+  // Spec 140, REQ-13
+  async releaseGroupUrlRelations(mbid: string): Promise<CatalogUrlRef[]> {
+    this.assertMbid(mbid);
+    const body = await this.lookup<MbRawUrlRelations>(`/release-group/${mbid}`, {
+      inc: 'url-rels',
+    });
+    return mapUrlRelations(body, 'album');
   }
 
   private assertMbid(mbid: string): void {

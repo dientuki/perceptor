@@ -35,11 +35,17 @@ export class MusicDisambiguationBackfillService implements OnApplicationBootstra
   }
 
   private async run(): Promise<number> {
-    const albums: PendingAlbum[] = await this.prisma.musicAlbum.findMany({
-      where: { disambiguationBackfilledAt: null, tracksSyncedAt: { not: null } },
+    const stored = await this.prisma.musicAlbum.findMany({
+      // Spec 140, NFR-3
+      where: {
+        disambiguationBackfilledAt: null,
+        tracksSyncedAt: { not: null },
+        editionMbid: { not: null },
+      },
       select: { id: true, title: true, editionMbid: true },
       orderBy: { id: 'asc' },
     });
+    const albums = stored.filter((album): album is PendingAlbum => album.editionMbid !== null);
     if (albums.length === 0) return 0;
     this.logger.log(`Music disambiguation backfill: ${albums.length} album(s) to re-read`);
 

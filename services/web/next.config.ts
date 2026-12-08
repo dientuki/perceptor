@@ -40,6 +40,24 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "r2.theaudiodb.com",
       },
+      // Spec 140, REQ-4 REQ-8
+      {
+        protocol: "https",
+        hostname: "i.discogs.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.mzstatic.com",
+      },
+      // Spec 142, REQ-11 REQ-15
+      {
+        protocol: "https",
+        hostname: "i.scdn.co",
+      },
+      {
+        protocol: "https",
+        hostname: "*.spotifycdn.com",
+      },
     ],
   },
 };

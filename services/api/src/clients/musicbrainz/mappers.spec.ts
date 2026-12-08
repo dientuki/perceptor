@@ -1,4 +1,4 @@
-import { mapEdition, mapReleaseDetail } from './mappers';
+import { mapEdition, mapReleaseDetail, mapUrlRelations, parseCatalogUrl } from './mappers';
 import { MbRawMedium, MbRawRelease, MbRawTrack } from './types';
 import { pickEdition } from '@/music/edition';
 
@@ -133,5 +133,47 @@ describe('recording disambiguation', () => {
 
   it('maps an absent disambiguation to null', () => {
     expect(mapReleaseDetail(release()).tracks[0].recordingDisambiguation).toBeNull();
+  });
+});
+
+// Spec 140, REQ-11: a URL form read wrongly links nothing (or another record),
+// and the artist's newer albums never arrive, with no error anywhere.
+describe('parseCatalogUrl', () => {
+  it.each([
+    ['https://www.discogs.com/artist/3840', 'DISCOGS', 'artist', '3840'],
+    ['https://www.discogs.com/artist/3840-Radiohead', 'DISCOGS', 'artist', '3840'],
+    ['https://www.discogs.com/es/artist/3840-Radiohead', 'DISCOGS', 'artist', '3840'],
+    ['https://www.discogs.com/master/21491', 'DISCOGS', 'album', 'master:21491'],
+    ['https://discogs.com/release/249504-Title', 'DISCOGS', 'album', 'release:249504'],
+    ['https://music.apple.com/us/artist/radiohead/657515', 'ITUNES', 'artist', '657515'],
+    ['https://music.apple.com/gb/artist/657515', 'ITUNES', 'artist', '657515'],
+    ['https://music.apple.com/us/album/ok-computer/1097861387?uo=4', 'ITUNES', 'album', '1097861387'],
+    ['https://itunes.apple.com/us/artist/id657515', 'ITUNES', 'artist', '657515'],
+    ['https://itunes.apple.com/jp/album/ok-computer/id1097861387', 'ITUNES', 'album', '1097861387'],
+  ])('reads %s', (url, source, kind, id) => {
+    expect(parseCatalogUrl(url)).toEqual({ source, kind, id });
+  });
+
+  it.each([
+    'https://www.discogs.com/label/2294-Parlophone',
+    'https://music.apple.com/us/music-video/x/123',
+    'https://example.com/artist/3840',
+    'https://evildiscogs.com/artist/3840',
+    'not a url',
+  ])('ignores %s', (url) => {
+    expect(parseCatalogUrl(url)).toBeNull();
+  });
+
+  it('keeps only the relations of the asked kind, once each', () => {
+    const relations = [
+      'https://www.discogs.com/artist/3840',
+      'https://www.discogs.com/artist/3840-Radiohead',
+      'https://www.discogs.com/master/21491',
+      'https://radiohead.com/',
+    ].map((resource) => ({ url: { resource } }));
+
+    expect(mapUrlRelations({ relations }, 'artist')).toEqual([
+      { source: 'DISCOGS', kind: 'artist', id: '3840' },
+    ]);
   });
 });

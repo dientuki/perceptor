@@ -1,9 +1,9 @@
 ---
 title: YouTube Music Matching False Negatives
-spec_version: 0.3.0
+spec_version: 0.4.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-05
-last_updated: 2026-12-05
+last_updated: 2026-12-07
 status: Implemented
 services: [api, music, web]
 ---
@@ -226,6 +226,21 @@ The queue payload (`music-track`) is unchanged.
   not try to work around the age gate.
 
 ## Amendments
+
+### 0.4.0 (2026-12-07, album fallback, REQ-6a)
+
+Asked by the user. YouTube Music's song search for artist and title can omit an official song
+altogether (Andrew Hulshult, `Dusk` and `Mistache`).
+
+- When no search result passes, `music` searches for the album (artist and album name without a
+  soundtrack suffix), reads at most three plausible albums and scores their tracks with the same
+  scorer. Only passing tracks are added, so a `no_match` reports the same candidates as before.
+- The album's own artist must match; a Various Artists compilation is never used. An album whose
+  title carries a version marker the track does not name is rejected.
+- Album searches and reads are cached in memory for 30 minutes. An abort, a bot check or a 429
+  propagates; any other fallback error keeps the search results.
+- The song and video searches now score every first-page result, not the first 6.
+- Verified live without downloading: both tracks resolve to their official videos.
 
 ### 0.3.0 (2026-12-05, same-album window, REQ-6a)
 

@@ -18,6 +18,9 @@ const SETTINGS_QUERY = `
   }
 `;
 
+const WRITE_ONLY_KEYS = new Set(["discogs_token"]);
+const STORED_PLACEHOLDER = "stored";
+
 export async function getSettings(): Promise<Setting[]> {
   const { data, errors } = await fetchGraphQL<{ settings: Setting[] }>(
     SETTINGS_QUERY,
@@ -31,7 +34,12 @@ export async function getSettings(): Promise<Setting[]> {
     throw new Error(await translateGraphQLError(errors[0]));
   }
 
-  return data?.settings ?? [];
+  // Spec 140, REQ-2 NFR-6
+  return (data?.settings ?? []).map((setting) =>
+    WRITE_ONLY_KEYS.has(setting.key) && setting.value !== ""
+      ? { key: setting.key, value: STORED_PLACEHOLDER }
+      : setting,
+  );
 }
 
 const DEFAULT_UI_LOCALE_QUERY = `
@@ -109,6 +117,7 @@ const EDITABLE_KEYS = [
   "music_compilations_folder",
   "music_cover_size",
   "music_genres_max",
+  "discogs_token",
 ] as const;
 
 // Rendered through Checkbox.tsx + a hidden input carrying an explicit
@@ -126,6 +135,8 @@ const BOOLEAN_KEYS = [
   "music_enabled",
   "music_conversion_enabled",
   "music_torrent_fallback_enabled",
+  "music_catalog_discogs_enabled",
+  "music_catalog_itunes_enabled",
   "compression_enabled",
   "grain_auto_enabled",
   "dub_trim_enabled",

@@ -14,6 +14,7 @@ type Props = {
   action?: ReactNode;
   thumbUrl?: string | null;
   logoUrl?: string | null;
+  catalog?: ReactNode;
 };
 
 // Spec 125, REQ-4 REQ-12; Spec 130, REQ-6
@@ -26,6 +27,7 @@ export default function ArtistCard({
   action,
   thumbUrl = null,
   logoUrl = null,
+  catalog,
 }: Props) {
   const meta = [artistType, country]
     .filter((part) => part !== null && part !== "")
@@ -71,6 +73,7 @@ export default function ArtistCard({
             {meta}
           </p>
         )}
+        {catalog && <div className="mt-1">{catalog}</div>}
       </div>
     </div>
   );

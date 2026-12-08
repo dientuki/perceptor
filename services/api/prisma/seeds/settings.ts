@@ -66,6 +66,10 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'fanart_client_key', value: '' },
     // Spec 133, REQ-9
     { key: 'theaudiodb_api_key', value: '123', backfillEmpty: false },
+    // Spec 140, REQ-2 REQ-3
+    { key: 'discogs_token', value: '' },
+    { key: 'music_catalog_discogs_enabled', value: 'true' },
+    { key: 'music_catalog_itunes_enabled', value: 'true' },
     // Spec 127, REQ-1
     { key: 'music_format', value: 'opus' },
     { key: 'music_conversion_enabled', value: 'false' },

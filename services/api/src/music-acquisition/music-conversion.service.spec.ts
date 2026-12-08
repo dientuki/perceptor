@@ -244,6 +244,68 @@ describe('MusicConversionService', () => {
     });
   });
 
+  // Spec 141, NFR-2 REQ-6: the image is the input of every sibling track.
+  describe('disc image segments', () => {
+    const IMAGE = 'album.flac';
+    const asSegments = async () => {
+      await writeFinal(IMAGE);
+      return h.tracks.slice(0, 2).map((_track, index) =>
+        Object.assign(row(index), {
+          status: 'READY',
+          relativePath: join(folder, IMAGE),
+          cueTrackNumber: index + 1,
+          cueStartFrame: index * 100,
+          cueEndFrame: (index + 1) * 100,
+        }),
+      );
+    };
+
+    it('hands the range to the worker and keeps the image after each converted report', async () => {
+      const rows = await asSegments();
+      await expect(h.conversion.details(rows[1].id)).resolves.toMatchObject({
+        inputPath: file(IMAGE),
+        segment: { startFrame: 100, endFrame: 200, trackNumber: 2 },
+      });
+
+      for (const [index, segment] of rows.entries()) {
+        const name = `album.track-0${index + 1}.flac`;
+        await writeFinal(name);
+        await h.conversion.converted(segment.id, name, 'REMUXED', 'flac', 'flac', null, 1000);
+        await h.conversion.converted(segment.id, name, 'REMUXED', 'flac', 'flac', null, 1000);
+
+        expect(existsSync(file(IMAGE))).toBe(true);
+        expect(row(index)).toMatchObject({
+          relativePath: join(folder, name),
+          cueStartFrame: null,
+          cueEndFrame: null,
+          cueTrackNumber: index + 1,
+        });
+      }
+    });
+
+    it('refuses a report naming the image as the track file', async () => {
+      const [first] = await asSegments();
+
+      await rejectionKey(h.conversion.converted(first.id, IMAGE, 'REMUXED', 'flac', 'flac', null, 1000));
+
+      expect(existsSync(file(IMAGE))).toBe(true);
+      expect(row()).toMatchObject({ status: 'ERROR', cueStartFrame: 0 });
+    });
+
+    it('deletes only the per-track scratch of an orphaned segment', async () => {
+      const [first] = await asSegments();
+      first.convertStartedAt = new Date();
+      await writeFinal(`${IMAGE}.track-01.convert.part`);
+      await writeFinal(`${IMAGE}.track-02.convert.part`);
+
+      await h.conversion.reconcileOrphans();
+
+      expect(existsSync(file(`${IMAGE}.track-01.convert.part`))).toBe(false);
+      expect(existsSync(file(`${IMAGE}.track-02.convert.part`))).toBe(true);
+      expect(existsSync(file(IMAGE))).toBe(true);
+    });
+  });
+
   describe('failed', () => {
     it('writes ERROR with the key, keeps the downloaded file and its path, and accepts the repeat', async () => {
       const id = await download(0, '1-1.webm');
@@ -408,6 +470,47 @@ describe('MusicConversionService', () => {
 
       await expect(h.conversion.backfill()).resolves.toBe(0);
       expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+    });
+  });
+
+  // Spec 143, REQ-8 NFR-1: a late report that lands, or a boot pass that requeues, restarts a
+  // conversion the user stopped, with no error anywhere.
+  describe('a conversion the user stopped', () => {
+    const stopped = async () => {
+      const id = await download(0, '1-1.webm');
+      await h.conversion.started(id);
+      await h.acquisition.stop(row().mediaSourceId, OWNER);
+      expect(row()).toMatchObject({ status: 'PAUSED', relativePath: join(folder, '1-1.webm') });
+      return id;
+    };
+
+    it('answers download_gone to every late report and writes nothing', async () => {
+      const id = await stopped();
+      await writeFinal('1-1.opus');
+      const before = { ...row() };
+
+      for (const late of [
+        () => h.conversion.started(id),
+        () => h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 1),
+        () => h.conversion.failed(id, ERROR_KEYS.MUSIC_CONVERT_FAILED, true),
+      ]) {
+        expect(await rejectionKey(late())).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      }
+
+      expect(row()).toEqual(before);
+      expect(existsSync(file('1-1.webm'))).toBe(true);
+    });
+
+    it('is not requeued by the boot backfill nor by the orphan recovery', async () => {
+      await stopped();
+      h.convertQueue.enqueue.mockClear();
+
+      await expect(h.conversion.backfill()).resolves.toBe(0);
+      row().convertStartedAt = new Date();
+      await expect(h.conversion.reconcileOrphans()).resolves.toBe(0);
+
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+      expect(row().status).toBe('PAUSED');
     });
   });
 

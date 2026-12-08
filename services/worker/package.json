@@ -13,9 +13,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "bullmq": "^6.7.10",
+    "bullmq": "^6.7.12",
     "dotenv": "^18.0.10",
-    "ioredis": "^6.1.0"
+    "ioredis": "^6.1.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

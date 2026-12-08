@@ -6,6 +6,9 @@ import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.mo
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { FanartClient } from '@/clients/fanart/client';
 import { TheAudioDbClient } from '@/clients/theaudiodb/client';
+import { DiscogsClient } from '@/clients/discogs/client';
+import { ItunesClient } from '@/clients/itunes/client';
+import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicResolver } from './music.resolver';
 import { MusicArtistResolver } from './music-artist.resolver';
 import { MusicAlbumResolver } from './music-album.resolver';
@@ -16,8 +19,11 @@ import { MusicLibraryService } from './music-library.service';
 import { MusicMetadataBackfillService } from './music-metadata-backfill.service';
 import { MusicDisambiguationBackfillService } from './music-disambiguation-backfill.service';
 import { ArtistImagesService } from './artist-images.service';
+import { MusicCatalogLinkService } from './music-catalog-link.service';
+import { MusicEnrichmentService } from './music-enrichment.service';
+import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
 
-// Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004
+// Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004; Spec 140, T008 T011 T012 T014
 @Module({
   imports: [RedisModule, SettingsModule, MediaCapabilitiesModule, MusicAcquisitionModule],
   providers: [
@@ -34,7 +40,18 @@ import { ArtistImagesService } from './artist-images.service';
     FanartClient,
     TheAudioDbClient,
     ArtistImagesService,
+    DiscogsClient,
+    ItunesClient,
+    CatalogSourcesService,
+    MusicCatalogLinkService,
+    MusicEnrichmentService,
+    MusicCatalogBackfillService,
   ],
-  exports: [MusicBrainzClient, MusicRegistrationService, ArtistImagesService],
+  exports: [
+    MusicBrainzClient,
+    MusicRegistrationService,
+    ArtistImagesService,
+    CatalogSourcesService,
+  ],
 })
 export class MusicModule {}

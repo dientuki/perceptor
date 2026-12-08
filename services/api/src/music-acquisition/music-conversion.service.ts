@@ -7,7 +7,7 @@ import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
-import { MusicFilesService } from './music-files.service';
+import { MusicFilesService, segmentNumber } from './music-files.service';
 import { normalizeBitrateMode } from './source-quality';
 import { dropSupersededFiles } from './music-superseded-files';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
@@ -46,6 +46,9 @@ type Row = {
   convertedAt: Date | null;
   convertStartedAt: Date | null;
   discardedAt: Date | null;
+  cueTrackNumber: number | null;
+  cueStartFrame: number | null;
+  cueEndFrame: number | null;
 };
 
 function gone() {
@@ -114,10 +117,15 @@ export class MusicConversionService implements OnApplicationBootstrap {
         trackId: true,
         relativePath: true,
         convertOrphanCount: true,
+        cueTrackNumber: true,
+        cueStartFrame: true,
       },
     });
     for (const row of orphaned) {
-      await this.files.deleteConvertScratch(row.relativePath!);
+      await this.files.deleteConvertScratch(
+        row.relativePath!,
+        segmentNumber(row),
+      );
       const guard = {
         id: row.id,
         ...PENDING_CONVERSION,
@@ -169,6 +177,16 @@ export class MusicConversionService implements OnApplicationBootstrap {
       inputPath: await this.files.containerPath(row.relativePath!),
       targetFormat: settings.music_format || DEFAULT_MUSIC_FORMAT,
       conversionEnabled: settings.music_conversion_enabled === 'true',
+      // Spec 141, REQ-3
+      ...(row.cueStartFrame != null
+        ? {
+            segment: {
+              startFrame: row.cueStartFrame,
+              endFrame: row.cueEndFrame,
+              trackNumber: row.cueTrackNumber!,
+            },
+          }
+        : {}),
     };
   }
 
@@ -214,6 +232,10 @@ export class MusicConversionService implements OnApplicationBootstrap {
         row.relativePath,
         relativePath,
       );
+      // Spec 141, NFR-2
+      if (row.cueStartFrame != null && finalPath === row.relativePath) {
+        throw i18nError.badRequest(ERROR_KEYS.MUSIC_CONVERT_FAILED);
+      }
     } catch (err) {
       if (row.convertedAt === null)
         await this.fail(row, ERROR_KEYS.MUSIC_CONVERT_FAILED, true);
@@ -229,6 +251,8 @@ export class MusicConversionService implements OnApplicationBootstrap {
       where: { id, ...PENDING_CONVERSION },
       data: {
         relativePath: finalPath,
+        cueStartFrame: null,
+        cueEndFrame: null,
         conversion,
         audioContainer: container.slice(0, 16),
         audioCodec: codec.slice(0, 64),
@@ -256,7 +280,8 @@ export class MusicConversionService implements OnApplicationBootstrap {
       throw gone();
     }
 
-    if (finalPath !== row.relativePath)
+    // Spec 141, NFR-2
+    if (row.cueStartFrame == null && finalPath !== row.relativePath)
       await this.deleteInput(id, row.relativePath);
     await dropSupersededFiles(
       this.prisma,

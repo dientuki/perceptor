@@ -7,7 +7,9 @@ import { getDownloads } from "@/actions/downloads";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
+import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -54,7 +56,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -68,15 +70,19 @@ export default async function MusicAlbumPage({ params }: PageProps) {
 
   if (!capabilities.musicEnabled || !album) notFound();
 
-  const awaitingSelection = album.inLibrary
-    ? ((await getDownloads()).find(
-        (download) =>
-          download.musicAlbumId === Number(album.id) &&
-          download.infoHash != null &&
-          download.owned &&
-          download.awaitingFileSelection,
-      ) ?? null)
-    : null;
+  const albumDownloads = album.inLibrary
+    ? (await getDownloads()).filter(
+        (download) => download.musicAlbumId === Number(album.id),
+      )
+    : [];
+
+  const awaitingSelection =
+    albumDownloads.find(
+      (download) =>
+        download.infoHash != null &&
+        download.owned &&
+        download.awaitingFileSelection,
+    ) ?? null;
 
   const t = await getTranslations("music");
   const meta = [
@@ -113,17 +119,25 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 {meta && ` · ${meta}`}
               </p>
               <MusicGenreChips genres={album.genres} linked />
-              <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-                {t("album.edition")}:{" "}
-                <a
-                  href={`https://musicbrainz.org/release/${album.editionMbid}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="break-all font-mono text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                >
-                  {album.editionMbid}
-                </a>
-              </p>
+              <div>
+                <CatalogSourceBadge
+                  source={album.source}
+                  sourceUrl={album.sourceUrl}
+                />
+              </div>
+              {album.editionMbid && (
+                <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+                  {t("album.edition")}:{" "}
+                  <a
+                    href={`https://musicbrainz.org/release/${album.editionMbid}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all font-mono text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                  >
+                    {album.editionMbid}
+                  </a>
+                </p>
+              )}
               {album.inLibrary && (
                 <div className="flex items-center gap-2">
                   <StatusBadge status={album.status} />
@@ -156,11 +170,14 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   artistName={album.artist.name}
                   className="w-full"
                 />
-                <EditionButton
-                  albumId={album.id}
-                  otherOwners={album.otherOwners}
-                  className="w-full"
-                />
+                {(album.source === "MUSICBRAINZ" ||
+                  album.source === "ITUNES") && (
+                  <EditionButton
+                    albumId={album.id}
+                    otherOwners={album.otherOwners}
+                    className="w-full"
+                  />
+                )}
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}
@@ -170,6 +187,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               </div>
             )}
           </div>
+
+          {album.inLibrary && <DownloadsPanel downloads={albumDownloads} />}
 
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">

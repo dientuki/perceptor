@@ -101,3 +101,46 @@ describe('buildMusicConvertArgs', () => {
     }
   });
 });
+
+describe('buildMusicConvertArgs with a segment of a disc image', () => {
+  const IMAGE = '/downloads/music/Album/album.flac';
+  const segment = { startFrame: 33, endFrame: 18074, trackNumber: 2 };
+  const flac = {
+    outcome: 'CONVERTED',
+    sourceCodec: 'flac',
+    target: 'flac',
+    extension: '.flac',
+    ffmpegFormat: 'flac',
+  } as const;
+
+  it.each([
+    ['44100', 'atrim=start_sample=19404:end_sample=10627512,asetpts=PTS-STARTPTS'],
+    ['48000', 'atrim=start_sample=21120:end_sample=11567360,asetpts=PTS-STARTPTS'],
+    ['96000', 'atrim=start_sample=42240:end_sample=23134720,asetpts=PTS-STARTPTS'],
+  ])('cuts by sample number at %s Hz', (rate, filter) => {
+    const args = buildMusicConvertArgs(IMAGE, flac, rate, segment);
+    expect(args[args.indexOf('-af') + 1]).toBe(filter);
+  });
+
+  it('leaves the last track open-ended', () => {
+    const args = buildMusicConvertArgs(IMAGE, flac, '44100', { ...segment, endFrame: null });
+    expect(args[args.indexOf('-af') + 1]).toBe('atrim=start_sample=19404,asetpts=PTS-STARTPTS');
+  });
+
+  it('lets the FLAC encoder write 32 bits only for a source deeper than 24', () => {
+    expect(buildMusicConvertArgs(IMAGE, flac, '96000', segment, 32)).toContain('experimental');
+    expect(buildMusicConvertArgs(IMAGE, flac, '96000', segment, 24)).not.toContain('-strict');
+  });
+
+  it('writes a scratch file of its own per track and never stream copies', () => {
+    const args = buildMusicConvertArgs(IMAGE, flac, '44100', segment);
+    expect(args[args.length - 1]).toBe(`${IMAGE}.track-02.convert.part`);
+    expect(args).not.toContain('copy');
+  });
+
+  it('refuses a stream copy or an unknown sample rate rather than converting the whole disc', () => {
+    const remux = { outcome: 'REMUXED', sourceCodec: 'flac', extension: '.flac', ffmpegFormat: 'flac' } as const;
+    expect(() => buildMusicConvertArgs(IMAGE, remux, '44100', segment)).toThrow();
+    expect(() => buildMusicConvertArgs(IMAGE, flac, undefined, segment)).toThrow();
+  });
+});

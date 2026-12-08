@@ -32,7 +32,7 @@ function formatPartialDate(date: string, monthFirst: boolean): string {
   return date;
 }
 
-// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12
+// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12; Spec 142, REQ-13
 export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
   const t = useTranslations("music.edition");
   const tErrors = useTranslations("errors");
@@ -56,7 +56,7 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
         }
         setEditions(result.editions);
         setSelected(
-          result.editions.find((edition) => edition.selected)?.mbid ?? null,
+          result.editions.find((edition) => edition.selected)?.sourceId ?? null,
         );
       })
       .catch((err) => {
@@ -72,17 +72,32 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
 
   const shownError =
     error ?? (loadFailed ? tErrors("network.connectionFailed") : null);
-  const current = editions?.find((edition) => edition.selected)?.mbid ?? null;
+  const current =
+    editions?.find((edition) => edition.selected)?.sourceId ?? null;
 
   const handleConfirm = async () => {
-    if (!selected) return;
+    const edition = editions?.find((item) => item.sourceId === selected);
+    if (!edition) return;
     setIsPending(true);
     setError(null);
     setLoadFailed(false);
     try {
-      const result = await setMusicAlbumEditionAction(albumId, selected);
+      const result = await setMusicAlbumEditionAction(albumId, {
+        source: edition.source,
+        sourceId: edition.sourceId,
+      });
       if ("error" in result) {
         setError(result.error);
+        if (result.errorKey === "error.music.edition_not_in_album") {
+          // Spec 142, REQ-13
+          const reloaded = await getMusicAlbumEditionsAction(albumId);
+          if ("editions" in reloaded) {
+            setEditions(reloaded.editions);
+            setSelected(
+              reloaded.editions.find((item) => item.selected)?.sourceId ?? null,
+            );
+          }
+        }
         return;
       }
       onClose();
@@ -132,21 +147,22 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
                     : null,
                   edition.country,
                   edition.format,
+                  edition.storefront?.toUpperCase() ?? null,
                   t("trackCount", { count: edition.trackCount }),
                 ]
                   .filter((part) => part !== null && part !== "")
                   .join(" · ");
                 return (
                   <label
-                    key={edition.mbid}
+                    key={edition.sourceId}
                     className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-gray-200 px-4 py-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 dark:border-gray-800 dark:has-[:checked]:bg-brand-500/10"
                   >
                     <input
                       type="radio"
                       name="music-edition"
-                      value={edition.mbid}
-                      checked={selected === edition.mbid}
-                      onChange={() => setSelected(edition.mbid)}
+                      value={edition.sourceId}
+                      checked={selected === edition.sourceId}
+                      onChange={() => setSelected(edition.sourceId)}
                       className="mt-1 size-4 accent-brand-500"
                     />
                     <span className="min-w-0">

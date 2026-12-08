@@ -21,7 +21,12 @@ import SharedMusicTorrentModal, {
 
 const MUSIC_HOLD_KEY_PREFIX = "error.music.youtube_blocked";
 
-const MUSIC_STOPPABLE = ["QUEUED", "DOWNLOADING"];
+// Spec 143, REQ-3
+const MUSIC_STOPPABLE = ["QUEUED", "DOWNLOADING", "ENCODING"];
+
+const MUSIC_TRANSFERRING = ["QUEUED", "DOWNLOADING"];
+
+const STOPPED_TORRENT_STATES = ["stoppedDL", "pausedDL"];
 
 const MUSIC_TORRENT_KINDS = ["TORRENT_SEARCH", "TORRENT_FILE"];
 
@@ -137,8 +142,18 @@ export default function DownloadRow({
     });
   };
 
+  // Spec 143, REQ-6 REQ-7
+  const startReachesSharedTorrent =
+    isSharedTorrent &&
+    STOPPED_TORRENT_STATES.includes(download.torrentState ?? "");
+  const stopReachesSharedTorrent =
+    isSharedTorrent &&
+    download.musicTracks.some((track) =>
+      MUSIC_TRANSFERRING.includes(track.status),
+    );
+
   const requestStart = () => {
-    if (isSharedTorrent) {
+    if (startReachesSharedTorrent) {
       setSharedAction("play");
       return;
     }
@@ -146,7 +161,7 @@ export default function DownloadRow({
   };
 
   const requestStop = () => {
-    if (isSharedTorrent) {
+    if (stopReachesSharedTorrent) {
       setSharedAction("stop");
       return;
     }

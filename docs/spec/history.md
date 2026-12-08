@@ -23,6 +23,83 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-07: `143-music-conversion-stop` (implemented, 0 of 8 ACs observed)
+
+**Scope.** `api`, `web`. No migration, no SDL change. Contract: `graphql-contract.md` § 143.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 183 suites, 3396 tests passed / 0 errors |
+| `worker`, `music` | untouched, not re-measured |
+| `web` typecheck / catalogs | 0 errors / 1358 keys match |
+| `web` lint | fails tree-wide: 133 errors, 65 warnings; the two touched files pass `biome check` |
+| `api` lint | fails tree-wide; `npm run lint` rewrites ~350 files (`--fix`), restored |
+| `bin/comments api` / `web` | PASS, 3362 / 597 locators |
+| `prisma` / `schema.gql` | unchanged |
+| Live pass | AC-1's owned-album half only; no conversion run (`worker` not running) |
+
+**Known gap.** Play pressed while the worker is still aborting the stopped conversion may not
+requeue it (the active BullMQ job keeps the same id); the next `api` boot requeues it. Read from
+the code, not reproduced.
+
+## 2026-12-07: `142-apple-music-primary-catalog` (implemented, 6 of 14 ACs observed)
+
+**Scope.** `api`, `web`. Migration `music_apple_primary_catalog` (80 in total). Contract:
+`graphql-contract.md` § 142. Includes amendments 0.2.0 (default edition by year and country) and 0.3.0 (several matching
+MusicBrainz releases; barcode lookups returning several Apple collections).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 183 suites, 3385 tests passed / 0 errors |
+| `worker`, `music` | untouched, not re-measured |
+| `web` typecheck | 0 errors |
+| `bin/comments api` / `web` | PASS, 3322 / 593 locators |
+| `prisma migrate status` | up to date |
+| Live pass | registration only, no download; table in the spec's Amendments |
+
+## 2026-12-07: `141-music-cue-image-split` (implemented, 9 of 9 ACs observed)
+
+**Scope.** `api`, `web`, `worker`. Migration `music_cue_segment` (79 in total). Contract:
+`graphql-contract.md` § 141.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 179 suites, 3275 tests passed / 0 errors |
+| `worker` tests / typecheck | 84 files, 1450 tests passed / 0 errors |
+| `music` tests (untouched) | 10 files, 133 tests passed |
+| `web` typecheck | 0 errors |
+| `web` lint | fails tree-wide: 133 errors, 65 warnings, unchanged count |
+| `bin/comments` | PASS, 4587 locators |
+| `prisma migrate status` | up to date |
+
+**Live pass** (dev stack, `path_music=Music-dev`): synthetic tone images for real dev albums, added
+as magnets and handed their metadata through qBittorrent. FLAC output of a 24-bit image
+concatenates to the image's md5. The two-disc release needed the existing file picker (two
+folders). Two entries with near-identical titles and durations (`Digital Love (album version)` /
+`(Digital dub)`) matched neither track, `131`'s ambiguity rule.
+
+**Known gap.** A non-FLAC image whose cue names another extension (`album.wav` beside `album.ape`)
+is not recognised as an image and ends as a no-match instead of `cue_image_unsupported`.
+
+## 2026-12-07: `140-music-additional-catalogs` (implemented, 6 of 14 ACs observed)
+
+**Scope.** `api`, `web`, `worker`. Migrations `music_additional_catalogs` and `widen_music_cover_url`
+(78 in total). Contract: `graphql-contract.md` § 140; `artistSourceId` amended to nullable.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 179 suites, 3252 tests passed (baseline 169 / 3107) / 0 errors |
+| `worker` tests / typecheck | 84 files, 1420 tests passed / 0 errors |
+| `music` tests (untouched) | 10 files, 133 tests passed |
+| `web` typecheck | 0 errors |
+| `web` lint | fails: 133 errors, 65 warnings, the same count the `web` agent measured before its edits |
+| `bin/comments` | PASS |
+| `prisma migrate status` | up to date |
+
+- **Matcher fix after the pass** (AC-1 duplicates): `api` 3265 tests passed, 0 type errors; AC-1 then held live.
+- **Live pass** (dev stack, real Discogs token): see the table in the spec's Amendments.
+- **Not run.** `bin/npm web run build` (dev stack up).
+
 ## 2026-12-05: `139` Amendments 0.3.0, same-album `SONG` window (`music` only)
 
 **Scope.** `music` only: no schema change, no contract change. A `SONG` whose YouTube Music album

@@ -853,10 +853,45 @@ model LibraryTagMigrationItem {
   @@map("library_tag_migration_items")
 }
 
+// Spec 140, REQ-1
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+  // Spec 142, REQ-11
+  SPOTIFY
+}
+
+// Spec 140, REQ-9 REQ-11
+enum MusicCatalogLinkReason {
+  REGISTRATION
+  URL_RELATION
+  DISCOGRAPHY_OVERLAP
+}
+
+// Spec 140, REQ-9 NFR-5
+model MusicArtistCatalogLink {
+  id        Int                    @id @default(autoincrement())
+  artistId  Int
+  artist    MusicArtist            @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  source    MusicCatalogSource
+  sourceId  String                 @db.VarChar(191)
+  sourceUrl String?                @db.VarChar(1000)
+  linkedBy  MusicCatalogLinkReason
+  createdAt DateTime               @default(now())
+
+  @@unique([source, sourceId])
+  @@unique([artistId, source])
+  @@map("music_artist_catalog_links")
+}
+
 // Spec 125, REQ-11
 model MusicArtist {
   id                  Int       @id @default(autoincrement())
-  mbid                String    @unique @db.VarChar(36)
+  mbid                String?   @unique @db.VarChar(36)
+  // Spec 140, REQ-1 REQ-14
+  source                MusicCatalogSource @default(MUSICBRAINZ)
+  catalogLinksCheckedAt DateTime?
   name                String    @db.VarChar(512)
   sortName            String    @db.VarChar(512)
   disambiguation      String?   @db.VarChar(512)
@@ -873,6 +908,7 @@ model MusicArtist {
   albums MusicAlbum[]
   genres MusicArtistGenre[]
   users  UserMusicArtist[]
+  catalogLinks MusicArtistCatalogLink[]
 
   @@map("music_artists")
 }
@@ -880,16 +916,25 @@ model MusicArtist {
 // Spec 125, REQ-8 REQ-9
 model MusicAlbum {
   id               Int         @id @default(autoincrement())
-  mbid             String      @unique @db.VarChar(36)
+  mbid             String?     @unique @db.VarChar(36)
+  // Spec 140, REQ-7 REQ-13 REQ-17 NFR-5
+  source              MusicCatalogSource @default(MUSICBRAINZ)
+  sourceId            String             @db.VarChar(191)
+  sourceUrl           String?            @db.VarChar(1000)
+  enrichedFrom        Json               @default("[]")
+  enrichmentCheckedAt DateTime?
+  coverOriginalUrl    String?            @db.VarChar(1000)
   artistId         Int
   artist           MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
   title            String      @db.VarChar(512)
   primaryType      String?     @db.VarChar(50)
   secondaryTypes   Json
   firstReleaseDate String?     @db.VarChar(10)
-  coverUrl         String?     @db.VarChar(255)
-  editionMbid      String      @db.VarChar(36)
+  coverUrl         String?     @db.VarChar(1000)
+  editionMbid      String?     @db.VarChar(36)
   barcode          String?     @db.VarChar(64)
+  // Spec 142, REQ-6
+  editionSourceId  String?     @db.VarChar(191)
   tracksSyncedAt   DateTime?
   // Spec 126, REQ-1
   status           MediaStatus @default(MISSING)
@@ -907,9 +952,28 @@ model MusicAlbum {
   genres       MusicAlbumGenre[]
   users        UserMusicAlbum[]
   mediaSources MediaSource[]
+  editions     MusicAlbumEdition[]
 
+  @@unique([source, sourceId])
   @@index([artistId])
   @@map("music_albums")
+}
+
+// Spec 142, REQ-6 REQ-7 NFR-4
+model MusicAlbumEdition {
+  id          Int                @id @default(autoincrement())
+  albumId     Int
+  album       MusicAlbum         @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  source      MusicCatalogSource
+  sourceId    String             @db.VarChar(191)
+  storefront  String?            @db.Char(2)
+  title       String             @db.VarChar(512)
+  releaseDate String?            @db.VarChar(10)
+  trackCount  Int
+
+  @@unique([source, sourceId])
+  @@index([albumId])
+  @@map("music_album_editions")
 }
 
 // Spec 125, REQ-9
@@ -917,7 +981,7 @@ model MusicTrack {
   id            Int        @id @default(autoincrement())
   albumId       Int
   album         MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  recordingMbid String     @db.VarChar(36)
+  recordingMbid String?    @db.VarChar(36)
   discNumber    Int
   position      Int
   title         String     @db.VarChar(1024)
@@ -933,6 +997,8 @@ model MusicTrack {
   filePath            String?     @db.VarChar(1000)
   // Spec 139, REQ-5
   recordingDisambiguation String? @db.VarChar(512)
+  // Spec 142, REQ-7 REQ-12
+  sourceTrackId String? @db.VarChar(64)
 
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]
@@ -1042,6 +1108,10 @@ model MusicTrackDownload {
   filedAt         DateTime?
   // Spec 131, REQ-10
   matchOnly       Boolean   @default(false)
+  // Spec 141, REQ-3 NFR-2
+  cueTrackNumber Int?
+  cueStartFrame  Int?
+  cueEndFrame    Int?
   // Spec 136, REQ-7
   downloadedAt       DateTime?
   sourcePath         String?   @db.VarChar(1000)

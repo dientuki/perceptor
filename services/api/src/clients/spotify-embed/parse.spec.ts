@@ -7,7 +7,7 @@ import {
   parseEmbedAlbum,
   parseEmbedPage,
   parseEmbedTrack,
-  parseAlbumReleaseYear,
+  parseAlbumPage,
 } from './parse';
 
 // Article IX: the embed page is unofficial and Spotify can reshape it at any
@@ -412,19 +412,21 @@ describe('parseEmbedTrack', () => {
   });
 });
 
-// Spec 129, REQ-15b
-describe('parseAlbumReleaseYear', () => {
-  it('reads the year from the album page release date', () => {
+// Spec 142, REQ-11
+describe('parseAlbumPage', () => {
+  it('reads the release date and the artist id of the album page', () => {
     expect(
-      parseAlbumReleaseYear('<meta name="music:release_date" content="2013-05-20"/>'),
-    ).toBe(2013);
+      parseAlbumPage(
+        '<meta name="music:musician" content="https://open.spotify.com/artist/7wjvo55aw6958lhNBlodwt"/>' +
+          '<meta name="music:release_date" content="2015-07-31"/>',
+      ),
+    ).toEqual({ releaseDate: '2015-07-31', artistId: '7wjvo55aw6958lhNBlodwt' });
   });
 
-  it('accepts a year-only date', () => {
-    expect(parseAlbumReleaseYear('<meta name="music:release_date" content="1977"/>')).toBe(1977);
-  });
-
-  it('answers null when the page has no release date', () => {
-    expect(parseAlbumReleaseYear('<html><head></head></html>')).toBeNull();
+  it('answers nulls when the page carries neither', () => {
+    expect(parseAlbumPage('<html><head></head></html>')).toEqual({
+      releaseDate: null,
+      artistId: null,
+    });
   });
 });

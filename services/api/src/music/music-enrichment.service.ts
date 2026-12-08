@@ -1,0 +1,522 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { MusicCatalogSource } from '@prisma/client';
+import { PrismaService } from '@/prisma/prisma.service';
+import { MusicBrainzClient } from '@/clients/musicbrainz/client';
+import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
+import { normalizeAlbumTitle, normalizeArtistName, sameAlbum } from './catalog/album-match';
+import {
+  chooseRelease,
+  LayoutTrack,
+  matchTracks,
+} from './catalog/musicbrainz-release-match';
+import {
+  countryOfArtist,
+  editionsWithTrackCount,
+  preferredReleases,
+  ReleaseOfGroup,
+  searchableTitle,
+} from './musicbrainz-releases';
+import { CatalogSourcesService } from './catalog/catalog-sources.service';
+import {
+  CatalogAlbumSummary,
+  DEFAULT_STOREFRONT,
+  ExternalCatalogSource,
+  isExternalCatalogSource,
+  rankedGenres,
+} from './catalog/types';
+import { coverUrl } from './cover';
+import { isCatalogNotFound, MusicCatalogLinkService } from './music-catalog-link.service';
+import { isMusicReleaseGroup } from './release-group-filter';
+import { catalogSources, ensureGenres, isUniqueViolation, yearOf } from './rows';
+
+const PROBE_TIMEOUT_MS = 10_000;
+const DISCOGRAPHY_TTL_MS = 10 * 60 * 1000;
+
+type Candidate = Pick<
+  CatalogAlbumSummary,
+  'source' | 'sourceId' | 'coverUrl' | 'coverOriginalUrl' | 'genres' | 'firstReleaseDate'
+>;
+
+interface EnrichableAlbum {
+  id: number;
+  mbid: string | null;
+  source: MusicCatalogSource;
+  title: string;
+  barcode: string | null;
+  firstReleaseDate: string | null;
+  coverUrl: string | null;
+  coverOriginalUrl: string | null;
+  enrichedFrom: MusicCatalogSource[];
+  enrichmentCheckedAt: Date | null;
+  genreCount: number;
+  artistId: number;
+  artistName: string;
+  artistSource: MusicCatalogSource;
+  artistCountry: string | null;
+  artistLinks: { source: MusicCatalogSource; sourceId: string }[];
+  editionSourceId: string | null;
+  sourceId: string;
+  editions: { sourceId: string; storefront: string | null }[];
+  tracks: (LayoutTrack & { id: number })[];
+}
+
+// Spec 142, REQ-8 REQ-14
+function isEnrichedByMusicBrainz(album: EnrichableAlbum): boolean {
+  if (album.source === MusicCatalogSource.SPOTIFY) return true;
+  return album.source === MusicCatalogSource.ITUNES && album.editionSourceId !== null;
+}
+
+interface Run {
+  complete: boolean;
+  urlRefs?: CatalogUrlRef[];
+  archiveHasNone?: boolean | null;
+}
+
+function refines(date: string | null, current: string | null): date is string {
+  if (date === null) return false;
+  return current === null || (date.length > current.length && date.startsWith(current));
+}
+
+// Spec 140, REQ-12 REQ-13
+@Injectable()
+export class MusicEnrichmentService {
+  private readonly logger = new Logger(MusicEnrichmentService.name);
+  private queue: Promise<unknown> = Promise.resolve();
+  private readonly discographies = new Map<string, { at: number; albums: CatalogAlbumSummary[] }>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: CatalogSourcesService,
+    private readonly musicBrainz: MusicBrainzClient,
+    private readonly catalogLinks: MusicCatalogLinkService,
+  ) {}
+
+  // Spec 140, NFR-1
+  enrich(albumId: number, known: CatalogAlbumSummary[] = []): Promise<boolean> {
+    const result = this.queue.then(() => this.run(albumId, known));
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async run(albumId: number, known: CatalogAlbumSummary[]): Promise<boolean> {
+    const album = await this.load(albumId);
+    if (!album) return true;
+    const checked = album.enrichmentCheckedAt !== null;
+    if (checked && known.length === 0) return true;
+
+    const state: Run = { complete: true };
+    const enabled = await this.catalog.enabledSources();
+    if (!checked && isEnrichedByMusicBrainz(album)) {
+      try {
+        await this.fromMusicBrainz(album, enabled, state);
+      } catch (error) {
+        state.complete = false;
+        this.logger.warn(
+          `Enrichment of album ${album.id} from MUSICBRAINZ failed: ${(error as Error).message}`,
+        );
+      }
+    }
+    for (const source of enabled) {
+      if (!isExternalCatalogSource(source) || source === album.source) continue;
+      // Spec 142, REQ-9
+      if (album.source === MusicCatalogSource.SPOTIFY && source === MusicCatalogSource.ITUNES) {
+        continue;
+      }
+      try {
+        const match =
+          known.find((summary) => summary.source === source) ??
+          (checked ? null : await this.find(album, source, state));
+        if (match && (await this.apply(album, source, match, state))) {
+          await this.record(album, source);
+        }
+      } catch (error) {
+        state.complete = false;
+        this.logger.warn(
+          `Enrichment of album ${album.id} from ${source} failed: ${(error as Error).message}`,
+        );
+      }
+    }
+
+    if (!checked && state.complete) {
+      await this.prisma.musicAlbum.updateMany({
+        where: { id: album.id },
+        data: { enrichmentCheckedAt: new Date() },
+      });
+    }
+    return state.complete;
+  }
+
+  private async load(id: number): Promise<EnrichableAlbum | null> {
+    const row = await this.prisma.musicAlbum.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        mbid: true,
+        source: true,
+        title: true,
+        barcode: true,
+        firstReleaseDate: true,
+        coverUrl: true,
+        coverOriginalUrl: true,
+        enrichedFrom: true,
+        enrichmentCheckedAt: true,
+        _count: { select: { genres: true } },
+        artistId: true,
+        sourceId: true,
+        editionSourceId: true,
+        editions: { select: { sourceId: true, storefront: true } },
+        tracks: { select: { id: true, discNumber: true, position: true, durationMs: true } },
+        artist: {
+          select: {
+            name: true,
+            source: true,
+            country: true,
+            catalogLinks: { select: { source: true, sourceId: true } },
+          },
+        },
+      },
+    });
+    if (!row) return null;
+    const { _count, artist, enrichedFrom, ...album } = row;
+    return {
+      ...album,
+      enrichedFrom: catalogSources(enrichedFrom),
+      genreCount: _count.genres,
+      artistName: artist.name,
+      artistSource: artist.source,
+      artistCountry: artist.country,
+      artistLinks: artist.catalogLinks,
+    };
+  }
+
+  // Spec 142, REQ-8 REQ-10 NFR-4
+  private async fromMusicBrainz(
+    album: EnrichableAlbum,
+    enabled: MusicCatalogSource[],
+    state: Run,
+  ): Promise<void> {
+    if (album.mbid === null) await this.matchMusicBrainz(album, enabled, state);
+    if (album.mbid === null || album.coverUrl !== null || album.coverOriginalUrl !== null) return;
+    if (await this.lacksCover(album, state)) return;
+    if (state.archiveHasNone !== false) return;
+    const url = coverUrl(album.mbid);
+    const { count } = await this.prisma.musicAlbum.updateMany({
+      where: { id: album.id, coverUrl: null, coverOriginalUrl: null },
+      data: { coverUrl: url },
+    });
+    if (count > 0) album.coverUrl = url;
+  }
+
+  private async matchMusicBrainz(
+    album: EnrichableAlbum,
+    enabled: MusicCatalogSource[],
+    state: Run,
+  ): Promise<void> {
+    const artistMbid = await this.musicBrainzArtistOf(album);
+    const title = normalizeAlbumTitle(album.title);
+    const groups =
+      artistMbid === null
+        ? (await this.musicBrainz.searchAlbumReleaseGroups(
+            searchableTitle(album.title),
+            album.artistName,
+          )).filter(
+            (group) =>
+              normalizeArtistName(group.artistName) === normalizeArtistName(album.artistName),
+          )
+        : ((await this.orNull(this.musicBrainz.releaseGroupsOfArtist(artistMbid))) ?? []);
+    const titled = groups.filter((group) => normalizeAlbumTitle(group.title) === title);
+    const editions = await editionsWithTrackCount(
+      this.musicBrainz,
+      titled.map((group) => group.mbid),
+      album.tracks.length,
+    );
+    // Spec 142, REQ-17
+    const country =
+      editions.length > 1
+        ? await countryOfArtist(
+            this.musicBrainz,
+            { source: album.artistSource, country: album.artistCountry },
+            artistMbid,
+          )
+        : null;
+    const originOf = (releaseGroupMbid: string) => ({
+      year: titled.find((group) => group.mbid === releaseGroupMbid)?.year ?? null,
+      country,
+    });
+
+    const hits = new Set<string>();
+    let appleFailed = false;
+    if (album.source === MusicCatalogSource.ITUNES && enabled.includes(album.source)) {
+      const collectionId = album.editionSourceId ?? album.sourceId;
+      const storefront =
+        album.editions.find((edition) => edition.sourceId === collectionId)?.storefront ??
+        DEFAULT_STOREFRONT;
+      try {
+        for (const barcode of new Set(editions.flatMap((edition) => edition.barcode ?? []))) {
+          const found = await this.orNull(
+            this.catalog.appleAlbumsByBarcode(barcode, 'background', storefront),
+          );
+          if (!found?.some((collection) => collection.sourceId === collectionId)) continue;
+          for (const edition of editions) if (edition.barcode === barcode) hits.add(edition.mbid);
+        }
+      } catch (error) {
+        appleFailed = true;
+        this.logger.warn(
+          `Barcode lookup for album ${album.id} failed: ${(error as Error).message}`,
+        );
+      }
+    }
+
+    let releases: ReleaseOfGroup[] = [];
+    if (hits.size > 0) {
+      releases = await preferredReleases(
+        this.musicBrainz,
+        editions.filter((edition) => hits.has(edition.mbid)),
+        originOf,
+      );
+    } else if (artistMbid !== null) {
+      releases = await preferredReleases(
+        this.musicBrainz,
+        editions,
+        originOf,
+        (release) => chooseRelease(album, [release]) !== null,
+      );
+    }
+    const release =
+      releases.length > 0
+        ? chooseRelease(album, releases, hits, originOf(releases[0].releaseGroupMbid))
+        : null;
+    if (!release) {
+      if (appleFailed) state.complete = false;
+      this.logger.log(`Album ${album.id} (${album.title}): no single MusicBrainz release matches`);
+      return;
+    }
+    await this.writeMusicBrainz(album, release);
+  }
+
+  // Spec 142, REQ-8
+  private async musicBrainzArtistOf(album: EnrichableAlbum): Promise<string | null> {
+    const linked = album.artistLinks.find(
+      (link) => link.source === MusicCatalogSource.MUSICBRAINZ,
+    );
+    if (linked) return linked.sourceId;
+    if (album.artistSource !== MusicCatalogSource.ITUNES) return null;
+    await this.catalogLinks.link(album.artistId);
+    const written = await this.prisma.musicArtistCatalogLink.findMany({
+      where: { artistId: album.artistId },
+      select: { source: true, sourceId: true },
+    });
+    album.artistLinks = written;
+    return (
+      written.find((link) => link.source === MusicCatalogSource.MUSICBRAINZ)?.sourceId ?? null
+    );
+  }
+
+  // Spec 142, REQ-7 REQ-8 NFR-4
+  private async writeMusicBrainz(album: EnrichableAlbum, release: ReleaseOfGroup): Promise<void> {
+    const group = await this.musicBrainz.releaseGroup(release.releaseGroupMbid);
+    const genres = await ensureGenres(this.prisma, group.genres);
+    const barcode = album.barcode ?? release.barcode;
+    try {
+      const written = await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.musicAlbum.updateMany({
+          where: { id: album.id, mbid: null, editionSourceId: album.editionSourceId },
+          data: { mbid: release.releaseGroupMbid, editionMbid: release.mbid, barcode },
+        });
+        if (count === 0) return false;
+        for (const [mine, theirs] of matchTracks(album.tracks, release.tracks)) {
+          await tx.musicTrack.updateMany({
+            where: { id: mine.id },
+            data: {
+              recordingMbid: theirs.recordingMbid,
+              isrcs: theirs.isrcs,
+              ...(theirs.artistCredit !== null && { artistCredit: theirs.artistCredit }),
+              artistMbids: theirs.artistMbids,
+              recordingDisambiguation: theirs.recordingDisambiguation?.slice(0, 512) ?? null,
+            },
+          });
+        }
+        if (genres.length) {
+          await tx.musicAlbumGenre.deleteMany({ where: { albumId: album.id } });
+          await tx.musicAlbumGenre.createMany({
+            data: genres.map((link) => ({ ...link, albumId: album.id })),
+            skipDuplicates: true,
+          });
+        }
+        return true;
+      });
+      if (!written) return;
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      this.logger.log(
+        `Album ${album.id}: release group ${release.releaseGroupMbid} belongs to another album`,
+      );
+      return;
+    }
+    album.mbid = release.releaseGroupMbid;
+    album.barcode = barcode;
+    if (genres.length) album.genreCount = genres.length;
+    await this.record(album, MusicCatalogSource.MUSICBRAINZ);
+  }
+
+  // Spec 140, REQ-13
+  private async find(
+    album: EnrichableAlbum,
+    source: ExternalCatalogSource,
+    state: Run,
+  ): Promise<Candidate | null> {
+    if (album.barcode) {
+      const byBarcode = await this.orNull(
+        this.catalog.albumByBarcode(source, album.barcode, 'background'),
+      );
+      if (byBarcode) return byBarcode;
+    }
+
+    if (album.mbid !== null) {
+      state.urlRefs ??= (await this.orNull(this.musicBrainz.releaseGroupUrlRelations(album.mbid))) ?? [];
+      const ref = state.urlRefs.find((candidate) => candidate.source === source);
+      if (ref) {
+        const byUrl = await this.orNull(this.catalog.album(source, ref.id, 'background'));
+        if (byUrl) return byUrl;
+      }
+    }
+
+    const link = album.artistLinks.find((candidate) => candidate.source === source);
+    if (!link) return null;
+    const mine = {
+      source: album.source,
+      title: album.title,
+      artistName: album.artistName,
+      year: yearOf(album.firstReleaseDate),
+      barcode: album.barcode,
+    };
+    const matches = (await this.discography(source, link.sourceId)).filter((theirs) =>
+      sameAlbum(mine, theirs, { withinArtist: true }),
+    );
+    return matches.find((theirs) => theirs.year === mine.year) ?? matches[0] ?? null;
+  }
+
+  private async discography(
+    source: ExternalCatalogSource,
+    sourceId: string,
+  ): Promise<CatalogAlbumSummary[]> {
+    const key = `${source}:${sourceId}`;
+    const cached = this.discographies.get(key);
+    if (cached && Date.now() - cached.at < DISCOGRAPHY_TTL_MS) return cached.albums;
+    const albums = (
+      (await this.orNull(this.catalog.albumsOfArtist(source, sourceId, 'background'))) ?? []
+    ).filter((album) => isMusicReleaseGroup(album.secondaryTypes));
+    this.discographies.set(key, { at: Date.now(), albums });
+    return albums;
+  }
+
+  private async orNull<T>(call: Promise<T>): Promise<T | null> {
+    try {
+      return await call;
+    } catch (error) {
+      if (isCatalogNotFound(error)) return null;
+      throw error;
+    }
+  }
+
+  private async apply(
+    album: EnrichableAlbum,
+    source: ExternalCatalogSource,
+    match: Candidate,
+    state: Run,
+  ): Promise<boolean> {
+    const needsGenres = album.genreCount === 0;
+    const needsCover =
+      album.coverOriginalUrl === null &&
+      (album.coverUrl === null || (album.mbid !== null && album.coverUrl === coverUrl(album.mbid)));
+    let found = match;
+    // Spec 140, REQ-8
+    if (
+      source === MusicCatalogSource.DISCOGS &&
+      ((needsGenres && !found.genres.length) || (needsCover && !found.coverOriginalUrl))
+    ) {
+      found = (await this.orNull(this.catalog.album(source, found.sourceId, 'background'))) ?? found;
+    }
+
+    let filled = false;
+    const cover = found.coverUrl ?? found.coverOriginalUrl;
+    if (needsCover && cover && (await this.lacksCover(album, state))) {
+      const original = found.coverOriginalUrl ?? cover;
+      const { count } = await this.prisma.musicAlbum.updateMany({
+        where: { id: album.id, coverUrl: album.coverUrl, coverOriginalUrl: null },
+        data: { coverUrl: cover, coverOriginalUrl: original },
+      });
+      if (count > 0) {
+        album.coverUrl = cover;
+        album.coverOriginalUrl = original;
+        filled = true;
+      }
+    }
+
+    if (needsGenres && found.genres.length) {
+      const links = await ensureGenres(
+        this.prisma,
+        rankedGenres(found.genres.map((genre) => genre.name)),
+      );
+      const written = await this.prisma.$transaction(async (tx) => {
+        if ((await tx.musicAlbumGenre.count({ where: { albumId: album.id } })) > 0) return false;
+        await tx.musicAlbumGenre.createMany({
+          data: links.map((link) => ({ ...link, albumId: album.id })),
+          skipDuplicates: true,
+        });
+        return true;
+      });
+      album.genreCount = links.length;
+      filled ||= written;
+    }
+
+    // Spec 142, REQ-9
+    const mayDate = !isEnrichedByMusicBrainz(album) || album.firstReleaseDate === null;
+    if (mayDate && refines(found.firstReleaseDate, album.firstReleaseDate)) {
+      const { count } = await this.prisma.musicAlbum.updateMany({
+        where: { id: album.id, firstReleaseDate: album.firstReleaseDate },
+        data: { firstReleaseDate: found.firstReleaseDate },
+      });
+      if (count > 0) {
+        album.firstReleaseDate = found.firstReleaseDate;
+        filled = true;
+      }
+    }
+    return filled;
+  }
+
+  private async lacksCover(album: EnrichableAlbum, state: Run): Promise<boolean> {
+    if (album.coverUrl === null && album.mbid === null) return true;
+    if (state.archiveHasNone === undefined) {
+      state.archiveHasNone = await this.probeArchive(album.mbid!);
+      if (state.archiveHasNone === null) state.complete = false;
+    }
+    return state.archiveHasNone === true;
+  }
+
+  // https://musicbrainz.org/doc/Cover_Art_Archive/API
+  private async probeArchive(mbid: string): Promise<boolean | null> {
+    try {
+      const res = await fetch(coverUrl(mbid), {
+        method: 'HEAD',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      });
+      if (res.status === 404) return true;
+      if (res.status < 400) return false;
+      this.logger.warn(`Cover Art Archive probe of ${mbid} answered ${res.status}`);
+    } catch (error) {
+      this.logger.warn(`Cover Art Archive probe of ${mbid} failed: ${(error as Error).message}`);
+    }
+    return null;
+  }
+
+  private async record(album: EnrichableAlbum, source: MusicCatalogSource): Promise<void> {
+    if (album.enrichedFrom.includes(source)) return;
+    album.enrichedFrom = [...album.enrichedFrom, source];
+    await this.prisma.musicAlbum.updateMany({
+      where: { id: album.id },
+      data: { enrichedFrom: album.enrichedFrom },
+    });
+  }
+}
