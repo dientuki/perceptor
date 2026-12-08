@@ -1,10 +1,24 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { MusicCatalogSource } from './music-catalog.enum';
 
 // Spec 125, REQ-4
 @ObjectType()
 export class MusicArtistSearchResult {
-  @Field()
-  mbid: string;
+  @Field(() => String, { nullable: true })
+  mbid: string | null;
+
+  // Spec 140, REQ-5 REQ-15
+  @Field(() => MusicCatalogSource, { description: "The catalog this row's identity comes from." })
+  source: MusicCatalogSource;
+
+  @Field({ description: "The artist's id in `source`." })
+  sourceId: string;
+
+  @Field(() => String, { nullable: true, description: "The artist's page in `source`." })
+  sourceUrl: string | null;
+
+  @Field(() => [MusicCatalogSource], { description: 'Other catalogs where the same artist was found.' })
+  alsoIn: MusicCatalogSource[];
 
   @Field()
   name: string;

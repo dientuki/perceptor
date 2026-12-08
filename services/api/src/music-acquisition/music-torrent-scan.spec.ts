@@ -236,7 +236,11 @@ describe('MusicTorrentService completion and scan', () => {
       const { source } = torrentSource('READY');
 
       await h.torrents.scanned(source.id, [
-        flac('Album/Album.flac', { durationMs: 600_000, cueTrackCount: 3 }),
+        flac('Album/Album.ape', {
+          durationMs: 600_000,
+          codec: 'ape',
+          cueTrackCount: 3,
+        }),
         flac('Album/Album.cue'),
       ]);
 
@@ -261,6 +265,61 @@ describe('MusicTorrentService completion and scan', () => {
       await expect(h.torrents.scanned(source.id, wholeAlbum())).resolves.toBe(
         true,
       );
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    // Spec 141, REQ-4 REQ-8 AC-6
+    it('writes each matched row the image and its segment, listing an image with a bonus entry once as unmatched', async () => {
+      const { source } = torrentSource('READY');
+
+      await h.torrents.scanned(source.id, [
+        flac('Album/Album.flac', {
+          durationMs: 900_000,
+          cueTrackCount: 4,
+          cueTracks: [...TITLES, 'Bonus'].map((title, index) => ({
+            number: index + 1,
+            title,
+            startFrame: index * 15_000,
+            endFrame: index === 3 ? null : (index + 1) * 15_000,
+            durationMs: 200_000,
+          })),
+        }),
+        flac('Album/Album.cue'),
+      ]);
+
+      expect(h.tracks.map((_t, index) => rowOf(index))).toEqual(
+        h.tracks.map((_t, index) =>
+          expect.objectContaining({
+            status: 'READY',
+            relativePath: join(source.downloadPath, 'Album/Album.flac'),
+            sourcePath: 'Album/Album.flac',
+            durationMs: 200_000,
+            cueTrackNumber: index + 1,
+            cueStartFrame: index * 15_000,
+            cueEndFrame: (index + 1) * 15_000,
+          }),
+        ),
+      );
+      expect(source.status).toBe('SCANNED');
+      expect(source.unmatchedFiles).toEqual(['Album/Album.flac']);
+      expect(h.convertQueue.enqueue).toHaveBeenCalledTimes(3);
+    });
+
+    it('fails a FLAC image that cannot be cut with cue_invalid, converting nothing', async () => {
+      const { source } = torrentSource('READY');
+
+      await h.torrents.scanned(source.id, [
+        flac('Album/Album.flac', { cueTrackCount: 3 }),
+      ]);
+
+      expect(source).toMatchObject({
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_CUE_INVALID,
+      });
+      expect(rowOf(0)).toMatchObject({
+        errorKey: ERROR_KEYS.MUSIC_CUE_INVALID,
+        retryable: false,
+      });
       expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
     });
 
@@ -652,6 +711,36 @@ describe('MusicTorrentService on a torrent shared by two albums', () => {
       flac(`${B_DIR}/02 Toma la ruta.flac`, { trackTag: 2 }),
       flac(`${B_DIR}/03 Luna roja.flac`, { trackTag: 3 }),
     ];
+
+    // Spec 141, REQ-4
+    it('leaves a contested entry of an unassigned image to neither album and cuts the others', async () => {
+      const { sourceA, sourceB, tracksB } = share('READY', 'READY');
+      const image = (titles: string[]) =>
+        flac(BONUS, {
+          durationMs: 900_000,
+          cueTrackCount: titles.length,
+          cueTracks: titles.map((title, index) => ({
+            number: index === 0 ? 1 : index + 11,
+            title,
+            startFrame: index * 15_000,
+            durationMs: 200_000,
+          })),
+        });
+      const report = () => [image(['Intro', h.tracks[1].title, h.tracks[2].title])];
+
+      await h.torrents.scanned(sourceA.id, report());
+      await h.torrents.scanned(sourceB.id, report());
+
+      expect(liveRow(h.tracks[0].id).errorKey).toBe(
+        ERROR_KEYS.MUSIC_NOT_IN_TORRENT,
+      );
+      expect(liveRow(tracksB[0].id).errorKey).toBe(
+        ERROR_KEYS.MUSIC_NOT_IN_TORRENT,
+      );
+      expect(liveRow(h.tracks[1].id).cueTrackNumber).toBe(12);
+      expect(liveRow(h.tracks[2].id).cueTrackNumber).toBe(13);
+      expect(sourceA.unmatchedFiles).toEqual([BONUS]);
+    });
 
     it('matches an unassigned file both albums would take to neither, and lists it unmatched on both', async () => {
       const { sourceA, sourceB, tracksB } = share('READY', 'READY');

@@ -7,6 +7,7 @@ export type ProvenanceRow = {
   videoId: string | null;
   sourcePath: string | null;
   releaseTitle?: string | null;
+  cueTrackNumber?: number | null;
   conversion: string | null;
   convertedAt: Date | null;
   downloadedAt: Date | null;
@@ -45,6 +46,10 @@ export function musicProvenance(row: ProvenanceRow): MusicProvenance {
           ? path
           : `${title}/${path}`
         : null;
+    // Spec 141, REQ-7
+    if (source !== null && row.cueTrackNumber != null) {
+      source += ` [track ${String(row.cueTrackNumber).padStart(2, '0')}]`;
+    }
   }
 
   return {

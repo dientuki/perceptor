@@ -1,5 +1,14 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsBoolean, IsInt, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
+import { MusicCueTrackInput } from './music-cue-track.input';
 
 // Spec 131, REQ-7 REQ-8 REQ-9
 @InputType()
@@ -45,4 +54,15 @@ export class MusicScannedFileInput {
   @IsOptional()
   @IsInt()
   cueTrackCount?: number | null;
+
+  @Field(() => [MusicCueTrackInput], {
+    nullable: true,
+    description:
+      'The cuttable tracks of a FLAC image; null for every other file, and for an image whose cue cannot be cut: `cueTrackCount` > 1 with null here.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MusicCueTrackInput)
+  cueTracks?: MusicCueTrackInput[] | null;
 }

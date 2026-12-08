@@ -1,3 +1,5 @@
+import { MusicCatalogSource } from '@prisma/client';
+import { ExternalCatalogSource } from '@/music/catalog/types';
 import {
   MbArtist,
   MbEdition,
@@ -9,6 +11,7 @@ import {
   MbRawRelease,
   MbRawReleaseGroup,
   MbRawSearchRecording,
+  MbRawUrlRelations,
   MbRecording,
   MbRecordingRelease,
   MbReleaseDetail,
@@ -142,6 +145,7 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
       .filter((medium) => !isVideoMedium(medium))
       .reduce((sum, medium) => sum + (medium['track-count'] ?? 0), 0),
     disambiguation: text(raw.disambiguation),
+    ...(text(raw.barcode) !== null && { barcode: text(raw.barcode) }),
   };
 }
 
@@ -205,4 +209,50 @@ export function mapRecording(raw: MbRawSearchRecording): MbRecording {
     firstArtistName: text(credits[0]?.name ?? credits[0]?.artist?.name),
     releases,
   };
+}
+
+export interface CatalogUrlRef {
+  source: ExternalCatalogSource;
+  kind: 'artist' | 'album';
+  id: string;
+}
+
+const DISCOGS_PATH = /^(?:\/[a-z]{2})?\/(artist|master|release)(?:\/view)?\/(\d+)(?:-[^/]*)?\/?$/;
+const APPLE_MUSIC_PATH = /^\/(?:[a-z]{2}\/)?(artist|album)\/(?:[^/]+\/)?(?:id)?(\d+)\/?$/;
+
+// Spec 140, REQ-11 REQ-13
+export function parseCatalogUrl(value: string): CatalogUrlRef | null {
+  if (!URL.canParse(value)) return null;
+  const url = new URL(value);
+  const host = url.hostname.replace(/^www\./, '');
+
+  if (host === 'discogs.com') {
+    const match = DISCOGS_PATH.exec(url.pathname);
+    if (!match) return null;
+    const [, type, id] = match;
+    return type === 'artist'
+      ? { source: MusicCatalogSource.DISCOGS, kind: 'artist', id }
+      : { source: MusicCatalogSource.DISCOGS, kind: 'album', id: `${type}:${id}` };
+  }
+
+  if (host === 'music.apple.com' || host === 'itunes.apple.com') {
+    const match = APPLE_MUSIC_PATH.exec(url.pathname);
+    if (!match) return null;
+    const [, type, id] = match;
+    return { source: MusicCatalogSource.ITUNES, kind: type as CatalogUrlRef['kind'], id };
+  }
+
+  return null;
+}
+
+export function mapUrlRelations(
+  raw: MbRawUrlRelations,
+  kind: CatalogUrlRef['kind'],
+): CatalogUrlRef[] {
+  const refs = new Map<string, CatalogUrlRef>();
+  for (const relation of raw.relations ?? []) {
+    const ref = parseCatalogUrl(relation.url?.resource ?? '');
+    if (ref?.kind === kind) refs.set(`${ref.source}:${ref.id}`, ref);
+  }
+  return [...refs.values()];
 }

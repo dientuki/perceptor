@@ -13,7 +13,7 @@ export type PlaylistEntryQuery = {
 
 export type EditionTrack = {
   id: number;
-  recordingMbid: string;
+  recordingMbid: string | null;
   discNumber: number;
   position: number;
   title: string;
@@ -295,7 +295,7 @@ function markersOf(
   return new Set(list.filter((m) => hasMarker(normalized, m)));
 }
 
-function versionMismatch(entryTitle: string, recordingText: string): boolean {
+export function versionMismatch(entryTitle: string, recordingText: string): boolean {
   const entry = markersOf(entryTitle);
   const recording = markersOf(recordingText);
   for (const marker of recording) if (!entry.has(marker)) return true;

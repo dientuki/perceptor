@@ -45,6 +45,9 @@ const DEFAULTS: Record<string, Row> = {
     fileOrphanCount: 0,
     filedAt: null,
     matchOnly: false,
+    cueTrackNumber: null,
+    cueStartFrame: null,
+    cueEndFrame: null,
     // Spec 136, REQ-7
     downloadedAt: null,
     sourcePath: null,

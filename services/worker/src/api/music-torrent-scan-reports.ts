@@ -1,3 +1,4 @@
+import type { CueTrack } from '../music/cue-sheet';
 import { deliverReport } from './deliver-report';
 import { fetchGraphQL } from './graphql-client';
 
@@ -16,6 +17,7 @@ export interface MusicScannedFile {
   trackTag: number | null;
   titleTag: string | null;
   cueTrackCount: number | null;
+  cueTracks: CueTrack[] | null;
 }
 
 // Spec 131, REQ-7 NFR-4
@@ -57,6 +59,15 @@ export function musicTorrentScanned(mediaSourceId: number, files: MusicScannedFi
     trackTag: file.trackTag,
     titleTag: file.titleTag,
     cueTrackCount: file.cueTrackCount,
+    cueTracks:
+      file.cueTracks?.map((track) => ({
+        number: track.number,
+        title: track.title,
+        discNumber: track.discNumber,
+        startFrame: track.startFrame,
+        endFrame: track.endFrame,
+        durationMs: track.durationMs,
+      })) ?? null,
   }));
   return deliverReport(`musicTorrentScanned(${mediaSourceId})`, async () => {
     const data = await fetchGraphQL<{ musicTorrentScanned: boolean }>(

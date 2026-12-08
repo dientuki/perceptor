@@ -1,4 +1,7 @@
 import { MusicMetadataBackfillService, MAX_CONSECUTIVE_FAILURES } from './music-metadata-backfill.service';
+import { CatalogSourcesService } from './catalog/catalog-sources.service';
+import { MusicCatalogLinkService } from './music-catalog-link.service';
+import { MusicEnrichmentService } from './music-enrichment.service';
 import { ArtistImagesService } from './artist-images.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -190,6 +193,9 @@ describe('MusicMetadataBackfillService', () => {
       {} as RedisService,
       musicBrainz as unknown as MusicBrainzClient,
       { lookup: jest.fn() } as unknown as ArtistImagesService,
+      {} as CatalogSourcesService,
+      {} as MusicEnrichmentService,
+      {} as MusicCatalogLinkService,
     );
     service = new MusicMetadataBackfillService(
       prisma as unknown as PrismaService,

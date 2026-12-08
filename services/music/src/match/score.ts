@@ -254,6 +254,27 @@ export function sameAlbum(track: TrackQuery, candidate: SearchCandidate, thresho
   return expected.some((a) => observed.some((b) => dice(a, b) >= threshold));
 }
 
+const SOUNDTRACK_SUFFIX =
+  /[\s:\-–—([]+(?:original\s+(?:(?:video\s+)?game\s+|motion\s+picture\s+)?(?:soundtrack|score)|(?:(?:video\s+)?game\s+|motion\s+picture\s+)?soundtrack|ost)[)\]]?(?=\s*(?:[([]|$))/i;
+
+// Spec 139, REQ-6a
+export function shortAlbumName(title: string): string {
+  return title.replace(SOUNDTRACK_SUFFIX, '').trim() || title;
+}
+
+export function sameArtist(track: TrackQuery, channel: string | null): boolean {
+  return channelSimilarity(normalizeArtist(track.artistName), channel) >= MATCH_THRESHOLD;
+}
+
+// Spec 139, REQ-5 REQ-6a
+export function plausibleRecord(track: TrackQuery, albumTitle: string): boolean {
+  const expected = withArticleVariants([normalizeTitle(shortAlbumName(track.albumTitle)).full]);
+  const observed = withArticleVariants([normalizeTitle(shortAlbumName(albumTitle)).full]);
+  if (!expected.some((a) => observed.some((b) => dice(a, b) >= MATCH_THRESHOLD))) return false;
+  const album = { title: albumTitle, channel: null } as SearchCandidate;
+  return !versionMismatch(track, album, normalizeTitle(albumTitle));
+}
+
 // Spec 139, REQ-6 REQ-6a
 export function durationToleranceMs(
   trackMs: number,

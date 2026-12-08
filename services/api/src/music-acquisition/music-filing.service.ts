@@ -36,6 +36,7 @@ type Row = {
   id: number;
   mediaSourceId: number;
   trackId: number;
+  cueTrackNumber?: number | null;
   status: string;
   errorKey: string | null;
   relativePath: string | null;
@@ -57,7 +58,7 @@ type Row = {
 type Track = {
   id: number;
   albumId: number;
-  recordingMbid: string;
+  recordingMbid: string | null;
   discNumber: number;
   position: number;
   title: string;
@@ -70,8 +71,8 @@ type Track = {
 type Album = {
   id: number;
   artistId: number;
-  mbid: string;
-  editionMbid: string;
+  mbid: string | null;
+  editionMbid: string | null;
   title: string;
   firstReleaseDate: string | null;
 };
@@ -282,6 +283,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
           id: album.id,
           mbid: album.mbid,
           editionMbid: album.editionMbid,
+          coverOriginalUrl: album.coverOriginalUrl,
+          source: album.source,
         },
         coverSize,
       ),
@@ -516,7 +519,9 @@ export class MusicFilingService implements OnApplicationBootstrap {
       recordingMbid: track.recordingMbid,
       releaseMbid: album.editionMbid,
       releaseGroupMbid: album.mbid,
-      artistMbids: artistMbids.length > 0 ? artistMbids : [artist.mbid],
+      // Spec 140, REQ-16
+      artistMbids:
+        artistMbids.length > 0 ? artistMbids : artist.mbid === null ? [] : [artist.mbid],
       albumArtistMbid: artist.mbid,
       ...provenance,
     };

@@ -7,7 +7,11 @@ import { LanguagesService } from '@/languages/languages.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { SettingInput } from './dto/setting.input';
-import { getSettingCatalogEntry } from './settings.catalog';
+import {
+  getSettingCatalogEntry,
+  MASKED_SETTING_KEYS,
+  STORED_SETTING_MASK,
+} from './settings.catalog';
 import { isFolderName } from './folder-name';
 
 @Injectable()
@@ -37,6 +41,11 @@ export class SettingsService {
       const catalogEntry = getSettingCatalogEntry(entry.key);
       if (!catalogEntry) {
         throw i18nError.badRequest(ERROR_KEYS.SETTING_NOT_EDITABLE, { key: entry.key });
+      }
+
+      // Spec 140, NFR-6
+      if (MASKED_SETTING_KEYS.has(entry.key) && entry.value === STORED_SETTING_MASK) {
+        continue;
       }
 
       // `SettingInput.value` only guarantees a string now (029: relaxed from

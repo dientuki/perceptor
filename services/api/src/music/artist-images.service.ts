@@ -97,6 +97,8 @@ export class ArtistImagesService implements OnApplicationBootstrap {
     const cutoff = new Date(now.getTime() - RECHECK_AFTER_DAYS * DAY_MS);
     const artists = await this.prisma.musicArtist.findMany({
       where: {
+        // Spec 140, REQ-1
+        mbid: { not: null },
         OR: [
           { imagesCheckedAt: null },
           {
@@ -114,7 +116,7 @@ export class ArtistImagesService implements OnApplicationBootstrap {
   private async backfillRun(): Promise<RunSummary> {
     if (!(await this.musicEnabled())) return { candidates: 0, checked: 0, failed: 0 };
     const artists = await this.prisma.musicArtist.findMany({
-      where: { imagesCheckedAt: null },
+      where: { mbid: { not: null }, imagesCheckedAt: null },
       select: { id: true },
       orderBy: { id: 'asc' },
     });
@@ -149,7 +151,8 @@ export class ArtistImagesService implements OnApplicationBootstrap {
       where: { id: artistId },
       select: { id: true, mbid: true, logoUrl: true, thumbUrl: true },
     });
-    if (!artist) return 'skipped';
+    // Spec 140, REQ-1
+    if (!artist || artist.mbid === null) return 'skipped';
 
     const { sources, fanartLogo, fanartThumb, fallbackLogo, fallbackThumb } =
       await this.querySources(artist.mbid);

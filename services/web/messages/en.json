@@ -257,8 +257,8 @@
       "verify_failed": "The rewritten file does not match the original; it was left unchanged."
     },
     "music": {
-      "catalog_unavailable": "Could not query MusicBrainz. Try again in a while.",
-      "not_found": "MusicBrainz has no such artist or album.",
+      "catalog_unavailable": "Could not query any music catalog. Try again in a while.",
+      "not_found": "The catalog has no such artist or album.",
       "not_available": "Resource not available for this user",
       "edition_not_in_album": "That edition does not belong to this album.",
       "invalid_youtube_link": "That is not a valid YouTube link.",
@@ -294,13 +294,19 @@
       "torrent_albums_without_audio": "No chosen audio file belongs to: {albums}. Assign its folder to that album or remove it from this torrent.",
       "torrent_folder_assignment_invalid": "That folder cannot be assigned to that album.",
       "torrent_no_metadata": "The torrent did not get its metadata within 10 minutes. Try again or pick another one.",
-      "cue_image_unsupported": "This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.",
+      "cue_image_unsupported": "This torrent holds the disc as a single file that is not FLAC. Only FLAC images can be split: pick another torrent.",
+      "cue_invalid": "This torrent's .cue is incomplete or does not match the audio: pick another torrent.",
       "torrent_no_match": "No file in the torrent matches the album's tracks.",
       "scan_failed": "Reading the torrent's files failed.",
       "scan_interrupted": "Reading the files was interrupted twice in a row.",
       "not_in_torrent": "This track is not in the torrent.",
       "albums_required": "Pick at least one album.",
-      "albums_source_busy": "Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used."
+      "albums_source_busy": "Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used.",
+      "invalid_catalog_reference": "Invalid catalog reference.",
+      "catalog_source_disabled": "That catalog is not enabled on this installation.",
+      "catalog_source_unavailable": "Could not query {source}. Try again in a while.",
+      "discogs_unauthorized": "Discogs rejected the token set in Settings → Music.",
+      "edition_unsupported": "This album has only one edition."
     }
   },
   "landing": {
@@ -998,7 +1004,7 @@
       "uiLocaleLabel": "App language",
       "dateFormatLabel": "Date format",
       "musicbrainzContactLabel": "MusicBrainz contact",
-      "musicbrainzContactHint": "Optional. Sent to MusicBrainz with every request so they can reach you (an email or a URL). Left empty, the project's address is sent instead."
+      "musicbrainzContactHint": "Optional. Sent to MusicBrainz and Discogs with every request so they can reach you (an email or a URL). Left empty, the project's address is sent instead."
     },
     "download": {
       "defaultLanguagesLabel": "Default download languages"
@@ -1129,7 +1135,13 @@
       "fanartClientKeyLabel": "Fanart.tv API key",
       "fanartClientKeyHint": "Artist logos and photos come from fanart.tv with this key. Sign in on fanart.tv and copy the personal API key from your profile on <link>its API key page</link>. Leave it empty and fanart.tv is never asked; images then come from TheAudioDB alone.",
       "theAudioDbApiKeyLabel": "TheAudioDB API key",
-      "theAudioDbApiKeyHint": "TheAudioDB fills in the logos and photos fanart.tv lacks. It ships with TheAudioDB's free public key (123); you can replace it with your own, available from <link>its API page</link>. Leave it empty and TheAudioDB is never asked."
+      "theAudioDbApiKeyHint": "TheAudioDB fills in the logos and photos fanart.tv lacks. It ships with TheAudioDB's free public key (123); you can replace it with your own, available from <link>its API page</link>. Leave it empty and TheAudioDB is never asked.",
+      "itunesEnabledLabel": "Search Apple Music (iTunes)",
+      "discogsEnabledLabel": "Search Discogs",
+      "discogsTokenLabel": "Discogs token",
+      "discogsTokenStored": "Stored",
+      "discogsTokenMissing": "No token",
+      "discogsTokenHint": "Discogs is only queried with a personal access token, generated on <link>Discogs' developer settings page</link>. The stored token is never shown; leave the field empty to keep it."
     }
   },
   "preferences": {
@@ -1424,7 +1436,8 @@
       "emptyAlbums": "No albums found",
       "errorAdd": "Could not add it. Try again.",
       "errorSearch": "Could not search music. Try again.",
-      "prompt": "Search for an artist or an album to get started"
+      "prompt": "Search for an artist or an album to get started",
+      "sources_unavailable": "Could not query {sources}; the other results are shown."
     },
     "type": {
       "album": "Album",
@@ -1473,7 +1486,7 @@
       "follow": "Follow",
       "following": "Following",
       "followPending": "Following...",
-      "pending": "The discography is still being fetched from MusicBrainz. It can take a few minutes; meanwhile you see what has arrived.",
+      "pending": "The discography is still being fetched from the catalog. It can take a few minutes; meanwhile you see what has arrived.",
       "refresh": "Refresh",
       "empty": "No albums of this artist yet",
       "groups": {
@@ -1487,12 +1500,18 @@
         "label": "Show",
         "downloaded": "Downloaded",
         "all": "All"
+      },
+      "catalogs": "Catalogs",
+      "linkedBy": {
+        "REGISTRATION": "added from here",
+        "URL_RELATION": "linked by MusicBrainz",
+        "DISCOGRAPHY_OVERLAP": "matched by discography"
       }
     },
     "album": {
       "tracks": "Tracks",
       "disc": "Disc {number}",
-      "tracksPending": "The track list has not arrived from MusicBrainz yet.",
+      "tracksPending": "The track list has not arrived from the catalog yet.",
       "edition": "Edition",
       "position": "No.",
       "title": "Title",
@@ -1505,7 +1524,7 @@
       "download": "If the album has a download, it is deleted before the switch. Files already in the library are not touched.",
       "shared": "{count, plural, one {Another user has this album} other {# other users have this album}}: the switch affects them too.",
       "loading": "Loading editions...",
-      "empty": "MusicBrainz has no other editions of this album.",
+      "empty": "This album has no other editions.",
       "current": "Current",
       "trackCount": "{count, plural, one {# track} other {# tracks}}",
       "confirm": "Change",
@@ -1642,7 +1661,7 @@
         "addingAlbum": "Opening…",
         "inLibrary": "In your library",
         "back": "Back to results",
-        "tracksPending": "This album's track list has not arrived from MusicBrainz yet. Try again in a moment.",
+        "tracksPending": "This album's track list has not arrived yet. Try again in a moment.",
         "reloadTracks": "Reload tracks",
         "albumUnavailable": "The album could not be opened.",
         "shared": "The track you pick replaces the match for every user who has this track in a playlist, and is downloaded for you.",
@@ -1734,6 +1753,12 @@
         "add": "Add to the ticked albums",
         "adding": "Adding…"
       }
+    },
+    "sources": {
+      "MUSICBRAINZ": "MusicBrainz",
+      "DISCOGS": "Discogs",
+      "ITUNES": "Apple Music",
+      "SPOTIFY": "Spotify"
     }
   }
 }

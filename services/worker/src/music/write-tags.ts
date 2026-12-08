@@ -19,11 +19,11 @@ export interface MusicFileTags {
   genres: string[];
   isrc: string | null;
   compilation: boolean;
-  recordingMbid: string;
-  releaseMbid: string;
-  releaseGroupMbid: string;
+  recordingMbid: string | null;
+  releaseMbid: string | null;
+  releaseGroupMbid: string | null;
   artistMbids: string[];
-  albumArtistMbid: string;
+  albumArtistMbid: string | null;
   provenanceProvider: string | null;
   provenanceSource: string | null;
   provenanceEncodedAt: string | null;

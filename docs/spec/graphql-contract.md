@@ -3517,7 +3517,7 @@ Two cross-service rules are not in the SDL:
 | Queue / channel | Job | Payload |
 | :-- | :-- | :-- |
 | `music-convert` | `music-convert` (`jobId` `music-convert-<id>`) | `{ trackDownloadId: number }` |
-| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, published on Delete, Discard and correction |
+| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, published on Delete, Discard, correction and (`143`) Stop |
 
 **New keys**, stored on a track as `lastError`, all `retryable: true`:
 
@@ -3786,7 +3786,7 @@ their details answer `error.music.download_gone`.
 root; `files` (the selected audio files and the `.cue` files, `.cue` by extension,
 case-insensitive) and every `relativePath` are relative to it. The worker reports facts only: it
 sends `null`, never `0`, for anything unknown, never omits a field, and writes, moves and deletes
-nothing. `musicTorrentScanned` is where `api` refuses CUE images and matches files to tracks. Every
+nothing. `musicTorrentScanned` is where `api` refuses unsplittable CUE images (see § 141) and matches files to tracks. Every
 report is idempotent, and one about a deleted or replaced source is answered
 `error.music.download_gone`.
 
@@ -4032,6 +4032,216 @@ Stored keys (on `MusicTrackDownload` / `MusicTrack.lastError`, never thrown):
 | yt-dlp: sign in to confirm age / age-restricted, no YouTube cookies stored | `error.music.age_restricted` | `true` |
 | Same, with cookies stored | `error.music.age_restricted_with_cookies` | `true` |
 
+## 140 — Discogs and iTunes as music catalogs
+
+```graphql
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+}
+
+"""How an artist got linked to a catalog (REQ-9, REQ-11)."""
+enum MusicCatalogLinkReason {
+  REGISTRATION
+  URL_RELATION
+  DISCOGRAPHY_OVERLAP
+}
+
+type MusicCatalogLink {
+  source: MusicCatalogSource!
+  sourceId: String!
+  """The artist's page in that catalog."""
+  sourceUrl: String
+  linkedBy: MusicCatalogLinkReason!
+}
+
+type MusicArtistSearchResult {
+  """Null when MusicBrainz does not know this artist (was String!)."""
+  mbid: String
+  """The catalog this row's identity comes from (REQ-5)."""
+  source: MusicCatalogSource!
+  """The artist's id in `source` (the MBID when source is MUSICBRAINZ)."""
+  sourceId: String!
+  """The artist's page in `source`."""
+  sourceUrl: String
+  """Other catalogs where the same artist was found (REQ-5)."""
+  alsoIn: [MusicCatalogSource!]!
+  # name, disambiguation, artistType, country, artistId, logoUrl, thumbUrl, inLibrary unchanged
+}
+
+type MusicAlbumSearchResult {
+  """Null when MusicBrainz does not know this album (was String!)."""
+  mbid: String
+  """Null when the album's artist is not a MusicBrainz artist (was String!)."""
+  artistMbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  """The album's artist id in `source`. Null when the source's search does not give it (Discogs)."""
+  artistSourceId: String
+  sourceUrl: String
+  alsoIn: [MusicCatalogSource!]!
+  # title, artistName, primaryType, secondaryTypes, year, coverUrl, albumId, inLibrary unchanged
+}
+
+type MusicSearchResults {
+  artists: [MusicArtistSearchResult!]!
+  albums: [MusicAlbumSearchResult!]!
+  """Enabled sources that failed or timed out for this search (REQ-6, NFR-2)."""
+  unavailableSources: [MusicCatalogSource!]!
+}
+
+type MusicArtist {
+  """Null for an artist registered from another catalog (was String!)."""
+  mbid: String
+  """The catalog the artist was registered from."""
+  source: MusicCatalogSource!
+  """Every catalog the artist is linked to, its own source included (REQ-9)."""
+  catalogLinks: [MusicCatalogLink!]!
+  # every other field unchanged
+}
+
+type MusicAlbum {
+  """Null for an album registered from another catalog (was String!)."""
+  mbid: String
+  """Null for an album registered from another catalog (was String!)."""
+  editionMbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  sourceUrl: String
+  """Catalogs that filled fields its own source left empty (REQ-12, REQ-13)."""
+  enrichedFrom: [MusicCatalogSource!]!
+  # every other field unchanged
+}
+
+type MusicTrack {
+  """Null for a track of an album registered from another catalog (was String!)."""
+  recordingMbid: String
+  # every other field unchanged
+}
+
+"""Read by worker's music-file job."""
+type MusicFileTags {
+  recordingMbid: String      # was String!
+  releaseMbid: String        # was String!
+  releaseGroupMbid: String   # was String!
+  albumArtistMbid: String    # was String!
+  artistMbids: [String!]!    # unchanged; empty when unknown
+  # every other field unchanged
+}
+
+type Mutation {
+  """Exactly one of `mbid` or (`source` + `sourceId`) (REQ-7)."""
+  addMusicArtist(mbid: String, source: MusicCatalogSource, sourceId: String): MusicArtist!
+  addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
+}
+```
+
+The new Settings (`discogs_token` secret, the two `music_catalog_*_enabled` booleans) go through
+the existing `settings`/`updateSettings` surface, exactly as `fanart_client_key` and
+`theaudiodb_api_key` do. They add no operation.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `searchMusic` and every enabled source failed or timed out | `ServiceUnavailableException`, `error.music.catalog_unavailable` (text changes) | `No se pudo consultar ningún catálogo de música. Probá de nuevo en un rato.` |
+| `searchMusic` and only some sources failed | none — `unavailableSources` lists them | notice: `No se pudo consultar {sources}; se muestran los demás resultados.` (`web` catalog key `music.search.sources_unavailable`) |
+| `addMusicArtist`/`addMusicAlbum` with neither `mbid` nor `source`+`sourceId`, with both, or with only one of `source`/`sourceId` | `BadRequestException`, `error.music.invalid_catalog_reference` | `Referencia de catálogo inválida.` |
+| `addMusicArtist`/`addMusicAlbum` with a `source` that is disabled, or `DISCOGS` with no token stored | `BadRequestException`, `error.music.catalog_source_disabled` | `Ese catálogo no está habilitado en esta instalación.` |
+| `addMusicArtist`/`addMusicAlbum` and the source answers that the id does not exist | `NotFoundException`, `error.music.not_found` (text changes) | `El catálogo no tiene ese artista o álbum.` |
+| `addMusicArtist`/`addMusicAlbum` and Discogs or iTunes is unreachable or errors after retries | `ServiceUnavailableException`, `error.music.catalog_source_unavailable` (param `source`) | `No se pudo consultar {source}. Probá de nuevo en un rato.` |
+| `addMusicArtist`/`addMusicAlbum` with `source: DISCOGS` and Discogs rejects the token (401) | `ServiceUnavailableException`, `error.music.discogs_unauthorized` | `Discogs rechazó el token configurado en Settings → Música.` |
+| `musicAlbumEditions`/`setMusicAlbumEdition` on an album not registered from MusicBrainz | `BadRequestException`, `error.music.edition_unsupported` | `Este álbum no viene de MusicBrainz y no tiene otras ediciones.` |
+
+A failure while linking (REQ-11) or merging (REQ-12) a discography reaches no client: it happens in
+the background, is logged, and is retried on the next fetch.
+
+What each consumer does with them:
+
+- `web`: in search, it renders partial results with the `unavailableSources` notice and the full
+  error state only for `catalog_unavailable`. The add buttons show the error key's text inline and
+  leave the row addable, except `catalog_source_disabled`, which hides the add button for that row.
+  The album page hides the edition switch when `source` is not `MUSICBRAINZ`, so
+  `edition_unsupported` is only a guard. The artist page lists `catalogLinks`. Every `mbid` read
+  in `web` (`types/music.ts`, `actions/music.ts`, the music components) handles `null`. The add
+  action sends `source` + `sourceId` for every result, an MBID only for a `MUSICBRAINZ` one.
+- `worker`: it treats the four `MusicFileTags` MBID fields as optional and omits the matching tag
+  when one is null (REQ-16). No new error.
+
+Cross-service rules not in the SDL:
+
+- `mbid` stays on every type, nullable, and is never removed.
+- `addMusicArtist`/`addMusicAlbum` keep their names. `source: MUSICBRAINZ, sourceId: <mbid>` is
+  equivalent to `mbid: <mbid>`.
+- `sourceId` is opaque. `web` never parses it and only renders `sourceUrl`.
+- `unavailableSources` is non-null; `[]` on a clean search is not a failure.
+- `MusicFileTags.artistMbids` is `[]` when unknown, never `null` or `[null]`.
+- The `source` param of `error.music.catalog_source_unavailable` is the display name (`Discogs`,
+  `Apple Music`), interpolated as is.
+- `settings`/`updateSettings` return `stored` for a stored `discogs_token` (empty otherwise), and
+  `updateSettings` ignores an entry whose value is `stored`.
+
+## 141 — Split CUE disc images
+
+```graphql
+input MusicCueTrackInput {
+  """The cue's TRACK number."""
+  number: Int!
+
+  """The cue's TITLE for this track."""
+  title: String
+
+  """REM DISCNUMBER of the sheet, when present."""
+  discNumber: Int
+
+  """INDEX 01 in CD frames (1/75 s) from the start of the file."""
+  startFrame: Int!
+
+  """The next track's INDEX 01; null for the last track (to the end of the file)."""
+  endFrame: Int
+
+  """Length of the cut."""
+  durationMs: Int!
+}
+
+input MusicScannedFileInput {
+  # existing fields unchanged, cueTrackCount included
+
+  """
+  The cuttable tracks of a FLAC image; null for every other file, and for an image whose cue
+  cannot be cut (REQ-10): `cueTrackCount` > 1 with null here.
+  """
+  cueTracks: [MusicCueTrackInput!]
+}
+
+type MusicSegment {
+  startFrame: Int!
+  endFrame: Int
+
+  """The cue's TRACK number, for the output's name."""
+  trackNumber: Int!
+}
+
+type MusicConvertDetails {
+  # existing fields unchanged
+
+  """Set when `inputPath` is a disc image and only this range is the track."""
+  segment: MusicSegment
+}
+```
+
+`musicTrackConverted` keeps its signature. For a segment, `relativePath` is a new file beside the
+image, `conversion` is `CONVERTED` (lossy target) or `REMUXED` (FLAC output), `durationMs` is the
+cut's, and the `source*` facts are the image's.
+
+| Condition | Where | Retryable | Message the user sees |
+| :-- | :-- | :-- | :-- |
+| Image that is not FLAC | `error.music.cue_image_unsupported` on source and tracks | no | `Este torrent trae el disco en un solo archivo que no es FLAC. Solo se pueden separar imágenes FLAC: elegí otro torrent.` |
+| FLAC image with a cue that cannot be cut | `error.music.cue_invalid` on source and tracks (new) | no | `El .cue de este torrent está incompleto o no coincide con el audio: elegí otro torrent.` |
+| Cutting or converting one track fails | `127`'s existing conversion errors on that track | as `127` | unchanged |
+
+`worker` sends `cueTracks` from the scan and honours `segment` on conversion. `web` only translates
+the two keys.
+
 ## Known debt
 
 - **No codegen.** The whole "gap" section above exists because of this. Fixing it means adding
@@ -4042,3 +4252,26 @@ Stored keys (on `MusicTrackDownload` / `MusicTrack.lastError`, never thrown):
 Both items formerly logged here — `fetchGraphQL` logging full request bodies (including the
 plaintext login password) and the `CONFIG.authTtoken` typo — were fixed by `002-auth-login`
 (REQ-2, REQ-7). See `services/web/CLAUDE.md`'s Auth section for the current shape.
+
+## 142: Apple Music as the primary music catalog
+
+`MusicCatalogSource` gains `SPOTIFY`. `MusicEdition.mbid` is nullable and the type gains `source`,
+`sourceId` and `storefront`. `MusicAlbum.editionSourceId` is new. `setMusicAlbumEdition` takes
+exactly one of `editionMbid` (`MUSICBRAINZ`) or `editionSourceId` (`ITUNES`), else
+`error.music.invalid_catalog_reference`. `importSpotifyLink` no longer raises
+`error.music.spotify_album_no_match` for an album link. Detail:
+`features/142-apple-music-primary-catalog/spec.md`.
+
+## 143 — Stop and resume a music conversion
+
+No SDL change. `downloadStop` and `downloadStart` on a music source now also reach its conversions:
+Stop cancels or withdraws every queued or running one and the track reads `PAUSED` (its input is
+kept); Play requeues it on `music-convert` without downloading it again. Per album: on a shared
+torrent only the pressed album's conversions are touched.
+
+| Condition | GraphQL error | What the consumer does |
+| :-- | :-- | :-- |
+| `musicConvertStarted`/`musicTrackConverted`/`musicConvertFailed` for a track paused during its conversion | `error.music.download_gone` (existing key) | `worker`: abandon, remove what it wrote, report nothing (`127`) |
+| `downloadStop`/`downloadStart` with nothing to stop or resume | none, the `Download` is returned unchanged | `web`: refreshes the row |
+
+Detail: `features/143-music-conversion-stop/spec.md`.

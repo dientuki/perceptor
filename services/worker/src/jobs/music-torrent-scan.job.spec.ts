@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   scanned: vi.fn(),
   failed: vi.fn(),
   metadata: vi.fn(),
+  graphql: vi.fn(),
   fsWrites: [] as string[],
 }));
 
@@ -21,6 +22,9 @@ vi.mock('../api/music-torrent-scan-reports', () => ({
   musicTorrentScanStarted: (...a: unknown[]) => h.started(...a),
   musicTorrentScanned: (...a: unknown[]) => h.scanned(...a),
   musicTorrentScanFailed: (...a: unknown[]) => h.failed(...a),
+}));
+vi.mock('../api/graphql-client', () => ({
+  fetchGraphQL: (...a: unknown[]) => h.graphql(...a),
 }));
 vi.mock('../ffmpeg/metadata', () => ({
   getMetadata: (...a: unknown[]) => h.metadata(...a),
@@ -148,6 +152,7 @@ describe('handleMusicTorrentScan', () => {
       trackTag: 1,
       titleTag: 'Song 1',
       cueTrackCount: null,
+      cueTracks: null,
     });
     expect(reported[2]).toEqual({
       relativePath: 'CD1/03 Broken.flac',
@@ -158,10 +163,11 @@ describe('handleMusicTorrentScan', () => {
       trackTag: null,
       titleTag: null,
       cueTrackCount: null,
+      cueTracks: null,
     });
     for (const file of reported) {
       expect(Object.keys(file).sort()).toEqual(
-        ['codec', 'cueTrackCount', 'discTag', 'durationMs', 'readable', 'relativePath', 'titleTag', 'trackTag'],
+        ['codec', 'cueTrackCount', 'cueTracks', 'discTag', 'durationMs', 'readable', 'relativePath', 'titleTag', 'trackTag'],
       );
     }
     expect(h.fsWrites).toEqual([]);
@@ -181,7 +187,36 @@ describe('handleMusicTorrentScan', () => {
 
     const [, reported] = h.scanned.mock.calls[0] as [number, Record<string, unknown>[]];
     expect(reported).toHaveLength(1);
-    expect(reported[0]).toMatchObject({ relativePath: 'CD1/image.flac', readable: true, cueTrackCount: 3 });
+    expect(reported[0]).toMatchObject({ relativePath: 'CD1/image.flac', readable: true, cueTrackCount: 3, cueTracks: null });
+    expect(h.fsWrites).toEqual([]);
+  });
+
+  it('sends the cue tracks of a FLAC image in the mutation variables', async () => {
+    const actual = await vi.importActual<typeof import('../api/music-torrent-scan-reports')>(
+      '../api/music-torrent-scan-reports',
+    );
+    h.scanned.mockImplementation(actual.musicTorrentScanned);
+    h.graphql.mockResolvedValue({ musicTorrentScanned: true });
+    writeFileSync(join(inputDir, 'CD1', 'album.flac'), 'image');
+    writeFileSync(
+      join(inputDir, 'CD1', 'album.cue'),
+      'REM DISCNUMBER 1\nFILE "album.wav" WAVE\nTRACK 01 AUDIO\nTITLE "One"\nINDEX 01 00:00:00\nTRACK 02 AUDIO\nINDEX 01 04:00:00\n',
+    );
+    h.details.mockResolvedValue({ mediaSourceId: ID, inputDir, files: ['CD1/album.cue', 'CD1/album.flac'] });
+    probeBy({ 'album.flac': FLAC('1', '600') });
+
+    await handleMusicTorrentScan(asJob({ mediaSourceId: ID }));
+
+    expect(h.graphql).toHaveBeenCalledTimes(1);
+    const variables = h.graphql.mock.calls[0]?.[1] as { files: Record<string, unknown>[] };
+    expect(variables.files[0]).toMatchObject({
+      relativePath: 'CD1/album.flac',
+      cueTrackCount: 2,
+      cueTracks: [
+        { number: 1, title: 'One', discNumber: 1, startFrame: 0, endFrame: 18000, durationMs: 240000 },
+        { number: 2, title: null, discNumber: 1, startFrame: 18000, endFrame: null, durationMs: 360000 },
+      ],
+    });
     expect(h.fsWrites).toEqual([]);
   });
 

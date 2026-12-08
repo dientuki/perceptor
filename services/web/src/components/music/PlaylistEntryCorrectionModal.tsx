@@ -14,6 +14,7 @@ import MusicCover from "@/components/music/MusicCover";
 import PlaylistSyncButton from "@/components/music/PlaylistSyncButton";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
+import { referenceOf } from "@/lib/music-catalog";
 import { formatTrackDuration } from "@/lib/music-duration";
 import { playlistEntrySearchText } from "@/lib/music-playlist";
 import {
@@ -65,7 +66,7 @@ export default function PlaylistEntryCorrectionModal({
   const [query, setQuery] = useState(initialQuery);
   const [albums, setAlbums] = useState<MusicAlbumSearchResult[] | null>(null);
   const [isSearching, setIsSearching] = useState(true);
-  const [openingMbid, setOpeningMbid] = useState<string | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const [album, setAlbum] = useState<MusicAlbum | null>(null);
   const [isReloading, setIsReloading] = useState(false);
   const [trackId, setTrackId] = useState<string | null>(null);
@@ -140,13 +141,13 @@ export default function PlaylistEntryCorrectionModal({
   };
 
   const openAlbum = async (result: MusicAlbumSearchResult) => {
-    setOpeningMbid(result.mbid);
+    setOpeningId(result.sourceId);
     setError(null);
     setTrackId(null);
     try {
       let albumId = result.albumId === null ? null : String(result.albumId);
       if (!result.inLibrary || albumId === null) {
-        const added = await addMusicAlbumAction(result.mbid);
+        const added = await addMusicAlbumAction(referenceOf(result));
         if ("error" in added) {
           setError({ message: added.error, key: added.errorKey ?? null });
           return;
@@ -158,7 +159,7 @@ export default function PlaylistEntryCorrectionModal({
       console.error("Opening the album failed:", err);
       setError({ message: connectionFailed, key: null });
     } finally {
-      setOpeningMbid(null);
+      setOpeningId(null);
     }
   };
 
@@ -287,7 +288,7 @@ export default function PlaylistEntryCorrectionModal({
                 <ul className="max-h-[50vh] divide-y divide-gray-100 overflow-auto dark:divide-gray-800">
                   {albums.map((result) => (
                     <li
-                      key={result.mbid}
+                      key={result.sourceId}
                       className="flex items-center gap-3 py-2"
                     >
                       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
@@ -311,10 +312,10 @@ export default function PlaylistEntryCorrectionModal({
                       <button
                         type="button"
                         className={PICK_CLASS}
-                        disabled={openingMbid !== null}
+                        disabled={openingId !== null}
                         onClick={() => void openAlbum(result)}
                       >
-                        {openingMbid === result.mbid
+                        {openingId === result.sourceId
                           ? t("addingAlbum")
                           : result.inLibrary
                             ? t("pickAlbum")

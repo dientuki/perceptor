@@ -4,6 +4,7 @@ import { ModuleRef } from '@nestjs/core';
 import { SettingsService } from './settings.service';
 import { Setting } from './entities/setting.entity';
 import { SettingInput } from './dto/setting.input';
+import { MASKED_SETTING_KEYS, STORED_SETTING_MASK } from './settings.catalog';
 import { QbittorrentClient } from '@/clients/torrent/client';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { MediaServerIndexService } from '@/media-server-index/media-server-index.service';
@@ -57,6 +58,17 @@ const HIDDEN_SETTING_KEYS = new Set([
   'yt_dlp_version',
 ]);
 
+// Spec 140, NFR-6
+function toPublicRows<T extends { key: string; value: string }>(rows: T[]): T[] {
+  return rows
+    .filter((row) => !HIDDEN_SETTING_KEYS.has(row.key))
+    .map((row) =>
+      MASKED_SETTING_KEYS.has(row.key)
+        ? { ...row, value: row.value.trim() === '' ? '' : STORED_SETTING_MASK }
+        : row,
+    );
+}
+
 // Guards are applied per method, never at class level: `defaultUiLocale`
 // must answer an unauthenticated request (it is read while rendering
 // `/login`, before `web` knows who is asking). A class-level `AdminGuard`
@@ -108,8 +120,7 @@ export class SettingsResolver {
   @UseGuards(AdminGuard)
   @Query(() => [Setting], { name: 'settings' })
   async settings() {
-    const rows = await this.settingsService.findAll();
-    return rows.filter((row) => !HIDDEN_SETTING_KEYS.has(row.key));
+    return toPublicRows(await this.settingsService.findAll());
   }
 
   @UseGuards(AdminGuard)
@@ -121,9 +132,7 @@ export class SettingsResolver {
     // actually stored, not against this submission's own values.
     const before = await this.settingsService.getMap();
 
-    const result = (await this.settingsService.updateMany(entries)).filter(
-      (row) => !HIDDEN_SETTING_KEYS.has(row.key),
-    );
+    const result = toPublicRows(await this.settingsService.updateMany(entries));
 
     const changedDownloadsPath = entries.find(
       (entry) => entry.key === 'path_downloads',

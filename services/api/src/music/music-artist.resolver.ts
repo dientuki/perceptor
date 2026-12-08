@@ -4,6 +4,7 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicLibraryService } from './music-library.service';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicAlbum } from './entities/music-album.entity';
+import { MusicCatalogLink } from './entities/music-catalog-link.entity';
 
 @Resolver(() => MusicArtist)
 export class MusicArtistResolver {
@@ -17,6 +18,12 @@ export class MusicArtistResolver {
   @ResolveField(() => Boolean)
   async discographyPending(@Parent() artist: MusicArtist) {
     return this.library.isDiscographyPending(artist);
+  }
+
+  // Spec 140, REQ-9
+  @ResolveField(() => [MusicCatalogLink])
+  async catalogLinks(@Parent() artist: MusicArtist) {
+    return this.library.catalogLinksOf(artist.id);
   }
 
   @ResolveField(() => [MusicAlbum])

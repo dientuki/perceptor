@@ -9,6 +9,7 @@ type Props = {
   ownedHref: string | null;
   adding: boolean;
   error?: string | null;
+  canAdd?: boolean;
   onAdd: () => void;
 };
 
@@ -17,6 +18,7 @@ export default function MusicResultAction({
   ownedHref,
   adding,
   error = null,
+  canAdd = true,
   onAdd,
 }: Props) {
   const t = useTranslations("music.action");
@@ -34,9 +36,16 @@ export default function MusicResultAction({
 
   return (
     <div className="mt-2 flex flex-col gap-2">
-      <Button size="sm" onClick={onAdd} startIcon={<Plus />} disabled={adding}>
-        {adding ? t("adding") : t("add")}
-      </Button>
+      {canAdd && (
+        <Button
+          size="sm"
+          onClick={onAdd}
+          startIcon={<Plus />}
+          disabled={adding}
+        >
+          {adding ? t("adding") : t("add")}
+        </Button>
+      )}
       {error && (
         <p
           role="alert"

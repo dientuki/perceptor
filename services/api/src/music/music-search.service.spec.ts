@@ -2,6 +2,11 @@ import { MusicSearchService, musicSearchCacheKey } from './music-search.service'
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
+import { SettingsService } from '@/settings/settings.service';
+import { DiscogsClient } from '@/clients/discogs/client';
+import { ItunesClient } from '@/clients/itunes/client';
+import { itunesError } from '@/clients/itunes/errors';
+import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MbArtist, MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { ArtistImagesService, catalogImagesKey } from './artist-images.service';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
@@ -58,7 +63,9 @@ describe('MusicSearchService', () => {
   let registered: boolean;
   let musicBrainz: { searchArtists: jest.Mock; searchReleaseGroups: jest.Mock };
   let albums: RegisteredAlbum[];
-  let prisma: { musicArtist: { findMany: jest.Mock }; musicAlbum: { findMany: jest.Mock } };
+  let prisma: { musicArtistCatalogLink: { findMany: jest.Mock }; musicAlbum: { findMany: jest.Mock } };
+  let itunesEnabled: boolean;
+  let itunes: { searchArtists: jest.Mock; searchAlbums: jest.Mock };
 
   beforeEach(() => {
     store = new Map();
@@ -79,18 +86,24 @@ describe('MusicSearchService', () => {
         .mockResolvedValue([group(ALBUM_MBID), group(OTHER_ALBUM_MBID, { title: 'Darkness and Starlight' })]),
     };
     albums = [{ id: 10, mbid: ALBUM_MBID, owners: new Set([USER_A]) }];
+    const wanted = (where: { OR: { source: string; sourceId: { in: string[] } }[] }) =>
+      where.OR.find((clause) => clause.source === 'MUSICBRAINZ')?.sourceId.in ?? [];
     prisma = {
-      musicArtist: {
+      musicArtistCatalogLink: {
         findMany: jest.fn(async ({ where, select }) => {
-          const userId = select.albums.where.users.some.userId;
-          return registered && where.mbid.in.includes(ARTIST_MBID)
+          const userId = select.artist.select.albums.where.users.some.userId;
+          return registered && wanted(where).includes(ARTIST_MBID)
             ? [
                 {
-                  id: 1,
-                  mbid: ARTIST_MBID,
-                  logoUrl: 'https://assets.fanart.tv/stored-logo.png',
-                  thumbUrl: null,
-                  albums: albums.filter((a) => a.owners.has(userId)).map((a) => ({ id: a.id })),
+                  artistId: 1,
+                  source: 'MUSICBRAINZ',
+                  sourceId: ARTIST_MBID,
+                  artist: {
+                    id: 1,
+                    logoUrl: 'https://assets.fanart.tv/stored-logo.png',
+                    thumbUrl: null,
+                    albums: albums.filter((a) => a.owners.has(userId)).map((a) => ({ id: a.id })),
+                  },
                 },
               ]
             : [];
@@ -100,19 +113,33 @@ describe('MusicSearchService', () => {
         findMany: jest.fn(async ({ where, select }) => {
           const userId = select.users.where.userId;
           return albums
-            .filter((a) => where.mbid.in.includes(a.mbid))
+            .filter((a) => wanted(where).includes(a.mbid))
             .map((a) => ({
               id: a.id,
-              mbid: a.mbid,
+              source: 'MUSICBRAINZ',
+              sourceId: a.mbid,
               users: a.owners.has(userId) ? [{ userId }] : [],
             }));
         }),
       },
     };
+    itunesEnabled = false;
+    itunes = {
+      searchArtists: jest.fn().mockResolvedValue([]),
+      searchAlbums: jest.fn().mockResolvedValue([]),
+    };
+    const catalog = new CatalogSourcesService(
+      {
+        getMap: async () => ({ music_catalog_itunes_enabled: String(itunesEnabled) }),
+      } as unknown as SettingsService,
+      musicBrainz as unknown as MusicBrainzClient,
+      {} as DiscogsClient,
+      itunes as unknown as ItunesClient,
+    );
     service = new MusicSearchService(
       prisma as unknown as PrismaService,
       redis as unknown as RedisService,
-      musicBrainz as unknown as MusicBrainzClient,
+      catalog,
       images as unknown as ArtistImagesService,
     );
   });
@@ -122,7 +149,7 @@ describe('MusicSearchService', () => {
 
     expect(redis.set).toHaveBeenCalledTimes(1);
     const [key, payload, mode, ttl] = redis.set.mock.calls[0];
-    expect(key).toBe('music:search:the black mages');
+    expect(key).toBe('music:search:v2:MUSICBRAINZ:the black mages');
     expect([mode, ttl]).toEqual(['EX', 600]);
     const cached = JSON.parse(payload);
     for (const row of [...cached.artists, ...cached.albums]) {
@@ -170,7 +197,7 @@ describe('MusicSearchService', () => {
     );
   });
 
-  it('drops an album row with no credited artist, since artistMbid is non-null in the contract', async () => {
+  it('drops a MusicBrainz album row with no credited artist, which cannot be registered', async () => {
     musicBrainz.searchReleaseGroups.mockResolvedValue([
       group(ALBUM_MBID, { artistMbid: null }),
       group(OTHER_ALBUM_MBID),
@@ -182,19 +209,63 @@ describe('MusicSearchService', () => {
   });
 
   it('answers an empty query with empty lists and asks neither MusicBrainz nor Redis', async () => {
-    await expect(service.search('   ', USER_A)).resolves.toEqual({ artists: [], albums: [] });
+    await expect(service.search('   ', USER_A)).resolves.toEqual({
+      artists: [],
+      albums: [],
+      unavailableSources: [],
+    });
 
     expect(musicBrainz.searchArtists).not.toHaveBeenCalled();
     expect(redis.get).not.toHaveBeenCalled();
   });
 
-  it('caches nothing when MusicBrainz fails, so an outage is never replayed as no results', async () => {
+  it('caches nothing when every source fails, so an outage is never replayed as no results', async () => {
     musicBrainz.searchArtists.mockRejectedValue(musicBrainzError(503));
 
-    await expect(service.search('The Black Mages', USER_A)).rejects.toMatchObject({ status: 503 });
+    await expect(service.search('The Black Mages', USER_A)).rejects.toMatchObject({
+      status: 503,
+      response: { i18n: { key: 'error.music.catalog_unavailable' } },
+    });
 
     expect(redis.set).not.toHaveBeenCalled();
-    expect(store.has(musicSearchCacheKey('The Black Mages'))).toBe(false);
+    expect(store.has(musicSearchCacheKey('MUSICBRAINZ', 'The Black Mages'))).toBe(false);
+  });
+
+  // Spec 140, REQ-6 NFR-2: a failed or slow catalog is data in the answer, and
+  // nothing about it may be cached.
+  describe('partial failure', () => {
+    beforeEach(() => {
+      itunesEnabled = true;
+    });
+
+    it('returns the other sources and names the one that failed', async () => {
+      itunes.searchArtists.mockRejectedValue(itunesError('unavailable'));
+
+      const result = await service.search('The Black Mages', USER_A);
+
+      expect(result.unavailableSources).toEqual(['ITUNES']);
+      expect(result.albums).toHaveLength(2);
+      expect([...store.keys()]).toEqual(['music:search:v2:MUSICBRAINZ:the black mages']);
+    });
+
+    it('does not wait for a source past 8 s and never caches its late answer', async () => {
+      jest.useFakeTimers();
+      try {
+        let answer: (rows: never[]) => void = () => undefined;
+        itunes.searchAlbums.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+        const pending = service.search('The Black Mages', USER_A);
+        await jest.advanceTimersByTimeAsync(8_000);
+        const result = await pending;
+        answer([]);
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(result.unavailableSources).toEqual(['ITUNES']);
+        expect(store.has(musicSearchCacheKey('ITUNES', 'The Black Mages'))).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   // Spec 130, REQ-14 REQ-15 NFR-1 AC-18: image fields are layered on after the shared

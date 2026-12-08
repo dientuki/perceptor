@@ -40,20 +40,20 @@ export class MusicFileTags {
   @Field()
   compilation: boolean;
 
-  @Field()
-  recordingMbid: string;
+  @Field(() => String, { nullable: true })
+  recordingMbid: string | null;
 
-  @Field()
-  releaseMbid: string;
+  @Field(() => String, { nullable: true })
+  releaseMbid: string | null;
 
-  @Field()
-  releaseGroupMbid: string;
+  @Field(() => String, { nullable: true })
+  releaseGroupMbid: string | null;
 
   @Field(() => [String])
   artistMbids: string[];
 
-  @Field()
-  albumArtistMbid: string;
+  @Field(() => String, { nullable: true })
+  albumArtistMbid: string | null;
 
   // Spec 136, REQ-1 REQ-2
   @Field(() => String, {

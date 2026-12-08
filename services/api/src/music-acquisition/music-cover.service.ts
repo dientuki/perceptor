@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { MusicCatalogSource } from '@prisma/client';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { MusicFilesService } from './music-files.service';
 
@@ -10,7 +11,13 @@ const STAGING_DIR = '.perceptor/music-cover';
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export type CoverAlbum = { id: number; mbid: string; editionMbid: string };
+export type CoverAlbum = {
+  id: number;
+  mbid: string | null;
+  editionMbid: string | null;
+  coverOriginalUrl: string | null;
+  source?: MusicCatalogSource;
+};
 
 // Spec 138, REQ-4
 export const COVER_TIERS = ['250', '500', '1200', 'original'] as const;
@@ -73,10 +80,22 @@ export class MusicCoverService {
     }
 
     const downward = COVER_TIERS.slice(0, needed + 1).reverse();
-    const candidates = [
-      ...downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/release/${album.editionMbid}/${caaImage(tier)}` })),
-      ...downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/release-group/${album.mbid}/${caaImage(tier)}` })),
-    ];
+    // Spec 140, REQ-17
+    const archived = [
+      album.editionMbid === null ? null : `release/${album.editionMbid}`,
+      album.mbid === null ? null : `release-group/${album.mbid}`,
+    ].filter((path): path is string => path !== null);
+    const candidates: { tier: CoverTier; url: string }[] = archived.flatMap((path) =>
+      downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/${path}/${caaImage(tier)}` })),
+    );
+    if (album.coverOriginalUrl !== null) {
+      const own = { tier: 'original' as const, url: album.coverOriginalUrl };
+      // Spec 142, REQ-10
+      const ownFirst =
+        album.source === MusicCatalogSource.ITUNES || album.source === MusicCatalogSource.SPOTIFY;
+      if (ownFirst) candidates.unshift(own);
+      else candidates.push(own);
+    }
     const misses: string[] = [];
     for (const { tier, url } of candidates) {
       try {

@@ -3,8 +3,6 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SpotifyEmbedClient } from '@/clients/spotify-embed/client';
 import { requireSpotifyReference } from '@/clients/spotify-embed/playlist-reference';
-import { MusicBrainzClient } from '@/clients/musicbrainz/client';
-import { MusicRegistrationService } from '@/music/music-registration.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { GENRE_INCLUDE, toMusicAlbum, toMusicTrack } from '@/music/rows';
 import { i18nError } from '@/i18n/i18n-error';
@@ -12,7 +10,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { errorKeyOf } from './playlist-run.service';
 import { MusicPlaylistsService } from './music-playlists.service';
 import { SpotifyTrackResolver } from './spotify-track-resolver';
-import { baseTitle, chooseAlbumReleaseGroup, primaryArtist } from './recording-match';
+import { SpotifyAlbumRegistrar } from './spotify-album-registrar';
 import {
   SpotifyLinkImport,
   SpotifyLinkKind,
@@ -25,8 +23,7 @@ export class SpotifyLinkService {
     private readonly prisma: PrismaService,
     private readonly capabilities: MediaCapabilitiesService,
     private readonly embed: SpotifyEmbedClient,
-    private readonly musicBrainz: MusicBrainzClient,
-    private readonly registration: MusicRegistrationService,
+    private readonly albums: SpotifyAlbumRegistrar,
     private readonly acquisition: MusicAcquisitionService,
     private readonly playlists: MusicPlaylistsService,
     private readonly resolver: SpotifyTrackResolver,
@@ -50,37 +47,21 @@ export class SpotifyLinkService {
     }
   }
 
-  // Spec 129, REQ-15 AC-19 AC-20 AC-22
+  // Spec 129, REQ-15; Spec 142, REQ-11 AC-7 AC-8
   private async importAlbum(
     spotifyId: string,
     userId: string,
   ): Promise<SpotifyLinkImport> {
-    const [page, year] = await Promise.all([
-      this.embed.album(spotifyId),
-      this.embed.albumReleaseYear(spotifyId),
-    ]);
-    const groups = await this.musicBrainz.searchAlbumReleaseGroups(
-      baseTitle(page.name),
-      primaryArtist(page.artistLine),
-    );
-    const chosen = chooseAlbumReleaseGroup(
-      { name: page.name, artistLine: page.artistLine },
-      groups,
-    );
-    if (chosen === null)
-      throw i18nError.notFound(ERROR_KEYS.MUSIC_SPOTIFY_ALBUM_NO_MATCH, {
-        artist: page.artistLine,
-        name: page.name,
-      });
-    const album = await this.registration.addAlbum(chosen.mbid, userId, {
-      year,
-      trackCount: page.entries.length,
+    const albumId = await this.albums.register(spotifyId, userId);
+    await this.acquisition.acquireAlbum(albumId, userId);
+    const album = await this.prisma.musicAlbum.findUniqueOrThrow({
+      where: { id: albumId },
+      include: GENRE_INCLUDE,
     });
-    await this.acquisition.acquireAlbum(album.id, userId);
     return {
       kind: SpotifyLinkKind.ALBUM,
       playlist: null,
-      album,
+      album: toMusicAlbum(album),
       track: null,
     };
   }

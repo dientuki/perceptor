@@ -60,9 +60,18 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS]:
     'This title is already being refreshed, try again in a moment',
   [ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE]:
-    'Could not reach MusicBrainz. Try again in a while.',
-  [ERROR_KEYS.MUSIC_NOT_FOUND]: 'MusicBrainz has no such artist or album.',
+    'Could not reach any music catalog. Try again in a while.',
+  [ERROR_KEYS.MUSIC_NOT_FOUND]: 'The catalog has no such artist or album.',
+  [ERROR_KEYS.MUSIC_INVALID_CATALOG_REFERENCE]: 'Invalid catalog reference.',
+  [ERROR_KEYS.MUSIC_CATALOG_SOURCE_DISABLED]:
+    'That catalog is not enabled on this installation.',
+  [ERROR_KEYS.MUSIC_CATALOG_SOURCE_UNAVAILABLE]:
+    'Could not reach {source}. Try again in a while.',
+  [ERROR_KEYS.MUSIC_DISCOGS_UNAUTHORIZED]:
+    'Discogs rejected the token configured in Settings → Music.',
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]:
+    'This album has only one edition.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
     'That edition does not belong to this album.',
   [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',
@@ -133,7 +142,9 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_TORRENT_NO_METADATA]:
     'The torrent did not get its metadata within 10 minutes. Try again or pick another one.',
   [ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED]:
-    'This torrent holds the disc as a single file with a .cue. It cannot be split into tracks yet: pick another torrent.',
+    'This torrent holds the disc as a single file that is not FLAC. Only FLAC images can be split: pick another torrent.',
+  [ERROR_KEYS.MUSIC_CUE_INVALID]:
+    'This torrent\'s .cue is incomplete or does not match the audio: pick another torrent.',
   [ERROR_KEYS.MUSIC_TORRENT_NO_MATCH]:
     'No file in the torrent matches the album tracks.',
   [ERROR_KEYS.MUSIC_SCAN_FAILED]: 'Reading the torrent files failed.',

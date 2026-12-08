@@ -7,8 +7,8 @@ export class MusicTrack {
   @Field(() => Int)
   id: number;
 
-  @Field()
-  recordingMbid: string;
+  @Field(() => String, { nullable: true })
+  recordingMbid: string | null;
 
   @Field(() => Int)
   discNumber: number;

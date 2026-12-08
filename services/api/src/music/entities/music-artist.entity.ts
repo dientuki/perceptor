@@ -1,5 +1,7 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { MusicAlbum } from './music-album.entity';
+import { MusicCatalogSource } from './music-catalog.enum';
+import { MusicCatalogLink } from './music-catalog-link.entity';
 
 // Spec 125, REQ-6 REQ-10 REQ-13
 @ObjectType()
@@ -7,8 +9,17 @@ export class MusicArtist {
   @Field(() => Int)
   id: number;
 
-  @Field()
-  mbid: string;
+  @Field(() => String, { nullable: true })
+  mbid: string | null;
+
+  // Spec 140, REQ-9
+  @Field(() => MusicCatalogSource, { description: 'The catalog the artist was registered from.' })
+  source: MusicCatalogSource;
+
+  @Field(() => [MusicCatalogLink], {
+    description: 'Every catalog the artist is linked to, its own source included.',
+  })
+  catalogLinks?: MusicCatalogLink[];
 
   @Field()
   name: string;

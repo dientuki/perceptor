@@ -329,7 +329,7 @@ type Download {
 
 type MusicTrack {
   id: Int!
-  recordingMbid: String!
+  recordingMbid: String
   discNumber: Int!
   position: Int!
   title: String!
@@ -433,6 +433,14 @@ type MusicTrackDownloadDetails {
   recordingDisambiguation: String
 }
 
+type MusicSegment {
+  startFrame: Int!
+  endFrame: Int
+
+  """The cue's TRACK number, for the output's name."""
+  trackNumber: Int!
+}
+
 """
 Service-only (SERVICE_TOKEN). Read by the worker when it starts a conversion.
 """
@@ -450,6 +458,9 @@ type MusicConvertDetails {
 
   """`music_conversion_enabled`."""
   conversionEnabled: Boolean!
+
+  """Set when `inputPath` is a disc image and only this range is the track."""
+  segment: MusicSegment
 }
 
 """
@@ -470,11 +481,11 @@ type MusicFileTags {
   genres: [String!]!
   isrc: String
   compilation: Boolean!
-  recordingMbid: String!
-  releaseMbid: String!
-  releaseGroupMbid: String!
+  recordingMbid: String
+  releaseMbid: String
+  releaseGroupMbid: String
   artistMbids: [String!]!
-  albumArtistMbid: String!
+  albumArtistMbid: String
 
   """
   `youtube` or `torrent`; null when the source is unknown (written as PERCEPTOR_PROVIDER).
@@ -1195,7 +1206,19 @@ type TmdbList {
 }
 
 type MusicArtistSearchResult {
-  mbid: String!
+  mbid: String
+
+  """The catalog this row's identity comes from."""
+  source: MusicCatalogSource!
+
+  """The artist's id in `source`."""
+  sourceId: String!
+
+  """The artist's page in `source`."""
+  sourceUrl: String
+
+  """Other catalogs where the same artist was found."""
+  alsoIn: [MusicCatalogSource!]!
   name: String!
   disambiguation: String
   artistType: String
@@ -1218,12 +1241,34 @@ type MusicArtistSearchResult {
   inLibrary: Boolean!
 }
 
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+  SPOTIFY
+}
+
 type MusicAlbumSearchResult {
   """MusicBrainz release-group id."""
-  mbid: String!
+  mbid: String
+
+  """The catalog this row's identity comes from."""
+  source: MusicCatalogSource!
+
+  """The album's id in `source`."""
+  sourceId: String!
+
+  """The album's artist id in `source`."""
+  artistSourceId: String
+
+  """The album's page in `source`."""
+  sourceUrl: String
+
+  """Other catalogs where the same album was found."""
+  alsoIn: [MusicCatalogSource!]!
   title: String!
   artistName: String!
-  artistMbid: String!
+  artistMbid: String
   primaryType: String
   secondaryTypes: [String!]!
   year: Int
@@ -1237,11 +1282,20 @@ type MusicAlbumSearchResult {
 type MusicSearchResults {
   artists: [MusicArtistSearchResult!]!
   albums: [MusicAlbumSearchResult!]!
+
+  """Enabled sources that failed or timed out for this search."""
+  unavailableSources: [MusicCatalogSource!]!
 }
 
 type MusicAlbum {
   id: Int!
-  mbid: String!
+  mbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  sourceUrl: String
+
+  """Catalogs that filled fields its own source left empty."""
+  enrichedFrom: [MusicCatalogSource!]!
   title: String!
   primaryType: String
   secondaryTypes: [String!]!
@@ -1253,7 +1307,12 @@ type MusicAlbum {
   year: Int
   coverUrl: String
   genres: [String!]!
-  editionMbid: String!
+  editionMbid: String
+
+  """
+  The selected edition's id in `source`. Equals sourceId for a single-edition album.
+  """
+  editionSourceId: String
   barcode: String
   inLibrary: Boolean!
 
@@ -1267,9 +1326,31 @@ type MusicAlbum {
   artist: MusicArtist!
 }
 
+type MusicCatalogLink {
+  source: MusicCatalogSource!
+  sourceId: String!
+
+  """The artist's page in that catalog."""
+  sourceUrl: String
+  linkedBy: MusicCatalogLinkReason!
+}
+
+"""How an artist got linked to a catalog."""
+enum MusicCatalogLinkReason {
+  REGISTRATION
+  URL_RELATION
+  DISCOGRAPHY_OVERLAP
+}
+
 type MusicArtist {
   id: Int!
-  mbid: String!
+  mbid: String
+
+  """The catalog the artist was registered from."""
+  source: MusicCatalogSource!
+
+  """Every catalog the artist is linked to, its own source included."""
+  catalogLinks: [MusicCatalogLink!]!
   name: String!
   disambiguation: String
   artistType: String
@@ -1325,8 +1406,19 @@ enum MusicLibraryView {
 }
 
 type MusicEdition {
-  """MusicBrainz release id."""
-  mbid: String!
+  """MusicBrainz release id; null for an Apple Music edition."""
+  mbid: String
+
+  """The catalog this edition comes from."""
+  source: MusicCatalogSource!
+
+  """
+  The edition's id in `source` (the release MBID for MUSICBRAINZ, the collection id for ITUNES).
+  """
+  sourceId: String!
+
+  """ISO 3166-1 alpha-2 storefront the edition was read from (ITUNES only)."""
+  storefront: String
   title: String!
   date: String
   country: String
@@ -2144,13 +2236,17 @@ type Mutation {
   """
   Registers the artist and follows its whole discography. Returns before the discography arrives.
   """
-  addMusicArtist(mbid: String!): MusicArtist!
+  addMusicArtist(mbid: String, source: MusicCatalogSource, sourceId: String): MusicArtist!
 
   """
   Registers one album (release group) and its artist; adds only that album to the caller's library.
   """
-  addMusicAlbum(mbid: String!): MusicAlbum!
-  setMusicAlbumEdition(albumId: Int!, editionMbid: String!): MusicAlbum!
+  addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
+
+  """
+  Exactly one of `editionMbid` (a MUSICBRAINZ album) or `editionSourceId` (an ITUNES album).
+  """
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String): MusicAlbum!
   removeMusicArtist(id: Int!): TitleRemoval!
   removeMusicAlbum(id: Int!): TitleRemoval!
 
@@ -2355,6 +2451,33 @@ input MusicScannedFileInput {
   The number of tracks a .cue beside this file describes in it; null when no .cue refers to it.
   """
   cueTrackCount: Int
+
+  """
+  The cuttable tracks of a FLAC image; null for every other file, and for an image whose cue cannot be cut: `cueTrackCount` > 1 with null here.
+  """
+  cueTracks: [MusicCueTrackInput!]
+}
+
+input MusicCueTrackInput {
+  """The cue's TRACK number."""
+  number: Int!
+
+  """The cue's TITLE for this track."""
+  title: String
+
+  """REM DISCNUMBER of the sheet, when present."""
+  discNumber: Int
+
+  """INDEX 01 in CD frames (1/75 s) from the start of the file."""
+  startFrame: Int!
+
+  """
+  The next track's INDEX 01; null for the last track (to the end of the file).
+  """
+  endFrame: Int
+
+  """Length of the cut."""
+  durationMs: Int!
 }
 
 enum TorrentGroupScope {

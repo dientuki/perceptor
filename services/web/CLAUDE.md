@@ -962,6 +962,17 @@ An album can also be acquired from a torrent. Every call goes through `src/actio
   `DownloadRow` shows "Compartido con: …" from `Download.sharedWithAlbums`, and Stop/Play on such a
   row open `SharedMusicTorrentModal` first, since they act on the torrent for every album.
 
+## Additional music catalogs (`140-music-additional-catalogs`)
+
+- **Source badges.** `CatalogSourceBadge` names the catalog a music row comes from (linking to
+  `sourceUrl` when there is one) and the other catalogs in `alsoIn`.
+- **Add by reference.** `addMusicArtistAction`/`addMusicAlbumAction` take a
+  `{ source, sourceId }` (`MusicCatalogReference`, `src/lib/music-catalog.ts`), never a bare MBID.
+  `mbid` is `null` outside MusicBrainz; the playlist correction modal lists only rows that have one.
+- **`discogs_token` is write-only.** `getSettings` reduces a non-empty value to the mask `stored`,
+  so `MusicCatalogsPanel` only knows whether one exists. A blank field is not sent and keeps the
+  stored token.
+
 ## UI origin: TailAdmin template
 
 `src/layout/`, `src/components/common|form|ui`, and `src/context/` come from the TailAdmin Next.js

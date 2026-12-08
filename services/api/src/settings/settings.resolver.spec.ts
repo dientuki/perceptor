@@ -259,3 +259,44 @@ describe('SettingsResolver secret filtering', () => {
     expect(JSON.stringify(result)).not.toContain('subdivx-secret');
   });
 });
+
+// This suite exists because otherwise the Discogs token would reach `web` in
+// clear text through `settings` or the `updateSettings` result, with no error
+// anywhere: it is a plain Setting row that must still be listed, so the
+// hidden-key filter does not cover it. Spec 140, NFR-6.
+describe('SettingsResolver discogs_token masking', () => {
+  const build = (token: string) => {
+    const rows = [
+      { key: 'discogs_token', value: token },
+      { key: 'movie_db_api_key', value: 'tmdb-key' },
+    ];
+    const settingsService = {
+      findAll: jest.fn().mockResolvedValue(rows),
+      getMap: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue(rows),
+    } as unknown as SettingsService;
+    return new SettingsResolver(
+      settingsService,
+      {} as QbittorrentClient,
+      {} as MediaRootsService,
+      {} as MediaServerIndexService,
+      { get: jest.fn() } as unknown as ModuleRef,
+    );
+  };
+
+  it.each([
+    ['real-token', 'stored'],
+    ['', ''],
+    ['  ', ''],
+  ])('reports a stored value of %j as %j and leaves other keys alone', async (token, shown) => {
+    const expected = [
+      { key: 'discogs_token', value: shown },
+      { key: 'movie_db_api_key', value: 'tmdb-key' },
+    ];
+
+    await expect(build(token).settings()).resolves.toEqual(expected);
+    await expect(
+      build(token).updateSettings([{ key: 'ui_locale', value: 'en' }]),
+    ).resolves.toEqual(expected);
+  });
+});

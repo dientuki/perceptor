@@ -5,7 +5,9 @@ import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { TitleRemoval } from '@/media/entities/title-removal.entity';
 import { MusicSearchService } from './music-search.service';
 import { MusicRegistrationService } from './music-registration.service';
-import { MusicLibraryService } from './music-library.service';
+import { EditionReference, MusicLibraryService } from './music-library.service';
+import { i18nError } from '@/i18n/i18n-error';
+import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicSearchResults } from './entities/music-search-results.entity';
 import { MusicLibraryPage } from './entities/music-library-page.entity';
 import { MusicLibraryView } from './entities/music-library-view.enum';
@@ -13,9 +15,22 @@ import { MusicAlbumSort } from './entities/music-album-sort.enum';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicEdition } from './entities/music-edition.entity';
+import { MusicCatalogSource } from './entities/music-catalog.enum';
 
 function callerId(principal: AuthPrincipal): string {
   return principal.type === 'user' ? principal.id : '';
+}
+
+// Spec 142, REQ-13 AC-13
+function parseEditionReference(
+  editionMbid: string | null | undefined,
+  editionSourceId: string | null | undefined,
+): EditionReference {
+  const mbid = editionMbid ?? null;
+  const sourceId = editionSourceId ?? null;
+  if (mbid !== null && sourceId === null) return { editionMbid: mbid };
+  if (mbid === null && sourceId !== null) return { editionSourceId: sourceId };
+  throw i18nError.badRequest(ERROR_KEYS.MUSIC_INVALID_CATALOG_REFERENCE);
 }
 
 // Spec 125, REQ-2
@@ -75,9 +90,15 @@ export class MusicResolver {
     description:
       'Registers the artist and follows its whole discography. Returns before the discography arrives.',
   })
-  async addMusicArtist(@Args('mbid') mbid: string, @CurrentUser() principal: AuthPrincipal) {
+  async addMusicArtist(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('mbid', { type: () => String, nullable: true }) mbid?: string | null,
+    @Args('source', { type: () => MusicCatalogSource, nullable: true })
+    source?: MusicCatalogSource | null,
+    @Args('sourceId', { type: () => String, nullable: true }) sourceId?: string | null,
+  ) {
     await this.capabilities.assertMusicEnabled();
-    return this.registration.addArtist(mbid, callerId(principal));
+    return this.registration.addArtistByReference({ mbid, source, sourceId }, callerId(principal));
   }
 
   @Mutation(() => MusicAlbum, {
@@ -85,19 +106,34 @@ export class MusicResolver {
     description:
       "Registers one album (release group) and its artist; adds only that album to the caller's library.",
   })
-  async addMusicAlbum(@Args('mbid') mbid: string, @CurrentUser() principal: AuthPrincipal) {
-    await this.capabilities.assertMusicEnabled();
-    return this.registration.addAlbum(mbid, callerId(principal));
-  }
-
-  @Mutation(() => MusicAlbum, { name: 'setMusicAlbumEdition' })
-  async setMusicAlbumEdition(
-    @Args('albumId', { type: () => Int }) albumId: number,
-    @Args('editionMbid') editionMbid: string,
+  async addMusicAlbum(
     @CurrentUser() principal: AuthPrincipal,
+    @Args('mbid', { type: () => String, nullable: true }) mbid?: string | null,
+    @Args('source', { type: () => MusicCatalogSource, nullable: true })
+    source?: MusicCatalogSource | null,
+    @Args('sourceId', { type: () => String, nullable: true }) sourceId?: string | null,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.library.setEdition(albumId, editionMbid, callerId(principal));
+    return this.registration.addAlbumByReference({ mbid, source, sourceId }, callerId(principal));
+  }
+
+  @Mutation(() => MusicAlbum, {
+    name: 'setMusicAlbumEdition',
+    description:
+      'Exactly one of `editionMbid` (a MUSICBRAINZ album) or `editionSourceId` (an ITUNES album).',
+  })
+  async setMusicAlbumEdition(
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('editionMbid', { type: () => String, nullable: true }) editionMbid?: string | null,
+    @Args('editionSourceId', { type: () => String, nullable: true }) editionSourceId?: string | null,
+  ) {
+    await this.capabilities.assertMusicEnabled();
+    return this.library.setEdition(
+      albumId,
+      parseEditionReference(editionMbid, editionSourceId),
+      callerId(principal),
+    );
   }
 
   @Mutation(() => TitleRemoval, { name: 'removeMusicArtist' })

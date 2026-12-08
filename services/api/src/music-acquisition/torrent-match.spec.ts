@@ -1,5 +1,6 @@
 import {
-  cueImages,
+  expandImages,
+  imageRefusal,
   matchFiles,
   MatchableTrack,
   numbersFromName,
@@ -415,19 +416,78 @@ describe('matchFiles', () => {
   });
 });
 
-describe('cueImages', () => {
-  it('flags a file a cue describes as more than one track', () => {
-    const files = [
-      file('OK Computer.flac', 3_200_000, { cueTrackCount: 12 }),
-      file('01 - Airbag.flac', 284_000, { cueTrackCount: 1 }),
-      file('02 - Paranoid Android.flac', 383_000),
-    ];
-    expect(cueImages(files)).toEqual(['OK Computer.flac']);
+// Spec 141, REQ-1 REQ-4 REQ-9 REQ-10
+describe('disc images', () => {
+  const cuesOf = (tracks: typeof OK_COMPUTER, discNumber?: number) =>
+    tracks.map((track, index) => ({
+      number: track.position,
+      title: track.title,
+      discNumber: discNumber ?? null,
+      startFrame: index * 20_000,
+      endFrame: index === tracks.length - 1 ? null : (index + 1) * 20_000,
+      durationMs: track.durationMs as number,
+    }));
+  const image = (path: string, extra: Partial<ScannedFile> = {}) =>
+    file(path, 3_200_000, {
+      cueTrackCount: OK_COMPUTER.length,
+      codec: 'flac',
+      cueTracks: cuesOf(OK_COMPUTER),
+      ...extra,
+    });
+
+  it('reads no track number or title from the name of the image', () => {
+    const entries = expandImages([image('01 - Karma Police.flac')]);
+    const result = matchFiles(entries, OK_COMPUTER, { discCount: 1 });
+    expect(result.matches.map((m) => [m.trackId, m.file.cue?.number])).toEqual(
+      OK_COMPUTER.map((track) => [track.id, track.position]),
+    );
+    expect(result.unmatchedFiles).toEqual([]);
   });
 
-  it('accepts a per-track cue that describes one track per file', () => {
+  it('refuses a non-FLAC image as unsupported and an uncuttable FLAC one as invalid', () => {
+    expect(imageRefusal([image('album.ape', { codec: 'ape' })])).toBe(
+      'unsupported',
+    );
+    expect(imageRefusal([image('album.flac', { codec: 'wavpack' })])).toBe(
+      'unsupported',
+    );
+    expect(imageRefusal([image('album.flac', { cueTracks: null })])).toBe(
+      'invalid',
+    );
+    expect(imageRefusal([image('album.flac')])).toBeNull();
     expect(
-      cueImages(okComputerFiles().map((f) => ({ ...f, cueTrackCount: 1 }))),
-    ).toEqual([]);
+      imageRefusal(okComputerFiles().map((f) => ({ ...f, cueTrackCount: 1 }))),
+    ).toBeNull();
+  });
+
+  it('fills two discs from one image each, reading the disc from the folder or file name', () => {
+    const discs = [OK_COMPUTER.slice(0, 6), OK_COMPUTER.slice(6)].map(
+      (half, disc) =>
+        half.map((track, index) => ({
+          ...track,
+          discNumber: disc + 1,
+          position: index + 1,
+        })),
+    );
+    const tracks = discs.flat();
+    for (const paths of [
+      ['CD1/album.flac', 'CD2/album.flac'],
+      ['Album Disc 1.flac', 'Album Disc 2.flac'],
+    ]) {
+      const entries = expandImages(
+        paths.map((path, disc) =>
+          image(path, {
+            cueTracks: cuesOf(discs[disc]).map((cue) => ({
+              ...cue,
+              title: null,
+            })),
+          }),
+        ),
+      );
+      const result = matchFiles(entries, tracks, { discCount: 2 });
+      expect(result.matches).toHaveLength(tracks.length);
+      expect(pairs(result)[tracks[0].id]).toBe(paths[0]);
+      expect(pairs(result)[tracks[tracks.length - 1].id]).toBe(paths[1]);
+    }
   });
 });

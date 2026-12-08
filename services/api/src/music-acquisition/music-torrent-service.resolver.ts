@@ -1,3 +1,4 @@
+import { ParseArrayPipe } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AllowService } from '@/auth/decorators/allow-service.decorator';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
@@ -47,7 +48,11 @@ export class MusicTorrentServiceResolver {
   musicTorrentScanned(
     @CurrentUser() principal: AuthPrincipal,
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
-    @Args('files', { type: () => [MusicScannedFileInput] })
+    @Args(
+      'files',
+      { type: () => [MusicScannedFileInput] },
+      new ParseArrayPipe({ items: MusicScannedFileInput, whitelist: true }),
+    )
     files: MusicScannedFileInput[],
   ): Promise<boolean> {
     assertService(principal);

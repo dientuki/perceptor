@@ -9,6 +9,8 @@ import { MusicPlaylistsService } from './music-playlists.service';
 import { PlaylistRunService } from './playlist-run.service';
 import { SpotifyLinkService } from './spotify-link.service';
 import { SpotifyTrackResolver } from './spotify-track-resolver';
+import { SpotifyAlbumRegistrar } from './spotify-album-registrar';
+import { AppleTrackStep } from './apple-track-step';
 
 // Spec 129, T007
 @Module({
@@ -20,6 +22,8 @@ import { SpotifyTrackResolver } from './spotify-track-resolver';
   ],
   providers: [
     SpotifyEmbedClient,
+    SpotifyAlbumRegistrar,
+    AppleTrackStep,
     SpotifyTrackResolver,
     PlaylistRunService,
     SpotifyLinkService,

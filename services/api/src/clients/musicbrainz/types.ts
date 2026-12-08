@@ -5,6 +5,10 @@ export interface MbRawGenre {
   count?: number;
 }
 
+export interface MbRawUrlRelations {
+  relations?: { url?: { resource?: string } }[];
+}
+
 export interface MbRawArtist {
   id: string;
   name: string;
@@ -144,6 +148,8 @@ export interface MbEdition {
   format: string | null;
   trackCount: number;
   disambiguation: string | null;
+  // Spec 142, REQ-8
+  barcode?: string | null;
 }
 
 export interface MbTrack {

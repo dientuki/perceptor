@@ -41,7 +41,12 @@ import {
   preselectShared,
 } from './torrent-files';
 import { assignFiles, FolderChoice, folderChoicesOf } from './torrent-assign';
-import { cueImages, matchFiles, ScannedFile } from './torrent-match';
+import {
+  expandImages,
+  imageRefusal,
+  matchFiles,
+  ScannedFile,
+} from './torrent-match';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { MusicFilesService } from './music-files.service';
 import {
@@ -96,6 +101,8 @@ function toScannedFile(file: MusicScannedFileInput): ScannedFile {
     trackTag: file.trackTag ?? null,
     titleTag: file.titleTag ?? null,
     cueTrackCount: file.cueTrackCount ?? null,
+    codec: file.codec ?? null,
+    cueTracks: file.cueTracks ?? null,
   };
 }
 
@@ -426,7 +433,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       throw err;
     }
     const facts = new Map(reported.map((file) => [file.relativePath, file]));
-    const images = cueImages(scanned);
+    const refusal = imageRefusal(scanned);
     const shared = await this.scanAssignment(source);
 
     const matched = await this.prisma.$transaction(async (tx) => {
@@ -450,12 +457,16 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         status: { in: PRE_SCAN },
       };
 
-      if (images.length > 0) {
+      if (refusal !== null) {
+        const errorKey =
+          refusal === 'unsupported'
+            ? ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED
+            : ERROR_KEYS.MUSIC_CUE_INVALID;
         await tx.mediaSource.updateMany({
           where: { id: sourceId, status: 'READY' },
           data: {
             status: 'ERROR',
-            errorKey: ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED,
+            errorKey,
             scanStartedAt: null,
           },
         });
@@ -463,7 +474,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
           where: live,
           data: {
             status: 'ERROR',
-            errorKey: ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED,
+            errorKey,
             retryable: false,
             progress: 0,
           },
@@ -482,13 +493,17 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         },
       });
       const rowByTrack = new Map(rows.map((row) => [row.trackId, row.id]));
-      const contested = await this.contestedFiles(tx, source, shared, scanned);
+      const entries = expandImages(scanned);
+      const contested = await this.contestedFiles(tx, source, shared, entries);
       const matched = matchFiles(
-        scanned.filter((file) => !contested.has(file.relativePath)),
+        entries.filter((entry) => !contested.has(entry)),
         tracks.filter((track) => rowByTrack.has(track.id)),
         { discCount: new Set(tracks.map((track) => track.discNumber)).size },
       );
-      const unmatched = new Set([...matched.unmatchedFiles, ...contested]);
+      const unmatched = new Set([
+        ...matched.unmatchedFiles,
+        ...[...contested].map((entry) => entry.relativePath),
+      ]);
       const result = {
         ...matched,
         unmatchedFiles: scanned
@@ -511,6 +526,14 @@ export class MusicTorrentService implements OnApplicationBootstrap {
               null,
             audioCodec: fact?.codec ? fact.codec.slice(0, 64) : null,
             durationMs: file.durationMs,
+            // Spec 141, REQ-3 NFR-2
+            ...(file.cue
+              ? {
+                  cueTrackNumber: file.cue.number,
+                  cueStartFrame: file.cue.startFrame,
+                  cueEndFrame: file.cue.endFrame ?? null,
+                }
+              : {}),
             // Spec 136, REQ-1a REQ-2
             sourcePath: relative(
               normalize(downloadPath),
@@ -660,8 +683,8 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     source: ScanSource,
     shared: { albums: number[]; assignment: (path: string) => number | null },
     scanned: ScannedFile[],
-  ): Promise<Set<string>> {
-    const contested = new Set<string>();
+  ): Promise<Set<ScannedFile>> {
+    const contested = new Set<ScannedFile>();
     const others = shared.albums.filter((id) => id !== source.musicAlbumId);
     const unassigned = scanned.filter(
       (file) => shared.assignment(file.relativePath) === null,
@@ -695,9 +718,9 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       if (candidates.length === 0) continue;
       const discCount = new Set(own.map((track) => track.discNumber)).size;
       for (const file of unassigned) {
-        if (contested.has(file.relativePath)) continue;
+        if (contested.has(file)) continue;
         if (matchFiles([file], candidates, { discCount }).matches.length > 0)
-          contested.add(file.relativePath);
+          contested.add(file);
       }
     }
     return contested;
@@ -1863,6 +1886,8 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       where: {
         discardedAt: null,
         status: 'PAUSED',
+        // Spec 143, REQ-7
+        relativePath: null,
         mediaSource: { musicTorrentId: torrentId },
       },
     });

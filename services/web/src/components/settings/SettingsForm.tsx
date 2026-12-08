@@ -22,6 +22,7 @@ import GeneralPanel from "@/components/settings/GeneralPanel";
 import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
 import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
+import MusicCatalogsPanel from "@/components/settings/MusicCatalogsPanel";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
@@ -238,7 +239,7 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7 */}
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7; Spec 140, REQ-2 REQ-3 */}
           <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
@@ -259,6 +260,15 @@ export default function SettingsForm({
             <MusicTagsPanel
               coverSize={getSettingValue("music_cover_size")}
               genresMax={getSettingValue("music_genres_max")}
+            />
+            <MusicCatalogsPanel
+              discogsTokenStored={getSettingValue("discogs_token") !== ""}
+              discogsEnabled={
+                getSettingValue("music_catalog_discogs_enabled") !== "false"
+              }
+              itunesEnabled={
+                getSettingValue("music_catalog_itunes_enabled") !== "false"
+              }
             />
             <MusicArtworkPanel
               fanartClientKey={getSettingValue("fanart_client_key")}

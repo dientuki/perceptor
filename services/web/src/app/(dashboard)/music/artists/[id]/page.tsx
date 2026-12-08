@@ -9,6 +9,7 @@ import AlbumCard from "@/components/music/AlbumCard";
 import ArtistAlbumAction from "@/components/music/ArtistAlbumAction";
 import ArtistAlbumGroup from "@/components/music/ArtistAlbumGroup";
 import ArtistHeader from "@/components/music/ArtistHeader";
+import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import DiscographyPendingNotice from "@/components/music/DiscographyPendingNotice";
 import FollowArtistButton from "@/components/music/FollowArtistButton";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -16,6 +17,7 @@ import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import SearchArtistTorrentButton from "@/components/music/SearchArtistTorrentButton";
 import StatusBadge from "@/components/status/StatusBadge";
 import { groupAlbums, isDownloadedAlbum } from "@/lib/music-artist-groups";
+import { referenceOf } from "@/lib/music-catalog";
 import { musicTypeLabel } from "@/lib/music-type";
 
 const getArtist = cache(getMusicArtist);
@@ -72,6 +74,10 @@ export default async function MusicArtistPage({ params }: PageProps) {
     .filter((part) => part !== null && part !== "")
     .join(" · ");
   const groups = groupAlbums(artist.albums);
+  // Spec 140, REQ-9
+  const ownLink = artist.catalogLinks.find(
+    (link) => link.source === artist.source,
+  );
 
   return (
     <div>
@@ -81,7 +87,10 @@ export default async function MusicArtistPage({ params }: PageProps) {
         thumbUrl={artist.thumbUrl}
         actions={
           <>
-            <FollowArtistButton mbid={artist.mbid} followed={artist.followed} />
+            <FollowArtistButton
+              reference={ownLink ? referenceOf(ownLink) : null}
+              followed={artist.followed}
+            />
             {artist.followed && <AcquireArtistButton artistId={artist.id} />}
             {artist.followed && (
               <SearchArtistTorrentButton
@@ -110,6 +119,23 @@ export default async function MusicArtistPage({ params }: PageProps) {
             </p>
           )}
           <MusicGenreChips genres={artist.genres} />
+          {artist.catalogLinks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-theme-sm text-gray-500 dark:text-gray-400">
+              <span>{t("artist.catalogs")}:</span>
+              {artist.catalogLinks.map((link) => (
+                <span
+                  key={link.source}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <CatalogSourceBadge
+                    source={link.source}
+                    sourceUrl={link.sourceUrl}
+                  />
+                  {t(`artist.linkedBy.${link.linkedBy}`)}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </ArtistHeader>
       <div className="mt-6 space-y-4">
@@ -146,7 +172,10 @@ export default async function MusicArtistPage({ params }: PageProps) {
                           <StatusBadge status={album.status} />
                         </div>
                       ) : (
-                        <ArtistAlbumAction mbid={album.mbid} />
+                        <ArtistAlbumAction
+                          source={album.source}
+                          sourceId={album.sourceId}
+                        />
                       )
                     }
                   />
