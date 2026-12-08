@@ -1886,6 +1886,8 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       where: {
         discardedAt: null,
         status: 'PAUSED',
+        // Spec 143, REQ-7
+        relativePath: null,
         mediaSource: { musicTorrentId: torrentId },
       },
     });

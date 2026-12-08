@@ -7,6 +7,7 @@ import { getDownloads } from "@/actions/downloads";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import EditionButton from "@/components/music/EditionButton";
@@ -55,7 +56,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -69,15 +70,19 @@ export default async function MusicAlbumPage({ params }: PageProps) {
 
   if (!capabilities.musicEnabled || !album) notFound();
 
-  const awaitingSelection = album.inLibrary
-    ? ((await getDownloads()).find(
-        (download) =>
-          download.musicAlbumId === Number(album.id) &&
-          download.infoHash != null &&
-          download.owned &&
-          download.awaitingFileSelection,
-      ) ?? null)
-    : null;
+  const albumDownloads = album.inLibrary
+    ? (await getDownloads()).filter(
+        (download) => download.musicAlbumId === Number(album.id),
+      )
+    : [];
+
+  const awaitingSelection =
+    albumDownloads.find(
+      (download) =>
+        download.infoHash != null &&
+        download.owned &&
+        download.awaitingFileSelection,
+    ) ?? null;
 
   const t = await getTranslations("music");
   const meta = [
@@ -182,6 +187,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               </div>
             )}
           </div>
+
+          {album.inLibrary && <DownloadsPanel downloads={albumDownloads} />}
 
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">

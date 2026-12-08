@@ -401,7 +401,16 @@ export class MusicAcquisitionService {
   async stop(sourceId: number, userId: string): Promise<Download> {
     const source = await this.ownedSource(sourceId, userId);
     const torrent = await this.torrentOf(source.id);
-    if (torrent) return this.stopTorrent(torrent, userId);
+    const albums = torrent
+      ? await this.stopTorrent(torrent)
+      : await this.stopDownloads(source);
+    // Spec 143, REQ-2 REQ-6 REQ-7
+    await this.pauseConversions(source.id, source.musicAlbumId);
+    await this.recomputeAlbums([...albums, source.musicAlbumId]);
+    return this.download(source.id, userId);
+  }
+
+  private async stopDownloads(source: MusicSource): Promise<number[]> {
     const stopped = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
       const rows = await tx.musicTrackDownload.findMany({
@@ -427,8 +436,12 @@ export class MusicAcquisitionService {
     for (const row of stopped) {
       await this.stopRow(row.id, row.status);
     }
-    await this.titleStatus.recomputeMusicAlbum(source.musicAlbumId);
-    return this.download(source.id, userId);
+    return [];
+  }
+
+  private async recomputeAlbums(albumIds: number[]): Promise<void> {
+    for (const albumId of new Set(albumIds))
+      await this.titleStatus.recomputeMusicAlbum(albumId);
   }
 
   // Spec 126, REQ-8 REQ-11 REQ-13
@@ -439,8 +452,16 @@ export class MusicAcquisitionService {
       return this.retryTorrentSource(torrent, userId);
     const { musicEnabled } = await this.capabilities.read();
     if (!musicEnabled) return this.download(source.id, userId);
-    if (torrent) return this.startTorrent(torrent, userId);
+    const albums = torrent
+      ? await this.startTorrent(torrent)
+      : await this.resumeDownloads(source);
+    // Spec 143, REQ-5 REQ-6 REQ-7
+    await this.resumeConversions(source.id, source.musicAlbumId);
+    await this.recomputeAlbums([...albums, source.musicAlbumId]);
+    return this.download(source.id, userId);
+  }
 
+  private async resumeDownloads(source: MusicSource): Promise<number[]> {
     await this.releaseHold();
     const resumed = await this.prisma.$transaction(async (tx) => {
       await this.lockAlbum(tx, source.musicAlbumId);
@@ -449,6 +470,8 @@ export class MusicAcquisitionService {
           mediaSourceId: source.id,
           discardedAt: null,
           status: 'PAUSED',
+          // Spec 143, REQ-5
+          relativePath: null,
         },
         select: { id: true, matchOnly: true, videoId: true },
         orderBy: { id: 'asc' },
@@ -487,8 +510,7 @@ export class MusicAcquisitionService {
     for (const row of resumed) {
       await this.queue.enqueue(row.id);
     }
-    await this.titleStatus.recomputeMusicAlbum(source.musicAlbumId);
-    return this.download(source.id, userId);
+    return [];
   }
 
   // Spec 126, REQ-8 REQ-11
@@ -866,15 +888,12 @@ export class MusicAcquisitionService {
   }
 
   // Spec 131, REQ-12; Spec 132, REQ-9
-  private async stopTorrent(
-    torrent: TorrentControl,
-    userId: string,
-  ): Promise<Download> {
+  private async stopTorrent(torrent: TorrentControl): Promise<number[]> {
     const sharing = await this.sharingSources(this.prisma, torrent);
     const stoppable = sharing.filter((source) =>
       TORRENT_STOPPABLE.includes(source.status),
     );
-    if (stoppable.length === 0) return this.download(torrent.id, userId);
+    if (stoppable.length === 0) return [];
     const infoHash = torrent.infoHash;
     const running = stoppable.some((source) =>
       TORRENT_RUNNING.includes(source.status),
@@ -908,21 +927,16 @@ export class MusicAcquisitionService {
       });
       return current.map((source) => source.musicAlbumId);
     });
-    for (const albumId of new Set(albums))
-      await this.titleStatus.recomputeMusicAlbum(albumId);
-    return this.download(torrent.id, userId);
+    return albums;
   }
 
   // Spec 131, REQ-12; Spec 132, REQ-9
-  private async startTorrent(
-    torrent: TorrentControl,
-    userId: string,
-  ): Promise<Download> {
+  private async startTorrent(torrent: TorrentControl): Promise<number[]> {
     const sharing = await this.sharingSources(this.prisma, torrent);
     const held = sharing.filter((source) =>
       TORRENT_HELD.includes(source.status),
     );
-    if (held.length === 0) return this.download(torrent.id, userId);
+    if (held.length === 0) return [];
     const infoHash = torrent.infoHash;
     if (
       infoHash !== null &&
@@ -951,14 +965,14 @@ export class MusicAcquisitionService {
           mediaSourceId: { in: current.map((source) => source.id) },
           discardedAt: null,
           status: 'PAUSED',
+          // Spec 143, REQ-5 REQ-7
+          relativePath: null,
         },
         data: { status: 'QUEUED' },
       });
       return current.map((source) => source.musicAlbumId);
     });
-    for (const albumId of new Set(albums))
-      await this.titleStatus.recomputeMusicAlbum(albumId);
-    return this.download(torrent.id, userId);
+    return albums;
   }
 
   // Spec 132, REQ-3 REQ-9
@@ -1789,28 +1803,106 @@ export class MusicAcquisitionService {
         CONVERT_IN_PLACE.includes(row.errorKey);
       if (!inPlace) return null;
 
-      await tx.musicTrackDownload.updateMany({
-        where: { id, status: 'ERROR', discardedAt: null },
-        data: {
-          status: 'READY',
-          errorKey: null,
-          retryable: false,
-          convertedAt: null,
-          convertStartedAt: null,
-          convertOrphanCount: 0,
-        },
-      });
+      await this.resetForConversion(tx, id, 'ERROR');
       return row.trackId;
     });
     if (trackId === null) return false;
 
+    await this.enqueueConversion(id);
+    await this.titleStatus.recomputeMusicTrack(trackId);
+    return true;
+  }
+
+  // Spec 127, REQ-10
+  private async resetForConversion(
+    tx: Tx,
+    id: number,
+    from: SourceStatus,
+  ): Promise<boolean> {
+    const { count } = await tx.musicTrackDownload.updateMany({
+      where: { id, status: from, discardedAt: null },
+      data: {
+        status: 'READY',
+        errorKey: null,
+        retryable: false,
+        convertedAt: null,
+        convertStartedAt: null,
+        convertOrphanCount: 0,
+      },
+    });
+    return count > 0;
+  }
+
+  private async enqueueConversion(id: number): Promise<void> {
     if (!(await this.convertQueue.enqueue(id))) {
       this.logger.warn(
         `music track download ${id}: conversion not enqueued, the next api boot retries it`,
       );
     }
-    await this.titleStatus.recomputeMusicTrack(trackId);
-    return true;
+  }
+
+  // Spec 143, REQ-2 REQ-4 NFR-3
+  private async pauseConversions(
+    sourceId: number,
+    albumId: number,
+  ): Promise<void> {
+    const paused = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, albumId);
+      const where = {
+        mediaSourceId: sourceId,
+        discardedAt: null,
+        status: 'READY' as const,
+        convertedAt: null,
+        relativePath: { not: null },
+      };
+      const rows = await tx.musicTrackDownload.findMany({
+        where,
+        select: CONVERSION_SELECT,
+      });
+      const written: ConversionRow[] = [];
+      for (const row of rows) {
+        const { count } = await tx.musicTrackDownload.updateMany({
+          where: { ...where, id: row.id },
+          data: {
+            status: 'PAUSED',
+            progress: 0,
+            errorKey: null,
+            convertStartedAt: null,
+          },
+        });
+        if (count > 0) written.push(row);
+      }
+      return written;
+    });
+    for (const row of paused) await this.stopConversion(row);
+  }
+
+  // Spec 143, REQ-5
+  private async resumeConversions(
+    sourceId: number,
+    albumId: number,
+  ): Promise<void> {
+    const resumed = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, albumId);
+      const rows = await tx.musicTrackDownload.findMany({
+        where: {
+          mediaSourceId: sourceId,
+          discardedAt: null,
+          status: 'PAUSED',
+          convertedAt: null,
+          relativePath: { not: null },
+        },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      });
+      const written: number[] = [];
+      for (const row of rows) {
+        if (await this.resetForConversion(tx, row.id, 'PAUSED'))
+          written.push(row.id);
+      }
+      return written;
+    });
+    for (const id of resumed) await this.enqueueConversion(id);
   }
 
   // Spec 126, REQ-8; Spec 131, REQ-12

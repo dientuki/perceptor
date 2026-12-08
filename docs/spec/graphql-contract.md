@@ -3517,7 +3517,7 @@ Two cross-service rules are not in the SDL:
 | Queue / channel | Job | Payload |
 | :-- | :-- | :-- |
 | `music-convert` | `music-convert` (`jobId` `music-convert-<id>`) | `{ trackDownloadId: number }` |
-| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, published on Delete, Discard and correction |
+| Redis pub/sub `music-convert:cancel` | — | `{ trackDownloadId: number }`, published on Delete, Discard, correction and (`143`) Stop |
 
 **New keys**, stored on a track as `lastError`, all `retryable: true`:
 
@@ -4261,3 +4261,17 @@ exactly one of `editionMbid` (`MUSICBRAINZ`) or `editionSourceId` (`ITUNES`), el
 `error.music.invalid_catalog_reference`. `importSpotifyLink` no longer raises
 `error.music.spotify_album_no_match` for an album link. Detail:
 `features/142-apple-music-primary-catalog/spec.md`.
+
+## 143 — Stop and resume a music conversion
+
+No SDL change. `downloadStop` and `downloadStart` on a music source now also reach its conversions:
+Stop cancels or withdraws every queued or running one and the track reads `PAUSED` (its input is
+kept); Play requeues it on `music-convert` without downloading it again. Per album: on a shared
+torrent only the pressed album's conversions are touched.
+
+| Condition | GraphQL error | What the consumer does |
+| :-- | :-- | :-- |
+| `musicConvertStarted`/`musicTrackConverted`/`musicConvertFailed` for a track paused during its conversion | `error.music.download_gone` (existing key) | `worker`: abandon, remove what it wrote, report nothing (`127`) |
+| `downloadStop`/`downloadStart` with nothing to stop or resume | none, the `Download` is returned unchanged | `web`: refreshes the row |
+
+Detail: `features/143-music-conversion-stop/spec.md`.

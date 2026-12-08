@@ -961,6 +961,12 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     an unreachable Redis aborts it with nothing deleted. Stop and Discard write the rows first and
     stop the queue best-effort, which is safe because a report about a paused or discarded row is
     refused. Start while `music_enabled` is off leaves the rows `PAUSED`.
+  - **Paused conversion (`143-music-conversion-stop`)**: `PAUSED` with a `relativePath` and no
+    `convertedAt` means the conversion was stopped, not the download; there is no column for it.
+    Stop cancels it (`stopConversion` on the row as it was **before** the write) and Play
+    re-enqueues it on `music-convert`. Every write that turns `PAUSED` into `QUEUED`, and
+    `isHeld`, must carry `relativePath: null`, or the track is downloaded again or a shared torrent
+    reads as held.
   - `music-reports.service.ts`: the eight service-only operations (`@AllowService()` plus the
     `principal.type !== 'service'` check in `music-service.resolver.ts`).
   - `music-files.service.ts`: every delete goes through `MediaRootsService.resolveFromRoot` +

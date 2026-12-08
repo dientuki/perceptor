@@ -473,6 +473,47 @@ describe('MusicConversionService', () => {
     });
   });
 
+  // Spec 143, REQ-8 NFR-1: a late report that lands, or a boot pass that requeues, restarts a
+  // conversion the user stopped, with no error anywhere.
+  describe('a conversion the user stopped', () => {
+    const stopped = async () => {
+      const id = await download(0, '1-1.webm');
+      await h.conversion.started(id);
+      await h.acquisition.stop(row().mediaSourceId, OWNER);
+      expect(row()).toMatchObject({ status: 'PAUSED', relativePath: join(folder, '1-1.webm') });
+      return id;
+    };
+
+    it('answers download_gone to every late report and writes nothing', async () => {
+      const id = await stopped();
+      await writeFinal('1-1.opus');
+      const before = { ...row() };
+
+      for (const late of [
+        () => h.conversion.started(id),
+        () => h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 1),
+        () => h.conversion.failed(id, ERROR_KEYS.MUSIC_CONVERT_FAILED, true),
+      ]) {
+        expect(await rejectionKey(late())).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      }
+
+      expect(row()).toEqual(before);
+      expect(existsSync(file('1-1.webm'))).toBe(true);
+    });
+
+    it('is not requeued by the boot backfill nor by the orphan recovery', async () => {
+      await stopped();
+      h.convertQueue.enqueue.mockClear();
+
+      await expect(h.conversion.backfill()).resolves.toBe(0);
+      row().convertStartedAt = new Date();
+      await expect(h.conversion.reconcileOrphans()).resolves.toBe(0);
+
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+      expect(row().status).toBe('PAUSED');
+    });
+  });
+
   describe('MusicServiceResolver', () => {
     const user: AuthPrincipal = { type: 'user', id: OWNER, username: 'owner', jti: 'j' };
 

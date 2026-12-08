@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-07**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-08**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 53 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,9 +17,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **89** de 142 |
-| ACs pendientes | **713** |
-| ACs totales del proyecto | 1780 |
+| Specs con ACs pendientes | **90** de 143 |
+| ACs pendientes | **721** |
+| ACs totales del proyecto | 1788 |
 | ACs verificados | 1067 (60%) |
 <!-- pending-acs:end stats -->
 
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 143 | music-conversion-stop | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Una corrida de pipeline.** Implementada el 2026-12-07, sin correr ninguna conversion: `worker`, `music` y `torrent` no estaban levantados. 2 a 5, 7 y 8 tienen tests en `api` por debajo; la 6 depende de las claves de `127`. La 1 se vio a medias: el panel aparece en un album propio, pero `admin` tiene los 505 albumes y no hay uno fuera de su biblioteca. |
 | 142 | apple-music-primary-catalog | Implemented | 8/14 | 1, 2, 4, 5, 6, 10, 11, 14 | **Una corrida de pipeline.** Registro probado en vivo el 2026-12-07 sin descargar. 1: `Mistache` no está entre los 6 resultados que lee el matcher. 2: `Vocal Free` aparece duplicado. 11: con Apple caído el tema de Spotify no matchea en MusicBrainz (`Mist Ache`). 4, 10, 14 piden descargas reales; 5 y 6 un disco de prueba que no se eligió (cubiertos por tests). |
 | 140 | music-additional-catalogs | Implemented | 8/14 | 2, 7, 8, 9, 10, 11, 12, 13 | **Pasada en vivo parcial (2026-12-07, stack dev, token real de Discogs).** AC-2 pide una base que ya siguiera a Beckett antes de actualizar (`ptor`). AC-7, 8, 9, 10, 11 y 12 son casos de falla o de datos puntuales que no se forzaron (cubiertos por unit tests). AC-13: datos verificados, falta archivar un álbum de MusicBrainz después de actualizar. |
 | 139 | youtube-match-false-negatives | Implemented | 2/11 | 7, 8 | **Material de YouTube a mano.** AC-7: sin cookies "Fuckboi" (`aQ2rEQARH8Q`) guardó `error.music.age_restricted` con Retry en `/downloads`, y con un `cookies.txt` falso guardó `_with_cookies`, ambos observados en dev 2026-12-05; falta que Retry baje el video con cookies reales de una cuenta adulta. AC-8: `classify-failure.spec.ts` verde con el stderr real ("Video unavailable", "Private video"); falta un id borrado o privado real, porque un id inventado da "This video is unavailable", que hoy cae en `download_failed` (brecha previa a 139). |
@@ -122,12 +123,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 713 ACs pendientes no son 713 problemas distintos. Se reducen a 37 destrabes, y los dos primeros se llevan el 49%:
+Los 721 ACs pendientes no son 721 problemas distintos. Se reducen a 37 destrabes, y los dos primeros se llevan el 50%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
+| Una corrida de pipeline | 180 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127, 138, 142, 143 |
 | Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
-| Una corrida de pipeline | 172 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127, 138, 142 |
 | Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |

@@ -23,6 +23,25 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-07: `143-music-conversion-stop` (implemented, 0 of 8 ACs observed)
+
+**Scope.** `api`, `web`. No migration, no SDL change. Contract: `graphql-contract.md` § 143.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 183 suites, 3396 tests passed / 0 errors |
+| `worker`, `music` | untouched, not re-measured |
+| `web` typecheck / catalogs | 0 errors / 1358 keys match |
+| `web` lint | fails tree-wide: 133 errors, 65 warnings; the two touched files pass `biome check` |
+| `api` lint | fails tree-wide; `npm run lint` rewrites ~350 files (`--fix`), restored |
+| `bin/comments api` / `web` | PASS, 3362 / 597 locators |
+| `prisma` / `schema.gql` | unchanged |
+| Live pass | AC-1's owned-album half only; no conversion run (`worker` not running) |
+
+**Known gap.** Play pressed while the worker is still aborting the stopped conversion may not
+requeue it (the active BullMQ job keeps the same id); the next `api` boot requeues it. Read from
+the code, not reproduced.
+
 ## 2026-12-07: `142-apple-music-primary-catalog` (implemented, 6 of 14 ACs observed)
 
 **Scope.** `api`, `web`. Migration `music_apple_primary_catalog` (80 in total). Contract:
