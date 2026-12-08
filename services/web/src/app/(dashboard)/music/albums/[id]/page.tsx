@@ -182,6 +182,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 )}
                 <RetagAlbumButton
                   albumId={album.id}
+                  artistId={album.artist.id}
                   genres={album.genres}
                   genresEdited={album.genresEdited}
                   retagStatus={album.lastRetag?.status ?? null}

@@ -1487,7 +1487,12 @@
         "ALBUMS": "You haven't started downloading any album yet",
         "GENRES": "No genres in your albums yet"
       },
-      "incomplete": "Incomplete"
+      "incomplete": "Incomplete",
+      "searchLabel": "Search your library",
+      "searchPlaceholder": "Artist, album or genre",
+      "searchButton": "Search",
+      "clearSearch": "Clear the search",
+      "emptySearch": "Nothing in your library matches “{query}”"
     },
     "artist": {
       "follow": "Follow",
@@ -1776,6 +1781,7 @@
       "hint": "Between 1 and 10 genres, up to 191 characters each.",
       "inputLabel": "New genre",
       "placeholder": "Type a genre",
+      "artistGenres": "Artist's genres",
       "add": "Add",
       "moveUp": "Move {genre} up",
       "moveDown": "Move {genre} down",

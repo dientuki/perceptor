@@ -9,6 +9,7 @@ import type { MusicAlbumRetagStatus } from "@/types/music";
 
 type Props = {
   albumId: string;
+  artistId: string;
   genres: string[];
   genresEdited: boolean;
   retagStatus: MusicAlbumRetagStatus | null;
@@ -18,6 +19,7 @@ type Props = {
 // Spec 144, REQ-1 REQ-5 REQ-12
 export default function RetagAlbumButton({
   albumId,
+  artistId,
   genres,
   genresEdited,
   retagStatus,
@@ -42,6 +44,7 @@ export default function RetagAlbumButton({
       {isOpen && (
         <RetagAlbumModal
           albumId={albumId}
+          artistId={artistId}
           genres={genres}
           genresEdited={genresEdited}
           onClose={closeModal}

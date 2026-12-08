@@ -98,7 +98,14 @@ per retag).
       the worker abandons every item not yet started and the retag reads finished with what it
       reached. Nothing under the library is deleted (Article XII, unchanged).
 
-### Non-Functional & Operational Requirements
+#
+- [ ] **REQ-14 (Genre suggestions, added 2026-12-08)**: The genre input autocompletes from the
+      genres of the artist and of the caller's library, and the artist's genres (its own and its
+      albums') are offered as one-click additions. `web` only, with existing queries.
+- [ ] **REQ-15 (Capitalized genre names, added 2026-12-08)**: A genre is stored with its first letter
+      in upper case, whether a catalog or a user supplied it; a migration fixes the stored ones.
+
+## Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (Article XII amendment)**: Before any implementation, `docs/constitution.md` Article XII
       must gain a fourth narrow exception: a music file Perceptor filed may have its tags and

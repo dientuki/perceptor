@@ -131,7 +131,10 @@ export async function ensureGenres(
   genres: CatalogGenre[],
 ): Promise<{ genreId: number; votes: number }[]> {
   if (!genres.length) return [];
-  const names = genres.map((genre) => genre.name);
+  // Spec 144, REQ-15
+  const names = genres.map(
+    (genre) => genre.name.charAt(0).toLocaleUpperCase() + genre.name.slice(1),
+  );
   await prisma.musicGenre.createMany({
     data: names.map((name) => ({ name })),
     skipDuplicates: true,

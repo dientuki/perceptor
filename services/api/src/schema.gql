@@ -1839,7 +1839,7 @@ type Query {
   """
   tmdbList(id: Int!): TmdbList
   searchMusic(query: String!): MusicSearchResults!
-  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24): MusicLibraryPage!
+  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24, search: String): MusicLibraryPage!
   musicArtist(id: Int!): MusicArtist
   musicAlbum(id: Int!): MusicAlbum
   musicAlbumEditions(albumId: Int!): [MusicEdition!]!

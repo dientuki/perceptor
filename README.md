@@ -92,10 +92,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc5`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc7`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and forty-three feature specs (`001` through `143`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and forty-four feature specs (`001` through `144`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
