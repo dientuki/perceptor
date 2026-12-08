@@ -5,6 +5,7 @@ import {
   ReleaseCandidate,
   sameDurations,
   sameReleaseTitle,
+  withoutArtistPrefix,
 } from './musicbrainz-release-match';
 
 // This suite exists because a wrong release choice fails silently and for good:
@@ -109,5 +110,25 @@ describe('sameReleaseTitle', () => {
     expect(sameReleaseTitle('Roots (Live)', 'Roots')).toBe(false);
     expect(sameReleaseTitle('Roots', 'Roots (Live In Buenos Aires)')).toBe(false);
     expect(sameReleaseTitle('Roots (Live at Leeds)', 'Roots (Live at Hull)')).toBe(false);
+  });
+
+  // Spec 142, REQ-23
+  it('drops a leading artist name only when the caller names that artist', () => {
+    expect(sameReleaseTitle("ZZ Top's Greatest Hits", 'Greatest Hits', 'ZZ Top')).toBe(true);
+    expect(sameReleaseTitle('ZZ Top’s Greatest Hits', 'Greatest Hits', 'zz top')).toBe(true);
+    expect(sameReleaseTitle('ZZ Top - Greatest Hits', 'Greatest Hits', 'ZZ Top')).toBe(true);
+    expect(sameReleaseTitle('ZZ Top: Greatest Hits', 'Greatest Hits', 'ZZ Top')).toBe(true);
+    expect(sameReleaseTitle("ZZ Top's Greatest Hits", 'Greatest Hits')).toBe(false);
+    expect(sameReleaseTitle("ZZ Top's Greatest Hits", 'Greatest Hits', 'Beckett')).toBe(false);
+    expect(sameReleaseTitle('Greatest Hits', "ZZ Top's Greatest Hits", 'ZZ Top')).toBe(false);
+  });
+
+  // Spec 142, REQ-23
+  it('keeps a title that is the artist name alone or merely starts with it', () => {
+    expect(withoutArtistPrefix('Metallica', 'Metallica')).toBe('Metallica');
+    expect(withoutArtistPrefix("Metallica's", 'Metallica')).toBe("Metallica's");
+    expect(withoutArtistPrefix('Queen II', 'Queen')).toBe('Queen II');
+    expect(withoutArtistPrefix('Toto IV', 'Toto')).toBe('Toto IV');
+    expect(withoutArtistPrefix('AC/DC - Live', 'AC/DC')).toBe('Live');
   });
 });

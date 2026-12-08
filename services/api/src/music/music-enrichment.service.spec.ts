@@ -431,5 +431,34 @@ describe('MusicEnrichmentService', () => {
       expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'release-1' }));
       expect((links as any).linkMatchedRelease).toHaveBeenCalledWith(1, 'artist-9');
     });
+
+    // Spec 142, REQ-23
+    it('searches and matches a title that starts with the artist name MusicBrainz leaves out', async () => {
+      Object.assign(row, {
+        source: MusicCatalogSource.SPOTIFY,
+        editionSourceId: null,
+        title: "Beckett's Roots",
+        artist: { name: 'Beckett', source: MusicCatalogSource.SPOTIFY, catalogLinks: [] },
+      });
+      catalog.enabledSources.mockResolvedValue([MUSICBRAINZ]);
+      Object.assign(prisma, {
+        musicArtistCatalogLink: { findMany: jest.fn().mockResolvedValue([]) },
+      });
+      Object.assign(links, { linkMatchedRelease: jest.fn() });
+      const search = jest.fn((title: string) =>
+        Promise.resolve(
+          title === 'Roots'
+            ? [{ mbid: MBID, title: 'Roots', artistName: 'Beckett', artistMbid: 'artist-9' }]
+            : [],
+        ),
+      );
+      musicBrainz.searchAlbumReleaseGroups = search;
+
+      await service.enrich(5);
+
+      expect(search.mock.calls.map(([title]) => title)).toEqual(["Beckett's Roots", 'Roots']);
+      expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'release-1' }));
+      expect((links as any).linkMatchedRelease).toHaveBeenCalledWith(1, 'artist-9');
+    });
   });
 });

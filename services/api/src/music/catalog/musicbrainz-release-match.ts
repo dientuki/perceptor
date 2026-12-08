@@ -15,12 +15,28 @@ export interface ReleaseCandidate<T extends LayoutTrack = LayoutTrack> extends E
 
 const LIVE_VENUE = /\s*[([]\s*live\s+(?:in|at|from)\b[^)\]]*[)\]]/gi;
 
-// Spec 142, REQ-18
-export function sameReleaseTitle(album: string, release: string): boolean {
+// Spec 142, REQ-23
+export function withoutArtistPrefix(title: string, artistName: string | null | undefined): string {
+  const artist = artistName?.trim();
+  if (!artist) return title;
+  const escaped = artist.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const prefix = new RegExp(`^\\s*${escaped}(?:['’]s\\s+|\\s*[-–—:]\\s+)`, 'iu');
+  const rest = title.replace(prefix, '').trim();
+  return rest === '' || rest === title.trim() ? title : rest;
+}
+
+// Spec 142, REQ-18 REQ-23
+export function sameReleaseTitle(
+  album: string,
+  release: string,
+  artistName?: string | null,
+): boolean {
   const theirs = normalizeAlbumTitle(release);
-  return (
-    normalizeAlbumTitle(album) === theirs ||
-    normalizeAlbumTitle(album.replace(LIVE_VENUE, '')) === theirs
+  const bare = withoutArtistPrefix(album, artistName);
+  return [album, bare].some(
+    (title) =>
+      normalizeAlbumTitle(title) === theirs ||
+      normalizeAlbumTitle(title.replace(LIVE_VENUE, '')) === theirs,
   );
 }
 
@@ -72,9 +88,9 @@ export function preferredOfOneGroup<R extends ReleaseCandidate>(
   return groups.size === 1 ? pickEdition(candidates, origin) : null;
 }
 
-// Spec 142, REQ-8 REQ-17
+// Spec 142, REQ-8 REQ-17 REQ-23
 export function chooseRelease<R extends ReleaseCandidate>(
-  album: { title: string; tracks: readonly LayoutTrack[] },
+  album: { title: string; tracks: readonly LayoutTrack[]; artistName?: string | null },
   releases: readonly R[],
   barcodeHits: ReadonlySet<string> = new Set(),
   origin?: AlbumOrigin,
@@ -85,7 +101,7 @@ export function chooseRelease<R extends ReleaseCandidate>(
     : releases.filter(
         (release) =>
           album.tracks.length > 0 &&
-          sameReleaseTitle(album.title, release.title) &&
+          sameReleaseTitle(album.title, release.title, album.artistName) &&
           release.tracks.length === album.tracks.length &&
           matchTracks(album.tracks, release.tracks).length === album.tracks.length,
       );

@@ -546,6 +546,9 @@ export class MusicLibraryService {
         where: { albumId: id },
       });
       if (remainingOwners > 0) return { deleted: false, remainingOwners };
+      if (await this.isFollowedByAnyone(tx, album.artistId)) {
+        return { deleted: false, remainingOwners: 0 };
+      }
 
       await tx.musicAlbum.delete({ where: { id } });
       const artistHolders = await this.holdersOf(tx, album.artistId);
@@ -591,9 +594,11 @@ export class MusicLibraryService {
         await tx.musicArtist.delete({ where: { id } });
         return { deleted: true, remainingOwners: 0 };
       }
-      await tx.musicAlbum.deleteMany({
-        where: { artistId: id, users: { none: {} } },
-      });
+      if (!(await this.isFollowedByAnyone(tx, id))) {
+        await tx.musicAlbum.deleteMany({
+          where: { artistId: id, users: { none: {} } },
+        });
+      }
       return { deleted: false, remainingOwners };
     });
   }
@@ -721,6 +726,13 @@ export class MusicLibraryService {
     });
     if (!album) throw notAvailable();
     return album;
+  }
+
+  private async isFollowedByAnyone(
+    tx: Prisma.TransactionClient,
+    artistId: number,
+  ): Promise<boolean> {
+    return (await tx.userMusicArtist.count({ where: { artistId } })) > 0;
   }
 
   private async holdersOf(
