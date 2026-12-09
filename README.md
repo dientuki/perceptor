@@ -95,7 +95,7 @@ welcome. It has no production deployment and no users besides its author.
 The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc8`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and forty-six feature specs (`001` through `146`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and forty-seven feature specs (`001` through `147`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
