@@ -23,6 +23,17 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `148-apple-album-musicbrainz-editions` (implemented, 0 of 11 ACs ticked)
+
+**Scope.** `api`, `web`. Migration `20261209060000_music_album_union` (two columns, no backfill). Contract: `graphql-contract.md` § 148; `schema.gql` adds only `reenrichMusicAlbum` and the new `setMusicAlbumEdition` description. `worker` and `music` untouched.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 191 suites: 189 passed, 2 failed (`session.service.spec.ts`, `upload-tickets.service.spec.ts`, 20 tests, need Redis in a throwaway container; same on `HEAD`); 3589 tests passed / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1460 keys match |
+| `bin/comments` | PASS: api 3728, web 690 |
+| Live manual pass | partial, dev stack with `api` restarted: 10-edition union, switch to the 2×CD and back, search again with a MusicBrainz release selected (refused), and a no-match search again observed on two `ITUNES` albums; Moonglow, Spotify, download-in-flight, foreign MBID and MusicBrainz-down cases not reached (see `spec.md`) |
+
 ## 2026-12-09: `147-music-album-replace` (implemented, 2 of 16 ACs ticked)
 
 **Scope.** `api`, `web`. Migration `20261209042346_music_album_replace`. Contract: `graphql-contract.md` § 147; `schema.gql` adds only the spec delta. Constitution 1.14.0 (Article XII exception 5 widened). `worker` and `music` untouched.

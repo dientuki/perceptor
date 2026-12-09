@@ -76,6 +76,12 @@ export const MESSAGES_EN: Record<string, string> = {
     'This album has only one edition.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
     'That edition does not belong to this album.',
+  [ERROR_KEYS.MUSIC_ENRICHMENT_UNSUPPORTED]:
+    'This album is not completed from MusicBrainz.',
+  [ERROR_KEYS.MUSIC_ENRICHMENT_NOT_APPLICABLE]:
+    'The selected edition already comes from MusicBrainz.',
+  [ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS]:
+    'This album is already being searched on MusicBrainz.',
   [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',
   [ERROR_KEYS.MUSIC_NOT_MATCHED_YET]:
     'This track has not been searched on YouTube Music yet.',

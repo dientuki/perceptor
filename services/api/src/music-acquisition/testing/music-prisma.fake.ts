@@ -427,7 +427,7 @@ export function seedMusicTorrentSource(
   trackIds: number[],
   status: string = 'DOWNLOADING',
 ): { source: Row; rows: Row[]; torrent: Row } {
-  const downloadPath = `music-torrent/${albumId}-0123456789abcdef`;
+  const downloadPath = `${albumId}-0123456789abcdef`;
   const releaseTitle = 'Soda Stereo - Cancion Animal (1990) [FLAC]';
   // Spec 132, T005
   const torrent = prisma.seed('musicTorrent', {

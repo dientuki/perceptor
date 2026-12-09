@@ -1,5 +1,7 @@
 import { MusicCatalogSource, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { RedisService } from '@/redis/redis.service';
+import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { itunesError } from '@/clients/itunes/errors';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
@@ -38,10 +40,16 @@ describe('MusicEnrichmentService', () => {
     musicAlbumGenreOverride: Record<string, jest.Mock>;
     $transaction: jest.Mock;
   };
-  let catalog: { enabledSources: jest.Mock; albumByBarcode: jest.Mock };
+  let catalog: {
+    enabledSources: jest.Mock;
+    albumByBarcode: jest.Mock;
+    appleAlbumsByBarcode?: jest.Mock;
+    album?: jest.Mock;
+  };
   let fetchMock: jest.SpyInstance;
   let musicBrainz: Record<string, jest.Mock>;
   let links: { link: jest.Mock };
+  let redis: { set: jest.Mock; del: jest.Mock };
 
   beforeEach(() => {
     genreRows = 0;
@@ -59,6 +67,7 @@ describe('MusicEnrichmentService', () => {
       artistId: 1,
       sourceId: MBID,
       editionSourceId: null,
+      editionSource: null,
       editions: [],
       tracks: [],
       artist: { name: 'Beckett', source: MUSICBRAINZ, catalogLinks: [] },
@@ -93,12 +102,14 @@ describe('MusicEnrichmentService', () => {
     };
     musicBrainz = {};
     links = { link: jest.fn().mockResolvedValue(true) };
+    redis = { set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1) };
     fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ status: 404 } as Response);
     service = new MusicEnrichmentService(
       prisma as unknown as PrismaService,
       catalog as unknown as CatalogSourcesService,
       musicBrainz as unknown as MusicBrainzClient,
       links as unknown as MusicCatalogLinkService,
+      redis as unknown as RedisService,
     );
   });
 
@@ -106,6 +117,16 @@ describe('MusicEnrichmentService', () => {
 
   const writes = () => prisma.musicAlbum.updateMany.mock.calls.map((call) => call[0].data);
   const stamped = () => writes().some((data) => 'enrichmentCheckedAt' in data);
+
+  // Spec 148, REQ-3
+  it('does nothing for an album whose selected edition is a MusicBrainz release', async () => {
+    row.editionSource = MUSICBRAINZ;
+
+    await expect(service.enrich(5)).resolves.toBe(true);
+
+    expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+    expect(catalog.albumByBarcode).not.toHaveBeenCalled();
+  });
 
   it('fills every empty field, guarding each write on the field still being empty', async () => {
     await service.enrich(5);
@@ -264,7 +285,7 @@ describe('MusicEnrichmentService', () => {
         },
       });
       expect((prisma.musicAlbumGenre as any).deleteMany).toHaveBeenCalledWith({
-        where: { albumId: 5 },
+        where: { albumId: 5, fromApple: false },
       });
       for (const data of writes()) {
         for (const field of ['title', 'firstReleaseDate', 'coverUrl', 'coverOriginalUrl']) {
@@ -341,12 +362,24 @@ describe('MusicEnrichmentService', () => {
 
       await service.enrich(5);
 
-      expect((prisma.musicAlbumGenre as any).deleteMany).toHaveBeenCalled();
+      expect((prisma.musicAlbumGenre as any).deleteMany).toHaveBeenCalledWith({
+        where: { albumId: 5, fromApple: false },
+      });
       expect(prisma.musicAlbumGenre.createMany).toHaveBeenCalledWith({
         data: [
           { genreId: 3, votes: 2, albumId: 5 },
           { genreId: 2, votes: 1, albumId: 5 },
         ],
+        skipDuplicates: true,
+      });
+    });
+
+    // Spec 148, REQ-5
+    it('writes MusicBrainz genres without duplicating the flagged Apple genre', async () => {
+      await service.enrich(5);
+
+      expect(prisma.musicAlbumGenre.createMany).toHaveBeenCalledWith({
+        data: [{ genreId: 1, votes: 3, albumId: 5 }],
         skipDuplicates: true,
       });
     });
@@ -459,6 +492,207 @@ describe('MusicEnrichmentService', () => {
       expect(search.mock.calls.map(([title]) => title)).toEqual(["Beckett's Roots", 'Roots']);
       expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'release-1' }));
       expect((links as any).linkMatchedRelease).toHaveBeenCalledWith(1, 'artist-9');
+    });
+
+    // This block exists because a search again rewrites an album's identity with nobody
+    // watching (Spec 148, REQ-8): a stale recording id left on a track tags the next filing with
+    // another release's ids, a write that ignores a switch made meanwhile lands one release's ids
+    // on another release's tracks, a search queued behind the discography queue answers the
+    // button minutes late, and a failed catalog read that clears the match loses data for a blip.
+    describe('search again', () => {
+      const trackClears = () =>
+        trackWrites().mock.calls.filter(([arg]: any[]) => arg.where.albumId === 5);
+      const albumWriteWith = (field: string) =>
+        prisma.musicAlbum.updateMany.mock.calls.find(([arg]) => field in arg.data)?.[0];
+      const key = (error: unknown) => (error as any).response.i18n.key;
+
+      beforeEach(() => {
+        Object.assign(catalog, {
+          album: jest.fn().mockResolvedValue({ genres: [{ name: 'Rock', votes: 1 }] }),
+          appleAlbumsByBarcode: jest.fn().mockResolvedValue([]),
+        });
+        Object.assign(prisma.musicAlbumGenre, { upsert: jest.fn() });
+        row.mbid = 'old-group';
+        row.editionMbid = 'old-release';
+      });
+
+      it('replaces a previous match, clears stale track ids first and flags the Apple genre', async () => {
+        await service.reenrich(5);
+
+        const guarded = albumWriteWith('editionMbid');
+        expect(guarded.where).toEqual({
+          id: 5,
+          mbid: 'old-group',
+          editionSource: null,
+          editionSourceId: '9',
+        });
+        expect(guarded.data).toMatchObject({
+          mbid: MBID,
+          editionMbid: 'release-1',
+          barcode: '999',
+          enrichmentCheckedAt: expect.any(Date),
+        });
+        expect(trackClears()[0][0].data).toEqual({
+          recordingMbid: null,
+          isrcs: [],
+          artistMbids: [],
+          recordingDisambiguation: null,
+        });
+        expect(trackWrites()).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 41 } }),
+        );
+        expect((prisma.musicAlbumGenre as any).deleteMany).toHaveBeenCalledWith({
+          where: { albumId: 5, fromApple: false },
+        });
+        expect((prisma.musicAlbumGenre as any).upsert).toHaveBeenCalledWith(
+          expect.objectContaining({ update: { fromApple: true } }),
+        );
+        expect(redis.set).toHaveBeenCalledWith('music:enrich:5', '1', 'EX', expect.any(Number), 'NX');
+        expect(redis.del).toHaveBeenCalledWith('music:enrich:5');
+      });
+
+      it('writes no match as a null release group and forgets the old ids', async () => {
+        musicBrainz.releaseGroupsOfArtist.mockResolvedValue([]);
+
+        await expect(service.reenrich(5)).resolves.toBeUndefined();
+
+        expect(albumWriteWith('mbid').data).toMatchObject({ mbid: null, editionMbid: null });
+        expect(trackClears()).toHaveLength(1);
+        expect(trackWrites()).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps everything when MusicBrainz fails and still releases the claim', async () => {
+        musicBrainz.releaseGroupsOfArtist.mockRejectedValue(new Error('down'));
+
+        await expect(service.reenrich(5)).rejects.toThrow('down');
+
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+        expect(trackWrites()).not.toHaveBeenCalled();
+        expect(redis.del).toHaveBeenCalledWith('music:enrich:5');
+      });
+
+      // Spec 148, REQ-7 REQ-8
+      it('answers Apple unavailable and writes nothing when its genre cannot be read', async () => {
+        catalog.album!.mockRejectedValue(itunesError('unavailable'));
+
+        await expect(service.reenrich(5)).rejects.toMatchObject({
+          response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_SOURCE_UNAVAILABLE } },
+        });
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+        expect((prisma.musicAlbumGenre as any).deleteMany).not.toHaveBeenCalled();
+      });
+
+      it('still writes the match, with no Apple genre, when Apple no longer lists the collection', async () => {
+        catalog.album!.mockRejectedValue(itunesError('not_found'));
+
+        await expect(service.reenrich(5)).resolves.toBeUndefined();
+
+        expect(albumWriteWith('editionMbid')).toBeDefined();
+        expect((prisma.musicAlbumGenre as any).upsert).not.toHaveBeenCalled();
+      });
+
+      it("drops a previous Apple genre only when Apple's genre changed", async () => {
+        await service.reenrich(5);
+
+        expect((prisma.musicAlbumGenre as any).deleteMany).toHaveBeenCalledWith({
+          where: { albumId: 5, fromApple: true, genreId: { not: 1 } },
+        });
+      });
+
+      it('keeps the genres the album has when there is no match and nothing to inherit', async () => {
+        musicBrainz.releaseGroupsOfArtist.mockResolvedValue([]);
+
+        await service.reenrich(5);
+
+        expect((prisma.musicAlbumGenre as any).deleteMany).not.toHaveBeenCalledWith({
+          where: { albumId: 5, fromApple: false },
+        });
+        expect(prisma.musicAlbumGenre.createMany).not.toHaveBeenCalled();
+      });
+
+      it('refuses a MusicBrainz or Discogs album', async () => {
+        for (const source of [MUSICBRAINZ, MusicCatalogSource.DISCOGS]) {
+          row.source = source;
+          await expect(service.reenrich(5)).rejects.toMatchObject({
+            response: { i18n: { key: ERROR_KEYS.MUSIC_ENRICHMENT_UNSUPPORTED } },
+          });
+        }
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('refuses an album whose selected edition is a MusicBrainz release', async () => {
+        row.editionSource = MUSICBRAINZ;
+
+        await expect(service.reenrich(5)).rejects.toMatchObject({
+          response: { i18n: { key: ERROR_KEYS.MUSIC_ENRICHMENT_NOT_APPLICABLE } },
+        });
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('refuses while another search holds the claim, and leaves that claim alone', async () => {
+        redis.set.mockResolvedValue(null);
+
+        await expect(service.reenrich(5)).rejects.toMatchObject({
+          response: { i18n: { key: ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS } },
+        });
+        expect(redis.del).not.toHaveBeenCalled();
+        expect(prisma.musicAlbum.findUnique).not.toHaveBeenCalled();
+      });
+
+      it('answers Apple unavailable when its barcode lookup fails and no release was found', async () => {
+        musicBrainz.editionsOfReleaseGroup.mockResolvedValue([
+          { mbid: 'release-1', trackCount: 1, barcode: '999' },
+        ]);
+        musicBrainz.release.mockResolvedValue({
+          ...RELEASE,
+          tracks: [{ ...RELEASE.tracks[0], durationMs: 900_000 }],
+        });
+        catalog.appleAlbumsByBarcode!.mockRejectedValue(new Error('apple down'));
+
+        await expect(service.reenrich(5)).rejects.toMatchObject({
+          response: {
+            i18n: { key: ERROR_KEYS.MUSIC_CATALOG_SOURCE_UNAVAILABLE, params: { source: 'Apple Music' } },
+          },
+        });
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('rejects the write when a switch changed the album since the search began', async () => {
+        prisma.musicAlbum.updateMany.mockResolvedValue({ count: 0 });
+
+        await expect(service.reenrich(5)).rejects.toMatchObject({
+          response: { i18n: { key: ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS } },
+        });
+        expect(trackWrites()).not.toHaveBeenCalled();
+        expect((prisma.musicAlbumGenre as any).deleteMany).not.toHaveBeenCalled();
+      });
+
+      it('does not wait on a blocked enrichment queue', async () => {
+        (service as unknown as { queue: Promise<unknown> }).queue = new Promise(() => undefined);
+
+        await expect(service.reenrich(5)).resolves.toBeUndefined();
+
+        expect(albumWriteWith('editionMbid')).toBeDefined();
+      });
+
+      it('writes no match when the release group belongs to another album', async () => {
+        prisma.musicAlbum.updateMany.mockImplementation(async ({ data }) => {
+          if (typeof data.mbid === 'string') {
+            throw new Prisma.PrismaClientKnownRequestError('Unique', {
+              code: 'P2002',
+              clientVersion: 'test',
+            });
+          }
+          return { count: 1 };
+        });
+
+        await expect(service.reenrich(5)).resolves.toBeUndefined();
+
+        expect(prisma.musicAlbum.updateMany.mock.calls.at(-1)?.[0].data).toMatchObject({
+          mbid: null,
+        });
+        expect(links.link).not.toHaveBeenCalled();
+      });
     });
   });
 });

@@ -1156,7 +1156,15 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
             // Spec 139, NFR-3
             disambiguationBackfilledAt: new Date(),
             tracks: { createMany: { data: trackData(content.tracks), skipDuplicates: true } },
-            genres: { createMany: { data: genreLinks } },
+            // Spec 148, REQ-5
+            genres: {
+              createMany: {
+                data: genreLinks.map((link) => ({
+                  ...link,
+                  ...(content.source === MusicCatalogSource.ITUNES && { fromApple: true }),
+                })),
+              },
+            },
             // Spec 142, REQ-6 NFR-4
             ...(apple && {
               editionSourceId: apple.editionSourceId,

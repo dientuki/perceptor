@@ -315,6 +315,9 @@
       "retag_failed": "The tags could not be written.",
       "retag_interrupted": "The tag update was interrupted.",
       "discography_refresh_in_progress": "This artist's discography is already being refreshed.",
+      "enrichment_unsupported": "This album is not completed from MusicBrainz.",
+      "enrichment_not_applicable": "The chosen edition already comes from MusicBrainz.",
+      "enrichment_in_progress": "This album is already being searched on MusicBrainz.",
       "clean_running": "This album's files are already being deleted.",
       "clean_track_invalid": "One of the tracks does not belong to this album.",
       "clean_nothing": "There are no files from Perceptor to delete in this selection.",
@@ -1537,6 +1540,8 @@
       "refreshDiscography": "Refresh discography"
     },
     "album": {
+      "reenrich": "Search again on MusicBrainz",
+      "reenrichRetagHint": "To make already downloaded files take the new data, use \"Update tags\".",
       "tracks": "Tracks",
       "disc": "Disc {number}",
       "tracksPending": "The track list has not arrived from the catalog yet.",
@@ -1557,7 +1562,12 @@
       "trackCount": "{count, plural, one {# track} other {# tracks}}",
       "confirm": "Change",
       "saving": "Changing...",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "source": {
+        "ITUNES": "Apple Music",
+        "SPOTIFY": "Spotify",
+        "MUSICBRAINZ": "MusicBrainz"
+      }
     },
     "remove": {
       "artistButton": "Remove artist",

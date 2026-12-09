@@ -5,7 +5,9 @@ import { MusicEnrichmentService } from './music-enrichment.service';
 import { itunesError } from '@/clients/itunes/errors';
 import { MusicLibraryView } from './entities/music-library-view.enum';
 import { MusicAlbumSort } from './entities/music-album-sort.enum';
+import { ModuleRef } from '@nestjs/core';
 import { PrismaService } from '@/prisma/prisma.service';
+import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -44,6 +46,9 @@ describe('MusicLibraryService', () => {
   };
   let catalog: { album: jest.Mock };
   let enrichment: { enrich: jest.Mock };
+  let spotifyTracks: { tracksOf: jest.Mock };
+  let moduleRef: { get: jest.Mock };
+  let redis: { exists: jest.Mock };
   let acquisition: {
     lockEdition: jest.Mock;
     unwindForAlbums: jest.Mock;
@@ -98,6 +103,9 @@ describe('MusicLibraryService', () => {
     registration = { resumeIfPending: jest.fn(), readAppleEditions: jest.fn() };
     catalog = { album: jest.fn() };
     enrichment = { enrich: jest.fn().mockResolvedValue(true) };
+    spotifyTracks = { tracksOf: jest.fn() };
+    moduleRef = { get: jest.fn().mockReturnValue(spotifyTracks) };
+    redis = { exists: jest.fn().mockResolvedValue(0) };
     acquisition = {
       lockEdition: jest.fn().mockResolvedValue(undefined),
       assertNotRetagging: jest.fn().mockResolvedValue(undefined),
@@ -111,6 +119,8 @@ describe('MusicLibraryService', () => {
       acquisition as unknown as MusicAcquisitionService,
       catalog as unknown as CatalogSourcesService,
       enrichment as unknown as MusicEnrichmentService,
+      moduleRef as unknown as ModuleRef,
+      redis as unknown as RedisService,
     );
   });
 
@@ -355,6 +365,8 @@ describe('MusicLibraryService', () => {
         acquisition as unknown as MusicAcquisitionService,
         catalog as unknown as CatalogSourcesService,
         enrichment as unknown as MusicEnrichmentService,
+        moduleRef as unknown as ModuleRef,
+      redis as unknown as RedisService,
       );
     }
 
@@ -745,6 +757,8 @@ describe('MusicLibraryService', () => {
         acquisition as unknown as MusicAcquisitionService,
         catalog as unknown as CatalogSourcesService,
         enrichment as unknown as MusicEnrichmentService,
+        moduleRef as unknown as ModuleRef,
+      redis as unknown as RedisService,
       );
 
       await expect(counting.downloadedTrackCount(album.id)).resolves.toBe(3);
@@ -1005,6 +1019,7 @@ describe('MusicLibraryService', () => {
       editionSourceId: '100',
       mbid: ALBUM_GROUP,
       editionMbid: 'release-1',
+      editionSource: null,
       enrichedFrom: ['MUSICBRAINZ', 'DISCOGS'],
     };
     const ROWS = [
@@ -1042,6 +1057,7 @@ describe('MusicLibraryService', () => {
     beforeEach(() => {
       editions = { findMany: jest.fn().mockResolvedValue(ROWS) };
       Object.assign(prisma, { musicAlbumEdition: editions });
+      musicBrainz.editionsOfReleaseGroup.mockResolvedValue([]);
       prisma.musicAlbum.findFirst.mockResolvedValue(ALBUM_ROW);
       prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
         ...ALBUM_ROW,
@@ -1136,10 +1152,11 @@ describe('MusicLibraryService', () => {
       expect(registration.readAppleEditions).toHaveBeenCalledWith(10, '100');
     });
 
-    it('answers edition_unsupported for a SPOTIFY album', async () => {
+    it('answers edition_unsupported for a SPOTIFY album with no release group', async () => {
       prisma.musicAlbum.findFirst.mockResolvedValue({
         ...ALBUM_ROW,
         source: 'SPOTIFY',
+        mbid: null,
       });
 
       for (const call of [
@@ -1150,6 +1167,343 @@ describe('MusicLibraryService', () => {
           response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED } },
         });
       }
+    });
+  });
+
+  // This block exists because an edition switch that goes wrong is a silent loss: the tail of
+  // MusicBrainz releases replacing or duplicating the album's own editions shows two radios checked
+  // or none, a release switch that unwinds before MusicBrainz answered deletes the user's download
+  // for a switch that then fails, a switch back that forgets `editionSource` leaves enrichment
+  // skipping the album forever, and a no-op rule that is too loose or too tight either destroys a
+  // download for nothing or refuses the way back.
+  // Spec 148, REQ-1 REQ-2 REQ-3 REQ-4 REQ-5
+  describe('union of Apple/Spotify and MusicBrainz editions', () => {
+    const OWN = {
+      id: 10,
+      source: 'ITUNES',
+      sourceId: '100',
+      editionSourceId: '100',
+      mbid: ALBUM_GROUP,
+      editionMbid: 'rel-2',
+      editionSource: null as string | null,
+      enrichedFrom: [],
+      title: 'Roots',
+      firstReleaseDate: '1996',
+      _count: { tracks: 3 },
+    };
+    const APPLE_ROWS = [
+      {
+        source: 'ITUNES',
+        sourceId: '100',
+        storefront: 'US',
+        title: 'Roots',
+        releaseDate: '1996',
+        trackCount: 1,
+      },
+      {
+        source: 'ITUNES',
+        sourceId: '200',
+        storefront: 'JP',
+        title: 'Roots (JP)',
+        releaseDate: '1997',
+        trackCount: 2,
+      },
+    ];
+    const release = (mbid: string) => ({
+      mbid,
+      title: `Release ${mbid}`,
+      date: '1996-01-01',
+      country: 'US',
+      format: 'CD',
+      trackCount: 3,
+      disambiguation: null,
+    });
+    const MB_TRACK = {
+      recordingMbid: 'rec-1',
+      discNumber: 1,
+      position: 1,
+      title: 'MB title',
+      durationMs: 1000,
+      isrcs: ['X1'],
+      artistCredit: 'Artist',
+      artistMbids: ['a1'],
+      recordingDisambiguation: null,
+    };
+    const detail = (mbid: string, group = ALBUM_GROUP) => ({
+      mbid,
+      title: 't',
+      releaseGroupMbid: group,
+      barcode: '999',
+      tracks: [MB_TRACK],
+    });
+    const rowsOf = async () =>
+      (await service.editions(10, USER)).map((e) => [e.source, e.sourceId, e.selected]);
+    const updateData = () => prisma.musicAlbum.update.mock.calls[0][0].data;
+
+    beforeEach(() => {
+      Object.assign(prisma, {
+        musicAlbumEdition: { findMany: jest.fn().mockResolvedValue(APPLE_ROWS) },
+      });
+      prisma.musicAlbum.findFirst.mockResolvedValue({ ...OWN });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        ...OWN,
+        secondaryTypes: [],
+        genres: [],
+      });
+      musicBrainz.editionsOfReleaseGroup.mockResolvedValue([release('rel-1'), release('rel-2')]);
+      catalog.album.mockResolvedValue({ tracks: [], barcode: null });
+    });
+
+    it('lists the own editions first and the MusicBrainz releases after them', async () => {
+      expect(await rowsOf()).toEqual([
+        ['ITUNES', '100', true],
+        ['ITUNES', '200', false],
+        ['MUSICBRAINZ', 'rel-1', false],
+        ['MUSICBRAINZ', 'rel-2', false],
+      ]);
+    });
+
+    it('selects only the own edition when enrichment matched a release, never the matched release', async () => {
+      const selected = (await rowsOf()).filter((row) => row[2]);
+
+      expect(selected).toEqual([['ITUNES', '100', true]]);
+    });
+
+    it('selects only the chosen release after a switch, none of the own editions', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ ...OWN, editionSource: 'MUSICBRAINZ' });
+
+      const selected = (await rowsOf()).filter((row) => row[2]);
+
+      expect(selected).toEqual([['MUSICBRAINZ', 'rel-2', true]]);
+    });
+
+    it('lists a SPOTIFY album as one own row plus the releases', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({
+        ...OWN,
+        source: 'SPOTIFY',
+        sourceId: 'sp1',
+        editionSourceId: null,
+      });
+
+      const list = await service.editions(10, USER);
+
+      expect(list.map((e) => [e.source, e.sourceId, e.selected])).toEqual([
+        ['SPOTIFY', 'sp1', true],
+        ['MUSICBRAINZ', 'rel-1', false],
+        ['MUSICBRAINZ', 'rel-2', false],
+      ]);
+      expect(list[0]).toMatchObject({ title: 'Roots', date: '1996', trackCount: 3, mbid: null });
+    });
+
+    it('still lists the own editions when MusicBrainz cannot be reached', async () => {
+      musicBrainz.editionsOfReleaseGroup.mockRejectedValue(musicBrainzError(503));
+
+      expect(await rowsOf()).toEqual([
+        ['ITUNES', '100', true],
+        ['ITUNES', '200', false],
+      ]);
+    });
+
+    it('does not swallow an Apple failure while listing', async () => {
+      Object.assign(prisma, { musicAlbumEdition: { findMany: jest.fn().mockResolvedValue([]) } });
+      registration.readAppleEditions.mockRejectedValue(itunesError('unavailable'));
+
+      await expect(service.editions(10, USER)).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_CATALOG_SOURCE_UNAVAILABLE } },
+      });
+    });
+
+    it('switches to a release: its tracks and MusicBrainz as the edition source, nothing else', async () => {
+      musicBrainz.release.mockResolvedValue(detail('rel-1'));
+      await service.setEdition(10, { editionMbid: 'rel-1' }, USER);
+
+      expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
+      expect(prisma.musicTrack.createMany.mock.calls[0][0].data).toEqual([
+        { ...MB_TRACK, albumId: 10 },
+      ]);
+      const data = updateData();
+      expect(data).toMatchObject({
+        editionMbid: 'rel-1',
+        barcode: '999',
+        editionSource: 'MUSICBRAINZ',
+      });
+      for (const kept of [
+        'source',
+        'sourceId',
+        'title',
+        'coverUrl',
+        'mbid',
+        'enrichmentCheckedAt',
+        'editionSourceId',
+      ]) {
+        expect(data).not.toHaveProperty(kept);
+      }
+      expect(enrichment.enrich).not.toHaveBeenCalled();
+    });
+
+    it('refuses a release of another group with nothing unwound', async () => {
+      musicBrainz.release.mockResolvedValue(detail('rel-1', FOREIGN_GROUP));
+
+      await expect(
+        service.setEdition(10, { editionMbid: 'rel-1' }, USER),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
+      });
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses a release for an Apple album with no release group, without asking MusicBrainz', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ ...OWN, mbid: null, editionMbid: null });
+
+      await expect(
+        service.setEdition(10, { editionMbid: 'rel-1' }, USER),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
+      });
+      expect(musicBrainz.release).not.toHaveBeenCalled();
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+    });
+
+    it('unwinds nothing when MusicBrainz is down, so a failed switch loses no download', async () => {
+      musicBrainz.release.mockRejectedValue(musicBrainzError(503));
+
+      await expect(
+        service.setEdition(10, { editionMbid: 'rel-1' }, USER),
+      ).rejects.toMatchObject({ status: 503 });
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('switches back to an Apple edition clearing the edition source and enriching again', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ ...OWN, editionSource: 'MUSICBRAINZ' });
+
+      await service.setEdition(10, { editionSourceId: '100' }, USER);
+
+      expect(updateData()).toMatchObject({ editionSource: null, mbid: null, editionMbid: null });
+      expect(enrichment.enrich).toHaveBeenCalledWith(10);
+    });
+
+    it('switches back to a SPOTIFY album with the tracks the port reads', async () => {
+      const spotifyTrack = { ...MB_TRACK, title: 'Spotify title', sourceTrackId: 't1' };
+      spotifyTracks.tracksOf.mockResolvedValue([spotifyTrack]);
+      prisma.musicAlbum.findFirst.mockResolvedValue({
+        ...OWN,
+        source: 'SPOTIFY',
+        sourceId: 'sp1',
+        editionSourceId: null,
+        editionSource: 'MUSICBRAINZ',
+      });
+
+      await service.setEdition(10, { editionSourceId: 'sp1' }, USER);
+
+      expect(moduleRef.get).toHaveBeenCalledWith('SPOTIFY_ALBUM_TRACKS', { strict: false });
+      expect(spotifyTracks.tracksOf).toHaveBeenCalledWith('sp1');
+      expect(prisma.musicTrack.createMany.mock.calls[0][0].data[0]).toMatchObject({
+        title: 'Spotify title',
+        albumId: 10,
+      });
+      expect(updateData()).toMatchObject({
+        editionSource: null,
+        mbid: null,
+        editionMbid: null,
+        enrichmentCheckedAt: null,
+      });
+      expect(enrichment.enrich).toHaveBeenCalledWith(10);
+    });
+
+    it('unwinds nothing when the Spotify page cannot be read on the way back', async () => {
+      spotifyTracks.tracksOf.mockRejectedValue(
+        i18nError.serviceUnavailable(ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE),
+      );
+      prisma.musicAlbum.findFirst.mockResolvedValue({
+        ...OWN,
+        source: 'SPOTIFY',
+        sourceId: 'sp1',
+        editionSource: 'MUSICBRAINZ',
+      });
+
+      await expect(
+        service.setEdition(10, { editionSourceId: 'sp1' }, USER),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE } },
+      });
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+    });
+
+    it('refuses a Spotify id that is not the album own', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({
+        ...OWN,
+        source: 'SPOTIFY',
+        sourceId: 'sp1',
+        editionSource: 'MUSICBRAINZ',
+      });
+
+      await expect(
+        service.setEdition(10, { editionSourceId: 'other' }, USER),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM } },
+      });
+      expect(spotifyTracks.tracksOf).not.toHaveBeenCalled();
+    });
+
+    // Spec 148, REQ-8
+    it('refuses a switch while a search of the same album holds its claim, before reading the catalog', async () => {
+      redis.exists.mockResolvedValue(1);
+
+      await expect(
+        service.setEdition(10, { editionMbid: 'rel-1' }, USER),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS } },
+      });
+      expect(redis.exists).toHaveBeenCalledWith('music:enrich:10');
+      expect(musicBrainz.release).not.toHaveBeenCalled();
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+    });
+
+    describe('no-op rules', () => {
+      const nothingTouched = () => {
+        expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+        expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+      };
+
+      it('does nothing for the own Apple edition already selected', async () => {
+        await service.setEdition(10, { editionSourceId: '100' }, USER);
+
+        nothingTouched();
+      });
+
+      it('does nothing for a SPOTIFY album already on its own edition', async () => {
+        prisma.musicAlbum.findFirst.mockResolvedValue({
+          ...OWN,
+          source: 'SPOTIFY',
+          sourceId: 'sp1',
+          editionSource: null,
+        });
+
+        await service.setEdition(10, { editionSourceId: 'sp1' }, USER);
+
+        expect(spotifyTracks.tracksOf).not.toHaveBeenCalled();
+        nothingTouched();
+      });
+
+      it('does nothing for the release already selected', async () => {
+        prisma.musicAlbum.findFirst.mockResolvedValue({ ...OWN, editionSource: 'MUSICBRAINZ' });
+        musicBrainz.release.mockResolvedValue(detail('rel-2'));
+
+        await service.setEdition(10, { editionMbid: 'rel-2' }, USER);
+
+        nothingTouched();
+      });
+
+      it('still switches to the release enrichment matched, which is not selected', async () => {
+        musicBrainz.release.mockResolvedValue(detail('rel-2'));
+
+        await service.setEdition(10, { editionMbid: 'rel-2' }, USER);
+
+        expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
+        expect(updateData()).toMatchObject({ editionSource: 'MUSICBRAINZ' });
+      });
     });
   });
 });

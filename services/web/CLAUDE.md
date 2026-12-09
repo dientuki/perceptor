@@ -1271,3 +1271,7 @@ is only readable when other owners remain.
 ## Music album replace (`147-music-album-replace`)
 
 The album page's acquisition control is `AlbumAcquisitionButtons`, which reuses `SeasonAcquisitionButtons`: torrent search (`SearchMusicTorrentModal`, album target, no magnet form), files (`ImportSeasonFilesModal`, generalized to a season or a music album session, accepting audio and `.cue` only and refusing any other extension before tus starts) and magnet (`ImportMagnetModal`, `musicAlbum` target). All three end in a whole-album replace, so each shows `AlbumReplaceWarning` and sends `force: true` once accepted; the warning appears up front when `libraryFileCount > 0 || acquisitionInFlight`, and `album_replace_required` opens it otherwise. The artist-page branch of `SearchMusicTorrentModal` is unchanged and still handles `albums_source_busy`. `TrackSourceIcon` has an `UPLOAD` case. `clean_running`/`retag_running` on closing an upload keep the session open with a retry button.
+
+## Music album union (`148-apple-album-musicbrainz-editions`)
+
+`ReenrichAlbumButton` (copied from `RefreshDiscographyButton`) calls `reenrichMusicAlbumAction` on the album page for `ITUNES`/`SPOTIFY` albums, shows errors inline and hints at "Actualizar etiquetas" when files are filed. `EditionButton` also shows for a `SPOTIFY` album with `mbid`, and `EditionModal` prefixes each row with its catalog (`music.edition.source.*`).

@@ -32,9 +32,10 @@ function formatPartialDate(date: string, monthFirst: boolean): string {
   return date;
 }
 
-// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12; Spec 142, REQ-13
+// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12; Spec 142, REQ-13; Spec 148, REQ-10
 export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
   const t = useTranslations("music.edition");
+  const tSource = useTranslations("music.edition.source");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const monthFirst = useDateMonthFirst();
@@ -142,6 +143,9 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
               <legend className="sr-only">{t("title")}</legend>
               {editions.map((edition) => {
                 const meta = [
+                  tSource.has(edition.source)
+                    ? tSource(edition.source)
+                    : edition.source,
                   edition.date
                     ? formatPartialDate(edition.date, monthFirst)
                     : null,

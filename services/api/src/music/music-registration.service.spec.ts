@@ -450,6 +450,46 @@ describe('MusicRegistrationService', () => {
     });
   });
 
+  // This block exists because a genre link written without `fromApple` on an Apple album
+  // makes the next enrichment delete Apple's genre as if MusicBrainz had written it, and a
+  // flag applied to any other source makes it survive every enrichment, so the file is
+  // tagged with a stale genre and nothing logs it (Spec 148, REQ-7).
+  describe('which genre links are flagged as Apple\'s', () => {
+    const content = (source: string) =>
+      ({
+        mbid: null,
+        source,
+        sourceId: 'x1',
+        sourceUrl: null,
+        title: 'T',
+        primaryType: 'Album',
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        coverOriginalUrl: null,
+        editionMbid: null,
+        barcode: null,
+        genres: [{ name: 'Rock', votes: 1 }],
+        tracks: [{ ...release('x', 'y').tracks[0], sourceTrackId: 't1' }],
+      }) as never;
+    const written = async (source: string) => {
+      prisma.musicGenre.findMany.mockResolvedValue([{ id: 30, name: 'rock' }]);
+      prisma.musicAlbum.create.mockResolvedValue({ id: 1 });
+      await (service as any).createAlbum(7, content(source), { ownerIds: ['u'] });
+      return prisma.musicAlbum.create.mock.calls[0][0].data.genres.createMany.data;
+    };
+
+    it('flags the genre of an ITUNES album as Apple\'s', async () => {
+      expect(await written('ITUNES')).toEqual([{ genreId: 30, votes: 1, fromApple: true }]);
+    });
+
+    it.each(['MUSICBRAINZ', 'DISCOGS'])('does not flag the genre of a %s album', async (source) => {
+      const data = await written(source);
+      expect(data).toEqual([{ genreId: 30, votes: 1 }]);
+      expect(data[0].fromApple).toBeUndefined();
+    });
+  });
+
   describe('addArtist on an already-synced artist', () => {
     it('links the caller to its music albums only and starts no fetch', async () => {
       prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 7 });

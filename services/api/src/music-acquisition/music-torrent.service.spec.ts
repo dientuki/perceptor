@@ -116,8 +116,10 @@ describe('MusicTorrentService', () => {
         downloadPath: source.downloadPath,
       });
       expect(source.downloadPath).toMatch(
-        new RegExp(`^music-torrent/${h.album.id}-[0-9a-f]{16}$`),
+        new RegExp(`^${h.album.id}-[0-9a-f]{16}$`),
       );
+      expect(source.downloadPath).not.toContain('music-torrent');
+      expect(source.downloadPath).not.toContain('/');
       expect(
         h.prisma
           .rows('musicTrackDownload', { mediaSourceId: source.id })

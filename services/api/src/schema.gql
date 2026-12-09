@@ -2398,11 +2398,16 @@ type Mutation {
   addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
 
   """
-  Exactly one of `editionMbid` (a MUSICBRAINZ album) or `editionSourceId` (an ITUNES album).
+  Exactly one of editionMbid or editionSourceId. editionMbid is accepted for a MUSICBRAINZ album and, since 148, for an ITUNES or SPOTIFY album with a release group (REQ-3).
   """
   setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String): MusicAlbum!
   removeMusicArtist(id: Int!): TitleRemoval!
   removeMusicAlbum(id: Int!): TitleRemoval!
+
+  """
+  Runs MusicBrainz enrichment again for an ITUNES or SPOTIFY album (148 REQ-8). Any owner.
+  """
+  reenrichMusicAlbum(albumId: Int!): MusicAlbum!
 
   """
   Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
