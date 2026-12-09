@@ -45,6 +45,13 @@ describe('music file tags', () => {
       genreId: genre(name),
       votes,
     });
+  const appleGenre = (name: string) =>
+    fake.seed('musicAlbumGenre', {
+      albumId: album.id,
+      genreId: genre(name),
+      votes: 0,
+      fromApple: true,
+    });
   const artistGenre = (name: string) =>
     fake.seed('musicArtistGenre', {
       artistId: album.artistId,
@@ -67,6 +74,32 @@ describe('music file tags', () => {
     handGenre('Indie Rock', 0);
 
     expect(await genres()).toEqual(['Indie Rock', 'Synth-pop']);
+  });
+
+  // Spec 148, REQ-5
+  it("keeps Apple's genre when four MusicBrainz genres exceed the maximum", async () => {
+    appleGenre('Alternative');
+    albumGenre('rock', 9);
+    albumGenre('pop', 8);
+    albumGenre('indie', 7);
+    albumGenre('folk', 6);
+
+    expect(await genres(3)).toEqual(['rock', 'pop', 'Alternative']);
+  });
+
+  it("files only Apple's genre at a maximum of one", async () => {
+    appleGenre('Alternative');
+    albumGenre('rock', 9);
+
+    expect(await genres(1)).toEqual(['Alternative']);
+  });
+
+  it('ignores the Apple flag when a hand list exists', async () => {
+    appleGenre('Alternative');
+    albumGenre('rock', 9);
+    handGenre('Folk', 0);
+
+    expect(await genres(1)).toEqual(['Folk']);
   });
 
   it("takes the album's genres by votes with no hand list", async () => {

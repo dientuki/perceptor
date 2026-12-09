@@ -86,7 +86,7 @@ export function createMusicServices(
   const torrent = {
     info: jest.fn().mockResolvedValue([]),
     files: jest.fn().mockResolvedValue([]),
-    add: jest.fn().mockResolvedValue('/downloads/music-torrent/x'),
+    add: jest.fn().mockResolvedValue('/downloads/x'),
     start: jest.fn().mockResolvedValue(undefined),
     stop: jest.fn().mockResolvedValue(undefined),
     remove: jest.fn().mockResolvedValue(undefined),

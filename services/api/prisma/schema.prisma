@@ -919,38 +919,40 @@ model MusicArtist {
 
 // Spec 125, REQ-8 REQ-9
 model MusicAlbum {
-  id                         Int                @id @default(autoincrement())
-  mbid                       String?            @unique @db.VarChar(36)
+  id                         Int                 @id @default(autoincrement())
+  mbid                       String?             @unique @db.VarChar(36)
   // Spec 140, REQ-7 REQ-13 REQ-17 NFR-5
-  source                     MusicCatalogSource @default(MUSICBRAINZ)
-  sourceId                   String             @db.VarChar(191)
-  sourceUrl                  String?            @db.VarChar(1000)
-  enrichedFrom               Json               @default("[]")
+  source                     MusicCatalogSource  @default(MUSICBRAINZ)
+  sourceId                   String              @db.VarChar(191)
+  sourceUrl                  String?             @db.VarChar(1000)
+  enrichedFrom               Json                @default("[]")
   enrichmentCheckedAt        DateTime?
-  coverOriginalUrl           String?            @db.VarChar(1000)
+  coverOriginalUrl           String?             @db.VarChar(1000)
   artistId                   Int
-  artist                     MusicArtist        @relation(fields: [artistId], references: [id], onDelete: Cascade)
-  title                      String             @db.VarChar(512)
-  primaryType                String?            @db.VarChar(50)
+  artist                     MusicArtist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title                      String              @db.VarChar(512)
+  primaryType                String?             @db.VarChar(50)
   secondaryTypes             Json
-  firstReleaseDate           String?            @db.VarChar(10)
-  coverUrl                   String?            @db.VarChar(1000)
-  editionMbid                String?            @db.VarChar(36)
-  barcode                    String?            @db.VarChar(64)
+  firstReleaseDate           String?             @db.VarChar(10)
+  coverUrl                   String?             @db.VarChar(1000)
+  editionMbid                String?             @db.VarChar(36)
+  barcode                    String?             @db.VarChar(64)
   // Spec 142, REQ-6
-  editionSourceId            String?            @db.VarChar(191)
+  editionSourceId            String?             @db.VarChar(191)
+  // Spec 148, REQ-1
+  editionSource              MusicCatalogSource?
   tracksSyncedAt             DateTime?
   // Spec 126, REQ-1
-  status                     MediaStatus        @default(MISSING)
+  status                     MediaStatus         @default(MISSING)
   // Spec 128, REQ-6 NFR-6
-  libraryFolder              String?            @db.VarChar(1000)
+  libraryFolder              String?             @db.VarChar(1000)
   metadataBackfilledAt       DateTime?
   // Spec 131, REQ-10
   torrentFallbackAt          DateTime?
   // Spec 139, NFR-3
   disambiguationBackfilledAt DateTime?
-  createdAt                  DateTime           @default(now())
-  updatedAt                  DateTime           @updatedAt
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
 
   tracks         MusicTrack[]
   genres         MusicAlbumGenre[]
@@ -1037,12 +1039,14 @@ model MusicGenre {
 }
 
 model MusicAlbumGenre {
-  albumId Int
-  album   MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  genreId Int
-  genre   MusicGenre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  albumId   Int
+  album     MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  genreId   Int
+  genre     MusicGenre @relation(fields: [genreId], references: [id], onDelete: Cascade)
   // Spec 128, REQ-12
-  votes   Int        @default(0)
+  votes     Int        @default(0)
+  // Spec 148, REQ-5
+  fromApple Boolean    @default(false)
 
   @@id([albumId, genreId])
   @@index([genreId])

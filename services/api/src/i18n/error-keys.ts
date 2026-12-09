@@ -52,6 +52,10 @@ export const ERROR_KEYS = {
   MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS: 'error.music.discography_refresh_in_progress',
   MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
   MUSIC_EDITION_UNSUPPORTED: 'error.music.edition_unsupported',
+  // Spec 148, REQ-9
+  MUSIC_ENRICHMENT_UNSUPPORTED: 'error.music.enrichment_unsupported',
+  MUSIC_ENRICHMENT_NOT_APPLICABLE: 'error.music.enrichment_not_applicable',
+  MUSIC_ENRICHMENT_IN_PROGRESS: 'error.music.enrichment_in_progress',
   // Spec 140, REQ-7
   MUSIC_INVALID_CATALOG_REFERENCE: 'error.music.invalid_catalog_reference',
   MUSIC_CATALOG_SOURCE_DISABLED: 'error.music.catalog_source_disabled',

@@ -122,8 +122,27 @@ export async function effectiveFilingGenres(
 
   const albumGenres = await prisma.musicAlbumGenre.findMany({
     where: { albumId },
-    select: { genreId: true, votes: true },
+    select: { genreId: true, votes: true, fromApple: true },
   });
+  const apple = max >= 1 ? albumGenres.find((row) => row.fromApple) : undefined;
+  if (apple) {
+    // Spec 148, REQ-5
+    const others = albumGenres.filter((row) => !row.fromApple);
+    const nameOf = await genreNameMap(
+      prisma,
+      albumGenres.map((row) => row.genreId),
+    );
+    const named = (rows: typeof albumGenres) =>
+      rows.flatMap((row) => {
+        const name = nameOf.get(row.genreId);
+        return name ? [{ name, votes: row.votes }] : [];
+      });
+    const appleName = nameOf.get(apple.genreId);
+    return [
+      ...topGenres(named(others), appleName ? max - 1 : max),
+      ...(appleName ? [appleName] : []),
+    ];
+  }
   const votes =
     albumGenres.length > 0
       ? albumGenres

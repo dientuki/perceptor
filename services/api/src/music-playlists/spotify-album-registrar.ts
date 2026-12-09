@@ -28,6 +28,7 @@ import {
   CatalogAlbum,
   CatalogAlbumDetail,
   CatalogArtist,
+  CatalogTrack,
 } from '@/music/catalog/types';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -46,6 +47,32 @@ function sameArtist(name: string, artistLine: string): boolean {
   );
 }
 
+function layoutOf(
+  apple: CatalogAlbumDetail | null,
+  musicBrainz: MusicBrainzMatch | null,
+): LayoutTrack[] | null {
+  return apple
+    ? inPlayingOrder(apple.tracks)
+    : musicBrainz
+      ? inPlayingOrder(musicBrainz.release.tracks)
+      : null;
+}
+
+function tracksOfPage(page: EmbedAlbum, layout: LayoutTrack[] | null): CatalogTrack[] {
+  return page.entries.map((entry, index) => ({
+    recordingMbid: null,
+    discNumber: layout?.[index].discNumber ?? 1,
+    position: layout?.[index].position ?? index + 1,
+    title: entry.title,
+    durationMs: entry.durationMs,
+    isrcs: [],
+    artistCredit: entry.artistLine.replace(/\s/gu, ' '),
+    artistMbids: [],
+    recordingDisambiguation: null,
+    sourceTrackId: entry.spotifyTrackId,
+  }));
+}
+
 // Spec 142, REQ-11 NFR-3
 @Injectable()
 export class SpotifyAlbumRegistrar {
@@ -58,6 +85,15 @@ export class SpotifyAlbumRegistrar {
     private readonly musicBrainz: MusicBrainzClient,
     private readonly registration: MusicRegistrationService,
   ) {}
+
+  // Spec 148, REQ-4
+  async tracksOf(spotifyId: string): Promise<CatalogTrack[]> {
+    const page = await this.embed.album(spotifyId);
+    const durations = page.entries.map((entry) => entry.durationMs);
+    const apple = await this.findOnApple(page, durations);
+    const musicBrainz = apple ? null : await this.findOnMusicBrainz(page, durations);
+    return tracksOfPage(page, layoutOf(apple, musicBrainz));
+  }
 
   async register(spotifyId: string, userId: string): Promise<number> {
     const existing = await this.prisma.musicAlbum.findUnique({
@@ -85,11 +121,7 @@ export class SpotifyAlbumRegistrar {
       appleArtistId ??
       (await this.musicBrainzArtist(musicBrainz)) ??
       (await this.spotifyArtist(page, facts.artistId));
-    const layout: LayoutTrack[] | null = apple
-      ? inPlayingOrder(apple.tracks)
-      : musicBrainz
-        ? inPlayingOrder(musicBrainz.release.tracks)
-        : null;
+    const layout = layoutOf(apple, musicBrainz);
 
     const content: CatalogAlbum = {
       source: MusicCatalogSource.SPOTIFY,
@@ -105,18 +137,7 @@ export class SpotifyAlbumRegistrar {
       coverUrl: page.coverUrl,
       coverOriginalUrl: page.coverUrl,
       genres: [],
-      tracks: page.entries.map((entry, index) => ({
-        recordingMbid: null,
-        discNumber: layout?.[index].discNumber ?? 1,
-        position: layout?.[index].position ?? index + 1,
-        title: entry.title,
-        durationMs: entry.durationMs,
-        isrcs: [],
-        artistCredit: entry.artistLine.replace(/\s/gu, ' '),
-        artistMbids: [],
-        recordingDisambiguation: null,
-        sourceTrackId: entry.spotifyTrackId,
-      })),
+      tracks: tracksOfPage(page, layout),
     };
     return (await this.registration.addSpotifyAlbum(content, artist, userId)).id;
   }

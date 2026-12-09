@@ -1,11 +1,13 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { MusicCatalogSource, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbReleaseDetail } from '@/clients/musicbrainz/types';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
-import { MusicEnrichmentService } from './music-enrichment.service';
+import { enrichClaimKey, MusicEnrichmentService } from './music-enrichment.service';
+import { RedisService } from '@/redis/redis.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { clampPage, clampPageSize, totalPages } from '@/media/library-page';
@@ -46,6 +48,7 @@ import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
 import { MusicEdition } from './entities/music-edition.entity';
+import { SPOTIFY_ALBUM_TRACKS, SpotifyAlbumTracks } from './spotify-album-tracks';
 
 const ALBUM_ORDER: Record<
   MusicAlbumSort,
@@ -77,11 +80,32 @@ export interface CalendarAlbum {
 
 export type EditionReference = { editionMbid: string } | { editionSourceId: string };
 
-// Spec 142, REQ-13
-function assertEditable(source: MusicCatalogSource): void {
-  if (source === MusicCatalogSource.SPOTIFY || source === MusicCatalogSource.DISCOGS) {
-    throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
-  }
+// Spec 142, REQ-13; Spec 148, REQ-1
+function assertEditable(album: { source: MusicCatalogSource; mbid: string | null }): void {
+  const unsupported =
+    album.source === MusicCatalogSource.DISCOGS ||
+    (album.source === MusicCatalogSource.SPOTIFY && album.mbid === null);
+  if (unsupported) throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
+}
+
+// Spec 148, REQ-1
+function musicBrainzRow(
+  edition: Awaited<ReturnType<MusicBrainzClient['editionsOfReleaseGroup']>>[number],
+  selected: boolean,
+): MusicEdition {
+  return {
+    mbid: edition.mbid,
+    source: MusicCatalogSource.MUSICBRAINZ,
+    sourceId: edition.mbid,
+    storefront: null,
+    title: edition.title,
+    date: edition.date,
+    country: edition.country,
+    format: edition.format,
+    trackCount: edition.trackCount,
+    disambiguation: edition.disambiguation,
+    selected,
+  };
 }
 
 // Spec 142, REQ-13
@@ -197,6 +221,8 @@ export class MusicLibraryService {
     private readonly acquisition: MusicAcquisitionService,
     private readonly catalog: CatalogSourcesService,
     private readonly enrichment: MusicEnrichmentService,
+    private readonly moduleRef: ModuleRef,
+    private readonly redis: RedisService,
   ) {}
 
   async page(
@@ -332,25 +358,61 @@ export class MusicLibraryService {
 
   async editions(albumId: number, userId: string): Promise<MusicEdition[]> {
     const album = await this.ownedAlbum(albumId, userId);
-    assertEditable(album.source);
-    if (album.source === MusicCatalogSource.ITUNES) return this.appleEditionList(album);
-    if (album.mbid === null) {
-      throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
+    assertEditable(album);
+    if (album.source === MusicCatalogSource.MUSICBRAINZ) {
+      if (album.mbid === null) {
+        throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
+      }
+      const editions = await this.musicBrainz.editionsOfReleaseGroup(album.mbid);
+      return editions.map((edition) =>
+        musicBrainzRow(edition, edition.mbid === album.editionMbid),
+      );
     }
-    const editions = await this.musicBrainz.editionsOfReleaseGroup(album.mbid);
-    return editions.map((edition) => ({
-      mbid: edition.mbid,
-      source: MusicCatalogSource.MUSICBRAINZ,
-      sourceId: edition.mbid,
+
+    // Spec 148, REQ-1 REQ-2
+    const viaMusicBrainz = album.editionSource === MusicCatalogSource.MUSICBRAINZ;
+    const own =
+      album.source === MusicCatalogSource.ITUNES
+        ? await this.appleEditionList(album)
+        : [this.spotifyEditionRow(album)];
+    const ownRows = own.map((row) => ({ ...row, selected: !viaMusicBrainz && row.selected }));
+    if (album.mbid === null) return ownRows;
+
+    let tail: MusicEdition[] = [];
+    try {
+      const releases = await this.musicBrainz.editionsOfReleaseGroup(album.mbid);
+      tail = releases.map((release) =>
+        musicBrainzRow(release, viaMusicBrainz && release.mbid === album.editionMbid),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Album ${albumId}: MusicBrainz editions not listed: ${(error as Error).message}`,
+      );
+    }
+    return [...ownRows, ...tail];
+  }
+
+  // Spec 148, REQ-1
+  private spotifyEditionRow(album: {
+    sourceId: string;
+    title: string;
+    firstReleaseDate: string | null;
+    editionSource: MusicCatalogSource | null;
+    _count: { tracks: number };
+  }): MusicEdition {
+    return {
+      mbid: null,
+      source: MusicCatalogSource.SPOTIFY,
+      sourceId: album.sourceId,
       storefront: null,
-      title: edition.title,
-      date: edition.date,
-      country: edition.country,
-      format: edition.format,
-      trackCount: edition.trackCount,
-      disambiguation: edition.disambiguation,
-      selected: edition.mbid === album.editionMbid,
-    }));
+      title: album.title,
+      date: album.firstReleaseDate,
+      country: null,
+      format: null,
+      trackCount: album._count.tracks,
+      disambiguation: null,
+      selected: album.editionSource === null,
+    };
   }
 
   // Spec 125, REQ-8
@@ -360,17 +422,31 @@ export class MusicLibraryService {
     userId: string,
   ): Promise<MusicAlbum> {
     const album = await this.ownedAlbum(albumId, userId);
-    assertEditable(album.source);
+    // Spec 148, REQ-8
+    if ((await this.redis.exists(enrichClaimKey(albumId))) > 0) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS);
+    }
+    assertEditable(album);
     const isMusicBrainz = album.source === MusicCatalogSource.MUSICBRAINZ;
-    if (isMusicBrainz !== 'editionMbid' in reference) {
+    const byRelease = 'editionMbid' in reference;
+    // Spec 148, REQ-3
+    if (isMusicBrainz && !byRelease) {
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_INVALID_CATALOG_REFERENCE);
     }
-    if (!('editionMbid' in reference)) {
-      await this.setAppleEdition(album, reference.editionSourceId);
+    if (!byRelease) {
+      if (album.source === MusicCatalogSource.ITUNES) {
+        await this.setAppleEdition(album, reference.editionSourceId);
+      } else {
+        await this.setSpotifyEdition(album, reference.editionSourceId);
+      }
       return this.loadAlbum(albumId);
     }
     if (album.mbid === null) {
-      throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED);
+      throw i18nError.badRequest(
+        isMusicBrainz
+          ? ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED
+          : ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM,
+      );
     }
     const { editionMbid } = reference;
 
@@ -386,12 +462,25 @@ export class MusicLibraryService {
     if (detail.releaseGroupMbid !== album.mbid) {
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM);
     }
-    if (detail.mbid !== album.editionMbid) {
+    // Spec 148, REQ-5
+    const unchanged =
+      detail.mbid === album.editionMbid &&
+      (isMusicBrainz || album.editionSource === MusicCatalogSource.MUSICBRAINZ);
+    if (!unchanged) {
       await this.switchEdition(albumId, detail.tracks, {
         editionMbid: detail.mbid,
         barcode: detail.barcode,
+        // Spec 148, REQ-3
+        ...(isMusicBrainz ? {} : { editionSource: MusicCatalogSource.MUSICBRAINZ }),
       });
     }
+    return this.loadAlbum(albumId);
+  }
+
+  // Spec 148, REQ-8
+  async reenrichAlbum(albumId: number, userId: string): Promise<MusicAlbum> {
+    await this.ownedAlbum(albumId, userId);
+    await this.enrichment.reenrich(albumId);
     return this.loadAlbum(albumId);
   }
 
@@ -453,6 +542,7 @@ export class MusicLibraryService {
       id: number;
       sourceId: string;
       editionSourceId: string | null;
+      editionSource: MusicCatalogSource | null;
       enrichedFrom: Prisma.JsonValue;
     },
     editionSourceId: string,
@@ -460,7 +550,13 @@ export class MusicLibraryService {
     const rows = await this.appleEditionRows(album);
     const row = rows.find((candidate) => candidate.sourceId === editionSourceId);
     if (!row) throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM);
-    if (row.sourceId === (album.editionSourceId ?? album.sourceId)) return;
+    // Spec 148, REQ-5
+    if (
+      row.sourceId === (album.editionSourceId ?? album.sourceId) &&
+      album.editionSource === null
+    ) {
+      return;
+    }
 
     let detail;
     try {
@@ -475,6 +571,8 @@ export class MusicLibraryService {
     }
     await this.switchEdition(album.id, detail.tracks, {
       editionSourceId: row.sourceId,
+      // Spec 148, REQ-4
+      editionSource: null,
       mbid: null,
       editionMbid: null,
       barcode: detail.barcode,
@@ -482,6 +580,31 @@ export class MusicLibraryService {
       enrichedFrom: catalogSources(album.enrichedFrom).filter(
         (source) => source !== MusicCatalogSource.MUSICBRAINZ,
       ),
+    });
+    void this.enrichment
+      .enrich(album.id)
+      .catch((error: unknown) =>
+        this.logger.warn(`Enrichment of album ${album.id} failed: ${String(error)}`),
+      );
+  }
+
+  // Spec 148, REQ-4 REQ-5
+  private async setSpotifyEdition(
+    album: { id: number; sourceId: string; editionSource: MusicCatalogSource | null },
+    editionSourceId: string,
+  ): Promise<void> {
+    if (editionSourceId !== album.sourceId) {
+      throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM);
+    }
+    if (album.editionSource === null) return;
+    const tracks = await this.moduleRef
+      .get<SpotifyAlbumTracks>(SPOTIFY_ALBUM_TRACKS, { strict: false })
+      .tracksOf(album.sourceId);
+    await this.switchEdition(album.id, tracks, {
+      editionSource: null,
+      mbid: null,
+      editionMbid: null,
+      enrichmentCheckedAt: null,
     });
     void this.enrichment
       .enrich(album.id)
@@ -732,7 +855,11 @@ export class MusicLibraryService {
         editionMbid: true,
         sourceId: true,
         editionSourceId: true,
+        editionSource: true,
         enrichedFrom: true,
+        title: true,
+        firstReleaseDate: true,
+        _count: { select: { tracks: true } },
       },
     });
     if (!album) throw notAvailable();

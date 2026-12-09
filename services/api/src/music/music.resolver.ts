@@ -134,7 +134,7 @@ export class MusicResolver {
   @Mutation(() => MusicAlbum, {
     name: 'setMusicAlbumEdition',
     description:
-      'Exactly one of `editionMbid` (a MUSICBRAINZ album) or `editionSourceId` (an ITUNES album).',
+      'Exactly one of editionMbid or editionSourceId. editionMbid is accepted for a MUSICBRAINZ album and, since 148, for an ITUNES or SPOTIFY album with a release group (REQ-3).',
   })
   async setMusicAlbumEdition(
     @Args('albumId', { type: () => Int }) albumId: number,
@@ -158,5 +158,18 @@ export class MusicResolver {
   @Mutation(() => TitleRemoval, { name: 'removeMusicAlbum' })
   async removeMusicAlbum(@Args('id', { type: () => Int }) id: number, @CurrentUser() principal: AuthPrincipal) {
     return this.library.removeAlbum(id, callerId(principal));
+  }
+
+  @Mutation(() => MusicAlbum, {
+    name: 'reenrichMusicAlbum',
+    description:
+      'Runs MusicBrainz enrichment again for an ITUNES or SPOTIFY album (148 REQ-8). Any owner.',
+  })
+  async reenrichMusicAlbum(
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    await this.capabilities.assertMusicEnabled();
+    return this.library.reenrichAlbum(albumId, callerId(principal));
   }
 }

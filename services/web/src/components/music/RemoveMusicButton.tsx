@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import {
   cleanMusicAlbumAction,
+  musicArtistHref,
   removeMusicAlbumAction,
   removeMusicArtistAction,
 } from "@/actions/music";
@@ -17,6 +18,7 @@ type Props = {
   kind: "artist" | "album";
   id: string;
   title: string;
+  artistId?: string;
   cleanableTrackCount?: number;
   otherOwners?: number;
   className?: string;
@@ -30,6 +32,7 @@ export default function RemoveMusicButton({
   kind,
   id,
   title,
+  artistId,
   cleanableTrackCount = 0,
   otherOwners = 0,
   className,
@@ -71,8 +74,12 @@ export default function RemoveMusicButton({
         setError(result.error);
         return;
       }
+      const next =
+        kind === "album" && artistId
+          ? await musicArtistHref(artistId)
+          : "/music";
       closeModal();
-      router.push("/music");
+      router.push(next);
     } finally {
       setIsPending(false);
     }

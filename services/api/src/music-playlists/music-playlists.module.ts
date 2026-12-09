@@ -10,6 +10,7 @@ import { PlaylistRunService } from './playlist-run.service';
 import { SpotifyLinkService } from './spotify-link.service';
 import { SpotifyTrackResolver } from './spotify-track-resolver';
 import { SpotifyAlbumRegistrar } from './spotify-album-registrar';
+import { SPOTIFY_ALBUM_TRACKS } from '@/music/spotify-album-tracks';
 import { AppleTrackStep } from './apple-track-step';
 
 // Spec 129, T007
@@ -23,6 +24,7 @@ import { AppleTrackStep } from './apple-track-step';
   providers: [
     SpotifyEmbedClient,
     SpotifyAlbumRegistrar,
+    { provide: SPOTIFY_ALBUM_TRACKS, useExisting: SpotifyAlbumRegistrar },
     AppleTrackStep,
     SpotifyTrackResolver,
     PlaylistRunService,

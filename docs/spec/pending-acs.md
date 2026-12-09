@@ -17,9 +17,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **92** de 147 |
-| ACs pendientes | **746** |
-| ACs totales del proyecto | 1840 |
+| Specs con ACs pendientes | **93** de 148 |
+| ACs pendientes | **757** |
+| ACs totales del proyecto | 1851 |
 | ACs verificados | 1094 (59%) |
 <!-- pending-acs:end stats -->
 
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 148 | apple-album-musicbrainz-editions | Implemented | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
 | 147 | music-album-replace | Implemented | 14/16 | 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **Un album descartable con archivos y subir archivos desde el browser.** Implementada el 2026-12-09. `api` y `web` compilan y sus specs pasan (3573 tests en `api`). Prueba viva en el album 615 (Ghostlights), con dos archivos falsos en `Music-dev` (uno adoptado) y magnets falsos, ya limpiado: el aviso conto 2 archivos; confirmar borro ambos (el adoptado con `allowAdopted=1`), dejo la carpeta y la fila de la descarga nueva sobrevivio a la limpieza (AC-2 salvo que el torrent nunca completo); con un torrent en curso el aviso sumo la frase del trabajo en curso y confirmar saco el hash viejo de qBittorrent y agrego el nuevo (AC-3 salvo la carpeta de descargas, que un magnet falso no crea). El 2026-12-09 el usuario subio de verdad un disco FLAC con su `.cue` (Avantasia, Moonglow CD 1, album 775): cerrar la sesion reemplazo el album, el escaneo corto y archivo 12 de 12 temas (AC-5); la subida tambien borro los 11 temas del CD 2 del mismo album, porque el reemplazo es de album entero (un reemplazo parcial seria otra spec). Sin observar: la subida de archivos sueltos, el rechazo de un `.jpg`, reemplazo con retag corriendo, symlink, qBittorrent caido y cola pausada; falta tambien la subida de temporada de dos archivos que `web/plan.md` pide como regresion. |
 | 146 | music-library-clean | Implemented | 11/13 | 1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 10 | **Sesion admin en un browser.** Implementada el 2026-12-09. En el stack dev, con corridas sembradas en la base y archivos descartables en `Music-dev`, se observaron AC-7 y AC-8, y por debajo de la UI: borrado, enlace simbolico rechazado (5, 11), archivo adoptado intacto (4), quitar tras limpiar (9) y la recuperacion al reiniciar el `worker` desde un estado simulado (10, falta matar el `worker` de verdad). 3, 6 y 12 solo tienen tests en `api`; 2 pide una adquisicion real; 13, un segundo usuario |
 | 143 | music-conversion-stop | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Una corrida de pipeline.** Implementada el 2026-12-07, sin correr ninguna conversion: `worker`, `music` y `torrent` no estaban levantados. 2 a 5, 7 y 8 tienen tests en `api` por debajo; la 6 depende de las claves de `127`. La 1 se vio a medias: el panel aparece en un album propio, pero `admin` tiene los 505 albumes y no hay uno fuera de su biblioteca. |
@@ -125,7 +126,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 746 ACs pendientes no son 746 problemas distintos. Se reducen a 38 destrabes, y los dos primeros se llevan el 48%:
+Los 757 ACs pendientes no son 757 problemas distintos. Se reducen a 39 destrabes, y los dos primeros se llevan el 48%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -142,6 +143,7 @@ Los 746 ACs pendientes no son 746 problemas distintos. Se reducen a 38 destrabes
 | Un album descartable con archivos y subir archivos desde el browser | 14 | 147 |
 | Un token de usuario logueado | 12 | 037, 039, 093 |
 | Plex (descartado) | 12 | 072 |
+| Un album de la biblioteca de produccion | 11 | 148 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
 | Reconfigurar el api en vivo | 10 | 130 |

@@ -4629,3 +4629,52 @@ What each consumer does with them:
   reaches it as an ordinary `music-torrent-scan` job (`api` lists the files).
 
 Also: `acquisitionInFlight` ignores the album's own open upload session; `MusicCleanItemDetails` is unchanged (the `worker` is not part of this feature).
+
+## 148 — Apple and MusicBrainz album union
+
+Source: `features/148-apple-album-musicbrainz-editions/spec.md`.
+
+```graphql
+type Query {
+  """For an ITUNES or SPOTIFY album with a release group, also every MusicBrainz release of it (148 REQ-1)."""
+  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
+}
+
+type Mutation {
+  """Exactly one of editionMbid or editionSourceId. editionMbid is accepted for a MUSICBRAINZ album
+  and, since 148, for an ITUNES or SPOTIFY album with a release group (REQ-3)."""
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String): MusicAlbum!
+
+  """Runs MusicBrainz enrichment again for an ITUNES or SPOTIFY album (148 REQ-8). Any owner."""
+  reenrichMusicAlbum(albumId: Int!): MusicAlbum!
+}
+```
+
+Only `reenrichMusicAlbum` is new SDL. `MusicEdition.source` can now be `SPOTIFY` (the single own
+edition of a `SPOTIFY` album) and `MUSICBRAINZ` inside an `ITUNES` or `SPOTIFY` album's list.
+`MusicAlbum.editionMbid` keeps meaning "the MusicBrainz release this album's data comes from": it is
+set both when enrichment matched an own edition and when the user selected a release.
+`MusicEdition.selected` is the only field that says which edition is selected (REQ-2).
+
+| Condition | GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `musicAlbumEditions`/`setMusicAlbumEdition` on a `DISCOGS` album, or a `SPOTIFY` album with no release group | `BadRequestException`, `error.music.edition_unsupported` (unchanged) | its existing message |
+| `setMusicAlbumEdition` with `editionMbid` on an `ITUNES` album with no release group, with a release outside the album's release group or unknown to MusicBrainz, or with `editionSourceId` on a `SPOTIFY` album other than its Spotify id | `BadRequestException`, `error.music.edition_not_in_album` (existing key, new cases) | its existing message |
+| `setMusicAlbumEdition` with both or neither argument | `BadRequestException`, `error.music.invalid_catalog_reference` (unchanged) | its existing message |
+| A switch, or a search again, with MusicBrainz unreachable | `ServiceUnavailableException`, `error.music.catalog_unavailable` (existing key, new cases) | its existing message |
+| Switching a `SPOTIFY` album back when its embed page cannot be read | `ServiceUnavailableException`, `error.music.playlist_unavailable` (existing key, new case) | its existing message |
+| `reenrichMusicAlbum` on an album the caller does not own | `NotFoundException`, `error.music.not_available` (existing key) | `Recurso no disponible para este usuario` |
+| `reenrichMusicAlbum` on a `MUSICBRAINZ` or `DISCOGS` album | `BadRequestException`, `error.music.enrichment_unsupported` (new) | `Este álbum no se completa desde MusicBrainz.` |
+| `reenrichMusicAlbum` while a MusicBrainz release is the selected edition | `BadRequestException`, `error.music.enrichment_not_applicable` (new) | `La edición elegida ya viene de MusicBrainz.` |
+| `reenrichMusicAlbum` while another search or an edition switch of the album runs | `ConflictException`, `error.music.enrichment_in_progress` (new) | `Ya se está buscando este álbum en MusicBrainz.` |
+| `setMusicAlbumEdition` while a search of the same album runs | `ConflictException`, `error.music.enrichment_in_progress` (new) | same message |
+| `reenrichMusicAlbum` on an `ITUNES` album while Apple Music is unreachable | `ServiceUnavailableException`, `error.music.catalog_source_unavailable` `{ source: ITUNES }` (existing key, new case) | its existing message |
+| A track in flight, or a retag or clean running, during a switch | `error.music.edition_locked` and `144`'s and `146`'s keys (unchanged) | their existing messages |
+
+What `web` does with them: the edition modal shows every switch error inline and stays open; the
+search-again button shows its errors inline beside the button; the three new keys get `en` and `es`
+copy in `services/web/messages/`.
+
+Frozen (plan § Contract Freeze): no `editionSource` argument and no `editionSource` field on the
+GraphQL types; a `SPOTIFY` album without a release group stays `edition_unsupported`; "no match" on a
+search again is not an error, the album comes back without a release group.
