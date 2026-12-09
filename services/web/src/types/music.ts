@@ -272,6 +272,9 @@ export type MusicAcquireArtistResult =
   | { success: true; downloads: Download[] }
   | MusicActionError;
 
+// Spec 145, REQ-9
+export type MusicArtistRefreshResult = { success: true } | MusicActionError;
+
 // Spec 126, REQ-6
 export type MusicCandidatesResult =
   | { candidates: MusicTrackCandidate[] }

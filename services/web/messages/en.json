@@ -313,7 +313,8 @@
       "retag_unwritable": "The file could not be written.",
       "retag_audio_changed": "The file's audio changed while writing the tags; check it by hand.",
       "retag_failed": "The tags could not be written.",
-      "retag_interrupted": "The tag update was interrupted."
+      "retag_interrupted": "The tag update was interrupted.",
+      "discography_refresh_in_progress": "This artist's discography is already being refreshed."
     }
   },
   "landing": {
@@ -1004,6 +1005,10 @@
         "refresh_artist_images": {
           "label": "Refresh artist images",
           "description": "Looks up again the logo and photo of each artist that is missing one and was last checked more than 30 days ago. It never removes an image already stored."
+        },
+        "refresh_artists": {
+          "label": "Refresh discographies",
+          "description": "Reads again, about once a month, the discography of each followed artist and adds the new albums for its followers. It never downloads anything on its own."
         }
       }
     },
@@ -1284,7 +1289,8 @@
     "kindEpisodes": "Episodes",
     "releaseTheatrical": "(theatrical)",
     "releaseDigital": "(digital)",
-    "releasePhysical": "(physical)"
+    "releasePhysical": "(physical)",
+    "kindAlbum": "Album"
   },
   "onboarding": {
     "tmdb": {
@@ -1518,7 +1524,8 @@
         "REGISTRATION": "added from here",
         "URL_RELATION": "linked by MusicBrainz",
         "DISCOGRAPHY_OVERLAP": "matched by discography"
-      }
+      },
+      "refreshDiscography": "Refresh discography"
     },
     "album": {
       "tracks": "Tracks",

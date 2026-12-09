@@ -5,6 +5,7 @@ import { AcquireEpisodesTask } from './tasks/acquire-episodes.task';
 import { AcquireMoviesTask } from './tasks/acquire-movies.task';
 import { ImportListsTask } from './tasks/import-lists.task';
 import { RefreshArtistImagesTask } from './tasks/refresh-artist-images.task';
+import { RefreshArtistsTask } from './tasks/refresh-artists.task';
 import { RefreshEpisodesTask } from './tasks/refresh-episodes.task';
 import { RefreshMoviesTask } from './tasks/refresh-movies.task';
 import { RefreshShowsTask } from './tasks/refresh-shows.task';
@@ -15,6 +16,8 @@ export interface ScheduledTaskDefinition {
   defaultCron: string;
   handler: Type<ScheduledTaskHandler>;
   mediaType?: MediaType;
+  // Spec 145, REQ-2
+  requiresMusic?: boolean;
 }
 
 /**
@@ -79,6 +82,13 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskDefinition[] = [
     id: 'refresh_artist_images',
     defaultCron: '0 7 * * *',
     handler: RefreshArtistImagesTask,
+  },
+  // Spec 145, REQ-1 REQ-2
+  {
+    id: 'refresh_artists',
+    defaultCron: '0 8 * * *',
+    handler: RefreshArtistsTask,
+    requiresMusic: true,
   },
 ] as const;
 

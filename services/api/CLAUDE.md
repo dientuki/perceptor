@@ -1438,3 +1438,20 @@ Two pure files build the tag values:
 - `assertNotRetagging` belongs in acquisition entry points only, never inside `lockAlbum`, which Stop
   and Play also take. A whole-artist download skips an album being retagged without an error.
 - `music-retag.service.ts` owns the run and its items; orphans are reconciled on the worker's boot.
+
+## Music discography refresh (`145-music-discography-refresh`)
+
+- `MusicRegistrationService.syncDiscography` is `claimDiscography` + `syncDiscographyClaimed`. The
+  `refresh_artists` task and `refreshArtist` (the `refreshMusicArtist` mutation) take the claim
+  themselves: the task skips a held one, the mutation refuses with
+  `error.music.discography_refresh_in_progress`.
+- A sync never links followers to an album it already holds; only a newly created one is linked.
+  `follow()`'s `linkExistingAlbums` is what gives a new follower the existing albums.
+- A known album's `firstReleaseDate` is rewritten only from its own catalog's listing, through
+  `music/release-date.ts` (`preferredReleaseDate`); `isFullDay` gates the calendar.
+- `scheduler/`: `ScheduledTaskDefinition.requiresMusic` makes a task available only with
+  `music_enabled === 'true'`, and `music_enabled` re-arms the scheduler.
+- `calendar/` imports `MusicModule` and adds `ALBUM` entries from
+  `MusicLibraryService.findAlbumsReleasedBetween`.
+- The task orders by `discographyAttemptedAt` (written when a sync starts), not by
+  `discographySyncedAt` (written only on full success), so a failing artist does not take every run.

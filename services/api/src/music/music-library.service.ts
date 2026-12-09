@@ -65,6 +65,16 @@ const ALBUM_ORDER: Record<
   ],
 };
 
+export interface CalendarAlbum {
+  id: number;
+  title: string;
+  firstReleaseDate: string | null;
+  status: string;
+  artistId: number;
+  artistName: string;
+  inLibrary: boolean;
+}
+
 export type EditionReference = { editionMbid: string } | { editionSourceId: string };
 
 // Spec 142, REQ-13
@@ -749,5 +759,33 @@ export class MusicLibraryService {
       select: { userId: true },
     });
     return new Set([...owners, ...followers].map((row) => row.userId)).size;
+  }
+
+  // Spec 145, REQ-11 REQ-12
+  async findAlbumsReleasedBetween(
+    userId: string,
+    fromDay: string,
+    toExclusiveDay: string,
+  ): Promise<CalendarAlbum[]> {
+    const albums = await this.prisma.musicAlbum.findMany({
+      where: {
+        firstReleaseDate: { gte: fromDay, lt: toExclusiveDay },
+        OR: [ownedAlbumWhere(userId), { artist: { users: { some: { userId } } } }],
+      },
+      select: {
+        id: true,
+        title: true,
+        firstReleaseDate: true,
+        status: true,
+        artist: { select: { id: true, name: true } },
+        users: { where: { userId }, select: { userId: true } },
+      },
+    });
+    return albums.map(({ artist, users, ...album }) => ({
+      ...album,
+      artistId: artist.id,
+      artistName: artist.name,
+      inLibrary: users.length > 0,
+    }));
   }
 }

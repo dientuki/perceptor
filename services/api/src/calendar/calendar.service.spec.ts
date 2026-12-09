@@ -1,4 +1,5 @@
 import { CalendarService } from './calendar.service';
+import { MusicLibraryService } from '@/music/music-library.service';
 import type { CalendarEpisodeRow } from './group-episodes';
 
 // This test exists because a disabled media type leaking into the calendar,
@@ -6,7 +7,10 @@ import type { CalendarEpisodeRow } from './group-episodes';
 // timezone, or unstable ordering all produce a plausible-looking month with
 // no error anywhere. The collaborators are stubbed at the service boundary
 // (Prisma reads are covered in the movies/shows specs); everything else,
-// including range parsing and grouping, runs for real.
+// including range parsing and grouping, runs for real. For albums the real
+// MusicLibraryService runs over a fake Prisma, since a month-only date placed
+// on an invented day, a removed album dropped or another user's album listed
+// would be just as quiet (Spec 145, REQ-11 REQ-12).
 describe('CalendarService', () => {
   const from = new Date('2026-09-01T00:00:00Z');
   type Caps = { moviesEnabled: boolean; showsEnabled: boolean; shortsEnabled: boolean };
@@ -36,7 +40,13 @@ describe('CalendarService', () => {
     const moviesService = { findReleasedBetween: jest.fn().mockResolvedValue(movies) };
     const showsService = { findEpisodesReleasedBetween: jest.fn().mockResolvedValue(episodes) };
     const capabilities = { read: jest.fn().mockResolvedValue(caps) };
-    const service = new CalendarService(moviesService as never, showsService as never, capabilities as never);
+    const musicLibrary = { findAlbumsReleasedBetween: jest.fn().mockResolvedValue([]) };
+    const service = new CalendarService(
+      moviesService as never,
+      showsService as never,
+      capabilities as never,
+      musicLibrary as never,
+    );
     return { service, moviesService, showsService, capabilities };
   }
 
@@ -178,5 +188,113 @@ describe('CalendarService', () => {
       ['2026-09-10', 'Alpha'],
       ['2026-09-20', 'Zeta'],
     ]);
+  });
+
+  // Spec 145, REQ-11 REQ-12 AC-8 AC-9
+  describe('music albums', () => {
+    type Album = { id: number; title: string; date: string; owners?: string[]; followers?: string[]; artist?: string };
+
+    function buildWithAlbums(musicEnabled: boolean, rows: Album[]) {
+      const findMany = jest.fn(async ({ where, select }: any) =>
+        rows
+          .filter((row) => {
+            const { gte, lt } = where.firstReleaseDate;
+            if (row.date < gte || row.date >= lt) return false;
+            return where.OR.some((clause: any) =>
+              clause.users
+                ? row.owners?.includes(clause.users.some.userId)
+                : row.followers?.includes(clause.artist.users.some.userId),
+            );
+          })
+          .map((row) => ({
+            id: row.id,
+            title: row.title,
+            firstReleaseDate: row.date,
+            status: 'MISSING',
+            artist: { id: 30 + row.id, name: row.artist ?? 'Band' },
+            users: (row.owners ?? [])
+              .filter((userId) => userId === select.users.where.userId)
+              .map((userId) => ({ userId })),
+          })),
+      );
+      const library = new MusicLibraryService(
+        ...([{ musicAlbum: { findMany } }] as unknown as ConstructorParameters<typeof MusicLibraryService>),
+      );
+      const service = new CalendarService(
+        { findReleasedBetween: jest.fn().mockResolvedValue([film(1, 'Film', '2027-04-02T00:00:00Z')]) } as never,
+        { findEpisodesReleasedBetween: jest.fn().mockResolvedValue([episode(1, '2027-04-02T00:00:00Z')]) } as never,
+        { read: jest.fn().mockResolvedValue({ ...all, musicEnabled }) } as never,
+        library,
+      );
+      return { list: () => service.list('u1', '2027-03-01', '2027-04-30'), findMany };
+    }
+
+    const albumsOf = async (list: () => ReturnType<CalendarService['list']>) =>
+      (await list()).filter((entry) => entry.kind === 'ALBUM');
+
+    it('never places a year-only or month-only date', async () => {
+      const { list } = buildWithAlbums(true, [
+        { id: 1, title: 'Year', date: '2027', owners: ['u1'] },
+        { id: 2, title: 'Month', date: '2027-04', owners: ['u1'] },
+        { id: 3, title: 'Day', date: '2027-04-02', owners: ['u1'] },
+      ]);
+
+      expect((await albumsOf(list)).map((e) => e.title)).toEqual(['Day']);
+    });
+
+    it('lists an owned album and a removed album of a followed artist, never anyone else\'s', async () => {
+      const { list } = buildWithAlbums(true, [
+        { id: 1, title: 'Owned', date: '2027-03-14', owners: ['u1'] },
+        { id: 2, title: 'Removed', date: '2027-03-14', owners: ['u2'], followers: ['u1'] },
+        { id: 3, title: 'Foreign', date: '2027-03-14', owners: ['u2'], followers: ['u2'] },
+      ]);
+
+      expect(await albumsOf(list)).toEqual([
+        {
+          kind: 'ALBUM',
+          mediaId: 1,
+          title: 'Owned',
+          date: '2027-03-14',
+          status: 'MISSING',
+          artistName: 'Band',
+          artistId: 31,
+          inLibrary: true,
+        },
+        expect.objectContaining({ title: 'Removed', artistId: 32, inLibrary: false }),
+      ]);
+    });
+
+    it('leaves the album fields null on films and episodes', async () => {
+      const { list } = buildWithAlbums(true, []);
+
+      const entries = await list();
+
+      expect(entries).toHaveLength(2);
+      for (const entry of entries) {
+        expect([entry.artistName ?? null, entry.artistId ?? null, entry.inLibrary ?? null]).toEqual([
+          null,
+          null,
+          null,
+        ]);
+      }
+    });
+
+    it('orders two albums with one title by artist name', async () => {
+      const { list } = buildWithAlbums(true, [
+        { id: 1, title: 'Live', date: '2027-03-14', owners: ['u1'], artist: 'Zed' },
+        { id: 2, title: 'Live', date: '2027-03-14', owners: ['u1'], artist: 'Abba' },
+      ]);
+
+      expect((await albumsOf(list)).map((e) => e.artistName)).toEqual(['Abba', 'Zed']);
+    });
+
+    it('lists no album and leaves the rest unchanged while music is off', async () => {
+      const { list, findMany } = buildWithAlbums(false, [
+        { id: 1, title: 'Owned', date: '2027-04-02', owners: ['u1'] },
+      ]);
+
+      expect((await list()).map((e) => e.kind)).toEqual(['MOVIE', 'EPISODES']);
+      expect(findMany).not.toHaveBeenCalled();
+    });
   });
 });

@@ -48,6 +48,8 @@ export const ERROR_KEYS = {
   MUSIC_CATALOG_UNAVAILABLE: 'error.music.catalog_unavailable',
   MUSIC_NOT_FOUND: 'error.music.not_found',
   MUSIC_NOT_AVAILABLE: 'error.music.not_available',
+  // Spec 145, REQ-10
+  MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS: 'error.music.discography_refresh_in_progress',
   MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
   MUSIC_EDITION_UNSUPPORTED: 'error.music.edition_unsupported',
   // Spec 140, REQ-7

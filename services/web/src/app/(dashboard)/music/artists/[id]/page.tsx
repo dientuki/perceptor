@@ -13,6 +13,7 @@ import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import DiscographyPendingNotice from "@/components/music/DiscographyPendingNotice";
 import FollowArtistButton from "@/components/music/FollowArtistButton";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
+import RefreshDiscographyButton from "@/components/music/RefreshDiscographyButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import SearchArtistTorrentButton from "@/components/music/SearchArtistTorrentButton";
 import StatusBadge from "@/components/status/StatusBadge";
@@ -92,6 +93,9 @@ export default async function MusicArtistPage({ params }: PageProps) {
               followed={artist.followed}
             />
             {artist.followed && <AcquireArtistButton artistId={artist.id} />}
+            {artist.followed && (
+              <RefreshDiscographyButton artistId={artist.id} />
+            )}
             {artist.followed && (
               <SearchArtistTorrentButton
                 artistId={artist.id}

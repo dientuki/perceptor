@@ -4377,3 +4377,44 @@ Also: `genres: null` resets to the catalog (an empty list is `genres_invalid`); 
 "keep the file's"; there is no cancel message; `retag_running` is the one key for acquisition entry
 points; `total` counts adopted tracks. Job: `music-retag`, `{ retagItemId }`, on `music-convert`.
 Detail: `features/144-music-album-retag/spec.md`.
+
+## 145 — Music discography refresh
+
+```graphql
+enum CalendarEntryKind {
+  MOVIE
+  SHORT
+  EPISODES
+  ALBUM
+}
+
+type CalendarEntry {
+  # existing fields unchanged; mediaId is MusicAlbum.id when kind is ALBUM
+  """Null unless kind is ALBUM. The album's artist name."""
+  artistName: String
+  """Null unless kind is ALBUM. MusicArtist.id, for the artist page link."""
+  artistId: Int
+  """Null unless kind is ALBUM. True when the caller owns the album."""
+  inLibrary: Boolean
+}
+
+type Mutation {
+  """Starts a discography re-read of a followed artist and returns at once (spec 145, REQ-9)."""
+  refreshMusicArtist(id: Int!): MusicArtist!
+}
+```
+
+| Condition | Error |
+| :-- | :-- |
+| A sync of that artist already holds the claim | `ConflictException`, `error.music.discography_refresh_in_progress` (new) |
+| The caller does not follow the artist, or it does not exist | `NotFoundException`, `error.music.not_available` |
+| `music_enabled` is off | `ForbiddenException`, `error.media.type_disabled`, `{ type: 'music' }` |
+| Manual run of `refresh_artists` while music is off | `error.schedule.task_unavailable` |
+
+Rules both sides rely on:
+
+- `mediaId` is `MusicAlbum.id` for an `ALBUM` entry. There is no `albumId` field.
+- `artistName`, `artistId` and `inLibrary` are null, never `false`/`0`, for every other kind.
+- `refreshMusicArtist` returns before the re-read finishes, with `discographyPending: true`.
+- An `ALBUM` entry links to the album page when `inLibrary`, otherwise to the artist page.
+- `refresh_artists` appears in `scheduledTasks` with no new field.

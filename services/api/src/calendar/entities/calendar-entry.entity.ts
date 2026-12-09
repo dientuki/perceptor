@@ -64,4 +64,14 @@ export class CalendarEntry {
       "Null unless kind is MOVIE or SHORT. The release types whose date is this entry's day, ordered THEATRICAL, DIGITAL, PHYSICAL. Empty when the film has no typed date and the entry sits on releaseDate (093 REQ-6).",
   })
   releaseTypes?: MovieReleaseType[] | null;
+
+  // Spec 145, REQ-12
+  @Field(() => String, { nullable: true, description: "Null unless kind is ALBUM. The album's artist name." })
+  artistName?: string | null;
+
+  @Field(() => Int, { nullable: true, description: 'Null unless kind is ALBUM. MusicArtist.id, for the artist page link.' })
+  artistId?: number | null;
+
+  @Field(() => Boolean, { nullable: true, description: 'Null unless kind is ALBUM. True when the caller owns the album.' })
+  inLibrary?: boolean | null;
 }

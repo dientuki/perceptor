@@ -9,6 +9,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { AlbumOrigin, EditionHint, pickEdition, pickEditionMatching } from './edition';
 import { countryOfArtist } from './musicbrainz-releases';
 import { isMusicReleaseGroup } from './release-group-filter';
+import { preferredReleaseDate } from './release-date';
 import {
   CATALOG_SOURCE_NAMES,
   CATALOG_SOURCE_PRIORITY,
@@ -205,6 +206,39 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       cursor = next;
     } while (cursor !== '0');
     return released;
+  }
+
+  // Spec 145, REQ-9 REQ-10
+  async refreshArtist(artistId: number, userId: string): Promise<MusicArtist> {
+    const follower = await this.prisma.userMusicArtist.findFirst({
+      where: { artistId, userId },
+      select: { userId: true },
+    });
+    if (!follower) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
+    if (!(await this.claimDiscography(artistId))) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS);
+    }
+
+    let artist: MusicArtist;
+    try {
+      await this.prisma.musicArtist.updateMany({
+        where: { id: artistId },
+        data: { discographySyncedAt: null },
+      });
+      artist = toMusicArtist(
+        await this.prisma.musicArtist.findUniqueOrThrow({
+          where: { id: artistId },
+          include: GENRE_INCLUDE,
+        }),
+      );
+    } catch (error) {
+      await this.redis.del(discographyClaimKey(artistId));
+      throw error;
+    }
+    void this.syncDiscographyClaimed(artistId).catch((error) =>
+      this.logger.warn(`Discography refresh of artist ${artistId} failed: ${String(error)}`),
+    );
+    return artist;
   }
 
   // Spec 140, REQ-7
@@ -438,15 +472,30 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
 
   // Spec 125, NFR-3 NFR-4; Spec 140, REQ-11 REQ-12 AC-9
   async syncDiscography(artistId: number): Promise<boolean> {
-    const claimKey = discographyClaimKey(artistId);
-    const claimed = await this.redis.set(claimKey, '1', 'EX', DISCOGRAPHY_CLAIM_TTL_SECONDS, 'NX');
-    if (claimed !== 'OK') return false;
+    if (!(await this.claimDiscography(artistId))) return false;
+    return this.syncDiscographyClaimed(artistId);
+  }
 
+  // Spec 145, REQ-5 REQ-10
+  async claimDiscography(artistId: number): Promise<boolean> {
+    const claimed = await this.redis.set(
+      discographyClaimKey(artistId),
+      '1',
+      'EX',
+      DISCOGRAPHY_CLAIM_TTL_SECONDS,
+      'NX',
+    );
+    return claimed === 'OK';
+  }
+
+  // Spec 145, REQ-5
+  async syncDiscographyClaimed(artistId: number): Promise<boolean> {
+    const claimKey = discographyClaimKey(artistId);
     try {
-      // Spec 140, REQ-12
+      // Spec 140, REQ-12; Spec 145, REQ-4
       await this.prisma.musicArtist.updateMany({
         where: { id: artistId },
-        data: { discographySyncedAt: null },
+        data: { discographySyncedAt: null, discographyAttemptedAt: new Date() },
       });
       let complete = await this.catalogLinks.link(artistId);
       await this.redis.expire(claimKey, DISCOGRAPHY_CLAIM_TTL_SECONDS);
@@ -592,7 +641,13 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
   ): Promise<boolean> {
     const joined = await this.joinAppleAlbum(appleArtistId, group, registered);
     if (joined.length > 0) {
-      for (const albumId of joined) await this.linkFollowers(artistId, albumId);
+      for (const albumId of joined) {
+        await this.refreshReleaseDate(
+          albumId,
+          MusicCatalogSource.ITUNES,
+          (sourceId) => group.find((summary) => summary.sourceId === sourceId)?.firstReleaseDate,
+        );
+      }
       return true;
     }
 
@@ -600,7 +655,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     const others = registered.filter((row) => row.source !== MusicCatalogSource.ITUNES);
     const match = findMatch(others, ordered[0]);
     if (match) {
-      await this.mergeInto(artistId, match, ordered[0]);
+      this.mergeInto(match, ordered[0]);
       return true;
     }
 
@@ -840,7 +895,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       findMatch(registered, catalogSummaryFromMusicBrainz(group))?.id ??
       null;
     if (existingId !== null) {
-      await this.linkFollowers(artistId, existingId);
+      await this.refreshReleaseDate(
+        existingId,
+        MusicCatalogSource.MUSICBRAINZ,
+        () => group.firstReleaseDate,
+      );
       return;
     }
     const content = await this.readAlbumContent(group.mbid, { year: group.year, country });
@@ -901,11 +960,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
   ): Promise<void> {
     const existingId = await this.findAlbumId(source, summary.sourceId);
     if (existingId !== null) {
-      await this.linkFollowers(artistId, existingId);
+      await this.refreshReleaseDate(existingId, source, () => summary.firstReleaseDate);
       return;
     }
     const match = findMatch(registered, summary);
-    if (match) return this.mergeInto(artistId, match, summary);
+    if (match) return this.mergeInto(match, summary);
 
     let album: CatalogAlbumDetail;
     try {
@@ -929,16 +988,31 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       genres: album.genres,
     };
     const detailedMatch = findMatch(registered, detailed);
-    if (detailedMatch) return this.mergeInto(artistId, detailedMatch, detailed);
+    if (detailedMatch) return this.mergeInto(detailedMatch, detailed);
     await this.createFollowed(artistId, album, registered);
   }
 
-  private async mergeInto(
-    artistId: number,
-    match: RegisteredAlbum,
-    summary: CatalogAlbumSummary,
+  // Spec 145, REQ-7 NFR-1
+  private async refreshReleaseDate(
+    albumId: number,
+    listingSource: MusicCatalogSource,
+    listedDate: (albumSourceId: string) => string | null | undefined,
   ): Promise<void> {
-    await this.linkFollowers(artistId, match.id);
+    const album = await this.prisma.musicAlbum.findUnique({
+      where: { id: albumId },
+      select: { source: true, sourceId: true, firstReleaseDate: true },
+    });
+    if (!album || album.source !== listingSource) return;
+    const date = preferredReleaseDate(album.firstReleaseDate, listedDate(album.sourceId));
+    if (date === null) return;
+    await this.prisma.musicAlbum.updateMany({
+      where: { id: albumId, firstReleaseDate: album.firstReleaseDate },
+      data: { firstReleaseDate: date },
+    });
+  }
+
+  // Spec 145, REQ-6
+  private mergeInto(match: RegisteredAlbum, summary: CatalogAlbumSummary): void {
     if (match.source !== summary.source) this.enrichDetached(match.id, [summary]);
   }
 

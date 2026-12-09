@@ -70,6 +70,8 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_DISCOGS_UNAUTHORIZED]:
     'Discogs rejected the token configured in Settings → Music.',
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS]:
+    'A discography refresh for this artist is already running.',
   [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]:
     'This album has only one edition.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:

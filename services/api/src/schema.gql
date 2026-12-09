@@ -1602,6 +1602,15 @@ type CalendarEntry {
   Null unless kind is MOVIE or SHORT. The release types whose date is this entry's day, ordered THEATRICAL, DIGITAL, PHYSICAL. Empty when the film has no typed date and the entry sits on releaseDate (093 REQ-6).
   """
   releaseTypes: [MovieReleaseType!]
+
+  """Null unless kind is ALBUM. The album's artist name."""
+  artistName: String
+
+  """Null unless kind is ALBUM. MusicArtist.id, for the artist page link."""
+  artistId: Int
+
+  """Null unless kind is ALBUM. True when the caller owns the album."""
+  inLibrary: Boolean
 }
 
 """
@@ -1611,6 +1620,7 @@ enum CalendarEntryKind {
   MOVIE
   SHORT
   EPISODES
+  ALBUM
 }
 
 enum MovieReleaseType {
@@ -2287,6 +2297,11 @@ type Mutation {
   Registers the artist and follows its whole discography. Returns before the discography arrives.
   """
   addMusicArtist(mbid: String, source: MusicCatalogSource, sourceId: String): MusicArtist!
+
+  """
+  Starts a discography re-read of a followed artist and returns at once (spec 145, REQ-9).
+  """
+  refreshMusicArtist(id: Int!): MusicArtist!
 
   """
   Registers one album (release group) and its artist; adds only that album to the caller's library.

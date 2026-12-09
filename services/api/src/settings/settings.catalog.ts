@@ -146,6 +146,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 130, REQ-10
   schedule_refresh_artist_images_enabled: { kind: 'boolean' },
   schedule_refresh_artist_images_cron: { kind: 'cron' },
+  // Spec 145, REQ-1
+  schedule_refresh_artists_enabled: { kind: 'boolean' },
+  schedule_refresh_artists_cron: { kind: 'cron' },
 };
 
 export function getSettingCatalogEntry(

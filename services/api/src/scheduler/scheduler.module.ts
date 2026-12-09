@@ -18,6 +18,7 @@ import { AcquireEpisodesTask } from './tasks/acquire-episodes.task';
 import { AcquireMoviesTask } from './tasks/acquire-movies.task';
 import { ImportListsTask } from './tasks/import-lists.task';
 import { RefreshArtistImagesTask } from './tasks/refresh-artist-images.task';
+import { RefreshArtistsTask } from './tasks/refresh-artists.task';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { RefreshArtistImagesTask } from './tasks/refresh-artist-images.task';
     AcquireEpisodesTask,
     ImportListsTask,
     RefreshArtistImagesTask,
+    RefreshArtistsTask,
   ],
   exports: [SchedulerService],
 })

@@ -27,6 +27,7 @@ import type {
   MusicAlbumRetagResult,
   MusicAlbumSort,
   MusicArtist,
+  MusicArtistRefreshResult,
   MusicCandidatesResult,
   MusicCatalogReference,
   MusicEdition,
@@ -366,6 +367,16 @@ const ACQUIRE_MUSIC_ARTIST_MUTATION = `
   mutation AcquireMusicArtist($artistId: Int!) {
     acquireMusicArtist(artistId: $artistId) {
       ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 145, REQ-9
+const REFRESH_MUSIC_ARTIST_MUTATION = `
+  mutation RefreshMusicArtist($id: Int!) {
+    refreshMusicArtist(id: $id) {
+      id
+      discographyPending
     }
   }
 `;
@@ -735,6 +746,19 @@ export async function acquireMusicArtistAction(
   if (!downloads) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, downloads };
+}
+
+// Spec 145, REQ-9 REQ-10
+export async function refreshMusicArtistAction(
+  id: string,
+): Promise<MusicArtistRefreshResult> {
+  const result = await runMutation<{
+    refreshMusicArtist: { id: number; discographyPending: boolean } | null;
+  }>(REFRESH_MUSIC_ARTIST_MUTATION, { id: Number(id) });
+  if ("error" in result) return result;
+  if (!result.data.refreshMusicArtist) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
 }
 
 // Spec 126, REQ-6

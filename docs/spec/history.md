@@ -23,6 +23,21 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-08: `145-music-discography-refresh` (implemented, 10 of 10 ACs ticked)
+
+**Scope.** `api`, `web`. Migration `20261209010000_music_discography_attempted_at` (spec `0.2.0`,
+added after the live pass). Contract: `graphql-contract.md` § 145; `schema.gql` +15 lines,
+exactly the spec delta.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 188 suites, 3501 tests passed (dev stack, after `0.2.0`) / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1404 keys match |
+| `worker`, `music` | untouched, not re-measured |
+| `bin/comments` | PASS: api 3540, web 631 |
+| Live pass | throwaway `db`, `redis`, `api`, `web` with real iTunes and MusicBrainz, empty media roots: AC-1…AC-4, AC-6…AC-9 and AC-5's first half. AC-5's second half and AC-10 by unit test |
+| Observed | catalog 502/503s left several syncs unstamped and the task picked them first again; fixed in `0.2.0` (unit test, not re-run live) |
+
 ## 2026-12-08: `144-music-album-retag` (implemented, 13 of 13 ACs observed)
 
 **Scope.** `api`, `worker`, `web`. Migration `20261208051247_music_album_retag`. Contract:

@@ -57,6 +57,8 @@ import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
     MusicRegistrationService,
     ArtistImagesService,
     CatalogSourcesService,
+    // Spec 145, REQ-11
+    MusicLibraryService,
   ],
 })
 export class MusicModule {}

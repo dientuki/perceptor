@@ -313,7 +313,8 @@
       "retag_unwritable": "No se pudo escribir el archivo.",
       "retag_audio_changed": "El audio del archivo cambió al escribir las etiquetas; revisalo a mano.",
       "retag_failed": "No se pudieron escribir las etiquetas.",
-      "retag_interrupted": "La actualización de etiquetas se interrumpió."
+      "retag_interrupted": "La actualización de etiquetas se interrumpió.",
+      "discography_refresh_in_progress": "Ya se está actualizando la discografía de este artista."
     }
   },
   "landing": {
@@ -1010,6 +1011,10 @@
         "refresh_artist_images": {
           "label": "Actualizar imágenes de artistas",
           "description": "Vuelve a buscar el logo y la foto de cada artista al que le falta alguno y que se revisó por última vez hace más de 30 días. Nunca borra una imagen que ya está guardada."
+        },
+        "refresh_artists": {
+          "label": "Actualizar discografías",
+          "description": "Vuelve a leer, más o menos una vez por mes, la discografía de cada artista seguido y agrega los álbumes nuevos a quienes lo siguen. Nunca descarga nada por sí sola."
         }
       }
     },
@@ -1284,7 +1289,8 @@
     "kindEpisodes": "Episodios",
     "releaseTheatrical": "(cine)",
     "releaseDigital": "(digital)",
-    "releasePhysical": "(físico)"
+    "releasePhysical": "(físico)",
+    "kindAlbum": "Álbum"
   },
   "onboarding": {
     "tmdb": {
@@ -1518,7 +1524,8 @@
         "REGISTRATION": "agregado desde acá",
         "URL_RELATION": "vinculado por MusicBrainz",
         "DISCOGRAPHY_OVERLAP": "coincide la discografía"
-      }
+      },
+      "refreshDiscography": "Actualizar discografía"
     },
     "album": {
       "tracks": "Temas",

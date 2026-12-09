@@ -1251,3 +1251,11 @@ The album page's owner column has `RetagAlbumButton` (modal: ordered genre edito
 `album.genres` is already the effective list; `web` computes nothing.
 The modal autocompletes from a native `<datalist>` (the artist's and the library's genres) and offers
 the artist's genres, its own plus its albums', as one-click chips.
+
+## Music discography refresh and calendar albums (`145-music-discography-refresh`)
+
+`components/music/RefreshDiscographyButton.tsx` sits in the artist page's follower-only actions.
+`/calendar` has an `ALBUM` kind: `lib/calendar-label.ts` holds both its label (`Artist — Title`) and
+`calendarEntryHref` (album page when `inLibrary`, else artist page, else no link). A new scheduled
+task also needs its `schedule_<id>_enabled` key in `actions/settings.ts`' `BOOLEAN_KEYS`, or Save
+never sends the switch.
