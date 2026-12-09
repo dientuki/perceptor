@@ -12,6 +12,8 @@ import {
   MusicTorrentScanJob,
   MUSIC_RETAG_JOB,
   MusicRetagJob,
+  MUSIC_CLEAN_JOB,
+  MusicCleanJob,
 } from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
 import { RedisService } from '@/redis/redis.service';
@@ -31,12 +33,20 @@ export const musicTorrentScanJobId = (mediaSourceId: number) =>
 export const musicRetagJobId = (retagItemId: number) =>
   `music-retag-${retagItemId}`;
 
+// Spec 146, NFR-1
+export const musicCleanJobId = (cleanItemId: number) =>
+  `music-clean-${cleanItemId}`;
+
 // Spec 127, REQ-11 NFR-1 NFR-2
 @Injectable()
 export class MusicConvertQueueService implements OnModuleDestroy {
   private readonly logger = new Logger(MusicConvertQueueService.name);
   private readonly queue = new Queue<
-    MusicConvertJob | MusicFileJob | MusicTorrentScanJob | MusicRetagJob
+    | MusicConvertJob
+    | MusicFileJob
+    | MusicTorrentScanJob
+    | MusicRetagJob
+    | MusicCleanJob
   >(MUSIC_CONVERT_QUEUE, {
     connection: redisConnection(),
   });
@@ -95,6 +105,13 @@ export class MusicConvertQueueService implements OnModuleDestroy {
     return this.remove(musicRetagJobId(retagItemId));
   }
 
+  // Spec 146, NFR-1 NFR-2
+  enqueueClean(cleanItemId: number): Promise<boolean> {
+    return this.add(MUSIC_CLEAN_JOB, musicCleanJobId(cleanItemId), {
+      cleanItemId,
+    });
+  }
+
   async publishCancel(trackDownloadId: number): Promise<void> {
     const message: MusicConvertCancelMessage = { trackDownloadId };
     await this.redis.publish(
@@ -106,7 +123,7 @@ export class MusicConvertQueueService implements OnModuleDestroy {
   private async add(
     name: string,
     jobId: string,
-    payload: number | MusicTorrentScanJob | MusicRetagJob,
+    payload: number | MusicTorrentScanJob | MusicRetagJob | MusicCleanJob,
   ): Promise<boolean> {
     try {
       const existing = await this.queue.getJob(jobId);

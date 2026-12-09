@@ -23,6 +23,29 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `146-music-library-clean` (implemented, 2 of 13 ACs ticked)
+
+**Scope.** `api`, `worker`, `web`. Migration `20261209031841_music_album_clean`. Contract:
+`graphql-contract.md` § 146; `schema.gql` adds only the spec delta (the diff also reorders blocks).
+Constitution 1.13.0 (Article XII exception 5).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 189 suites, 3532 tests passed (dev stack) / 0 errors |
+| `worker` tests / typecheck | 87 files, 1511 tests passed / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1441 keys match |
+| `web` lint | fails tree-wide as on `HEAD`: 133 errors, 65 warnings |
+| `music` | untouched, not re-measured |
+| `bin/comments` | PASS: api 3606, web 662, worker 806 |
+| `prisma` | 84 migrations, dev database up to date |
+| Live pass | partial, no signed-in session: runs and items seeded in the dev database over throwaway files in `Music-dev`, real `worker` and `api`. Delete, already-gone, symbolic link refused (link and target kept), adopted file kept, one notify per album, remove-after done and abandoned, restart recovery from a simulated mid-clean state. Fixtures removed afterwards |
+
+**Amendment 0.1.2** (same day): an absent album folder is refused, so a dropped library mount no
+longer reads as already gone (unit test, not run live).
+
+**Known gaps.** If `api` dies between an item settling and its status recompute or the after-run
+steps, nothing retries them. Read from the code, not reproduced.
+
 ## 2026-12-08: `145-music-discography-refresh` (implemented, 10 of 10 ACs ticked)
 
 **Scope.** `api`, `web`. Migration `20261209010000_music_discography_attempted_at` (spec `0.2.0`,

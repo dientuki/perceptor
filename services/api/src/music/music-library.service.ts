@@ -498,6 +498,7 @@ export class MusicLibraryService {
   ): Promise<void> {
     // Spec 144, REQ-12
     await this.acquisition.assertNotRetagging(this.prisma, albumId);
+    await this.acquisition.assertNotCleaning(this.prisma, albumId);
     await this.acquisition.unwindForAlbums([albumId]);
 
     await this.prisma.$transaction(async (tx) => {

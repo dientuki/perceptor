@@ -39,6 +39,7 @@ import { AcquisitionModule } from './acquisition/acquisition.module';
 import { MusicModule } from './music/music.module';
 import { MusicAcquisitionModule } from './music-acquisition/music-acquisition.module';
 import { MusicPlaylistsModule } from './music-playlists/music-playlists.module';
+import { MusicCleanModule } from './music-clean/music-clean.module';
 import { formatGraphQLError } from './i18n/graphql-error.formatter';
 
 @Module({
@@ -87,6 +88,8 @@ import { formatGraphQLError } from './i18n/graphql-error.formatter';
     MusicModule,
     MusicAcquisitionModule,
     MusicPlaylistsModule,
+    // Spec 146, T004
+    MusicCleanModule,
   ],
   providers: [AppResolver, { provide: APP_GUARD, useClass: JwtAuthGuard }],
 })

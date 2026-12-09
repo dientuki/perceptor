@@ -56,6 +56,8 @@ export function createMusicServices(
     // Spec 144, T008
     enqueueRetag: jest.fn().mockResolvedValue(true),
     withdrawRetag: jest.fn().mockResolvedValue(true),
+    // Spec 146, T004
+    enqueueClean: jest.fn().mockResolvedValue(true),
   };
 
   const recomputeTrack = async (trackId: number) => {

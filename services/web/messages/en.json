@@ -314,7 +314,14 @@
       "retag_audio_changed": "The file's audio changed while writing the tags; check it by hand.",
       "retag_failed": "The tags could not be written.",
       "retag_interrupted": "The tag update was interrupted.",
-      "discography_refresh_in_progress": "This artist's discography is already being refreshed."
+      "discography_refresh_in_progress": "This artist's discography is already being refreshed.",
+      "clean_running": "This album's files are already being deleted.",
+      "clean_track_invalid": "One of the tracks does not belong to this album.",
+      "clean_nothing": "There are no files from Perceptor to delete in this selection.",
+      "clean_busy": "Some tracks of this album are still in progress. Wait for them to finish before deleting files.",
+      "clean_refused": "The file is not where Perceptor left it; it was not deleted.",
+      "clean_failed": "The file could not be deleted.",
+      "clean_interrupted": "The deletion was interrupted."
     }
   },
   "landing": {
@@ -1558,7 +1565,10 @@
       "messageAlbum": "<b>{target}</b> is removed from your library. If no other user has it, it is deleted from Perceptor; otherwise it stays for them. If it was your last album of this artist, you also stop following its discography.",
       "confirm": "Remove",
       "cancel": "Cancel",
-      "removing": "Removing..."
+      "removing": "Removing...",
+      "deleteFiles": "Also delete the files from the library",
+      "deleteFilesWarning": "{count, plural, one {# file will be deleted from the library.} other {# files will be deleted from the library.}} This cannot be undone. The album is removed once the deletion finishes.",
+      "deleteFilesShared": "Other users also have this album; they lose the files too."
     },
     "acquisition": {
       "acquireAlbum": "Download album",
@@ -1812,6 +1822,39 @@
         },
         "failuresTitle": "Tracks with errors",
         "failureGeneric": "The tags could not be written."
+      }
+    },
+    "clean": {
+      "button": "Clean",
+      "title": "Clean files",
+      "body": "Pick the tracks whose files are deleted from the library. You can download them again afterwards.",
+      "disc": "Disc {disc}",
+      "adopted": "You added it yourself; it is not deleted",
+      "selectedCount": "{count} selected",
+      "confirmAlbum": "You are cleaning the album <b>{target}</b>.",
+      "confirmTracks": "You are cleaning these tracks: <b>{target}</b>.",
+      "warning": "{count, plural, one {# file will be deleted from the library.} other {# files will be deleted from the library.}} This cannot be undone.",
+      "shared": "Other users also have this album; they lose it too.",
+      "confirm": "Delete files",
+      "deleting": "Deleting...",
+      "cancel": "Cancel",
+      "status": {
+        "title": "File cleanup",
+        "queued": "Queued",
+        "running": "Deleting",
+        "progress": "{processed} of {total} tracks",
+        "finishedAt": "Finished on {date}",
+        "counts": {
+          "deleted": "{count, plural, one {# file deleted} other {# files deleted}}",
+          "skippedAdopted": "{count} skipped (your own files)",
+          "missing": "{count} missing",
+          "failed": "{count} failed"
+        },
+        "failuresTitle": "Tracks with errors",
+        "failureGeneric": "The file could not be deleted.",
+        "removing": "Removing the album...",
+        "removalFailedFiles": "The album was not removed because some files could not be deleted.",
+        "removalFailed": "The album could not be removed. Try removing it again."
       }
     }
   }

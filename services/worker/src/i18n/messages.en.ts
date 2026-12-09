@@ -46,6 +46,8 @@ import {
   ERROR_MUSIC_RETAG_UNWRITABLE,
   ERROR_MUSIC_RETAG_AUDIO_CHANGED,
   ERROR_MUSIC_RETAG_FAILED,
+  ERROR_MUSIC_CLEAN_REFUSED,
+  ERROR_MUSIC_CLEAN_FAILED,
 } from './error-keys';
 
 export const messagesEn: Record<string, string> = {
@@ -107,6 +109,8 @@ export const messagesEn: Record<string, string> = {
   [ERROR_MUSIC_RETAG_AUDIO_CHANGED]:
     'The audio of the file changed while writing the tags; check it by hand.',
   [ERROR_MUSIC_RETAG_FAILED]: 'The tags could not be written.',
+  [ERROR_MUSIC_CLEAN_REFUSED]: 'The file is not where Perceptor left it; it was not deleted.',
+  [ERROR_MUSIC_CLEAN_FAILED]: 'The file could not be deleted.',
 };
 
 // Fills `{param}` placeholders in a message template with the corresponding

@@ -9,8 +9,10 @@ import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
+import AlbumCleanStatus from "@/components/music/AlbumCleanStatus";
 import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
+import CleanAlbumButton from "@/components/music/CleanAlbumButton";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -58,7 +60,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -188,10 +190,21 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   retagStatus={album.lastRetag?.status ?? null}
                   className="w-full"
                 />
+                <CleanAlbumButton
+                  albumId={album.id}
+                  albumTitle={album.title}
+                  tracks={album.tracks}
+                  cleanableTrackCount={album.cleanableTrackCount}
+                  otherOwners={album.otherOwners}
+                  cleanStatus={album.lastClean?.status ?? null}
+                  className="w-full"
+                />
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}
                   title={album.title}
+                  cleanableTrackCount={album.cleanableTrackCount}
+                  otherOwners={album.otherOwners}
                   className="w-full"
                 />
               </div>
@@ -199,6 +212,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
           </div>
 
           {album.lastRetag && <AlbumRetagStatus retag={album.lastRetag} />}
+
+          {album.lastClean && (
+            <AlbumCleanStatus
+              key={album.lastClean.id}
+              clean={album.lastClean}
+            />
+          )}
 
           {album.inLibrary && <DownloadsPanel downloads={albumDownloads} />}
 

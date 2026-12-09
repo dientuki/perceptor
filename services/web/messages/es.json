@@ -314,7 +314,14 @@
       "retag_audio_changed": "El audio del archivo cambió al escribir las etiquetas; revisalo a mano.",
       "retag_failed": "No se pudieron escribir las etiquetas.",
       "retag_interrupted": "La actualización de etiquetas se interrumpió.",
-      "discography_refresh_in_progress": "Ya se está actualizando la discografía de este artista."
+      "discography_refresh_in_progress": "Ya se está actualizando la discografía de este artista.",
+      "clean_running": "Ya se están borrando archivos de este álbum.",
+      "clean_track_invalid": "Uno de los temas no pertenece a este álbum.",
+      "clean_nothing": "No hay archivos de Perceptor para borrar en esta selección.",
+      "clean_busy": "Hay pistas de este álbum en proceso. Esperá a que terminen para borrar archivos.",
+      "clean_refused": "El archivo no está donde Perceptor lo dejó; no se borró.",
+      "clean_failed": "No se pudo borrar el archivo.",
+      "clean_interrupted": "El borrado se interrumpió."
     }
   },
   "landing": {
@@ -1558,7 +1565,10 @@
       "messageAlbum": "<b>{target}</b> se quita de tu biblioteca. Si ningún otro usuario lo tiene, se elimina de Perceptor; si no, sigue ahí para ellos. Si era el último álbum que tenías de este artista, también dejás de seguir su discografía.",
       "confirm": "Quitar",
       "cancel": "Cancelar",
-      "removing": "Quitando..."
+      "removing": "Quitando...",
+      "deleteFiles": "Borrar también los archivos de la biblioteca",
+      "deleteFilesWarning": "{count, plural, one {Se va a borrar # archivo de la biblioteca.} other {Se van a borrar # archivos de la biblioteca.}} No se puede deshacer. El álbum se quita cuando termina el borrado.",
+      "deleteFilesShared": "Otros usuarios también tienen este álbum; pierden los archivos también."
     },
     "acquisition": {
       "acquireAlbum": "Descargar álbum",
@@ -1812,6 +1822,39 @@
         },
         "failuresTitle": "Temas con error",
         "failureGeneric": "No se pudieron escribir las etiquetas."
+      }
+    },
+    "clean": {
+      "button": "Limpiar",
+      "title": "Limpiar archivos",
+      "body": "Elegí los temas cuyos archivos se borran de la biblioteca. Después los podés volver a descargar.",
+      "disc": "Disco {disc}",
+      "adopted": "Lo trajiste vos; no se borra",
+      "selectedCount": "{count, plural, one {# seleccionado} other {# seleccionados}}",
+      "confirmAlbum": "Vas a limpiar el álbum <b>{target}</b>.",
+      "confirmTracks": "Vas a limpiar estos temas: <b>{target}</b>.",
+      "warning": "{count, plural, one {Se va a borrar # archivo de la biblioteca.} other {Se van a borrar # archivos de la biblioteca.}} No se puede deshacer.",
+      "shared": "Otros usuarios también tienen este álbum; lo pierden también.",
+      "confirm": "Borrar archivos",
+      "deleting": "Borrando...",
+      "cancel": "Cancelar",
+      "status": {
+        "title": "Limpieza de archivos",
+        "queued": "En cola",
+        "running": "Borrando",
+        "progress": "{processed} de {total} temas",
+        "finishedAt": "Terminó el {date}",
+        "counts": {
+          "deleted": "{count, plural, one {# archivo borrado} other {# archivos borrados}}",
+          "skippedAdopted": "{count, plural, one {# omitido (archivo propio)} other {# omitidos (archivos propios)}}",
+          "missing": "{count, plural, one {# faltante} other {# faltantes}}",
+          "failed": "{count, plural, one {# fallido} other {# fallidos}}"
+        },
+        "failuresTitle": "Temas con error",
+        "failureGeneric": "No se pudo borrar el archivo.",
+        "removing": "Quitando el álbum...",
+        "removalFailedFiles": "No se quitó el álbum porque algunos archivos no se pudieron borrar.",
+        "removalFailed": "No se pudo quitar el álbum. Probá quitarlo de nuevo."
       }
     }
   }

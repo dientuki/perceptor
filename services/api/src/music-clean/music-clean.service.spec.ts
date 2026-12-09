@@ -1,0 +1,389 @@
+import { ERROR_KEYS } from '@/i18n/error-keys';
+import { MediaRootsService } from '@/media-roots/media-roots.service';
+import type { TitleStatusService } from '@/title-status/title-status.service';
+import type { MusicLibraryService } from '@/music/music-library.service';
+import type { MusicFilingService } from '@/music-acquisition/music-filing.service';
+import type { PrismaService } from '@/prisma/prisma.service';
+import type { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import {
+  createMusicHarness,
+  MusicHarness,
+  OWNER,
+  rejectionKey,
+  STRANGER,
+} from '@/music-acquisition/testing/music-harness';
+import { MusicCleanService } from './music-clean.service';
+
+// This suite exists because a clean deletes library files on the api's word (Spec 146, REQ-3
+// REQ-4 REQ-5 REQ-7 REQ-11 NFR-2): an item created for an adopted track deletes the user's own
+// file; a cleaned track whose filed download row survives keeps reading COMPLETED with no file and
+// nothing to acquire; a path that changed under an open item deletes a newer filing; a duplicate
+// report counts twice; an orphaned item never settled leaves the button disabled forever; and a
+// removal after a partial clean leaves files no row points at. None of those raises an error.
+describe('MusicCleanService', () => {
+  let h: MusicHarness;
+  let cleans: MusicCleanService;
+  let filing: { dropCoverIfIdle: jest.Mock; notifyAlbum: jest.Mock };
+  let library: { removeAlbum: jest.Mock };
+
+  beforeEach(async () => {
+    h = await createMusicHarness();
+    h.album.libraryFolder = 'Music/A';
+    h.tracks.forEach((track, index) =>
+      Object.assign(track, {
+        status: 'COMPLETED',
+        filePath: `Music/A/0${index + 1}.flac`,
+      }),
+    );
+    filing = {
+      dropCoverIfIdle: jest.fn().mockResolvedValue(true),
+      notifyAlbum: jest.fn().mockResolvedValue(undefined),
+    };
+    library = { removeAlbum: jest.fn().mockResolvedValue({}) };
+    cleans = new MusicCleanService(
+      h.prisma as unknown as PrismaService,
+      h.capabilities,
+      h.convertQueue as unknown as MusicConvertQueueService,
+      h.acquisition,
+      new MediaRootsService([
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: '/host/library',
+          containerPath: h.libraryRoot,
+        },
+      ]),
+      h.titleStatus as unknown as TitleStatusService,
+      filing as unknown as MusicFilingService,
+      library as unknown as MusicLibraryService,
+    );
+  });
+
+  afterEach(() => h.cleanup());
+
+  const items = () => h.prisma.rows('musicAlbumCleanItem');
+  const runs = () => h.prisma.rows('musicAlbumClean');
+  const start = (trackIds: number[] | null = null, removeAfter = false) =>
+    cleans.start(h.album.id, trackIds, removeAfter, OWNER);
+
+  describe('start', () => {
+    it('never creates an item for an adopted track, but counts it', async () => {
+      h.tracks[1].fileAdopted = true;
+
+      const run = await start();
+
+      expect(run).toMatchObject({
+        status: 'QUEUED',
+        total: 3,
+        skippedAdopted: 1,
+        processed: 1,
+      });
+      expect(items().map((item) => [item.trackId, item.relativePath])).toEqual([
+        [h.tracks[0].id, 'Music/A/01.flac'],
+        [h.tracks[2].id, 'Music/A/03.flac'],
+      ]);
+      expect(h.convertQueue.enqueueClean.mock.calls).toEqual(
+        items().map((item) => [item.id]),
+      );
+    });
+
+    it('answers with the run even when it is gone before the enqueue returns', async () => {
+      h.convertQueue.enqueueClean.mockImplementation(async () => {
+        h.prisma.tables.musicAlbumClean = [];
+        return true;
+      });
+
+      await expect(start(null, true)).resolves.toMatchObject({
+        status: 'QUEUED',
+        total: 3,
+        removeAfter: true,
+        removed: false,
+        failures: [],
+      });
+    });
+
+    it('covers only the chosen tracks', async () => {
+      const run = await start([h.tracks[1].id, h.tracks[1].id]);
+
+      expect(run.total).toBe(1);
+      expect(items().map((item) => item.trackId)).toEqual([h.tracks[1].id]);
+    });
+
+    it('answers not_available to a user who does not own the album', async () => {
+      expect(
+        await rejectionKey(cleans.start(h.album.id, null, false, STRANGER)),
+      ).toBe(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
+    });
+
+    it('refuses a track of another album', async () => {
+      const foreign = h.prisma.seed('musicTrack', { albumId: 9999 });
+
+      expect(await rejectionKey(start([h.tracks[0].id, foreign.id]))).toBe(
+        ERROR_KEYS.MUSIC_CLEAN_TRACK_INVALID,
+      );
+      expect(runs()).toHaveLength(0);
+    });
+
+    it.each([
+      ['adopted', { fileAdopted: true }],
+      ['missing', { filePath: null, status: 'MISSING' }],
+    ])('refuses when every chosen track is %s', async (_, state) => {
+      h.tracks.forEach((track) => Object.assign(track, state));
+
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_CLEAN_NOTHING);
+      expect(runs()).toHaveLength(0);
+    });
+
+    it('refuses a second clean while one is open', async () => {
+      await start();
+
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
+      expect(runs()).toHaveLength(1);
+    });
+
+    it('refuses while a retag is open', async () => {
+      h.prisma.seed('musicAlbumRetag', { albumId: h.album.id });
+
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+    });
+
+    it('refuses while a download row is active', async () => {
+      const source = h.prisma.seed('mediaSource', { musicAlbumId: h.album.id });
+      h.prisma.seed('musicTrackDownload', {
+        mediaSourceId: source.id,
+        trackId: h.tracks[0].id,
+        status: 'DOWNLOADING',
+      });
+
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_CLEAN_BUSY);
+      expect(runs()).toHaveLength(0);
+    });
+  });
+
+  const filedRow = (trackId: number, status = 'SCANNED') => {
+    const source = h.prisma.seed('mediaSource', { musicAlbumId: h.album.id });
+    return h.prisma.seed('musicTrackDownload', {
+      mediaSourceId: source.id,
+      trackId,
+      status,
+      relativePath: 'music/source.webm',
+      audioContainer: 'flac',
+      audioCodec: 'flac',
+      conversion: 'CONVERTED',
+      convertedAt: new Date(),
+      filedAt: new Date(),
+    });
+  };
+
+  const itemOf = (trackId: number) =>
+    items().find((item) => item.trackId === trackId)!;
+
+  describe('item lifecycle', () => {
+    it('hands the worker the recorded path and the album folder', async () => {
+      await start();
+
+      expect(await cleans.claim(items()[0].id)).toEqual({
+        id: items()[0].id,
+        outputRoot: h.libraryRoot,
+        relativePath: 'Music/A/01.flac',
+        albumFolder: 'Music/A',
+      });
+    });
+
+    it.each(['READY', 'SCANNED'])(
+      'leaves a track filed through a %s row MISSING, keeping its match',
+      async (status) => {
+        const [track] = h.tracks;
+        track.youtubeVideoId = 'dQw4w9WgXcQ';
+        track.youtubeChosenByUser = true;
+        const candidate = h.prisma.seed('musicTrackCandidate', {
+          trackId: track.id,
+          videoId: 'dQw4w9WgXcQ',
+        });
+        const row = filedRow(track.id, status);
+        await start([track.id]);
+
+        await cleans.finished(items()[0].id, 'DELETED', null);
+
+        expect(h.track(track.id)).toMatchObject({
+          status: 'MISSING',
+          filePath: null,
+          fileAdopted: false,
+          youtubeVideoId: 'dQw4w9WgXcQ',
+          youtubeChosenByUser: true,
+        });
+        expect(row.discardedAt).toBeInstanceOf(Date);
+        expect(row).toMatchObject({
+          relativePath: null,
+          audioContainer: null,
+          audioCodec: null,
+          conversion: null,
+        });
+        expect(h.prisma.rows('musicTrackCandidate')).toEqual([candidate]);
+      },
+    );
+
+    it('reads MISSING even with an older discarded row still holding a path', async () => {
+      const [track] = h.tracks;
+      filedRow(track.id).discardedAt = new Date();
+      filedRow(track.id);
+      await start([track.id]);
+
+      await cleans.finished(items()[0].id, 'MISSING', null);
+
+      expect(h.track(track.id).status).toBe('MISSING');
+    });
+
+    it.each([
+      ['a changed path', { filePath: 'Music/A/99.flac' }, {}],
+      ['an adoption', { fileAdopted: true }, {}],
+      ['no album folder', {}, { libraryFolder: null }],
+    ])('refuses %s at claim time', async (_, track, album) => {
+      await start([h.tracks[0].id]);
+      Object.assign(h.tracks[0], track);
+      Object.assign(h.album, album);
+
+      expect(await rejectionKey(cleans.claim(items()[0].id))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
+      expect(items()[0]).toMatchObject({
+        outcome: 'REFUSED',
+        reasonKey: ERROR_KEYS.MUSIC_CLEAN_REFUSED,
+      });
+      expect(h.track(h.tracks[0].id).filePath).not.toBeNull();
+    });
+
+    it('settles a track that lost its path as MISSING at claim time', async () => {
+      await start([h.tracks[0].id]);
+      h.tracks[0].filePath = null;
+
+      expect(await rejectionKey(cleans.claim(items()[0].id))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
+      expect(items()[0].outcome).toBe('MISSING');
+      expect(runs()[0]).toMatchObject({ status: 'COMPLETED', missing: 1 });
+    });
+
+    it('changes nothing on a duplicate report', async () => {
+      await start();
+      const first = itemOf(h.tracks[0].id).id;
+
+      await cleans.started(first);
+      await cleans.finished(first, 'DELETED', null);
+      await expect(cleans.finished(first, 'FAILED', null)).resolves.toBe(true);
+      await cleans.finished(itemOf(h.tracks[1].id).id, 'REFUSED', null);
+      await cleans.finished(itemOf(h.tracks[2].id).id, 'FAILED', null);
+
+      expect(await cleans.latest(h.album.id)).toMatchObject({
+        status: 'COMPLETED',
+        processed: 3,
+        deleted: 1,
+        failed: 2,
+        failures: [
+          { position: 2, reasonKey: ERROR_KEYS.MUSIC_CLEAN_REFUSED },
+          { position: 3, reasonKey: ERROR_KEYS.MUSIC_CLEAN_FAILED },
+        ],
+      });
+      expect(h.track(h.tracks[1].id).filePath).toBe('Music/A/02.flac');
+    });
+  });
+
+  const finishAll = async (...outcomes: ('DELETED' | 'MISSING' | 'FAILED')[]) => {
+    const ids = items().map((item) => item.id);
+    for (const [index, id] of ids.entries()) {
+      await cleans.finished(id, outcomes[index] ?? outcomes[0], null);
+    }
+  };
+
+  describe('after the run', () => {
+    it('notifies the media server once when a file was deleted', async () => {
+      await start();
+
+      await finishAll('DELETED');
+
+      expect(filing.notifyAlbum.mock.calls).toEqual([[h.album.id]]);
+      expect(library.removeAlbum).not.toHaveBeenCalled();
+    });
+
+    it('notifies nothing when no file was deleted', async () => {
+      await start();
+
+      await finishAll('MISSING');
+
+      expect(filing.notifyAlbum).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['every file was deleted', ['DELETED'] as const],
+      ['a file was already missing', ['DELETED', 'MISSING', 'DELETED'] as const],
+    ])('removes the album when %s', async (_, outcomes) => {
+      await start(null, true);
+
+      await finishAll(...outcomes);
+
+      expect(library.removeAlbum.mock.calls).toEqual([[h.album.id, OWNER]]);
+      expect(await cleans.latest(h.album.id)).toMatchObject({
+        removeAfter: true,
+        removed: true,
+      });
+    });
+
+    it('keeps the album when one track failed', async () => {
+      await start(null, true);
+
+      await finishAll('DELETED', 'FAILED', 'DELETED');
+
+      expect(library.removeAlbum).not.toHaveBeenCalled();
+      expect((await cleans.latest(h.album.id))!.removed).toBe(false);
+    });
+
+    it('reports the removal as not done when it throws', async () => {
+      library.removeAlbum.mockRejectedValue(new Error('client unreachable'));
+      await start(null, true);
+
+      await finishAll('DELETED');
+
+      expect(await cleans.latest(h.album.id)).toMatchObject({
+        status: 'COMPLETED',
+        removed: false,
+      });
+    });
+  });
+
+  describe('reconcileOrphans', () => {
+    it('requeues an orphaned item once, then fails it leaving the track', async () => {
+      await start([h.tracks[0].id]);
+      const id = items()[0].id;
+      await cleans.started(id);
+      h.convertQueue.enqueueClean.mockClear();
+
+      await cleans.reconcileOrphans();
+
+      expect(items()[0]).toMatchObject({ outcome: null, orphanCount: 1 });
+      expect(h.convertQueue.enqueueClean.mock.calls).toEqual([[id]]);
+
+      await cleans.started(id);
+      await cleans.reconcileOrphans();
+
+      expect(await cleans.latest(h.album.id)).toMatchObject({
+        status: 'COMPLETED',
+        failed: 1,
+        failures: [{ reasonKey: ERROR_KEYS.MUSIC_CLEAN_INTERRUPTED }],
+      });
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        status: 'COMPLETED',
+        filePath: 'Music/A/01.flac',
+      });
+    });
+
+    it('re-enqueues the items never started', async () => {
+      await start();
+      h.convertQueue.enqueueClean.mockClear();
+
+      await cleans.reconcileOrphans();
+
+      expect(h.convertQueue.enqueueClean).toHaveBeenCalledTimes(3);
+      expect(items().map((item) => item.orphanCount)).toEqual([0, 0, 0]);
+    });
+  });
+});

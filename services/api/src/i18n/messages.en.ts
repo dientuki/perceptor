@@ -121,6 +121,18 @@ export const MESSAGES_EN: Record<string, string> = {
     "The file's audio changed while writing the tags; check it by hand.",
   [ERROR_KEYS.MUSIC_RETAG_FAILED]: 'The tags could not be written.',
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
+  [ERROR_KEYS.MUSIC_CLEAN_RUNNING]:
+    "This album's files are already being deleted.",
+  [ERROR_KEYS.MUSIC_CLEAN_TRACK_INVALID]:
+    'One of the tracks does not belong to this album.',
+  [ERROR_KEYS.MUSIC_CLEAN_NOTHING]:
+    'There are no files from Perceptor to delete in this selection.',
+  [ERROR_KEYS.MUSIC_CLEAN_BUSY]:
+    'Some tracks of this album are still in progress. Wait for them to finish before deleting files.',
+  [ERROR_KEYS.MUSIC_CLEAN_REFUSED]:
+    'The file is not where Perceptor left it; it was not deleted.',
+  [ERROR_KEYS.MUSIC_CLEAN_FAILED]: 'The file could not be deleted.',
+  [ERROR_KEYS.MUSIC_CLEAN_INTERRUPTED]: 'The deletion was interrupted.',
   [ERROR_KEYS.MUSIC_FILE_INTERRUPTED]:
     'Saving to the library was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID]:

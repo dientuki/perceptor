@@ -89,6 +89,14 @@ export const ERROR_KEYS = {
   MUSIC_RETAG_AUDIO_CHANGED: 'error.music.retag_audio_changed',
   MUSIC_RETAG_FAILED: 'error.music.retag_failed',
   MUSIC_RETAG_INTERRUPTED: 'error.music.retag_interrupted',
+  // Spec 146, REQ-7 REQ-9
+  MUSIC_CLEAN_RUNNING: 'error.music.clean_running',
+  MUSIC_CLEAN_TRACK_INVALID: 'error.music.clean_track_invalid',
+  MUSIC_CLEAN_NOTHING: 'error.music.clean_nothing',
+  MUSIC_CLEAN_BUSY: 'error.music.clean_busy',
+  MUSIC_CLEAN_REFUSED: 'error.music.clean_refused',
+  MUSIC_CLEAN_FAILED: 'error.music.clean_failed',
+  MUSIC_CLEAN_INTERRUPTED: 'error.music.clean_interrupted',
   // Spec 129
   MUSIC_PLAYLIST_URL_INVALID: 'error.music.playlist_url_invalid',
   MUSIC_PLAYLIST_NOT_FOUND: 'error.music.playlist_not_found',

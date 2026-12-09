@@ -23,6 +23,7 @@ import type {
   MusicActionError,
   MusicAddResult,
   MusicAlbum,
+  MusicAlbumCleanResult,
   MusicAlbumGenresResult,
   MusicAlbumRetagResult,
   MusicAlbumSort,
@@ -77,6 +78,7 @@ const TRACK_FIELDS = `
   audioBitrateKbps
   artistCredit
   source
+  cleanable
   lastError {
     stage
     key
@@ -102,6 +104,29 @@ const RETAG_FIELDS = `
     title
     reasonKey
   }
+  startedAt
+  finishedAt
+`;
+
+// Spec 146, REQ-9
+const CLEAN_FIELDS = `
+  id
+  status
+  total
+  processed
+  deleted
+  skippedAdopted
+  missing
+  failed
+  failures {
+    trackId
+    discNumber
+    position
+    title
+    reasonKey
+  }
+  removeAfter
+  removed
   startedAt
   finishedAt
 `;
@@ -221,6 +246,10 @@ const MUSIC_ALBUM_QUERY = `
       lastRetag {
         ${RETAG_FIELDS}
       }
+      cleanableTrackCount
+      lastClean {
+        ${CLEAN_FIELDS}
+      }
       tracks {
         ${TRACK_FIELDS}
       }
@@ -303,6 +332,15 @@ const SET_MUSIC_ALBUM_GENRES_MUTATION = `
 const RETAG_MUSIC_ALBUM_MUTATION = `
   mutation RetagMusicAlbum($albumId: Int!) {
     retagMusicAlbum(albumId: $albumId) {
+      id
+    }
+  }
+`;
+
+// Spec 146, REQ-1 REQ-2 REQ-11
+const CLEAN_MUSIC_ALBUM_MUTATION = `
+  mutation CleanMusicAlbum($albumId: Int!, $trackIds: [Int!], $removeAfter: Boolean) {
+    cleanMusicAlbum(albumId: $albumId, trackIds: $trackIds, removeAfter: $removeAfter) {
       id
     }
   }
@@ -644,6 +682,25 @@ export async function retagMusicAlbumAction(
   }>(RETAG_MUSIC_ALBUM_MUTATION, { albumId: Number(albumId) });
   if ("error" in result) return result;
   if (!result.data.retagMusicAlbum) return connectionFailed();
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
+}
+
+// Spec 146, REQ-1 REQ-2 REQ-11
+export async function cleanMusicAlbumAction(
+  albumId: string,
+  trackIds: string[] | null,
+  removeAfter: boolean,
+): Promise<MusicAlbumCleanResult> {
+  const result = await runMutation<{
+    cleanMusicAlbum: { id: number } | null;
+  }>(CLEAN_MUSIC_ALBUM_MUTATION, {
+    albumId: Number(albumId),
+    trackIds: trackIds === null ? null : trackIds.map(Number),
+    removeAfter,
+  });
+  if ("error" in result) return result;
+  if (!result.data.cleanMusicAlbum) return connectionFailed();
   revalidatePath(`/music/albums/${albumId}`);
   return { success: true };
 }

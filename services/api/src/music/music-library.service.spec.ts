@@ -48,6 +48,7 @@ describe('MusicLibraryService', () => {
     lockEdition: jest.Mock;
     unwindForAlbums: jest.Mock;
     assertNotRetagging: jest.Mock;
+    assertNotCleaning: jest.Mock;
   };
 
   beforeEach(() => {
@@ -100,6 +101,7 @@ describe('MusicLibraryService', () => {
     acquisition = {
       lockEdition: jest.fn().mockResolvedValue(undefined),
       assertNotRetagging: jest.fn().mockResolvedValue(undefined),
+      assertNotCleaning: jest.fn().mockResolvedValue(undefined),
       unwindForAlbums: jest.fn().mockResolvedValue(undefined),
     };
     service = new MusicLibraryService(

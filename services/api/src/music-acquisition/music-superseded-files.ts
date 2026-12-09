@@ -2,6 +2,17 @@ import { Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicFilesService } from './music-files.service';
 
+// Spec 146, REQ-5
+export const CLEARED_FILE_FACTS = {
+  relativePath: null,
+  audioContainer: null,
+  audioCodec: null,
+  audioBitrateKbps: null,
+  conversion: null,
+  cueStartFrame: null,
+  cueEndFrame: null,
+};
+
 // Spec 126, REQ-6; Spec 127, REQ-12
 export async function dropSupersededFiles(
   prisma: PrismaService,
@@ -37,7 +48,7 @@ export async function dropSupersededFiles(
   if (cleared.length > 0) {
     await prisma.musicTrackDownload.updateMany({
       where: { id: { in: cleared } },
-      data: { relativePath: null, audioContainer: null, audioCodec: null, audioBitrateKbps: null, conversion: null, cueStartFrame: null, cueEndFrame: null },
+      data: CLEARED_FILE_FACTS,
     });
   }
 }

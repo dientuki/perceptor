@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.12.0
+version: 1.14.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-08
+last_amended: 2026-12-09
 ---
 
 # Perceptor Constitution
@@ -291,6 +291,26 @@ A fourth, with the same risk as the third and on music files:
    A file that fails a check before the write is left untouched. A mismatch after the write is
    reported and logged with its path, and is never "fixed" by a further write.
 
+A fifth, the only deletion of a file Perceptor delivered to the library:
+
+5. **A music file Perceptor filed may be deleted** (`146-music-library-clean`), only through the
+   clean one of the album's owners asks for, and only at the exact path recorded when Perceptor
+   filed it. The worker deletes it after checking that it is a regular file, not a symbolic link,
+   inside that album's library folder under the music folder. A file Perceptor adopted rather than
+   filed is never deleted by that clean, whoever asks. The one case that may delete an adopted file
+   is an owner replacing the album's acquisition (`147-music-album-replace`) by a torrent, a magnet
+   or an upload, after accepting the warning that names how many files will be deleted. The replace
+   runs the same clean, at the exact path recorded when the file was adopted, with the same checks.
+   No folder is ever removed, an emptied album folder included, and no cover, sidecar or other file
+   in the folder is touched, nor any file no track records.
+
+   The clean is the user's undo of a wrong acquisition, the one case where keeping the file does
+   harm: a file left in place is adopted again by the next acquisition of the album, so the bad
+   copy can never be replaced. A replace extends that to adopted files because the user is
+   replacing the whole album with a release they chose; an adopted file left behind would keep its
+   track `COMPLETED` and the new copy of it unused. It applies to music only; a film or episode file
+   is never deleted.
+
 Everything else in the library stays write-only: no other file, folder or sidecar is ever removed.
 
 This is why every deletion path resolves its target against a media root before touching disk
@@ -305,7 +325,9 @@ these cases:
   `passthrough.ts`, `services/worker/src/jobs/subtitle-embed.job.ts` or
   `services/worker/src/jobs/music-file.job.ts`, or the subtitle job's `.perceptor-probe`;
 - it is that job's sidecar `unlink`, gated by `services/worker/src/subtitles/sidecar-guard.ts` and
-  reachable only after its `rename`.
+  reachable only after its `rename`;
+- it is the fifth exception's `unlink` in `services/worker/src/jobs/music-clean.job.ts`, reachable
+  only after that job's path check.
 
 Any other path under the destinations root is a violation, and `services/api/src` contains no
 removal under it at all (the destinations root is mounted read-only in `api`).
@@ -335,6 +357,19 @@ The fourth exception has two checks:
 - `grep -rn "writeMusicTags" services/worker/src --include=*.ts` finds callers only in
   `music-file.job.ts` (on its own scratch file) and `music-retag.job.ts`, the one in-place writer of
   a library music file, outside tests.
+
+The fifth exception has four checks:
+
+- clean items are created only by `cleanMusicAlbum` and by `147`'s replace path behind
+  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`; each refuses a
+  caller who does not own the album;
+- an item for an adopted track (`fileAdopted: true`) is created only by the replace path, only with
+  `force: true`, and is marked `allowAdopted`; `cleanMusicAlbum` never creates one;
+- `grep -rn "unlink\|rm(\|rmSync\|rmdir" services/worker/src/jobs/music-clean.job.ts` finds one
+  `unlink` and no directory removal, and that job is the only worker code that removes a path under
+  the destinations root;
+- the job's tests fail when an adopted track not marked `allowAdopted`, a symbolic link, a path
+  outside the album folder (`..`, a sibling album) or a directory is deleted.
 
 ## Article XIII — No credential in an image
 
@@ -392,3 +427,5 @@ reads directly.
 | 1.11.0 | 2026-12-03 | Article XIII (no credential in an image) added. The published GHCR images are public, and the `api` image copied two project keys into `/app/secrets` from BuildKit secret mounts: OpenSubtitles (`107`) and fanart.tv (`130`). Anyone who pulls the image can read them. A third-party credential now belongs to the installation: an administrator Setting, or `.env` at runtime. Unlike earlier amendments, this one does not describe the repository as it is. `107` and `130` violate it when it is ratified, and the change that moves both keys to Settings has to land before the next release. |
 | 1.11.1 | 2026-12-03 | Article XIII gains a third case outside the rule, ratified alongside `133-installation-provided-keys` (REQ-9): a key the provider itself publishes for every client, such as TheAudioDB's free key `123`, may appear in source as the seeded default of the Setting that holds it. The client still reads the Setting, never a constant, and the administrator can replace or empty it. PATCH: it narrows how the rule applies to one kind of value and adds no new kind of credential. |
 | 1.12.0 | 2026-12-08 | Article XII gains a fourth exception, ratified alongside `144-music-album-retag` (NFR-1): an owner-requested album retag may rewrite the tags and embedded cover of a music file Perceptor filed, in place. It is not atomic, like the third exception, and is bounded the same way: checks before and after, never a second write on a mismatch. Adopted files are never touched. The Check gains two lines for it. The article's core is unchanged. |
+| 1.13.0 | 2026-12-08 | Article XII gains a fifth exception, ratified alongside `146-music-library-clean`: an owner-requested album clean may delete a music file Perceptor filed, at its exact recorded path, after the worker checks it is a regular file inside the album's library folder. It is the first exception that deletes a delivered library file, justified by adoption: a wrong file left in place is adopted again by every re-acquisition. Adopted files, folders, covers and sidecars are never deleted, and films and episodes are untouched. The removal Check names the job's `unlink`, and the article gains three checks for it. The article's core is otherwise unchanged. |
+| 1.14.0 | 2026-12-09 | Article XII's fifth exception widened, ratified alongside `147-music-album-replace` (REQ-6): an owner who replaces an album's acquisition by torrent, magnet or upload, and accepts the warning naming the files to delete, has the album cleaned with adopted files included, at their exact recorded path and with the same worker checks. `146`'s own clean still never deletes an adopted file, and folders, covers, sidecars and unrecorded files are still never deleted. The Check names the replace path as the only creator of an item for an adopted track. MINOR: a new case of library deletion under an existing exception. |

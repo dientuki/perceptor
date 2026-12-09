@@ -1228,6 +1228,44 @@ describe('MusicAcquisitionService', () => {
     });
   });
 
+  // Spec 146, REQ-7
+  describe('clean in progress', () => {
+    const clean = () =>
+      h.prisma.seed('musicAlbumClean', {
+        albumId: h.album.id,
+        status: 'RUNNING',
+      });
+
+    it('refuses an album download, writing nothing', async () => {
+      clean();
+
+      expect(
+        await rejectionKey(h.acquisition.acquireAlbum(h.album.id, OWNER)),
+      ).toBe(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('refuses an edition switch', async () => {
+      clean();
+
+      expect(
+        await rejectionKey(
+          h.acquisition.lockEdition(h.prisma as never, h.album.id),
+        ),
+      ).toBe(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
+    });
+
+    it('still stops the album', async () => {
+      const download = await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      clean();
+
+      await h.acquisition.stop(download.mediaSourceId, OWNER);
+
+      expect(h.liveOf(h.tracks[0].id).status).toBe('PAUSED');
+    });
+  });
+
   describe('edition lock', () => {
     it('refuses while the album has a source, locking the album row first, and allows it once deleted', async () => {
       await expect(

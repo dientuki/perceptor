@@ -103,6 +103,25 @@ const DEFAULTS: Record<string, Row> = {
     startedAt: null,
     orphanCount: 0,
   },
+  // Spec 146, T003
+  musicAlbumClean: {
+    status: 'QUEUED',
+    total: 0,
+    processed: 0,
+    deleted: 0,
+    skippedAdopted: 0,
+    missing: 0,
+    failed: 0,
+    removeAfter: false,
+    removed: false,
+    finishedAt: null,
+  },
+  musicAlbumCleanItem: {
+    outcome: null,
+    reasonKey: null,
+    startedAt: null,
+    orphanCount: 0,
+  },
 };
 
 const MODELS = [
@@ -127,6 +146,9 @@ const MODELS = [
   'musicAlbumGenreOverride',
   'musicAlbumRetag',
   'musicAlbumRetagItem',
+  // Spec 146, T003
+  'musicAlbumClean',
+  'musicAlbumCleanItem',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>

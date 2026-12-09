@@ -111,6 +111,8 @@ export interface MusicTrack {
   artistCredit: string | null;
   // Spec 126, REQ-2; Spec 131, REQ-2
   source: string | null;
+  // Spec 146, REQ-2 REQ-4
+  cleanable: boolean;
 }
 
 export interface MusicAlbumSummary {
@@ -174,6 +176,33 @@ export interface MusicAlbumRetag {
   finishedAt: string | null;
 }
 
+// Spec 146, REQ-9
+export type MusicAlbumCleanStatus = "QUEUED" | "RUNNING" | "COMPLETED";
+
+export interface MusicAlbumCleanFailure {
+  trackId: number;
+  discNumber: number;
+  position: number;
+  title: string;
+  reasonKey: string;
+}
+
+export interface MusicAlbumClean {
+  id: number;
+  status: MusicAlbumCleanStatus;
+  total: number;
+  processed: number;
+  deleted: number;
+  skippedAdopted: number;
+  missing: number;
+  failed: number;
+  failures: MusicAlbumCleanFailure[];
+  removeAfter: boolean;
+  removed: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
 export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
   genres: string[];
@@ -190,6 +219,9 @@ export interface MusicAlbum extends MusicAlbumSummary {
   // Spec 144, REQ-1 REQ-9
   genresEdited: boolean;
   lastRetag: MusicAlbumRetag | null;
+  // Spec 146, REQ-1 REQ-9
+  cleanableTrackCount: number;
+  lastClean: MusicAlbumClean | null;
 }
 
 export interface MusicEdition {
@@ -246,6 +278,9 @@ export type MusicAlbumGenresResult =
 
 // Spec 144, REQ-5
 export type MusicAlbumRetagResult = { success: true } | MusicActionError;
+
+// Spec 146, REQ-1 REQ-2 REQ-11
+export type MusicAlbumCleanResult = { success: true } | MusicActionError;
 
 // Spec 126, REQ-3 REQ-6
 export type MusicCandidateKind = "SONG" | "VIDEO" | "UPLOAD";

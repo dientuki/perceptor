@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **91** de 146 |
-| ACs pendientes | **731** |
-| ACs totales del proyecto | 1821 |
-| ACs verificados | 1090 (60%) |
+| ACs pendientes | **732** |
+| ACs totales del proyecto | 1824 |
+| ACs verificados | 1092 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,7 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 146 | music-library-clean | Draft | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | Sin implementar: falta enmendar el Artículo XII y cerrar las 4 preguntas del spec |
+| 146 | music-library-clean | Implemented | 11/13 | 1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 10 | **Sesion admin en un browser.** Implementada el 2026-12-09. En el stack dev, con corridas sembradas en la base y archivos descartables en `Music-dev`, se observaron AC-7 y AC-8, y por debajo de la UI: borrado, enlace simbolico rechazado (5, 11), archivo adoptado intacto (4), quitar tras limpiar (9) y la recuperacion al reiniciar el `worker` desde un estado simulado (10, falta matar el `worker` de verdad). 3, 6 y 12 solo tienen tests en `api`; 2 pide una adquisicion real; 13, un segundo usuario |
 | 143 | music-conversion-stop | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Una corrida de pipeline.** Implementada el 2026-12-07, sin correr ninguna conversion: `worker`, `music` y `torrent` no estaban levantados. 2 a 5, 7 y 8 tienen tests en `api` por debajo; la 6 depende de las claves de `127`. La 1 se vio a medias: el panel aparece en un album propio, pero `admin` tiene los 505 albumes y no hay uno fuera de su biblioteca. |
 | 142 | apple-music-primary-catalog | Implemented | 8/14 | 1, 2, 4, 5, 6, 10, 11, 14 | **Una corrida de pipeline.** Registro probado en vivo el 2026-12-07 sin descargar. 1: `Mistache` no está entre los 6 resultados que lee el matcher. 2: `Vocal Free` aparece duplicado. 11: con Apple caído el tema de Spotify no matchea en MusicBrainz (`Mist Ache`). 4, 10, 14 piden descargas reales; 5 y 6 un disco de prueba que no se eligió (cubiertos por tests). |
 | 140 | music-additional-catalogs | Implemented | 8/14 | 2, 7, 8, 9, 10, 11, 12, 13 | **Pasada en vivo parcial (2026-12-07, stack dev, token real de Discogs).** AC-2 pide una base que ya siguiera a Beckett antes de actualizar (`ptor`). AC-7, 8, 9, 10, 11 y 12 son casos de falla o de datos puntuales que no se forzaron (cubiertos por unit tests). AC-13: datos verificados, falta archivar un álbum de MusicBrainz después de actualizar. |
@@ -124,13 +124,13 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 731 ACs pendientes no son 731 problemas distintos. Se reducen a 37 destrabes, y los dos primeros se llevan el 51%:
+Los 732 ACs pendientes no son 732 problemas distintos. Se reducen a 37 destrabes, y los dos primeros se llevan el 49%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Sin clasificar | 190 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131, 146 |
 | Una corrida de pipeline | 180 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 101, 118, 123, 127, 138, 142, 143 |
-| Sesion admin en un browser | 51 | 112, 113, 114, 119, 128 |
+| Sin clasificar | 180 | 094, 095, 096, 097, 099, 100, 102, 103, 105, 110, 120, 121, 124, 131 |
+| Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |
 | Un segundo usuario | 20 | 042, 071, 126, 129, 137 |

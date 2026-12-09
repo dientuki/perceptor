@@ -12,6 +12,7 @@ import { LanguagesModule } from '@/languages/languages.module';
 import { SubtitleSearchRequestModule } from '@/subtitle-search/subtitle-search-request.module';
 import { LibraryTagsModule } from '@/library-tags/library-tags.module';
 import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
+import { MusicCleanModule } from '@/music-clean/music-clean.module';
 
 @Module({
   imports: [
@@ -26,6 +27,8 @@ import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.mo
     LanguagesModule,
     LibraryTagsModule,
     MusicAcquisitionModule,
+    // Spec 146, T006
+    MusicCleanModule,
   ],
   providers: [ProcessJobsResolver, ProcessJobsService],
 })

@@ -4418,3 +4418,121 @@ Rules both sides rely on:
 - `refreshMusicArtist` returns before the re-read finishes, with `discographyPending: true`.
 - An `ALBUM` entry links to the album page when `inLibrary`, otherwise to the artist page.
 - `refresh_artists` appears in `scheduledTasks` with no new field.
+
+## 146 — Music library clean
+
+```graphql
+enum MusicAlbumCleanStatus { QUEUED RUNNING COMPLETED }
+
+enum MusicCleanOutcome { DELETED MISSING REFUSED FAILED }
+
+type MusicAlbumCleanFailure {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  reasonKey: String!
+}
+
+type MusicAlbumClean {
+  id: Int!
+  status: MusicAlbumCleanStatus!
+  total: Int!              # chosen tracks with a file, adopted ones included
+  processed: Int!
+  deleted: Int!
+  skippedAdopted: Int!
+  missing: Int!            # REQ-6: already gone, counts as cleaned
+  failed: Int!             # REFUSED + FAILED
+  failures: [MusicAlbumCleanFailure!]!
+  """True when the album is to be removed once the clean succeeds (REQ-11)."""
+  removeAfter: Boolean!
+  """True once that removal ran. False while pending, or when it was abandoned."""
+  removed: Boolean!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+type MusicAlbum {
+  # every existing field unchanged
+  """The latest clean of the album, null when it was never cleaned."""
+  lastClean: MusicAlbumClean
+  """Tracks holding a file Perceptor filed, the ones a whole-album clean would delete."""
+  cleanableTrackCount: Int!
+}
+
+type MusicTrack {
+  # every existing field unchanged
+  """True when the track holds a file Perceptor filed (not adopted): a clean would delete it."""
+  cleanable: Boolean!
+}
+
+"""Worker only (service token). Claims the item, like musicRetagItem."""
+type MusicCleanItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!    # the track's filePath, relative to outputRoot
+  albumFolder: String!     # the album's library folder, relative to outputRoot (REQ-3)
+}
+
+type Query {
+  musicCleanItem(id: Int!): MusicCleanItemDetails!                 # service only
+}
+
+type Mutation {
+  """Null trackIds cleans the whole album (REQ-1), else those tracks (REQ-2)."""
+  cleanMusicAlbum(albumId: Int!, trackIds: [Int!], removeAfter: Boolean = false): MusicAlbumClean!
+  musicCleanItemStarted(id: Int!): Boolean!                        # service only
+  musicCleanItemFinished(id: Int!, outcome: MusicCleanOutcome!, reasonKey: String): Boolean!   # service only
+}
+```
+
+`removeMusicAlbum` is unchanged. The Remove dialog's checkbox (REQ-11) calls
+`cleanMusicAlbum(albumId, null, removeAfter: true)` instead; `api` runs `removeMusicAlbum`'s logic
+for the requesting user when the clean completes with `failed: 0`.
+
+Cross-service rules not in the SDL:
+
+- `cleanMusicAlbum` is user principal only, calls `assertMusicEnabled` and checks that the caller
+  owns the album.
+- It creates one item per chosen track that is filed and not adopted, and enqueues one
+  `music-clean` job per item, `{ cleanItemId }`, on `music-convert`. Adopted tracks are counted into
+  `skippedAdopted` at creation and never reach the `worker`.
+- `musicCleanItem` answers `error.music.download_gone` for an item whose album was removed; the
+  `worker` abandons it silently (`126`'s posture).
+- The `worker` checks REQ-3 against `outputRoot`/`albumFolder`/`relativePath` before deleting and
+  reports `REFUSED` with `error.music.clean_refused` on any mismatch. A file already absent is
+  reported `MISSING`.
+- `musicCleanItemFinished` is idempotent, as in `144`. On `DELETED` or `MISSING`, `api` clears the
+  track (REQ-5) and recomputes its status in the same call. `reasonKey` is required for `REFUSED`
+  and `FAILED` and ignored otherwise.
+- After the last item, `api` notifies the media server once when `deleted > 0` (REQ-10), then runs
+  the removal when `removeAfter` and `failed: 0` (REQ-11).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Album not owned by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| A track id is not of this album | `BadRequestException`, new `error.music.clean_track_invalid` | `Uno de los temas no pertenece a este álbum.` |
+| Nothing deletable among the chosen tracks | `BadRequestException`, new `error.music.clean_nothing` | `No hay archivos de Perceptor para borrar en esta selección.` |
+| A clean of the album is queued or running | `ConflictException`, new `error.music.clean_running` | `Ya se están borrando archivos de este álbum.` |
+| A track of the album is downloading, converting or being filed | `ConflictException`, new `error.music.clean_busy` | `Hay pistas de este álbum en proceso. Esperá a que terminen para borrar archivos.` |
+| A retag of the album is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
+| An acquisition entry point, edition switch or retag of an album with a clean queued or running | `ConflictException`, `error.music.clean_running` | `Ya se están borrando archivos de este álbum.` |
+| Item outcome: path outside the album folder, not a regular file, a symbolic link | `reasonKey` `error.music.clean_refused` | `El archivo no está donde Perceptor lo dejó; no se borró.` |
+| Item outcome: the delete itself failed (permissions, I/O) | `reasonKey` `error.music.clean_failed` | `No se pudo borrar el archivo.` |
+| Item outcome: `worker` crashed twice on the item | `reasonKey` `error.music.clean_interrupted` | `El borrado se interrumpió.` |
+
+What each consumer does with them:
+
+- `web`: thrown keys are shown inline in the confirmation, which stays open; the "Limpiar" button
+  stays disabled while `lastClean.status` is `QUEUED`/`RUNNING`; failure `reasonKey`s are translated
+  in the outcome list; a `removeAfter` clean whose removal was abandoned says so beside the outcome.
+- `worker`: `download_gone` abandons the item and reports nothing; any other refusal of a report is
+  logged and the item stops, as in `144`.
+
+Also: `removeMusicAlbum` keeps its signature; `failed` counts `REFUSED` + `FAILED`; `MISSING` is
+success and does not block `removeAfter`; `total` counts adopted tracks; the `worker` never sends
+`clean_interrupted`; there is no cancel message; `clean_running` is the one key for acquisition entry
+points, the edition switch and the retag during a clean. Job: `music-clean`,
+`{ cleanItemId: number }`, on `music-convert`. Since `0.1.2`, an absent album folder is `REFUSED`,
+never `MISSING`. Detail: `features/146-music-library-clean/spec.md`.

@@ -1455,3 +1455,12 @@ Two pure files build the tag values:
   `MusicLibraryService.findAlbumsReleasedBetween`.
 - The task orders by `discographyAttemptedAt` (written when a sync starts), not by
   `discographySyncedAt` (written only on full success), so a failing artist does not take every run.
+
+## Music library clean (`146-music-library-clean`)
+
+- `music-clean/` owns the run and its items. It is its own module because it calls
+  `MusicLibraryService.removeAlbum` for `removeAfter`, which `music-acquisition/` cannot import.
+- `assertNotCleaning` goes beside every `assertNotRetagging`; a new acquisition entry point needs both.
+- Settling `DELETED`/`MISSING` must also discard the track's download rows and null their file facts
+  (`CLEARED_FILE_FACTS`), or the track derives to `COMPLETED`/`DOWNLOADED` with no file.
+- Only `MusicCleanService.start` creates items, never for an adopted track (Article XII, exception 5).

@@ -958,6 +958,8 @@ model MusicAlbum {
   // Spec 144, REQ-1 REQ-5
   genreOverrides MusicAlbumGenreOverride[]
   retags         MusicAlbumRetag[]
+  // Spec 146, REQ-1
+  cleans MusicAlbumClean[]
 
   @@unique([source, sourceId])
   @@index([artistId])
@@ -1008,6 +1010,8 @@ model MusicTrack {
   fileAdopted Boolean @default(false)
 
   retagItems MusicAlbumRetagItem[]
+  // Spec 146, REQ-2
+  cleanItems MusicAlbumCleanItem[]
   downloads  MusicTrackDownload[]
   candidates MusicTrackCandidate[]
   // Spec 129, REQ-8
@@ -1121,6 +1125,63 @@ model MusicAlbumRetagItem {
   @@index([retagId])
   @@index([trackId])
   @@map("music_album_retag_items")
+}
+
+// Spec 146, REQ-9
+enum MusicAlbumCleanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+// Spec 146, REQ-6 REQ-9
+enum MusicCleanOutcome {
+  DELETED
+  MISSING
+  REFUSED
+  FAILED
+}
+
+// Spec 146, REQ-1 REQ-9 REQ-11
+model MusicAlbumClean {
+  id             Int                   @id @default(autoincrement())
+  albumId        Int
+  album          MusicAlbum            @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  status         MusicAlbumCleanStatus @default(QUEUED)
+  total          Int                   @default(0)
+  processed      Int                   @default(0)
+  deleted        Int                   @default(0)
+  skippedAdopted Int                   @default(0)
+  missing        Int                   @default(0)
+  failed         Int                   @default(0)
+  removeAfter    Boolean               @default(false)
+  removed        Boolean               @default(false)
+  requestedById  String
+  startedAt      DateTime              @default(now())
+  finishedAt     DateTime?
+
+  items MusicAlbumCleanItem[]
+
+  @@index([albumId])
+  @@map("music_album_cleans")
+}
+
+// Spec 146, REQ-3 NFR-2
+model MusicAlbumCleanItem {
+  id           Int                @id @default(autoincrement())
+  cleanId      Int
+  clean        MusicAlbumClean    @relation(fields: [cleanId], references: [id], onDelete: Cascade)
+  trackId      Int
+  track        MusicTrack         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  relativePath String             @db.VarChar(1000)
+  outcome      MusicCleanOutcome?
+  reasonKey    String?            @db.VarChar(100)
+  startedAt    DateTime?
+  orphanCount  Int                @default(0)
+
+  @@index([cleanId])
+  @@index([trackId])
+  @@map("music_album_clean_items")
 }
 
 // Spec 125, REQ-6 REQ-11

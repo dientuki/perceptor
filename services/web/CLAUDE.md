@@ -1259,3 +1259,11 @@ the artist's genres, its own plus its albums', as one-click chips.
 `calendarEntryHref` (album page when `inLibrary`, else artist page, else no link). A new scheduled
 task also needs its `schedule_<id>_enabled` key in `actions/settings.ts`' `BOOLEAN_KEYS`, or Save
 never sends the switch.
+
+## Music library clean (`146-music-library-clean`)
+
+The album page's owner column has `CleanAlbumButton` (`CleanAlbumModal`: track picker, adopted tracks
+greyed) and `AlbumCleanStatus`, which refreshes while a run is open. `RemoveMusicButton` offers
+"delete the library files too" for an album: it calls `cleanMusicAlbum` with `removeAfter` instead of
+removing. With the caller as last owner the album and its run disappear together, so `removed: true`
+is only readable when other owners remain.

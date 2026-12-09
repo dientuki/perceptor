@@ -1023,8 +1023,11 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     });
     if (holder) throw await this.alreadyAttached(holder);
     // Spec 144, REQ-12
-    for (const albumId of albumIds)
+    for (const albumId of albumIds) {
       await this.acquisition.assertNotRetagging(this.prisma, albumId);
+      // Spec 146, REQ-7
+      await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    }
 
     const known = await this.prisma.musicTorrent.findUnique({
       where: { infoHash },
@@ -1135,6 +1138,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       for (const albumId of [...albumIds].sort((a, b) => a - b)) {
         await this.acquisition.lockAlbum(tx, albumId);
         await this.acquisition.assertNotRetagging(tx, albumId);
+        await this.acquisition.assertNotCleaning(tx, albumId);
       }
 
       let torrent: { id: number; downloadPath: string } | null = null;
