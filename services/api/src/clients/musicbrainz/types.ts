@@ -90,6 +90,11 @@ export interface MbRawRelease {
   barcode?: string | null;
   media?: MbRawMedium[];
   'release-group'?: { id: string };
+  'artist-credit'?: MbRawArtistCredit[];
+}
+
+export interface MbRawReleaseSearch {
+  releases?: MbRawRelease[];
 }
 
 export interface MbRawArtistSearch {
@@ -151,6 +156,13 @@ export interface MbEdition {
   disambiguation: string | null;
   // Spec 142, REQ-8
   barcode?: string | null;
+}
+
+// Spec 142, REQ-26
+export interface MbReleaseSearchHit extends MbEdition {
+  releaseGroupMbid: string;
+  artistMbid: string | null;
+  artistName: string;
 }
 
 export interface MbTrack {

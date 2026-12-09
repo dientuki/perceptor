@@ -14,6 +14,11 @@ import {
 const tracks = (...durations: number[]): LayoutTrack[] =>
   durations.map((durationMs, index) => ({ discNumber: 1, position: index + 1, durationMs }));
 
+const discs = (...layout: number[][]): LayoutTrack[] =>
+  layout.flatMap((durations, disc) =>
+    tracks(...durations).map((track) => ({ ...track, discNumber: disc + 1 })),
+  );
+
 const ALBUM = {
   title: 'Rise of the Triad (Original Game Soundtrack)',
   tracks: tracks(11_000, 200_000, 100_000),
@@ -74,6 +79,41 @@ describe('chooseRelease', () => {
     expect(chooseRelease(ALBUM, releases, new Set(['b']))?.mbid).toBe('b');
     expect(chooseRelease(ALBUM, releases, new Set(['a', 'b']))).toBeNull();
   });
+
+  // Spec 142, REQ-24
+  it('takes a two-disc release for an album the catalog flattened to one disc', () => {
+    const flat = { title: ALBUM.title, tracks: tracks(11_000, 200_000, 100_000, 150_000) };
+    const split = release('a', [11_000, 200_000, 100_000, 150_000], undefined, {
+      tracks: discs([11_000, 200_000], [100_000, 150_000]),
+    });
+
+    expect(chooseRelease(flat, [split])?.mbid).toBe('a');
+  });
+
+  // Spec 142, AC-17
+  it('keeps the duration window on every pair compared in playing order', () => {
+    const flat = { title: ALBUM.title, tracks: tracks(11_000, 200_000, 100_000, 150_000) };
+    const split = (third: number) =>
+      release('a', [11_000, 200_000, third, 150_000], undefined, {
+        tracks: discs([11_000, 200_000], [third, 150_000]),
+      });
+
+    expect(chooseRelease(flat, [split(103_000)])?.mbid).toBe('a');
+    expect(chooseRelease(flat, [split(103_001)])).toBeNull();
+  });
+
+  // Spec 142, AC-18
+  it('compares by disc and position when both sides have the same number of discs', () => {
+    const album = {
+      title: ALBUM.title,
+      tracks: discs([11_000, 200_000, 100_000], [150_000, 60_000]),
+    };
+    const moved = release('a', [11_000, 200_000, 100_000, 150_000, 60_000], undefined, {
+      tracks: discs([11_000, 200_000], [100_000, 150_000, 60_000]),
+    });
+
+    expect(chooseRelease(album, [moved])).toBeNull();
+  });
 });
 
 describe('matchTracks', () => {
@@ -81,6 +121,32 @@ describe('matchTracks', () => {
     const theirs = tracks(11_000, 260_000, 100_000).reverse();
 
     expect(matchTracks(ALBUM.tracks, theirs).map(([mine]) => mine.position)).toEqual([1, 3]);
+  });
+
+  // Spec 142, REQ-24
+  it('pairs by playing-order index when the discs differ, skipping a duration out of window', () => {
+    const album = tracks(11_000, 200_000, 100_000, 150_000).reverse();
+    const theirs = discs([11_000, 200_000], [130_000, 150_000]).reverse();
+
+    expect(
+      matchTracks(album, theirs).map(([mine, other]) => [
+        mine.position,
+        other.discNumber,
+        other.position,
+      ]),
+    ).toEqual([
+      [1, 1, 1],
+      [2, 1, 2],
+      [4, 2, 2],
+    ]);
+  });
+
+  // Spec 142, REQ-24
+  it('still pairs by disc and position when the track counts differ', () => {
+    const album = tracks(11_000, 200_000, 100_000, 150_000);
+    const theirs = discs([11_000, 200_000], [100_000]);
+
+    expect(matchTracks(album, theirs).map(([mine]) => mine.position)).toEqual([1, 2]);
   });
 
   it('never pairs a track of unknown duration', () => {

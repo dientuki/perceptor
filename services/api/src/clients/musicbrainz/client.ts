@@ -10,6 +10,7 @@ import {
   mapRecording,
   mapReleaseDetail,
   mapReleaseGroup,
+  mapReleaseSearchHit,
   mapUrlRelations,
 } from './mappers';
 import {
@@ -22,11 +23,13 @@ import {
   MbRawReleaseGroup,
   MbRawReleaseGroupBrowse,
   MbRawReleaseGroupSearch,
+  MbRawReleaseSearch,
   MbRawRecordingSearch,
   MbRawUrlRelations,
   MbRecording,
   MbReleaseDetail,
   MbReleaseGroup,
+  MbReleaseSearchHit,
 } from './types';
 import { perceptorVersion, userAgent } from './user-agent';
 
@@ -110,6 +113,20 @@ export class MusicBrainzClient {
       'empty',
     );
     return (body?.['release-groups'] ?? []).map(mapReleaseGroup);
+  }
+
+  // Spec 142, REQ-26
+  async searchAlbumReleases(
+    title: string,
+    artist: string,
+  ): Promise<MbReleaseSearchHit[]> {
+    const query = `release:"${escapeLucene(title)}" AND artist:"${escapeLucene(artist)}"`;
+    const body = await this.request<MbRawReleaseSearch>(
+      '/release',
+      { query, limit: String(ALBUM_SEARCH_LIMIT) },
+      'empty',
+    );
+    return (body?.releases ?? []).flatMap((raw) => mapReleaseSearchHit(raw) ?? []);
   }
 
   async artist(mbid: string): Promise<MbArtist> {

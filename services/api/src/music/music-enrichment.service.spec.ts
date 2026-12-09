@@ -250,6 +250,7 @@ describe('MusicEnrichmentService', () => {
         { mbid: 'release-1', trackCount: 1 },
       ]);
       musicBrainz.release = jest.fn().mockResolvedValue(RELEASE);
+      musicBrainz.searchAlbumReleases = jest.fn().mockResolvedValue([]);
       musicBrainz.releaseGroup = jest.fn().mockResolvedValue({
         genres: [{ name: 'Rock', votes: 3 }],
       });
@@ -492,6 +493,176 @@ describe('MusicEnrichmentService', () => {
       expect(search.mock.calls.map(([title]) => title)).toEqual(["Beckett's Roots", 'Roots']);
       expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'release-1' }));
       expect((links as any).linkMatchedRelease).toHaveBeenCalledWith(1, 'artist-9');
+    });
+
+    // This block exists because a release found by a fuzzy release search is written like any
+    // other match (Spec 142, REQ-26): a namesake's release or one of two possible groups puts
+    // another recording's ids into the filed tags, a swallowed search failure stamps the album
+    // checked so it is never enriched again, and a search made when it is not needed spends the
+    // shared MusicBrainz gate, all with no error anywhere.
+    describe('release-title fallback', () => {
+      const TITLE = 'The Who- The Greatest Hits & More [International Version (Edited)]';
+      const HIT = {
+        mbid: 'release-au',
+        releaseGroupMbid: MBID,
+        title: 'Greatest Hits & More',
+        trackCount: 4,
+        artistMbid: 'artist-1',
+        artistName: 'The Who',
+      };
+      const DURATIONS = [100_000, 150_000, 200_000, 250_000];
+      const twoDiscs = (mbid: string) => ({
+        ...RELEASE,
+        mbid,
+        title: 'Greatest Hits & More',
+        tracks: DURATIONS.map((durationMs, index) => ({
+          ...RELEASE.tracks[0],
+          recordingMbid: `rec-${index + 1}`,
+          discNumber: index < 2 ? 1 : 2,
+          position: (index % 2) + 1,
+          durationMs,
+        })),
+      });
+      const matched = () => writes().filter((data) => 'mbid' in data);
+
+      beforeEach(() => {
+        Object.assign(row, {
+          title: TITLE,
+          tracks: DURATIONS.map((durationMs, index) => ({
+            id: 41 + index,
+            discNumber: 1,
+            position: index + 1,
+            durationMs,
+          })),
+          artist: {
+            name: 'The Who',
+            source: ITUNES,
+            country: 'GB',
+            catalogLinks: [{ source: MUSICBRAINZ, sourceId: 'artist-1' }],
+          },
+        });
+        musicBrainz.releaseGroupsOfArtist.mockResolvedValue([
+          { mbid: MBID, title: 'Greatest Hits', artistMbid: 'artist-1' },
+        ]);
+        musicBrainz.searchAlbumReleases.mockResolvedValue([HIT]);
+        musicBrainz.release.mockImplementation(async (mbid: string) => twoDiscs(mbid));
+      });
+
+      // Spec 142, AC-19
+      it('finds a release titled differently from its release group', async () => {
+        await service.enrich(5);
+
+        expect(musicBrainz.searchAlbumReleases.mock.calls).toEqual([
+          ['Greatest Hits & More', 'The Who'],
+        ]);
+        expect(matched()).toEqual([
+          expect.objectContaining({ mbid: MBID, editionMbid: 'release-au' }),
+        ]);
+        expect(
+          trackWrites().mock.calls.map(([arg]: any[]) => [arg.where.id, arg.data.recordingMbid]),
+        ).toEqual([
+          [41, 'rec-1'],
+          [42, 'rec-2'],
+          [43, 'rec-3'],
+          [44, 'rec-4'],
+        ]);
+      });
+
+      // Spec 142, AC-20
+      it('takes none when the passing releases belong to two release groups', async () => {
+        musicBrainz.searchAlbumReleases.mockResolvedValue([
+          HIT,
+          { ...HIT, mbid: 'release-other', releaseGroupMbid: 'other-group' },
+        ]);
+
+        await service.enrich(5);
+
+        expect(musicBrainz.release).toHaveBeenCalledTimes(2);
+        expect(matched()).toEqual([]);
+        expect(trackWrites()).not.toHaveBeenCalled();
+      });
+
+      // Spec 142, AC-21
+      it('searches no releases for an album matched through its release group title', async () => {
+        musicBrainz.releaseGroupsOfArtist.mockResolvedValue([
+          { mbid: MBID, title: 'Greatest Hits & More' },
+        ]);
+        musicBrainz.editionsOfReleaseGroup.mockResolvedValue([
+          { mbid: 'release-au', trackCount: 4 },
+        ]);
+
+        await service.enrich(5);
+
+        expect(matched()).toHaveLength(1);
+        expect(musicBrainz.searchAlbumReleases).not.toHaveBeenCalled();
+      });
+
+      it('searches no releases when Apple resolved a barcode', async () => {
+        musicBrainz.releaseGroupsOfArtist.mockResolvedValue([
+          { mbid: MBID, title: 'Greatest Hits & More' },
+        ]);
+        musicBrainz.editionsOfReleaseGroup.mockResolvedValue([
+          { mbid: 'release-au', trackCount: 4, barcode: '999' },
+        ]);
+        musicBrainz.release.mockResolvedValue({
+          ...twoDiscs('release-au'),
+          tracks: RELEASE.tracks,
+        });
+        Object.assign(catalog, {
+          appleAlbumsByBarcode: jest.fn().mockResolvedValue([{ sourceId: '9' }]),
+        });
+
+        await service.enrich(5);
+
+        expect(matched()).toHaveLength(1);
+        expect(musicBrainz.searchAlbumReleases).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['by a namesake artist', { artistMbid: 'artist-namesake' }],
+        ['with another track count', { trackCount: 3 }],
+        ['with another title', { title: 'Greatest Hits Live' }],
+      ])('ignores a release %s without reading it', async (_, difference) => {
+        musicBrainz.searchAlbumReleases.mockResolvedValue([{ ...HIT, ...difference }]);
+
+        await service.enrich(5);
+
+        expect(musicBrainz.release).not.toHaveBeenCalled();
+        expect(matched()).toEqual([]);
+      });
+
+      // Spec 142, REQ-20
+      it('compares names for an unlinked artist and links it from the chosen release', async () => {
+        row.artist = { name: 'The Who', source: ITUNES, country: 'GB', catalogLinks: [] };
+        Object.assign(prisma, {
+          musicArtistCatalogLink: { findMany: jest.fn().mockResolvedValue([]) },
+        });
+        Object.assign(links, { linkMatchedRelease: jest.fn() });
+        musicBrainz.searchAlbumReleaseGroups = jest.fn().mockResolvedValue([]);
+        musicBrainz.searchAlbumReleases.mockResolvedValue([
+          {
+            ...HIT,
+            mbid: 'release-tribute',
+            releaseGroupMbid: 'tribute-group',
+            artistName: 'The Who Tribute',
+            artistMbid: 'artist-tribute',
+          },
+          { ...HIT, artistName: 'Who', artistMbid: 'artist-9' },
+        ]);
+
+        await service.enrich(5);
+
+        expect(matched()).toEqual([expect.objectContaining({ editionMbid: 'release-au' })]);
+        expect((links as any).linkMatchedRelease).toHaveBeenCalledWith(1, 'artist-9');
+      });
+
+      it('leaves the album unchecked when the release search fails', async () => {
+        musicBrainz.searchAlbumReleases.mockRejectedValue(new Error('catalog_unavailable'));
+
+        await expect(service.enrich(5)).resolves.toBe(false);
+
+        expect(stamped()).toBe(false);
+      });
     });
 
     // This block exists because a search again rewrites an album's identity with nobody

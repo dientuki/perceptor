@@ -16,6 +16,7 @@ import {
   MbRecordingRelease,
   MbReleaseDetail,
   MbReleaseGroup,
+  MbReleaseSearchHit,
   MbTrack,
 } from './types';
 
@@ -167,6 +168,19 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
       .reduce((sum, medium) => sum + (medium['track-count'] ?? 0), 0),
     disambiguation: text(raw.disambiguation),
     ...(text(raw.barcode) !== null && { barcode: text(raw.barcode) }),
+  };
+}
+
+// Spec 142, REQ-26
+export function mapReleaseSearchHit(raw: MbRawRelease): MbReleaseSearchHit | null {
+  const releaseGroupMbid = raw['release-group']?.id;
+  if (!releaseGroupMbid) return null;
+  const credits = raw['artist-credit'] ?? [];
+  return {
+    ...mapEdition(raw),
+    releaseGroupMbid,
+    artistMbid: credits[0]?.artist.id ?? null,
+    artistName: creditText(credits),
   };
 }
 

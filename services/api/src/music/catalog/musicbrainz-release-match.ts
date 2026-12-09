@@ -54,18 +54,30 @@ function slot(track: LayoutTrack): string {
   return `${track.discNumber}:${track.position}`;
 }
 
-// Spec 142, REQ-8
+function discCount(tracks: readonly LayoutTrack[]): number {
+  return new Set(tracks.map((track) => track.discNumber)).size;
+}
+
+// Spec 142, REQ-8 REQ-24
 export function matchTracks<A extends LayoutTrack, R extends LayoutTrack>(
   album: readonly A[],
   release: readonly R[],
 ): [A, R][] {
+  const inWindow = ([mine, theirs]: [A, R]) =>
+    withinDurationWindow(mine.durationMs, theirs.durationMs);
+  if (album.length === release.length && discCount(album) !== discCount(release)) {
+    const ordered = inPlayingOrder(release);
+    return inPlayingOrder(album)
+      .map((mine, index): [A, R] => [mine, ordered[index]])
+      .filter(inWindow);
+  }
   const bySlot = new Map(release.map((track) => [slot(track), track]));
-  return album.flatMap((mine): [A, R][] => {
-    const theirs = bySlot.get(slot(mine));
-    return theirs && withinDurationWindow(mine.durationMs, theirs.durationMs)
-      ? [[mine, theirs]]
-      : [];
-  });
+  return album
+    .flatMap((mine): [A, R][] => {
+      const theirs = bySlot.get(slot(mine));
+      return theirs ? [[mine, theirs]] : [];
+    })
+    .filter(inWindow);
 }
 
 // Spec 142, REQ-11

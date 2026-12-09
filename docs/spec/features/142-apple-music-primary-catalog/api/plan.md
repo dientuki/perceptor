@@ -1,7 +1,7 @@
 ---
 title: Apple Music as the primary music catalog — api slice
 service: api
-last_updated: 2026-12-07
+last_updated: 2026-12-09
 status: Implemented
 ---
 
@@ -148,3 +148,115 @@ bin/cli api npx prisma migrate status      # up to date
 bin/comments api                           # PASS
 git diff services/api/src/schema.gql       # exactly spec.md's delta
 ```
+
+## Amendment 0.6.0 — albums a catalog flattens to one disc
+
+Scope: REQ-24, REQ-25, AC-17, AC-18 (unit) and AC-16 (manual). No migration, no contract change.
+
+Files:
+- `src/music/catalog/musicbrainz-release-match.ts` — `matchTracks`.
+- `src/music/catalog/musicbrainz-release-match.spec.ts` — new cases.
+
+Reuse: `inPlayingOrder` (playing order, copies the array), `withinDurationWindow` (the window),
+`chooseRelease`/`preferredOfOneGroup` (unchanged), `MusicEnrichmentService.writeTracks` (already
+iterates `matchTracks`' pairs, so it needs no edit). Do not add a second matcher beside
+`sameDurations`; that one serves REQ-11's disc-less embed list and stays as it is.
+
+Steps:
+1. Add a private `discCount(tracks)` = number of distinct `discNumber`s.
+2. In `matchTracks`: when `discCount(album) !== discCount(release)` and
+   `album.length === release.length`, zip `inPlayingOrder(album)` with `inPlayingOrder(release)`
+   by index and keep the pairs inside `withinDurationWindow`. Otherwise keep today's slot pairing.
+   Update the locator to `// Spec 142, REQ-8 REQ-24`.
+3. Touch nothing that writes `discNumber`/`position` (REQ-25).
+
+Tests (Article IX — a wrong pairing writes wrong ids into filed tags with no error anywhere;
+verify each case fails with the new branch removed or forced on):
+- `chooseRelease`: a one-disc album of 4 tracks against a release of discs 2+2 with the same
+  durations in playing order is chosen (REQ-24).
+- AC-17: the same, with one duration outside the window in playing order, chooses none.
+- AC-18: album discs 3+2 against release discs 2+3 (same count, same disc count) with durations
+  that only line up in playing order chooses none.
+- `matchTracks`: the flattened case pairs each album track with the release track at the same
+  playing-order index (assert release disc/position per album position), and skips one whose
+  duration is out of window.
+- `matchTracks`: different disc counts and different track counts still pair by slot.
+
+Done when: typecheck 0 errors, `bin/npm api test` green, `bin/comments api` PASS,
+`git diff services/api/src/schema.gql` empty.
+
+## Amendment 0.7.0 — releases titled differently from their release group
+
+Scope: REQ-26, REQ-27, NFR-7, AC-19 (manual), AC-20 and AC-21 (unit). No migration, no contract
+change. Read `../plan.md` § Amendment 0.7.0 for the decisions and the risks.
+
+Files:
+- `src/clients/musicbrainz/client.ts`: new `searchAlbumReleases(title, artist)`.
+- `src/clients/musicbrainz/types.ts`: `MbRawRelease` gains `'artist-credit'?: MbRawArtistCredit[]`.
+  Add a search body type and an `MbReleaseSearchHit` (an `MbEdition` plus `releaseGroupMbid`,
+  `artistMbid`, `artistName`).
+- `src/clients/musicbrainz/mappers.ts`: map a hit by reusing `mapEdition` and the credit helpers
+  `mapReleaseGroup` already uses (`creditText`, first credit's `artist.id`).
+- `src/music/musicbrainz-releases.ts`: new pure `releaseSearchTitle(title, artistName)` (REQ-27).
+- `src/music/music-enrichment.service.ts`: the fallback inside `findMusicBrainz`.
+- Specs: `client.spec.ts`, `musicbrainz-releases` (new or existing spec file),
+  `music-enrichment.service.spec.ts`.
+
+Reuse: `request` and `escapeLucene` plus `ALBUM_SEARCH_LIMIT` in the client, following
+`searchAlbumReleaseGroups`. Also `mapEdition`, `withoutArtistPrefix`, `sameReleaseTitle`,
+`normalizeArtistName`, `preferredReleases`, `chooseRelease`, `countryOfArtist` and
+`EditionOfGroup`. Do not add a second release matcher; the fallback ends in the same
+`preferredReleases` → `chooseRelease` pair.
+
+Steps:
+1. Client: `searchAlbumReleases(title, artist)` sends `/release` with the query
+   `release:"<title>" AND artist:"<artist>"` and `limit` = `ALBUM_SEARCH_LIMIT`, `'empty'`
+   on 400 like the group search. It maps each `releases[]` entry to a hit and drops one without a
+   `release-group` id.
+2. `releaseSearchTitle(title, artistName)`:
+   - apply `withoutArtistPrefix`;
+   - remove bracketed parts, nested ones included, by repeatedly removing the innermost
+     `(…)`/`[…]` until none is left;
+   - drop a leading "The " (case-insensitive) and trim;
+   - when the result is empty, return the original title.
+   Example: `The Who- The Greatest Hits & More [International Version (Edited)]` with `The Who`
+   becomes `Greatest Hits & More`.
+3. `findMusicBrainz`, non-barcode branch: when `preferredReleases` returned `[]`, call a private
+   `findByReleaseTitle(album, artistMbid)`:
+   - Make one `searchAlbumReleases(releaseSearchTitle(album.title, album.artistName), album.artistName)`.
+   - Keep a hit when all three hold:
+     - `sameReleaseTitle(album.title, hit.title, album.artistName)`;
+     - `hit.trackCount === album.tracks.length`;
+     - the artist matches: with `artistMbid`, `hit.artistMbid === artistMbid`; otherwise
+       `normalizeArtistName(hit.artistName) === normalizeArtistName(album.artistName)`.
+   - Turn the kept hits into `EditionOfGroup[]` and run `preferredReleases(…, originOf, passes)`
+     with `originOf = () => ({ year: null, country })`. Get `country` from `countryOfArtist`, only
+     when more than one hit survives, mirroring the existing code. Use the same `chooseRelease`
+     predicate.
+   - Return the releases and, for REQ-20, the chosen release's group's `artistMbid` from the hit.
+   - `findMusicBrainz` then runs its final `chooseRelease` over those releases, and sets
+     `matchedArtist` from the hit when the release came from the fallback.
+4. Errors: a thrown search (`catalog_unavailable` after retries) must behave like a thrown group
+   search does at the same call sites today. Read how `enrich`/`reenrichClaimed` treat a throw from
+   `findMusicBrainz` and keep that; do not catch it into "no match".
+5. Locators: `// Spec 142, REQ-26` on the fallback and the client method, `// Spec 142, REQ-27` on
+   the helper.
+
+Tests (Article IX: a wrong release writes another recording's ids into filed tags with no error):
+- `client.spec.ts`: the URL path `/ws/2/release`, the exact query string and `limit=25`; mapping of
+  `release-group.id`, the first credit's id and name, and the `media` track counts.
+- `releaseSearchTitle`: The Who's title gives `Greatest Hits & More`; a nested bracket is removed
+  whole; a leading "The" is dropped; a title that is only a bracket is returned as is.
+- `music-enrichment.service.spec.ts`:
+  - The fallback finds the release when the group title differs: the group is *Greatest Hits*, and
+    the search returns a 2-disc release titled *Greatest Hits & More*; with 0.6.0's playing order
+    the album gets the group's `mbid` (AC-19 in unit form).
+  - AC-20: passing hits of two groups give no match.
+  - AC-21: an album matched through its group title calls `searchAlbumReleases` zero times.
+  - A hit by a namesake (another artist MBID while the artist is linked) is ignored.
+  - A hit with another track count is ignored without a `release()` lookup.
+  - The barcode path never calls the search.
+  Verify each case fails with its guard removed and note it in the report.
+
+Done when: typecheck 0 errors, `bin/npm api test` green, `bin/comments api` PASS,
+`git diff services/api/src/schema.gql` empty.

@@ -1,6 +1,6 @@
 ---
 title: Apple Music as the primary music catalog — Tasks
-last_updated: 2026-12-07
+last_updated: 2026-12-09
 status: Done
 ---
 
@@ -163,6 +163,70 @@ Depends on T002: the contract must exist before `web` consumes it.
       `status: Done` here. → T016, T017
       *Done when:* `bin/pending-acs --check` passes and every unticked AC has a written blocker.
 
+### Group 7 — Amendment 0.6.0: albums a catalog flattens to one disc
+
+`api` only; `web` has no task (`../plan.md` § Amendment 0.6.0).
+
+- [x] **T019** `[api]` In `src/music/catalog/musicbrainz-release-match.ts`, make `matchTracks`
+      pair by index over `inPlayingOrder` of both sides when the two sides have a different number
+      of distinct `discNumber`s and the same track count, and by disc and position otherwise; the
+      duration window still applies per pair (REQ-24). Write nothing to `discNumber`/`position`
+      (REQ-25). Extend `musicbrainz-release-match.spec.ts` with the five cases in
+      `api/plan.md` § Amendment 0.6.0 (flattened match, AC-17, AC-18, per-index pairing, unequal
+      counts still by slot), each verified to fail with the new branch removed or forced on.
+      *Done when:* `bin/cli api npx --no tsc --noEmit` reports 0 errors, `bin/npm api test` is
+      green with the new cases, `bin/comments api` passes, and
+      `git diff services/api/src/schema.gql` is empty.
+- [x] **T020** `[docs]` Live pass for AC-16 on the dev stack: register The Who's *The Greatest
+      Hits & More [International Version (Edited)]* from Spotify `3DJhm4cXLwOuuV7YopBIrO` if it is
+      not already there, then run "Volver a buscar en MusicBrainz". **No download** (dev writes the
+      production library). → T019
+      *Done when:* `music_albums.mbid` reads `0d1ac15a-0a66-4255-a618-d61db0a2c3bd`, the album's 35
+      tracks all carry `recordingMbid` and still read disc 1, positions 1–35, and the edition
+      dialog lists that group's releases beside the Spotify edition; or the outcome is recorded as
+      not met or not verified, with what was seen.
+      *Outcome:* **not met**, see `spec.md` § Live pass for 0.6.0.
+- [x] **T021** `[docs]` Root `CLAUDE.md` Register title row: one sentence that since `142` 0.6.0
+      an album and a release with different disc counts but equal track counts are compared in
+      playing order, leaving the album's own layout alone. → T019
+      *Done when:* the row names `142` 0.6.0 and states that rule.
+- [x] **T022** `[docs]` Tick AC-16 to AC-18 only as seen in T019/T020; append the
+      `docs/spec/history.md` entry with T019's numbers; run `/pending-acs 142`; set
+      `status: Implemented` on `spec.md`, `plan.md` and `api/plan.md`, and `status: Done` here.
+      → T020, T021
+      *Done when:* `bin/pending-acs --check` passes and every unticked AC has a written blocker.
+
+### Group 8 — Amendment 0.7.0: releases titled differently from their release group
+
+`api` only; `web` has no task (`../plan.md` § Amendment 0.7.0).
+
+- [x] **T023** `[api]` Release-title fallback, `api/plan.md` § Amendment 0.7.0 steps 1–5:
+      `MusicBrainzClient.searchAlbumReleases` with its raw type and mapper, the pure
+      `releaseSearchTitle` (REQ-27), and `findByReleaseTitle` inside
+      `MusicEnrichmentService.findMusicBrainz`. It runs only when no release passed through the group
+      titles, filters by the release's own title, artist and track count, and ends in the existing
+      `preferredReleases`/`chooseRelease`; `matchedArtist` comes from the chosen hit (REQ-26). Add
+      the tests listed in that section, each seen failing with its guard removed.
+      *Done when:* `bin/cli api npx --no -- tsc --noEmit` reports 0 errors, `bin/npm api test` is
+      green with the new cases (AC-20 two groups give none, AC-21 no search when the group title
+      matched), `bin/comments api` passes, and `git diff services/api/src/schema.gql` is empty.
+- [x] **T024** `[docs]` Live pass for AC-19 on the dev stack: "Volver a buscar en MusicBrainz" on
+      album 907 (already registered, no download). → T023
+      *Done when:* `music_albums.mbid` for 907 reads `0d1ac15a-0a66-4255-a618-d61db0a2c3bd`, its 35
+      tracks all carry `recordingMbid` and still read disc 1, positions 1–35, the edition dialog lists
+      the group's releases, and artist 30 is linked to MusicBrainz
+      `9fdaa16b-a6c4-4831-b87c-bc9ca8ce7eaa`. If not, the outcome is recorded with what was seen. On
+      success, AC-16 is ticked too.
+- [x] **T025** `[docs]` Root `CLAUDE.md` Register title row: one sentence that since `142` 0.7.0 a
+      release whose own title matches the album is found by a release search when its release
+      group's title differs. → T023
+      *Done when:* the row names `142` 0.7.0 and states that rule.
+- [x] **T026** `[docs]` Tick AC-19 to AC-21 (and AC-16) only as seen in T023/T024; append the
+      `docs/spec/history.md` entry with T023's numbers; run `/pending-acs 142`; set
+      `status: Implemented` on `spec.md`, `plan.md` and `api/plan.md`, and `status: Done` here.
+      → T024, T025
+      *Done when:* `bin/pending-acs --check` passes and every unticked AC has a written blocker.
+
 ## Acceptance criteria coverage
 
 | AC | Built by | Observed in |
@@ -178,6 +242,13 @@ Depends on T002: the contract must exist before `web` consumes it.
 | AC-12 iTunes off | T003 | T016 step 6 |
 | AC-13 edition reference | T002, T010, T014 | T016 step 6 |
 | AC-14 existing rows | T006 (no re-identification), `128`'s adoption | T016 step 7 |
+| AC-15 artist name prefix (0.5.0) | — (implemented before this plan) | not yet observed |
+| AC-16 flattened discs | T019, T023 | T020: not met; T024: met |
+| AC-17 flattened, one duration off | T019 | T019 unit test |
+| AC-18 same disc count, track moved | T019 | T019 unit test |
+| AC-19 release title (= AC-16) | T023 | T024 |
+| AC-20 two groups give none | T023 | T023 unit test |
+| AC-21 no extra request | T023 | T023 unit test |
 
 ## Blocked
 

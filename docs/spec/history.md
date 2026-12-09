@@ -23,6 +23,17 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `142-apple-music-primary-catalog` 0.6.0 (implemented, AC-17 and AC-18 ticked, AC-16 not met)
+
+**Scope.** `api` only: `matchTracks` compares in playing order when the disc counts differ and the track counts are equal. No migration, no contract change.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 191 suites, 3622 tests passed (dev stack) / 0 errors |
+| `bin/comments` | PASS: api 3746 |
+| `schema.gql` | no diff |
+| Live manual pass | AC-16 not met: The Who album registered from Spotify with no download, no MusicBrainz match, because its release group is titled *Greatest Hits* and only the release titles read *Greatest Hits & More* (see `spec.md`) |
+
 ## 2026-12-09: `148-apple-album-musicbrainz-editions` (implemented, 0 of 11 ACs ticked)
 
 **Scope.** `api`, `web`. Migration `20261209060000_music_album_union` (two columns, no backfill). Contract: `graphql-contract.md` § 148; `schema.gql` adds only `reenrichMusicAlbum` and the new `setMusicAlbumEdition` description. `worker` and `music` untouched.
