@@ -421,6 +421,15 @@ const REFRESH_MUSIC_ARTIST_MUTATION = `
   }
 `;
 
+// Spec 148, REQ-9
+const REENRICH_MUSIC_ALBUM_MUTATION = `
+  mutation ReenrichMusicAlbum($albumId: Int!) {
+    reenrichMusicAlbum(albumId: $albumId) {
+      id
+    }
+  }
+`;
+
 // Spec 126, REQ-6
 const SET_MUSIC_TRACK_YOUTUBE_MUTATION = `
   mutation SetMusicTrackYoutube($trackId: Int!, $youtube: String!) {
@@ -743,6 +752,16 @@ export async function removeMusicAlbumAction(
   };
 }
 
+// Spec 125, REQ-16
+export async function musicArtistHref(artistId: string): Promise<string> {
+  try {
+    const artist = await getMusicArtist(Number(artistId));
+    return artist ? `/music/artists/${artist.id}` : "/music";
+  } catch {
+    return "/music";
+  }
+}
+
 // Spec 125, REQ-12
 export async function setMusicDisplay(
   view: string,
@@ -817,6 +836,19 @@ export async function refreshMusicArtistAction(
   if ("error" in result) return result;
   if (!result.data.refreshMusicArtist) return connectionFailed();
   revalidatePath("/music", "layout");
+  return { success: true };
+}
+
+// Spec 148, REQ-9
+export async function reenrichMusicAlbumAction(
+  albumId: string,
+): Promise<MusicArtistRefreshResult> {
+  const result = await runMutation<{
+    reenrichMusicAlbum: { id: number } | null;
+  }>(REENRICH_MUSIC_ALBUM_MUTATION, { albumId: Number(albumId) });
+  if ("error" in result) return result;
+  if (!result.data.reenrichMusicAlbum) return connectionFailed();
+  revalidatePath(`/music/albums/${albumId}`);
   return { success: true };
 }
 

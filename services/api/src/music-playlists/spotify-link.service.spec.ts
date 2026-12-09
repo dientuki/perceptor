@@ -144,6 +144,7 @@ describe('SpotifyLinkService', () => {
   };
   let playlists: { import: jest.Mock };
   let service: SpotifyLinkService;
+  let registrar: SpotifyAlbumRegistrar;
 
   const registerAlbum = () => {
     const album = h.prisma.seed('musicAlbum', {
@@ -250,19 +251,20 @@ describe('SpotifyLinkService', () => {
       h.acquisition,
       new AppleTrackStep(asPrisma, asCatalog, asRegistration),
     );
+    registrar = new SpotifyAlbumRegistrar(
+      asPrisma,
+      embed as unknown as SpotifyEmbedClient,
+      asCatalog,
+      asMusicBrainz,
+      asRegistration,
+    );
     service = new SpotifyLinkService(
       asPrisma,
       new MediaCapabilitiesService({
         getMap: async () => ({ ...h.settings }),
       } as unknown as SettingsService),
       embed as unknown as SpotifyEmbedClient,
-      new SpotifyAlbumRegistrar(
-        asPrisma,
-        embed as unknown as SpotifyEmbedClient,
-        asCatalog,
-        asMusicBrainz,
-        asRegistration,
-      ),
+      registrar,
       h.acquisition,
       playlists as unknown as MusicPlaylistsService,
       resolver,
@@ -343,6 +345,29 @@ describe('SpotifyLinkService', () => {
       await service.import(url, OWNER);
 
       expect(spotifyAlbums()).toHaveLength(1);
+    });
+
+    // Spec 148, REQ-4
+    it('tracksOf reads the disc split without registering anything', async () => {
+      catalog.searchAlbums.mockResolvedValue([
+        { sourceId: '500', title: 'Neon Airlines', artistName: 'LukHash', trackCount: 2 },
+      ]);
+      catalog.album.mockResolvedValue({
+        artistSourceId: '55',
+        primaryType: 'Album',
+        tracks: [
+          { discNumber: 2, position: 1, durationMs: 189_000 },
+          { discNumber: 1, position: 1, durationMs: 156_000 },
+        ],
+      });
+
+      const tracks = await registrar.tracksOf(ALBUM_ID);
+
+      expect(tracks.map((t) => [t.discNumber, t.position, t.title])).toEqual([
+        [1, 1, 'Showdown'],
+        [2, 1, 'Pixel Crush'],
+      ]);
+      expect(registration.addSpotifyAlbum).not.toHaveBeenCalled();
     });
 
     it('takes the disc split and the artist from the matching Apple collection', async () => {

@@ -18,6 +18,7 @@ import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
 import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton";
+import ReenrichAlbumButton from "@/components/music/ReenrichAlbumButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import RetagAlbumButton from "@/components/music/RetagAlbumButton";
 import TrackList from "@/components/music/TrackList";
@@ -177,10 +178,18 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   otherOwners={album.otherOwners}
                 />
                 {(album.source === "MUSICBRAINZ" ||
-                  album.source === "ITUNES") && (
+                  album.source === "ITUNES" ||
+                  (album.source === "SPOTIFY" && album.mbid !== null)) && (
                   <EditionButton
                     albumId={album.id}
                     otherOwners={album.otherOwners}
+                    className="w-full"
+                  />
+                )}
+                {(album.source === "ITUNES" || album.source === "SPOTIFY") && (
+                  <ReenrichAlbumButton
+                    albumId={album.id}
+                    hasFiledTracks={album.cleanableTrackCount > 0}
                     className="w-full"
                   />
                 )}
@@ -205,6 +214,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   kind="album"
                   id={album.id}
                   title={album.title}
+                  artistId={String(album.artist.id)}
                   cleanableTrackCount={album.cleanableTrackCount}
                   otherOwners={album.otherOwners}
                   className="w-full"

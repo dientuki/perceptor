@@ -315,6 +315,9 @@
       "retag_failed": "No se pudieron escribir las etiquetas.",
       "retag_interrupted": "La actualización de etiquetas se interrumpió.",
       "discography_refresh_in_progress": "Ya se está actualizando la discografía de este artista.",
+      "enrichment_unsupported": "Este álbum no se completa desde MusicBrainz.",
+      "enrichment_not_applicable": "La edición elegida ya viene de MusicBrainz.",
+      "enrichment_in_progress": "Ya se está buscando este álbum en MusicBrainz.",
       "clean_running": "Ya se están borrando archivos de este álbum.",
       "clean_track_invalid": "Uno de los temas no pertenece a este álbum.",
       "clean_nothing": "No hay archivos de Perceptor para borrar en esta selección.",
@@ -1537,6 +1540,8 @@
       "refreshDiscography": "Actualizar discografía"
     },
     "album": {
+      "reenrich": "Volver a buscar en MusicBrainz",
+      "reenrichRetagHint": "Para que los archivos ya bajados tomen los datos nuevos, usá \"Actualizar etiquetas\".",
       "tracks": "Temas",
       "disc": "Disco {number}",
       "tracksPending": "La lista de temas todavía no llegó desde el catálogo.",
@@ -1557,7 +1562,12 @@
       "trackCount": "{count, plural, one {# tema} other {# temas}}",
       "confirm": "Cambiar",
       "saving": "Cambiando...",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "source": {
+        "ITUNES": "Apple Music",
+        "SPOTIFY": "Spotify",
+        "MUSICBRAINZ": "MusicBrainz"
+      }
     },
     "remove": {
       "artistButton": "Quitar artista",

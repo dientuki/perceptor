@@ -64,7 +64,6 @@ const TORRENT_KINDS: SourceKind[] = ['TORRENT_SEARCH', 'TORRENT_FILE'];
 // Spec 147, REQ-5
 const MUSIC_SCAN_KINDS: SourceKind[] = [...TORRENT_KINDS, 'LOCAL_FOLDER'];
 const STARTED: SourceStatus[] = ['QUEUED', 'DOWNLOADING'];
-const TORRENT_FOLDER = 'music-torrent';
 // Spec 131, REQ-7
 const COMPLETABLE: SourceStatus[] = ['QUEUED', 'DOWNLOADING', 'PAUSED'];
 // Spec 131, REQ-8
@@ -1078,10 +1077,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       for (const albumId of albumIds)
         await this.acquisition.adoptHeld(albumId, null);
 
-    const folder = join(
-      TORRENT_FOLDER,
-      `${albumIds[0]}-${randomBytes(8).toString('hex')}`,
-    );
+    const folder = `${albumIds[0]}-${randomBytes(8).toString('hex')}`;
     const config = await this.settings.getMap();
     const fresh = {
       infoHash,
