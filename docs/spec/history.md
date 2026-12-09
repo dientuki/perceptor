@@ -23,6 +23,19 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `147-music-album-replace` (implemented, 2 of 16 ACs ticked)
+
+**Scope.** `api`, `web`. Migration `20261209042346_music_album_replace`. Contract: `graphql-contract.md` § 147; `schema.gql` adds only the spec delta. Constitution 1.14.0 (Article XII exception 5 widened). `worker` and `music` untouched.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 191 suites, 3575 tests passed (dev stack; two matcher cases added after a real upload, spec 141 amendments 0.2.0 and 0.3.0) / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1452 keys match |
+| `web` lint | fails tree-wide as on `HEAD`: 133 errors, 65 warnings (unchanged) |
+| `bin/comments` | PASS: api 3683, web 685 |
+| `prisma` | 85 migrations, dev database up to date |
+| Live manual pass | partial: AC-1 observed in the pane; the magnet modal's warning shown for an album with a file (cancelled) and absent for one with none; a replace on a throwaway album (fake files in `Music-dev`, fake magnets) deleted both files incl. the adopted one and swapped the in-flight torrent in qBittorrent; the upload and failure paths not run |
+
 ## 2026-12-09: `146-music-library-clean` (implemented, 2 of 13 ACs ticked)
 
 **Scope.** `api`, `worker`, `web`. Migration `20261209031841_music_album_clean`. Contract:

@@ -364,7 +364,7 @@ type MusicTrack {
   cleanable: Boolean!
 
   """
-  Where the file the track holds was downloaded from: YOUTUBE or TORRENT. Null while no file exists
+  Where the file the track holds was downloaded from: YOUTUBE, TORRENT or, since 147, UPLOAD. Null while no file exists
   or for a track adopted from the library.
   """
   source: String
@@ -603,6 +603,16 @@ type MusicAlbum {
   """The latest retag of the album, null when it was never retagged."""
   lastRetag: MusicAlbumRetag
 
+  """
+  Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7).
+  """
+  libraryFileCount: Int!
+
+  """
+  True while the album has an acquisition in flight that a replace would cancel (REQ-7).
+  """
+  acquisitionInFlight: Boolean!
+
   """The latest clean of the album, null when it was never cleaned."""
   lastClean: MusicAlbumClean
 
@@ -761,6 +771,11 @@ type MusicTorrentAlbum {
   Already scanned (REQ-7): no folder can be assigned to or taken from it.
   """
   scanned: Boolean!
+}
+
+type MusicAlbumUploadSession {
+  mediaSourceId: Int!
+  albumId: Int!
 }
 
 """Service principal only (REQ-7)."""
@@ -2179,7 +2194,15 @@ type Mutation {
   retagMusicAlbum(albumId: Int!): MusicAlbumRetag!
   musicRetagItemStarted(id: Int!): Boolean!
   musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
+
+  """
+  Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.
+  """
   addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+
+  """
+  Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.
+  """
   addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
 
   """
@@ -2198,6 +2221,16 @@ type Mutation {
   musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
   musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!
   musicTorrentScanFailed(mediaSourceId: Int!, errorKey: String!): Boolean!
+
+  """
+  Opens an upload session for the album (REQ-4). Same force rule as the torrent and magnet mutations.
+  """
+  startMusicAlbumUpload(albumId: Int!, force: Boolean = false): MusicAlbumUploadSession!
+
+  """
+  Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file was uploaded, and under REQ-10 conditions, with the session left open.
+  """
+  finishMusicAlbumUpload(mediaSourceId: Int!): MusicAlbum!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""
@@ -2254,6 +2287,11 @@ type Mutation {
   finishSeasonUpload(mediaSourceId: Int!): Season!
   createUploadTicket(movieId: Int, episodeId: Int, force: Boolean = false): UploadTicket!
   createSeasonUploadTicket(mediaSourceId: Int!): UploadTicket!
+
+  """
+  Mints a tus ticket for an open album upload session the caller owns (REQ-4).
+  """
+  createMusicAlbumUploadTicket(mediaSourceId: Int!): UploadTicket!
 
   """Envía un release elegido a qBittorrent y lo asocia al episodio"""
   addTorrentToEpisode(episodeId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Episode!

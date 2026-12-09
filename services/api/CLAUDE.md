@@ -1463,4 +1463,14 @@ Two pure files build the tag values:
 - `assertNotCleaning` goes beside every `assertNotRetagging`; a new acquisition entry point needs both.
 - Settling `DELETED`/`MISSING` must also discard the track's download rows and null their file facts
   (`CLEARED_FILE_FACTS`), or the track derives to `COMPLETED`/`DOWNLOADED` with no file.
-- Only `MusicCleanService.start` creates items, never for an adopted track (Article XII, exception 5).
+- Only `MusicCleanService.start` creates items, never for an adopted track. Since v1.14.0, Article XII
+  exception 5 allows one more creator: `147`'s album replace (implemented), which may
+  create an item for an adopted track only with `force: true`, marked `allowAdopted`. `cleanMusicAlbum`
+  itself must keep refusing adopted tracks.
+
+## Album replace (`147-music-album-replace`)
+
+- `music-acquisition/music-replace.service.ts` is the one replace routine, called by `MusicTorrentService.attachAll` (album path only, `replaceFor` set by `addTorrent`/`addMagnet`) and by `MusicUploadService.finish`, always after the new source is accepted: qBittorrent's `add` succeeded, or the upload session was flipped `PENDING` to `READY`. It unwinds every other source of the album, writes one live row per track on the new source and creates the clean run (`clean-run.ts`, `replaceSourceId` set, adopted tracks included with `allowAdopted`). A failed `add` leaves the old source, rows and files untouched; a failed unwind after `add` removes the new torrent again (`undoUnreplaced`). The fallback's `attach` and the artist-page mutations keep the pre-147 path (`adoptHeld`, covered tracks only, `album_source_busy`/`albums_source_busy`).
+- Without `force`, an album holding a library file or work in flight answers `album_replace_required { files, inFlight }`; `MusicReplaceService.counts` also backs `MusicAlbum.libraryFileCount`/`acquisitionInFlight` (an open upload session has no rows, so it never counts).
+- Filing waits for the clean: `hasOpenClean` gates `converted`, filing `details` (answers `download_gone`), the filing backfill/orphan passes, and the clean's `afterRun` re-enqueues `enqueuePendingForAlbum`. `settle` never discards the rows of `replaceSourceId`; a `REFUSED`/`FAILED` replace item withdraws that track from the replace source and lists its file as unmatched.
+- A music upload session is a `LOCAL_FOLDER` `MediaSource` with `musicAlbumId`, `PENDING`, folder `<path_downloads>/imports/<uuid>`, no rows until closed. `MUSIC_SCAN_KINDS` (torrent kinds plus `LOCAL_FOLDER`) admits it to `scanSource`, `backfillScans` and `reconcileOrphans`; the tick, progress sync and file picker stay torrent-only. `MusicTorrentCleanupService.finishUpload` removes its folder by the torrent rule. tus (`uploads/`) takes the session through `SessionService.findOpenMusicSession` and answers 415 `upload_not_audio` for anything but audio or `.cue`, at create and at finish.

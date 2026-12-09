@@ -18,6 +18,8 @@ import { MusicConversionService } from '../music-conversion.service';
 import { MusicFilesService } from '../music-files.service';
 import { MusicLibraryPathsService } from '../music-library-paths.service';
 import { YoutubeCookiesService } from '../youtube-cookies.service';
+import { MusicUploadService } from '../music-upload.service';
+import { MusicReplaceService } from '../music-replace.service';
 import { MusicTorrentService } from '../music-torrent.service';
 import { MusicFallbackService } from '../music-fallback.service';
 import { MusicTorrentCleanupService } from '../music-torrent-cleanup.service';
@@ -141,6 +143,21 @@ export function createMusicServices(
     convertQueue as unknown as MusicConvertQueueService,
     torrentCleanup,
   );
+  const replacer = new MusicReplaceService(
+    asPrisma,
+    acquisition,
+    titleStatus as unknown as TitleStatusService,
+    convertQueue as unknown as MusicConvertQueueService,
+  );
+  const uploads = new MusicUploadService(
+    asPrisma,
+    capabilities,
+    settingsService,
+    acquisition,
+    files,
+    replacer,
+    convertQueue as unknown as MusicConvertQueueService,
+  );
   const torrents = new MusicTorrentService(
     asPrisma,
     capabilities,
@@ -153,6 +170,7 @@ export function createMusicServices(
     convertQueue as unknown as MusicConvertQueueService,
     files,
     torrentCleanup,
+    replacer,
   );
   return {
     settings,
@@ -171,6 +189,8 @@ export function createMusicServices(
     fallback,
     torrents,
     torrentCleanup,
+    replacer,
+    uploads,
   };
 }
 
@@ -179,6 +199,8 @@ export function seedMusicAlbum(prisma: MusicPrismaFake) {
   const album = prisma.seed('musicAlbum', {
     artistId: artist.id,
     title: 'Canción animal',
+    genres: [],
+    genreOverrides: [],
   });
   const tracks = [1, 2, 3].map((position) =>
     prisma.seed('musicTrack', {

@@ -2,6 +2,7 @@ import {
   durationToleranceMs,
   MATCH_THRESHOLD,
   titleScore,
+  versionMismatch,
 } from '@/music-playlists/recording-match';
 
 export type ScannedFile = {
@@ -50,6 +51,8 @@ export type MatchResult<F extends ScannedFile> = {
 export type MatchOptions = {
   discCount: number;
 };
+
+const CUE_PREGAP_ALLOWANCE_MS = 15_000;
 
 const DISC_FOLDER = /\b(?:cd|disc|disk)\s*[-_.]?\s*(\d{1,2})(?!\d)/i;
 const DISC_AND_TRACK = /^(\d{1,2})[-.](\d{1,3})(?!\d)/;
@@ -167,8 +170,11 @@ function titleAgrees(file: ScannedFile, track: MatchableTrack): boolean {
     ...(file.titleTag ? [file.titleTag] : []),
     ...(file.cue ? [] : titlesFromName(file.relativePath)),
   ];
+  // Spec 141, REQ-4
   return candidates.some(
-    (title) => titleScore(title, track.title) >= MATCH_THRESHOLD,
+    (title) =>
+      titleScore(title, track.title) >= MATCH_THRESHOLD &&
+      !versionMismatch(title, track.title),
   );
 }
 
@@ -183,8 +189,16 @@ function strength(
   const byTitle = titleAgrees(file, track);
   if (track.durationMs === null) return byNumber && byTitle ? 2 : 0;
   if (file.durationMs === null) return 0;
-  const delta = Math.abs(file.durationMs - track.durationMs);
-  if (delta > durationToleranceMs(track.durationMs)) return 0;
+  const delta = file.durationMs - track.durationMs;
+  const tolerance = durationToleranceMs(track.durationMs);
+  // Spec 141, REQ-3 REQ-4
+  const carriesNextPregap =
+    file.cue !== undefined &&
+    byNumber &&
+    byTitle &&
+    delta > 0 &&
+    delta <= tolerance + CUE_PREGAP_ALLOWANCE_MS;
+  if (Math.abs(delta) > tolerance && !carriesNextPregap) return 0;
   return (byNumber ? 1 : 0) + (byTitle ? 1 : 0);
 }
 

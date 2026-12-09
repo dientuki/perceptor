@@ -221,6 +221,9 @@ export interface MusicAlbum extends MusicAlbumSummary {
   lastRetag: MusicAlbumRetag | null;
   // Spec 146, REQ-1 REQ-9
   cleanableTrackCount: number;
+  // Spec 147, REQ-7
+  libraryFileCount: number;
+  acquisitionInFlight: boolean;
   lastClean: MusicAlbumClean | null;
 }
 

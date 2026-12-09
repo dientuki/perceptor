@@ -484,7 +484,11 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     await mkdir(sessionDir, { recursive: true });
   });
 
-  function build(options: { session: { downloadPath: string | null } | null; ownerId?: string | number | null }) {
+  function build(options: {
+    session: { downloadPath: string | null } | null;
+    ownerId?: string | number | null;
+    music?: { downloadPath: string } | null;
+  }) {
     const prisma: any = {
       mediaSource: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn() },
       movie: { findUnique: jest.fn(), update: jest.fn() },
@@ -498,11 +502,14 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     };
     const downloads = { resolveRace: jest.fn() };
     const queue = { addSourceReady: jest.fn() };
-    const sessions = { findOpenSeasonSession: jest.fn().mockResolvedValue(options.session) };
+    const sessions = {
+      findOpenSeasonSession: jest.fn().mockResolvedValue(options.session),
+      findOpenMusicSession: jest.fn().mockResolvedValue(options.music ?? null),
+    };
     const titleStatus = { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() };
     // Real containment semantics over the temp root, not a constant answer.
     const mediaRoots = {
-      resolveFromRoot: jest.fn(async () => downloadsRoot),
+      resolveFromRoot: jest.fn(async (_id: string, p: string) => (p === '.' ? downloadsRoot : join(downloadsRoot, p))),
       isInsideRoot: jest.fn(async (_id: string, p: string) => p === downloadsRoot || p.startsWith(downloadsRoot + '/')),
     };
 
@@ -615,5 +622,52 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(downloads.resolveRace).not.toHaveBeenCalled();
     expect(queue.addSourceReady).not.toHaveBeenCalled();
+  });
+  // Spec 147, REQ-4 NFR-5: a music session takes only audio and .cue, at create and at finish
+  describe('a music album session', () => {
+    const MUSIC_DIR = 'imports/album-9';
+
+    it.each([
+      ['01 track.flac', true],
+      ['album.cue', true],
+      ['cover.jpg', false],
+      ['notes.txt', false],
+    ])('on create, %s is accepted: %s', async (filename, accepted) => {
+      const { service, uploadTickets } = build({ session: null, music: { downloadPath: MUSIC_DIR } });
+      const req = new Request('http://x/uploads', { headers: { authorization: 'Bearer t' } });
+      const upload = { id: 'up-c', metadata: { mediaSourceId: String(SESSION_ID), filename } };
+
+      const result = service.onUploadCreate(req, upload);
+
+      if (accepted) await expect(result).resolves.toEqual({});
+      else
+        await expect(result).rejects.toMatchObject({
+          status_code: 415,
+          body: expect.stringContaining(ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO),
+        });
+      expect(uploadTickets.verifyAndSpend).toHaveBeenCalled();
+    });
+
+    it('on finish, moves a .flac into the album session folder, resolved under the downloads root', async () => {
+      const dir = join(downloadsRoot, MUSIC_DIR);
+      await mkdir(dir, { recursive: true });
+      const { service } = build({ session: null, music: { downloadPath: MUSIC_DIR } });
+
+      await (service as any).handleUploadFinish(await stage('up-flac', '01 track.flac'));
+
+      expect(await readdir(dir)).toEqual(['01 track.flac']);
+    });
+
+    it('on finish, refuses a .jpg with 415 and leaves the session folder empty', async () => {
+      const dir = join(downloadsRoot, MUSIC_DIR);
+      await mkdir(dir, { recursive: true });
+      const { service } = build({ session: null, music: { downloadPath: MUSIC_DIR } });
+      const upload = await stage('up-jpg', 'cover.jpg');
+
+      await expect((service as any).handleUploadFinish(upload)).rejects.toMatchObject({ status_code: 415 });
+
+      expect(await readdir(dir)).toEqual([]);
+      expect(await exists(upload.storage.path)).toBe(true);
+    });
   });
 });

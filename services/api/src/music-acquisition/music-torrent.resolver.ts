@@ -61,7 +61,11 @@ export class MusicTorrentResolver {
     return this.torrents.torrentAlbums(mediaSourceId, callerId(principal));
   }
 
-  @Mutation(() => Download, { name: 'addTorrentToMusicAlbum' })
+  @Mutation(() => Download, {
+    name: 'addTorrentToMusicAlbum',
+    description:
+      'Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.',
+  })
   addTorrentToMusicAlbum(
     @Args('albumId', { type: () => Int }) albumId: number,
     @Args('infoHash', { type: () => String, nullable: true })
@@ -85,7 +89,11 @@ export class MusicTorrentResolver {
     );
   }
 
-  @Mutation(() => Download, { name: 'addMagnetToMusicAlbum' })
+  @Mutation(() => Download, {
+    name: 'addMagnetToMusicAlbum',
+    description:
+      'Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.',
+  })
   addMagnetToMusicAlbum(
     @Args('albumId', { type: () => Int }) albumId: number,
     @Args('magnet', { type: () => String }) magnet: string,

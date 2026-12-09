@@ -29,6 +29,8 @@ export type MusicProvenance = {
 export function musicProvenance(row: ProvenanceRow): MusicProvenance {
   const youtube = row.kind === 'YOUTUBE_MUSIC';
   const torrent = row.kind.startsWith('TORRENT_');
+  // Spec 147, REQ-5
+  const upload = row.kind === 'LOCAL_FOLDER';
 
   let source: string | null = null;
   if (youtube) {
@@ -36,9 +38,9 @@ export function musicProvenance(row: ProvenanceRow): MusicProvenance {
       row.videoId !== null && VIDEO_ID.test(row.videoId)
         ? `https://www.youtube.com/watch?v=${row.videoId}`
         : null;
-  } else if (torrent) {
+  } else if (torrent || upload) {
     const path = row.sourcePath;
-    const title = row.releaseTitle?.trim() ?? '';
+    const title = upload ? '' : (row.releaseTitle?.trim() ?? '');
     // Spec 136, Amendments 0.2.0
     source =
       path !== null && path !== '' && !path.startsWith('/')
@@ -53,7 +55,13 @@ export function musicProvenance(row: ProvenanceRow): MusicProvenance {
   }
 
   return {
-    provenanceProvider: youtube ? 'youtube' : torrent ? 'torrent' : null,
+    provenanceProvider: youtube
+      ? 'youtube'
+      : torrent
+        ? 'torrent'
+        : upload
+          ? 'upload'
+          : null,
     provenanceSource: source,
     provenanceEncodedAt:
       row.conversion === 'CONVERTED' ? row.convertedAt : row.downloadedAt,

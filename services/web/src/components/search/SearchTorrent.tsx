@@ -19,10 +19,10 @@ import {
   isAcquisitionTargetCompleted,
 } from "@/lib/acquisition-target";
 import type { SearchTarget, TorrentResult } from "@/types/indexer";
-import type { AcquisitionResult, AcquisitionTarget } from "@/types/media";
+import type { AcquisitionResult, VideoAcquisitionTarget } from "@/types/media";
 
 interface SearchTorrentProps {
-  target: AcquisitionTarget | null;
+  target: VideoAcquisitionTarget | null;
   onClose?: () => void;
 }
 

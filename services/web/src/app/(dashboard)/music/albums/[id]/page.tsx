@@ -9,6 +9,7 @@ import { getMusicAlbum } from "@/actions/music";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
+import AlbumAcquisitionButtons from "@/components/music/AlbumAcquisitionButtons";
 import AlbumCleanStatus from "@/components/music/AlbumCleanStatus";
 import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
@@ -19,7 +20,6 @@ import MusicGenreChips from "@/components/music/MusicGenreChips";
 import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import RetagAlbumButton from "@/components/music/RetagAlbumButton";
-import SearchMusicTorrentButton from "@/components/music/SearchMusicTorrentButton";
 import TrackList from "@/components/music/TrackList";
 import StatusBadge from "@/components/status/StatusBadge";
 import { musicCoverUrl } from "@/lib/music-cover";
@@ -168,11 +168,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
-                <SearchMusicTorrentButton
+                <AlbumAcquisitionButtons
                   albumId={album.id}
                   albumTitle={album.title}
                   artistName={album.artist.name}
-                  className="w-full"
+                  libraryFileCount={album.libraryFileCount}
+                  acquisitionInFlight={album.acquisitionInFlight}
+                  otherOwners={album.otherOwners}
                 />
                 {(album.source === "MUSICBRAINZ" ||
                   album.source === "ITUNES") && (

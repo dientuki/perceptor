@@ -104,4 +104,25 @@ export class UploadsResolver {
 
     return await this.uploadTickets.mint(principal.id, { mediaSourceId });
   }
+
+  // Spec 147, REQ-4 NFR-3
+  @UseGuards(JwtAuthGuard)
+  @Mutation(() => UploadTicket, {
+    description: 'Mints a tus ticket for an open album upload session the caller owns (REQ-4).',
+  })
+  async createMusicAlbumUploadTicket(
+    @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<UploadTicket> {
+    if (principal.type !== 'user') {
+      throw new UnauthorizedException('No autenticado');
+    }
+
+    const session = await this.sessions.findOpenMusicSession(mediaSourceId, principal.id);
+    if (!session) {
+      throw i18nError.notFound(ERROR_KEYS.UPLOAD_SESSION_NOT_FOUND, { id: mediaSourceId });
+    }
+
+    return await this.uploadTickets.mint(principal.id, { mediaSourceId });
+  }
 }

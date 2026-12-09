@@ -3,13 +3,13 @@ import { Database } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { buildAcquisitionTargetLabel } from "@/lib/acquisition-target";
-import type { AcquisitionTarget } from "@/types/media";
+import type { VideoAcquisitionTarget } from "@/types/media";
 import SearchTorrent from "./SearchTorrent";
 
 interface SearchTorrentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  target: AcquisitionTarget | null;
+  target: VideoAcquisitionTarget | null;
 }
 
 export default function SearchTorrentModal({

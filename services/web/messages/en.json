@@ -321,7 +321,9 @@
       "clean_busy": "Some tracks of this album are still in progress. Wait for them to finish before deleting files.",
       "clean_refused": "The file is not where Perceptor left it; it was not deleted.",
       "clean_failed": "The file could not be deleted.",
-      "clean_interrupted": "The deletion was interrupted."
+      "clean_interrupted": "The deletion was interrupted.",
+      "album_replace_required": "This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.",
+      "upload_not_audio": "Only audio and .cue files are accepted."
     }
   },
   "landing": {
@@ -1582,7 +1584,8 @@
       "statusHeader": "Status",
       "source": {
         "YOUTUBE": "YouTube",
-        "TORRENT": "Torrent"
+        "TORRENT": "Torrent",
+        "UPLOAD": "Upload"
       },
       "errorDefault": "Could not start the download."
     },
@@ -1856,6 +1859,18 @@
         "removalFailedFiles": "The album was not removed because some files could not be deleted.",
         "removalFailed": "The album could not be removed. Try removing it again."
       }
+    },
+    "replace": {
+      "warning": "<b>{target}</b> has {files, plural, one {# file} other {# files}} in the library. If you continue, they are permanently deleted and the album is acquired again from what you provide. This cannot be undone.",
+      "inFlight": "Whatever is downloading or being processed for this album will be cancelled.",
+      "otherOwners": "{count, plural, one {Another user also owns this album} other {# other users also own this album}}: the files are deleted for them too.",
+      "confirm": "Replace album",
+      "title": "Replace the album?"
+    },
+    "upload": {
+      "title": "Import album files",
+      "description": "Choose the audio files (and .cue sheets) for <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The album is replaced when you close the session.",
+      "retryFinish": "Try closing again"
     }
   }
 }

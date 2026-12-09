@@ -151,6 +151,10 @@ export const MESSAGES_EN: Record<string, string> = {
     'This album was not found on MusicBrainz.',
   [ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY]:
     'This album is already downloading. If you continue, that download is deleted and this torrent is used.',
+  [ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED]:
+    'This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.',
+  [ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO]:
+    'Only audio files and .cue sheets are accepted.',
   [ERROR_KEYS.MUSIC_ALBUMS_REQUIRED]: 'Choose at least one album.',
   [ERROR_KEYS.MUSIC_ALBUMS_SOURCE_BUSY]:
     'Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used.',

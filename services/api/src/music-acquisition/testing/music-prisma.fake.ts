@@ -115,8 +115,10 @@ const DEFAULTS: Record<string, Row> = {
     removeAfter: false,
     removed: false,
     finishedAt: null,
+    replaceSourceId: null,
   },
   musicAlbumCleanItem: {
+    allowAdopted: false,
     outcome: null,
     reasonKey: null,
     startedAt: null,
@@ -208,6 +210,12 @@ export class MusicPrismaFake {
       );
     }
     if (model === 'musicArtist' && field === 'users') return false;
+    // Spec 147, T008
+    if (model === 'mediaSource' && field === 'musicAlbum') {
+      return (
+        this.rows('musicAlbum', { id: row.musicAlbumId, ...filter }).length > 0
+      );
+    }
     // Spec 131, T003
     if (model === 'musicTrackDownload' && field === 'mediaSource') {
       return (

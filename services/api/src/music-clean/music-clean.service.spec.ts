@@ -12,6 +12,7 @@ import {
   rejectionKey,
   STRANGER,
 } from '@/music-acquisition/testing/music-harness';
+import { createCleanRun } from '@/music-acquisition/clean-run';
 import { MusicCleanService } from './music-clean.service';
 
 // This suite exists because a clean deletes library files on the api's word (Spec 146, REQ-3
@@ -23,7 +24,11 @@ import { MusicCleanService } from './music-clean.service';
 describe('MusicCleanService', () => {
   let h: MusicHarness;
   let cleans: MusicCleanService;
-  let filing: { dropCoverIfIdle: jest.Mock; notifyAlbum: jest.Mock };
+  let filing: {
+    dropCoverIfIdle: jest.Mock;
+    notifyAlbum: jest.Mock;
+    enqueuePendingForAlbum: jest.Mock;
+  };
   let library: { removeAlbum: jest.Mock };
 
   beforeEach(async () => {
@@ -38,6 +43,7 @@ describe('MusicCleanService', () => {
     filing = {
       dropCoverIfIdle: jest.fn().mockResolvedValue(true),
       notifyAlbum: jest.fn().mockResolvedValue(undefined),
+      enqueuePendingForAlbum: jest.fn().mockResolvedValue(0),
     };
     library = { removeAlbum: jest.fn().mockResolvedValue({}) };
     cleans = new MusicCleanService(
@@ -56,6 +62,7 @@ describe('MusicCleanService', () => {
       h.titleStatus as unknown as TitleStatusService,
       filing as unknown as MusicFilingService,
       library as unknown as MusicLibraryService,
+      h.torrentCleanup,
     );
   });
 
@@ -288,7 +295,9 @@ describe('MusicCleanService', () => {
     });
   });
 
-  const finishAll = async (...outcomes: ('DELETED' | 'MISSING' | 'FAILED')[]) => {
+  const finishAll = async (
+    ...outcomes: ('DELETED' | 'MISSING' | 'FAILED')[]
+  ) => {
     const ids = items().map((item) => item.id);
     for (const [index, id] of ids.entries()) {
       await cleans.finished(id, outcomes[index] ?? outcomes[0], null);
@@ -315,7 +324,10 @@ describe('MusicCleanService', () => {
 
     it.each([
       ['every file was deleted', ['DELETED'] as const],
-      ['a file was already missing', ['DELETED', 'MISSING', 'DELETED'] as const],
+      [
+        'a file was already missing',
+        ['DELETED', 'MISSING', 'DELETED'] as const,
+      ],
     ])('removes the album when %s', async (_, outcomes) => {
       await start(null, true);
 
@@ -347,6 +359,127 @@ describe('MusicCleanService', () => {
         status: 'COMPLETED',
         removed: false,
       });
+    });
+  });
+
+  // Spec 147, REQ-8 REQ-9: a replace run deletes files the new source is about to refill.
+  describe('replace run', () => {
+    let replaceId: number;
+    const replaceRow = (trackId: number, extra = {}) =>
+      h.prisma.seed('musicTrackDownload', {
+        mediaSourceId: replaceId,
+        trackId,
+        status: 'DOWNLOADING',
+        ...extra,
+      });
+    const startReplace = async (adopted: number[] = []) => {
+      replaceId = h.prisma.seed('mediaSource', {
+        musicAlbumId: h.album.id,
+        kind: 'LOCAL_FOLDER',
+      }).id as number;
+      adopted.forEach((index) => (h.tracks[index].fileAdopted = true));
+      h.tracks.forEach((track) => replaceRow(track.id));
+      return h.prisma.$transaction((tx: unknown) =>
+        createCleanRun(tx as never, {
+          albumId: h.album.id,
+          userId: OWNER,
+          trackIds: null,
+          removeAfter: false,
+          replaceSourceId: replaceId,
+        }),
+      );
+    };
+
+    it('creates an item for every filed track, marking the adopted ones, and none when no file exists', async () => {
+      for (let n = 4; n <= 10; n += 1) {
+        h.tracks.push(
+          h.prisma.seed('musicTrack', {
+            albumId: h.album.id,
+            discNumber: 1,
+            position: n,
+            status: 'COMPLETED',
+            filePath: `Music/A/${n}.flac`,
+          }) as (typeof h.tracks)[number],
+        );
+      }
+      const created = (await startReplace([8, 9])) as { itemIds: number[] };
+
+      expect(created.itemIds).toHaveLength(10);
+      expect(items().filter((item) => item.allowAdopted)).toHaveLength(2);
+      expect(runs()[0]).toMatchObject({
+        total: 10,
+        skippedAdopted: 0,
+        replaceSourceId: replaceId,
+      });
+
+      h.prisma.tables.musicAlbumClean = [];
+      h.tracks.forEach((track) => (track.filePath = null));
+      expect(await startReplace()).toBeNull();
+      expect(runs()).toHaveLength(0);
+    });
+
+    it('hands out an adopted item that allows it and refuses one that does not', async () => {
+      await startReplace([0]);
+
+      await expect(
+        cleans.claim(itemOf(h.tracks[0].id).id),
+      ).resolves.toMatchObject({ relativePath: 'Music/A/01.flac' });
+
+      const plain = h.prisma.seed('musicAlbumCleanItem', {
+        cleanId: runs()[0].id,
+        trackId: h.tracks[1].id,
+        relativePath: 'Music/A/02.flac',
+      });
+      h.tracks[1].fileAdopted = true;
+      expect(await rejectionKey(cleans.claim(plain.id as number))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
+      expect(plain.outcome).toBe('REFUSED');
+    });
+
+    it('leaves the replace source row live when its track is cleaned', async () => {
+      await startReplace();
+      const other = filedRow(h.tracks[0].id);
+
+      await cleans.finished(itemOf(h.tracks[0].id).id, 'DELETED', null);
+
+      expect(other.discardedAt).toBeInstanceOf(Date);
+      expect(h.liveOf(h.tracks[0].id)).toMatchObject({
+        mediaSourceId: replaceId,
+      });
+      expect(h.track(h.tracks[0].id).filePath).toBeNull();
+    });
+
+    it.each([
+      ['before the scan', null, []],
+      ['after the scan', 'Folder/01.flac', ['Folder/01.flac']],
+    ])(
+      'withdraws the replace row and lists its file as unmatched when refused %s',
+      async (_, sourcePath, listed) => {
+        await startReplace();
+        const row = h.prisma.rows('musicTrackDownload', {
+          mediaSourceId: replaceId,
+          trackId: h.tracks[0].id,
+        })[0];
+        row.sourcePath = sourcePath;
+
+        await cleans.finished(itemOf(h.tracks[0].id).id, 'REFUSED', null);
+
+        expect(row.discardedAt).toBeInstanceOf(Date);
+        expect(
+          h.prisma.rows('mediaSource', { id: replaceId })[0].unmatchedFiles ??
+            [],
+        ).toEqual(listed);
+        expect(h.track(h.tracks[0].id).filePath).toBe('Music/A/01.flac');
+      },
+    );
+
+    it('enqueues the album pending filings when the run completes', async () => {
+      await start([h.tracks[0].id]);
+
+      await cleans.finished(items()[0].id, 'DELETED', null);
+
+      expect(filing.enqueuePendingForAlbum.mock.calls).toEqual([[h.album.id]]);
     });
   });
 

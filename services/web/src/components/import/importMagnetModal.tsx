@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { importMagnetAction } from "@/actions/imports";
+import { addMagnetToMusicAlbumAction } from "@/actions/music-torrents";
 import {
   addMagnetToEpisodeAction,
   addMagnetToSeasonAction,
 } from "@/actions/shows";
 import Label from "@/components/form/Label";
+import AlbumReplaceWarning from "@/components/import/AlbumReplaceWarning";
 import ReplaceWarning from "@/components/import/ReplaceWarning";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
@@ -30,6 +32,8 @@ const ALREADY_COMPLETED_KEYS = [
   "error.movie.already_completed",
   "error.episode.already_completed",
   "error.season.already_completed",
+  // Spec 147, REQ-7
+  "error.music.album_replace_required",
 ];
 
 export default function ImportMagnetModal({
@@ -73,6 +77,8 @@ export default function ImportMagnetModal({
         magnet,
         force,
       );
+    } else if (target.kind === "musicAlbum") {
+      result = await addMagnetToMusicAlbumAction(target.albumId, magnet, force);
     } else {
       result = await addMagnetToSeasonAction(
         Number(target.season.id),
@@ -122,7 +128,17 @@ export default function ImportMagnetModal({
         </div>
         <form method="post" className="flex flex-col" onSubmit={handleSubmit}>
           <div className="px-2 overflow-y-auto custom-scrollbar">
-            {isCompleted && <ReplaceWarning target={targetLabel} />}
+            {(isCompleted || (needsConfirm && target.kind === "musicAlbum")) &&
+              (target.kind === "musicAlbum" ? (
+                <AlbumReplaceWarning
+                  target={targetLabel}
+                  files={target.libraryFileCount}
+                  inFlight={target.acquisitionInFlight}
+                  otherOwners={target.otherOwners}
+                />
+              ) : (
+                <ReplaceWarning target={targetLabel} />
+              ))}
             <Label>{t("label")}</Label>
             <input
               type="text"

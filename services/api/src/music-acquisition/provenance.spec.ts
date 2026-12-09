@@ -103,4 +103,24 @@ describe('musicProvenance', () => {
       provenanceSourceQuality: null,
     });
   });
+
+  // Spec 147, REQ-5
+  it('names an upload by its relative path, with the cue suffix and no release title', () => {
+    const upload = { kind: 'LOCAL_FOLDER', videoId: null, releaseTitle: 'ignored' };
+
+    const p = musicProvenance(
+      row({ ...upload, sourcePath: 'Album/01 - Track.flac' }),
+    );
+    expect(p.provenanceProvider).toBe('upload');
+    expect(p.provenanceSource).toBe('Album/01 - Track.flac');
+    expect(
+      musicProvenance(
+        row({ ...upload, sourcePath: 'Album/album.flac', cueTrackNumber: 2 }),
+      ).provenanceSource,
+    ).toBe('Album/album.flac [track 02]');
+    expect(
+      musicProvenance(row({ ...upload, sourcePath: '/downloads/x.flac' }))
+        .provenanceSource,
+    ).toBeNull();
+  });
 });

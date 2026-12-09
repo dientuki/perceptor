@@ -1,6 +1,6 @@
 ---
 title: Music Library Clean
-spec_version: 0.1.2
+spec_version: 0.1.3
 author: Juan "Dientuki" Farias
 created_at: 2026-12-08
 last_updated: 2026-12-09
@@ -51,8 +51,8 @@ clean notifies the album folder once, like a filing or a retag). No stage change
       folder (`path_music`), inside the album's own library folder; it is a regular file, not a
       symbolic link or a directory. Nothing else is deleted: no folder (an emptied album folder is left
       in place), no cover or sidecar, no other file in the folder.
-- [ ] **REQ-4 (Adopted files)**: A track whose file was adopted is never deleted, by anyone,
-      administrators included. It is never covered by a clean: it is counted as skipped when the run
+- [ ] **REQ-4 (Adopted files)**: A track whose file was adopted is never deleted by this clean, by
+      anyone, administrators included (see Amendment 0.1.3 for `147`'s replace). It is never covered by a clean: it is counted as skipped when the run
       is created and never reaches the `worker`, as in `144`. The user removes an adopted file by hand.
 - [ ] **REQ-5 (After the delete)**: A cleaned track must read `MISSING`, hold no library path and no
       file facts from its last acquisition (container, codec, bitrate, conversion), and be acquirable again from the album page
@@ -296,3 +296,9 @@ Mirroring `144`'s `MusicAlbumRetag`/`MusicAlbumRetagItem`.
   point would otherwise return every track to `MISSING` with its file still on the unmounted disk.
   The cost: a folder deleted by hand cannot be cleaned, and a `removeAfter` clean of it does not
   remove the album; the user removes the album without the checkbox. No SDL change.
+- **0.1.3 (2026-12-09)**: constitution v1.14.0 widened Article XII exception 5 for
+  `147-music-album-replace`. An owner who replaces the album's acquisition, and accepts the warning,
+  has the album cleaned with adopted files included, through this spec's `music-clean` job and its
+  checks. This spec's own clean (`cleanMusicAlbum`, "Limpiar", the Remove dialog's checkbox) is
+  unchanged: it still never covers an adopted track. No SDL change here; `147` adds the
+  `allowAdopted` flag.

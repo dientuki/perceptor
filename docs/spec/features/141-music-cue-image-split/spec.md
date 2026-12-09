@@ -189,3 +189,17 @@ the two keys.
   counts as unmatched (REQ-8).
 - **Uploads and other non-torrent sources.** Music has none.
 - **Rescanning sources that already failed** (NFR-5).
+
+## Amendments
+
+- **0.2.0 (2026-12-09)**: REQ-4's title agreement now also requires the version markers to agree
+  (`instrumental`, `live`, `remix`, …). A cue entry titled `Ghost in the Moon (Instrumental Version)`
+  no longer agrees with the track `Ghost in the Moon`. Before, a disc of instrumentals with the same
+  lengths as the original disc scored against both discs' tracks, was judged ambiguous and matched
+  nothing (`error.music.torrent_no_match`). Seen with Avantasia, *Moonglow* CD 2. Covered by one case
+  in `torrent-match.spec.ts`.
+- **0.3.0 (2026-12-09)**: REQ-3 leaves the next track's pregap at the end of the cut, so a cut can be
+  longer than its track by that pregap (6 s for *Moonglow* CD 1, `Maniac`, 272.3 s against 266 s).
+  REQ-4 now accepts a cue cut up to 15 s longer than the track beyond the usual duration window, and
+  only when its number and title also agree; a shorter cut, or a longer one with no agreement, still
+  matches nothing. The cut itself and the contract are unchanged.

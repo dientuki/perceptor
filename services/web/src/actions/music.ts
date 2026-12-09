@@ -247,6 +247,8 @@ const MUSIC_ALBUM_QUERY = `
         ${RETAG_FIELDS}
       }
       cleanableTrackCount
+      libraryFileCount
+      acquisitionInFlight
       lastClean {
         ${CLEAN_FIELDS}
       }

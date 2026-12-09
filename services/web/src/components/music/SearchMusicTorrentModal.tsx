@@ -25,7 +25,16 @@ import type {
 } from "@/types/music";
 
 export type MusicTorrentTarget =
-  | { kind: "album"; albumId: string; albumTitle: string; artistName: string }
+  | {
+      kind: "album";
+      albumId: string;
+      albumTitle: string;
+      artistName: string;
+      // Spec 147, REQ-7
+      libraryFileCount: number;
+      acquisitionInFlight: boolean;
+      otherOwners: number;
+    }
   | { kind: "artist"; artistId: string; artistName: string };
 
 interface SearchMusicTorrentModalProps {
@@ -43,8 +52,8 @@ type PendingReplace = {
   busyAlbums: string | null;
 };
 
-// Spec 131, REQ-5
-const SOURCE_BUSY_KEY = "error.music.album_source_busy";
+// Spec 147, REQ-7
+const REPLACE_REQUIRED_KEY = "error.music.album_replace_required";
 
 // Spec 132, GraphQL Contract Delta
 const ALBUMS_SOURCE_BUSY_KEY = "error.music.albums_source_busy";
@@ -108,6 +117,17 @@ export default function SearchMusicTorrentModal({
   const targetId = target.kind === "album" ? target.albumId : target.artistId;
   const artistName = target.artistName;
   const albumTitle = target.kind === "album" ? target.albumTitle : "";
+  // Spec 147, REQ-7
+  const albumReplace =
+    target.kind === "album"
+      ? {
+          files: target.libraryFileCount,
+          inFlight: target.acquisitionInFlight,
+          otherOwners: target.otherOwners,
+        }
+      : null;
+  const needsWarning =
+    albumReplace !== null && (albumReplace.files > 0 || albumReplace.inFlight);
   const initialQuery =
     target.kind === "album"
       ? `${artistName} ${albumTitle}`.trim()
@@ -121,7 +141,6 @@ export default function SearchMusicTorrentModal({
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   const [magnet, setMagnet] = useState("");
-  const [magnetPending, setMagnetPending] = useState(false);
   const [magnetError, setMagnetError] = useState<string | null>(null);
   const [pendingReplace, setPendingReplace] = useState<PendingReplace | null>(
     null,
@@ -227,13 +246,18 @@ export default function SearchMusicTorrentModal({
       openChecklist({ kind: "torrent", result });
       return;
     }
+    const release: Release = { kind: "torrent", result };
+    if (needsWarning) {
+      setReplaceError(null);
+      setPendingReplace({ release, albumIds: null, busyAlbums: null });
+      return;
+    }
     setAddingId(result.id);
     setAddError(null);
     try {
-      const release: Release = { kind: "torrent", result };
       const outcome = await submit(release, null, false);
       if ("error" in outcome) {
-        if (outcome.errorKey === SOURCE_BUSY_KEY) {
+        if (outcome.errorKey === REPLACE_REQUIRED_KEY) {
           setReplaceError(null);
           setPendingReplace({ release, albumIds: null, busyAlbums: null });
           return;
@@ -250,35 +274,13 @@ export default function SearchMusicTorrentModal({
     }
   };
 
-  const handleMagnet = async (event: FormEvent<HTMLFormElement>) => {
+  const handleMagnet = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = magnet.trim();
     if (!value) return;
     setMagnetError(null);
     const release: Release = { kind: "magnet", magnet: value };
-    if (targetKind === "artist") {
-      openChecklist(release);
-      return;
-    }
-    setMagnetPending(true);
-    try {
-      const outcome = await submit(release, null, false);
-      if ("error" in outcome) {
-        if (outcome.errorKey === SOURCE_BUSY_KEY) {
-          setReplaceError(null);
-          setPendingReplace({ release, albumIds: null, busyAlbums: null });
-          return;
-        }
-        setMagnetError(outcome.error || t("addErrorDefault"));
-        return;
-      }
-      finish();
-    } catch (err) {
-      console.error("Adding a music magnet failed:", err);
-      setMagnetError(t("addErrorDefault"));
-    } finally {
-      setMagnetPending(false);
-    }
+    openChecklist(release);
   };
 
   // Spec 132, REQ-2
@@ -572,53 +574,49 @@ export default function SearchMusicTorrentModal({
             </div>
           </div>
 
-          <form
-            method="post"
-            onSubmit={handleMagnet}
-            className="flex-shrink-0 space-y-2"
-          >
-            <label
-              htmlFor="music-torrent-magnet"
-              className="block text-theme-sm font-medium text-gray-700 dark:text-gray-400"
+          {targetKind === "artist" && (
+            <form
+              method="post"
+              onSubmit={handleMagnet}
+              className="flex-shrink-0 space-y-2"
             >
-              {t("magnetLabel")}
-            </label>
-            <div className="flex gap-3">
-              <input
-                id="music-torrent-magnet"
-                type="text"
-                value={magnet}
-                onChange={(e) => {
-                  setMagnet(e.target.value);
-                  setMagnetError(null);
-                }}
-                placeholder={t("magnetPlaceholder")}
-                className={INPUT_CLASS}
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={magnetPending || !magnet.trim()}
+              <label
+                htmlFor="music-torrent-magnet"
+                className="block text-theme-sm font-medium text-gray-700 dark:text-gray-400"
               >
-                {magnetPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  t("magnetSubmit")
-                )}
-              </Button>
-            </div>
-            {magnetError && (
-              <p role="alert" className="text-error-500">
-                {magnetError}
-              </p>
-            )}
-          </form>
+                {t("magnetLabel")}
+              </label>
+              <div className="flex gap-3">
+                <input
+                  id="music-torrent-magnet"
+                  type="text"
+                  value={magnet}
+                  onChange={(e) => {
+                    setMagnet(e.target.value);
+                    setMagnetError(null);
+                  }}
+                  placeholder={t("magnetPlaceholder")}
+                  className={INPUT_CLASS}
+                />
+                <Button type="submit" size="sm" disabled={!magnet.trim()}>
+                  {t("magnetSubmit")}
+                </Button>
+              </div>
+              {magnetError && (
+                <p role="alert" className="text-error-500">
+                  {magnetError}
+                </p>
+              )}
+            </form>
+          )}
         </div>
       </div>
       {pendingReplace && (
         <ReplaceMusicSourceModal
           albumTitle={albumTitle}
           busyAlbums={pendingReplace.busyAlbums ?? undefined}
+          albumReplace={albumReplace ?? undefined}
+          artistName={artistName}
           releaseLabel={replaceLabel}
           isPending={replacePending}
           error={replaceError}

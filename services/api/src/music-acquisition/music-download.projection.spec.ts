@@ -2,6 +2,7 @@ import {
   MusicDownloadRow,
   MusicSourceView,
   musicTorrentFields,
+  musicTrackFileFacts,
   SharingSource,
   sharedTorrentFacts,
   toMusicDownload,
@@ -269,5 +270,31 @@ describe('sharedTorrentFacts', () => {
       unmatchedFiles: ['Interview.flac'],
     });
     expect(toMusicDownload(view([])).sharedWithAlbums).toEqual([]);
+  });
+
+  // Spec 147, REQ-5
+  it('reads a filed track from an upload session as UPLOAD, never TORRENT', () => {
+    const file = (kind: string | undefined, videoId: string | null = null) => ({
+      id: 1,
+      status: 'READY' as const,
+      errorKey: null,
+      discardedAt: null,
+      relativePath: 'imports/x/01.flac',
+      audioContainer: 'flac',
+      audioCodec: 'flac',
+      audioBitrateKbps: null,
+      conversion: null,
+      convertedAt: null,
+      filedAt: new Date(),
+      videoId,
+      mediaSource: kind === undefined ? undefined : { kind },
+    });
+
+    expect(musicTrackFileFacts([file('LOCAL_FOLDER')]).source).toBe('UPLOAD');
+    expect(musicTrackFileFacts([file('TORRENT_FILE')]).source).toBe('TORRENT');
+    expect(musicTrackFileFacts([file(undefined)]).source).toBe('TORRENT');
+    expect(musicTrackFileFacts([file('YOUTUBE_MUSIC', 'dQw4w9WgXcQ')]).source).toBe(
+      'YOUTUBE',
+    );
   });
 });

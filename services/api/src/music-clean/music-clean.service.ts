@@ -14,7 +14,9 @@ import { MusicLibraryService } from '@/music/music-library.service';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
+import { MusicTorrentCleanupService } from '@/music-acquisition/music-torrent-cleanup.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
+import { createCleanRun } from '@/music-acquisition/clean-run';
 import { ACTIVE_ROW_WHERE } from '@/music-acquisition/music-source-activity';
 import { CLEARED_FILE_FACTS } from '@/music-acquisition/music-superseded-files';
 import {
@@ -58,6 +60,7 @@ export class MusicCleanService {
     private readonly titleStatus: TitleStatusService,
     private readonly filing: MusicFilingService,
     private readonly library: MusicLibraryService,
+    private readonly torrentCleanup: MusicTorrentCleanupService,
   ) {}
 
   async latest(albumId: number): Promise<MusicAlbumClean | null> {
@@ -147,13 +150,7 @@ export class MusicCleanService {
       await this.acquisition.assertNotRetagging(tx, albumId);
       const tracks = await tx.musicTrack.findMany({
         where: { albumId },
-        select: {
-          id: true,
-          status: true,
-          filePath: true,
-          fileAdopted: true,
-        },
-        orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+        select: { status: true },
       });
       const activeRows = await tx.musicTrackDownload.count({
         where: { ...ACTIVE_ROW_WHERE, mediaSource: { musicAlbumId: albumId } },
@@ -165,41 +162,14 @@ export class MusicCleanService {
         throw i18nError.conflict(ERROR_KEYS.MUSIC_CLEAN_BUSY);
       }
 
-      const covered = tracks.flatMap((track) =>
-        track.filePath !== null &&
-        (chosen === null || chosen.includes(track.id))
-          ? [{ ...track, filePath: track.filePath }]
-          : [],
-      );
-      const wanted = covered.filter((track) => !track.fileAdopted);
-      if (wanted.length === 0) {
-        throw i18nError.badRequest(ERROR_KEYS.MUSIC_CLEAN_NOTHING);
-      }
-      const skipped = covered.length - wanted.length;
-      const run = await tx.musicAlbumClean.create({
-        data: {
-          albumId,
-          requestedById: userId,
-          removeAfter,
-          total: covered.length,
-          skippedAdopted: skipped,
-          processed: skipped,
-          startedAt: new Date(),
-        },
+      const created = await createCleanRun(tx, {
+        albumId,
+        userId,
+        trackIds: chosen,
+        removeAfter,
+        replaceSourceId: null,
       });
-      await tx.musicAlbumCleanItem.createMany({
-        data: wanted.map((track) => ({
-          cleanId: run.id,
-          trackId: track.id,
-          relativePath: track.filePath,
-        })),
-      });
-      const items = await tx.musicAlbumCleanItem.findMany({
-        where: { cleanId: run.id },
-        select: { id: true },
-        orderBy: { id: 'asc' },
-      });
-      return { run, itemIds: items.map((item) => item.id) };
+      return created!;
     });
 
     // Spec 146, REQ-11
@@ -218,7 +188,11 @@ export class MusicCleanService {
       await this.settle(id, 'MISSING', null);
       throw gone();
     }
-    if (track.fileAdopted || track.filePath !== item.relativePath) {
+    // Spec 147, REQ-8
+    if (
+      (track.fileAdopted && !item.allowAdopted) ||
+      track.filePath !== item.relativePath
+    ) {
       return this.refuse(id);
     }
     const album = await this.prisma.musicAlbum.findUnique({
@@ -339,18 +313,35 @@ export class MusicCleanService {
         select: { cleanId: true, trackId: true, relativePath: true },
       });
       const cleared = outcome === 'DELETED' || outcome === 'MISSING';
+      const clean = await tx.musicAlbumClean.findUniqueOrThrow({
+        where: { id: item.cleanId },
+        select: { replaceSourceId: true },
+      });
+      // Spec 147, REQ-8
+      const spare =
+        clean.replaceSourceId === null
+          ? {}
+          : { mediaSourceId: { not: clean.replaceSourceId } };
+      let withdrawn: number | null = null;
+      if (!cleared && clean.replaceSourceId !== null) {
+        withdrawn = await this.withdrawReplaceRow(
+          tx,
+          clean.replaceSourceId,
+          item.trackId,
+        );
+      }
       if (cleared) {
         await tx.musicTrack.updateMany({
           where: { id: item.trackId, filePath: item.relativePath },
           data: { filePath: null, fileAdopted: false },
         });
         await tx.musicTrackDownload.updateMany({
-          where: { trackId: item.trackId, discardedAt: null },
+          where: { trackId: item.trackId, discardedAt: null, ...spare },
           data: { discardedAt: new Date() },
         });
         // Spec 146, REQ-5
         await tx.musicTrackDownload.updateMany({
-          where: { trackId: item.trackId },
+          where: { trackId: item.trackId, ...spare },
           data: CLEARED_FILE_FACTS,
         });
       }
@@ -362,7 +353,8 @@ export class MusicCleanService {
         },
       });
       return {
-        trackId: cleared ? item.trackId : null,
+        trackId: cleared || withdrawn !== null ? item.trackId : null,
+        withdrawnFrom: withdrawn,
         completed: (await this.complete(tx, item.cleanId))
           ? item.cleanId
           : null,
@@ -372,7 +364,45 @@ export class MusicCleanService {
     if (settled.trackId !== null) {
       await this.titleStatus.recomputeMusicTrack(settled.trackId);
     }
+    if (settled.withdrawnFrom !== null) {
+      await this.torrentCleanup.finishIfDone(settled.withdrawnFrom);
+    }
     if (settled.completed !== null) await this.afterRun(settled.completed);
+  }
+
+  // Spec 147, REQ-9
+  private async withdrawReplaceRow(
+    tx: Prisma.TransactionClient,
+    sourceId: number,
+    trackId: number,
+  ): Promise<number | null> {
+    const row = await tx.musicTrackDownload.findFirst({
+      where: { mediaSourceId: sourceId, trackId, discardedAt: null },
+      select: { id: true, sourcePath: true },
+    });
+    if (!row) return null;
+    await tx.musicTrackDownload.updateMany({
+      where: { id: row.id, discardedAt: null },
+      data: { discardedAt: new Date() },
+    });
+    if (row.sourcePath !== null) {
+      const source = await tx.mediaSource.findUnique({
+        where: { id: sourceId },
+        select: { unmatchedFiles: true },
+      });
+      const listed = Array.isArray(source?.unmatchedFiles)
+        ? (source.unmatchedFiles as unknown[]).filter(
+            (entry): entry is string => typeof entry === 'string',
+          )
+        : [];
+      if (!listed.includes(row.sourcePath)) {
+        await tx.mediaSource.update({
+          where: { id: sourceId },
+          data: { unmatchedFiles: [...listed, row.sourcePath] },
+        });
+      }
+    }
+    return sourceId;
   }
 
   // Spec 146, REQ-10 REQ-11
@@ -388,6 +418,8 @@ export class MusicCleanService {
       },
     });
     if (!run) return;
+    // Spec 147, REQ-8
+    await this.filing.enqueuePendingForAlbum(run.albumId);
     await this.filing.dropCoverIfIdle(run.albumId);
     if (run.deleted > 0) await this.filing.notifyAlbum(run.albumId);
     if (!run.removeAfter || run.failed > 0) return;

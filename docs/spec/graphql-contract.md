@@ -4536,3 +4536,96 @@ success and does not block `removeAfter`; `total` counts adopted tracks; the `wo
 points, the edition switch and the retag during a clean. Job: `music-clean`,
 `{ cleanItemId: number }`, on `music-convert`. Since `0.1.2`, an absent album folder is `REFUSED`,
 never `MISSING`. Detail: `features/146-music-library-clean/spec.md`.
+
+## 147 — Music album replace
+
+The album page offers the same three acquisition buttons as an episode (torrent search, files, magnet). Whatever the user uses, the album is replaced as a whole. `force` means "the user accepted the replacement warning" (`087`). Frozen delta (0.2.0); detail in `features/147-music-album-replace/spec.md`.
+
+```graphql
+type MusicAlbum {
+  # every existing field unchanged
+  """Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7)."""
+  libraryFileCount: Int!
+  """True while the album has an acquisition in flight that a replace would cancel (REQ-7)."""
+  acquisitionInFlight: Boolean!
+}
+
+type MusicAlbumUploadSession {
+  mediaSourceId: Int!
+  albumId: Int!
+}
+
+type Mutation {
+  """
+  Unchanged signatures. Since 147, an accepted call (force: true, or nothing to replace) replaces the
+  whole album (REQ-6). Without force on an album with files or work in flight it is refused with
+  error.music.album_replace_required.
+  """
+  addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+  addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
+
+  """Opens an upload session for the album (REQ-4). Same force rule as above."""
+  startMusicAlbumUpload(albumId: Int!, force: Boolean = false): MusicAlbumUploadSession!
+  """
+  Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file
+  was uploaded, and under REQ-10's conditions, with the session left open.
+  """
+  finishMusicAlbumUpload(mediaSourceId: Int!): MusicAlbum!
+}
+```
+
+```graphql
+type Mutation {
+  """Mints a tus ticket for an open album upload session the caller owns (REQ-4)."""
+  createMusicAlbumUploadTicket(mediaSourceId: Int!): UploadTicket!
+}
+
+type MusicTrack {
+  # every existing field unchanged
+  """Where the file came from: YOUTUBE, TORRENT or, since 147, UPLOAD. Null as before."""
+  source: String
+}
+```
+
+The tus upload uses the existing session metadata key, `mediaSourceId`, exactly as a season upload
+session does (`068`); no new metadata key. `createUploadTicket` and `createSeasonUploadTicket` are
+unchanged.
+
+`MusicAlbum.lastClean` (`146`) is how the album page shows the replace's clean (REQ-9): a
+replace creates an ordinary `MusicAlbumClean` with `removeAfter: false`. `146`'s
+`MusicCleanItemDetails` is unchanged: `api` decides whether an adopted file may be deleted before it
+answers the `worker`, so the `worker` needs no new field.
+
+`addTorrentToMusicAlbums`/`addMagnetToMusicAlbums` (`132`, artist page) are unchanged and do not
+replace.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Album not owned by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| Album holds files or work in flight and `force` is not set | `ConflictException`, new `error.music.album_replace_required` `{ files, inFlight }` | `Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.` |
+| A clean of the album is queued or running (also on `finishMusicAlbumUpload`) | `ConflictException`, `error.music.clean_running` (existing, `146`) | `Ya se están borrando archivos de este álbum.` |
+| A retag of the album is queued or running (also on `finishMusicAlbumUpload`) | `ConflictException`, `error.music.retag_running` (existing, `144`) | `Ya se están actualizando las etiquetas de este álbum.` |
+| Upload: a file whose extension is not audio or `.cue` | tus `415` before the upload starts, new `error.music.upload_not_audio` | `Solo se aceptan archivos de audio y .cue.` |
+| Upload: the session is missing or not the caller's | `error.upload.session_not_found` (existing, `068`) | as today |
+| Upload: the ticket was minted for another session | tus `403`, `error.upload.ticket_wrong_source` (existing, `068`) | as today |
+| Upload: the session is already closed | `error.upload.session_closed` / `session_not_open` (existing, `068`) | as today |
+| Upload: more than one target key in the metadata | `error.upload.target_ambiguous` (existing) | as today |
+| `finishMusicAlbumUpload` with no file uploaded | `BadRequestException`, `error.upload.session_empty` (existing, `068`) | as today |
+| Torrent/magnet: every existing refusal of `131`/`132` | unchanged (`error.magnet.*`, `torrent_client_unauthorized`, `torrent_client_rejected`, hash held by a video title) | as today |
+
+`error.music.album_source_busy` is no longer answered by `addTorrentToMusicAlbum`/
+`addMagnetToMusicAlbum`. `album_replace_required` takes its place there, and the artist-page
+mutations keep `albums_source_busy`.
+
+What each consumer does with them:
+
+- `web`: `album_replace_required` shows the replacement warning (REQ-7) in the open modal, and
+  accepting it repeats the call with `force: true`. The two counts come from `libraryFileCount` and
+  `acquisitionInFlight` so the warning can be shown before the first call. Every other key is shown
+  inline in the modal, which stays open. The files modal refuses a wrong extension before calling
+  tus and shows the same message.
+- `worker`: nothing changes. A clean item reaches it only when `api` allowed it, and an uploaded set
+  reaches it as an ordinary `music-torrent-scan` job (`api` lists the files).
+
+Also: `acquisitionInFlight` ignores the album's own open upload session; `MusicCleanItemDetails` is unchanged (the `worker` is not part of this feature).

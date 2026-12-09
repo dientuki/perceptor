@@ -426,6 +426,27 @@ describe('MusicFilingService', () => {
     });
   });
 
+  // Spec 147, REQ-8
+  describe('while a clean is open', () => {
+    it('answers download_gone from details, and the backfill and the album pass wait for it to close', async () => {
+      const id = await converted(0);
+      h.convertQueue.enqueueFiling.mockClear();
+      const clean = h.prisma.seed('musicAlbumClean', { albumId: h.album.id });
+
+      expect(await rejectionKey(filing.details(id))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
+      expect(await filing.backfill()).toBe(0);
+      expect(await filing.enqueuePendingForAlbum(h.album.id)).toBe(0);
+      expect(cover.stage).not.toHaveBeenCalled();
+
+      clean.status = 'COMPLETED';
+
+      expect(await filing.enqueuePendingForAlbum(h.album.id)).toBe(1);
+      expect(h.convertQueue.enqueueFiling.mock.calls).toEqual([[id]]);
+    });
+  });
+
   describe('started', () => {
     it('stamps the row once and accepts the repeat', async () => {
       const id = await converted(0);

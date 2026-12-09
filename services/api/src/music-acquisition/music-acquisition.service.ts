@@ -40,6 +40,8 @@ import {
   MusicTorrentCleanupService,
 } from './music-torrent-cleanup.service';
 
+import { hasOpenClean } from './clean-run';
+
 type Tx = Prisma.TransactionClient;
 
 export const MUSIC_SOURCE_KIND = 'YOUTUBE_MUSIC' as const;
@@ -680,15 +682,9 @@ export class MusicAcquisitionService {
     }
   }
 
-  // Spec 146, REQ-7
-  private async isCleaning(
-    client: Tx | PrismaService,
-    albumId: number,
-  ): Promise<boolean> {
-    const open = await client.musicAlbumClean.count({
-      where: { albumId, status: { in: ['QUEUED', 'RUNNING'] } },
-    });
-    return open > 0;
+  // Spec 146, REQ-7; Spec 147, REQ-8
+  isCleaning(client: Tx | PrismaService, albumId: number): Promise<boolean> {
+    return hasOpenClean(client, albumId);
   }
 
   // Spec 126, REQ-9; Spec 131, REQ-13
