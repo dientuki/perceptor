@@ -566,7 +566,8 @@ describe('MusicLibraryService', () => {
       tracks: { some: { status: { not: 'MISSING' } } },
     };
 
-    it('lists only artists with an album the caller owns and has started', async () => {
+    // Spec 125, REQ-12 AC-21 AC-25
+    it('lists every artist the caller follows or owns an album of, started or not', async () => {
       await service.page(
         USER,
         MusicLibraryView.ARTISTS,
@@ -576,11 +577,38 @@ describe('MusicLibraryService', () => {
         24,
       );
 
-      const where = { albums: { some: owned } };
+      const where = {
+        AND: [
+          {
+            OR: [
+              { users: { some: { userId: USER } } },
+              { albums: { some: { users: { some: { userId: USER } } } } },
+            ],
+          },
+        ],
+      };
       expect(prisma.musicArtist.count).toHaveBeenCalledWith({ where });
       expect(prisma.musicArtist.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where }),
       );
+    });
+
+    // Spec 125, REQ-12 REQ-23 AC-25
+    it('matches an artist search through any owned album, not only started ones', async () => {
+      await service.page(
+        USER,
+        MusicLibraryView.ARTISTS,
+        MusicAlbumSort.ARTIST,
+        null,
+        1,
+        24,
+        'who',
+      );
+
+      const { where } = prisma.musicArtist.count.mock.calls[0][0];
+      const albumBranch = where.AND[1].OR[1].albums.some.AND[0];
+      expect(albumBranch).toEqual({ users: { some: { userId: USER } } });
+      expect(where.AND[1].OR[0]).toEqual({ name: { contains: 'who' } });
     });
 
     // Spec 125, REQ-23

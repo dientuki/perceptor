@@ -926,12 +926,14 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     reads, the editions, the edition switch and the removals. The removals return `TitleRemoval`
     and are not gated by `music_enabled`.
 
-  Since `125` 0.2.0 (REQ-12), the library page lists only music the caller has started: all four filters of
-  `MusicLibraryService.page()` (artists `where`, genres `where` and `_count`, albums `where` with the
-  genre clause kept) use `ownership.ts`'s `startedAlbumWhere(userId)`, `ownedAlbumWhere` plus at
+  Since `125` 0.2.0 (REQ-12), the library page lists only music the caller has started: the genres
+  `where` and `_count` and the albums `where` (genre clause kept) of `MusicLibraryService.page()` use `ownership.ts`'s `startedAlbumWhere(userId)`, `ownedAlbumWhere` plus at
   least one track not `MISSING` (`125` 0.3.0: a half-filed album reads `MISSING`, so the album
   status cannot express "started"). Single-album reads and removals still use `ownedAlbumWhere`, so a registered
   but not yet downloaded album stays reachable by id. No SDL change.
+  Since `125` 0.5.0, the artists view is the exception: it uses `heldArtistWhere(userId)` (followed,
+  or owning any album, started or not), and its search matches through `ownedAlbumWhere`, so an
+  artist leaves Artistas only when the caller neither follows it nor owns any of its albums.
 
   `edition.ts`'s `pickEdition` is pure: `Official` first, then (`142` REQ-16) the original year and the
   artist's country (each skipped when nothing passes), then most tracks, earliest date, lowest mbid. Since `125` 0.1.1, `clients/musicbrainz/mappers.ts`'s `isVideoMedium` keeps video media (DVD-Video, Blu-ray, VHS…) out of an edition's `trackCount` and out of `mapReleaseDetail`'s tracks; the format label still lists them. Every read and mutation except the removals starts with

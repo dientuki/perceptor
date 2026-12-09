@@ -238,22 +238,27 @@ export class MusicLibraryService {
     const term = search?.trim();
 
     if (view === MusicLibraryView.ARTISTS) {
+      // Spec 125, REQ-12 AC-21 AC-25
       const where: Prisma.MusicArtistWhereInput = {
-        albums: { some: startedAlbumWhere(userId) },
-        ...(term
-          ? {
-              OR: [
-                { name: { contains: term } },
+        AND: [
+          heldArtistWhere(userId),
+          ...(term
+            ? [
                 {
-                  albums: {
-                    some: {
-                      AND: [startedAlbumWhere(userId), albumSearchWhere(term)],
+                  OR: [
+                    { name: { contains: term } },
+                    {
+                      albums: {
+                        some: {
+                          AND: [ownedAlbumWhere(userId), albumSearchWhere(term)],
+                        },
+                      },
                     },
-                  },
+                  ],
                 },
-              ],
-            }
-          : {}),
+              ]
+            : []),
+        ],
       };
       const s = slice(
         await this.prisma.musicArtist.count({ where }),
