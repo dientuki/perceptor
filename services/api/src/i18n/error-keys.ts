@@ -48,6 +48,8 @@ export const ERROR_KEYS = {
   MUSIC_CATALOG_UNAVAILABLE: 'error.music.catalog_unavailable',
   MUSIC_NOT_FOUND: 'error.music.not_found',
   MUSIC_NOT_AVAILABLE: 'error.music.not_available',
+  // Spec 145, REQ-10
+  MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS: 'error.music.discography_refresh_in_progress',
   MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
   MUSIC_EDITION_UNSUPPORTED: 'error.music.edition_unsupported',
   // Spec 140, REQ-7
@@ -87,6 +89,14 @@ export const ERROR_KEYS = {
   MUSIC_RETAG_AUDIO_CHANGED: 'error.music.retag_audio_changed',
   MUSIC_RETAG_FAILED: 'error.music.retag_failed',
   MUSIC_RETAG_INTERRUPTED: 'error.music.retag_interrupted',
+  // Spec 146, REQ-7 REQ-9
+  MUSIC_CLEAN_RUNNING: 'error.music.clean_running',
+  MUSIC_CLEAN_TRACK_INVALID: 'error.music.clean_track_invalid',
+  MUSIC_CLEAN_NOTHING: 'error.music.clean_nothing',
+  MUSIC_CLEAN_BUSY: 'error.music.clean_busy',
+  MUSIC_CLEAN_REFUSED: 'error.music.clean_refused',
+  MUSIC_CLEAN_FAILED: 'error.music.clean_failed',
+  MUSIC_CLEAN_INTERRUPTED: 'error.music.clean_interrupted',
   // Spec 129
   MUSIC_PLAYLIST_URL_INVALID: 'error.music.playlist_url_invalid',
   MUSIC_PLAYLIST_NOT_FOUND: 'error.music.playlist_not_found',
@@ -116,6 +126,9 @@ export const ERROR_KEYS = {
   MUSIC_SCAN_FAILED: 'error.music.scan_failed',
   MUSIC_SCAN_INTERRUPTED: 'error.music.scan_interrupted',
   MUSIC_NOT_IN_TORRENT: 'error.music.not_in_torrent',
+  // Spec 147, REQ-4 REQ-7
+  MUSIC_ALBUM_REPLACE_REQUIRED: 'error.music.album_replace_required',
+  MUSIC_UPLOAD_NOT_AUDIO: 'error.music.upload_not_audio',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',

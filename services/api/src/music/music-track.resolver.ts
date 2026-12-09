@@ -43,7 +43,7 @@ export class MusicTrackResolver {
   @ResolveField(() => String, {
     nullable: true,
     description:
-      'Where the file the track holds was downloaded from: YOUTUBE or TORRENT. Null while no file exists\nor for a track adopted from the library.',
+      'Where the file the track holds was downloaded from: YOUTUBE, TORRENT or, since 147, UPLOAD. Null while no file exists\nor for a track adopted from the library.',
   })
   async source(@Parent() track: MusicTrack): Promise<string | null> {
     if (track.source !== undefined) return track.source;

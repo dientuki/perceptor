@@ -1,6 +1,6 @@
 ---
 title: Apple Music as the primary music catalog
-spec_version: 0.4.0
+spec_version: 0.5.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-07
 last_updated: 2026-12-08
@@ -406,3 +406,24 @@ checked is not looked up again; removing and re-adding it is the way to enrich i
   takes the genres of the same artist's other albums that have MusicBrainz data (most albums first,
   at most 5), else the artist's stored genres. They replace Apple's single genre, which stays only
   when neither exists. An album enriched before the artist had any such album is not revisited.
+
+### 0.5.0 — album titles that start with the artist name (2026-12-08)
+
+Approved by the user after a production album (a Spotify link to ZZ Top's *ZZ Top's Greatest Hits*,
+18 tracks, 1992) got no MusicBrainz data and no genre. MusicBrainz titles that release group
+*Greatest Hits*, so the title search found nothing to compare and the title rule could not match.
+It changes no contract and no schema. As in 0.4.0, an album already marked as checked is not
+looked up again.
+
+- **REQ-23 (Artist name prefix)**: A release or release group title also matches when the album's
+  title equals it once a leading "`<artist>'s `" (straight or curly apostrophe) or
+  "`<artist> - `", "`<artist> – `", "`<artist> — `", "`<artist>: `" is removed, where `<artist>` is
+  the album's artist name, compared case-insensitively. Only the album's side is stripped. A title
+  that is the artist name alone, or that merely starts with it ("Queen II"), is kept as it is. It
+  combines with REQ-18, and REQ-8's track-count and duration rule still applies.
+- When REQ-19's title search runs (an artist with no MusicBrainz link) and REQ-23 shortens the
+  title, MusicBrainz is searched with both titles, one request each, and the release groups are
+  merged by MBID. An album whose title carries no such prefix costs no extra request.
+- [ ] **AC-15 (Artist name prefix)**: A Spotify album link whose title starts with "`<artist>'s `" (picked at test time,
+  e.g. *ZZ Top's Greatest Hits*) gets its release group, release, genres and recording ids, and its
+  artist is linked to MusicBrainz (REQ-20).

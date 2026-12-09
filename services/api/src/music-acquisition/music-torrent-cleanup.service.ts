@@ -111,6 +111,9 @@ export class MusicTorrentCleanupService {
     });
     // Spec 132, REQ-3 REQ-10
     const torrent = source?.musicTorrent ?? null;
+    // Spec 147, REQ-5
+    if (source && source.kind === 'LOCAL_FOLDER' && torrent === null)
+      return this.finishUpload(source.id);
     if (!source || source.musicAlbumId === null || torrent === null)
       return NOTHING;
     if (!MUSIC_TORRENT_KINDS.includes(source.kind)) return NOTHING;
@@ -182,5 +185,45 @@ export class MusicTorrentCleanupService {
         `music torrent ${torrent.id}: folder ${torrent.downloadPath} left on disk`,
       );
     return { removedTorrent: live, deletedFolder: deleted };
+  }
+
+  // Spec 147, REQ-5
+  private async finishUpload(mediaSourceId: number): Promise<FinishOutcome> {
+    const source = await this.prisma.mediaSource.findUnique({
+      where: { id: mediaSourceId },
+      select: {
+        id: true,
+        status: true,
+        errorKey: true,
+        downloadPath: true,
+        unmatchedFiles: true,
+      },
+    });
+    if (!source || source.downloadPath === null || !isSettled(source))
+      return NOTHING;
+    const active = await this.prisma.musicTrackDownload.count({
+      where: { mediaSourceId, ...ACTIVE_ROW_WHERE },
+    });
+    if (active > 0) return NOTHING;
+    const holdingFile = await this.prisma.musicTrackDownload.count({
+      where: {
+        mediaSourceId,
+        discardedAt: null,
+        status: 'ERROR',
+        relativePath: { not: null },
+      },
+    });
+    if (
+      source.status !== 'SCANNED' ||
+      holdingFile > 0 ||
+      unmatchedList(source.unmatchedFiles).length > 0
+    )
+      return NOTHING;
+    const deleted = await this.files.deleteFolder(source.downloadPath);
+    if (!deleted)
+      this.logger.error(
+        `music upload source ${source.id}: folder ${source.downloadPath} left on disk`,
+      );
+    return { removedTorrent: false, deletedFolder: deleted };
   }
 }

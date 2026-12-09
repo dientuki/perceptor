@@ -49,6 +49,8 @@ export class SchedulerService implements OnModuleInit {
     definition: ScheduledTaskDefinition,
     settingsMap: Record<string, string>,
   ): boolean {
+    // Spec 145, REQ-2
+    if (definition.requiresMusic) return settingsMap['music_enabled'] === 'true';
     if (!definition.mediaType) return true;
     const key = MEDIA_TYPE_ENABLED_SETTING_KEY[definition.mediaType];
     return settingsMap[key] !== 'false';

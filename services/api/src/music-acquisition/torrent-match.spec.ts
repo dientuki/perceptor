@@ -490,4 +490,69 @@ describe('disc images', () => {
       expect(pairs(result)[tracks[tracks.length - 1].id]).toBe(paths[1]);
     }
   });
+
+  // Spec 141, REQ-4
+  it('keeps an instrumental disc apart from the same-length original disc', () => {
+    const song = (disc: number, id: number, position: number, base: string, ms: number) => ({
+      id,
+      discNumber: disc,
+      position,
+      title: disc === 2 ? `${base} (instrumental version)` : base,
+      durationMs: ms,
+    });
+    const bases: Array<[string, number]> = [
+      ['Ghost in the Moon', 591_000],
+      ['Book of Shallows', 297_000],
+    ];
+    const tracks = [1, 2].flatMap((disc) =>
+      bases.map(([base, ms], i) => song(disc, disc * 10 + i, i + 1, base, ms)),
+    );
+    const cd2 = file('Avantasia - Moonglow CD 2.flac', 888_000, {
+      cueTrackCount: 2,
+      codec: 'flac',
+      cueTracks: bases.map(([base, ms], i) => ({
+        number: i + 1,
+        title: `${base} (Instrumental Version)`,
+        discNumber: null,
+        startFrame: i * 1000,
+        endFrame: null,
+        durationMs: ms,
+      })),
+    });
+    const result = matchFiles(expandImages([cd2]), tracks, { discCount: 2 });
+    expect(result.matches.map((m) => m.trackId).sort()).toEqual([20, 21]);
+    expect(result.missingTrackIds.sort()).toEqual([10, 11]);
+  });
+
+  // Spec 141, REQ-3 REQ-4
+  it('matches a cut that carries the next track\'s pregap when number and title agree', () => {
+    const tracks = [
+      { id: 1, discNumber: 1, position: 1, title: 'Maniac', durationMs: 266_000 },
+      { id: 2, discNumber: 1, position: 2, title: 'Heart', durationMs: 229_000 },
+    ];
+    const cue = (number: number, title: string, durationMs: number) => ({
+      number,
+      title,
+      discNumber: null,
+      startFrame: number * 1000,
+      endFrame: null,
+      durationMs,
+    });
+    const cd1 = file('Avantasia - Moonglow CD 1.flac', 501_000, {
+      cueTrackCount: 2,
+      codec: 'flac',
+      cueTracks: [cue(1, 'Maniac', 272_300), cue(2, 'Heart (Bonus Track)', 229_000)],
+    });
+    const result = matchFiles(expandImages([cd1]), tracks, { discCount: 1 });
+    expect(result.matches.map((m) => m.trackId).sort()).toEqual([1, 2]);
+
+    const wrong = file('x.flac', 501_000, {
+      cueTrackCount: 2,
+      codec: 'flac',
+      cueTracks: [cue(1, 'Maniac', 300_000), cue(2, 'Heart', 229_000)],
+    });
+    expect(
+      matchFiles(expandImages([wrong]), tracks, { discCount: 1 }).missingTrackIds,
+    ).toEqual([1]);
+  });
 });

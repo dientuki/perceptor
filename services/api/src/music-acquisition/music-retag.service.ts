@@ -110,6 +110,7 @@ export class MusicRetagService {
     const itemIds = await this.prisma.$transaction(async (tx) => {
       await this.acquisition.lockAlbum(tx, albumId);
       await this.acquisition.assertNotRetagging(tx, albumId);
+      await this.acquisition.assertNotCleaning(tx, albumId);
       const tracks = await tx.musicTrack.findMany({
         where: { albumId },
         select: {

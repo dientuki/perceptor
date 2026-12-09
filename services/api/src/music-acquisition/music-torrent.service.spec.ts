@@ -93,14 +93,14 @@ describe('MusicTorrentService', () => {
     );
 
   describe('adding a release', () => {
-    it('opens one pending source covering every track not completed, added stopped at metadata', async () => {
+    it('opens one pending source covering every track, completed or not, added stopped at metadata', async () => {
       h.track(h.tracks[0].id).filePath =
         'Music/Soda Stereo/Cancion animal/01 Track 1.flac';
 
       const download = await h.torrents.addMagnet(
         h.album.id,
         MAGNET,
-        false,
+        true,
         OWNER,
       );
 
@@ -122,7 +122,7 @@ describe('MusicTorrentService', () => {
         h.prisma
           .rows('musicTrackDownload', { mediaSourceId: source.id })
           .map((row) => row.trackId),
-      ).toEqual([h.tracks[1].id, h.tracks[2].id]);
+      ).toEqual(h.tracks.map((track) => track.id));
       const [urls, tags, category, options] = h.torrent.add.mock.calls[0];
       expect(urls).toEqual([MAGNET]);
       expect(tags).toEqual([`music-album-${h.album.id}`]);
@@ -138,25 +138,82 @@ describe('MusicTorrentService', () => {
       });
     });
 
-    it('refuses with album_source_busy while a YouTube download is in flight, touching nothing', async () => {
+    it('refuses with album_replace_required while a YouTube download is in flight, touching nothing', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
 
-      const key = await rejectionKey(
-        h.torrents.addTorrent(
+      const failure = await h.torrents
+        .addTorrent(
           h.album.id,
           { infoHash: HASH, urls: URLS, releaseTitle: 'x', force: false },
           OWNER,
-        ),
-      );
+        )
+        .catch((err: unknown) => err);
 
-      expect(key).toBe(ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY);
+      expect(errorKeyOf(failure)).toBe(ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED);
+      expect(paramsOf(failure)).toEqual({ files: 0, inFlight: 1 });
       expect(sources()).toHaveLength(1);
       expect(sources()[0].kind).toBe('YOUTUBE_MUSIC');
       expect(h.torrent.add).not.toHaveBeenCalled();
       expect(h.queue.withdraw).not.toHaveBeenCalled();
+      expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
     });
 
-    it('with force, deletes the YouTube source first and keeps a filed track completed', async () => {
+    it('refuses with the file count when the album holds library files and nothing is in flight', async () => {
+      h.track(h.tracks[0].id).filePath = 'Music/a.flac';
+      h.track(h.tracks[1].id).filePath = 'Music/b.flac';
+
+      const failure = await h.torrents
+        .addMagnet(h.album.id, MAGNET, false, OWNER)
+        .catch((err: unknown) => err);
+
+      expect(errorKeyOf(failure)).toBe(ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED);
+      expect(paramsOf(failure)).toEqual({ files: 2, inFlight: 0 });
+      expect(h.torrent.add).not.toHaveBeenCalled();
+    });
+
+    it('adds with no warning when the album holds no file and has nothing in flight', async () => {
+      await h.torrents.addMagnet(h.album.id, MAGNET, false, OWNER);
+
+      expect(torrentSource()).toBeDefined();
+      expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
+    });
+
+    it('leaves the old source, its rows and the library untouched when the client rejects the add', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      h.track(h.tracks[0].id).filePath = 'Music/a.flac';
+      const rowsBefore = h.prisma.rows('musicTrackDownload').length;
+      h.torrent.add.mockRejectedValueOnce(new TorrentClientError('nope', 400));
+
+      const key = await rejectionKey(
+        h.torrents.addMagnet(h.album.id, MAGNET, true, OWNER),
+      );
+
+      expect(key).toBe(ERROR_KEYS.TORRENT_CLIENT_REJECTED);
+      expect(sources().map((source) => source.kind)).toEqual(['YOUTUBE_MUSIC']);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(rowsBefore);
+      expect(h.prisma.rows('musicTrackDownload', { discardedAt: null })).toHaveLength(
+        rowsBefore,
+      );
+      expect(h.queue.withdraw).not.toHaveBeenCalled();
+      expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
+      expect(h.track(h.tracks[0].id).filePath).toBe('Music/a.flac');
+    });
+
+    it('does not adopt a stray file in the album folder: the release still covers every track', async () => {
+      const spy = jest.spyOn(h.acquisition, 'adoptHeld');
+      h.track(h.tracks[0].id).filePath = null;
+
+      await h.torrents.addMagnet(h.album.id, MAGNET, true, OWNER);
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(
+        h.prisma.rows('musicTrackDownload', {
+          mediaSourceId: torrentSource()!.id,
+        }),
+      ).toHaveLength(h.tracks.length);
+    });
+
+    it('with force, unwinds the YouTube source after the add and replaces every track, filed ones included', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
       const filed = h.liveOf(h.tracks[0].id);
       Object.assign(filed, {
@@ -166,6 +223,8 @@ describe('MusicTorrentService', () => {
         filedAt: new Date(),
       });
       h.track(h.tracks[0].id).filePath = 'Music/a.opus';
+      h.track(h.tracks[1].id).filePath = 'Music/b.opus';
+      h.track(h.tracks[1].id).fileAdopted = true;
 
       await h.torrents.addTorrent(
         h.album.id,
@@ -177,16 +236,27 @@ describe('MusicTorrentService', () => {
         'TORRENT_SEARCH',
       ]);
       expect(h.queue.withdraw).toHaveBeenCalled();
-      expect(h.queue.withdraw.mock.invocationCallOrder[0]).toBeLessThan(
-        h.torrent.add.mock.invocationCallOrder[0],
+      expect(h.torrent.add.mock.invocationCallOrder[0]).toBeLessThan(
+        h.queue.withdraw.mock.invocationCallOrder[0],
       );
-      expect(h.track(h.tracks[0].id).status).toBe('COMPLETED');
       expect(
         h.prisma.rows('musicTrackDownload').map((row) => row.trackId),
-      ).toEqual([h.tracks[1].id, h.tracks[2].id]);
+      ).toEqual(h.tracks.map((track) => track.id));
+      const [run] = h.prisma.rows('musicAlbumClean');
+      expect(run).toMatchObject({
+        albumId: h.album.id,
+        removeAfter: false,
+        replaceSourceId: torrentSource()!.id,
+      });
+      const items = h.prisma.rows('musicAlbumCleanItem', { cleanId: run.id });
+      expect(items.map((item) => [item.trackId, item.allowAdopted])).toEqual([
+        [h.tracks[0].id, false],
+        [h.tracks[1].id, true],
+      ]);
+      expect(h.convertQueue.enqueueClean).toHaveBeenCalledTimes(2);
     });
 
-    it('with force over an active torrent, removes that torrent from qBittorrent before adding', async () => {
+    it('with force over an active torrent, removes that torrent from qBittorrent once the new one is accepted', async () => {
       const { source: old } = seedMusicTorrentSource(
         h.prisma,
         h.album.id,
@@ -200,14 +270,14 @@ describe('MusicTorrentService', () => {
       );
 
       expect(h.torrent.remove).toHaveBeenCalledWith('a'.repeat(40), true);
-      expect(h.torrent.remove.mock.invocationCallOrder[0]).toBeLessThan(
-        h.torrent.add.mock.invocationCallOrder[0],
+      expect(h.torrent.add.mock.invocationCallOrder[0]).toBeLessThan(
+        h.torrent.remove.mock.invocationCallOrder[0],
       );
       expect(h.prisma.rows('mediaSource', { id: old.id })).toHaveLength(0);
       expect(sources()).toHaveLength(1);
     });
 
-    it('aborts a forced replacement with nothing removed when qBittorrent refuses to drop the old torrent', async () => {
+    it('rolls the new release back and keeps the old source when qBittorrent refuses to drop the old torrent', async () => {
       const { source: old } = seedMusicTorrentSource(
         h.prisma,
         h.album.id,
@@ -227,7 +297,8 @@ describe('MusicTorrentService', () => {
 
       expect(key).toBe(ERROR_KEYS.TORRENT_CLIENT_REJECTED);
       expect(h.prisma.rows('mediaSource', { id: old.id })).toHaveLength(1);
-      expect(h.torrent.add).not.toHaveBeenCalled();
+      expect(sources()).toHaveLength(1);
+      expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
     });
 
     it('is not blocked by a torrent source whose rows all failed', async () => {
@@ -605,7 +676,7 @@ describe('MusicTorrentService', () => {
       expect(h.queue.withdraw).not.toHaveBeenCalled();
     });
 
-    it('answers the plural key even with a single album, and the singular one on the album page', async () => {
+    it('answers the plural key even with a single album, and the replace-required one on the album page', async () => {
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
 
       expect(
@@ -621,7 +692,7 @@ describe('MusicTorrentService', () => {
             OWNER,
           ),
         ),
-      ).toBe(ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY);
+      ).toBe(ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED);
     });
 
     it('with force, deletes only the busy albums active sources before adding', async () => {

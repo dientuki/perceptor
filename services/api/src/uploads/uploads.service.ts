@@ -15,6 +15,7 @@ import type { UploadTicketTarget } from './upload-tickets.service';
 import { DownloadsService } from '@/downloads/downloads.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { SessionService } from './session.service';
+import { isAudioPath, isCuePath } from '@/music-acquisition/torrent-files';
 
 const ILLEGAL_CHARS = /[<>:"/\\|?*\x00-\x1F]/g;
 
@@ -118,6 +119,9 @@ export class UploadsService implements OnModuleInit {
       try {
         const { userId } = await this.uploadTickets.verifyAndSpend(token, { mediaSourceId });
         await this.uploadTickets.markUploadOwner(upload.id, userId);
+        // Spec 147, REQ-4 NFR-5
+        const music = await this.sessions.findOpenMusicSession(mediaSourceId, String(userId));
+        if (music) this.assertMusicFile(upload.metadata?.filename ?? '');
       } catch (err) {
         if (err instanceof UploadTicketMismatchError) {
           throw new UploadHttpError(403, ERROR_KEYS.UPLOAD_TICKET_WRONG_SOURCE);
@@ -158,6 +162,14 @@ export class UploadsService implements OnModuleInit {
     return {};
   }
 
+  // Spec 147, REQ-4 NFR-5
+  private assertMusicFile(filename: string): void {
+    const name = sanitizeFilename(filename);
+    if (!isAudioPath(name) && !isCuePath(name)) {
+      throw new UploadHttpError(415, ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO);
+    }
+  }
+
   // Spec 010, T006; Spec 010, NFR-1
   private async handleUploadFinish(upload: {
     id: string;
@@ -180,14 +192,24 @@ export class UploadsService implements OnModuleInit {
       }
 
       const ownerId = await this.uploadTickets.getUploadOwner(upload.id);
-      const session = ownerId ? await this.sessions.findOpenSeasonSession(mediaSourceId, ownerId) : null;
-      if (!session || !session.downloadPath) throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
+      let session = ownerId ? await this.sessions.findOpenSeasonSession(mediaSourceId, ownerId) : null;
+      let sessionDir = session?.downloadPath ?? null;
+      if (!session && ownerId) {
+        // Spec 147, REQ-4 NFR-5
+        const music = await this.sessions.findOpenMusicSession(mediaSourceId, String(ownerId));
+        if (music?.downloadPath) {
+          this.assertMusicFile(filename);
+          session = music;
+          sessionDir = await this.mediaRoots.resolveFromRoot('downloads', music.downloadPath);
+        }
+      }
+      if (!session || !sessionDir) throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
 
-      if (!(await this.mediaRoots.isInsideRoot('downloads', session.downloadPath))) {
+      if (!(await this.mediaRoots.isInsideRoot('downloads', sessionDir))) {
         throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
       }
 
-      const destPath = await this.moveIntoSession(upload.id, rawPath, session.downloadPath, filename);
+      const destPath = await this.moveIntoSession(upload.id, rawPath, sessionDir, filename);
       console.log(`[uploads] ${upload.id}: completed -> session ${mediaSourceId} (${destPath})`);
       return;
     }

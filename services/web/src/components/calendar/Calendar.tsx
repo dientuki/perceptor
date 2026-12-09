@@ -15,7 +15,7 @@ import "@fullcalendar/react/themes/classic/theme.css";
 import "@fullcalendar/react/themes/classic/palette.css";
 import { getCalendarEntries } from "@/actions/calendar";
 import CalendarEventContent from "@/components/calendar/CalendarEventContent";
-import { calendarEntryLabel } from "@/lib/calendar-label";
+import { calendarEntryHref, calendarEntryLabel } from "@/lib/calendar-label";
 import { statusTone } from "@/lib/status-tone";
 import type { CalendarEntry } from "@/types/calendar";
 
@@ -88,11 +88,7 @@ export default function Calendar() {
     return (
       <CalendarEventContent
         kind={entry.kind}
-        href={
-          entry.kind === "EPISODES"
-            ? `/shows/${entry.mediaId}`
-            : `/movies/${entry.mediaId}`
-        }
+        href={calendarEntryHref(entry)}
         label={arg.event.title}
         entry={entry}
         tone={statusTone(entry.status)}

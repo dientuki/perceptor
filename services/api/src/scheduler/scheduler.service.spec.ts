@@ -307,4 +307,37 @@ describe('SchedulerService', () => {
       expect(available).toBe(true);
     });
   });
+
+  // Spec 145, REQ-2 AC-1
+  describe('a task that requires music', () => {
+    const map = (musicEnabled?: string) => ({
+      schedule_refresh_artists_enabled: 'true',
+      schedule_refresh_artists_cron: '0 8 * * *',
+      ...(musicEnabled !== undefined && { music_enabled: musicEnabled }),
+    });
+    const listed = async () => (await service.list()).find((task) => task.id === 'refresh_artists');
+
+    it.each([undefined, 'false'])(
+      'is unavailable, unarmed and refused with no run row while music_enabled reads %s',
+      async (value) => {
+        settingsService.getMap.mockResolvedValue(map(value));
+
+        await service.arm();
+        await expect(service.runTask('refresh_artists', 'manual')).rejects.toMatchObject({
+          response: { i18n: { key: 'error.schedule.task_unavailable' } },
+        });
+        await service.runTask('refresh_artists', 'cron');
+
+        expect((await listed())?.available).toBe(false);
+        expect(schedulerRegistry.addCronJob).not.toHaveBeenCalled();
+        expect(prisma.scheduledTaskRun.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('is available only when music_enabled reads "true"', async () => {
+      settingsService.getMap.mockResolvedValue(map('true'));
+
+      expect((await listed())?.available).toBe(true);
+    });
+  });
 });

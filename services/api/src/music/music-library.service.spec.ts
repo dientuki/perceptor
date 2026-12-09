@@ -28,7 +28,10 @@ const USER = 'user-a';
 // to the album leaves it with a stranger's tracklist. Then (Spec 126, REQ-9 REQ-10 AC-12 AC-15)
 // an edition switch that replaces the tracks under a download orphans its files in the downloads
 // root, and a last-owner removal that deletes the rows before the unwind succeeds leaves a running
-// download and a folder nothing points at any more.
+// download and a folder nothing points at any more. Finally, a removal that deletes the album row
+// while someone still follows its artist takes it out of that artist's discography for good: the
+// discography is never re-read once synced, so the album can no longer be added back from the
+// artist page.
 describe('MusicLibraryService', () => {
   let service: MusicLibraryService;
   let prisma: Record<string, Record<string, jest.Mock>> & {
@@ -45,6 +48,7 @@ describe('MusicLibraryService', () => {
     lockEdition: jest.Mock;
     unwindForAlbums: jest.Mock;
     assertNotRetagging: jest.Mock;
+    assertNotCleaning: jest.Mock;
   };
 
   beforeEach(() => {
@@ -83,6 +87,7 @@ describe('MusicLibraryService', () => {
       userMusicArtist: {
         deleteMany: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       },
       $transaction: jest.fn(),
     } as never;
@@ -96,6 +101,7 @@ describe('MusicLibraryService', () => {
     acquisition = {
       lockEdition: jest.fn().mockResolvedValue(undefined),
       assertNotRetagging: jest.fn().mockResolvedValue(undefined),
+      assertNotCleaning: jest.fn().mockResolvedValue(undefined),
       unwindForAlbums: jest.fn().mockResolvedValue(undefined),
     };
     service = new MusicLibraryService(
@@ -194,6 +200,26 @@ describe('MusicLibraryService', () => {
       expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
     });
 
+    it('keeps the album in the discography, unowned, while anyone still follows the artist', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValue(0);
+      prisma.userMusicArtist.count.mockResolvedValue(1);
+
+      await expect(service.removeAlbum(10, USER)).resolves.toEqual({
+        deleted: false,
+        remainingOwners: 0,
+      });
+
+      expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
+      expect(prisma.userMusicAlbum.delete).toHaveBeenCalledWith({
+        where: { userId_albumId: { userId: USER, albumId: 10 } },
+      });
+      expect(prisma.userMusicArtist.count).toHaveBeenCalledWith({
+        where: { artistId: 7 },
+      });
+      expect(prisma.musicAlbum.delete).not.toHaveBeenCalled();
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+    });
+
     it('deletes the artist too when the last owner removes its last held album', async () => {
       prisma.userMusicAlbum.count.mockResolvedValue(0);
 
@@ -245,12 +271,27 @@ describe('MusicLibraryService', () => {
       });
     });
 
-    it('keeps the artist for another holder and drops only the albums nobody owns any more', async () => {
+    it('keeps the artist for another owner and drops the albums nobody owns once nobody follows it', async () => {
+      prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: 'user-b' }]);
+
+      await expect(service.removeArtist(7, USER)).resolves.toEqual({
+        deleted: false,
+        remainingOwners: 1,
+      });
+
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.deleteMany).toHaveBeenCalledWith({
+        where: { artistId: 7, users: { none: {} } },
+      });
+    });
+
+    it('keeps every album of the discography while another user still follows the artist', async () => {
       prisma.userMusicAlbum.findMany.mockResolvedValue([{ userId: 'user-b' }]);
       prisma.userMusicArtist.findMany.mockResolvedValue([
         { userId: 'user-b' },
         { userId: 'user-c' },
       ]);
+      prisma.userMusicArtist.count.mockResolvedValue(2);
 
       await expect(service.removeArtist(7, USER)).resolves.toEqual({
         deleted: false,
@@ -258,9 +299,7 @@ describe('MusicLibraryService', () => {
       });
 
       expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
-      expect(prisma.musicAlbum.deleteMany).toHaveBeenCalledWith({
-        where: { artistId: 7, users: { none: {} } },
-      });
+      expect(prisma.musicAlbum.deleteMany).not.toHaveBeenCalled();
     });
 
     it('unwinds the downloads of every album only the caller owns, and removes nothing when that fails', async () => {
@@ -307,6 +346,7 @@ describe('MusicLibraryService', () => {
       fake.userMusicArtist = {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
       return new MusicLibraryService(
         fake as unknown as PrismaService,

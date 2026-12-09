@@ -120,6 +120,9 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 130, REQ-10
     { key: 'schedule_refresh_artist_images_enabled', value: 'false' },
     { key: 'schedule_refresh_artist_images_cron', value: '0 7 * * *' },
+    // Spec 145, NFR-2
+    { key: 'schedule_refresh_artists_enabled', value: 'false' },
+    { key: 'schedule_refresh_artists_cron', value: '0 8 * * *' },
 
     // State the system writes about the media-server index rebuild (034), not
     // configuration a person sets — deliberately absent from

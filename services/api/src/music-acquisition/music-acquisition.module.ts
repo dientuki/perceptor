@@ -26,6 +26,9 @@ import {
   MusicFallbackService,
 } from './music-fallback.service';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
+import { MusicReplaceService } from './music-replace.service';
+import { MusicUploadService } from './music-upload.service';
+import { MusicUploadResolver } from './music-upload.resolver';
 import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
 
 // Spec 126, T005 T006 T007 T009; Spec 127, T005; Spec 128, T005 T007 T008; Spec 131, T007 T008 T010
@@ -60,6 +63,10 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     { provide: MUSIC_TORRENT_ATTACHER, useExisting: MusicTorrentService },
     MusicTorrentCleanupService,
     MusicTorrentServiceResolver,
+    // Spec 147, T006
+    MusicReplaceService,
+    MusicUploadService,
+    MusicUploadResolver,
   ],
   exports: [
     MusicTorrentService,
@@ -69,6 +76,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicLibraryPathsService,
     MusicFilingService,
     MusicRetagService,
+    MusicTorrentCleanupService,
+    MusicReplaceService,
   ],
 })
 export class MusicAcquisitionModule {}

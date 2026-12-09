@@ -31,6 +31,7 @@ import {
   MusicSource,
 } from './music-acquisition.service';
 import { MusicFallbackService } from './music-fallback.service';
+import { MusicReplaceService } from './music-replace.service';
 import { MusicTorrentFile } from './entities/music-torrent-file.entity';
 import { MusicTorrentAlbum } from './entities/music-torrent-album.entity';
 import {
@@ -60,6 +61,8 @@ import { MusicScannedFileInput } from './dto/music-scanned-file.input';
 export const METADATA_TIMEOUT_MS = 10 * 60 * 1000;
 
 const TORRENT_KINDS: SourceKind[] = ['TORRENT_SEARCH', 'TORRENT_FILE'];
+// Spec 147, REQ-5
+const MUSIC_SCAN_KINDS: SourceKind[] = [...TORRENT_KINDS, 'LOCAL_FOLDER'];
 const STARTED: SourceStatus[] = ['QUEUED', 'DOWNLOADING'];
 const TORRENT_FOLDER = 'music-torrent';
 // Spec 131, REQ-7
@@ -287,6 +290,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     private readonly convertQueue: MusicConvertQueueService,
     private readonly musicFiles: MusicFilesService,
     private readonly cleanup: MusicTorrentCleanupService,
+    private readonly replacer: MusicReplaceService,
   ) {}
 
   // Spec 131, REQ-7
@@ -303,7 +307,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     const waiting = await this.prisma.mediaSource.findMany({
       where: {
         musicAlbumId: { not: null },
-        kind: { in: TORRENT_KINDS },
+        kind: { in: MUSIC_SCAN_KINDS },
         status: 'READY',
         scanStartedAt: null,
       },
@@ -617,7 +621,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     const orphaned = await this.prisma.mediaSource.findMany({
       where: {
         musicAlbumId: { not: null },
-        kind: { in: TORRENT_KINDS },
+        kind: { in: MUSIC_SCAN_KINDS },
         status: 'READY',
         scanStartedAt: { not: null },
       },
@@ -775,7 +779,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     if (
       !source ||
       source.musicAlbumId === null ||
-      !TORRENT_KINDS.includes(source.kind)
+      !MUSIC_SCAN_KINDS.includes(source.kind)
     )
       throw gone();
     const { musicTorrent, ...rest } = source;
@@ -929,10 +933,12 @@ export class MusicTorrentService implements OnApplicationBootstrap {
   ): Promise<Download> {
     await this.capabilities.assertMusicEnabled();
     await this.ownedAlbumNames(albumId, userId);
-    const sourceId = await this.attach(albumId, {
-      ...input,
-      kind: 'TORRENT_SEARCH',
-    });
+    // Spec 147, REQ-6
+    const sourceId = await this.attach(
+      albumId,
+      { ...input, kind: 'TORRENT_SEARCH' },
+      userId,
+    );
     return this.acquisition.download(sourceId, userId);
   }
 
@@ -946,13 +952,17 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     await this.capabilities.assertMusicEnabled();
     await this.ownedAlbumNames(albumId, userId);
     const parsed = parseMagnet(magnet);
-    const sourceId = await this.attach(albumId, {
-      kind: 'TORRENT_FILE',
-      infoHash: parsed.infoHash,
-      urls: [magnet],
-      releaseTitle: parsed.displayName,
-      force,
-    });
+    const sourceId = await this.attach(
+      albumId,
+      {
+        kind: 'TORRENT_FILE',
+        infoHash: parsed.infoHash,
+        urls: [magnet],
+        releaseTitle: parsed.displayName,
+        force,
+      },
+      userId,
+    );
     return this.acquisition.download(sourceId, userId);
   }
 
@@ -999,11 +1009,16 @@ export class MusicTorrentService implements OnApplicationBootstrap {
   }
 
   // Spec 131, REQ-4 REQ-5 REQ-10; Spec 132, REQ-4
-  async attach(albumId: number, input: MusicTorrentAddInput): Promise<number> {
+  async attach(
+    albumId: number,
+    input: MusicTorrentAddInput,
+    replaceFor: string | null = null,
+  ): Promise<number> {
     const [sourceId] = await this.attachAll(
       [albumId],
       input,
       ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY,
+      replaceFor,
     );
     return sourceId;
   }
@@ -1013,7 +1028,9 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     albumIds: number[],
     input: MusicTorrentAddInput,
     busyKey: BusyKey,
+    replaceFor: string | null = null,
   ): Promise<number[]> {
+    const replacing = replaceFor !== null;
     const infoHash = (
       input.infoHash ?? (await resolveInfoHash(input.urls))
     ).toLowerCase();
@@ -1023,8 +1040,13 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     });
     if (holder) throw await this.alreadyAttached(holder);
     // Spec 144, REQ-12
-    for (const albumId of albumIds)
+    for (const albumId of albumIds) {
       await this.acquisition.assertNotRetagging(this.prisma, albumId);
+      // Spec 146, REQ-7
+      await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    }
+    // Spec 147, REQ-7 REQ-10
+    if (replacing) await this.replacer.assertAccepted(albumIds[0], input.force);
 
     const known = await this.prisma.musicTorrent.findUnique({
       where: { infoHash },
@@ -1036,7 +1058,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     if (live && input.autoAdded) throw autoAddedJoin(infoHash);
 
     const busy: { albumId: number; source: MusicSource }[] = [];
-    for (const albumId of albumIds) {
+    for (const albumId of replacing ? [] : albumIds) {
       const active = await this.acquisition.activeSource(this.prisma, albumId);
       if (!active) continue;
       if (live && (await this.onTorrent(this.prisma, active.id, live.id)))
@@ -1051,8 +1073,10 @@ export class MusicTorrentService implements OnApplicationBootstrap {
 
     if (known && !live) await this.retire(known.id, infoHash);
     for (const entry of busy) await this.acquisition.unwind([entry.source]);
-    for (const albumId of albumIds)
-      await this.acquisition.adoptHeld(albumId, null);
+    // Spec 147, REQ-6
+    if (!replacing)
+      for (const albumId of albumIds)
+        await this.acquisition.adoptHeld(albumId, null);
 
     const folder = join(
       TORRENT_FOLDER,
@@ -1073,6 +1097,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         live?.id ?? null,
         known?.id ?? null,
         fresh,
+        replacing,
       );
     } catch (err) {
       if (live !== null || !isUniqueViolation(err)) throw err;
@@ -1088,6 +1113,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         raced.id,
         known?.id ?? null,
         fresh,
+        replacing,
       );
     }
 
@@ -1113,6 +1139,20 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     }
     if (written.replaced.length > 0)
       await this.acquisition.unwind(written.replaced);
+    // Spec 147, REQ-6 REQ-11
+    if (replacing) {
+      try {
+        await this.replacer.replace({
+          albumId: albumIds[0],
+          newSourceId: written.sourceIds[0],
+          userId: replaceFor,
+          rowStatus: 'QUEUED',
+        });
+      } catch (err) {
+        await this.undoUnreplaced(written, albumIds[0], infoHash);
+        throw err;
+      }
+    }
     for (const albumId of albumIds)
       await this.titleStatus.recomputeMusicAlbum(albumId);
     return written.sourceIds;
@@ -1129,12 +1169,14 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       downloadPath: string;
       input: MusicTorrentAddInput;
     },
+    replacing = false,
   ): Promise<Written> {
     const { input } = fresh;
     return this.prisma.$transaction(async (tx) => {
       for (const albumId of [...albumIds].sort((a, b) => a - b)) {
         await this.acquisition.lockAlbum(tx, albumId);
         await this.acquisition.assertNotRetagging(tx, albumId);
+        await this.acquisition.assertNotCleaning(tx, albumId);
       }
 
       let torrent: { id: number; downloadPath: string } | null = null;
@@ -1158,7 +1200,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
           kept.add(albumId);
           continue;
         }
-        busy.push(albumId);
+        if (!replacing) busy.push(albumId);
       }
       if (busy.length > 0) throw await this.busyError(busyKey, busy);
 
@@ -1192,7 +1234,9 @@ export class MusicTorrentService implements OnApplicationBootstrap {
           sourceIds.push(active!.id);
           continue;
         }
-        const covered = await this.coveredTracks(tx, albumId);
+        const covered = replacing
+          ? await this.allTracks(tx, albumId)
+          : await this.coveredTracks(tx, albumId);
         const source = await tx.mediaSource.create({
           data: {
             kind: input.kind,
@@ -1230,6 +1274,19 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         replaced,
       };
     });
+  }
+
+  // Spec 147, REQ-6
+  private async allTracks(
+    tx: Prisma.TransactionClient,
+    albumId: number,
+  ): Promise<{ tracks: number[]; superseded: number[] }> {
+    const tracks = await tx.musicTrack.findMany({
+      where: { albumId },
+      select: { id: true },
+      orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+    });
+    return { tracks: tracks.map((track) => track.id), superseded: [] };
   }
 
   // Spec 131, REQ-4
@@ -1272,6 +1329,30 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         )
         .map((row) => row.id),
     };
+  }
+
+  // Spec 147, REQ-11
+  private async undoUnreplaced(
+    written: Written,
+    albumId: number,
+    infoHash: string,
+  ): Promise<void> {
+    const present = await this.prisma.mediaSource.findMany({
+      where: { musicAlbumId: albumId },
+      select: { id: true },
+    });
+    const others = present.filter(
+      (source) => !written.sourceIds.includes(source.id),
+    ).length;
+    if (others === 0 || written.joined) return;
+    try {
+      await this.qbittorrent.remove(infoHash, true);
+    } catch (err) {
+      this.logger.warn(
+        `music torrent ${infoHash}: new release not removed after a failed replace: ${describeTorrentClientFailure(err)}`,
+      );
+    }
+    await this.rollBack(written, [albumId]);
   }
 
   // Spec 132, REQ-4; Spec 131, REQ-4

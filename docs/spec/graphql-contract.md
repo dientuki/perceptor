@@ -4377,3 +4377,255 @@ Also: `genres: null` resets to the catalog (an empty list is `genres_invalid`); 
 "keep the file's"; there is no cancel message; `retag_running` is the one key for acquisition entry
 points; `total` counts adopted tracks. Job: `music-retag`, `{ retagItemId }`, on `music-convert`.
 Detail: `features/144-music-album-retag/spec.md`.
+
+## 145 — Music discography refresh
+
+```graphql
+enum CalendarEntryKind {
+  MOVIE
+  SHORT
+  EPISODES
+  ALBUM
+}
+
+type CalendarEntry {
+  # existing fields unchanged; mediaId is MusicAlbum.id when kind is ALBUM
+  """Null unless kind is ALBUM. The album's artist name."""
+  artistName: String
+  """Null unless kind is ALBUM. MusicArtist.id, for the artist page link."""
+  artistId: Int
+  """Null unless kind is ALBUM. True when the caller owns the album."""
+  inLibrary: Boolean
+}
+
+type Mutation {
+  """Starts a discography re-read of a followed artist and returns at once (spec 145, REQ-9)."""
+  refreshMusicArtist(id: Int!): MusicArtist!
+}
+```
+
+| Condition | Error |
+| :-- | :-- |
+| A sync of that artist already holds the claim | `ConflictException`, `error.music.discography_refresh_in_progress` (new) |
+| The caller does not follow the artist, or it does not exist | `NotFoundException`, `error.music.not_available` |
+| `music_enabled` is off | `ForbiddenException`, `error.media.type_disabled`, `{ type: 'music' }` |
+| Manual run of `refresh_artists` while music is off | `error.schedule.task_unavailable` |
+
+Rules both sides rely on:
+
+- `mediaId` is `MusicAlbum.id` for an `ALBUM` entry. There is no `albumId` field.
+- `artistName`, `artistId` and `inLibrary` are null, never `false`/`0`, for every other kind.
+- `refreshMusicArtist` returns before the re-read finishes, with `discographyPending: true`.
+- An `ALBUM` entry links to the album page when `inLibrary`, otherwise to the artist page.
+- `refresh_artists` appears in `scheduledTasks` with no new field.
+
+## 146 — Music library clean
+
+```graphql
+enum MusicAlbumCleanStatus { QUEUED RUNNING COMPLETED }
+
+enum MusicCleanOutcome { DELETED MISSING REFUSED FAILED }
+
+type MusicAlbumCleanFailure {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  reasonKey: String!
+}
+
+type MusicAlbumClean {
+  id: Int!
+  status: MusicAlbumCleanStatus!
+  total: Int!              # chosen tracks with a file, adopted ones included
+  processed: Int!
+  deleted: Int!
+  skippedAdopted: Int!
+  missing: Int!            # REQ-6: already gone, counts as cleaned
+  failed: Int!             # REFUSED + FAILED
+  failures: [MusicAlbumCleanFailure!]!
+  """True when the album is to be removed once the clean succeeds (REQ-11)."""
+  removeAfter: Boolean!
+  """True once that removal ran. False while pending, or when it was abandoned."""
+  removed: Boolean!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+type MusicAlbum {
+  # every existing field unchanged
+  """The latest clean of the album, null when it was never cleaned."""
+  lastClean: MusicAlbumClean
+  """Tracks holding a file Perceptor filed, the ones a whole-album clean would delete."""
+  cleanableTrackCount: Int!
+}
+
+type MusicTrack {
+  # every existing field unchanged
+  """True when the track holds a file Perceptor filed (not adopted): a clean would delete it."""
+  cleanable: Boolean!
+}
+
+"""Worker only (service token). Claims the item, like musicRetagItem."""
+type MusicCleanItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!    # the track's filePath, relative to outputRoot
+  albumFolder: String!     # the album's library folder, relative to outputRoot (REQ-3)
+}
+
+type Query {
+  musicCleanItem(id: Int!): MusicCleanItemDetails!                 # service only
+}
+
+type Mutation {
+  """Null trackIds cleans the whole album (REQ-1), else those tracks (REQ-2)."""
+  cleanMusicAlbum(albumId: Int!, trackIds: [Int!], removeAfter: Boolean = false): MusicAlbumClean!
+  musicCleanItemStarted(id: Int!): Boolean!                        # service only
+  musicCleanItemFinished(id: Int!, outcome: MusicCleanOutcome!, reasonKey: String): Boolean!   # service only
+}
+```
+
+`removeMusicAlbum` is unchanged. The Remove dialog's checkbox (REQ-11) calls
+`cleanMusicAlbum(albumId, null, removeAfter: true)` instead; `api` runs `removeMusicAlbum`'s logic
+for the requesting user when the clean completes with `failed: 0`.
+
+Cross-service rules not in the SDL:
+
+- `cleanMusicAlbum` is user principal only, calls `assertMusicEnabled` and checks that the caller
+  owns the album.
+- It creates one item per chosen track that is filed and not adopted, and enqueues one
+  `music-clean` job per item, `{ cleanItemId }`, on `music-convert`. Adopted tracks are counted into
+  `skippedAdopted` at creation and never reach the `worker`.
+- `musicCleanItem` answers `error.music.download_gone` for an item whose album was removed; the
+  `worker` abandons it silently (`126`'s posture).
+- The `worker` checks REQ-3 against `outputRoot`/`albumFolder`/`relativePath` before deleting and
+  reports `REFUSED` with `error.music.clean_refused` on any mismatch. A file already absent is
+  reported `MISSING`.
+- `musicCleanItemFinished` is idempotent, as in `144`. On `DELETED` or `MISSING`, `api` clears the
+  track (REQ-5) and recomputes its status in the same call. `reasonKey` is required for `REFUSED`
+  and `FAILED` and ignored otherwise.
+- After the last item, `api` notifies the media server once when `deleted > 0` (REQ-10), then runs
+  the removal when `removeAfter` and `failed: 0` (REQ-11).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Album not owned by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| A track id is not of this album | `BadRequestException`, new `error.music.clean_track_invalid` | `Uno de los temas no pertenece a este álbum.` |
+| Nothing deletable among the chosen tracks | `BadRequestException`, new `error.music.clean_nothing` | `No hay archivos de Perceptor para borrar en esta selección.` |
+| A clean of the album is queued or running | `ConflictException`, new `error.music.clean_running` | `Ya se están borrando archivos de este álbum.` |
+| A track of the album is downloading, converting or being filed | `ConflictException`, new `error.music.clean_busy` | `Hay pistas de este álbum en proceso. Esperá a que terminen para borrar archivos.` |
+| A retag of the album is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
+| An acquisition entry point, edition switch or retag of an album with a clean queued or running | `ConflictException`, `error.music.clean_running` | `Ya se están borrando archivos de este álbum.` |
+| Item outcome: path outside the album folder, not a regular file, a symbolic link | `reasonKey` `error.music.clean_refused` | `El archivo no está donde Perceptor lo dejó; no se borró.` |
+| Item outcome: the delete itself failed (permissions, I/O) | `reasonKey` `error.music.clean_failed` | `No se pudo borrar el archivo.` |
+| Item outcome: `worker` crashed twice on the item | `reasonKey` `error.music.clean_interrupted` | `El borrado se interrumpió.` |
+
+What each consumer does with them:
+
+- `web`: thrown keys are shown inline in the confirmation, which stays open; the "Limpiar" button
+  stays disabled while `lastClean.status` is `QUEUED`/`RUNNING`; failure `reasonKey`s are translated
+  in the outcome list; a `removeAfter` clean whose removal was abandoned says so beside the outcome.
+- `worker`: `download_gone` abandons the item and reports nothing; any other refusal of a report is
+  logged and the item stops, as in `144`.
+
+Also: `removeMusicAlbum` keeps its signature; `failed` counts `REFUSED` + `FAILED`; `MISSING` is
+success and does not block `removeAfter`; `total` counts adopted tracks; the `worker` never sends
+`clean_interrupted`; there is no cancel message; `clean_running` is the one key for acquisition entry
+points, the edition switch and the retag during a clean. Job: `music-clean`,
+`{ cleanItemId: number }`, on `music-convert`. Since `0.1.2`, an absent album folder is `REFUSED`,
+never `MISSING`. Detail: `features/146-music-library-clean/spec.md`.
+
+## 147 — Music album replace
+
+The album page offers the same three acquisition buttons as an episode (torrent search, files, magnet). Whatever the user uses, the album is replaced as a whole. `force` means "the user accepted the replacement warning" (`087`). Frozen delta (0.2.0); detail in `features/147-music-album-replace/spec.md`.
+
+```graphql
+type MusicAlbum {
+  # every existing field unchanged
+  """Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7)."""
+  libraryFileCount: Int!
+  """True while the album has an acquisition in flight that a replace would cancel (REQ-7)."""
+  acquisitionInFlight: Boolean!
+}
+
+type MusicAlbumUploadSession {
+  mediaSourceId: Int!
+  albumId: Int!
+}
+
+type Mutation {
+  """
+  Unchanged signatures. Since 147, an accepted call (force: true, or nothing to replace) replaces the
+  whole album (REQ-6). Without force on an album with files or work in flight it is refused with
+  error.music.album_replace_required.
+  """
+  addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+  addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
+
+  """Opens an upload session for the album (REQ-4). Same force rule as above."""
+  startMusicAlbumUpload(albumId: Int!, force: Boolean = false): MusicAlbumUploadSession!
+  """
+  Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file
+  was uploaded, and under REQ-10's conditions, with the session left open.
+  """
+  finishMusicAlbumUpload(mediaSourceId: Int!): MusicAlbum!
+}
+```
+
+```graphql
+type Mutation {
+  """Mints a tus ticket for an open album upload session the caller owns (REQ-4)."""
+  createMusicAlbumUploadTicket(mediaSourceId: Int!): UploadTicket!
+}
+
+type MusicTrack {
+  # every existing field unchanged
+  """Where the file came from: YOUTUBE, TORRENT or, since 147, UPLOAD. Null as before."""
+  source: String
+}
+```
+
+The tus upload uses the existing session metadata key, `mediaSourceId`, exactly as a season upload
+session does (`068`); no new metadata key. `createUploadTicket` and `createSeasonUploadTicket` are
+unchanged.
+
+`MusicAlbum.lastClean` (`146`) is how the album page shows the replace's clean (REQ-9): a
+replace creates an ordinary `MusicAlbumClean` with `removeAfter: false`. `146`'s
+`MusicCleanItemDetails` is unchanged: `api` decides whether an adopted file may be deleted before it
+answers the `worker`, so the `worker` needs no new field.
+
+`addTorrentToMusicAlbums`/`addMagnetToMusicAlbums` (`132`, artist page) are unchanged and do not
+replace.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Album not owned by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| Album holds files or work in flight and `force` is not set | `ConflictException`, new `error.music.album_replace_required` `{ files, inFlight }` | `Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.` |
+| A clean of the album is queued or running (also on `finishMusicAlbumUpload`) | `ConflictException`, `error.music.clean_running` (existing, `146`) | `Ya se están borrando archivos de este álbum.` |
+| A retag of the album is queued or running (also on `finishMusicAlbumUpload`) | `ConflictException`, `error.music.retag_running` (existing, `144`) | `Ya se están actualizando las etiquetas de este álbum.` |
+| Upload: a file whose extension is not audio or `.cue` | tus `415` before the upload starts, new `error.music.upload_not_audio` | `Solo se aceptan archivos de audio y .cue.` |
+| Upload: the session is missing or not the caller's | `error.upload.session_not_found` (existing, `068`) | as today |
+| Upload: the ticket was minted for another session | tus `403`, `error.upload.ticket_wrong_source` (existing, `068`) | as today |
+| Upload: the session is already closed | `error.upload.session_closed` / `session_not_open` (existing, `068`) | as today |
+| Upload: more than one target key in the metadata | `error.upload.target_ambiguous` (existing) | as today |
+| `finishMusicAlbumUpload` with no file uploaded | `BadRequestException`, `error.upload.session_empty` (existing, `068`) | as today |
+| Torrent/magnet: every existing refusal of `131`/`132` | unchanged (`error.magnet.*`, `torrent_client_unauthorized`, `torrent_client_rejected`, hash held by a video title) | as today |
+
+`error.music.album_source_busy` is no longer answered by `addTorrentToMusicAlbum`/
+`addMagnetToMusicAlbum`. `album_replace_required` takes its place there, and the artist-page
+mutations keep `albums_source_busy`.
+
+What each consumer does with them:
+
+- `web`: `album_replace_required` shows the replacement warning (REQ-7) in the open modal, and
+  accepting it repeats the call with `force: true`. The two counts come from `libraryFileCount` and
+  `acquisitionInFlight` so the warning can be shown before the first call. Every other key is shown
+  inline in the modal, which stays open. The files modal refuses a wrong extension before calling
+  tus and shows the same message.
+- `worker`: nothing changes. A clean item reaches it only when `api` allowed it, and an uploaded set
+  reaches it as an ordinary `music-torrent-scan` job (`api` lists the files).
+
+Also: `acquisitionInFlight` ignores the album's own open upload session; `MusicCleanItemDetails` is unchanged (the `worker` is not part of this feature).

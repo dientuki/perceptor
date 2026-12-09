@@ -68,14 +68,30 @@ export type AcquisitionTarget =
       // Spec 036, REQ-25
       audioMandatory: boolean;
       audioLanguages: Language[];
+    }
+  // Spec 147, REQ-1 REQ-7
+  | {
+      kind: "musicAlbum";
+      albumId: string;
+      albumTitle: string;
+      artistName: string;
+      libraryFileCount: number;
+      acquisitionInFlight: boolean;
+      otherOwners: number;
     };
+
+// Spec 147: the targets of the video search modal, which has no album case
+export type VideoAcquisitionTarget = Exclude<
+  AcquisitionTarget,
+  { kind: "musicAlbum" }
+>;
 
 // Spec 068, REQ-1; Spec 059, REQ-2
 export type FileAcquisitionTarget = AcquisitionTarget;
 
 export type SingleFileAcquisitionTarget = Exclude<
   FileAcquisitionTarget,
-  { kind: "season" }
+  { kind: "season" | "musicAlbum" }
 >;
 
 // The discriminated return of every acquisition Server Action (magnet,

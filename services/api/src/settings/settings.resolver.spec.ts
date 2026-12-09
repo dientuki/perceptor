@@ -155,6 +155,17 @@ describe('SettingsResolver updateSettings re-arm guard', () => {
     expect(schedulerService.arm).toHaveBeenCalledTimes(1);
   });
 
+  // Spec 145, REQ-2
+  it('calls arm() when a submission changes only music_enabled', async () => {
+    const { resolver, schedulerService } = buildResolver({
+      music_enabled: 'true',
+    });
+
+    await resolver.updateSettings([{ key: 'music_enabled', value: 'false' }]);
+
+    expect(schedulerService.arm).toHaveBeenCalledTimes(1);
+  });
+
   it('does not call arm() when the submission does not change movies_enabled/shows_enabled', async () => {
     const { resolver, schedulerService } = buildResolver({
       movies_enabled: 'true',

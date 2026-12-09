@@ -189,6 +189,18 @@ describe('MusicConversionService', () => {
       });
     });
 
+    // Spec 147, REQ-8
+    it('records the final file but enqueues no filing while a clean is open', async () => {
+      const id = await download(0, '1-1.webm');
+      await writeFinal('1-1.opus');
+      h.prisma.seed('musicAlbumClean', { albumId: h.album.id });
+
+      await h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000);
+
+      expect(row().convertedAt).toBeInstanceOf(Date);
+      expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
+    });
+
     it('enqueues the filing once the final file is recorded, and not again on the repeat', async () => {
       const id = await download(0, '1-1.webm');
       await writeFinal('1-1.opus');

@@ -23,6 +23,57 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `147-music-album-replace` (implemented, 2 of 16 ACs ticked)
+
+**Scope.** `api`, `web`. Migration `20261209042346_music_album_replace`. Contract: `graphql-contract.md` § 147; `schema.gql` adds only the spec delta. Constitution 1.14.0 (Article XII exception 5 widened). `worker` and `music` untouched.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 191 suites, 3575 tests passed (dev stack; two matcher cases added after a real upload, spec 141 amendments 0.2.0 and 0.3.0) / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1452 keys match |
+| `web` lint | fails tree-wide as on `HEAD`: 133 errors, 65 warnings (unchanged) |
+| `bin/comments` | PASS: api 3683, web 685 |
+| `prisma` | 85 migrations, dev database up to date |
+| Live manual pass | partial: AC-1 observed in the pane; the magnet modal's warning shown for an album with a file (cancelled) and absent for one with none; a replace on a throwaway album (fake files in `Music-dev`, fake magnets) deleted both files incl. the adopted one and swapped the in-flight torrent in qBittorrent; the upload and failure paths not run |
+
+## 2026-12-09: `146-music-library-clean` (implemented, 2 of 13 ACs ticked)
+
+**Scope.** `api`, `worker`, `web`. Migration `20261209031841_music_album_clean`. Contract:
+`graphql-contract.md` § 146; `schema.gql` adds only the spec delta (the diff also reorders blocks).
+Constitution 1.13.0 (Article XII exception 5).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 189 suites, 3532 tests passed (dev stack) / 0 errors |
+| `worker` tests / typecheck | 87 files, 1511 tests passed / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1441 keys match |
+| `web` lint | fails tree-wide as on `HEAD`: 133 errors, 65 warnings |
+| `music` | untouched, not re-measured |
+| `bin/comments` | PASS: api 3606, web 662, worker 806 |
+| `prisma` | 84 migrations, dev database up to date |
+| Live pass | partial, no signed-in session: runs and items seeded in the dev database over throwaway files in `Music-dev`, real `worker` and `api`. Delete, already-gone, symbolic link refused (link and target kept), adopted file kept, one notify per album, remove-after done and abandoned, restart recovery from a simulated mid-clean state. Fixtures removed afterwards |
+
+**Amendment 0.1.2** (same day): an absent album folder is refused, so a dropped library mount no
+longer reads as already gone (unit test, not run live).
+
+**Known gaps.** If `api` dies between an item settling and its status recompute or the after-run
+steps, nothing retries them. Read from the code, not reproduced.
+
+## 2026-12-08: `145-music-discography-refresh` (implemented, 10 of 10 ACs ticked)
+
+**Scope.** `api`, `web`. Migration `20261209010000_music_discography_attempted_at` (spec `0.2.0`,
+added after the live pass). Contract: `graphql-contract.md` § 145; `schema.gql` +15 lines,
+exactly the spec delta.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 188 suites, 3501 tests passed (dev stack, after `0.2.0`) / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1404 keys match |
+| `worker`, `music` | untouched, not re-measured |
+| `bin/comments` | PASS: api 3540, web 631 |
+| Live pass | throwaway `db`, `redis`, `api`, `web` with real iTunes and MusicBrainz, empty media roots: AC-1…AC-4, AC-6…AC-9 and AC-5's first half. AC-5's second half and AC-10 by unit test |
+| Observed | catalog 502/503s left several syncs unstamped and the task picked them first again; fixed in `0.2.0` (unit test, not re-run live) |
+
 ## 2026-12-08: `144-music-album-retag` (implemented, 13 of 13 ACs observed)
 
 **Scope.** `api`, `worker`, `web`. Migration `20261208051247_music_album_retag`. Contract:

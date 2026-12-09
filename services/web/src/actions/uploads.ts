@@ -173,3 +173,109 @@ export async function finishSeasonUploadAction(
 
   return { success: true };
 }
+
+export type StartMusicAlbumUploadResult =
+  | { success: true; mediaSourceId: number; albumId: number }
+  | { error: string; errorKey?: string };
+
+// Spec 147, REQ-4 REQ-12
+const START_MUSIC_ALBUM_UPLOAD_MUTATION = `
+  mutation StartMusicAlbumUpload($albumId: Int!, $force: Boolean) {
+    startMusicAlbumUpload(albumId: $albumId, force: $force) {
+      mediaSourceId
+      albumId
+    }
+  }
+`;
+
+export async function startMusicAlbumUploadAction(
+  albumId: number,
+  force = false,
+): Promise<StartMusicAlbumUploadResult> {
+  const { data, errors } = await fetchGraphQL<{
+    startMusicAlbumUpload: { mediaSourceId: number; albumId: number };
+  }>(START_MUSIC_ALBUM_UPLOAD_MUTATION, { albumId, force });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.startMusicAlbumUpload) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.ticketMissing") };
+  }
+
+  return { success: true, ...data.startMusicAlbumUpload };
+}
+
+// Spec 147, NFR-3
+const CREATE_MUSIC_ALBUM_UPLOAD_TICKET_MUTATION = `
+  mutation CreateMusicAlbumUploadTicket($mediaSourceId: Int!) {
+    createMusicAlbumUploadTicket(mediaSourceId: $mediaSourceId) {
+      token
+      expiresAt
+    }
+  }
+`;
+
+export async function createMusicAlbumUploadTicketAction(
+  mediaSourceId: number,
+): Promise<CreateUploadTicketResult> {
+  const { data, errors } = await fetchGraphQL<{
+    createMusicAlbumUploadTicket: Omit<UploadTicket, "endpoint">;
+  }>(CREATE_MUSIC_ALBUM_UPLOAD_TICKET_MUTATION, { mediaSourceId });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.createMusicAlbumUploadTicket) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.ticketMissing") };
+  }
+
+  const endpoint = process.env.PUBLIC_UPLOAD_URL;
+  if (!endpoint) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.endpointNotConfigured") };
+  }
+
+  return {
+    success: true,
+    ticket: {
+      ...data.createMusicAlbumUploadTicket,
+      endpoint: await withRequestScheme(endpoint),
+    },
+  };
+}
+
+// Spec 147, REQ-12
+const FINISH_MUSIC_ALBUM_UPLOAD_MUTATION = `
+  mutation FinishMusicAlbumUpload($mediaSourceId: Int!) {
+    finishMusicAlbumUpload(mediaSourceId: $mediaSourceId) {
+      id
+    }
+  }
+`;
+
+export async function finishMusicAlbumUploadAction(
+  mediaSourceId: number,
+): Promise<FinishSeasonUploadResult> {
+  const { data, errors } = await fetchGraphQL<{
+    finishMusicAlbumUpload: { id: number };
+  }>(FINISH_MUSIC_ALBUM_UPLOAD_MUTATION, { mediaSourceId });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.finishMusicAlbumUpload) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.ticketMissing") };
+  }
+
+  return { success: true };
+}

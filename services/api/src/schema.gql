@@ -359,7 +359,12 @@ type MusicTrack {
   artistCredit: String
 
   """
-  Where the file the track holds was downloaded from: YOUTUBE or TORRENT. Null while no file exists
+  True when the track holds a file Perceptor filed (not adopted): a clean would delete it.
+  """
+  cleanable: Boolean!
+
+  """
+  Where the file the track holds was downloaded from: YOUTUBE, TORRENT or, since 147, UPLOAD. Null while no file exists
   or for a track adopted from the library.
   """
   source: String
@@ -597,6 +602,24 @@ type MusicAlbum {
 
   """The latest retag of the album, null when it was never retagged."""
   lastRetag: MusicAlbumRetag
+
+  """
+  Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7).
+  """
+  libraryFileCount: Int!
+
+  """
+  True while the album has an acquisition in flight that a replace would cancel (REQ-7).
+  """
+  acquisitionInFlight: Boolean!
+
+  """The latest clean of the album, null when it was never cleaned."""
+  lastClean: MusicAlbumClean
+
+  """
+  Tracks holding a file Perceptor filed, the ones a whole-album clean would delete.
+  """
+  cleanableTrackCount: Int!
   artist: MusicArtist!
 }
 
@@ -748,6 +771,11 @@ type MusicTorrentAlbum {
   Already scanned (REQ-7): no folder can be assigned to or taken from it.
   """
   scanned: Boolean!
+}
+
+type MusicAlbumUploadSession {
+  mediaSourceId: Int!
+  albumId: Int!
 }
 
 """Service principal only (REQ-7)."""
@@ -1230,73 +1258,6 @@ type LibraryTagMigrationItemDetails {
   tracks: [LibraryTagMigrationTrack!]!
 }
 
-type MediaSearchResult {
-  id: Int!
-  title: String!
-  releaseDate: String
-  posterUrl: String
-  originalLanguage: String!
-  overview: String
-  type: String!
-  status: String
-  mediaId: Int
-  inLibrary: Boolean!
-  isShort: Boolean!
-}
-
-type MediaRef {
-  id: Int!
-  type: String!
-}
-
-type MediaCapabilities {
-  moviesEnabled: Boolean!
-  showsEnabled: Boolean!
-  shortsEnabled: Boolean!
-  catalogKeyConfigured: Boolean!
-
-  """
-  True while at least one subtitle provider is configured (121 REQ-16). Never exposes any credential.
-  """
-  subtitleSearchAvailable: Boolean!
-
-  """
-  True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.
-  """
-  listImportEnabled: Boolean!
-  musicEnabled: Boolean!
-}
-
-type FfprobeLog {
-  id: Int!
-  file: String!
-  ffprobe: String!
-  createdAt: DateTime!
-}
-
-type TmdbList {
-  id: Int!
-  tmdbListId: Int!
-  name: String!
-  lastImportedAt: DateTime
-  lastError: String
-
-  """
-  Items TMDB reported for the list at its last successful read; null until then (109 0.2.0).
-  """
-  itemCount: Int
-
-  """
-  Films of this list the caller owns today (seen by the list), ordered by title.
-  """
-  movies: [Movie!]!
-
-  """
-  Series of this list the caller owns today (seen by the list), ordered by title.
-  """
-  shows: [Show!]!
-}
-
 type MusicArtistSearchResult {
   mbid: String
 
@@ -1474,6 +1435,117 @@ type MusicEdition {
   selected: Boolean!
 }
 
+type MusicAlbumCleanFailure {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  title: String!
+  reasonKey: String!
+}
+
+type MusicAlbumClean {
+  id: Int!
+  status: MusicAlbumCleanStatus!
+  total: Int!
+  processed: Int!
+  deleted: Int!
+  skippedAdopted: Int!
+  missing: Int!
+  failed: Int!
+  failures: [MusicAlbumCleanFailure!]!
+
+  """True when the album is to be removed once the clean succeeds (REQ-11)."""
+  removeAfter: Boolean!
+
+  """
+  True once that removal ran. False while pending, or when it was abandoned.
+  """
+  removed: Boolean!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum MusicAlbumCleanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+"""Worker only (service token). Claims the item, like musicRetagItem."""
+type MusicCleanItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!
+  albumFolder: String!
+}
+
+type MediaSearchResult {
+  id: Int!
+  title: String!
+  releaseDate: String
+  posterUrl: String
+  originalLanguage: String!
+  overview: String
+  type: String!
+  status: String
+  mediaId: Int
+  inLibrary: Boolean!
+  isShort: Boolean!
+}
+
+type MediaRef {
+  id: Int!
+  type: String!
+}
+
+type MediaCapabilities {
+  moviesEnabled: Boolean!
+  showsEnabled: Boolean!
+  shortsEnabled: Boolean!
+  catalogKeyConfigured: Boolean!
+
+  """
+  True while at least one subtitle provider is configured (121 REQ-16). Never exposes any credential.
+  """
+  subtitleSearchAvailable: Boolean!
+
+  """
+  True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.
+  """
+  listImportEnabled: Boolean!
+  musicEnabled: Boolean!
+}
+
+type FfprobeLog {
+  id: Int!
+  file: String!
+  ffprobe: String!
+  createdAt: DateTime!
+}
+
+type TmdbList {
+  id: Int!
+  tmdbListId: Int!
+  name: String!
+  lastImportedAt: DateTime
+  lastError: String
+
+  """
+  Items TMDB reported for the list at its last successful read; null until then (109 0.2.0).
+  """
+  itemCount: Int
+
+  """
+  Films of this list the caller owns today (seen by the list), ordered by title.
+  """
+  movies: [Movie!]!
+
+  """
+  Series of this list the caller owns today (seen by the list), ordered by title.
+  """
+  shows: [Show!]!
+}
+
 type SubtitleProvider {
   kind: SubtitleProviderKind!
 
@@ -1602,6 +1674,15 @@ type CalendarEntry {
   Null unless kind is MOVIE or SHORT. The release types whose date is this entry's day, ordered THEATRICAL, DIGITAL, PHYSICAL. Empty when the film has no typed date and the entry sits on releaseDate (093 REQ-6).
   """
   releaseTypes: [MovieReleaseType!]
+
+  """Null unless kind is ALBUM. The album's artist name."""
+  artistName: String
+
+  """Null unless kind is ALBUM. MusicArtist.id, for the artist page link."""
+  artistId: Int
+
+  """Null unless kind is ALBUM. True when the caller owns the album."""
+  inLibrary: Boolean
 }
 
 """
@@ -1611,6 +1692,7 @@ enum CalendarEntryKind {
   MOVIE
   SHORT
   EPISODES
+  ALBUM
 }
 
 enum MovieReleaseType {
@@ -1819,6 +1901,12 @@ type Query {
   Worker only (service token). Claims the item: from this call until its outcome is reported, the title reads busy (REQ-17).
   """
   libraryTagMigrationItem(id: Int!): LibraryTagMigrationItemDetails!
+  musicCleanItem(id: Int!): MusicCleanItemDetails!
+  searchMusic(query: String!): MusicSearchResults!
+  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24, search: String): MusicLibraryPage!
+  musicArtist(id: Int!): MusicArtist
+  musicAlbum(id: Int!): MusicAlbum
+  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
   mediaCapabilities: MediaCapabilities!
   searchMedia(query: String!, type: String!): [MediaSearchResult!]!
   searchAllMedia(query: String!): [MediaSearchResult!]!
@@ -1838,11 +1926,6 @@ type Query {
   One of the caller's lists; null for an id that is not theirs (109 0.2.0).
   """
   tmdbList(id: Int!): TmdbList
-  searchMusic(query: String!): MusicSearchResults!
-  musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24, search: String): MusicLibraryPage!
-  musicArtist(id: Int!): MusicArtist
-  musicAlbum(id: Int!): MusicAlbum
-  musicAlbumEditions(albumId: Int!): [MusicEdition!]!
 
   """
   How this installation is reachable as this container has it loaded: routing mode, domain, the four published-service ports/URLs, and the upload endpoint this container expects — never process.env wholesale, never a fabricated host.
@@ -2111,7 +2194,15 @@ type Mutation {
   retagMusicAlbum(albumId: Int!): MusicAlbumRetag!
   musicRetagItemStarted(id: Int!): Boolean!
   musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
+
+  """
+  Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.
+  """
   addTorrentToMusicAlbum(albumId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Download!
+
+  """
+  Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.
+  """
   addMagnetToMusicAlbum(albumId: Int!, magnet: String!, force: Boolean = false): Download!
 
   """
@@ -2130,6 +2221,16 @@ type Mutation {
   musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
   musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!
   musicTorrentScanFailed(mediaSourceId: Int!, errorKey: String!): Boolean!
+
+  """
+  Opens an upload session for the album (REQ-4). Same force rule as the torrent and magnet mutations.
+  """
+  startMusicAlbumUpload(albumId: Int!, force: Boolean = false): MusicAlbumUploadSession!
+
+  """
+  Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file was uploaded, and under REQ-10 conditions, with the session left open.
+  """
+  finishMusicAlbumUpload(mediaSourceId: Int!): MusicAlbum!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""
@@ -2186,6 +2287,11 @@ type Mutation {
   finishSeasonUpload(mediaSourceId: Int!): Season!
   createUploadTicket(movieId: Int, episodeId: Int, force: Boolean = false): UploadTicket!
   createSeasonUploadTicket(mediaSourceId: Int!): UploadTicket!
+
+  """
+  Mints a tus ticket for an open album upload session the caller owns (REQ-4).
+  """
+  createMusicAlbumUploadTicket(mediaSourceId: Int!): UploadTicket!
 
   """Envía un release elegido a qBittorrent y lo asocia al episodio"""
   addTorrentToEpisode(episodeId: Int!, infoHash: String, urls: [String!]!, releaseTitle: String, force: Boolean = false): Episode!
@@ -2268,25 +2374,23 @@ type Mutation {
   Worker only. Idempotent: a repeated report for the same item is acknowledged and ignored.
   """
   libraryTagMigrationItemFinished(id: Int!, outcome: LibraryTagOutcome!, reasonKey: String): Boolean!
-  addMedia(tmdbId: Int!, type: String!): MediaRef!
-
-  """The worker reports one raw ffprobe payload before an encode starts"""
-  recordFfprobe(file: String!, ffprobe: String!): FfprobeLog!
-
-  """Delete one recorded ffprobe payload by id"""
-  deleteFfprobeLog(id: Int!): Boolean!
 
   """
-  Trigger a registered scheduled task immediately, regardless of its cadence
+  Null trackIds cleans the whole album (REQ-1), else those tracks (REQ-2).
   """
-  runScheduledTask(id: String!): ScheduledTask!
-  addTmdbList(reference: String!): TmdbList!
-  removeTmdbList(id: Int!): Boolean!
+  cleanMusicAlbum(albumId: Int!, trackIds: [Int!], removeAfter: Boolean = false): MusicAlbumClean!
+  musicCleanItemStarted(id: Int!): Boolean!
+  musicCleanItemFinished(id: Int!, outcome: MusicCleanOutcome!, reasonKey: String): Boolean!
 
   """
   Registers the artist and follows its whole discography. Returns before the discography arrives.
   """
   addMusicArtist(mbid: String, source: MusicCatalogSource, sourceId: String): MusicArtist!
+
+  """
+  Starts a discography re-read of a followed artist and returns at once (spec 145, REQ-9).
+  """
+  refreshMusicArtist(id: Int!): MusicArtist!
 
   """
   Registers one album (release group) and its artist; adds only that album to the caller's library.
@@ -2304,6 +2408,20 @@ type Mutation {
   Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
   """
   setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
+  addMedia(tmdbId: Int!, type: String!): MediaRef!
+
+  """The worker reports one raw ffprobe payload before an encode starts"""
+  recordFfprobe(file: String!, ffprobe: String!): FfprobeLog!
+
+  """Delete one recorded ffprobe payload by id"""
+  deleteFfprobeLog(id: Int!): Boolean!
+
+  """
+  Trigger a registered scheduled task immediately, regardless of its cadence
+  """
+  runScheduledTask(id: String!): ScheduledTask!
+  addTmdbList(reference: String!): TmdbList!
+  removeTmdbList(id: Int!): Boolean!
 
   """
   Starts a 103 subtitle search for a film the caller owns that already holds a file (106).
@@ -2582,6 +2700,13 @@ enum LibraryTagOutcome {
   UNCHANGED
   BUSY
   MISSING
+  FAILED
+}
+
+enum MusicCleanOutcome {
+  DELETED
+  MISSING
+  REFUSED
   FAILED
 }
 

@@ -34,6 +34,8 @@ const SCHEDULE_SETTING_KEYS = [
   ]),
   'movies_enabled',
   'shows_enabled',
+  // Spec 145, REQ-2
+  'music_enabled',
 ];
 
 // The four keys a media-server index rebuild depends on. Only these, and

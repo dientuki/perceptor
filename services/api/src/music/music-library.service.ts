@@ -65,6 +65,16 @@ const ALBUM_ORDER: Record<
   ],
 };
 
+export interface CalendarAlbum {
+  id: number;
+  title: string;
+  firstReleaseDate: string | null;
+  status: string;
+  artistId: number;
+  artistName: string;
+  inLibrary: boolean;
+}
+
 export type EditionReference = { editionMbid: string } | { editionSourceId: string };
 
 // Spec 142, REQ-13
@@ -488,6 +498,7 @@ export class MusicLibraryService {
   ): Promise<void> {
     // Spec 144, REQ-12
     await this.acquisition.assertNotRetagging(this.prisma, albumId);
+    await this.acquisition.assertNotCleaning(this.prisma, albumId);
     await this.acquisition.unwindForAlbums([albumId]);
 
     await this.prisma.$transaction(async (tx) => {
@@ -546,6 +557,9 @@ export class MusicLibraryService {
         where: { albumId: id },
       });
       if (remainingOwners > 0) return { deleted: false, remainingOwners };
+      if (await this.isFollowedByAnyone(tx, album.artistId)) {
+        return { deleted: false, remainingOwners: 0 };
+      }
 
       await tx.musicAlbum.delete({ where: { id } });
       const artistHolders = await this.holdersOf(tx, album.artistId);
@@ -591,9 +605,11 @@ export class MusicLibraryService {
         await tx.musicArtist.delete({ where: { id } });
         return { deleted: true, remainingOwners: 0 };
       }
-      await tx.musicAlbum.deleteMany({
-        where: { artistId: id, users: { none: {} } },
-      });
+      if (!(await this.isFollowedByAnyone(tx, id))) {
+        await tx.musicAlbum.deleteMany({
+          where: { artistId: id, users: { none: {} } },
+        });
+      }
       return { deleted: false, remainingOwners };
     });
   }
@@ -723,6 +739,13 @@ export class MusicLibraryService {
     return album;
   }
 
+  private async isFollowedByAnyone(
+    tx: Prisma.TransactionClient,
+    artistId: number,
+  ): Promise<boolean> {
+    return (await tx.userMusicArtist.count({ where: { artistId } })) > 0;
+  }
+
   private async holdersOf(
     tx: Prisma.TransactionClient,
     artistId: number,
@@ -737,5 +760,33 @@ export class MusicLibraryService {
       select: { userId: true },
     });
     return new Set([...owners, ...followers].map((row) => row.userId)).size;
+  }
+
+  // Spec 145, REQ-11 REQ-12
+  async findAlbumsReleasedBetween(
+    userId: string,
+    fromDay: string,
+    toExclusiveDay: string,
+  ): Promise<CalendarAlbum[]> {
+    const albums = await this.prisma.musicAlbum.findMany({
+      where: {
+        firstReleaseDate: { gte: fromDay, lt: toExclusiveDay },
+        OR: [ownedAlbumWhere(userId), { artist: { users: { some: { userId } } } }],
+      },
+      select: {
+        id: true,
+        title: true,
+        firstReleaseDate: true,
+        status: true,
+        artist: { select: { id: true, name: true } },
+        users: { where: { userId }, select: { userId: true } },
+      },
+    });
+    return albums.map(({ artist, users, ...album }) => ({
+      ...album,
+      artistId: artist.id,
+      artistName: artist.name,
+      inLibrary: users.length > 0,
+    }));
   }
 }

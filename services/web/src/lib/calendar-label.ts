@@ -25,10 +25,24 @@ export function releaseTypePrefix(
     .join("");
 }
 
+// Spec 145, REQ-12
+export function calendarEntryHref(entry: CalendarEntry): string | null {
+  if (entry.kind === "EPISODES") return `/shows/${entry.mediaId}`;
+  if (entry.kind !== "ALBUM") return `/movies/${entry.mediaId}`;
+  if (entry.inLibrary) return `/music/albums/${entry.mediaId}`;
+  return entry.artistId === null ? null : `/music/artists/${entry.artistId}`;
+}
+
 export function calendarEntryLabel(
   entry: CalendarEntry,
   translate: (key: ReleaseTypeKey) => string,
 ): string {
+  // Spec 145, REQ-12
+  if (entry.kind === "ALBUM") {
+    return entry.artistName
+      ? `${entry.artistName} — ${entry.title}`
+      : entry.title;
+  }
   if (entry.kind !== "EPISODES") {
     return `${releaseTypePrefix(entry.releaseTypes, translate)}${entry.title}`;
   }

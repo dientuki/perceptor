@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { MoviesService } from '@/movies/movies.service';
 import { ShowsService } from '@/shows/shows.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
+import { MusicLibraryService } from '@/music/music-library.service';
+import { isFullDay } from '@/music/release-date';
 import { parseCalendarRange } from './calendar-range';
 import { movieReleaseDays } from './movie-release-days';
 import { groupEpisodes } from './group-episodes';
@@ -18,6 +20,7 @@ export class CalendarService {
     private readonly moviesService: MoviesService,
     private readonly showsService: ShowsService,
     private readonly mediaCapabilitiesService: MediaCapabilitiesService,
+    private readonly musicLibraryService: MusicLibraryService,
   ) {}
 
   async list(userId: string, from: string, to: string): Promise<CalendarEntry[]> {
@@ -62,10 +65,33 @@ export class CalendarService {
       }
     }
 
+    // Spec 145, REQ-11 REQ-12
+    if (capabilities.musicEnabled) {
+      const albums = await this.musicLibraryService.findAlbumsReleasedBetween(
+        userId,
+        range.from.toISOString().slice(0, 10),
+        range.toExclusive.toISOString().slice(0, 10),
+      );
+      for (const album of albums) {
+        if (!isFullDay(album.firstReleaseDate)) continue;
+        entries.push({
+          kind: CalendarEntryKind.ALBUM,
+          mediaId: album.id,
+          title: album.title,
+          date: album.firstReleaseDate,
+          status: album.status,
+          artistName: album.artistName,
+          artistId: album.artistId,
+          inLibrary: album.inLibrary,
+        });
+      }
+    }
+
     return entries.sort(
       (a, b) =>
         compareText(a.date, b.date) ||
         compareText(a.title, b.title) ||
+        compareText(a.artistName ?? '', b.artistName ?? '') ||
         (a.seasonNumber ?? 0) - (b.seasonNumber ?? 0) ||
         (a.firstEpisodeNumber ?? 0) - (b.firstEpisodeNumber ?? 0),
     );

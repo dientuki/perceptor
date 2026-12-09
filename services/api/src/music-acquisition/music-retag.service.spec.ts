@@ -103,6 +103,14 @@ describe('MusicRetagService', () => {
     expect(h.prisma.rows('musicAlbumRetag')).toHaveLength(1);
   });
 
+  // Spec 146, REQ-7
+  it('refuses while a clean of the album is open', async () => {
+    h.prisma.seed('musicAlbumClean', { albumId: h.album.id });
+
+    expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
+    expect(h.prisma.rows('musicAlbumRetag')).toHaveLength(0);
+  });
+
   it.each(['QUEUED', 'DOWNLOADING', 'ENCODING', 'PAUSED', 'DOWNLOADED'])(
     'refuses while a track reads %s',
     async (status) => {

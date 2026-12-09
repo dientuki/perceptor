@@ -151,6 +151,7 @@ const BOOLEAN_KEYS = [
   "schedule_acquire_episodes_enabled",
   "schedule_import_lists_enabled",
   "schedule_refresh_artist_images_enabled",
+  "schedule_refresh_artists_enabled",
 ] as const;
 
 const LIST_KEYS = [

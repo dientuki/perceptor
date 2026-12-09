@@ -535,7 +535,7 @@ describe('music torrent controls', () => {
         { hash: HASH, state: 'downloading', progress: 0.4 },
       ]);
 
-      await h.torrents.addMagnet(h.album.id, MAGNET, false, OWNER);
+      await h.torrents.addMagnet(h.album.id, MAGNET, true, OWNER);
 
       expect(h.torrent.add).not.toHaveBeenCalled();
       expect(h.torrent.remove).not.toHaveBeenCalled();
