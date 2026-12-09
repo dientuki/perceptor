@@ -27,7 +27,7 @@ import { useModal } from "@/hooks/useModal";
 import { formatDate } from "@/lib/format";
 import { replaceableSubtitleLanguages } from "@/lib/replaceable-subtitle-languages";
 import type { Language } from "@/types/languages";
-import type { AcquisitionTarget } from "@/types/media";
+import type { VideoAcquisitionTarget } from "@/types/media";
 
 function EpisodeRow({
   episode,
@@ -179,9 +179,8 @@ export default function SeasonAccordion({
   const t = useTranslations("shows.seasonAccordion");
   const hasEpisodes = season.episodes.length > 0;
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [activeTarget, setActiveTarget] = useState<AcquisitionTarget | null>(
-    null,
-  );
+  const [activeTarget, setActiveTarget] =
+    useState<VideoAcquisitionTarget | null>(null);
 
   const {
     isOpen: isFileModalOpen,

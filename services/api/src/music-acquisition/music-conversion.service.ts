@@ -11,6 +11,7 @@ import { MusicFilesService, segmentNumber } from './music-files.service';
 import { normalizeBitrateMode } from './source-quality';
 import { dropSupersededFiles } from './music-superseded-files';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
+import { hasOpenClean } from './clean-run';
 
 // Spec 136, REQ-7
 export type MusicSourceFacts = {
@@ -292,6 +293,12 @@ export class MusicConversionService implements OnApplicationBootstrap {
       finalPath,
     );
     await this.titleStatus.recomputeMusicTrack(row.trackId);
+    // Spec 147, REQ-8
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: row.trackId },
+      select: { albumId: true },
+    });
+    if (track && (await hasOpenClean(this.prisma, track.albumId))) return true;
     // Spec 128, REQ-2 NFR-9
     if (!(await this.convertQueue.enqueueFiling(id))) {
       this.logger.warn(

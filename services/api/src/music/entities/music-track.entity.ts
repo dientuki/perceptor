@@ -65,4 +65,11 @@ export class MusicTrack {
   artistCredit: string | null;
 
   filePath?: string | null;
+
+  // Spec 146, REQ-2 REQ-4
+  @Field({
+    description:
+      'True when the track holds a file Perceptor filed (not adopted): a clean would delete it.',
+  })
+  cleanable: boolean;
 }

@@ -23,10 +23,12 @@ import type {
   MusicActionError,
   MusicAddResult,
   MusicAlbum,
+  MusicAlbumCleanResult,
   MusicAlbumGenresResult,
   MusicAlbumRetagResult,
   MusicAlbumSort,
   MusicArtist,
+  MusicArtistRefreshResult,
   MusicCandidatesResult,
   MusicCatalogReference,
   MusicEdition,
@@ -76,6 +78,7 @@ const TRACK_FIELDS = `
   audioBitrateKbps
   artistCredit
   source
+  cleanable
   lastError {
     stage
     key
@@ -101,6 +104,29 @@ const RETAG_FIELDS = `
     title
     reasonKey
   }
+  startedAt
+  finishedAt
+`;
+
+// Spec 146, REQ-9
+const CLEAN_FIELDS = `
+  id
+  status
+  total
+  processed
+  deleted
+  skippedAdopted
+  missing
+  failed
+  failures {
+    trackId
+    discNumber
+    position
+    title
+    reasonKey
+  }
+  removeAfter
+  removed
   startedAt
   finishedAt
 `;
@@ -220,6 +246,12 @@ const MUSIC_ALBUM_QUERY = `
       lastRetag {
         ${RETAG_FIELDS}
       }
+      cleanableTrackCount
+      libraryFileCount
+      acquisitionInFlight
+      lastClean {
+        ${CLEAN_FIELDS}
+      }
       tracks {
         ${TRACK_FIELDS}
       }
@@ -307,6 +339,15 @@ const RETAG_MUSIC_ALBUM_MUTATION = `
   }
 `;
 
+// Spec 146, REQ-1 REQ-2 REQ-11
+const CLEAN_MUSIC_ALBUM_MUTATION = `
+  mutation CleanMusicAlbum($albumId: Int!, $trackIds: [Int!], $removeAfter: Boolean) {
+    cleanMusicAlbum(albumId: $albumId, trackIds: $trackIds, removeAfter: $removeAfter) {
+      id
+    }
+  }
+`;
+
 const REMOVE_MUSIC_ARTIST_MUTATION = `
   mutation RemoveMusicArtist($id: Int!) {
     removeMusicArtist(id: $id) {
@@ -366,6 +407,16 @@ const ACQUIRE_MUSIC_ARTIST_MUTATION = `
   mutation AcquireMusicArtist($artistId: Int!) {
     acquireMusicArtist(artistId: $artistId) {
       ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
+// Spec 145, REQ-9
+const REFRESH_MUSIC_ARTIST_MUTATION = `
+  mutation RefreshMusicArtist($id: Int!) {
+    refreshMusicArtist(id: $id) {
+      id
+      discographyPending
     }
   }
 `;
@@ -637,6 +688,25 @@ export async function retagMusicAlbumAction(
   return { success: true };
 }
 
+// Spec 146, REQ-1 REQ-2 REQ-11
+export async function cleanMusicAlbumAction(
+  albumId: string,
+  trackIds: string[] | null,
+  removeAfter: boolean,
+): Promise<MusicAlbumCleanResult> {
+  const result = await runMutation<{
+    cleanMusicAlbum: { id: number } | null;
+  }>(CLEAN_MUSIC_ALBUM_MUTATION, {
+    albumId: Number(albumId),
+    trackIds: trackIds === null ? null : trackIds.map(Number),
+    removeAfter,
+  });
+  if ("error" in result) return result;
+  if (!result.data.cleanMusicAlbum) return connectionFailed();
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
+}
+
 // Spec 125, REQ-16
 export async function removeMusicArtistAction(
   id: string,
@@ -735,6 +805,19 @@ export async function acquireMusicArtistAction(
   if (!downloads) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, downloads };
+}
+
+// Spec 145, REQ-9 REQ-10
+export async function refreshMusicArtistAction(
+  id: string,
+): Promise<MusicArtistRefreshResult> {
+  const result = await runMutation<{
+    refreshMusicArtist: { id: number; discographyPending: boolean } | null;
+  }>(REFRESH_MUSIC_ARTIST_MUTATION, { id: Number(id) });
+  if ("error" in result) return result;
+  if (!result.data.refreshMusicArtist) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
 }
 
 // Spec 126, REQ-6

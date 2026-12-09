@@ -100,6 +100,8 @@ export function toMusicTrack(row: MusicTrackRow): MusicTrack {
     youtubeChosenByUser: row.youtubeChosenByUser,
     artistCredit: row.artistCredit,
     filePath: row.filePath,
+    // Spec 146, REQ-2 REQ-4
+    cleanable: row.filePath !== null && !row.fileAdopted,
   };
 }
 

@@ -1,11 +1,11 @@
-import { Magnet } from "lucide-react";
+import { Magnet, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 type Props = {
   source: string | null;
 };
 
-// Spec 126, REQ-2; Spec 131, REQ-2
+// Spec 126, REQ-2; Spec 131, REQ-2; Spec 147, REQ-5
 export default function TrackSourceIcon({ source }: Props) {
   const t = useTranslations("music.acquisition.source");
 
@@ -31,6 +31,19 @@ export default function TrackSourceIcon({ source }: Props) {
     return (
       <span role="img" aria-label={t("TORRENT")} title={t("TORRENT")}>
         <Magnet
+          size={20}
+          className="shrink-0 text-gray-500 dark:text-gray-400"
+          aria-hidden
+        />
+      </span>
+    );
+  }
+
+  // Spec 147, REQ-5
+  if (source === "UPLOAD") {
+    return (
+      <span role="img" aria-label={t("UPLOAD")} title={t("UPLOAD")}>
+        <Upload
           size={20}
           className="shrink-0 text-gray-500 dark:text-gray-400"
           aria-hidden

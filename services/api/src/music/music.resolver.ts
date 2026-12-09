@@ -102,6 +102,19 @@ export class MusicResolver {
     return this.registration.addArtistByReference({ mbid, source, sourceId }, callerId(principal));
   }
 
+  @Mutation(() => MusicArtist, {
+    name: 'refreshMusicArtist',
+    description:
+      'Starts a discography re-read of a followed artist and returns at once (spec 145, REQ-9).',
+  })
+  async refreshMusicArtist(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    await this.capabilities.assertMusicEnabled();
+    return this.registration.refreshArtist(id, callerId(principal));
+  }
+
   @Mutation(() => MusicAlbum, {
     name: 'addMusicAlbum',
     description:

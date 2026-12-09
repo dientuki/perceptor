@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import {
+  cleanMusicAlbumAction,
   removeMusicAlbumAction,
   removeMusicArtistAction,
 } from "@/actions/music";
@@ -16,17 +17,21 @@ type Props = {
   kind: "artist" | "album";
   id: string;
   title: string;
+  cleanableTrackCount?: number;
+  otherOwners?: number;
   className?: string;
 };
 
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
 
-// Spec 125, REQ-16
+// Spec 125, REQ-16; Spec 146, REQ-8 REQ-11
 export default function RemoveMusicButton({
   kind,
   id,
   title,
+  cleanableTrackCount = 0,
+  otherOwners = 0,
   className,
 }: Props) {
   const t = useTranslations("music.remove");
@@ -34,9 +39,12 @@ export default function RemoveMusicButton({
   const { isOpen, openModal, closeModal } = useModal();
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [deleteFiles, setDeleteFiles] = useState(false);
+  const canDeleteFiles = kind === "album" && cleanableTrackCount > 0;
 
   const handleOpen = () => {
     setError(null);
+    setDeleteFiles(false);
     openModal();
   };
 
@@ -44,6 +52,17 @@ export default function RemoveMusicButton({
     setIsPending(true);
     setError(null);
     try {
+      // Spec 146, REQ-11
+      if (canDeleteFiles && deleteFiles) {
+        const cleaning = await cleanMusicAlbumAction(id, null, true);
+        if ("error" in cleaning) {
+          setError(cleaning.error);
+          return;
+        }
+        closeModal();
+        router.refresh();
+        return;
+      }
       const result =
         kind === "artist"
           ? await removeMusicArtistAction(id)
@@ -94,6 +113,27 @@ export default function RemoveMusicButton({
                 b: bold,
               })}
             </p>
+            {canDeleteFiles && (
+              <div className="space-y-2">
+                <label className="flex items-center gap-3 text-gray-800 max-md:min-h-11 dark:text-white/90">
+                  <input
+                    type="checkbox"
+                    checked={deleteFiles}
+                    disabled={isPending}
+                    onChange={(event) => setDeleteFiles(event.target.checked)}
+                  />
+                  {t("deleteFiles")}
+                </label>
+                {deleteFiles && (
+                  <div className="space-y-1 text-warning-600 dark:text-warning-400">
+                    <p>
+                      {t("deleteFilesWarning", { count: cleanableTrackCount })}
+                    </p>
+                    {otherOwners > 0 && <p>{t("deleteFilesShared")}</p>}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
             <Button

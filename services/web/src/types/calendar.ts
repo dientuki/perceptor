@@ -1,4 +1,4 @@
-export type CalendarEntryKind = "MOVIE" | "SHORT" | "EPISODES";
+export type CalendarEntryKind = "MOVIE" | "SHORT" | "EPISODES" | "ALBUM";
 
 export type MovieReleaseType = "THEATRICAL" | "DIGITAL" | "PHYSICAL";
 
@@ -15,4 +15,7 @@ export type CalendarEntry = {
   episodeCount: number | null;
   completedCount: number | null;
   releaseTypes: MovieReleaseType[] | null;
+  artistName: string | null;
+  artistId: number | null;
+  inLibrary: boolean | null;
 };

@@ -1,5 +1,5 @@
 "use client";
-import { Video } from "lucide-react";
+import { FileAudio, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type React from "react";
@@ -7,11 +7,15 @@ import { useRef, useState } from "react";
 import * as tus from "tus-js-client";
 import { deleteDownloadAction } from "@/actions/downloads";
 import {
+  createMusicAlbumUploadTicketAction,
   createSeasonUploadTicketAction,
+  finishMusicAlbumUploadAction,
   finishSeasonUploadAction,
+  startMusicAlbumUploadAction,
   startSeasonUploadAction,
 } from "@/actions/uploads";
 import Label from "@/components/form/Label";
+import AlbumReplaceWarning from "@/components/import/AlbumReplaceWarning";
 import ReplaceWarning from "@/components/import/ReplaceWarning";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
@@ -21,12 +25,16 @@ import {
 } from "@/lib/acquisition-target";
 import type { AcquisitionTarget } from "@/types/media";
 
-type SeasonTarget = Extract<AcquisitionTarget, { kind: "season" }>;
+// Spec 147, REQ-4
+type SessionTarget = Extract<
+  AcquisitionTarget,
+  { kind: "season" | "musicAlbum" }
+>;
 
 interface ImportSeasonFilesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  target: SeasonTarget | null;
+  target: SessionTarget | null;
 }
 
 type FileState =
@@ -66,10 +74,41 @@ const MAX_CONCURRENT = 4;
 
 const ERROR_KEY_PREFIX = "error.";
 
-const ALREADY_COMPLETED_KEY = "error.season.already_completed";
+const ALREADY_COMPLETED_KEYS = new Set([
+  "error.season.already_completed",
+  // Spec 147, REQ-7
+  "error.music.album_replace_required",
+]);
+// Spec 147, REQ-12
+const FINISH_REFUSED_KEYS = new Set([
+  "error.music.clean_running",
+  "error.music.retag_running",
+]);
 const TICKET_EXPIRED_KEY = "error.upload.ticket_expired";
 const SESSION_EMPTY_KEY = "error.upload.session_empty";
 const SUPERSEDED_KEY = "error.upload.superseded";
+
+// Spec 147, REQ-4
+const MUSIC_EXTENSIONS = [
+  ".flac",
+  ".mp3",
+  ".m4a",
+  ".ogg",
+  ".opus",
+  ".wav",
+  ".ape",
+  ".wv",
+  ".aiff",
+  ".alac",
+  ".cue",
+];
+const MUSIC_ACCEPT = MUSIC_EXTENSIONS.join(",");
+const VIDEO_ACCEPT = "video/*,.mkv,.mp4,.avi";
+
+function isMusicFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  return MUSIC_EXTENSIONS.some((extension) => lower.endsWith(extension));
+}
 
 const HALTING_KEYS = new Set([
   "error.upload.ticket_wrong_source",
@@ -136,7 +175,9 @@ export default function ImportSeasonFilesModal({
   onClose,
   target,
 }: ImportSeasonFilesModalProps) {
-  const t = useTranslations("import.season");
+  const tSeasonFiles = useTranslations("import.season");
+  const tMusicUpload = useTranslations("music.upload");
+  const tMusicReplace = useTranslations("music.replace");
   const tReplace = useTranslations("import.replace");
   const tSeason = useTranslations("shows.seasonAccordion");
   const tErrors = useTranslations("errors");
@@ -146,11 +187,14 @@ export default function ImportSeasonFilesModal({
   const [replaceConfirmed, setReplaceConfirmed] = useState(false);
   const [needsReplace, setNeedsReplace] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
+  const [canRetryFinish, setCanRetryFinish] = useState(false);
   const engineRef = useRef<Engine>(createEngine());
   const pendingFilesRef = useRef<File[]>([]);
   const router = useRouter();
 
   const isCompleted = target !== null && isAcquisitionTargetCompleted(target);
+  const isMusicAlbum = target?.kind === "musicAlbum";
+  const t = tSeasonFiles;
 
   const reset = () => {
     engineRef.current = createEngine();
@@ -161,6 +205,7 @@ export default function ImportSeasonFilesModal({
     setReplaceConfirmed(false);
     setNeedsReplace(false);
     setConfirmingClose(false);
+    setCanRetryFinish(false);
   };
 
   const translateKey = (
@@ -227,12 +272,23 @@ export default function ImportSeasonFilesModal({
       return;
     }
 
-    const result = await finishSeasonUploadAction(mediaSourceId);
+    setCanRetryFinish(false);
+    const result = isMusicAlbum
+      ? await finishMusicAlbumUploadAction(mediaSourceId)
+      : await finishSeasonUploadAction(mediaSourceId);
     if (engine.cancelled) return;
     if ("success" in result) {
       reset();
       onClose();
       router.refresh();
+      return;
+    }
+    // Spec 147, REQ-12
+    if (result.errorKey && FINISH_REFUSED_KEYS.has(result.errorKey)) {
+      engine.finalized = false;
+      setError(result.error);
+      setCanRetryFinish(true);
+      setPhase("halted");
       return;
     }
     if (result.errorKey === SESSION_EMPTY_KEY) {
@@ -327,7 +383,9 @@ export default function ImportSeasonFilesModal({
     const mediaSourceId = engine.mediaSourceId;
     if (mediaSourceId === null) return;
     engine.active.add(index);
-    const ticketResult = await createSeasonUploadTicketAction(mediaSourceId);
+    const ticketResult = isMusicAlbum
+      ? await createMusicAlbumUploadTicketAction(mediaSourceId)
+      : await createSeasonUploadTicketAction(mediaSourceId);
     if (engine.cancelled || engine.halted) return;
     if ("error" in ticketResult) {
       engine.active.delete(index);
@@ -375,12 +433,12 @@ export default function ImportSeasonFilesModal({
   const begin = async (files: File[], force: boolean) => {
     if (!target) return;
     setError(null);
-    const started = await startSeasonUploadAction(
-      Number(target.season.id),
-      force,
-    );
+    const started =
+      target.kind === "musicAlbum"
+        ? await startMusicAlbumUploadAction(Number(target.albumId), force)
+        : await startSeasonUploadAction(Number(target.season.id), force);
     if ("error" in started) {
-      if (started.errorKey === ALREADY_COMPLETED_KEY) {
+      if (started.errorKey && ALREADY_COMPLETED_KEYS.has(started.errorKey)) {
         pendingFilesRef.current = files;
         setNeedsReplace(true);
         return;
@@ -409,6 +467,12 @@ export default function ImportSeasonFilesModal({
   const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
+    // Spec 147, REQ-4 AC-6
+    if (isMusicAlbum && !files.every((file) => isMusicFile(file.name))) {
+      e.target.value = "";
+      setError(tErrors("music.upload_not_audio"));
+      return;
+    }
     void begin(files, isCompleted && replaceConfirmed);
   };
 
@@ -486,6 +550,10 @@ export default function ImportSeasonFilesModal({
   const targetLabel = buildAcquisitionTargetLabel(target, (n) =>
     tSeason("seasonLabel", { number: n }),
   );
+  const bold = (chunks: React.ReactNode) => (
+    <span className="font-medium text-gray-800 dark:text-white">{chunks}</span>
+  );
+  const TitleIcon = target.kind === "musicAlbum" ? FileAudio : Video;
 
   const totalBytes = rows.reduce((sum, row) => sum + row.size, 0);
   const sentBytes = rows.reduce((sum, row) => sum + row.sent, 0);
@@ -502,28 +570,37 @@ export default function ImportSeasonFilesModal({
       <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
         <div className="px-2 pr-14">
           <h4 className="mb-2 text-2xl font-semibold text-gray-800 dark:text-white/90 flex items-center gap-2">
-            <Video className="size-6 text-blue-500" />
-            {t("title")}
+            <TitleIcon className="size-6 text-blue-500" />
+            {target.kind === "musicAlbum" ? tMusicUpload("title") : t("title")}
           </h4>
           <p className="mb-6 text-gray-500 dark:text-gray-400 lg:mb-7">
-            {t.rich("description", {
-              target: targetLabel,
-              b: (chunks) => (
-                <span className="font-medium text-gray-800 dark:text-white">
-                  {chunks}
-                </span>
-              ),
-            })}
+            {target.kind === "musicAlbum"
+              ? tMusicUpload.rich("description", {
+                  target: targetLabel,
+                  b: bold,
+                })
+              : t.rich("description", { target: targetLabel, b: bold })}
           </p>
         </div>
 
         <div className="px-2">
           {showReplaceWarning && (
             <>
-              <ReplaceWarning target={targetLabel} />
+              {target.kind === "musicAlbum" ? (
+                <AlbumReplaceWarning
+                  target={targetLabel}
+                  files={target.libraryFileCount}
+                  inFlight={target.acquisitionInFlight}
+                  otherOwners={target.otherOwners}
+                />
+              ) : (
+                <ReplaceWarning target={targetLabel} />
+              )}
               <div className="flex items-center gap-3 lg:justify-end">
                 <Button size="sm" type="button" onClick={handleConfirmReplace}>
-                  {tReplace("confirm")}
+                  {target.kind === "musicAlbum"
+                    ? tMusicReplace("confirm")
+                    : tReplace("confirm")}
                 </Button>
               </div>
             </>
@@ -535,7 +612,7 @@ export default function ImportSeasonFilesModal({
               <input
                 type="file"
                 multiple
-                accept="video/*,.mkv,.mp4,.avi"
+                accept={isMusicAlbum ? MUSIC_ACCEPT : VIDEO_ACCEPT}
                 onChange={handleFilesChange}
                 className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-gray-800 shadow-theme-xs file:mr-4 file:rounded-md file:border-0 file:bg-brand-500 file:px-3 file:py-1.5 file:text-white hover:file:bg-brand-600 dark:border-gray-700 dark:text-white/90"
               />
@@ -613,6 +690,18 @@ export default function ImportSeasonFilesModal({
                 {phase === "paused" && (
                   <Button size="sm" type="button" onClick={handleResume}>
                     {t("resume")}
+                  </Button>
+                )}
+                {canRetryFinish && (
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      void finalize(rows);
+                    }}
+                  >
+                    {tMusicUpload("retryFinish")}
                   </Button>
                 )}
                 {phase !== "finalizing" && (

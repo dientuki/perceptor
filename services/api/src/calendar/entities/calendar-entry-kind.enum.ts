@@ -4,6 +4,7 @@ export enum CalendarEntryKind {
   MOVIE = 'MOVIE',
   SHORT = 'SHORT',
   EPISODES = 'EPISODES',
+  ALBUM = 'ALBUM',
 }
 
 registerEnumType(CalendarEntryKind, {

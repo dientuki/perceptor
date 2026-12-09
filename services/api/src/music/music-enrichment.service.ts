@@ -3,12 +3,14 @@ import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
+import { MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { normalizeArtistName, sameAlbum } from './catalog/album-match';
 import {
   chooseRelease,
   LayoutTrack,
   matchTracks,
   sameReleaseTitle,
+  withoutArtistPrefix,
 } from './catalog/musicbrainz-release-match';
 import {
   countryOfArtist,
@@ -222,15 +224,11 @@ export class MusicEnrichmentService {
     const artistMbid = await this.musicBrainzArtistOf(album);
     const groups =
       artistMbid === null
-        ? (await this.musicBrainz.searchAlbumReleaseGroups(
-            searchableTitle(album.title),
-            album.artistName,
-          )).filter(
-            (group) =>
-              normalizeArtistName(group.artistName) === normalizeArtistName(album.artistName),
-          )
+        ? await this.searchByTitle(album)
         : ((await this.orNull(this.musicBrainz.releaseGroupsOfArtist(artistMbid))) ?? []);
-    const titled = groups.filter((group) => sameReleaseTitle(album.title, group.title));
+    const titled = groups.filter((group) =>
+      sameReleaseTitle(album.title, group.title, album.artistName),
+    );
     const editions = await editionsWithTrackCount(
       this.musicBrainz,
       titled.map((group) => group.mbid),
@@ -306,6 +304,26 @@ export class MusicEnrichmentService {
     if (artistMbid === null && album.mbid !== null && matchedArtist) {
       await this.catalogLinks.linkMatchedRelease(album.artistId, matchedArtist);
     }
+  }
+
+  // Spec 142, REQ-19 REQ-23
+  private async searchByTitle(album: EnrichableAlbum) {
+    const titles = [
+      ...new Set([album.title, withoutArtistPrefix(album.title, album.artistName)]),
+    ].map(searchableTitle);
+    const found = new Map<string, MbReleaseGroup>();
+    for (const title of new Set(titles)) {
+      for (const group of await this.musicBrainz.searchAlbumReleaseGroups(
+        title,
+        album.artistName,
+      )) {
+        if (normalizeArtistName(group.artistName) !== normalizeArtistName(album.artistName)) {
+          continue;
+        }
+        if (!found.has(group.mbid)) found.set(group.mbid, group);
+      }
+    }
+    return [...found.values()];
   }
 
   // Spec 142, REQ-22

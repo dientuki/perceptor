@@ -9,6 +9,7 @@ import { SettingsService } from '@/settings/settings.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicFileDetails } from './entities/music-file-details.entity';
+import { hasOpenClean } from './clean-run';
 import { MusicFilesService } from './music-files.service';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicCoverService } from './music-cover.service';
@@ -95,15 +96,17 @@ export class MusicFilingService implements OnApplicationBootstrap {
 
   // Spec 128, NFR-9
   async backfill(): Promise<number> {
-    const rows = await this.prisma.musicTrackDownload.findMany({
-      where: {
-        ...PENDING_FILING,
-        fileStartedAt: null,
-        relativePath: { not: null },
-      },
-      select: { id: true },
-      orderBy: { id: 'asc' },
-    });
+    const rows = await this.notCleaning(
+      await this.prisma.musicTrackDownload.findMany({
+        where: {
+          ...PENDING_FILING,
+          fileStartedAt: null,
+          relativePath: { not: null },
+        },
+        select: { id: true, mediaSourceId: true },
+        orderBy: { id: 'asc' },
+      }),
+    );
     let enqueued = 0;
     for (const row of rows) {
       if (await this.convertQueue.enqueueFiling(row.id)) enqueued += 1;
@@ -115,17 +118,61 @@ export class MusicFilingService implements OnApplicationBootstrap {
     return enqueued;
   }
 
+  // Spec 147, REQ-8
+  async enqueuePendingForAlbum(albumId: number): Promise<number> {
+    if (await hasOpenClean(this.prisma, albumId)) return 0;
+    const rows = await this.prisma.musicTrackDownload.findMany({
+      where: {
+        ...PENDING_FILING,
+        fileStartedAt: null,
+        relativePath: { not: null },
+        mediaSource: { musicAlbumId: albumId },
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    let enqueued = 0;
+    for (const row of rows) {
+      if (await this.convertQueue.enqueueFiling(row.id)) enqueued += 1;
+    }
+    return enqueued;
+  }
+
+  // Spec 147, REQ-8
+  private async notCleaning<T extends { mediaSourceId: number }>(
+    rows: T[],
+  ): Promise<T[]> {
+    if (rows.length === 0) return rows;
+    const sources = await this.prisma.mediaSource.findMany({
+      where: { id: { in: [...new Set(rows.map((row) => row.mediaSourceId))] } },
+      select: { id: true, musicAlbumId: true },
+    });
+    const cleaning = new Set<number>();
+    for (const albumId of new Set(sources.map((s) => s.musicAlbumId))) {
+      if (albumId !== null && (await hasOpenClean(this.prisma, albumId)))
+        cleaning.add(albumId);
+    }
+    const blocked = new Set(
+      sources
+        .filter((s) => s.musicAlbumId !== null && cleaning.has(s.musicAlbumId))
+        .map((s) => s.id),
+    );
+    return rows.filter((row) => !blocked.has(row.mediaSourceId));
+  }
+
   // Spec 128, NFR-4 AC-11
   async reconcileOrphans(): Promise<number> {
-    const orphaned = await this.prisma.musicTrackDownload.findMany({
-      where: { ...PENDING_FILING, fileStartedAt: { not: null } },
-      select: {
-        id: true,
-        mediaSourceId: true,
-        trackId: true,
-        fileOrphanCount: true,
-      },
-    });
+    const orphaned = await this.notCleaning(
+      await this.prisma.musicTrackDownload.findMany({
+        where: { ...PENDING_FILING, fileStartedAt: { not: null } },
+        select: {
+          id: true,
+          mediaSourceId: true,
+          trackId: true,
+          fileOrphanCount: true,
+        },
+      }),
+    );
     for (const row of orphaned) {
       const guard = {
         id: row.id,
@@ -169,6 +216,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
     const row = await this.liveRow(id);
     if (!awaitingFiling(row)) throw gone();
     const track = await this.trackOf(row.trackId);
+    // Spec 147, REQ-8
+    if (await hasOpenClean(this.prisma, track.albumId)) throw gone();
     const album = await this.prisma.musicAlbum.findUniqueOrThrow({
       where: { id: track.albumId },
     });

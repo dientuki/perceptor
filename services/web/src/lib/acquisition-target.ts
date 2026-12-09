@@ -19,6 +19,9 @@ export function isAcquisitionTargetCompleted(
       return target.season.episodes.some(
         (episode) => episode.status === "COMPLETED",
       );
+    // Spec 147, REQ-7
+    case "musicAlbum":
+      return target.libraryFileCount > 0 || target.acquisitionInFlight;
   }
 }
 
@@ -39,5 +42,8 @@ export function buildAcquisitionTargetLabel(
       return `${target.showTitle} S${String(target.seasonNumber).padStart(2, "0")}E${String(target.episode.episodeNumber).padStart(2, "0")}`;
     case "season":
       return `${target.showTitle} ${formatSeasonLabel(target.season.seasonNumber)}`;
+    // Spec 147, REQ-7
+    case "musicAlbum":
+      return `${target.artistName} — ${target.albumTitle}`;
   }
 }

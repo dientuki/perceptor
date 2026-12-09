@@ -103,6 +103,27 @@ const DEFAULTS: Record<string, Row> = {
     startedAt: null,
     orphanCount: 0,
   },
+  // Spec 146, T003
+  musicAlbumClean: {
+    status: 'QUEUED',
+    total: 0,
+    processed: 0,
+    deleted: 0,
+    skippedAdopted: 0,
+    missing: 0,
+    failed: 0,
+    removeAfter: false,
+    removed: false,
+    finishedAt: null,
+    replaceSourceId: null,
+  },
+  musicAlbumCleanItem: {
+    allowAdopted: false,
+    outcome: null,
+    reasonKey: null,
+    startedAt: null,
+    orphanCount: 0,
+  },
 };
 
 const MODELS = [
@@ -127,6 +148,9 @@ const MODELS = [
   'musicAlbumGenreOverride',
   'musicAlbumRetag',
   'musicAlbumRetagItem',
+  // Spec 146, T003
+  'musicAlbumClean',
+  'musicAlbumCleanItem',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>
@@ -186,6 +210,12 @@ export class MusicPrismaFake {
       );
     }
     if (model === 'musicArtist' && field === 'users') return false;
+    // Spec 147, T008
+    if (model === 'mediaSource' && field === 'musicAlbum') {
+      return (
+        this.rows('musicAlbum', { id: row.musicAlbumId, ...filter }).length > 0
+      );
+    }
     // Spec 131, T003
     if (model === 'musicTrackDownload' && field === 'mediaSource') {
       return (

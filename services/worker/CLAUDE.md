@@ -777,3 +777,11 @@ The four MBID fields of `MusicFileTags` are nullable and `artistMbids` may be em
 XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before and after, never
 writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and
 `keepCoverWhenNone` are for this job only; the filing leaves both off.
+
+## Music clean (`146-music-library-clean`)
+
+`jobs/music-clean.job.ts` (`music-clean`, queue `music-convert`) is the only code that deletes a
+library file (constitution Article XII, exception 5): one `unlink`, after `music/clean-target.ts`
+checked real paths and that the target is a regular file, not a link, inside the album's folder. A
+library root or album folder that does not resolve is `refused`, never `missing`. No folder is ever removed.
+`jobs/send-or-stop.ts` is shared with the retag job.

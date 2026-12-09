@@ -20,6 +20,9 @@ const CALENDAR_QUERY = `
       episodeCount
       completedCount
       releaseTypes
+      artistName
+      artistId
+      inLibrary
     }
   }
 `;

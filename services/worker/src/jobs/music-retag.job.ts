@@ -14,9 +14,8 @@ import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { musicTagContainer, writeMusicTags } from '../music/write-tags';
 import { musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
 import type { PreparedCover } from '../music/cover';
-import { KeyedError } from '../i18n/keyed-error';
+import { sendOrStop } from './send-or-stop';
 import {
-  ERROR_MUSIC_DOWNLOAD_GONE,
   ERROR_MUSIC_RETAG_AUDIO_CHANGED,
   ERROR_MUSIC_RETAG_FAILED,
   ERROR_MUSIC_RETAG_UNWRITABLE,
@@ -30,22 +29,6 @@ interface RetagResult {
 }
 
 const failed = (reasonKey: string): RetagResult => ({ outcome: 'FAILED', reasonKey });
-
-// Spec 144, REQ-13
-async function sendOrStop(id: number, send: () => Promise<unknown>): Promise<boolean> {
-  try {
-    await send();
-    return true;
-  } catch (err) {
-    if (!(err instanceof KeyedError)) throw err;
-    if (err.key === ERROR_MUSIC_DOWNLOAD_GONE) {
-      console.log(`${LOG} ${id}: album gone, reporting nothing`);
-    } else {
-      console.error(`${LOG} ${id}: api refused the item with ${err.key}, stopping`);
-    }
-    return false;
-  }
-}
 
 // Spec 144, REQ-6 REQ-7 REQ-10 NFR-2
 async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagResult> {
@@ -124,14 +107,14 @@ export async function handleMusicRetag(job: Job<MusicRetagJob>): Promise<void> {
   }
 
   let details: MusicRetagItemDetails | undefined;
-  const claimed = await sendOrStop(id, async () => {
+  const claimed = await sendOrStop(LOG, id, async () => {
     details = await musicRetagItem(id);
     await musicRetagItemStarted(id);
   });
   if (!claimed || !details) return;
 
   const { outcome, reasonKey } = await retag(id, details);
-  if (await sendOrStop(id, () => musicRetagItemFinished(id, outcome, reasonKey))) {
+  if (await sendOrStop(LOG, id, () => musicRetagItemFinished(id, outcome, reasonKey))) {
     console.log(`${LOG} ${id}: ${outcome} ${details.relativePath}`);
   }
 }

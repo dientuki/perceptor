@@ -211,8 +211,8 @@ model Language {
 // Keyed through UserMovie (not User + Movie separately)
 // so the preference is removed automatically when the ownership row is.
 model UserMovieLanguage {
-  userId  String
-  movieId Int
+  userId    String
+  movieId   Int
   userMovie UserMovie @relation(fields: [userId, movieId], references: [userId, movieId], onDelete: Cascade)
 
   languageId Int
@@ -229,8 +229,8 @@ model UserMovieLanguage {
 // global preference. Keyed through UserShow (not User + Show separately) so
 // the preference is removed automatically when the ownership row is.
 model UserShowLanguage {
-  userId String
-  showId Int
+  userId   String
+  showId   Int
   userShow UserShow @relation(fields: [userId, showId], references: [userId, showId], onDelete: Cascade)
 
   languageId Int
@@ -297,18 +297,20 @@ model MediaSource {
   downloadPath String? @db.VarChar(500)
 
   // Objetivo del pedido. Las tres relaciones son simétricas desde 022-download-status-tags.
-  movieId   Int?
-  movie     Movie?   @relation(fields: [movieId], references: [id], onDelete: Cascade)
-  seasonId  Int?
-  season    Season?  @relation(fields: [seasonId], references: [id], onDelete: Cascade)
-  episodeId Int?
-  episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  movieId      Int?
+  movie        Movie?      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  seasonId     Int?
+  season       Season?     @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  episodeId    Int?
+  episode      Episode?    @relation(fields: [episodeId], references: [id], onDelete: Cascade)
   // Spec 126, REQ-2
   musicAlbumId Int?
   musicAlbum   MusicAlbum? @relation(fields: [musicAlbumId], references: [id], onDelete: Cascade)
 
   sourceFiles         SourceFile[]
   musicTrackDownloads MusicTrackDownload[]
+  // Spec 147, REQ-8
+  musicCleanReplaces  MusicAlbumClean[]    @relation("MusicCleanReplaceSource")
 
   errorMessage String?  @db.Text
   // Translation key for the failure, e.g. "error.source.scan_no_video". Null on rows written before 018.
@@ -428,20 +430,20 @@ model ProcessJob {
 }
 
 model Movie {
-  id               Int       @id @default(autoincrement())
-  tmdbId           Int       @unique
+  id               Int         @id @default(autoincrement())
+  tmdbId           Int         @unique
   title            String
-  overview         String?   @db.Text // Los sinopsis de TMDB pasan el varchar(191) por default
+  overview         String?     @db.Text // Los sinopsis de TMDB pasan el varchar(191) por default
   posterUrl        String?
   releaseDate      DateTime?
   originalLanguage String
   contentKind      ContentKind @default(LIVE_ACTION)
-  isShort          Boolean   @default(false)
+  isShort          Boolean     @default(false)
   // Spec 092, NFR-2: default covers every existing row, no backfill needed.
-  grainMode        GrainMode @default(INHERIT)
+  grainMode        GrainMode   @default(INHERIT)
   // Spec 121, REQ-11
-  imdbId          String?   @db.VarChar(20)
-  imdbIdCheckedAt DateTime?
+  imdbId           String?     @db.VarChar(20)
+  imdbIdCheckedAt  DateTime?
 
   theatricalReleaseDate DateTime?
   digitalReleaseDate    DateTime?
@@ -486,22 +488,22 @@ model Movie {
 }
 
 model Show {
-  id               Int         @id @default(autoincrement())
-  tmdbId           Int         @unique
-  title            String
-  overview         String?     @db.Text // Los sinopsis de TMDB pasan el varchar(191) por default
-  posterUrl        String?
-  status           MediaStatus @default(MISSING)
-  contentKind      ContentKind @default(LIVE_ACTION)
+  id                    Int         @id @default(autoincrement())
+  tmdbId                Int         @unique
+  title                 String
+  overview              String?     @db.Text // Los sinopsis de TMDB pasan el varchar(191) por default
+  posterUrl             String?
+  status                MediaStatus @default(MISSING)
+  contentKind           ContentKind @default(LIVE_ACTION)
   // Spec 092, NFR-2: default covers every existing row, no backfill needed.
-  grainMode        GrainMode   @default(INHERIT)
+  grainMode             GrainMode   @default(INHERIT)
   // Spec 121, REQ-11
-  imdbId          String?     @db.VarChar(20)
-  imdbIdCheckedAt DateTime?
-  originalLanguage String
-  releaseDate      DateTime?
-  seasonsSyncedAt  DateTime?
-  tmdbStatus       String?
+  imdbId                String?     @db.VarChar(20)
+  imdbIdCheckedAt       DateTime?
+  originalLanguage      String
+  releaseDate           DateTime?
+  seasonsSyncedAt       DateTime?
+  tmdbStatus            String?
   // Spec 117, REQ-7: intersection of the series' episodes' stored languages.
   fileAudioLanguages    Json?
   fileSubtitleLanguages Json?
@@ -887,27 +889,29 @@ model MusicArtistCatalogLink {
 
 // Spec 125, REQ-11
 model MusicArtist {
-  id                  Int       @id @default(autoincrement())
-  mbid                String?   @unique @db.VarChar(36)
+  id                     Int                @id @default(autoincrement())
+  mbid                   String?            @unique @db.VarChar(36)
   // Spec 140, REQ-1 REQ-14
-  source                MusicCatalogSource @default(MUSICBRAINZ)
-  catalogLinksCheckedAt DateTime?
-  name                String    @db.VarChar(512)
-  sortName            String    @db.VarChar(512)
-  disambiguation      String?   @db.VarChar(512)
-  artistType          String?   @db.VarChar(50)
-  country             String?   @db.VarChar(10)
-  discographySyncedAt DateTime?
+  source                 MusicCatalogSource @default(MUSICBRAINZ)
+  catalogLinksCheckedAt  DateTime?
+  name                   String             @db.VarChar(512)
+  sortName               String             @db.VarChar(512)
+  disambiguation         String?            @db.VarChar(512)
+  artistType             String?            @db.VarChar(50)
+  country                String?            @db.VarChar(10)
+  discographySyncedAt    DateTime?
+  // Spec 145, REQ-4
+  discographyAttemptedAt DateTime?
   // Spec 130, REQ-4 NFR-3
-  logoUrl             String?   @db.VarChar(512)
-  thumbUrl            String?   @db.VarChar(512)
-  imagesCheckedAt     DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  logoUrl                String?            @db.VarChar(512)
+  thumbUrl               String?            @db.VarChar(512)
+  imagesCheckedAt        DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
-  albums MusicAlbum[]
-  genres MusicArtistGenre[]
-  users  UserMusicArtist[]
+  albums       MusicAlbum[]
+  genres       MusicArtistGenre[]
+  users        UserMusicArtist[]
   catalogLinks MusicArtistCatalogLink[]
 
   @@map("music_artists")
@@ -915,47 +919,49 @@ model MusicArtist {
 
 // Spec 125, REQ-8 REQ-9
 model MusicAlbum {
-  id               Int         @id @default(autoincrement())
-  mbid             String?     @unique @db.VarChar(36)
+  id                         Int                @id @default(autoincrement())
+  mbid                       String?            @unique @db.VarChar(36)
   // Spec 140, REQ-7 REQ-13 REQ-17 NFR-5
-  source              MusicCatalogSource @default(MUSICBRAINZ)
-  sourceId            String             @db.VarChar(191)
-  sourceUrl           String?            @db.VarChar(1000)
-  enrichedFrom        Json               @default("[]")
-  enrichmentCheckedAt DateTime?
-  coverOriginalUrl    String?            @db.VarChar(1000)
-  artistId         Int
-  artist           MusicArtist @relation(fields: [artistId], references: [id], onDelete: Cascade)
-  title            String      @db.VarChar(512)
-  primaryType      String?     @db.VarChar(50)
-  secondaryTypes   Json
-  firstReleaseDate String?     @db.VarChar(10)
-  coverUrl         String?     @db.VarChar(1000)
-  editionMbid      String?     @db.VarChar(36)
-  barcode          String?     @db.VarChar(64)
+  source                     MusicCatalogSource @default(MUSICBRAINZ)
+  sourceId                   String             @db.VarChar(191)
+  sourceUrl                  String?            @db.VarChar(1000)
+  enrichedFrom               Json               @default("[]")
+  enrichmentCheckedAt        DateTime?
+  coverOriginalUrl           String?            @db.VarChar(1000)
+  artistId                   Int
+  artist                     MusicArtist        @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title                      String             @db.VarChar(512)
+  primaryType                String?            @db.VarChar(50)
+  secondaryTypes             Json
+  firstReleaseDate           String?            @db.VarChar(10)
+  coverUrl                   String?            @db.VarChar(1000)
+  editionMbid                String?            @db.VarChar(36)
+  barcode                    String?            @db.VarChar(64)
   // Spec 142, REQ-6
-  editionSourceId  String?     @db.VarChar(191)
-  tracksSyncedAt   DateTime?
+  editionSourceId            String?            @db.VarChar(191)
+  tracksSyncedAt             DateTime?
   // Spec 126, REQ-1
-  status           MediaStatus @default(MISSING)
+  status                     MediaStatus        @default(MISSING)
   // Spec 128, REQ-6 NFR-6
-  libraryFolder        String?   @db.VarChar(1000)
-  metadataBackfilledAt DateTime?
+  libraryFolder              String?            @db.VarChar(1000)
+  metadataBackfilledAt       DateTime?
   // Spec 131, REQ-10
-  torrentFallbackAt DateTime?
+  torrentFallbackAt          DateTime?
   // Spec 139, NFR-3
   disambiguationBackfilledAt DateTime?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
 
-  tracks       MusicTrack[]
-  genres       MusicAlbumGenre[]
-  users        UserMusicAlbum[]
-  mediaSources MediaSource[]
-  editions     MusicAlbumEdition[]
+  tracks         MusicTrack[]
+  genres         MusicAlbumGenre[]
+  users          UserMusicAlbum[]
+  mediaSources   MediaSource[]
+  editions       MusicAlbumEdition[]
   // Spec 144, REQ-1 REQ-5
   genreOverrides MusicAlbumGenreOverride[]
   retags         MusicAlbumRetag[]
+  // Spec 146, REQ-1
+  cleans         MusicAlbumClean[]
 
   @@unique([source, sourceId])
   @@index([artistId])
@@ -981,33 +987,35 @@ model MusicAlbumEdition {
 
 // Spec 125, REQ-9
 model MusicTrack {
-  id            Int        @id @default(autoincrement())
-  albumId       Int
-  album         MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  recordingMbid String?    @db.VarChar(36)
-  discNumber    Int
-  position      Int
-  title         String     @db.VarChar(1024)
-  durationMs    Int?
-  isrcs         Json
+  id                      Int         @id @default(autoincrement())
+  albumId                 Int
+  album                   MusicAlbum  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  recordingMbid           String?     @db.VarChar(36)
+  discNumber              Int
+  position                Int
+  title                   String      @db.VarChar(1024)
+  durationMs              Int?
+  isrcs                   Json
   // Spec 126, REQ-1 REQ-6
-  status              MediaStatus @default(MISSING)
-  youtubeVideoId      String?     @db.VarChar(16)
-  youtubeChosenByUser Boolean     @default(false)
+  status                  MediaStatus @default(MISSING)
+  youtubeVideoId          String?     @db.VarChar(16)
+  youtubeChosenByUser     Boolean     @default(false)
   // Spec 128, REQ-2 REQ-12
-  artistCredit        String?     @db.VarChar(1024)
-  artistMbids         Json        @default("[]")
-  filePath            String?     @db.VarChar(1000)
+  artistCredit            String?     @db.VarChar(1024)
+  artistMbids             Json        @default("[]")
+  filePath                String?     @db.VarChar(1000)
   // Spec 139, REQ-5
-  recordingDisambiguation String? @db.VarChar(512)
+  recordingDisambiguation String?     @db.VarChar(512)
   // Spec 142, REQ-7 REQ-12
-  sourceTrackId String? @db.VarChar(64)
+  sourceTrackId           String?     @db.VarChar(64)
   // Spec 144, REQ-8
-  fileAdopted Boolean @default(false)
+  fileAdopted             Boolean     @default(false)
 
-  retagItems MusicAlbumRetagItem[]
-  downloads  MusicTrackDownload[]
-  candidates MusicTrackCandidate[]
+  retagItems     MusicAlbumRetagItem[]
+  // Spec 146, REQ-2
+  cleanItems     MusicAlbumCleanItem[]
+  downloads      MusicTrackDownload[]
+  candidates     MusicTrackCandidate[]
   // Spec 129, REQ-8
   spotifyMatches SpotifyTrackMatch[]
 
@@ -1020,8 +1028,8 @@ model MusicGenre {
   id   Int    @id @default(autoincrement())
   name String @unique @db.VarChar(191)
 
-  albums  MusicAlbumGenre[]
-  artists MusicArtistGenre[]
+  albums         MusicAlbumGenre[]
+  artists        MusicArtistGenre[]
   // Spec 144, REQ-1
   albumOverrides MusicAlbumGenreOverride[]
 
@@ -1121,6 +1129,69 @@ model MusicAlbumRetagItem {
   @@map("music_album_retag_items")
 }
 
+// Spec 146, REQ-9
+enum MusicAlbumCleanStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+// Spec 146, REQ-6 REQ-9
+enum MusicCleanOutcome {
+  DELETED
+  MISSING
+  REFUSED
+  FAILED
+}
+
+// Spec 146, REQ-1 REQ-9 REQ-11
+model MusicAlbumClean {
+  id              Int                   @id @default(autoincrement())
+  albumId         Int
+  album           MusicAlbum            @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  status          MusicAlbumCleanStatus @default(QUEUED)
+  total           Int                   @default(0)
+  processed       Int                   @default(0)
+  deleted         Int                   @default(0)
+  skippedAdopted  Int                   @default(0)
+  missing         Int                   @default(0)
+  failed          Int                   @default(0)
+  removeAfter     Boolean               @default(false)
+  removed         Boolean               @default(false)
+  requestedById   String
+  startedAt       DateTime              @default(now())
+  finishedAt      DateTime?
+  // Spec 147, REQ-8
+  replaceSourceId Int?
+  replaceSource   MediaSource?          @relation("MusicCleanReplaceSource", fields: [replaceSourceId], references: [id], onDelete: SetNull)
+
+  items MusicAlbumCleanItem[]
+
+  @@index([albumId])
+  @@index([replaceSourceId])
+  @@map("music_album_cleans")
+}
+
+// Spec 146, REQ-3 NFR-2
+model MusicAlbumCleanItem {
+  id           Int                @id @default(autoincrement())
+  cleanId      Int
+  clean        MusicAlbumClean    @relation(fields: [cleanId], references: [id], onDelete: Cascade)
+  trackId      Int
+  track        MusicTrack         @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  relativePath String             @db.VarChar(1000)
+  outcome      MusicCleanOutcome?
+  reasonKey    String?            @db.VarChar(100)
+  startedAt    DateTime?
+  orphanCount  Int                @default(0)
+  // Spec 147, REQ-8
+  allowAdopted Boolean            @default(false)
+
+  @@index([cleanId])
+  @@index([trackId])
+  @@map("music_album_clean_items")
+}
+
 // Spec 125, REQ-6 REQ-11
 model UserMusicArtist {
   userId    String
@@ -1156,48 +1227,48 @@ enum MusicCandidateKind {
 
 // Spec 126, REQ-5 REQ-7 NFR-3 NFR-4
 model MusicTrackDownload {
-  id               Int          @id @default(autoincrement())
-  mediaSourceId    Int
-  mediaSource      MediaSource  @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
-  trackId          Int
-  track            MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  status           SourceStatus @default(QUEUED)
-  progress         Float        @default(0)
-  relativePath     String?      @db.VarChar(1000)
-  audioContainer   String?      @db.VarChar(16)
-  audioCodec       String?      @db.VarChar(64)
-  audioBitrateKbps Int?
-  durationMs       Int?
-  videoId          String?      @db.VarChar(16)
-  errorKey         String?      @db.VarChar(100)
-  retryable        Boolean      @default(false)
-  orphanCount      Int          @default(0)
+  id                 Int          @id @default(autoincrement())
+  mediaSourceId      Int
+  mediaSource        MediaSource  @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
+  trackId            Int
+  track              MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status             SourceStatus @default(QUEUED)
+  progress           Float        @default(0)
+  relativePath       String?      @db.VarChar(1000)
+  audioContainer     String?      @db.VarChar(16)
+  audioCodec         String?      @db.VarChar(64)
+  audioBitrateKbps   Int?
+  durationMs         Int?
+  videoId            String?      @db.VarChar(16)
+  errorKey           String?      @db.VarChar(100)
+  retryable          Boolean      @default(false)
+  orphanCount        Int          @default(0)
   // Spec 127, REQ-3 REQ-7 NFR-2
-  conversion         String?   @db.VarChar(16)
+  conversion         String?      @db.VarChar(16)
   convertedAt        DateTime?
   convertStartedAt   DateTime?
-  convertOrphanCount Int       @default(0)
+  convertOrphanCount Int          @default(0)
   // Spec 128, REQ-2 NFR-4
-  fileStartedAt   DateTime?
-  fileOrphanCount Int       @default(0)
-  filedAt         DateTime?
+  fileStartedAt      DateTime?
+  fileOrphanCount    Int          @default(0)
+  filedAt            DateTime?
   // Spec 131, REQ-10
-  matchOnly       Boolean   @default(false)
+  matchOnly          Boolean      @default(false)
   // Spec 141, REQ-3 NFR-2
-  cueTrackNumber Int?
-  cueStartFrame  Int?
-  cueEndFrame    Int?
+  cueTrackNumber     Int?
+  cueStartFrame      Int?
+  cueEndFrame        Int?
   // Spec 136, REQ-7
   downloadedAt       DateTime?
-  sourcePath         String?   @db.VarChar(1000)
-  sourceCodec        String?   @db.VarChar(64)
+  sourcePath         String?      @db.VarChar(1000)
+  sourceCodec        String?      @db.VarChar(64)
   sourceBitrateKbps  Int?
-  sourceBitrateMode  String?   @db.VarChar(8)
+  sourceBitrateMode  String?      @db.VarChar(8)
   sourceBitDepth     Int?
   sourceSampleRateHz Int?
-  discardedAt      DateTime?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  discardedAt        DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
   @@index([mediaSourceId, trackId])
   @@index([trackId])

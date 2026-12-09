@@ -70,6 +70,8 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_DISCOGS_UNAUTHORIZED]:
     'Discogs rejected the token configured in Settings → Music.',
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS]:
+    'A discography refresh for this artist is already running.',
   [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]:
     'This album has only one edition.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
@@ -119,6 +121,18 @@ export const MESSAGES_EN: Record<string, string> = {
     "The file's audio changed while writing the tags; check it by hand.",
   [ERROR_KEYS.MUSIC_RETAG_FAILED]: 'The tags could not be written.',
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
+  [ERROR_KEYS.MUSIC_CLEAN_RUNNING]:
+    "This album's files are already being deleted.",
+  [ERROR_KEYS.MUSIC_CLEAN_TRACK_INVALID]:
+    'One of the tracks does not belong to this album.',
+  [ERROR_KEYS.MUSIC_CLEAN_NOTHING]:
+    'There are no files from Perceptor to delete in this selection.',
+  [ERROR_KEYS.MUSIC_CLEAN_BUSY]:
+    'Some tracks of this album are still in progress. Wait for them to finish before deleting files.',
+  [ERROR_KEYS.MUSIC_CLEAN_REFUSED]:
+    'The file is not where Perceptor left it; it was not deleted.',
+  [ERROR_KEYS.MUSIC_CLEAN_FAILED]: 'The file could not be deleted.',
+  [ERROR_KEYS.MUSIC_CLEAN_INTERRUPTED]: 'The deletion was interrupted.',
   [ERROR_KEYS.MUSIC_FILE_INTERRUPTED]:
     'Saving to the library was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID]:
@@ -137,6 +151,10 @@ export const MESSAGES_EN: Record<string, string> = {
     'This album was not found on MusicBrainz.',
   [ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY]:
     'This album is already downloading. If you continue, that download is deleted and this torrent is used.',
+  [ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED]:
+    'This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.',
+  [ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO]:
+    'Only audio files and .cue sheets are accepted.',
   [ERROR_KEYS.MUSIC_ALBUMS_REQUIRED]: 'Choose at least one album.',
   [ERROR_KEYS.MUSIC_ALBUMS_SOURCE_BUSY]:
     'Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used.',

@@ -259,9 +259,11 @@ export type MusicTrackFileRow = {
   convertedAt: Date | null;
   filedAt: Date | null;
   videoId: string | null;
+  // Spec 147, REQ-5
+  mediaSource?: { kind: string } | null;
 };
 
-export type MusicTrackFileSource = 'YOUTUBE' | 'TORRENT';
+export type MusicTrackFileSource = 'YOUTUBE' | 'TORRENT' | 'UPLOAD';
 
 export type MusicTrackFileFacts = {
   audioContainer: string | null;
@@ -285,6 +287,7 @@ export const MUSIC_TRACK_FILE_SELECT = {
   convertedAt: true,
   filedAt: true,
   videoId: true,
+  mediaSource: { select: { kind: true } },
 } as const;
 
 const holdsFile = (row: MusicTrackFileRow) =>
@@ -320,6 +323,13 @@ export function musicTrackFileFacts(
       status === 'ERROR' || status === 'PAUSED'
         ? musicLastError(live!.errorKey)
         : null,
-    source: file === null ? null : file.videoId !== null ? 'YOUTUBE' : 'TORRENT',
+    source:
+      file === null
+        ? null
+        : file.videoId !== null
+          ? 'YOUTUBE'
+          : file.mediaSource?.kind === 'LOCAL_FOLDER'
+            ? 'UPLOAD'
+            : 'TORRENT',
   };
 }
