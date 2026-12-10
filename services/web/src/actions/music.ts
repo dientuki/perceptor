@@ -30,6 +30,7 @@ import type {
   MusicAlbumSort,
   MusicArtist,
   MusicArtistRefreshResult,
+  MusicAutoAcquireResult,
   MusicCandidatesResult,
   MusicCatalogReference,
   MusicEdition,
@@ -37,6 +38,8 @@ import type {
   MusicEditionsResult,
   MusicLibraryPage,
   MusicLibraryView,
+  MusicNewRelease,
+  MusicNewReleasesResult,
   MusicRemovalResult,
   MusicSearchOutcome,
   MusicSearchResults,
@@ -251,6 +254,8 @@ const MUSIC_ALBUM_QUERY = `
     musicAlbum(id: $id) {
       ${ALBUM_SUMMARY_FIELDS}
       firstReleaseDate
+      autoAcquire
+      isNewRelease
       genres
       editionMbid
       editionSourceId
@@ -274,6 +279,29 @@ const MUSIC_ALBUM_QUERY = `
       tracks {
         ${TRACK_FIELDS}
       }
+    }
+  }
+`;
+
+// Spec 155, REQ-2
+const NEW_MUSIC_RELEASES_QUERY = `
+  query NewMusicReleases {
+    newMusicReleases {
+      ${ALBUM_SUMMARY_FIELDS}
+      firstReleaseDate
+      autoAcquire
+      isNewRelease
+    }
+  }
+`;
+
+// Spec 155, REQ-3
+const SET_MUSIC_ALBUM_AUTO_ACQUIRE_MUTATION = `
+  mutation SetMusicAlbumAutoAcquire($albumId: Int!, $enabled: Boolean!) {
+    setMusicAlbumAutoAcquire(albumId: $albumId, enabled: $enabled) {
+      id
+      autoAcquire
+      inLibrary
     }
   }
 `;
@@ -925,4 +953,40 @@ export async function setMusicTrackYoutubeAction(
   if (!track) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, track };
+}
+
+// Spec 155, REQ-2
+export async function getNewMusicReleases(): Promise<MusicNewReleasesResult> {
+  const { data, errors } = await fetchGraphQL<{
+    newMusicReleases: MusicNewRelease[];
+  }>(NEW_MUSIC_RELEASES_QUERY);
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    return toActionError(errors[0]);
+  }
+
+  return { items: data?.newMusicReleases ?? [] };
+}
+
+// Spec 155, REQ-3
+export async function setMusicAlbumAutoAcquireAction(
+  albumId: string,
+  enabled: boolean,
+): Promise<MusicAutoAcquireResult> {
+  const result = await runMutation<{
+    setMusicAlbumAutoAcquire: Pick<
+      MusicAlbum,
+      "id" | "autoAcquire" | "inLibrary"
+    > | null;
+  }>(SET_MUSIC_ALBUM_AUTO_ACQUIRE_MUTATION, {
+    albumId: Number(albumId),
+    enabled,
+  });
+  if ("error" in result) return result;
+  const album = result.data.setMusicAlbumAutoAcquire;
+  if (!album) return connectionFailed();
+  revalidatePath("/");
+  revalidatePath("/music", "layout");
+  return { album };
 }

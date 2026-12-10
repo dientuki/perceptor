@@ -16,6 +16,7 @@ import type { MusicRegistrationService } from './music-registration.service';
 import type { MusicSearchService } from './music-search.service';
 import { MusicResolver } from './music.resolver';
 import { TrackArtistLinksService } from './track-artist-links.service';
+import type { MusicNewReleasesService } from './music-new-releases.service';
 
 const USER: AuthPrincipal = { type: 'user', id: 'user-a', username: 'a', jti: 'a' };
 
@@ -52,6 +53,7 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
       {} as MusicSearchService,
       {} as MusicRegistrationService,
       library,
+      {} as MusicNewReleasesService,
     );
   });
 

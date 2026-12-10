@@ -35,6 +35,17 @@ export function formatDate(iso: string, monthFirst: boolean): string {
   return monthFirst ? `${month}/${day}/${year}` : `${day}/${month}/${year}`;
 }
 
+// Spec 155, REQ-2
+export function formatReleaseDate(
+  partial: string,
+  monthFirst: boolean,
+): string {
+  const [year, month, day] = partial.split("-");
+  if (!month) return year;
+  if (!day) return `${month}/${year}`;
+  return formatDate(partial, monthFirst);
+}
+
 // Spec 096, REQ-1 REQ-7a
 export function formatDateTime(iso: string, monthFirst: boolean): string {
   const d = new Date(iso);

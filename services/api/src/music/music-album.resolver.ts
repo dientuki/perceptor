@@ -2,13 +2,29 @@ import { Resolver, ResolveField, Parent, Int } from '@nestjs/graphql';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicLibraryService } from './music-library.service';
+import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
 
 @Resolver(() => MusicAlbum)
 export class MusicAlbumResolver {
-  constructor(private readonly library: MusicLibraryService) {}
+  constructor(
+    private readonly library: MusicLibraryService,
+    private readonly newReleases: MusicNewReleasesService,
+  ) {}
+
+  // Spec 155, REQ-3
+  @ResolveField(() => Boolean)
+  async autoAcquire(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
+    return this.newReleases.autoAcquireOf(album.id, principal.type === 'user' ? principal.id : '');
+  }
+
+  // Spec 155, REQ-1
+  @ResolveField(() => Boolean)
+  async isNewRelease(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
+    return this.newReleases.isNewReleaseFor(album, principal.type === 'user' ? principal.id : '');
+  }
 
   @ResolveField(() => MusicArtist)
   async artist(@Parent() album: MusicAlbum) {

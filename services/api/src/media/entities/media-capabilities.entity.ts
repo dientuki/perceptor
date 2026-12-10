@@ -32,4 +32,8 @@ export class MediaCapabilities {
 
   @Field()
   musicEnabled: boolean;
+
+  // Spec 155, REQ-4
+  @Field({ description: 'True when the acquire_music task is enabled (spec 155, REQ-4).' })
+  musicAutoAcquireEnabled: boolean;
 }

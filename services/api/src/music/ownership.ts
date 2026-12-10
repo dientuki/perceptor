@@ -4,6 +4,11 @@ export function ownedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
   return { users: { some: { userId } } };
 }
 
+// Spec 155, REQ-1
+export function followedOrOwnedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
+  return { OR: [ownedAlbumWhere(userId), { artist: { users: { some: { userId } } } }] };
+}
+
 // Spec 125, REQ-12
 export function startedAlbumWhere(userId: string): Prisma.MusicAlbumWhereInput {
   return { ...ownedAlbumWhere(userId), tracks: { some: { status: { not: 'MISSING' } } } };

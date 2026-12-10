@@ -26,6 +26,8 @@ export class MediaCapabilitiesService {
       listImportEnabled: map['schedule_import_lists_enabled'] === 'true',
       // Spec 125, REQ-1
       musicEnabled: map['music_enabled'] === 'true',
+      // Spec 155, REQ-4
+      musicAutoAcquireEnabled: map['schedule_acquire_music_enabled'] === 'true',
     };
   }
 

@@ -248,6 +248,9 @@ export interface MusicAlbumClean {
 
 export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
+  // Spec 155, REQ-1 REQ-3
+  autoAcquire: boolean;
+  isNewRelease: boolean;
   genres: string[];
   // Spec 154, REQ-1
   compilation: boolean;
@@ -332,6 +335,20 @@ export type MusicAlbumRetagResult = { success: true } | MusicActionError;
 
 // Spec 146, REQ-1 REQ-2 REQ-11
 export type MusicAlbumCleanResult = { success: true } | MusicActionError;
+
+// Spec 155, REQ-2
+export type MusicNewRelease = MusicAlbumSummary &
+  Pick<MusicAlbum, "firstReleaseDate" | "autoAcquire" | "isNewRelease">;
+
+// Spec 155, REQ-2
+export type MusicNewReleasesResult =
+  | { items: MusicNewRelease[] }
+  | MusicActionError;
+
+// Spec 155, REQ-3
+export type MusicAutoAcquireResult =
+  | { album: Pick<MusicAlbum, "id" | "autoAcquire" | "inLibrary"> }
+  | MusicActionError;
 
 // Spec 126, REQ-3 REQ-6
 export type MusicCandidateKind = "SONG" | "VIDEO" | "UPLOAD";

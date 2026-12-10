@@ -1288,11 +1288,14 @@ model UserMusicArtist {
 
 // Spec 125, REQ-7 REQ-11
 model UserMusicAlbum {
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  albumId   Int
-  album     MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  createdAt DateTime   @default(now())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albumId       Int
+  album         MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdAt     DateTime   @default(now())
+  // Spec 155, REQ-3 REQ-7 NFR-3
+  autoAcquire   Boolean    @default(false)
+  autoAcquireAt DateTime?
 
   @@id([userId, albumId])
   @@index([albumId])

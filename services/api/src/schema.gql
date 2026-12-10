@@ -370,6 +370,16 @@ type MusicAlbum {
   compilation: Boolean!
   downloadedTrackCount: Int!
 
+  """
+  The caller's "Descargar automáticamente" check (spec 155, REQ-3). False when the caller does not own the album.
+  """
+  autoAcquire: Boolean!
+
+  """
+  True while the album is a new release for the caller (spec 155, REQ-1).
+  """
+  isNewRelease: Boolean!
+
   """The latest retag of the album, null when it was never retagged."""
   lastRetag: MusicAlbumRetag
 
@@ -1606,6 +1616,9 @@ type MediaCapabilities {
   """
   listImportEnabled: Boolean!
   musicEnabled: Boolean!
+
+  """True when the acquire_music task is enabled (spec 155, REQ-4)."""
+  musicAutoAcquireEnabled: Boolean!
 }
 
 type FfprobeLog {
@@ -1997,6 +2010,11 @@ type Query {
   """
   libraryTagMigrationItem(id: Int!): LibraryTagMigrationItemDetails!
   musicCleanItem(id: Int!): MusicCleanItemDetails!
+
+  """
+  The caller's new releases, ordered for the home carousel (spec 155, REQ-1 REQ-2). The `artist` field is resolved as today.
+  """
+  newMusicReleases: [MusicAlbum!]!
   searchMusic(query: String!): MusicSearchResults!
   musicLibraryPage(view: MusicLibraryView! = ALBUMS, sort: MusicAlbumSort! = ARTIST, genre: String, page: Int! = 1, pageSize: Int! = 24, search: String): MusicLibraryPage!
   musicArtist(id: Int!): MusicArtist
@@ -2486,6 +2504,11 @@ type Mutation {
   cleanMusicAlbum(albumId: Int!, trackIds: [Int!], removeAfter: Boolean = false): MusicAlbumClean!
   musicCleanItemStarted(id: Int!): Boolean!
   musicCleanItemFinished(id: Int!, outcome: MusicCleanOutcome!, reasonKey: String): Boolean!
+
+  """
+  Ticks or unticks the caller's automatic download of a new release; ticking owns the album (spec 155, REQ-3).
+  """
+  setMusicAlbumAutoAcquire(albumId: Int!, enabled: Boolean!): MusicAlbum!
 
   """
   Registers the artist and follows its whole discography. Returns before the discography arrives.

@@ -1558,3 +1558,15 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
 - `music/track-artist-links.service.ts` links a compilation's artists (`MusicTrackArtist`); an Apple album only after enrichment. `listedArtistWhere` is for listing only, never for `removeArtist`. A linked artist is never dropped.
 - A changed `music_compilations_album_artist` only stamps `retagOwedAt`; `music-acquisition/music-owed-retag.service.ts` (cron and boot) starts the retags through `createRetag` when each album is idle.
 - `musicTrackDownloadDetails.artistName` is the track's first artist for a compilation: matching against "Various Artists" finds nothing.
+
+## Music new release watch (`155-music-new-release-watch`)
+
+- "New release" is one pure function, `isNewRelease` in `src/music/release-date.ts` (UTC day, 30
+  days back, a partial date until its period ends). The carousel read, `MusicAlbum.isNewRelease`,
+  the tick's guard and the sweep all call it.
+- `MusicNewReleasesService` owns the per-owner check (`UserMusicAlbum.autoAcquire`/`autoAcquireAt`).
+- `scheduler/tasks/acquire-music.task.ts` acquires through `MusicAcquisitionService.acquireAlbum`,
+  never a path of its own.
+- `MusicLibraryService.rereadTracklist` re-reads the album's current edition through `151`'s readers
+  (`current: true`) and writes only when the album holds no file, download or source: a `MISSING`
+  album can still hold some tracks. Rewriting an Apple or Spotify tracklist starts enrichment again.

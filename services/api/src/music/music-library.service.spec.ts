@@ -1901,4 +1901,180 @@ describe('MusicLibraryService', () => {
       });
     });
   });
+
+  // This block exists because the re-read before an automatic download fails silently both ways:
+  // treated as an edition switch to the current edition it does nothing, and a pre-order's 3 tracks
+  // are downloaded as the whole album; written without looking, it deletes the tracks that hold a
+  // file or a download and orphans them, or empties an album whose catalog answered with nothing.
+  // Spec 155, REQ-8 AC-9
+  describe('rereadTracklist', () => {
+    let fake: MusicPrismaFake;
+    let rereader: MusicLibraryService;
+    let albumId: number;
+
+    const listed = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        discNumber: 1,
+        position: i + 1,
+        title: `Track ${i + 1}`,
+        durationMs: 1000,
+        isrcs: [],
+      }));
+    const titles = () => fake.rows('musicTrack', { albumId }).map((track) => track.title);
+    const stored = ['Track 1', 'Track 2', 'Track 3'];
+
+    const onAlbum = (over: Record<string, unknown>) => {
+      const album = fake.seed('musicAlbum', {
+        artistId: 1,
+        mbid: ALBUM_GROUP,
+        sourceId: 'own',
+        editionMbid: null,
+        editionSourceId: null,
+        editionSource: null,
+        enrichedFrom: [],
+        secondaryTypes: [],
+        genres: [],
+        ...over,
+      });
+      albumId = album.id as number;
+      for (const track of listed(3)) fake.seed('musicTrack', { albumId, ...track });
+      fake.musicAlbum.findFirst = async () => ({ ...album });
+      fake.musicAlbum.findUniqueOrThrow = async () => ({ ...album });
+    };
+    const onApple = () => onAlbum({ source: 'ITUNES', sourceId: '100' });
+    const catalogLists = (count: number) =>
+      catalog.album.mockResolvedValue({ tracks: listed(count), barcode: null });
+
+    beforeEach(() => {
+      fake = new MusicPrismaFake();
+      Object.assign(fake, {
+        musicAlbumEdition: {
+          findMany: jest.fn().mockResolvedValue([{ sourceId: '100', storefront: 'US' }]),
+        },
+      });
+      rereader = new MusicLibraryService(
+        fake as unknown as PrismaService,
+        musicBrainz as unknown as MusicBrainzClient,
+        registration as unknown as MusicRegistrationService,
+        acquisition as unknown as MusicAcquisitionService,
+        catalog as unknown as CatalogSourcesService,
+        enrichment as unknown as MusicEnrichmentService,
+        moduleRef as unknown as ModuleRef,
+        redis as unknown as RedisService,
+        replacer,
+        convertQueue as unknown as MusicConvertQueueService,
+        titleStatus as unknown as TitleStatusService,
+        trackArtists as unknown as TrackArtistLinksService,
+      );
+    });
+
+    it.each([
+      ['Apple', { source: 'ITUNES', sourceId: '100' }],
+      ['Spotify', { source: 'SPOTIFY', sourceId: 'sp1' }],
+      ['MusicBrainz', { source: 'MUSICBRAINZ', editionMbid: 'rel' }],
+      [
+        'MusicBrainz edition of an Apple',
+        { source: 'ITUNES', editionSource: 'MUSICBRAINZ', editionMbid: 'rel' },
+      ],
+    ])('writes the longer tracklist of the current %s edition', async (_, album) => {
+      onAlbum(album);
+      catalogLists(11);
+      spotifyTracks.tracksOf.mockResolvedValue(listed(11));
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'rel',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: null,
+        tracks: listed(11),
+      });
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 11 });
+
+      expect(titles()).toHaveLength(11);
+      expect(titleStatus.recomputeMusicAlbum).toHaveBeenCalledWith(albumId);
+    });
+
+    it.each([
+      [
+        'a filed track',
+        () => {
+          fake.rows('musicTrack', { albumId })[0].filePath = 'Music/A/01.flac';
+        },
+      ],
+      [
+        'a track download',
+        () => {
+          fake.seed('musicTrackDownload', {
+            trackId: fake.rows('musicTrack', { albumId })[0].id,
+          });
+        },
+      ],
+      [
+        'a source',
+        () => {
+          fake.seed('mediaSource', { musicAlbumId: albumId });
+        },
+      ],
+    ])('keeps the stored tracks of an album with %s', async (_, hold) => {
+      onApple();
+      catalogLists(11);
+      hold();
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(titles()).toEqual(stored);
+      expect(catalog.album).not.toHaveBeenCalled();
+    });
+
+    it('keeps the tracks when one is filed while the catalog is being read', async () => {
+      onApple();
+      catalog.album.mockImplementation(async () => {
+        fake.rows('musicTrack', { albumId })[0].filePath = 'Music/A/01.flac';
+        return { tracks: listed(11), barcode: null };
+      });
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(titles()).toEqual(stored);
+    });
+
+    it('answers 0 and deletes nothing when the catalog lists no track', async () => {
+      onApple();
+      catalogLists(0);
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 0 });
+
+      expect(titles()).toEqual(stored);
+    });
+
+    it('writes nothing when the tracklist did not change', async () => {
+      onApple();
+      catalogLists(3);
+      const deleted = jest.spyOn(fake.musicTrack, 'deleteMany');
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(deleted).not.toHaveBeenCalled();
+      expect(enrichment.enrich).not.toHaveBeenCalled();
+      expect(fake.rows('musicAlbum')[0].mbid).toBe(ALBUM_GROUP);
+    });
+
+    it('keeps the tracks of a Discogs album, which has no reader', async () => {
+      onAlbum({ source: 'DISCOGS', mbid: null });
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(titles()).toEqual(stored);
+      expect(catalog.album).not.toHaveBeenCalled();
+    });
+
+    it('leaves an edition switch to the current edition doing nothing', async () => {
+      onApple();
+      catalogLists(11);
+
+      await rereader.setEdition(albumId, { editionSourceId: '100' }, USER);
+
+      expect(titles()).toEqual(stored);
+      expect(catalog.album).not.toHaveBeenCalled();
+    });
+  });
 });

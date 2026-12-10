@@ -1284,3 +1284,10 @@ The album page's acquisition control is `AlbumAcquisitionButtons`, which reuses 
 ## Music compilations (`154-music-compilations-album-artist`)
 
 The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAction` and falls back to the stored value on a refusal. The artist page has the "Aparece en" group and hides "Quitar" unless followed or some album is `inLibrary`; `ArtistHeader`'s `empty` drops the card for an appearance-only artist with nothing to show. `music_compilations_album_artist` is sent even when blank so `api` can refuse it.
+
+## Music new releases (`155-music-new-release-watch`)
+
+- `components/music/NewReleasesCarousel.tsx` sits on the home page; it renders `api`'s order as
+  received and nothing for an empty list. It also shows beside the TMDB key onboarding.
+- `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (card and
+  album page). Ticking goes through the YouTube notice, unticking does not.

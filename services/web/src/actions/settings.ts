@@ -153,6 +153,7 @@ const BOOLEAN_KEYS = [
   "schedule_import_lists_enabled",
   "schedule_refresh_artist_images_enabled",
   "schedule_refresh_artists_enabled",
+  "schedule_acquire_music_enabled",
 ] as const;
 
 const LIST_KEYS = [

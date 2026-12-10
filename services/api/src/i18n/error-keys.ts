@@ -135,6 +135,8 @@ export const ERROR_KEYS = {
   // Spec 147, REQ-4 REQ-7
   MUSIC_ALBUM_REPLACE_REQUIRED: 'error.music.album_replace_required',
   MUSIC_UPLOAD_NOT_AUDIO: 'error.music.upload_not_audio',
+  // Spec 155, REQ-3
+  MUSIC_NOT_NEW_RELEASE: 'error.music.not_new_release',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',

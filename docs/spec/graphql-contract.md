@@ -4953,3 +4953,50 @@ that has separated artists.
 rather than the album artist; its type is unchanged. `MusicTrackDownloadDetails.compilation:
 Boolean!` (spec 154, Amendments 0.1.2) is the album's stored flag: `music` uses it only to look the
 album up under YouTube's *Various Artists*.
+
+## 155 — Music new release watch
+
+Owner: `api`. Consumer: `web`. No `worker` or `music` change: the sweep calls the existing album
+acquisition.
+
+```graphql
+type MusicAlbum {
+  # existing fields unchanged
+  """The caller's "Descargar automáticamente" check (spec 155, REQ-3). False when the caller does not own the album."""
+  autoAcquire: Boolean!
+  """True while the album is a new release for the caller (spec 155, REQ-1)."""
+  isNewRelease: Boolean!
+}
+
+type MediaCapabilities {
+  # existing fields unchanged
+  """True when the acquire_music task is enabled (spec 155, REQ-4)."""
+  musicAutoAcquireEnabled: Boolean!
+}
+
+type Query {
+  """The caller's new releases, ordered for the home carousel (spec 155, REQ-1 REQ-2). The `artist` field is resolved as today."""
+  newMusicReleases: [MusicAlbum!]!
+}
+
+type Mutation {
+  """Ticks or unticks the caller's automatic download of a new release; ticking owns the album (spec 155, REQ-3)."""
+  setMusicAlbumAutoAcquire(albumId: Int!, enabled: Boolean!): MusicAlbum!
+}
+```
+
+`acquire_music` appears in the existing `scheduledTasks` list with no new field.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `enabled: true` on an album that is not a new release for the caller | `ConflictException`, new `error.music.not_new_release` | `Este álbum ya no es un lanzamiento nuevo.` |
+| The album does not exist, or `enabled: true` on one whose artist the caller neither follows nor owns an album of | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| `enabled: false` on an album the caller does not own | none: answers the album with `autoAcquire: false`, writes nothing | — |
+| `music_enabled` is off (query or mutation) | `ForbiddenException`, `error.media.type_disabled` (existing, `{ type: 'music' }`) | existing copy |
+| Manual run of `acquire_music` while music is off | `error.schedule.task_unavailable` (existing) | existing copy |
+
+**Consumers.** `newMusicReleases` arrives ordered and `web` never re-sorts it. The artist comes
+through the existing `MusicAlbum.artist` field. `autoAcquire` is `false`, never null, for a
+non-owner. The mutation succeeds while `acquire_music` is disabled; `web` shows a hint from
+`musicAutoAcquireEnabled`. `web` does not call `newMusicReleases` while
+`MediaCapabilities.musicEnabled` is false.

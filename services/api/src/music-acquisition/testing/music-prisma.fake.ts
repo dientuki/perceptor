@@ -234,7 +234,18 @@ export class MusicPrismaFake {
           .length > 0
       );
     }
-    if (model === 'musicArtist' && field === 'users') return false;
+    // Spec 155, T004
+    if (model === 'musicArtist' && field === 'users') {
+      return (
+        this.rows('userMusicArtist', { artistId: row.id, ...filter.some })
+          .length > 0
+      );
+    }
+    if (model === 'musicAlbum' && field === 'artist') {
+      return (
+        this.rows('musicArtist', { id: row.artistId, ...filter }).length > 0
+      );
+    }
     // Spec 147, T008
     if (model === 'mediaSource' && field === 'musicAlbum') {
       return (
@@ -279,6 +290,9 @@ export class MusicPrismaFake {
             return value === null || value === Prisma.DbNull
               ? row[field] !== null
               : row[field] !== value;
+          // Spec 155, T004
+          if (op === 'gte')
+            return row[field] !== null && row[field] >= (value as string);
           // Spec 130, T007
           if (op === 'lte' || op === 'lt') {
             if (row[field] === null || row[field] === undefined) return false;

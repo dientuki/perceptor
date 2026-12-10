@@ -328,7 +328,8 @@
       "clean_interrupted": "The deletion was interrupted.",
       "album_replace_required": "This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.",
       "upload_not_audio": "Only audio and .cue files are accepted.",
-      "cover_rework_running": "The library covers are already being redone."
+      "cover_rework_running": "The library covers are already being redone.",
+      "not_new_release": "This album is no longer a new release."
     }
   },
   "landing": {
@@ -1023,6 +1024,10 @@
         "refresh_artists": {
           "label": "Refresh discographies",
           "description": "Reads again, about once a month, the discography of each followed artist and adds the new albums for its followers. It never downloads anything on its own."
+        },
+        "acquire_music": {
+          "label": "Download new releases",
+          "description": "Downloads the new albums a user ticked, two days after their release day."
         }
       }
     },
@@ -1928,6 +1933,16 @@
       "label": "Compilation",
       "folderNote": "Changing this does not move the folder: the files stay where they are.",
       "errorDefault": "The album could not be updated. Try again."
+    },
+    "newReleases": {
+      "heading": "New releases",
+      "released": "Out now",
+      "upcoming": "Coming soon"
+    },
+    "autoAcquire": {
+      "label": "Download automatically",
+      "taskOff": "Automatic downloads are off on this installation.",
+      "errorDefault": "Could not save the change."
     }
   }
 }

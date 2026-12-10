@@ -36,6 +36,7 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
     });
   });
 
@@ -49,6 +50,7 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
     });
   });
 
@@ -62,6 +64,7 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
     });
   });
 
@@ -75,6 +78,7 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
     });
   });
 
@@ -88,6 +92,7 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
     });
   });
 
@@ -101,6 +106,7 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
     });
   });
 

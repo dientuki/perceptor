@@ -328,7 +328,8 @@
       "clean_interrupted": "El borrado se interrumpió.",
       "album_replace_required": "Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.",
       "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
-      "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca."
+      "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca.",
+      "not_new_release": "Este álbum ya no es un lanzamiento nuevo."
     }
   },
   "landing": {
@@ -1029,6 +1030,10 @@
         "refresh_artists": {
           "label": "Actualizar discografías",
           "description": "Vuelve a leer, más o menos una vez por mes, la discografía de cada artista seguido y agrega los álbumes nuevos a quienes lo siguen. Nunca descarga nada por sí sola."
+        },
+        "acquire_music": {
+          "label": "Descargar lanzamientos nuevos",
+          "description": "Descarga los álbumes nuevos que un usuario marcó, dos días después de su salida."
         }
       }
     },
@@ -1928,6 +1933,16 @@
       "label": "Es una recopilación",
       "folderNote": "La carpeta no se mueve al cambiar esto: los archivos quedan donde están.",
       "errorDefault": "No se pudo actualizar el álbum. Intentá de nuevo."
+    },
+    "newReleases": {
+      "heading": "Nuevos lanzamientos",
+      "released": "Ya salió",
+      "upcoming": "Próximamente"
+    },
+    "autoAcquire": {
+      "label": "Descargar automáticamente",
+      "taskOff": "Las descargas automáticas están desactivadas en esta instalación.",
+      "errorDefault": "No se pudo guardar el cambio."
     }
   }
 }

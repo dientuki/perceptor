@@ -188,6 +188,7 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_SCAN_INTERRUPTED]:
     'Reading the files was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_NOT_IN_TORRENT]: 'This track is not in the torrent.',
+  [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:
     'TMDB could not find the list, or it is not public.',

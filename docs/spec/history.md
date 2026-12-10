@@ -23,6 +23,25 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `155-music-new-release-watch` (implemented, every AC ticked)
+
+`api`, `web`: per-owner "Descargar automáticamente" check on new music releases, the home "Nuevos
+lanzamientos" carousel and the opt-in daily `acquire_music` task.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 212 suites, 3936 tests passed / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1510 keys match; `next build` not run (dev stack up) |
+| `web` lint | fails as before this feature (133 errors, 65 warnings, same totals) |
+| `bin/comments` | PASS, `api` and `web` |
+| Migrations | `music_album_auto_acquire` added and applied |
+| Contract | `schema.gql` matches the spec delta, nothing else |
+| Live pass | AC-1 to AC-4, AC-6 to AC-9 on dev with temporary fixtures (removed afterwards); AC-9 against real Apple Music: 3 stored tracks became 13 download rows |
+| Unit tests only | AC-5 (refused album, run `FAILED`) and AC-10 (batch of 10) |
+
+Not observed: the YouTube notice on a first tick (already accepted in the browser used), and the
+inline text of `not_new_release`, which the refresh removes together with the card.
+
 ## 2026-12-10: `154-music-compilations-album-artist` (implemented; AC-1 to AC-4b, AC-5b, AC-5c, AC-6 open)
 
 `api`, `worker`, `web`: stored compilation flag and owner switch, configurable compilation album

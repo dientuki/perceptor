@@ -10,6 +10,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
 import AlbumAcquisitionButtons from "@/components/music/AlbumAcquisitionButtons";
+import AlbumAutoAcquireCheck from "@/components/music/AlbumAutoAcquireCheck";
 import AlbumCleanStatus from "@/components/music/AlbumCleanStatus";
 import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
@@ -62,7 +63,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11; Spec 154, REQ-4 REQ-8
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11; Spec 154, REQ-4 REQ-8; Spec 155, REQ-3
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -162,6 +163,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   hasLibraryFile={album.libraryFileCount > 0}
                 />
               )}
+              {!album.inLibrary && album.isNewRelease && (
+                <AlbumAutoAcquireCheck
+                  albumId={album.id}
+                  initial={album.autoAcquire}
+                  taskEnabled={capabilities.musicAutoAcquireEnabled}
+                />
+              )}
             </div>
             {album.inLibrary && (
               <div className="flex w-full flex-col items-stretch gap-3 md:w-56">
@@ -170,6 +178,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   trackCount={album.tracks.length}
                   className="w-full"
                 />
+                {album.isNewRelease && (
+                  <AlbumAutoAcquireCheck
+                    albumId={album.id}
+                    initial={album.autoAcquire}
+                    taskEnabled={capabilities.musicAutoAcquireEnabled}
+                  />
+                )}
                 {awaitingSelection && (
                   <MusicTorrentFilesButton
                     mediaSourceId={awaitingSelection.mediaSourceId}

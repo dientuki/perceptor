@@ -101,6 +101,33 @@ export interface CalendarAlbum {
 
 export type EditionReference = { editionMbid: string } | { editionSourceId: string };
 
+// Spec 155, REQ-8
+interface TargetOptions {
+  current?: boolean;
+}
+
+interface ListedTrack {
+  discNumber: number;
+  position: number;
+  title: string;
+  durationMs?: number | null;
+}
+
+function tracklistKeys(tracks: ListedTrack[]): string[] {
+  const bySlot = new Map<string, string>();
+  for (const track of tracks) {
+    const slot = `${track.discNumber}.${track.position}`;
+    if (bySlot.has(slot)) continue;
+    bySlot.set(slot, JSON.stringify([slot, track.title, track.durationMs ?? null]));
+  }
+  return [...bySlot.values()].sort();
+}
+
+// Spec 155, REQ-8
+function sameTracklist(stored: ListedTrack[], fresh: ListedTrack[]): boolean {
+  return JSON.stringify(tracklistKeys(stored)) === JSON.stringify(tracklistKeys(fresh));
+}
+
 // Spec 142, REQ-13; Spec 148, REQ-1
 function assertEditable(album: { source: MusicCatalogSource; mbid: string | null }): void {
   const unsupported =
@@ -607,6 +634,102 @@ export class MusicLibraryService {
     await this.titleStatus.recomputeMusicAlbum(albumId);
   }
 
+  // Spec 155, REQ-8
+  async rereadTracklist(albumId: number): Promise<{ trackCount: number }> {
+    const album = await this.prisma.musicAlbum.findUniqueOrThrow({
+      where: { id: albumId },
+      select: {
+        id: true,
+        source: true,
+        sourceId: true,
+        mbid: true,
+        editionMbid: true,
+        editionSourceId: true,
+        editionSource: true,
+        enrichedFrom: true,
+      },
+    });
+    const stored = await this.storedTracks(this.prisma, albumId);
+    const kept = { trackCount: stored.length };
+    if (await this.holdsContent(this.prisma, albumId, stored)) return kept;
+
+    const target = await this.currentTarget(album);
+    if (!target) return kept;
+    const fresh = trackData(target.tracks);
+    // Spec 155, REQ-8
+    if (fresh.length === 0) return { trackCount: 0 };
+
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      await this.acquisition.lockAlbum(tx, albumId);
+      await this.acquisition.assertNotRetagging(tx, albumId);
+      await this.acquisition.assertNotCleaning(tx, albumId);
+      const current = await this.storedTracks(tx, albumId);
+      const unchanged = { trackCount: current.length, written: false };
+      if (await this.holdsContent(tx, albumId, current)) return unchanged;
+      if (sameTracklist(current, fresh)) return unchanged;
+      await this.acquisition.lockEdition(tx, albumId);
+      await this.writeEdition(tx, albumId, target);
+      return { trackCount: tracklistKeys(fresh).length, written: true };
+    });
+    if (outcome.written) await this.afterSwitch(albumId, target);
+    return { trackCount: outcome.trackCount };
+  }
+
+  // Spec 155, REQ-8
+  private async currentTarget(album: {
+    id: number;
+    source: MusicCatalogSource;
+    sourceId: string;
+    mbid: string | null;
+    editionMbid: string | null;
+    editionSourceId: string | null;
+    editionSource: MusicCatalogSource | null;
+    enrichedFrom: Prisma.JsonValue;
+  }): Promise<EditionSwitchTarget | null> {
+    // Spec 150, REQ-3
+    if (album.source === MusicCatalogSource.DISCOGS) return null;
+    const current = { current: true };
+    if (
+      album.source === MusicCatalogSource.MUSICBRAINZ ||
+      album.editionSource === MusicCatalogSource.MUSICBRAINZ
+    ) {
+      if (album.editionMbid === null) return null;
+      return this.resolveReleaseTarget(album, album.editionMbid, current);
+    }
+    return album.source === MusicCatalogSource.ITUNES
+      ? this.resolveAppleTarget(album, album.editionSourceId ?? album.sourceId, current)
+      : this.resolveSpotifyTarget(album, album.sourceId, current);
+  }
+
+  private storedTracks(client: Prisma.TransactionClient, albumId: number) {
+    return client.musicTrack.findMany({
+      where: { albumId },
+      select: {
+        id: true,
+        discNumber: true,
+        position: true,
+        title: true,
+        durationMs: true,
+        filePath: true,
+      },
+    });
+  }
+
+  // Spec 155, REQ-8
+  private async holdsContent(
+    client: Prisma.TransactionClient,
+    albumId: number,
+    tracks: { id: number; filePath: string | null }[],
+  ): Promise<boolean> {
+    if (tracks.some((track) => track.filePath !== null)) return true;
+    const downloads = await client.musicTrackDownload.count({
+      where: { trackId: { in: tracks.map((track) => track.id) } },
+    });
+    if (downloads > 0) return true;
+    const sources = await client.mediaSource.count({ where: { musicAlbumId: albumId } });
+    return sources > 0;
+  }
+
   // Spec 151, REQ-4; Spec 148, REQ-3 REQ-5
   private async resolveTarget(
     album: {
@@ -641,6 +764,7 @@ export class MusicLibraryService {
       editionSource: MusicCatalogSource | null;
     },
     editionMbid: string,
+    options: TargetOptions = {},
   ): Promise<EditionSwitchTarget | null> {
     const isMusicBrainz = album.source === MusicCatalogSource.MUSICBRAINZ;
     if (album.mbid === null) {
@@ -667,7 +791,7 @@ export class MusicLibraryService {
     const unchanged =
       detail.mbid === album.editionMbid &&
       (isMusicBrainz || album.editionSource === MusicCatalogSource.MUSICBRAINZ);
-    if (unchanged) return null;
+    if (unchanged && !options.current) return null;
     return {
       tracks: detail.tracks,
       album: {
@@ -749,12 +873,14 @@ export class MusicLibraryService {
       enrichedFrom: Prisma.JsonValue;
     },
     editionSourceId: string,
+    options: TargetOptions = {},
   ): Promise<EditionSwitchTarget | null> {
     const rows = await this.appleEditionRows(album);
     const row = rows.find((candidate) => candidate.sourceId === editionSourceId);
     if (!row) throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM);
     // Spec 148, REQ-5
     if (
+      !options.current &&
       row.sourceId === (album.editionSourceId ?? album.sourceId) &&
       album.editionSource === null
     ) {
@@ -794,11 +920,12 @@ export class MusicLibraryService {
   private async resolveSpotifyTarget(
     album: { sourceId: string; editionSource: MusicCatalogSource | null },
     editionSourceId: string,
+    options: TargetOptions = {},
   ): Promise<EditionSwitchTarget | null> {
     if (editionSourceId !== album.sourceId) {
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM);
     }
-    if (album.editionSource === null) return null;
+    if (album.editionSource === null && !options.current) return null;
     const tracks = await this.moduleRef
       .get<SpotifyAlbumTracks>(SPOTIFY_ALBUM_TRACKS, { strict: false })
       .tracksOf(album.sourceId);

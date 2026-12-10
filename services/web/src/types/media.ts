@@ -45,6 +45,8 @@ export interface MediaCapabilities {
   listImportEnabled: boolean;
   // Spec 125, REQ-1
   musicEnabled: boolean;
+  // Spec 155, REQ-4
+  musicAutoAcquireEnabled: boolean;
 }
 
 // Discriminated union so a target is either a movie or an episode, never
