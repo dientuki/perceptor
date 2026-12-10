@@ -1094,8 +1094,10 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     (`spotify-link.service.ts`): a playlist is `MusicPlaylistsService.import` wrapped; an album,
     since `142`, is registered from the embed page as `source = SPOTIFY`
     (`spotify-album-registrar.ts`; release date and artist id come from the public album page), or
-    reuses a registered album with the same track count and durations, then `acquireAlbum`; no
-    MusicBrainz release-group search and no `spotify_album_no_match`; a track runs
+    reuses a registered album with the same track count and durations; since `152` it only registers
+    and owns, and `SpotifyLinkService` no longer depends on `MusicAcquisitionService` (the owner
+    downloads from the album page); no MusicBrainz release-group search and no
+    `spotify_album_no_match`; a track runs
     `SpotifyTrackResolver.resolve`, the per-track core lifted out of the run (shared match or
     since `142` an Apple song first (`apple-track-step.ts`, `apple-track-match.ts`), else
     recording search, `addAlbum`, `matchInEdition`, `recordMatch`, `acquireTrack`; it throws

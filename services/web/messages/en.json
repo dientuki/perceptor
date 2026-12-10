@@ -1645,7 +1645,7 @@
         "placeholder": "https://open.spotify.com/…",
         "submit": "Import",
         "submitting": "Importing…",
-        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks.",
+        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks. An album is added to your library without downloading anything: you download it from its page.",
         "errorDefault": "The link could not be imported.",
         "searchByHand": "Search by hand"
       },

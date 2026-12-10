@@ -10,6 +10,7 @@ import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
 import { useModal } from "@/hooks/useModal";
 import { playlistEntrySearchHref } from "@/lib/music-playlist";
+import { isSpotifyAlbumLink } from "@/lib/spotify-link";
 import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
 import { MUSIC_PLAYLIST_ERROR_KEYS } from "@/types/music";
 
@@ -19,7 +20,7 @@ const INPUT_CLASS =
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
 
-// Spec 129, REQ-1 REQ-2 REQ-14 REQ-15 REQ-16 REQ-17 AC-1 AC-5 AC-6 AC-7 AC-18
+// Spec 129, REQ-1 REQ-2 REQ-14 REQ-15 REQ-16 REQ-17 AC-1 AC-5 AC-6 AC-7 AC-18; Spec 152, REQ-5 AC-3
 export default function PlaylistImportBar() {
   const t = useTranslations("music.playlists.import");
   const router = useRouter();
@@ -58,8 +59,9 @@ export default function PlaylistImportBar() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!url.trim()) return;
-    if (hasAcceptedYoutubeNotice()) {
+    const value = url.trim();
+    if (!value) return;
+    if (isSpotifyAlbumLink(value) || hasAcceptedYoutubeNotice()) {
       void runImport();
       return;
     }

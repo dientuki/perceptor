@@ -884,7 +884,9 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
 `src/types/music.ts`) and `null` for anything else.
 
 - **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
-  first (the import acquires), keeps the pasted text on any error, and navigates to
+  first (the import acquires), except for an album link, which since `152` only registers
+  (`isSpotifyAlbumLink` in `src/lib/spotify-link.ts`, the `album` subset of `api`'s link grammar;
+  anything it does not recognise gets the notice). It keeps the pasted text on any error, and navigates to
   `/music/playlists/<id>` on success. `MusicLibraryToolbar` carries the "Playlists" link.
 - **Album and track links (0.2.0).** The bar now calls `importSpotifyLinkAction(url)`, which sends
   `importSpotifyLink` and returns `{ success: true, href }` (`/music/playlists/<id>` for `PLAYLIST`,

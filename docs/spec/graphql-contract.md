@@ -3672,10 +3672,13 @@ importSpotifyLink(url: String!): SpotifyLinkImport!
 - **Filled by kind.** `PLAYLIST` fills `playlist` only (exactly what `importMusicPlaylist` returns,
   and it returns at once); `ALBUM` fills `album` only; `TRACK` fills `album` and `track`. `web`
   opens the playlist page for `PLAYLIST` and the album page otherwise.
-- **Album and track answer inside the request** (they cost a handful of MusicBrainz requests): an
-  album is registered and every track of its edition acquired (`acquireMusicAlbum`); a track goes
-  through the same per-track path as a playlist entry, shares `SpotifyTrackMatch`, and clears the
-  caller's removal mark for it. Nothing is stored about a Spotify album.
+- **Album and track answer inside the request** (they cost a handful of catalog requests): an
+  album is registered and owned, and since `152` nothing is acquired; a track goes through the same
+  per-track path as a playlist entry, shares `SpotifyTrackMatch`, acquires that track and clears the
+  caller's removal mark for it.
+- **`152`: an `ALBUM` link acquires nothing.** No SDL change, only two descriptions. The owner
+  downloads from the album page, so `acquireAlbum`'s errors (a YouTube block, a torrent active on
+  the album) can no longer reach `web` from an album link; a track link can still raise them.
 - **Artist links are refused** with `playlist_url_invalid`.
 - **No-match params.** When raised by `importSpotifyLink`, `error.music.spotify_album_no_match`
   and `error.music.playlist_no_match` carry `extensions.i18n.params = { artist, name }`, verbatim

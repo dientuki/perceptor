@@ -23,6 +23,27 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `152-spotify-album-link-register-only` (implemented; AC-7 open)
+
+`api` and `web`. A Spotify album link now registers and owns the album without acquiring it, and
+shows no terms notice. No migration; the SDL changes two descriptions only.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 199 suites, 3786 tests passed (dev stack) / 0 errors |
+| `web` typecheck / messages | 0 errors / `en` and `es` match, 1465 keys |
+| `web` lint | fails repo-wide as before (133 errors, 65 warnings); the 4 touched files are clean |
+| `bin/comments` | `api` PASS (3956 locators), `web` PASS (702) |
+| Migrations | none |
+| `schema.gql` | the two descriptions in the spec's delta, nothing else |
+| `worker`, `music` | not touched, not re-measured |
+| Live (dev, `Music-dev`) | AC-1 to AC-6 hold. AC-7 needs a real YouTube block. AC-6 was amended: its no-match error no longer exists since `142` |
+
+`npx --no tsc --noEmit` and `npm exec tsc --noEmit` hand `--noEmit` to npm, not to `tsc`. In `api`
+and `web` this was harmless (`tsconfig.json` sets `noEmit`); in `worker` and `music` a plain `tsc`
+ran and wrote `dist/`. The live instructions now say `npx --no -- tsc --noEmit`. `npx tsc --noEmit`,
+as above and in CI, was already correct.
+
 ## 2026-12-10: `151-music-edition-switch-replace` (implemented)
 
 `api` and `web`. Switching an album's edition now cleans its files, adopted ones included, and writes

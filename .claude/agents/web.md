@@ -90,14 +90,14 @@ Everything through `bin/` from the repo root. Never `npm`, `npx`, `next` or `tsc
 service name.
 
 ```bash
-bin/cli web npx --no tsc --noEmit     # typecheck
+bin/cli web npx --no -- tsc --noEmit     # typecheck
 bin/npm web run lint                  # biome check
 bin/npm web run format                # biome format --write
 ```
 
 ## Done when
 
-- `bin/cli web npx --no tsc --noEmit` — the error count **went down or stayed the same**. There is
+- `bin/cli web npx --no -- tsc --noEmit` — the error count **went down or stayed the same**. There is
   a standing set of pre-existing errors listed under "Current state" in `services/web/CLAUDE.md`
   (the TMDB search slice, the dead show/season modals); those do not count, but report the
   before/after number so it is visible if you added one.

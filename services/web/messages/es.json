@@ -1645,7 +1645,7 @@
         "placeholder": "https://open.spotify.com/…",
         "submit": "Importar",
         "submitting": "Importando…",
-        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas.",
+        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas. Un álbum se agrega a tu biblioteca sin descargar nada: lo bajás desde su página.",
         "errorDefault": "No se pudo importar el link.",
         "searchByHand": "Buscarlo a mano"
       },

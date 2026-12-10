@@ -57,7 +57,7 @@ export class MusicPlaylistsResolver {
   @UseGuards(JwtAuthGuard)
   @Mutation(() => SpotifyLinkImport, {
     description:
-      'REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17).',
+      'REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17). Since 152, an album link registers and owns the album without acquiring it.',
   })
   async importSpotifyLink(
     @CurrentUser() principal: AuthPrincipal,

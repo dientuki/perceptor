@@ -1787,7 +1787,7 @@ type SpotifyLinkImport {
   playlist: MusicPlaylist
 
   """
-  Filled when kind is ALBUM or TRACK: the album now in the caller's library.
+  Filled when kind is ALBUM or TRACK: the album now in the caller's library. Since 152, an ALBUM link requests no acquisition; a TRACK link still acquires its track.
   """
   album: MusicAlbum
 
@@ -2549,7 +2549,7 @@ type Mutation {
   importMusicPlaylist(url: String!): MusicPlaylist!
 
   """
-  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17).
+  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17). Since 152, an album link registers and owns the album without acquiring it.
   """
   importSpotifyLink(url: String!): SpotifyLinkImport!
   syncMusicPlaylist(id: Int!): MusicPlaylist!

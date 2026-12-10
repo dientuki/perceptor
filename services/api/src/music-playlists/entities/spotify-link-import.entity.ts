@@ -28,7 +28,7 @@ export class SpotifyLinkImport {
   @Field(() => MusicAlbum, {
     nullable: true,
     description:
-      'Filled when kind is ALBUM or TRACK: the album now in the caller\'s library.',
+      'Filled when kind is ALBUM or TRACK: the album now in the caller\'s library. Since 152, an ALBUM link requests no acquisition; a TRACK link still acquires its track.',
   })
   album: MusicAlbum | null;
 

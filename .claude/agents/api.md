@@ -81,7 +81,7 @@ Everything through `bin/` from the repo root. Never `npm`, `npx`, `nest`, `prism
 directly — there is no host toolchain (Constitution, Article I).
 
 ```bash
-bin/cli api npx --no tsc --noEmit     # typecheck
+bin/cli api npx --no -- tsc --noEmit     # typecheck
 bin/npm api test                      # jest
 bin/npm api test -- <pattern>         # one suite
 bin/npm api run prisma:migrate        # migration
@@ -95,7 +95,7 @@ known stale-`dist` bug:
 
 ## Done when
 
-- `bin/cli api npx --no tsc --noEmit` is clean, **except** for the pre-existing failures listed
+- `bin/cli api npx --no -- tsc --noEmit` is clean, **except** for the pre-existing failures listed
   under "Current state" in `services/api/CLAUDE.md`. Report the error count before and after: it
   must not go up.
 - `bin/npm api test` is green.

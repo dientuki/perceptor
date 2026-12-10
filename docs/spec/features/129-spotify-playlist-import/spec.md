@@ -1,9 +1,9 @@
 ---
 title: Spotify playlist import
-spec_version: 0.2.3
+spec_version: 0.2.4
 author: Juan "Dientuki" Farias
 created_at: 2026-11-30
-last_updated: 2026-12-02
+last_updated: 2026-12-10
 status: Implemented
 services: [api, web]
 ---
@@ -532,6 +532,13 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
 - **Phone sync of a playlist.** That is M7.
 
 ## Amendments
+
+### 0.2.4 (2026-12-10, superseded by `152`)
+
+- **An album link no longer acquires.** REQ-15's "every track of its edition is acquired" is
+  superseded by `152-spotify-album-link-register-only`: the link registers and owns the album, and
+  the owner downloads it from the album page. REQ-14's terms notice is no longer shown before an
+  album link. Playlist and track links are unchanged.
 
 ### 0.2.3 (2026-12-02, live pass)
 
