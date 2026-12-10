@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import {
   MusicAlbumCleanStatus,
   MusicCleanOutcome,
@@ -11,6 +11,7 @@ import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { ownedAlbumWhere } from '@/music/ownership';
 import { MusicLibraryService } from '@/music/music-library.service';
+import { PENDING_SWITCH } from '@/music/edition-switch-target';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -48,7 +49,7 @@ function gone() {
 
 // Spec 146, REQ-1 REQ-2 REQ-4 REQ-7 NFR-3
 @Injectable()
-export class MusicCleanService {
+export class MusicCleanService implements OnApplicationBootstrap {
   private readonly logger = new Logger(MusicCleanService.name);
 
   constructor(
@@ -62,6 +63,17 @@ export class MusicCleanService {
     private readonly library: MusicLibraryService,
     private readonly torrentCleanup: MusicTorrentCleanupService,
   ) {}
+
+  // Spec 151, NFR-2 AC-9
+  onApplicationBootstrap(): void {
+    void this.recoverPendingSwitches().catch((err: unknown) => {
+      this.logger.error(
+        `pending edition switches not recovered: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    });
+  }
 
   async latest(albumId: number): Promise<MusicAlbumClean | null> {
     const run = await this.prisma.musicAlbumClean.findFirst({
@@ -111,6 +123,8 @@ export class MusicCleanService {
       removed: run.removed,
       startedAt: run.startedAt,
       finishedAt: run.finishedAt,
+      switchAfter: run.switchAfter,
+      switched: run.switched,
     };
   }
 
@@ -168,6 +182,9 @@ export class MusicCleanService {
         trackIds: chosen,
         removeAfter,
         replaceSourceId: null,
+        includeAdopted: false,
+        switchAfter: false,
+        switchTarget: null,
       });
       return created!;
     });
@@ -250,7 +267,6 @@ export class MusicCleanService {
       where: { status: { in: OPEN } },
       select: { id: true },
     });
-    if (runs.length === 0) return 0;
     const items = await this.prisma.musicAlbumCleanItem.findMany({
       where: { cleanId: { in: runs.map((run) => run.id) }, outcome: null },
       select: { id: true, startedAt: true, orphanCount: true },
@@ -280,7 +296,38 @@ export class MusicCleanService {
     for (const run of runs) {
       if (await this.complete(this.prisma, run.id)) await this.afterRun(run.id);
     }
+    await this.recoverPendingSwitches();
     return orphaned;
+  }
+
+  // Spec 151, NFR-2
+  private async recoverPendingSwitches(): Promise<void> {
+    const runs = await this.prisma.musicAlbumClean.findMany({
+      where: { status: 'COMPLETED', ...PENDING_SWITCH },
+      select: { id: true, albumId: true, failed: true },
+      orderBy: { id: 'asc' },
+    });
+    for (const run of runs) await this.settleSwitch(run.id, run);
+  }
+
+  // Spec 151, REQ-3
+  private async settleSwitch(
+    cleanId: number,
+    run: { albumId: number; failed: number },
+  ): Promise<void> {
+    if (run.failed === 0) {
+      await this.library.applyPendingSwitch(cleanId);
+      return;
+    }
+    const { count } = await this.prisma.musicAlbumClean.updateMany({
+      where: { id: cleanId, switched: false },
+      data: { switchTarget: Prisma.DbNull },
+    });
+    if (count > 0) {
+      this.logger.warn(
+        `album ${run.albumId}: edition switch abandoned (${run.failed} file(s) not deleted)`,
+      );
+    }
   }
 
   private async refuse(id: number): Promise<never> {
@@ -414,10 +461,13 @@ export class MusicCleanService {
         deleted: true,
         failed: true,
         removeAfter: true,
+        switchAfter: true,
         requestedById: true,
       },
     });
     if (!run) return;
+    // Spec 151, REQ-1 REQ-3
+    if (run.switchAfter) await this.settleSwitch(cleanId, run);
     // Spec 147, REQ-8
     await this.filing.enqueuePendingForAlbum(run.albumId);
     await this.filing.dropCoverIfIdle(run.albumId);

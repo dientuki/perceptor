@@ -1,3 +1,6 @@
+import { MusicReplaceService } from '@/music-acquisition/music-replace.service';
+import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { TitleStatusService } from '@/title-status/title-status.service';
 import type { ModuleRef } from '@nestjs/core';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
@@ -38,6 +41,9 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
       {} as MusicEnrichmentService,
       {} as ModuleRef,
       { exists: jest.fn().mockResolvedValue(0) } as unknown as RedisService,
+      {} as MusicReplaceService,
+      {} as MusicConvertQueueService,
+      {} as TitleStatusService,
     );
     resolver = new MusicResolver(
       { assertMusicEnabled: jest.fn() } as unknown as MediaCapabilitiesService,

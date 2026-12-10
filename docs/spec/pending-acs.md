@@ -2,7 +2,7 @@
 
 <!-- pending-acs:begin intro -->
 Medido el **2026-12-10**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
-`## Acceptance Criteria`; las 56 specs que no aparecen estan en 100%.
+`## Acceptance Criteria`; las 57 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
 **No editar a mano los bloques entre los marcadores `pending-acs:begin`/`end`.** Los regenera
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **97** de 153 |
-| ACs pendientes | **788** |
+| Specs con ACs pendientes | **96** de 153 |
+| ACs pendientes | **778** |
 | ACs totales del proyecto | 1905 |
-| ACs verificados | 1117 (59%) |
+| ACs verificados | 1127 (59%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -30,7 +30,6 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | 153 | music-cover-quality-rework | Draft | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **Nada: no esta implementada.** `Draft` sin plan, con 3 aclaraciones abiertas. Renumerada desde 151 el 2026-12-09. |
 | 152 | spotify-album-link-register-only | Draft | 7/7 | 1, 2, 3, 4, 5, 6, 7 | **Nada: no esta implementada.** `Draft` sin plan ni tareas. |
-| 151 | music-edition-switch-replace | Draft | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **Nada: no esta implementada.** `Draft` sin plan. |
 | 149 | music-youtube-pacing-cookies | Implemented | 1/11 | 4 | **Material de YouTube a mano.** AC-4 pide un `cookies.txt` que YouTube rechace (vencido o falso), subido por el usuario en Settings → Música. El resto se vio en dev con cookies reales; la mitad unitaria de la 4 está verde (`music-track.job.spec.ts`). |
 | 148 | apple-album-musicbrainz-editions | Implemented | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
 | 147 | music-album-replace | Implemented | 14/16 | 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **Un album descartable con archivos y subir archivos desde el browser.** Implementada el 2026-12-09. `api` y `web` compilan y sus specs pasan (3573 tests en `api`). Prueba viva en el album 615 (Ghostlights), con dos archivos falsos en `Music-dev` (uno adoptado) y magnets falsos, ya limpiado: el aviso conto 2 archivos; confirmar borro ambos (el adoptado con `allowAdopted=1`), dejo la carpeta y la fila de la descarga nueva sobrevivio a la limpieza (AC-2 salvo que el torrent nunca completo); con un torrent en curso el aviso sumo la frase del trabajo en curso y confirmar saco el hash viejo de qBittorrent y agrego el nuevo (AC-3 salvo la carpeta de descargas, que un magnet falso no crea). El 2026-12-09 el usuario subio de verdad un disco FLAC con su `.cue` (Avantasia, Moonglow CD 1, album 775): cerrar la sesion reemplazo el album, el escaneo corto y archivo 12 de 12 temas (AC-5); la subida tambien borro los 11 temas del CD 2 del mismo album, porque el reemplazo es de album entero (un reemplazo parcial seria otra spec). Sin observar: la subida de archivos sueltos, el rechazo de un `.jpg`, reemplazo con retag corriendo, symlink, qBittorrent caido y cola pausada; falta tambien la subida de temporada de dos archivos que `web/plan.md` pide como regresion. |
@@ -130,14 +129,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 788 ACs pendientes no son 788 problemas distintos. Se reducen a 39 destrabes, y los dos primeros se llevan el 40%:
+Los 778 ACs pendientes no son 778 problemas distintos. Se reducen a 39 destrabes, y los dos primeros se llevan el 40%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 233 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143 |
 | Sin clasificar | 80 | 094, 095, 096, 097, 100, 121 |
-| Nada: no esta implementada | 64 | 081, 105, 120, 151, 152, 153 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
+| Nada: no esta implementada | 54 | 081, 105, 120, 152, 153 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Un indexer de musica en Prowlarr | 32 | 131, 132 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |

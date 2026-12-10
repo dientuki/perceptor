@@ -8,6 +8,10 @@ export type CleanRunInput = {
   trackIds: number[] | null;
   removeAfter: boolean;
   replaceSourceId: number | null;
+  // Spec 151, REQ-1 REQ-3 NFR-1
+  includeAdopted: boolean;
+  switchAfter: boolean;
+  switchTarget: Prisma.InputJsonValue | null;
 };
 
 // Spec 147, REQ-8
@@ -16,7 +20,7 @@ export async function createCleanRun(
   input: CleanRunInput,
 ) {
   const { albumId, userId, trackIds, removeAfter, replaceSourceId } = input;
-  const replace = replaceSourceId !== null;
+  const { includeAdopted, switchAfter, switchTarget } = input;
   const tracks = await tx.musicTrack.findMany({
     where: { albumId },
     select: { id: true, filePath: true, fileAdopted: true },
@@ -28,12 +32,14 @@ export async function createCleanRun(
       ? [{ ...track, filePath: track.filePath }]
       : [],
   );
-  const wanted = replace ? covered : covered.filter((t) => !t.fileAdopted);
+  const wanted = includeAdopted
+    ? covered
+    : covered.filter((t) => !t.fileAdopted);
   if (wanted.length === 0) {
-    if (replace) return null;
+    if (includeAdopted) return null;
     throw i18nError.badRequest(ERROR_KEYS.MUSIC_CLEAN_NOTHING);
   }
-  const skipped = replace ? 0 : covered.length - wanted.length;
+  const skipped = covered.length - wanted.length;
   const run = await tx.musicAlbumClean.create({
     data: {
       albumId,
@@ -44,6 +50,8 @@ export async function createCleanRun(
       processed: skipped,
       startedAt: new Date(),
       replaceSourceId,
+      switchAfter,
+      ...(switchTarget === null ? {} : { switchTarget }),
     },
   });
   await tx.musicAlbumCleanItem.createMany({
@@ -51,7 +59,7 @@ export async function createCleanRun(
       cleanId: run.id,
       trackId: track.id,
       relativePath: track.filePath,
-      allowAdopted: replace && track.fileAdopted,
+      allowAdopted: includeAdopted && track.fileAdopted,
     })),
   });
   const items = await tx.musicAlbumCleanItem.findMany({

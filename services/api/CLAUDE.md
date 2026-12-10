@@ -1475,10 +1475,11 @@ Two pure files build the tag values:
 - `assertNotCleaning` goes beside every `assertNotRetagging`; a new acquisition entry point needs both.
 - Settling `DELETED`/`MISSING` must also discard the track's download rows and null their file facts
   (`CLEARED_FILE_FACTS`), or the track derives to `COMPLETED`/`DOWNLOADED` with no file.
-- Only `MusicCleanService.start` creates items, never for an adopted track. Since v1.14.0, Article XII
-  exception 5 allows one more creator: `147`'s album replace (implemented), which may
-  create an item for an adopted track only with `force: true`, marked `allowAdopted`. `cleanMusicAlbum`
-  itself must keep refusing adopted tracks.
+- `music-acquisition/clean-run.ts` (`createCleanRun`) is the one writer of runs and items, and takes
+  `includeAdopted` explicitly. Article XII exception 5 (v1.15.0) allows `includeAdopted: true` only
+  for `147`'s album replace and `151`'s edition switch, both after the caller accepted the warning
+  (`force: true`), and marks each adopted item `allowAdopted`. `cleanMusicAlbum` passes `false` and
+  must keep doing so.
 
 ## Album replace (`147-music-album-replace`)
 
@@ -1518,4 +1519,20 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   folds existing duplicates and drops unused Discogs rows, recorded in the
   `music_album_dedup_done_at` setting. Remove both, with their specs, before the final `v0.9.0`.
   It runs again at every boot while any group is left for work in flight.
+
+## Music edition switch replaces the album (`151-music-edition-switch-replace`)
+
+- `MusicLibraryService.setEdition` reads first, then acts: `resolveTarget` returns an
+  `EditionSwitchTarget` (`music/edition-switch-target.ts`) or `null` for the current edition, with
+  every catalog and `edition_*` refusal raised before anything is unwound. The gate is
+  `MusicReplaceService.assertAccepted`.
+- With files, the target is stored as JSON on the clean run (`switchAfter`, `switchTarget`) and the
+  album stays on its old edition. With none, `writeEdition` runs in the same transaction.
+- `applyPendingSwitch(cleanId)` is the only deferred writer: it parses, locks, claims the target
+  with a guarded `updateMany` (`PENDING_SWITCH`) and writes in one transaction, so it applies once. A
+  `ConflictException` or an unreadable target abandons it (`switched: false`, target cleared); any
+  other error leaves it pending.
+- `MusicCleanService.afterRun` settles it **before** `enqueuePendingForAlbum`; `reconcileOrphans`
+  and `onApplicationBootstrap` recover a `COMPLETED` run whose target is still pending.
+- `music/` still must not import `music-clean/`.
 

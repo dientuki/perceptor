@@ -1463,6 +1463,16 @@ type MusicAlbumClean {
   removed: Boolean!
   startedAt: DateTime!
   finishedAt: DateTime
+
+  """
+  True when the album switches edition once the clean succeeds (151 REQ-3).
+  """
+  switchAfter: Boolean!
+
+  """
+  True once that switch ran. False while pending, or when it was abandoned (REQ-3, NFR-3).
+  """
+  switched: Boolean!
 }
 
 enum MusicAlbumCleanStatus {
@@ -2398,9 +2408,9 @@ type Mutation {
   addMusicAlbum(mbid: String, source: MusicCatalogSource, sourceId: String): MusicAlbum!
 
   """
-  Exactly one of editionMbid or editionSourceId. editionMbid is accepted for a MUSICBRAINZ album and, since 148, for an ITUNES or SPOTIFY album with a release group (REQ-3).
+  Since 151, switching to a different edition replaces the album (REQ-1). With files or work in flight and force not set it is refused with error.music.album_replace_required. With force, it returns the album still on its current edition while the clean runs; lastClean.switchAfter is true.
   """
-  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String): MusicAlbum!
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String, force: Boolean = false): MusicAlbum!
   removeMusicArtist(id: Int!): TitleRemoval!
   removeMusicAlbum(id: Int!): TitleRemoval!
 

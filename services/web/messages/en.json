@@ -1554,7 +1554,7 @@
       "button": "Change edition",
       "title": "Choose edition",
       "body": "The edition sets the album's track list for every user who has it.",
-      "download": "If the album has a download, it is deleted before the switch. Files already in the library are not touched.",
+      "download": "If the album has files or a download in progress, they are deleted before the switch and it has to be downloaded again.",
       "shared": "{count, plural, one {Another user has this album} other {# other users have this album}}: the switch affects them too.",
       "loading": "Loading editions...",
       "empty": "This album has no other editions.",
@@ -1867,11 +1867,16 @@
         "failureGeneric": "The file could not be deleted.",
         "removing": "Removing the album...",
         "removalFailedFiles": "The album was not removed because some files could not be deleted.",
-        "removalFailed": "The album could not be removed. Try removing it again."
+        "removalFailed": "The album could not be removed. Try removing it again.",
+        "switchPending": "The edition changes when the cleanup finishes.",
+        "switching": "Changing the edition...",
+        "switchFailedFiles": "The edition was not changed because some files could not be deleted."
       }
     },
     "replace": {
       "warning": "<b>{target}</b> has {files, plural, one {# file} other {# files}} in the library. If you continue, they are permanently deleted and the album is acquired again from what you provide. This cannot be undone.",
+      "switchWarning": "This album has {files, plural, one {# file} other {# files}} in the library. Switching to <b>{target}</b> permanently deletes {files, plural, one {it} other {them}}, and the album has to be downloaded again. This cannot be undone.",
+      "switchWarningNoFiles": "After switching to <b>{target}</b>, the album has to be downloaded again.",
       "inFlight": "Whatever is downloading or being processed for this album will be cancelled.",
       "otherOwners": "{count, plural, one {Another user also owns this album} other {# other users also own this album}}: the files are deleted for them too.",
       "confirm": "Replace album",

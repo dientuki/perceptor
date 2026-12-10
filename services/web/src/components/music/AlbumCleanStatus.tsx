@@ -23,25 +23,30 @@ export default function AlbumCleanStatus({ clean }: Props) {
   const router = useRouter();
   const monthFirst = useDateMonthFirst();
   const [mounted, setMounted] = useState(false);
-  const [removalPolls, setRemovalPolls] = useState(0);
+  const [finishPolls, setFinishPolls] = useState(0);
   const inFlight = clean.status === "QUEUED" || clean.status === "RUNNING";
   // Spec 146, REQ-11
   const removalDue =
     !inFlight && clean.removeAfter && !clean.removed && clean.failed === 0;
-  const removing = removalDue && removalPolls < REMOVAL_POLLS;
+  const removing = removalDue && finishPolls < REMOVAL_POLLS;
+  // Spec 151, REQ-3 REQ-7 NFR-3
+  const switchDue =
+    !inFlight && clean.switchAfter && !clean.switched && clean.failed === 0;
+  const switching = switchDue && finishPolls < REMOVAL_POLLS;
+  const awaitingFinish = removing || switching;
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (!inFlight && !removing) return;
+    if (!inFlight && !awaitingFinish) return;
     const timer = setInterval(() => {
-      if (removing) setRemovalPolls((polls) => polls + 1);
+      if (awaitingFinish) setFinishPolls((polls) => polls + 1);
       router.refresh();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [inFlight, removing, router]);
+  }, [inFlight, awaitingFinish, router]);
 
   const counts = [
     ["deleted", clean.deleted, "success"],
@@ -66,6 +71,11 @@ export default function AlbumCleanStatus({ clean }: Props) {
               total: clean.total,
             })}
           </span>
+          {clean.switchAfter && (
+            <p className="w-full text-gray-500 dark:text-gray-400">
+              {t("switchPending")}
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -93,6 +103,17 @@ export default function AlbumCleanStatus({ clean }: Props) {
           )}
           {clean.removeAfter && !clean.removed && clean.failed > 0 && (
             <p className="text-error-500">{t("removalFailedFiles")}</p>
+          )}
+          {switchDue && (
+            <p
+              role="status"
+              className={switching ? "text-gray-500" : "text-error-500"}
+            >
+              {switching ? t("switching") : tErrors("music.edition_locked")}
+            </p>
+          )}
+          {clean.switchAfter && !clean.switched && clean.failed > 0 && (
+            <p className="text-error-500">{t("switchFailedFiles")}</p>
           )}
           {clean.failures.length > 0 && (
             <div className="space-y-1">

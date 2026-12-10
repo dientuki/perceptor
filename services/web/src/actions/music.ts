@@ -127,6 +127,8 @@ const CLEAN_FIELDS = `
   }
   removeAfter
   removed
+  switchAfter
+  switched
   startedAt
   finishedAt
 `;
@@ -309,11 +311,13 @@ const SET_MUSIC_ALBUM_EDITION_MUTATION = `
     $albumId: Int!
     $editionMbid: String
     $editionSourceId: String
+    $force: Boolean
   ) {
     setMusicAlbumEdition(
       albumId: $albumId
       editionMbid: $editionMbid
       editionSourceId: $editionSourceId
+      force: $force
     ) {
       id
     }
@@ -650,10 +654,11 @@ export async function addMusicAlbumAction({
   return { success: true, id: String(id) };
 }
 
-// Spec 125, REQ-8; Spec 142, REQ-13
+// Spec 125, REQ-8; Spec 142, REQ-13; Spec 151, REQ-2
 export async function setMusicAlbumEditionAction(
   albumId: string,
   edition: Pick<MusicEdition, "source" | "sourceId">,
+  force: boolean,
 ): Promise<MusicEditionSwitchResult> {
   const result = await runMutation<{
     setMusicAlbumEdition: { id: number } | null;
@@ -662,6 +667,7 @@ export async function setMusicAlbumEditionAction(
     ...(edition.source === "MUSICBRAINZ"
       ? { editionMbid: edition.sourceId }
       : { editionSourceId: edition.sourceId }),
+    ...(force ? { force } : {}),
   });
   if ("error" in result) return result;
   if (!result.data.setMusicAlbumEdition) return connectionFailed();

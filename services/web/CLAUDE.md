@@ -846,8 +846,11 @@ Downloading music from YouTube Music. Every call goes through `src/actions/music
 - **Correction.** `TrackCorrectionButton`/`TrackCorrectionModal` list the stored candidates (score,
   kind, duration, thumbnail) and take a pasted YouTube link. Refusals render inside the modal, and
   the modal stays open.
-- **Edition switch.** `EditionModal` shows `setMusicAlbumEdition`'s refusal inline while a download
-  exists (REQ-9).
+- **Edition switch.** Since `151` a switch replaces the album: `EditionModal` shows
+  `AlbumReplaceWarning` (`variant="switch"`, its own copy) when `libraryFileCount > 0 || acquisitionInFlight` or after
+  `album_replace_required`, and only that step's confirm sends `force: true`. Every other refusal is
+  inline. `AlbumCleanStatus` reads `lastClean.switchAfter`/`switched` the way it reads
+  `removeAfter`/`removed`.
 - **`/downloads`.** A music source is one `DownloadRow`, detected by `musicAlbumId != null`. Its
   children are `MusicTrackDownloadRow`, one per track. Retry appears only on a retryable `ERROR`;
   Discard appears for any owner and goes through `DiscardMusicTrackModal`. The parent shows `N de M`.

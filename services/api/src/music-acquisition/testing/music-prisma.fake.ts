@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 type Row = Record<string, any>;
 type Where = Record<string, any>;
 
@@ -116,6 +118,10 @@ const DEFAULTS: Record<string, Row> = {
     removed: false,
     finishedAt: null,
     replaceSourceId: null,
+    // Spec 151, T004
+    switchAfter: false,
+    switched: false,
+    switchTarget: null,
   },
   musicAlbumCleanItem: {
     allowAdopted: false,
@@ -251,7 +257,9 @@ export class MusicPrismaFake {
         return Object.entries(condition).every(([op, value]) => {
           if (op === 'in') return (value as unknown[]).includes(row[field]);
           if (op === 'not')
-            return value === null ? row[field] !== null : row[field] !== value;
+            return value === null || value === Prisma.DbNull
+              ? row[field] !== null
+              : row[field] !== value;
           // Spec 130, T007
           if (op === 'lte' || op === 'lt') {
             if (row[field] === null || row[field] === undefined) return false;
@@ -358,6 +366,14 @@ export class MusicPrismaFake {
       copy(this.order(this.rows(model, where), orderBy)[0], select);
     const update = (row: Row, data: Row) =>
       Object.assign(row, data, { updatedAt: new Date() });
+    // Spec 151, T006
+    const nulls = (data: Row) =>
+      Object.fromEntries(
+        Object.entries(data).map(([field, value]) => [
+          field,
+          value === Prisma.DbNull ? null : value,
+        ]),
+      );
     return {
       findUnique: async ({ where, select }: Row) =>
         (await findFirst({ where, select })) ?? null,
@@ -398,7 +414,7 @@ export class MusicPrismaFake {
       },
       updateMany: async ({ where = {}, data }: Row) => {
         const rows = this.rows(model, where);
-        rows.forEach((row) => update(row, data));
+        rows.forEach((row) => update(row, nulls(data)));
         return { count: rows.length };
       },
       delete: async ({ where }: Row) => {

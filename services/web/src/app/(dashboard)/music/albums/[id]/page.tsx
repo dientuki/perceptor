@@ -182,6 +182,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   (album.source === "SPOTIFY" && album.mbid !== null)) && (
                   <EditionButton
                     albumId={album.id}
+                    libraryFileCount={album.libraryFileCount}
+                    acquisitionInFlight={album.acquisitionInFlight}
                     otherOwners={album.otherOwners}
                     className="w-full"
                   />

@@ -23,6 +23,23 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `151-music-edition-switch-replace` (implemented)
+
+`api` and `web`. Switching an album's edition now cleans its files, adopted ones included, and writes
+the new tracklist only after a clean with nothing refused or failed. One migration
+(`20261210025358_music_clean_switch_after`), constitution v1.15.0.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 199 suites, 3784 tests passed (dev stack) / 0 errors |
+| `web` typecheck / messages | 0 errors / `en` and `es` match, 1465 keys |
+| `web` lint | fails repo-wide as before (133 errors, 65 warnings); the 8 touched files are clean |
+| `bin/comments` | `api` PASS (3946 locators), `web` PASS (697) |
+| Migrations | 88, schema up to date |
+| `schema.gql` | `force` on `setMusicAlbumEdition`, `MusicAlbumClean.switchAfter`/`switched`, as the spec's delta |
+| `worker`, `music` | not touched, not re-measured |
+| Live (dev, `Music-dev`) | AC-1 to AC-10 hold; AC-1's re-download needed a retry after a network outage and a disk I/O error. Found and fixed: the switch reused `147`'s warning sentence |
+
 ## 2026-12-09: `150-music-album-dedup` (implemented)
 
 `api` only. One album is one row across catalogs; Discogs leaves the discography; a one-time boot

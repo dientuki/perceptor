@@ -1183,6 +1183,10 @@ model MusicAlbumClean {
   // Spec 147, REQ-8
   replaceSourceId Int?
   replaceSource   MediaSource?          @relation("MusicCleanReplaceSource", fields: [replaceSourceId], references: [id], onDelete: SetNull)
+  // Spec 151, REQ-3 NFR-2
+  switchAfter     Boolean               @default(false)
+  switched        Boolean               @default(false)
+  switchTarget    Json?
 
   items MusicAlbumCleanItem[]
 

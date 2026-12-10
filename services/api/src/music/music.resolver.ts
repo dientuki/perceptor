@@ -134,19 +134,21 @@ export class MusicResolver {
   @Mutation(() => MusicAlbum, {
     name: 'setMusicAlbumEdition',
     description:
-      'Exactly one of editionMbid or editionSourceId. editionMbid is accepted for a MUSICBRAINZ album and, since 148, for an ITUNES or SPOTIFY album with a release group (REQ-3).',
+      'Since 151, switching to a different edition replaces the album (REQ-1). With files or work in flight and force not set it is refused with error.music.album_replace_required. With force, it returns the album still on its current edition while the clean runs; lastClean.switchAfter is true.',
   })
   async setMusicAlbumEdition(
     @Args('albumId', { type: () => Int }) albumId: number,
     @CurrentUser() principal: AuthPrincipal,
     @Args('editionMbid', { type: () => String, nullable: true }) editionMbid?: string | null,
     @Args('editionSourceId', { type: () => String, nullable: true }) editionSourceId?: string | null,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false }) force?: boolean | null,
   ) {
     await this.capabilities.assertMusicEnabled();
     return this.library.setEdition(
       albumId,
       parseEditionReference(editionMbid, editionSourceId),
       callerId(principal),
+      force ?? false,
     );
   }
 

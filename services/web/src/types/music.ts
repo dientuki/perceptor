@@ -199,6 +199,9 @@ export interface MusicAlbumClean {
   failures: MusicAlbumCleanFailure[];
   removeAfter: boolean;
   removed: boolean;
+  // Spec 151, REQ-3 REQ-7
+  switchAfter: boolean;
+  switched: boolean;
   startedAt: string;
   finishedAt: string | null;
 }

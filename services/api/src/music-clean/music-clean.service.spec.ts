@@ -1,7 +1,7 @@
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import type { TitleStatusService } from '@/title-status/title-status.service';
-import type { MusicLibraryService } from '@/music/music-library.service';
+import { MusicLibraryService } from '@/music/music-library.service';
 import type { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import type { PrismaService } from '@/prisma/prisma.service';
 import type { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
@@ -29,7 +29,7 @@ describe('MusicCleanService', () => {
     notifyAlbum: jest.Mock;
     enqueuePendingForAlbum: jest.Mock;
   };
-  let library: { removeAlbum: jest.Mock };
+  let library: { removeAlbum: jest.Mock; applyPendingSwitch: jest.Mock };
 
   beforeEach(async () => {
     h = await createMusicHarness();
@@ -45,7 +45,10 @@ describe('MusicCleanService', () => {
       notifyAlbum: jest.fn().mockResolvedValue(undefined),
       enqueuePendingForAlbum: jest.fn().mockResolvedValue(0),
     };
-    library = { removeAlbum: jest.fn().mockResolvedValue({}) };
+    library = {
+      removeAlbum: jest.fn().mockResolvedValue({}),
+      applyPendingSwitch: jest.fn().mockResolvedValue(undefined),
+    };
     cleans = new MusicCleanService(
       h.prisma as unknown as PrismaService,
       h.capabilities,
@@ -386,6 +389,9 @@ describe('MusicCleanService', () => {
           trackIds: null,
           removeAfter: false,
           replaceSourceId: replaceId,
+          includeAdopted: true,
+          switchAfter: false,
+          switchTarget: null,
         }),
       );
     };
@@ -480,6 +486,125 @@ describe('MusicCleanService', () => {
       await cleans.finished(items()[0].id, 'DELETED', null);
 
       expect(filing.enqueuePendingForAlbum.mock.calls).toEqual([[h.album.id]]);
+    });
+  });
+
+  // Spec 151, REQ-3 NFR-2 NFR-4: a switch run before its files are gone, or after one stayed,
+  // replaces the rows and leaves files nothing points at, which the next acquisition adopts; one
+  // lost to a restart leaves the album on the old edition with every file already deleted.
+  describe('edition switch run', () => {
+    const startSwitch = () =>
+      h.prisma.$transaction((tx: unknown) =>
+        createCleanRun(tx as never, {
+          albumId: h.album.id,
+          userId: OWNER,
+          trackIds: null,
+          removeAfter: false,
+          replaceSourceId: null,
+          includeAdopted: true,
+          switchAfter: true,
+          switchTarget: {
+            tracks: [
+              {
+                recordingMbid: null,
+                discNumber: 1,
+                position: 1,
+                title: 'New',
+                durationMs: null,
+                isrcs: [],
+                artistCredit: null,
+                artistMbids: [],
+                recordingDisambiguation: null,
+              },
+            ],
+            album: { editionMbid: 'new' },
+            enrichAfter: false,
+          },
+        }),
+      );
+    const settleAll = async (last: 'DELETED' | 'REFUSED' = 'DELETED') => {
+      const [first, ...rest] = items().map((item) => item.id as number);
+      for (const id of rest) await cleans.finished(id, 'DELETED', null);
+      await cleans.finished(first, last, null);
+    };
+    const titles = () =>
+      h.prisma
+        .rows('musicTrack', { albumId: h.album.id })
+        .map((track) => track.title);
+
+    beforeEach(() => {
+      const real = new MusicLibraryService(
+        h.prisma as unknown as PrismaService,
+        {} as never,
+        {} as never,
+        h.acquisition,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        h.replacer,
+        h.convertQueue as unknown as MusicConvertQueueService,
+        h.titleStatus as unknown as TitleStatusService,
+      );
+      library.applyPendingSwitch.mockImplementation((id: number) =>
+        real.applyPendingSwitch(id),
+      );
+    });
+
+    it('switches only once every item settled, before filing is re-enqueued', async () => {
+      await startSwitch();
+      const seen: unknown[] = [];
+      filing.enqueuePendingForAlbum.mockImplementation(async () => {
+        seen.push(titles());
+        return 0;
+      });
+      await cleans.finished(items()[0].id, 'DELETED', null);
+      await cleans.finished(items()[1].id, 'MISSING', null);
+      expect(library.applyPendingSwitch).not.toHaveBeenCalled();
+
+      await cleans.finished(items()[2].id, 'DELETED', null);
+
+      expect(seen).toEqual([['New']]);
+      expect(await cleans.latest(h.album.id)).toMatchObject({
+        switchAfter: true,
+        switched: true,
+      });
+    });
+
+    it('keeps the old edition for good when a file was refused', async () => {
+      await startSwitch();
+
+      await settleAll('REFUSED');
+      await cleans.reconcileOrphans();
+
+      expect(library.applyPendingSwitch).not.toHaveBeenCalled();
+      expect(titles()).toEqual(['Track 1', 'Track 2', 'Track 3']);
+      expect(runs()[0]).toMatchObject({
+        switched: false,
+        switchTarget: null,
+        failed: 1,
+      });
+    });
+
+    it('applies a completed run left pending by a restart exactly once', async () => {
+      await startSwitch();
+      library.applyPendingSwitch.mockImplementationOnce(async () => undefined);
+      await settleAll();
+      expect(runs()[0]).toMatchObject({
+        status: 'COMPLETED',
+        switched: false,
+      });
+      expect(titles()).toHaveLength(3);
+      const replaced = jest.spyOn(h.prisma.musicTrack, 'createMany');
+
+      await cleans.reconcileOrphans();
+      await cleans.reconcileOrphans();
+      cleans.onApplicationBootstrap();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(replaced).toHaveBeenCalledTimes(1);
+      expect(titles()).toEqual(['New']);
+      expect(runs()[0]).toMatchObject({ switched: true, switchTarget: null });
     });
   });
 

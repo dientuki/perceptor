@@ -4707,3 +4707,63 @@ longer errors.
 
 The returned row's `source`/`sourceId` may differ from the reference sent: one album is one row
 whatever catalog offered it. `web` keeps navigating by the returned `id`, never by the reference.
+
+## 151 — Music edition switch replaces the album
+
+```graphql
+type Mutation {
+  """
+  Since 151, switching to a different edition replaces the album (REQ-1). With files or work in
+  flight and force not set it is refused with error.music.album_replace_required. With force, it
+  returns the album still on its current edition while the clean runs; lastClean.switchAfter is true.
+  """
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String, force: Boolean = false): MusicAlbum!
+}
+
+type MusicAlbumClean {
+  # every existing field unchanged
+  """True when the album switches edition once the clean succeeds (151 REQ-3)."""
+  switchAfter: Boolean!
+  """True once that switch ran. False while pending, or when it was abandoned (REQ-3, NFR-3)."""
+  switched: Boolean!
+}
+```
+
+`MusicAlbum.libraryFileCount` and `MusicAlbum.acquisitionInFlight` (`147`) give the edition dialog
+the counts for its warning before the first call.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Album holds files or work in flight and `force` is not set | `ConflictException`, `error.music.album_replace_required` `{ files, inFlight }` (existing, `147`) | `Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.` |
+| A clean of the album is queued or running, a previous switch's included | `ConflictException`, `error.music.clean_running` (existing, `146`) | `Ya se están borrando archivos de este álbum.` |
+| A retag of the album is queued or running | `ConflictException`, `error.music.retag_running` (existing, `144`) | `Ya se están actualizando las etiquetas de este álbum.` |
+| Enrichment of the album is running | `ConflictException`, `error.music.enrichment_in_progress` (existing, `148`) | as today |
+| Target edition not in the album, or the album has no release group | `BadRequestException`, `error.music.edition_not_in_album` / `edition_unsupported` / `invalid_catalog_reference` (existing) | as today |
+| Catalog unreachable while reading the target edition | existing catalog errors of `setMusicAlbumEdition` | as today |
+| Album not owned by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| Music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+
+A pending switch that ends without switching is not a GraphQL error; it is an outcome on
+`lastClean`, where `switchAfter` is true, `switched` is false and `failures` names what was not
+deleted. When the cause is NFR-3's concurrent download, `failures` is empty and `web` shows
+`error.music.edition_locked`'s message: `El álbum empezó a descargarse mientras cambiabas la edición.
+Probá de nuevo.`
+
+What each consumer does with them:
+
+- `web`: `EditionModal` shows `147`'s replacement warning when `libraryFileCount > 0` or
+  `acquisitionInFlight`, or when the call answers `album_replace_required`, and accepting it repeats
+  the call with `force: true`. Every other key is shown inline in the modal, which stays open. After
+  an accepted call the album page shows `lastClean`'s progress with "La edición cambia cuando termine
+  la limpieza", and on finish either the new edition or the failure and the kept edition.
+- `worker`: nothing changes. A switch's clean items reach it as ordinary `music-clean` items, and
+  `api` decides whether an adopted one may be deleted.
+
+Frozen (plan § Contract Freeze):
+
+- `force: true` is sent only after the user accepted the warning, and is irrelevant when the album
+  holds no file and nothing is in flight.
+- When a clean starts, the mutation returns the album still on its old edition.
+- There is no "abandoned" state or reason field: `switched` stays false, and `web` tells pending from
+  abandoned by polling for a bounded time after `COMPLETED`.
+- The stored target edition is never exposed over GraphQL.

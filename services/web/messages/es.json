@@ -1554,7 +1554,7 @@
       "button": "Cambiar edición",
       "title": "Elegir edición",
       "body": "La edición define la lista de temas del álbum para todos los usuarios que lo tienen.",
-      "download": "Si el álbum tiene una descarga, se borra antes del cambio. Los archivos que ya están en la biblioteca no se tocan.",
+      "download": "Si el álbum tiene archivos o una descarga en curso, se borran antes del cambio y hay que volver a bajarlo.",
       "shared": "{count, plural, one {Otro usuario tiene este álbum} other {Otros # usuarios tienen este álbum}}: la edición cambia también para {count, plural, one {ese usuario} other {esos usuarios}}.",
       "loading": "Cargando ediciones...",
       "empty": "Este álbum no tiene otras ediciones.",
@@ -1867,11 +1867,16 @@
         "failureGeneric": "No se pudo borrar el archivo.",
         "removing": "Quitando el álbum...",
         "removalFailedFiles": "No se quitó el álbum porque algunos archivos no se pudieron borrar.",
-        "removalFailed": "No se pudo quitar el álbum. Probá quitarlo de nuevo."
+        "removalFailed": "No se pudo quitar el álbum. Probá quitarlo de nuevo.",
+        "switchPending": "La edición cambia cuando termine la limpieza.",
+        "switching": "Cambiando la edición...",
+        "switchFailedFiles": "No se cambió la edición porque algunos archivos no se pudieron borrar."
       }
     },
     "replace": {
       "warning": "<b>{target}</b> tiene {files, plural, one {# archivo} other {# archivos}} en la biblioteca. Si seguís, se borran de forma permanente y el álbum se vuelve a adquirir con lo que le pases. No se puede deshacer.",
+      "switchWarning": "El álbum tiene {files, plural, one {# archivo} other {# archivos}} en la biblioteca. Al cambiar a <b>{target}</b>, {files, plural, one {se borra} other {se borran}} de forma permanente y hay que volver a descargar el álbum. No se puede deshacer.",
+      "switchWarningNoFiles": "Al cambiar a <b>{target}</b> hay que volver a descargar el álbum.",
       "inFlight": "Lo que se esté descargando o procesando de este álbum se va a cancelar.",
       "otherOwners": "{count, plural, one {Otro usuario también tiene este álbum} other {Otros # usuarios también tienen este álbum}}: los archivos también se borran para ellos.",
       "confirm": "Reemplazar álbum",
