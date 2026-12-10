@@ -130,6 +130,7 @@ describe('QbittorrentClient authentication', () => {
 // test here; the live behaviour is checked against the dev stack instead.
 describe('QbittorrentClient music acquisition', () => {
   const originalFetch = global.fetch;
+  const originalPort = process.env.QBITTORRENT_WEBUI_PORT;
   let fetchMock: jest.Mock;
   let responseOk = true;
 
@@ -150,6 +151,7 @@ describe('QbittorrentClient music acquisition', () => {
   }
 
   beforeEach(() => {
+    delete process.env.QBITTORRENT_WEBUI_PORT;
     responseOk = true;
     fetchMock = jest.fn(async () => ({
       ok: responseOk,
@@ -162,6 +164,8 @@ describe('QbittorrentClient music acquisition', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+    if (originalPort !== undefined)
+      process.env.QBITTORRENT_WEBUI_PORT = originalPort;
   });
 
   it('sends the stop condition, category and the requested folder', async () => {

@@ -136,7 +136,8 @@ services:
       - CONTAINER_DESTINATIONS_DIR=${CONTAINER_DESTINATIONS_DIR}
       # Read only by environmentInfo, the Settings screen's Environment tab — they drive no
       # behaviour inside api itself (Traefik/qBittorrent/Prowlarr act on them, not this container).
-      # CORS is not gated by USE_HTTPS.
+      # CORS is not gated by USE_HTTPS. QBITTORRENT_WEBUI_PORT is the one exception: it is also
+      # the port api reaches qBittorrent on.
       - USE_TRAEFIK=${USE_TRAEFIK}
       - USE_HTTPS=${USE_HTTPS:-false}
       - QBITTORRENT_WEBUI_PORT=${QBITTORRENT_WEBUI_PORT}

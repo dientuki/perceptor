@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { isAbsolute, join, relative } from 'node:path';
 import crypto from 'node:crypto';
 import { TorrentClient, TorrentClientFile, TorrentClientInfo } from './types';
+import { torrentOrigin } from './address';
 import { torrentAuthHeaders } from './auth';
 import { HTTP_METHOD } from '@/types/http';
 import { SourceStatus } from '@prisma/client';
@@ -120,7 +121,7 @@ export class QbittorrentClient implements TorrentClient {
 
   private async baseUrl(): Promise<string> {
     const config = await this.settings.getMap();
-    return `http://${config.torrent_host}:${config.torrent_port}/api/v2/torrents/`;
+    return `${torrentOrigin(config)}/api/v2/torrents/`;
   }
 
   // Lowercases every entry before joining: an indexer-sourced infoHash is
