@@ -12,6 +12,7 @@ function track(recordingDisambiguation: string | null): MbTrack {
     artistCredit: 'Dream Theater',
     artistMbids: [],
     recordingDisambiguation,
+    artists: [],
   };
 }
 

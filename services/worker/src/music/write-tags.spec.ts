@@ -9,9 +9,10 @@
 // audio-packet MD5 before and after. It needs python3, mutagen and ffmpeg, which
 // the worker image has; elsewhere it is skipped with the reason logged.
 
-// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6
+// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6; Spec 153, REQ-6 NFR-7; Spec 154, REQ-15 AC-5c
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,6 +48,7 @@ if (missing) {
 const FULL: MusicFileTags = {
   title: 'Enter Sandman',
   artist: 'Metallica feat. Michael Kamen',
+  artists: ['Metallica', 'Michael Kamen'],
   albumArtist: 'Metallica',
   album: 'S&M',
   trackNumber: 9,
@@ -70,6 +72,7 @@ const FULL: MusicFileTags = {
 
 const MINIMAL: MusicFileTags = {
   ...FULL,
+  artists: [],
   year: null,
   genres: [],
   isrc: null,
@@ -143,6 +146,83 @@ else:
 print(json.dumps(out))
 `;
 
+// Everything stored in the file except the pictures, raw, plus the pictures apart.
+const SNAPSHOT = `
+import base64, hashlib, json, sys
+import mutagen
+from mutagen.flac import FLAC, Picture
+from mutagen.id3 import ID3
+from mutagen.mp4 import MP4
+path, ext = sys.argv[1], sys.argv[2]
+digest = lambda data: hashlib.sha256(data).hexdigest()
+other, pictures = [], []
+if ext == "mp3":
+    id3 = ID3(path, translate=False)
+    other.append(["version", list(id3.version)])
+    for key, frame in id3.items():
+        if frame.FrameID == "APIC":
+            pictures.append([frame.type, digest(frame.data)])
+        else:
+            other.append([key, repr(frame)])
+    other.sort()
+elif ext == "m4a":
+    for key, values in MP4(path).tags.items():
+        if key == "covr":
+            pictures.extend([3 if i == 0 else 4, digest(bytes(v))] for i, v in enumerate(values))
+        else:
+            other.append([key, repr(values)])
+    other.sort()
+else:
+    audio = FLAC(path) if ext == "flac" else mutagen.File(path)
+    other.append(["vendor", audio.tags.vendor])
+    for key, value in audio.tags:
+        if key.upper() == "METADATA_BLOCK_PICTURE":
+            picture = Picture(base64.b64decode(value))
+            pictures.append([picture.type, digest(picture.data)])
+        else:
+            other.append([key, value])
+    if ext == "flac":
+        pictures.extend([p.type, digest(p.data)] for p in audio.pictures)
+print(json.dumps({"other": other, "pictures": sorted(pictures)}))
+`;
+
+// What another tagger could have left: a back cover and tags Perceptor never writes.
+const FOREIGN = `
+import base64, sys
+import mutagen
+from mutagen.flac import FLAC, Picture
+from mutagen.id3 import APIC, COMM, ID3, TDAT, TXXX
+from mutagen.mp4 import MP4, MP4Cover
+path, ext, back = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(back, "rb") as handle:
+    data = handle.read()
+picture = Picture()
+picture.type, picture.mime, picture.data = 4, "image/jpeg", data
+if ext == "mp3":
+    id3 = ID3(path, translate=False)
+    id3.add(APIC(encoding=0, mime="image/jpeg", type=4, desc="", data=data))
+    id3.add(COMM(encoding=1, lang="spa", desc="", text=["nota propia"]))
+    id3.add(TDAT(encoding=0, text=["0412"]))
+    id3.add(TXXX(encoding=1, desc="MOOD", text=["calm", "slow"]))
+    id3.save(path, v1=0, v2_version=3, v23_sep=None)
+elif ext == "m4a":
+    audio = MP4(path)
+    audio["covr"] = list(audio["covr"]) + [MP4Cover(data)]
+    audio["\\xa9cmt"] = ["nota propia"]
+    audio["tmpo"] = [120]
+    audio.save()
+else:
+    audio = FLAC(path) if ext == "flac" else mutagen.File(path)
+    audio.tags.append(("Comment", "nota propia"))
+    audio.tags.append(("MOOD", "calm"))
+    audio.tags.append(("MOOD", "slow"))
+    if ext == "flac":
+        audio.add_picture(picture)
+    else:
+        audio.tags.append(("METADATA_BLOCK_PICTURE", base64.b64encode(picture.write()).decode("ascii")))
+    audio.save()
+`;
+
 function run(binary: string, args: string[]): string {
   const result = spawnSync(binary, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
@@ -179,6 +259,15 @@ function probe(path: string): Probe {
 function readback(path: string, ext: Ext): Record<string, any> {
   const kind = ext === 'm4a' ? 'mp4' : ext === 'mp3' ? 'mp3' : 'vorbis';
   return JSON.parse(run('python3', ['-I', '-c', READBACK, path, kind]));
+}
+
+function artistsTag(back: Record<string, any>, ext: Ext): string[] | undefined {
+  const key = ext === 'mp3' ? 'TXXX:ARTISTS' : ext === 'm4a' ? '----:com.apple.iTunes:ARTISTS' : 'ARTISTS';
+  return back[key] as string[] | undefined;
+}
+
+function storedArtists(ext: Ext, artists: string[]): string[] {
+  return ext === 'mp3' ? [artists.join('/')] : artists;
 }
 
 function embeddedPicture(path: string): string {
@@ -402,6 +491,45 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
     });
   });
 
+  // Spec 154, REQ-15 AC-5c
+  describe.each(SAMPLES.map((s) => s.ext))('%s ARTISTS', (ext) => {
+    const CREDITED: MusicFileTags = { ...FULL, artist: 'Seal, Mikey Dread', artists: ['Seal', 'Mikey Dread'] };
+
+    const retag = (path: string, tags: MusicFileTags) =>
+      writeMusicTags(
+        { path, tags, coverPath: null, keepProvenance: true, keepCoverWhenNone: true },
+        new AbortController().signal,
+      );
+
+    it('writes one value per artist beside the full credit and keeps the packets', async () => {
+      const { part, before, after } = await tagged(ext, CREDITED, null, 'artists');
+      expect(after).toBe(before);
+      expect(artistsTag(readback(part, ext), ext)).toEqual(storedArtists(ext, ['Seal', 'Mikey Dread']));
+      expect(probe(part).tags.artist).toBe('Seal, Mikey Dread');
+    });
+
+    it('writes no ARTISTS key for an empty list', async () => {
+      const { part } = await tagged(ext, { ...CREDITED, artists: [] }, null, 'artists-empty');
+      expect(Object.keys(readback(part, ext)).filter((key) => /artists$/i.test(key))).toEqual([]);
+      expect(probe(part).tags.artist).toBe('Seal, Mikey Dread');
+    });
+
+    it('leaves exactly the new list on a retag, or none, never a duplicate of the old one', async () => {
+      const { part, before } = await tagged(ext, CREDITED, null, 'artists-retag');
+
+      await retag(part, CREDITED);
+      await retag(part, CREDITED);
+      expect(artistsTag(readback(part, ext), ext)).toEqual(storedArtists(ext, ['Seal', 'Mikey Dread']));
+
+      await retag(part, { ...CREDITED, artists: ['UB40'] });
+      expect(artistsTag(readback(part, ext), ext)).toEqual(['UB40']);
+
+      await retag(part, { ...CREDITED, artists: [] });
+      expect(artistsTag(readback(part, ext), ext)).toBeUndefined();
+      expect(audioMd5(part)).toBe(before);
+    });
+  });
+
   // Spec 144, REQ-6 REQ-7
   describe.each(SAMPLES.map((s) => s.ext))('%s retag', (ext) => {
     const seeded = {
@@ -473,6 +601,74 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       await retag(path, otherCover);
 
       expect(probe(path).attachedPictures).toEqual([{ codec: 'mjpeg', width: 32, height: 32 }]);
+    });
+  });
+
+  // Spec 153, REQ-6 NFR-7
+  describe.each(SAMPLES.map((s) => s.ext))('%s cover only', (ext) => {
+    let backCover: string;
+
+    beforeAll(() => {
+      backCover = join(dir, `back-${ext}.jpg`);
+      run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=green:s=16x16', '-frames:v', '1', backCover]);
+    });
+
+    const snapshot = (path: string): { other: unknown[]; pictures: Array<[number, string]> } =>
+      JSON.parse(run('python3', ['-I', '-c', SNAPSHOT, path, ext]));
+    const hash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
+
+    async function filed(name: string, coverPath: string | null): Promise<string> {
+      const path = join(dir, `cover-only ${name}.${ext}`);
+      await copyFile(sample[ext]!, path);
+      await writeMusicTags({ path, tags: FULL, coverPath }, new AbortController().signal);
+      return path;
+    }
+
+    const replaceCover = (path: string, coverPath: string | null) =>
+      writeMusicTags(
+        { path, tags: { ...MINIMAL, title: 'Must Not Be Written' }, coverPath, coverOnly: true },
+        new AbortController().signal,
+      );
+
+    it('replaces the front cover and keeps every other tag, the back cover and the audio', async () => {
+      const path = await filed('keep', cover);
+      run('python3', ['-I', '-c', FOREIGN, path, ext, backCover]);
+      const before = snapshot(path);
+      const audioBefore = audioMd5(path);
+
+      await replaceCover(path, otherCover);
+
+      const after = snapshot(path);
+      expect(after.other).toEqual(before.other);
+      expect(artistsTag(readback(path, ext), ext)).toEqual(storedArtists(ext, FULL.artists));
+      expect(audioMd5(path)).toBe(audioBefore);
+      expect(after.pictures).toEqual(
+        [
+          [3, await hash(otherCover)],
+          [4, await hash(backCover)],
+        ],
+      );
+      expect(perceptorTags(readback(path, ext), ext).PERCEPTOR_SOURCE).toBe(FULL.provenanceSource);
+    });
+
+    it('adds a cover to a file that had none', async () => {
+      const path = await filed('add', null);
+      const before = snapshot(path);
+      expect(before.pictures).toEqual([]);
+
+      await replaceCover(path, otherCover);
+
+      const after = snapshot(path);
+      expect(after.other).toEqual(before.other);
+      expect(after.pictures).toEqual([[3, await hash(otherCover)]]);
+    });
+
+    it('refuses a request with no cover and leaves the file untouched', async () => {
+      const path = await filed('none', cover);
+      const before = await hash(path);
+
+      await expect(replaceCover(path, null)).rejects.toThrow(/coverOnly needs a cover/);
+      expect(await hash(path)).toBe(before);
     });
   });
 

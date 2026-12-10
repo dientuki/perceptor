@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MusicAlbumRetagStatus, MusicRetagOutcome } from '@prisma/client';
+import {
+  MediaStatus,
+  MusicAlbumRetagStatus,
+  MusicRetagOutcome,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
@@ -7,9 +12,9 @@ import { SettingsService } from '@/settings/settings.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { ownedAlbumWhere } from '@/music/ownership';
 import { i18nError } from '@/i18n/i18n-error';
-import { ERROR_KEYS } from '@/i18n/error-keys';
+import { ERROR_KEYS, ErrorKey } from '@/i18n/error-keys';
 import { MusicAcquisitionService } from './music-acquisition.service';
-import { MusicCoverService } from './music-cover.service';
+import { CoverAlbum, MusicCoverService } from './music-cover.service';
 import { MusicFilingService } from './music-filing.service';
 import { ACTIVE_ROW_WHERE } from './music-source-activity';
 import { buildMusicFileTags, musicTagSettings } from './music-file-tags';
@@ -17,11 +22,12 @@ import {
   MusicAlbumRetag,
   MusicRetagItemDetails,
 } from './entities/music-album-retag.entity';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 const LIBRARY = 'library';
 const ORPHAN_ALLOWANCE = 1;
 const OPEN: MusicAlbumRetagStatus[] = ['QUEUED', 'RUNNING'];
-const BUSY_TRACK = [
+const BUSY_TRACK: MediaStatus[] = [
   'QUEUED',
   'DOWNLOADING',
   'ENCODING',
@@ -33,7 +39,16 @@ const COUNTER = {
   RETAGGED: 'retagged',
   MISSING: 'missing',
   FAILED: 'failed',
+  NO_COVER: 'noCover',
 } as const;
+
+export type RetagCreation = { busy: ErrorKey } | { itemIds: number[] };
+
+type RetagOrigin = {
+  requestedById: string;
+  coverOnly: boolean;
+  coverReworkId: number | null;
+};
 
 function gone() {
   return i18nError.gone(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
@@ -47,6 +62,7 @@ function reason(err: unknown): string {
 @Injectable()
 export class MusicRetagService {
   private readonly logger = new Logger(MusicRetagService.name);
+  private creatingRework = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -86,6 +102,8 @@ export class MusicRetagService {
       skippedAdopted: run.skippedAdopted,
       missing: run.missing,
       failed: run.failed,
+      coverOnly: run.coverOnly,
+      noCover: run.noCover,
       failures: tracks.map((track) => ({
         trackId: track.id,
         discNumber: track.discNumber,
@@ -107,61 +125,120 @@ export class MusicRetagService {
     });
     if (!album) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
 
-    const itemIds = await this.prisma.$transaction(async (tx) => {
-      await this.acquisition.lockAlbum(tx, albumId);
-      await this.acquisition.assertNotRetagging(tx, albumId);
-      await this.acquisition.assertNotCleaning(tx, albumId);
-      const tracks = await tx.musicTrack.findMany({
-        where: { albumId },
-        select: {
-          id: true,
-          status: true,
-          filePath: true,
-          fileAdopted: true,
-        },
-        orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
-      });
-      const activeRows = await tx.musicTrackDownload.count({
-        where: { ...ACTIVE_ROW_WHERE, mediaSource: { musicAlbumId: albumId } },
-      });
-      if (
-        activeRows > 0 ||
-        tracks.some((track) => BUSY_TRACK.includes(track.status))
-      ) {
-        throw i18nError.conflict(ERROR_KEYS.MUSIC_RETAG_BUSY);
-      }
+    const created = await this.prisma.$transaction((tx) =>
+      this.createRetag(tx, albumId, {
+        requestedById: userId,
+        coverOnly: false,
+        coverReworkId: null,
+      }),
+    );
+    if ('busy' in created) throw i18nError.conflict(created.busy);
 
-      const filed = tracks.filter((track) => track.filePath !== null);
-      const wanted = filed.filter((track) => !track.fileAdopted);
-      const skipped = filed.length - wanted.length;
-      const run = await tx.musicAlbumRetag.create({
-        data: {
-          albumId,
-          requestedById: userId,
-          total: filed.length,
-          skippedAdopted: skipped,
-          processed: skipped,
-          startedAt: new Date(),
-          ...(wanted.length === 0
-            ? { status: 'COMPLETED' as const, finishedAt: new Date() }
-            : {}),
-        },
-        select: { id: true },
+    for (const id of created.itemIds) await this.enqueue(id);
+    return (await this.latest(albumId))!;
+  }
+
+  // Spec 144, REQ-5 REQ-8 REQ-12; Spec 153, REQ-5 REQ-9
+  async createRetag(
+    tx: Prisma.TransactionClient,
+    albumId: number,
+    origin: RetagOrigin,
+  ): Promise<RetagCreation> {
+    await this.acquisition.lockAlbum(tx, albumId);
+    const busy = await this.busyReason(tx, albumId);
+    if (busy !== null) return { busy };
+    // Spec 154, REQ-6
+    if (!origin.coverOnly) {
+      await tx.musicAlbum.updateMany({
+        where: { id: albumId },
+        data: { retagOwedAt: null, retagOwedById: null },
       });
-      if (wanted.length === 0) return [];
-      await tx.musicAlbumRetagItem.createMany({
-        data: wanted.map((track) => ({ retagId: run.id, trackId: track.id })),
-      });
-      const items = await tx.musicAlbumRetagItem.findMany({
-        where: { retagId: run.id },
-        select: { id: true },
-        orderBy: { id: 'asc' },
-      });
-      return items.map((item) => item.id);
+    }
+    const tracks = await tx.musicTrack.findMany({
+      where: { albumId },
+      select: {
+        id: true,
+        filePath: true,
+        fileAdopted: true,
+      },
+      orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
     });
 
-    for (const id of itemIds) await this.enqueue(id);
-    return (await this.latest(albumId))!;
+    const filed = tracks.filter((track) => track.filePath !== null);
+    const wanted = filed.filter((track) => !track.fileAdopted);
+    const skipped = filed.length - wanted.length;
+    const run = await tx.musicAlbumRetag.create({
+      data: {
+        albumId,
+        ...origin,
+        total: filed.length,
+        skippedAdopted: skipped,
+        processed: skipped,
+        startedAt: new Date(),
+        ...(wanted.length === 0
+          ? { status: 'COMPLETED' as const, finishedAt: new Date() }
+          : {}),
+      },
+      select: { id: true },
+    });
+    if (wanted.length === 0) return { itemIds: [] };
+    await tx.musicAlbumRetagItem.createMany({
+      data: wanted.map((track) => ({ retagId: run.id, trackId: track.id })),
+    });
+    const items = await tx.musicAlbumRetagItem.findMany({
+      where: { retagId: run.id },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    return { itemIds: items.map((item) => item.id) };
+  }
+
+  // Spec 144, REQ-12; Spec 154, REQ-7
+  async busyReason(
+    tx: Prisma.TransactionClient,
+    albumId: number,
+  ): Promise<ErrorKey | null> {
+    if (await this.acquisition.isRetagging(tx, albumId)) {
+      return ERROR_KEYS.MUSIC_RETAG_RUNNING;
+    }
+    if (await this.acquisition.isCleaning(tx, albumId)) {
+      return ERROR_KEYS.MUSIC_CLEAN_RUNNING;
+    }
+    const busyTracks = await tx.musicTrack.count({
+      where: { albumId, status: { in: BUSY_TRACK } },
+    });
+    const activeRows = await tx.musicTrackDownload.count({
+      where: { ...ACTIVE_ROW_WHERE, mediaSource: { musicAlbumId: albumId } },
+    });
+    return busyTracks > 0 || activeRows > 0
+      ? ERROR_KEYS.MUSIC_RETAG_BUSY
+      : null;
+  }
+
+  // Spec 153, REQ-11
+  async whileCreatingRework<T>(work: () => Promise<T>): Promise<T> {
+    if (this.creatingRework) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_COVER_REWORK_RUNNING);
+    }
+    this.creatingRework = true;
+    try {
+      return await work();
+    } finally {
+      this.creatingRework = false;
+    }
+  }
+
+  // Spec 153, REQ-10 NFR-5
+  async completeReworkIfDone(reworkId: number): Promise<void> {
+    if (this.creatingRework) return;
+    const open = await this.prisma.musicAlbumRetag.count({
+      where: { coverReworkId: reworkId, status: { in: OPEN } },
+    });
+    if (open > 0) return;
+    await this.prisma.musicCoverRework.updateMany({
+      where: { id: reworkId, status: { in: OPEN } },
+      data: { status: 'COMPLETED', finishedAt: new Date() },
+    });
   }
 
   // Spec 144, REQ-6 REQ-7 REQ-13
@@ -180,26 +257,18 @@ export class MusicRetagService {
     });
     if (!album) throw gone();
 
-    const { coverSize, genresMax } = musicTagSettings(
-      await this.settings.getMap(),
-    );
-    let coverPath: string | null = null;
-    try {
-      coverPath = await this.cover.stage(
-        {
-          id: album.id,
-          mbid: album.mbid,
-          editionMbid: album.editionMbid,
-          coverOriginalUrl: album.coverOriginalUrl,
-          source: album.source,
-        },
-        coverSize,
-      );
-    } catch (err) {
-      this.logger.warn(
-        `album ${album.id}: no cover staged for the retag: ${reason(err)}`,
-      );
-    }
+    const run = await this.prisma.musicAlbumRetag.findUnique({
+      where: { id: item.retagId },
+      select: { coverOnly: true },
+    });
+    if (!run) throw gone();
+
+    const tagSettings = musicTagSettings(await this.settings.getMap());
+    const { coverSize, coverQuality } = tagSettings;
+    // Spec 153, REQ-7 NFR-4
+    const coverPath = run.coverOnly
+      ? null
+      : await this.stageAlbumCover(album, coverSize);
 
     return {
       id,
@@ -211,10 +280,34 @@ export class MusicRetagService {
         this.prisma,
         track,
         album,
-        genresMax,
+        tagSettings,
         null,
       ),
+      coverQuality,
+      coverOnly: run.coverOnly,
     };
+  }
+
+  // Spec 153, REQ-7 NFR-4
+  async stageCover(id: number): Promise<string | null> {
+    const item = await this.openItem(id);
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: item.trackId },
+    });
+    if (!track) throw gone();
+    const album = await this.prisma.musicAlbum.findUnique({
+      where: { id: track.albumId },
+    });
+    if (!album) throw gone();
+    try {
+      const { coverSize } = musicTagSettings(await this.settings.getMap());
+      return await this.stageAlbumCover(album, coverSize);
+    } catch (err) {
+      this.logger.warn(
+        `album ${album.id}: no cover staged for the retag: ${reason(err)}`,
+      );
+      return null;
+    }
   }
 
   async started(id: number): Promise<boolean> {
@@ -227,6 +320,17 @@ export class MusicRetagService {
       where: { id: item.retagId, status: 'QUEUED' },
       data: { status: 'RUNNING' },
     });
+    // Spec 153, REQ-10
+    const run = await this.prisma.musicAlbumRetag.findUnique({
+      where: { id: item.retagId },
+      select: { coverReworkId: true },
+    });
+    if (run && run.coverReworkId !== null) {
+      await this.prisma.musicCoverRework.updateMany({
+        where: { id: run.coverReworkId, status: 'QUEUED' },
+        data: { status: 'RUNNING' },
+      });
+    }
     return true;
   }
 
@@ -289,7 +393,30 @@ export class MusicRetagService {
     return orphaned;
   }
 
-  private async enqueue(itemId: number): Promise<void> {
+  private async stageAlbumCover(
+    album: CoverAlbum,
+    coverSize: number,
+  ): Promise<string | null> {
+    try {
+      return await this.cover.stage(
+        {
+          id: album.id,
+          mbid: album.mbid,
+          editionMbid: album.editionMbid,
+          coverOriginalUrl: album.coverOriginalUrl,
+          source: album.source,
+        },
+        coverSize,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `album ${album.id}: no cover staged for the retag: ${reason(err)}`,
+      );
+      return null;
+    }
+  }
+
+  async enqueue(itemId: number): Promise<void> {
     if (!(await this.convertQueue.enqueueRetag(itemId))) {
       this.logger.warn(
         `music retag item ${itemId}: not enqueued, the next worker boot retries it`,
@@ -351,10 +478,15 @@ export class MusicRetagService {
   private async afterRun(retagId: number): Promise<void> {
     const run = await this.prisma.musicAlbumRetag.findUnique({
       where: { id: retagId },
-      select: { albumId: true, retagged: true },
+      select: { albumId: true, retagged: true, coverReworkId: true },
     });
     if (!run) return;
+    if (run.coverReworkId !== null) {
+      await this.completeReworkIfDone(run.coverReworkId);
+    }
     await this.filing.dropCoverIfIdle(run.albumId);
     if (run.retagged > 0) await this.filing.notifyAlbum(run.albumId);
+    // Spec 156, REQ-7
+    await oweDeviceRebuilds(this.prisma, { albumIds: [run.albumId] });
   }
 }

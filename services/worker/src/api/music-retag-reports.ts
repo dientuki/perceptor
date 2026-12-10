@@ -8,12 +8,14 @@ export interface MusicRetagItemDetails {
   relativePath: string;
   coverPath: string | null;
   coverSize: number;
+  coverQuality: number;
+  coverOnly: boolean;
   tags: MusicFileTags;
 }
 
-export type MusicRetagOutcome = 'RETAGGED' | 'MISSING' | 'FAILED';
+export type MusicRetagOutcome = 'RETAGGED' | 'MISSING' | 'FAILED' | 'NO_COVER';
 
-// Spec 144, REQ-6 REQ-7
+// Spec 144, REQ-6 REQ-7; Spec 153, REQ-2 REQ-6
 export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
   return deliverReport(`musicRetagItem(${id})`, async () => {
     const data = await fetchGraphQL<{ musicRetagItem: MusicRetagItemDetails }>(
@@ -24,9 +26,12 @@ export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
           relativePath
           coverPath
           coverSize
+          coverQuality
+          coverOnly
           tags {
             title
             artist
+            artists
             albumArtist
             album
             trackNumber
@@ -52,6 +57,17 @@ export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
       { id },
     );
     return data.musicRetagItem;
+  });
+}
+
+// Spec 153, REQ-7 NFR-4
+export function stageMusicRetagCover(id: number): Promise<string | null> {
+  return deliverReport(`stageMusicRetagCover(${id})`, async () => {
+    const data = await fetchGraphQL<{ stageMusicRetagCover: string | null }>(
+      `mutation ($id: Int!) { stageMusicRetagCover(id: $id) }`,
+      { id },
+    );
+    return data.stageMusicRetagCover;
   });
 }
 

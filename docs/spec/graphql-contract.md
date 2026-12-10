@@ -3445,7 +3445,7 @@ clearYoutubeCookies: YoutubeCookiesStatus!                        # admin
 - `musicTrackDownloadStarted` and `musicTrackDownloadProgress`.
 - `musicTrackDownloaded(id, relativePath, container, codec, bitrateKbps, durationMs)`.
 - `musicTrackDownloadFailed(id, errorKey, retryable)`.
-- `musicServiceBlocked(id, errorKey)`. It holds the whole queue at `PAUSED`.
+- `musicServiceBlocked(id, errorKey)`. It holds the whole queue; see `149` below for how.
 
 Every report is idempotent. A report about a row that was discarded, deleted or superseded is
 answered `error.music.download_gone` (`Gone`), and `music` abandons that job silently.
@@ -3672,10 +3672,13 @@ importSpotifyLink(url: String!): SpotifyLinkImport!
 - **Filled by kind.** `PLAYLIST` fills `playlist` only (exactly what `importMusicPlaylist` returns,
   and it returns at once); `ALBUM` fills `album` only; `TRACK` fills `album` and `track`. `web`
   opens the playlist page for `PLAYLIST` and the album page otherwise.
-- **Album and track answer inside the request** (they cost a handful of MusicBrainz requests): an
-  album is registered and every track of its edition acquired (`acquireMusicAlbum`); a track goes
-  through the same per-track path as a playlist entry, shares `SpotifyTrackMatch`, and clears the
-  caller's removal mark for it. Nothing is stored about a Spotify album.
+- **Album and track answer inside the request** (they cost a handful of catalog requests): an
+  album is registered and owned, and since `152` nothing is acquired; a track goes through the same
+  per-track path as a playlist entry, shares `SpotifyTrackMatch`, acquires that track and clears the
+  caller's removal mark for it.
+- **`152`: an `ALBUM` link acquires nothing.** No SDL change, only two descriptions. The owner
+  downloads from the album page, so `acquireAlbum`'s errors (a YouTube block, a torrent active on
+  the album) can no longer reach `web` from an album link; a track link can still raise them.
 - **Artist links are refused** with `playlist_url_invalid`.
 - **No-match params.** When raised by `importSpotifyLink`, `error.music.spotify_album_no_match`
   and `error.music.playlist_no_match` carry `extensions.i18n.params = { artist, name }`, verbatim
@@ -4678,3 +4681,499 @@ copy in `services/web/messages/`.
 Frozen (plan § Contract Freeze): no `editionSource` argument and no `editionSource` field on the
 GraphQL types; a `SPOTIFY` album without a release group stays `edition_unsupported`; "no match" on a
 search again is not an error, the album comes back without a release group.
+
+## 149 — YouTube pacing, automatic block retry and age-only cookies
+
+No SDL change. What changed is the meaning of two service-only operations and of one stored key.
+
+| Condition | Sent by `music` | Stored by `api` |
+| :-- | :-- | :-- |
+| Anonymous request blocked | `musicServiceBlocked(id, 'error.music.youtube_blocked')` | While waits remain (60, 120, 240 s): held rows `QUEUED`, no key. Then `PAUSED` with the key |
+| Age retry (with cookies) blocked | `musicServiceBlocked(id, 'error.music.youtube_blocked_with_cookies')` | As above with that key. `api` no longer rewrites `youtube_blocked` |
+| Anonymous attempt age-restricted, no cookies | `musicTrackDownloadFailed(id, 'error.music.age_restricted', true)` | The key as sent |
+| Age retry still age-restricted | the same call | `error.music.age_restricted_with_cookies`, because cookies are configured |
+
+`musicServiceBlocked`'s answers are unchanged, and `music` never learns of the wait: it ends the job.
+`musicTrackDownloadDetails.youtubeCookies` is still delivered on every job; `music` sends them to
+YouTube only on the age retry.
+
+## 150 — Music album de-duplication
+
+No SDL change. What changed is which row `addMusicAlbum` can answer with, and one case in which it no
+longer errors.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `addMusicAlbum` with a reference already registered, whatever its catalog | none: links the caller and returns the row | — |
+| `addMusicAlbum` with an unregistered reference whose catalog is not enabled (unchanged) | `BadRequestException`, `error.music.catalog_source_disabled` | `Ese catálogo no está habilitado en esta instalación.` (existing key) |
+| `addMusicAlbum` with an unregistered reference that matches a registered row | none: links the caller and returns the existing row | — |
+
+The returned row's `source`/`sourceId` may differ from the reference sent: one album is one row
+whatever catalog offered it. `web` keeps navigating by the returned `id`, never by the reference.
+
+## 151 — Music edition switch replaces the album
+
+```graphql
+type Mutation {
+  """
+  Since 151, switching to a different edition replaces the album (REQ-1). With files or work in
+  flight and force not set it is refused with error.music.album_replace_required. With force, it
+  returns the album still on its current edition while the clean runs; lastClean.switchAfter is true.
+  """
+  setMusicAlbumEdition(albumId: Int!, editionMbid: String, editionSourceId: String, force: Boolean = false): MusicAlbum!
+}
+
+type MusicAlbumClean {
+  # every existing field unchanged
+  """True when the album switches edition once the clean succeeds (151 REQ-3)."""
+  switchAfter: Boolean!
+  """True once that switch ran. False while pending, or when it was abandoned (REQ-3, NFR-3)."""
+  switched: Boolean!
+}
+```
+
+`MusicAlbum.libraryFileCount` and `MusicAlbum.acquisitionInFlight` (`147`) give the edition dialog
+the counts for its warning before the first call.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Album holds files or work in flight and `force` is not set | `ConflictException`, `error.music.album_replace_required` `{ files, inFlight }` (existing, `147`) | `Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.` |
+| A clean of the album is queued or running, a previous switch's included | `ConflictException`, `error.music.clean_running` (existing, `146`) | `Ya se están borrando archivos de este álbum.` |
+| A retag of the album is queued or running | `ConflictException`, `error.music.retag_running` (existing, `144`) | `Ya se están actualizando las etiquetas de este álbum.` |
+| Enrichment of the album is running | `ConflictException`, `error.music.enrichment_in_progress` (existing, `148`) | as today |
+| Target edition not in the album, or the album has no release group | `BadRequestException`, `error.music.edition_not_in_album` / `edition_unsupported` / `invalid_catalog_reference` (existing) | as today |
+| Catalog unreachable while reading the target edition | existing catalog errors of `setMusicAlbumEdition` | as today |
+| Album not owned by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| Music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+
+A pending switch that ends without switching is not a GraphQL error; it is an outcome on
+`lastClean`, where `switchAfter` is true, `switched` is false and `failures` names what was not
+deleted. When the cause is NFR-3's concurrent download, `failures` is empty and `web` shows
+`error.music.edition_locked`'s message: `El álbum empezó a descargarse mientras cambiabas la edición.
+Probá de nuevo.`
+
+What each consumer does with them:
+
+- `web`: `EditionModal` shows `147`'s replacement warning when `libraryFileCount > 0` or
+  `acquisitionInFlight`, or when the call answers `album_replace_required`, and accepting it repeats
+  the call with `force: true`. Every other key is shown inline in the modal, which stays open. After
+  an accepted call the album page shows `lastClean`'s progress with "La edición cambia cuando termine
+  la limpieza", and on finish either the new edition or the failure and the kept edition.
+- `worker`: nothing changes. A switch's clean items reach it as ordinary `music-clean` items, and
+  `api` decides whether an adopted one may be deleted.
+
+Frozen (plan § Contract Freeze):
+
+- `force: true` is sent only after the user accepted the warning, and is irrelevant when the album
+  holds no file and nothing is in flight.
+- When a clean starts, the mutation returns the album still on its old edition.
+- There is no "abandoned" state or reason field: `switched` stays false, and `web` tells pending from
+  abandoned by polling for a bounded time after `COMPLETED`.
+- The stored target edition is never exposed over GraphQL.
+
+## 153 — Music cover quality and library cover rework
+
+Spec: `docs/spec/features/153-music-cover-quality-rework/spec.md`. Consumers: `worker`, `web`.
+
+`music_cover_quality` travels through the existing generic `settings` / `updateSettings`
+operations (`int`, 1–100, default `75`), like `138`'s two settings, with no SDL there. Everything
+else:
+
+```graphql
+enum MusicRetagOutcome { RETAGGED MISSING FAILED NO_COVER }   # NO_COVER is new
+
+enum MusicCoverReworkStatus { QUEUED RUNNING COMPLETED }
+
+type MusicCoverRework {
+  id: Int!
+  status: MusicCoverReworkStatus!
+  albumsTotal: Int!
+  albumsProcessed: Int!
+  albumsSkippedBusy: Int!
+  reworked: Int!
+  skippedAdopted: Int!
+  missing: Int!
+  noCover: Int!
+  failed: Int!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+type MusicAlbumRetag {
+  # …existing fields unchanged…
+  """True for a cover-only retag created by the library cover rework (REQ-8)."""
+  coverOnly: Boolean!
+  """Files left untouched because no picture source existed (REQ-7)."""
+  noCover: Int!
+}
+
+type MusicFileDetails {
+  # …existing fields unchanged…
+  """JPEG quality, 1–100, of the cover to embed (music_cover_quality at resolution time)."""
+  coverQuality: Int!
+}
+
+type MusicRetagItemDetails {
+  # …existing fields unchanged…
+  coverQuality: Int!
+  """True: write only the cover; `tags` is ignored and every existing tag is kept (REQ-6).
+  For a cover-only item `coverPath` is always null; the worker asks for one with
+  `stageMusicRetagCover` only when it needs it (REQ-7)."""
+  coverOnly: Boolean!
+}
+
+type Query {
+  """Administrator only. The latest rework, null when none ever ran."""
+  musicCoverRework: MusicCoverRework
+}
+
+type Mutation {
+  """Administrator only."""
+  startMusicCoverRework: MusicCoverRework!
+
+  """Worker only (service token). Stages the album's catalog cover for a claimed cover-only
+  item and returns its path, or null when the album has no catalog cover or it cannot be
+  fetched."""
+  stageMusicRetagCover(id: Int!): String
+}
+```
+
+Cross-service rules not in the SDL:
+
+- `startMusicCoverRework` and `musicCoverRework` are behind `AdminGuard` and call
+  `assertMusicEnabled` (the query does not: an administrator can read the last outcome with music
+  off).
+- `startMusicCoverRework` with no reworkable album finishes immediately as `COMPLETED` with every
+  count 0.
+- REQ-7's order is applied by the worker, the only side that can read the embedded picture: in a
+  cover-only item it uses the embedded picture when its shorter side is at least `coverSize`, else
+  the path `stageMusicRetagCover` returns, else the embedded picture at any size, else reports
+  `NO_COVER`. It calls `stageMusicRetagCover` only when the embedded picture is missing or too
+  small. Decided 2026-12-10: on demand, never up front, so an already-large library makes no
+  external request (NFR-4).
+- `stageMusicRetagCover` reuses a cover already staged for the album (`138`'s tiers) when it is
+  large enough, so the album's other items cost no further fetch; a fetch that fails returns
+  null, never an error, and the worker goes on with REQ-7's next source. It is behind the
+  service-token guard, like `musicRetagItem`.
+- With `coverOnly: true` the worker writes no tag but the front cover and keeps every other tag
+  byte for byte; `NO_COVER` writes nothing and requires no `reasonKey`.
+- `stageMusicRetagCover` on an item that no longer exists answers `error.music.download_gone`,
+  which the worker takes as "abandon", as it does for the other retag reports.
+- `musicRetagItemFinished` accepts `NO_COVER` with the same idempotency as the other outcomes.
+- The worker treats a missing or out-of-range `coverQuality` as 75 and logs (NFR-6).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `music_cover_quality` is not an integer | `BadRequestException`, `error.setting.expected_int` `{ key }` (existing) | `El valor de {key} tiene que ser un número entero` |
+| `music_cover_quality` outside 1–100 | `BadRequestException`, `error.setting.out_of_range` `{ key, min, max }` (existing) | `El valor de {key} tiene que estar entre {min} y {max}` |
+| `startMusicCoverRework` or `musicCoverRework` by a non-administrator | `ForbiddenException` (existing `AdminGuard` refusal) | existing copy |
+| `startMusicCoverRework` while music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| `startMusicCoverRework` while a rework is queued or running | `ConflictException`, new `error.music.cover_rework_running` | `Ya se están rehaciendo las portadas de la biblioteca.` |
+| An acquisition, edition switch or `retagMusicAlbum` on an album whose cover-only retag is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
+| Item outcome `NO_COVER` | no `reasonKey`; counted in `noCover` | `Sin portada disponible; el archivo no se tocó.` (outcome label) |
+| `stageMusicRetagCover` on a deleted item | `error.music.download_gone` (existing) | none: the worker abandons the item silently |
+
+## 154 — Music compilations, track artists and "Aparece en"
+
+```graphql
+type MusicAlbum {
+  # every existing field unchanged
+  """True when the album files as a compilation (REQ-1)."""
+  compilation: Boolean!
+}
+
+type MusicTrackArtist {
+  """The name as credited on this track (REQ-10)."""
+  name: String!
+  """The linked artist, null when REQ-11 could not resolve one (ambiguous name)."""
+  artist: MusicArtist
+}
+
+type MusicTrack {
+  # every existing field unchanged
+  """Separated artists of the track, credit order (REQ-10). Empty for a track of a
+  non-compilation or with no credit."""
+  artists: [MusicTrackArtist!]!
+}
+
+type MusicArtistAppearance {
+  album: MusicAlbum!
+  """The album's tracks linked to this artist (REQ-14)."""
+  tracks: [MusicTrack!]!
+}
+
+type MusicArtist {
+  # every existing field unchanged
+  """Compilations the caller owns with a track linked to this artist (REQ-14)."""
+  appearsOn: [MusicArtistAppearance!]!
+}
+
+type MusicFileTags {
+  # every existing field unchanged
+  """One entry per separated artist, credit order (REQ-15). Empty writes no ARTISTS."""
+  artists: [String!]!
+}
+
+type Mutation {
+  """Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album
+  holds a filed file (REQ-7). Returns the album."""
+  setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
+}
+```
+
+`settings`/`updateSettings` gain the key `music_compilations_album_artist` (string, REQ-5); `web`
+sends it on every save of the Música tab together with `music_library_layout` and
+`music_compilations_folder`. `MusicFileTags` (`worker`'s `musicFileDetails`/`musicRetagDetails`)
+gains `artists`, which `worker` must select in both queries; `albumArtist` and `compilation` now
+carry REQ-3's values. The `musicArtists` library query and `musicArtist(id)` keep their signatures;
+what changes is which artists they answer for (REQ-13), so an artist reachable only through a
+compilation no longer answers `error.music.not_available`.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `setMusicAlbumCompilation` while music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| `setMusicAlbumCompilation` on an album the caller does not own, or that does not exist | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| `setMusicAlbumCompilation` while a retag of the album is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
+| `setMusicAlbumCompilation` while a track of the album is downloading, converting or being filed | `ConflictException`, `error.music.retag_busy` (existing) | `Hay pistas de este álbum en proceso. Esperá a que terminen para actualizar las etiquetas.` |
+| `setMusicAlbumCompilation` while a clean of the album's files is running | `ConflictException`, `error.music.clean_running` (existing; added during implementation, the same condition `144`'s retag already refuses) | the existing `error.music.clean_running` copy |
+| `updateSettings` with `music_compilations_album_artist` empty after trim or over 255 characters | `BadRequestException`, new `error.setting.expected_album_artist` | `El valor de {key} tiene que ser un texto de entre 1 y 255 caracteres` |
+
+`web` shows each error inline beside the switch (album page) or the field (Settings), leaving the
+switch at its previous value; a `setMusicAlbumCompilation` that returns normally re-renders the
+album with its new flag and, when a retag started, `144`'s retag progress.
+
+**Setting.** `music_compilations_album_artist` (seeded `Various Artists`), 1 to 255 characters after
+trimming, written through `updateSettings` like the other Música keys.
+
+**Consumers.** `worker` selects `tags { artists }` in both `musicFileDetails` and
+`musicRetagDetails`, writes the names as given and never splits a credit. `MusicTrack.artists` is
+empty on an album that is not a compilation, while `MusicFileTags.artists` is filled for every track
+that has separated artists.
+`musicTrackDownloadDetails.artistName` (`music`) is, for a compilation, the track's own first artist
+rather than the album artist; its type is unchanged. `MusicTrackDownloadDetails.compilation:
+Boolean!` (spec 154, Amendments 0.1.2) is the album's stored flag: `music` uses it only to look the
+album up under YouTube's *Various Artists*.
+
+## 155 — Music new release watch
+
+Owner: `api`. Consumer: `web`. No `worker` or `music` change: the sweep calls the existing album
+acquisition.
+
+```graphql
+type MusicAlbum {
+  # existing fields unchanged
+  """The caller's "Descargar automáticamente" check (spec 155, REQ-3). False when the caller does not own the album."""
+  autoAcquire: Boolean!
+  """True while the album is a new release for the caller (spec 155, REQ-1)."""
+  isNewRelease: Boolean!
+}
+
+type MediaCapabilities {
+  # existing fields unchanged
+  """True when the acquire_music task is enabled (spec 155, REQ-4)."""
+  musicAutoAcquireEnabled: Boolean!
+}
+
+type Query {
+  """The caller's new releases, ordered for the home carousel (spec 155, REQ-1 REQ-2). The `artist` field is resolved as today."""
+  newMusicReleases: [MusicAlbum!]!
+}
+
+type Mutation {
+  """Ticks or unticks the caller's automatic download of a new release; ticking owns the album (spec 155, REQ-3)."""
+  setMusicAlbumAutoAcquire(albumId: Int!, enabled: Boolean!): MusicAlbum!
+}
+```
+
+`acquire_music` appears in the existing `scheduledTasks` list with no new field.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `enabled: true` on an album that is not a new release for the caller | `ConflictException`, new `error.music.not_new_release` | `Este álbum ya no es un lanzamiento nuevo.` |
+| The album does not exist, or `enabled: true` on one whose artist the caller neither follows nor owns an album of | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| `enabled: false` on an album the caller does not own | none: answers the album with `autoAcquire: false`, writes nothing | — |
+| `music_enabled` is off (query or mutation) | `ForbiddenException`, `error.media.type_disabled` (existing, `{ type: 'music' }`) | existing copy |
+| Manual run of `acquire_music` while music is off | `error.schedule.task_unavailable` (existing) | existing copy |
+
+**Consumers.** `newMusicReleases` arrives ordered and `web` never re-sorts it. The artist comes
+through the existing `MusicAlbum.artist` field. `autoAcquire` is `false`, never null, for a
+non-owner. The mutation succeeds while `acquire_music` is disabled; `web` shows a hint from
+`musicAutoAcquireEnabled`. `web` does not call `newMusicReleases` while
+`MediaCapabilities.musicEnabled` is false.
+
+## 156 — Music phone sync
+
+Copied from `docs/spec/features/156-music-phone-sync/spec.md` § GraphQL Contract Delta.
+
+Job payload, queue `music-convert`, job name `music-device-rebuild`:
+
+```ts
+{ rebuildId: number }
+```
+
+
+```graphql
+enum MusicDeviceRuleKind { ALL ARTIST ALBUM PLAYLIST }
+
+enum MusicDeviceRebuildState { QUEUED RUNNING DONE FAILED }
+
+type MusicDeviceRule {
+  id: Int!
+  kind: MusicDeviceRuleKind!
+  """Filled for ARTIST."""
+  artist: MusicArtist
+  """Filled for ALBUM."""
+  album: MusicAlbum
+  """Filled for PLAYLIST."""
+  playlist: MusicPlaylist
+  createdAt: DateTime!
+}
+
+"""From Syncthing. Null fields when Syncthing did not answer (REQ-10)."""
+type MusicDeviceSyncStatus {
+  reachable: Boolean!
+  connected: Boolean
+  lastSeenAt: DateTime
+  """0–100."""
+  completion: Float
+  needBytes: Float
+}
+
+type MusicDevice {
+  id: Int!
+  name: String!
+  syncthingDeviceId: String!
+  rules: [MusicDeviceRule!]!
+  """Files and bytes the rules cover now (REQ-10)."""
+  fileCount: Int!
+  totalBytes: Float!
+  rebuildState: MusicDeviceRebuildState!
+  lastRebuiltAt: DateTime
+  lastErrorKey: String
+  syncStatus: MusicDeviceSyncStatus!
+  createdAt: DateTime!
+}
+
+"""Perceptor's own Syncthing identity (REQ-2). Null deviceId when Syncthing did not answer."""
+type MusicSyncServer {
+  reachable: Boolean!
+  deviceId: String
+}
+
+type MediaCapabilities {
+  # every existing field unchanged
+  """REQ-1: music enabled and music_phone_sync_enabled on. Never exposes the Syncthing key."""
+  phoneSyncAvailable: Boolean!
+}
+
+type MusicArtist {
+  # every existing field unchanged
+  """Ids of the caller's devices holding an ARTIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+type MusicAlbum {
+  # every existing field unchanged
+  """Ids of the caller's devices holding an ALBUM rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+type MusicPlaylist {
+  # every existing field unchanged
+  """Ids of the caller's devices holding a PLAYLIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+"""Worker only (service token). What one rebuild must make the device folder hold."""
+type MusicDeviceRebuildFile {
+  """Library file, relative to outputRoot."""
+  libraryPath: String!
+  """Target inside the device folder, relative to it."""
+  devicePath: String!
+}
+
+type MusicDeviceRebuildPlaylist {
+  """File name at the device folder root, already made safe and unique."""
+  fileName: String!
+  """Paths relative to the device folder, in playlist order."""
+  entries: [String!]!
+}
+
+type MusicDeviceRebuildDetails {
+  rebuildId: Int!
+  outputRoot: String!
+  """The device folder, relative to outputRoot."""
+  deviceFolder: String!
+  """True only for a removed device: after emptying the folder, remove it too (REQ-9)."""
+  deleteFolder: Boolean!
+  files: [MusicDeviceRebuildFile!]!
+  playlists: [MusicDeviceRebuildPlaylist!]!
+}
+
+type Query {
+  musicDevices: [MusicDevice!]!
+  musicSyncServer: MusicSyncServer!
+  musicDeviceRebuild(rebuildId: Int!): MusicDeviceRebuildDetails!          # service only
+}
+
+type Mutation {
+  addMusicDevice(name: String!, syncthingDeviceId: String!): MusicDevice!
+  renameMusicDevice(id: Int!, name: String!): MusicDevice!
+  removeMusicDevice(id: Int!): Boolean!
+  """targetId is the artist, album or playlist id; null for ALL."""
+  addMusicDeviceRule(deviceId: Int!, kind: MusicDeviceRuleKind!, targetId: Int): MusicDeviceRule!
+  removeMusicDeviceRule(id: Int!): Boolean!
+  """REQ-7: "Sincronizar ahora"."""
+  rebuildMusicDevice(id: Int!): MusicDevice!
+  musicDeviceRebuildStarted(rebuildId: Int!): Boolean!                     # service only
+  musicDeviceRebuildFinished(rebuildId: Int!, linked: Int!, removed: Int!, errorKey: String): Boolean!   # service only
+}
+```
+
+Cross-service rules not in the SDL:
+
+- Every user operation is user principal only, checks REQ-1 and acts on the caller's own devices
+  (REQ-12). The three `service only` operations refuse any principal but the service.
+- `api` computes the full target set and enqueues one `music-device-rebuild` job, `{ rebuildId }`,
+  on `music-convert`. The `worker` diffs the folder against `musicDeviceRebuild`'s answer, applies
+  it under NFR-1's guard and reports. After `musicDeviceRebuildFinished` without `errorKey`, `api`
+  asks Syncthing to rescan the folder.
+- `musicDeviceRebuild` answers `error.musicSync.device_gone` for a rebuild whose device was
+  removed. The `worker` abandons it silently (`126`'s posture). `musicDeviceRebuildFinished` is
+  idempotent.
+- `removeMusicDevice` enqueues the folder's deletion as a rebuild with an empty target set and
+  `deleteFolder: true`; the `worker` empties the folder and then removes it. A live device with
+  nothing to cover also gets an empty set, with `deleteFolder: false`, and keeps its folder. The
+  mutation returns once Syncthing has been told, or once Syncthing failed to answer, in which case
+  `api` retries the unshare on its next contact.
+- `syncthingDeviceId` and `deviceId` are Syncthing's own public identifiers, not credentials.
+  No path from `outputRoot` onwards ever reaches `web` (Article V).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Music disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Phone sync not available (REQ-1) | `ForbiddenException`, new `error.musicSync.unavailable` | `La sincronización con celulares no está habilitada en esta instalación.` |
+| Device ID malformed or bad check digits | `BadRequestException`, new `error.musicSync.device_id_invalid` | `El ID de dispositivo de Syncthing no es válido.` |
+| Device ID already linked (to anyone) | `ConflictException`, new `error.musicSync.device_taken` | `Ese dispositivo ya está vinculado.` |
+| Device ID is Perceptor's own | `BadRequestException`, new `error.musicSync.device_is_server` | `Ese es el ID de Perceptor, no el del celular.` |
+| Empty or overlong name | `BadRequestException`, new `error.musicSync.device_name_invalid` | `Poné un nombre para el celular.` |
+| Device missing or not the caller's | `NotFoundException`, new `error.musicSync.device_not_found` | `Recurso no disponible para este usuario` |
+| `targetId` missing for ARTIST/ALBUM/PLAYLIST, or given for ALL | `BadRequestException`, new `error.musicSync.rule_invalid` | `La regla no es válida.` |
+| Target not owned or followed by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| Same rule already on that device | `ConflictException`, new `error.musicSync.rule_exists` | `Ese celular ya tiene esto.` |
+| Rule missing or not the caller's | `NotFoundException`, new `error.musicSync.rule_not_found` | `Recurso no disponible para este usuario` |
+| Syncthing refused or did not answer while linking a device | `ServiceUnavailableException`, new `error.musicSync.syncthing_unavailable` | `No se pudo contactar a Syncthing. Probá de nuevo en un rato.` |
+| `path_devices` overlaps a library folder (NFR-2) | `BadRequestException`, new `error.settings.path_devices_overlap` | `La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.` |
+| `path_devices` changed while a device is linked (NFR-2) | `BadRequestException`, new `error.settings.path_devices_in_use` | `No se puede cambiar la carpeta de dispositivos mientras haya celulares vinculados.` |
+| Rebuild outcome: a link could not be made (NFR-3) | `errorKey` `error.musicSync.link_failed` | `No se pudieron enlazar los archivos para este celular.` |
+| Rebuild outcome: a path failed the guard (NFR-1) | `errorKey` `error.musicSync.rebuild_refused` | `La carpeta del celular tiene algo que Perceptor no puso; no se tocó.` |
+| Rebuild outcome: `worker` crashed twice (NFR-8) | `errorKey` `error.musicSync.rebuild_interrupted` | `La preparación de la carpeta del celular se interrumpió.` |
+
+What each consumer does with them:
+
+- `web`: thrown keys appear inline in the form or dialog that caused them, which stays open.
+  `lastErrorKey` is translated beside the device's rebuild state. `syncStatus.reachable: false`
+  shows "Syncthing no responde" with Perceptor's own figures still visible.
+  `syncthing_unavailable` on `addMusicDevice` leaves nothing created.
+- `worker`: `device_gone` abandons the rebuild and reports nothing; any other refusal of a report is
+  logged and the rebuild stops, as in `146`.

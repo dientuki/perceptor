@@ -1,11 +1,25 @@
 import { MusicCatalogSource } from '@prisma/client';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbEdition, MbReleaseDetail } from '@/clients/musicbrainz/types';
+import { withoutArtistPrefix } from './catalog/musicbrainz-release-match';
 import { AlbumOrigin, pickEdition } from './edition';
+
+const INNERMOST_BRACKETS = /\s*(?:\([^()[\]]*\)|\[[^()[\]]*\])/g;
 
 // Spec 142, REQ-8
 export function searchableTitle(title: string): string {
   return title.replace(/\s*[([][^)\]]*[)\]]/g, '').trim() || title;
+}
+
+// Spec 142, REQ-27
+export function releaseSearchTitle(title: string, artistName: string): string {
+  let rest = withoutArtistPrefix(title, artistName);
+  let previous: string;
+  do {
+    previous = rest;
+    rest = rest.replace(INNERMOST_BRACKETS, '');
+  } while (rest !== previous);
+  return rest.trim().replace(/^the\s+/i, '') || title;
 }
 
 export type EditionOfGroup = MbEdition & { releaseGroupMbid: string };

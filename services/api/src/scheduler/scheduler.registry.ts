@@ -3,6 +3,7 @@ import { Type } from '@nestjs/common';
 import { MediaType } from '@/types/media';
 import { AcquireEpisodesTask } from './tasks/acquire-episodes.task';
 import { AcquireMoviesTask } from './tasks/acquire-movies.task';
+import { AcquireMusicTask } from './tasks/acquire-music.task';
 import { ImportListsTask } from './tasks/import-lists.task';
 import { RefreshArtistImagesTask } from './tasks/refresh-artist-images.task';
 import { RefreshArtistsTask } from './tasks/refresh-artists.task';
@@ -88,6 +89,13 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskDefinition[] = [
     id: 'refresh_artists',
     defaultCron: '0 8 * * *',
     handler: RefreshArtistsTask,
+    requiresMusic: true,
+  },
+  // Spec 155, REQ-5
+  {
+    id: 'acquire_music',
+    defaultCron: '0 9 * * *',
+    handler: AcquireMusicTask,
     requiresMusic: true,
   },
 ] as const;

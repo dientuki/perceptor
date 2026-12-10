@@ -1,6 +1,6 @@
 "use client";
 
-import { ListMusic, Search, X } from "lucide-react";
+import { ListMusic, Search, Smartphone, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -23,12 +23,18 @@ import {
 type Props = {
   state: MusicLibraryState;
   defaults: MusicDisplay;
+  phoneSyncAvailable: boolean;
 };
 
-// Spec 125, REQ-12; Spec 129, REQ-11
-export default function MusicLibraryToolbar({ state, defaults }: Props) {
+// Spec 125, REQ-12; Spec 129, REQ-11; Spec 156, REQ-1
+export default function MusicLibraryToolbar({
+  state,
+  defaults,
+  phoneSyncAvailable,
+}: Props) {
   const t = useTranslations("music.library");
   const tPlaylists = useTranslations("music.playlists");
+  const tDevices = useTranslations("music.devices");
   const tLibrary = useTranslations("media.library");
   const router = useRouter();
 
@@ -126,6 +132,15 @@ export default function MusicLibraryToolbar({ state, defaults }: Props) {
           <ListMusic size={18} />
           {tPlaylists("link")}
         </Link>
+        {phoneSyncAvailable && (
+          <Link
+            href="/music/devices"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.05]"
+          >
+            <Smartphone size={18} />
+            {tDevices("link")}
+          </Link>
+        )}
         {state.view === "ALBUMS" && state.genre !== null && (
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-theme-sm font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
             {t("genreFilter", { genre: musicGenreLabel(state.genre) })}

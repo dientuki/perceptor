@@ -90,7 +90,7 @@ Each spec file opens with the paragraph naming the failure it prevents (Article 
 Everything through `bin/` from the repo root. Never `npm`, `npx` or `tsc` directly (Article I).
 
 ```bash
-bin/cli music npx --no tsc --noEmit   # typecheck
+bin/cli music npx --no -- tsc --noEmit   # typecheck
 bin/npm music test                    # vitest
 bin/comments music
 bin/audit music
@@ -99,7 +99,7 @@ docker compose logs -f music          # the job loop
 
 ## Done when
 
-- `bin/cli music npx --no tsc --noEmit` is clean.
+- `bin/cli music npx --no -- tsc --noEmit` is clean.
 - `bin/npm music test`: say plainly what happened, with the real suite and test counts.
 - If the job payload or a GraphQL operation you call changed, you have confirmed by reading that
   `services/api/` matches, and reported it if it does not.

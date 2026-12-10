@@ -1,9 +1,12 @@
 ---
 title: YouTube Music Matching False Negatives — music slice
 service: music
-last_updated: 2026-12-05
+last_updated: 2026-12-10
 status: Implemented
 ---
+
+> Sections up to "Done when" are the 0.1.0 slice, implemented. The work to do now is
+> "Amendments 0.5.0" at the end.
 
 # PLAN: YouTube Music Matching False Negatives — `music` (`music/plan.md`)
 
@@ -110,7 +113,7 @@ Consumed from `../spec.md` § GraphQL Contract Delta:
 ## Done when
 
 ```bash
-bin/cli music npx --no tsc --noEmit
+bin/cli music npx --no -- tsc --noEmit
 bin/npm music test
 bin/npm music run measure-matching
 bin/comments music
@@ -118,3 +121,117 @@ bin/comments music
 
 All pass; `measure-matching` over the existing six fixtures shows 100 % precision in both scenarios
 with the new defaults and prints the new `SONG`-window table.
+
+## Amendments 0.5.0
+
+### Scope
+
+This slice implements spec REQ-10, REQ-10a, REQ-11, REQ-13 and, once the orchestrator's diagnosis
+names it, REQ-12. It does not:
+
+- record fixtures (REQ-14) or run the production check (NFR-6); both are orchestrator steps;
+- touch the contract, the queue payload, `api` or `web`;
+- move the threshold or any duration window.
+
+Writes are confined to `services/music/` and this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/match/score.ts` | Modified | REQ-10 featured artist, REQ-10a markers, REQ-13 transposition |
+| `src/match/search.ts` | Modified | REQ-11 album-qualified search; REQ-12 fix (step 5) |
+| `src/match/score.spec.ts` | Modified | Unit cases below |
+| `src/match/search.spec.ts` | Modified | REQ-11 cases below |
+| `CLAUDE.md` | Modified | "Matching and its measurement" gains the 0.5.0 rules. "Tests" drops `search.ts` from "Not tested on purpose": `search.spec.ts` already exists |
+
+### Existing code to reuse
+
+- `FEAT_PREFIX` / `FEAT_CLAUSE` in `score.ts` already find the clauses `normalizeTitle` throws away.
+  Read the names from them before they are dropped; do not write a second feat regex.
+  `FEAT_PREFIX` also accepts Spanish `con`. Keep it: it is a superset of the spec's four words and
+  the same regex the title side already uses.
+- `artistSimilarity` / `channelSimilarity` compare the track artist against one name or a
+  comma-separated list. REQ-10 compares against the whole clause and against each name split on
+  `,`, `&` and ` and `, and takes the max with the channel score. Do not add a third similarity
+  function.
+- `VERSION_MARKERS` + `hasMarker` + `versionMismatch` already implement "refused unless the track,
+  album or disambiguation names it". REQ-10a is six entries in the list: `radio mix`, `club mix`,
+  `house mix`, `extended mix`, `dance mix`, `dub mix`. `mix`, `stereo` and `mono` stay noise words.
+- `oneEditApart` is REQ-4's comparator. REQ-13 adds the equal-length case where the only
+  difference is two adjacent letters swapped. Callers and the 5-letter rule are unchanged.
+- `searchYoutubeMusic`'s song/video block (two `pacer.run` calls, `shelfItems`, `toCandidate`, the
+  `artistChannels` rule for `VIDEO` vs `UPLOAD`, `seen` dedupe) is what REQ-11 runs a second time
+  with another query. Extract it into one function both calls use, rather than copying it.
+- The album fallback's `try`/`catch` (abort or `isBlockedRequestError` rethrown, anything else logged
+  and the earlier candidates kept) is the error policy NFR-7 asks for. REQ-11 uses the same policy.
+- `shortAlbumName`, `asciiPunctuation`, `normalizeTitle(...).full` are the album-name trimming,
+  query cleaning and title normalization REQ-11 needs, including the "album equals track title"
+  skip.
+
+### Steps
+
+1. **REQ-10a** in `score.ts`: the six markers. `Oh! Darling (2019 Mix)`, `(Stereo Mix)` and
+   `(Radio Edit)` must keep passing.
+2. **REQ-10** in `score.ts`: `artistScore = max(channel, clause names, artist-in-title 0.5)`. The
+   clause is read from the raw candidate title: bracketed (`(feat. X)`, `[ft. X]`) or trailing
+   (`… feat. X`).
+3. **REQ-13** in `oneEditApart`.
+4. **REQ-11** in `search.ts`. The order is first searches → album fallback → album-qualified
+   searches:
+   - it runs only when nothing passed after the album fallback;
+   - the query is `asciiPunctuation(<artist> <track title> <shortAlbumName(album)>)`;
+   - it is skipped when there is no album, or when the normalized album title equals the
+     normalized track title;
+   - only passing results are added, deduped by `videoId` against everything already found;
+   - both requests go through `pacer.run`;
+   - `artistChannels` takes the song results of both searches.
+5. **REQ-12** (spec Amendments 0.5.0, "REQ-12 diagnosis"): `shortAlbumName` also strips a
+   trailing year range, with whatever joins it to the title (`: 1980-2000`, ` 1980-2000`,
+   ` (1980-2000)`, `1980–2000` with an en dash). A single year is kept, and a title that is only a
+   year range is kept whole. Nothing else changes: `video` rows of an album page stay skipped and
+   "Other versions" is not followed.
+6. `CLAUDE.md`.
+
+### Contract obligations
+
+Unchanged from 0.1.0. `musicTrackMatched` receives the same candidate fields, and a REQ-11
+candidate is indistinguishable from any other. `album` is never sent.
+
+### Tests
+
+- `src/match/score.spec.ts`: owed (Article IX: a wrong pick downloads and reads done with no error).
+  - REQ-10: Aretha Franklin `It Isn't, It Wasn't, It Ain't Never Gonna Be (Album Edit) (feat.
+    Whitney Houston)`, 290 000 ms, passes for a Whitney Houston track of 290 600 ms. The same
+    title without the feat clause fails on artist. A trailing `feat.`, a `[ft. …]`, and `feat. A &
+    Whitney Houston` pass too. `(With Lyrics)` from another channel still fails. A `(Live …)` or
+    `(House Radio Mix)` result featuring the track artist is still refused.
+  - REQ-10a: `(Hip Hop Radio Mix)` and `(House Radio Mix)` are refused for a track that does not
+    name them; a track titled `… (Radio Mix)` accepts its own. `(2019 Mix)`, `(Stereo Mix)` and
+    `(Radio Edit)` still pass (AC-18).
+  - REQ-13: `Bradinksy` = `Bradinsky`; a 4-letter swap does not match; a word two edits away does
+    not match (AC-18).
+  - The existing fixture-driven assertions keep passing.
+- `src/match/search.spec.ts`: owed. A search change that drops or mis-adds candidates fails
+  silently as a `no_match` or a wrong pick. Cases:
+  - the album-qualified searches are not made when the first searches or the album fallback
+    already matched;
+  - they are skipped when the album title equals the track title, and when there is no album;
+  - a passing result from them is added and a failing one is not;
+  - each of their requests goes through the pacer;
+  - a 429 or an abort in them reaches the caller (AC-17);
+  - any other error keeps the earlier candidates.
+- Not tested: `measure-matching.ts` and `record-matching.ts` are unchanged.
+
+### Done when
+
+```bash
+bin/cli music npx --no -- tsc --noEmit
+bin/npm music test
+bin/npm music run measure-matching
+bin/comments music
+```
+
+All pass. `measure-matching` over the 13 existing fixtures still shows 100 % precision in both
+scenarios with no track lost (the 0.3.0 numbers or better). The three new fixtures are the
+orchestrator's.

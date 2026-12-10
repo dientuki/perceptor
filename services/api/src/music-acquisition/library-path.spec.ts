@@ -5,10 +5,8 @@ import {
   padWidthFor,
   safeSegment,
   trackStem,
-  VARIOUS_ARTISTS_MBID,
 } from './library-path';
 
-const METALLICA_MBID = '65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab';
 
 function bytes(value: string): number {
   return Buffer.byteLength(value, 'utf8');
@@ -71,7 +69,7 @@ describe('library-path', () => {
   describe('albumFolder', () => {
     const base = {
       artistName: 'Metallica',
-      artistMbid: METALLICA_MBID,
+      compilation: false,
       albumTitle: 'S&M',
       year: 1999,
       compilationsFolder: 'Recopilaciones',
@@ -94,7 +92,6 @@ describe('library-path', () => {
           ...base,
           layout: 'album_year',
           artistName: 'AC/DC',
-          artistMbid: null,
           albumTitle: 'Rock \'N\' Roll Train: Live.',
           year: 2008,
         }),
@@ -108,7 +105,7 @@ describe('library-path', () => {
           ...base,
           layout,
           artistName: 'Various Artists',
-          artistMbid: VARIOUS_ARTISTS_MBID,
+          compilation: true,
           albumTitle: 'Burlesque',
           year: 2010,
         });
@@ -122,12 +119,19 @@ describe('library-path', () => {
       ).toBe('Metallica/Garage Inc');
     });
 
+    // Spec 154, REQ-3
+    it('files an album flagged as a compilation there whatever its artist is', () => {
+      expect(
+        albumFolder({ ...base, layout: 'perceptor', compilation: true, albumTitle: 'Burlesque' }),
+      ).toBe('Recopilaciones/Burlesque');
+    });
+
     it('sanitizes the compilations folder too', () => {
       expect(
         albumFolder({
           ...base,
           layout: 'perceptor',
-          artistMbid: VARIOUS_ARTISTS_MBID,
+          compilation: true,
           compilationsFolder: 'Comps: Various',
           albumTitle: 'Burlesque',
         }),

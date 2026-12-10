@@ -5,11 +5,11 @@
 // (./services/worker) physically cannot see ../api, same reasoning as
 // src/queue/types.ts's hand-sync rule.
 //
-// Six keys below are NOT owned by this service — they are api's, spelled
+// Seven keys below are NOT owned by this service — they are api's, spelled
 // identically on purpose, because they are the same key, not a worker-local
 // variant: ERROR_PROCESS_JOB_NOT_FOUND, ERROR_SOURCE_NO_TARGET,
 // ERROR_SOURCE_NO_DOWNLOAD_PATH, ERROR_ENCODE_DISCARDED, ERROR_ENCODE_STOPPED,
-// ERROR_MUSIC_DOWNLOAD_GONE. Confirmed against
+// ERROR_MUSIC_DOWNLOAD_GONE, ERROR_MUSIC_SYNC_DEVICE_GONE. Confirmed against
 // services/api/src/i18n/error-keys.ts:
 //   error.processJob.not_found
 //   error.source.no_target
@@ -17,6 +17,7 @@
 //   error.encode.discarded
 //   error.encode.stopped
 //   error.music.download_gone
+//   error.musicSync.device_gone
 
 export const ERROR_ENCODE_NO_VIDEO_STREAM = 'error.encode.no_video_stream';
 export const ERROR_ENCODE_NO_ORIGINAL_AUDIO = 'error.encode.no_original_audio';
@@ -101,3 +102,8 @@ export const ERROR_MUSIC_RETAG_FAILED = 'error.music.retag_failed';
 // Spec 146, REQ-3 REQ-9
 export const ERROR_MUSIC_CLEAN_REFUSED = 'error.music.clean_refused';
 export const ERROR_MUSIC_CLEAN_FAILED = 'error.music.clean_failed';
+
+// Spec 156, NFR-1 NFR-3
+export const ERROR_MUSIC_SYNC_LINK_FAILED = 'error.musicSync.link_failed';
+export const ERROR_MUSIC_SYNC_REBUILD_REFUSED = 'error.musicSync.rebuild_refused';
+export const ERROR_MUSIC_SYNC_DEVICE_GONE = 'error.musicSync.device_gone';

@@ -129,6 +129,7 @@
     "setting": {
       "expected_cron": "The value of {key} must be a valid cron expression",
       "expected_enum_list": "{key} may only contain: {options}",
+      "expected_album_artist": "The value of {key} must be a text between 1 and 255 characters",
       "expected_folder_name": "{key} must be a valid folder name, with no slashes",
       "expected_int": "{key} must be a whole number",
       "out_of_range": "{key} must be between {min} and {max}"
@@ -326,7 +327,29 @@
       "clean_failed": "The file could not be deleted.",
       "clean_interrupted": "The deletion was interrupted.",
       "album_replace_required": "This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.",
-      "upload_not_audio": "Only audio and .cue files are accepted."
+      "upload_not_audio": "Only audio and .cue files are accepted.",
+      "cover_rework_running": "The library covers are already being redone.",
+      "not_new_release": "This album is no longer a new release."
+    },
+    "settings": {
+      "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
+      "path_devices_in_use": "The devices folder cannot be changed while phones are linked."
+    },
+    "musicSync": {
+      "unavailable": "Phone sync is not enabled on this system.",
+      "device_id_invalid": "The Syncthing device ID is not valid.",
+      "device_taken": "That device is already linked.",
+      "device_is_server": "That is Perceptor's own ID, not the phone's.",
+      "device_name_invalid": "Give the phone a name.",
+      "device_not_found": "Resource not available for this user",
+      "device_gone": "The device was removed.",
+      "rule_invalid": "The rule is not valid.",
+      "rule_exists": "That phone already has this.",
+      "rule_not_found": "Resource not available for this user",
+      "syncthing_unavailable": "Syncthing could not be reached. Try again in a while.",
+      "link_failed": "The files could not be linked for this phone.",
+      "rebuild_refused": "The phone folder holds something Perceptor did not put there; it was left untouched.",
+      "rebuild_interrupted": "Preparing the phone folder was interrupted."
     }
   },
   "landing": {
@@ -1021,6 +1044,10 @@
         "refresh_artists": {
           "label": "Refresh discographies",
           "description": "Reads again, about once a month, the discography of each followed artist and adds the new albums for its followers. It never downloads anything on its own."
+        },
+        "acquire_music": {
+          "label": "Download new releases",
+          "description": "Downloads the new albums a user ticked, two days after their release day."
         }
       }
     },
@@ -1104,7 +1131,8 @@
       "saving": "Saving...",
       "save": "Save",
       "musicEnabledLabel": "Enable music",
-      "musicFolderLabel": "Music folder"
+      "musicFolderLabel": "Music folder",
+      "devicesFolderLabel": "Phone sync folder"
     },
     "music": {
       "cookiesLabel": "YouTube cookies",
@@ -1149,13 +1177,17 @@
         "disc_folders": "Artist/Album (Year)/Disc 1/01 - Track"
       },
       "compilationsFolderLabel": "Compilations folder",
+      "compilationsAlbumArtistLabel": "Compilation albums artist",
+      "compilationsAlbumArtistHint": "Written as the album artist of compilations. Changing it updates the tags of the files Perceptor already filed.",
       "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved.",
       "coverSizeLabel": "Cover size (px)",
+      "coverQualityLabel": "Cover quality",
+      "coverQualityHint": "JPEG quality, 1 to 100 (default 75). Applies to covers embedded from now on, or when the library covers are redone.",
       "genresLabel": "Genres",
       "genresSingle": "One genre",
       "genresMulti": "Several genres",
       "genresMaxLabel": "Maximum genres",
-      "tagsHint": "The cover is always square: it is cropped to the centre and never enlarged beyond its original size. MP3 files keep a single genre whatever you choose. Changes apply only to tracks filed from now on; nothing already in the library is re-tagged.",
+      "tagsHint": "The cover is always square: it is cropped to the centre and never enlarged beyond its original size. MP3 files keep a single genre whatever you choose. Changes apply to tracks filed from now on; nothing already in the library is re-tagged. Only the covers can be redone, with the button below.",
       "fanartClientKeyLabel": "Fanart.tv API key",
       "fanartClientKeyHint": "Artist logos and photos come from fanart.tv with this key. Sign in on fanart.tv and copy the personal API key from your profile on <link>its API key page</link>. Leave it empty and fanart.tv is never asked; images then come from TheAudioDB alone.",
       "theAudioDbApiKeyLabel": "TheAudioDB API key",
@@ -1165,7 +1197,36 @@
       "discogsTokenLabel": "Discogs token",
       "discogsTokenStored": "Stored",
       "discogsTokenMissing": "No token",
-      "discogsTokenHint": "Discogs is only queried with a personal access token, generated on <link>Discogs' developer settings page</link>. The stored token is never shown; leave the field empty to keep it."
+      "discogsTokenHint": "Discogs is only queried with a personal access token, generated on <link>Discogs' developer settings page</link>. The stored token is never shown; leave the field empty to keep it.",
+      "coverRework": {
+        "label": "Library covers",
+        "description": "Embeds the cover again in the music files Perceptor filed, at the saved size and quality.",
+        "start": "Redo library covers",
+        "confirmTitle": "Redo library covers",
+        "confirmScope": "The cover of every file Perceptor filed will be rewritten. Files you added to the library yourself are not touched.",
+        "confirmSettings": "The saved size and quality are used. If you just changed them, save first.",
+        "confirmWarning": "While it runs, those albums refuse downloads and edition changes, and new downloads wait their turn.",
+        "confirm": "Redo covers",
+        "starting": "Starting…",
+        "cancel": "Cancel",
+        "queued": "Queued",
+        "running": "Processing {processed} of {total} albums",
+        "completed": "Finished",
+        "startedAt": "Started: {date}",
+        "finishedAt": "Finished: {date}",
+        "counts": {
+          "reworked": "Redone: {count}",
+          "skippedAdopted": "Skipped (your own files): {count}",
+          "albumsSkippedBusy": "Busy albums: {count}",
+          "missing": "Missing: {count}",
+          "noCover": "No cover: {count}",
+          "failed": "Failed: {count}"
+        }
+      },
+      "phoneSyncLabel": "Phone sync",
+      "phoneSyncHint": "Lets each user send music to their Android phone with Syncthing. Turning it off pauses every linked phone.",
+      "phoneSyncInternetLabel": "Sync away from home through third-party servers",
+      "phoneSyncInternetHint": "Off by default. On, Syncthing uses the community's discovery and relay servers and NAT traversal. Off, phones only sync where they reach the server directly (at home or over a VPN)."
     }
   },
   "preferences": {
@@ -1537,7 +1598,8 @@
         "URL_RELATION": "linked by MusicBrainz",
         "DISCOGRAPHY_OVERLAP": "matched by discography"
       },
-      "refreshDiscography": "Refresh discography"
+      "refreshDiscography": "Refresh discography",
+      "appearsOn": "Appears on"
     },
     "album": {
       "reenrich": "Search again on MusicBrainz",
@@ -1554,7 +1616,7 @@
       "button": "Change edition",
       "title": "Choose edition",
       "body": "The edition sets the album's track list for every user who has it.",
-      "download": "If the album has a download, it is deleted before the switch. Files already in the library are not touched.",
+      "download": "If the album has files or a download in progress, they are deleted before the switch and it has to be downloaded again.",
       "shared": "{count, plural, one {Another user has this album} other {# other users have this album}}: the switch affects them too.",
       "loading": "Loading editions...",
       "empty": "This album has no other editions.",
@@ -1645,7 +1707,7 @@
         "placeholder": "https://open.spotify.com/…",
         "submit": "Import",
         "submitting": "Importing…",
-        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks.",
+        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks. An album is added to your library without downloading anything: you download it from its page.",
         "errorDefault": "The link could not be imported.",
         "searchByHand": "Search by hand"
       },
@@ -1831,10 +1893,15 @@
           "retagged": "{count} updated",
           "skippedAdopted": "{count} skipped (your own files)",
           "missing": "{count} missing",
-          "failed": "{count} failed"
+          "failed": "{count} failed",
+          "noCover": "{count} without cover"
         },
         "failuresTitle": "Tracks with errors",
-        "failureGeneric": "The tags could not be written."
+        "failureGeneric": "The tags could not be written.",
+        "coverTitle": "Cover update",
+        "coverRunning": "Updating cover",
+        "noCoverNote": "No cover available; the file was not touched.",
+        "coverFailureGeneric": "The cover could not be written."
       }
     },
     "clean": {
@@ -1867,11 +1934,16 @@
         "failureGeneric": "The file could not be deleted.",
         "removing": "Removing the album...",
         "removalFailedFiles": "The album was not removed because some files could not be deleted.",
-        "removalFailed": "The album could not be removed. Try removing it again."
+        "removalFailed": "The album could not be removed. Try removing it again.",
+        "switchPending": "The edition changes when the cleanup finishes.",
+        "switching": "Changing the edition...",
+        "switchFailedFiles": "The edition was not changed because some files could not be deleted."
       }
     },
     "replace": {
       "warning": "<b>{target}</b> has {files, plural, one {# file} other {# files}} in the library. If you continue, they are permanently deleted and the album is acquired again from what you provide. This cannot be undone.",
+      "switchWarning": "This album has {files, plural, one {# file} other {# files}} in the library. Switching to <b>{target}</b> permanently deletes {files, plural, one {it} other {them}}, and the album has to be downloaded again. This cannot be undone.",
+      "switchWarningNoFiles": "After switching to <b>{target}</b>, the album has to be downloaded again.",
       "inFlight": "Whatever is downloading or being processed for this album will be cancelled.",
       "otherOwners": "{count, plural, one {Another user also owns this album} other {# other users also own this album}}: the files are deleted for them too.",
       "confirm": "Replace album",
@@ -1881,6 +1953,124 @@
       "title": "Import album files",
       "description": "Choose the audio files (and .cue sheets) for <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The album is replaced when you close the session.",
       "retryFinish": "Try closing again"
+    },
+    "compilation": {
+      "label": "Compilation",
+      "folderNote": "Changing this does not move the folder: the files stay where they are.",
+      "errorDefault": "The album could not be updated. Try again."
+    },
+    "newReleases": {
+      "heading": "New releases",
+      "released": "Out now",
+      "upcoming": "Coming soon"
+    },
+    "autoAcquire": {
+      "label": "Download automatically",
+      "taskOff": "Automatic downloads are off on this installation.",
+      "errorDefault": "Could not save the change."
+    },
+    "devices": {
+      "link": "My devices",
+      "title": "My devices",
+      "metadataTitle": "My devices | Perceptor",
+      "metadataDescription": "Phones that sync your music",
+      "description": "Perceptor prepares a folder for each phone, and the phone downloads it with Syncthing.",
+      "refresh": "Refresh",
+      "server": {
+        "title": "Set up your phone",
+        "idLabel": "Perceptor's device ID",
+        "qrLabel": "QR code of Perceptor's device ID",
+        "copy": "Copy",
+        "copied": "Copied",
+        "unreachable": "Syncthing is not answering",
+        "stepsTitle": "Steps on the phone",
+        "stepInstall": "Install <link>Syncthing-Fork from the Play Store</link>.",
+        "stepAddDevice": "In Syncthing-Fork, add a device and scan the QR code or paste Perceptor's ID.",
+        "stepAddress": "In that Perceptor entry, set the address to:",
+        "addressHint": "If it does not connect by name, use the server's IP address instead of the name.",
+        "stepLink": "Link the phone here with its own device ID.",
+        "stepAcceptFolder": "Accept the folder Perceptor offers and place it in shared storage (for example Music/Perceptor), never under Android/data/.",
+        "stepPermission": "Give Syncthing-Fork \"all files access\"."
+      },
+      "add": {
+        "button": "Link a phone",
+        "title": "Link a phone",
+        "nameLabel": "Name",
+        "namePlaceholder": "My phone",
+        "idLabel": "The phone's device ID",
+        "idPlaceholder": "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX",
+        "idHint": "In Syncthing-Fork, open the menu and choose \"Show device ID\".",
+        "submit": "Link",
+        "submitting": "Linking…",
+        "cancel": "Cancel",
+        "errorDefault": "The phone could not be linked."
+      },
+      "empty": {
+        "title": "You have no linked phones",
+        "body": "Follow the setup steps and link your phone to start sending it music."
+      },
+      "card": {
+        "deviceIdLabel": "Device ID",
+        "rename": "Rename",
+        "nameLabel": "Name",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "allLabel": "All my music",
+        "allHint": "The phone receives every album in your library, including the ones you add later.",
+        "rulesTitle": "What it receives",
+        "noRules": "Nothing yet. Turn on \"All my music\" or use \"Send to phone\" on an artist, album or playlist.",
+        "kind": {
+          "ALL": "All my music",
+          "ARTIST": "Artist",
+          "ALBUM": "Album",
+          "PLAYLIST": "Playlist"
+        },
+        "removeRule": "Remove from phone",
+        "removingRule": "Removing…",
+        "folderTitle": "Folder",
+        "fileCount": "{count, plural, one {# file} other {# files}}",
+        "totalSize": "Size: {size}",
+        "rebuild": {
+          "QUEUED": "Preparation queued",
+          "RUNNING": "Preparing…",
+          "DONE": "Folder ready",
+          "FAILED": "Preparation failed"
+        },
+        "lastRebuiltAt": "Last prepared: {date}",
+        "neverRebuilt": "Never prepared",
+        "syncTitle": "Phone",
+        "connected": "Connected",
+        "disconnected": "Disconnected",
+        "lastSeenAt": "Last seen: {date}",
+        "neverSeen": "Never connected",
+        "completion": "{percent}% synced",
+        "completionUnknown": "No sync data yet",
+        "needBytes": "Left to send: {size}",
+        "unreachable": "Syncthing is not answering",
+        "syncNow": "Sync now",
+        "syncing": "Requesting…",
+        "errorDefault": "The change could not be saved."
+      },
+      "remove": {
+        "button": "Remove phone",
+        "title": "Remove phone",
+        "message": "{name} will be unlinked and its folder on the server deleted. The library is not touched. What the phone keeps of the files it already has is up to Syncthing.",
+        "confirm": "Remove",
+        "removing": "Removing…",
+        "cancel": "Cancel",
+        "errorDefault": "The phone could not be removed."
+      }
+    },
+    "sendToPhone": {
+      "send": "Send to phone",
+      "remove": "Remove from phone",
+      "sending": "Sending…",
+      "removing": "Removing…",
+      "menuTitle": "Which phones?",
+      "noDevices": "Link a phone in My devices",
+      "allHint": "{name} already receives all your music.",
+      "errorDefault": "The change could not be saved."
     }
   }
 }

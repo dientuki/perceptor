@@ -23,9 +23,11 @@ import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
 import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
 import MusicCatalogsPanel from "@/components/settings/MusicCatalogsPanel";
+import MusicCoverReworkBlock from "@/components/settings/MusicCoverReworkBlock";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
+import MusicPhoneSyncPanel from "@/components/settings/MusicPhoneSyncPanel";
 import MusicTagsPanel from "@/components/settings/MusicTagsPanel";
 import MusicTorrentFallbackPanel from "@/components/settings/MusicTorrentFallbackPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
@@ -41,6 +43,7 @@ import type {
   MediaServerIndexStatus,
   MediaServerOption,
 } from "@/types/media-server";
+import type { MusicCoverRework } from "@/types/music";
 import type { TorrentGroup } from "@/types/preferences";
 import type { ScheduledTask } from "@/types/scheduler";
 import type { Setting } from "@/types/settings";
@@ -61,6 +64,7 @@ interface SettingsFormProps {
   webDomain: string | null;
   libraryTagMigration: LibraryTagMigration | null;
   youtubeCookies: YoutubeCookiesStatus;
+  musicCoverRework: MusicCoverRework | null;
 }
 
 const TABS = [
@@ -91,6 +95,7 @@ export default function SettingsForm({
   webDomain,
   libraryTagMigration,
   youtubeCookies,
+  musicCoverRework,
 }: SettingsFormProps) {
   const t = useTranslations("settings.form");
   const tTabs = useTranslations("settings.tabs");
@@ -121,6 +126,15 @@ export default function SettingsForm({
     setLastState(state);
     setMessageDismissed(false);
   }
+
+  // Spec 154, AC-7
+  const albumArtistError =
+    !messageDismissed &&
+    state &&
+    "error" in state &&
+    state.errorKey === "error.setting.expected_album_artist"
+      ? (state.error ?? null)
+      : null;
 
   const getSettingValue = (key: string) =>
     settings.find((setting) => setting.key === key)?.value ?? "";
@@ -213,6 +227,7 @@ export default function SettingsForm({
               shortsEnabled={getSettingValue("shorts_enabled") === "true"}
               musicEnabled={getSettingValue("music_enabled") === "true"}
               musicFolder={getSettingValue("path_music")}
+              devicesFolder={getSettingValue("path_devices")}
               libraryRoot={rootOf("library")}
               movieDbApiKey={getSettingValue("movie_db_api_key")}
               onMusicEnabledChange={setMusicOn}
@@ -239,7 +254,7 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7; Spec 140, REQ-2 REQ-3 */}
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7; Spec 140, REQ-2 REQ-3; Spec 156, REQ-1 REQ-1c */}
           <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
@@ -253,12 +268,26 @@ export default function SettingsForm({
               }
               musicEnabled={musicOn}
             />
+            <MusicPhoneSyncPanel
+              phoneSyncEnabled={
+                getSettingValue("music_phone_sync_enabled") === "true"
+              }
+              internetEnabled={
+                getSettingValue("music_phone_sync_internet_enabled") === "true"
+              }
+              musicEnabled={musicOn}
+            />
             <MusicLibraryPanel
               libraryLayout={getSettingValue("music_library_layout")}
               compilationsFolder={getSettingValue("music_compilations_folder")}
+              compilationsAlbumArtist={getSettingValue(
+                "music_compilations_album_artist",
+              )}
+              compilationsAlbumArtistError={albumArtistError}
             />
             <MusicTagsPanel
               coverSize={getSettingValue("music_cover_size")}
+              coverQuality={getSettingValue("music_cover_quality")}
               genresMax={getSettingValue("music_genres_max")}
             />
             <MusicCatalogsPanel
@@ -306,11 +335,15 @@ export default function SettingsForm({
           </div>
         </div>
 
-        {!messageDismissed && state && "error" in state && state.error && (
-          <p className="mt-6 rounded-lg bg-error-50 p-3 text-error-500 dark:bg-error-500/10">
-            {state.error}
-          </p>
-        )}
+        {!messageDismissed &&
+          state &&
+          "error" in state &&
+          state.error &&
+          !(albumArtistError && activeTab === "music") && (
+            <p className="mt-6 rounded-lg bg-error-50 p-3 text-error-500 dark:bg-error-500/10">
+              {state.error}
+            </p>
+          )}
 
         {!messageDismissed && state && "success" in state && state.success && (
           <p className="mt-6 text-success-500">{t("saved")}</p>
@@ -322,6 +355,17 @@ export default function SettingsForm({
           </Button>
         </div>
       </StatefulForm>
+
+      {/* Spec 153, REQ-5 */}
+      <div
+        className={
+          activeTab === "music"
+            ? "mt-6 border-t border-gray-200 pt-6 dark:border-gray-800"
+            : "hidden"
+        }
+      >
+        <MusicCoverReworkBlock rework={musicCoverRework} />
+      </div>
     </div>
   );
 }

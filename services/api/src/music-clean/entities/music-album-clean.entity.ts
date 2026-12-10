@@ -76,6 +76,18 @@ export class MusicAlbumClean {
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   finishedAt: Date | null;
+
+  @Field({
+    description:
+      'True when the album switches edition once the clean succeeds (151 REQ-3).',
+  })
+  switchAfter: boolean;
+
+  @Field({
+    description:
+      'True once that switch ran. False while pending, or when it was abandoned (REQ-3, NFR-3).',
+  })
+  switched: boolean;
 }
 
 // Spec 146, REQ-3 NFR-1

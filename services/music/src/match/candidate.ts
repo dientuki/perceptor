@@ -16,4 +16,5 @@ export type TrackQuery = {
   albumTitle: string;
   durationMs: number | null;
   recordingDisambiguation?: string | null;
+  compilation?: boolean;
 };

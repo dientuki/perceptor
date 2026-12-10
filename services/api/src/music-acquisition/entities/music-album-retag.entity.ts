@@ -65,6 +65,20 @@ export class MusicAlbumRetag {
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   finishedAt: Date | null;
+
+  // Spec 153, REQ-8
+  @Field({
+    description:
+      'True for a cover-only retag created by the library cover rework (REQ-8).',
+  })
+  coverOnly: boolean;
+
+  // Spec 153, REQ-7 REQ-10
+  @Field(() => Int, {
+    description:
+      'Files left untouched because no picture source existed (REQ-7).',
+  })
+  noCover: number;
 }
 
 // Spec 144, REQ-6 REQ-7
@@ -90,4 +104,15 @@ export class MusicRetagItemDetails {
 
   @Field(() => MusicFileTags)
   tags: MusicFileTags;
+
+  // Spec 153, REQ-2
+  @Field(() => Int)
+  coverQuality: number;
+
+  // Spec 153, REQ-6 REQ-7
+  @Field({
+    description:
+      'True: write only the cover; `tags` is ignored and every existing tag is kept (REQ-6).\nFor a cover-only item `coverPath` is always null; the worker asks for one with\n`stageMusicRetagCover` only when it needs it (REQ-7).',
+  })
+  coverOnly: boolean;
 }

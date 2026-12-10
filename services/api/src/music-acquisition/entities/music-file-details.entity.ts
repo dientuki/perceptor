@@ -45,4 +45,11 @@ export class MusicFileDetails {
       'Side, in pixels, of the square cover to embed (music_cover_size at resolution time).',
   })
   coverSize: number;
+
+  // Spec 153, REQ-2
+  @Field(() => Int, {
+    description:
+      'JPEG quality, 1–100, of the cover to embed (music_cover_quality at resolution time).',
+  })
+  coverQuality: number;
 }

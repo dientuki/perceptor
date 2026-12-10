@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 type Row = Record<string, any>;
 type Where = Record<string, any>;
 
@@ -64,6 +66,8 @@ const DEFAULTS: Record<string, Row> = {
     youtubeChosenByUser: false,
     durationMs: null,
     isrcs: [],
+    // Spec 154, T008
+    creditedArtists: [],
     filePath: null,
     fileAdopted: false,
   },
@@ -72,6 +76,10 @@ const DEFAULTS: Record<string, Row> = {
     firstReleaseDate: null,
     libraryFolder: null,
     torrentFallbackAt: null,
+    // Spec 154, T009
+    compilation: false,
+    retagOwedAt: null,
+    retagOwedById: null,
   },
   // Spec 130, T003
   musicArtist: { logoUrl: null, thumbUrl: null, imagesCheckedAt: null },
@@ -96,12 +104,23 @@ const DEFAULTS: Record<string, Row> = {
     missing: 0,
     failed: 0,
     finishedAt: null,
+    // Spec 153, T005
+    coverOnly: false,
+    noCover: 0,
+    coverReworkId: null,
   },
   musicAlbumRetagItem: {
     outcome: null,
     reasonKey: null,
     startedAt: null,
     orphanCount: 0,
+  },
+  // Spec 153, T007
+  musicCoverRework: {
+    status: 'QUEUED',
+    albumsTotal: 0,
+    albumsSkippedBusy: 0,
+    finishedAt: null,
   },
   // Spec 146, T003
   musicAlbumClean: {
@@ -116,6 +135,26 @@ const DEFAULTS: Record<string, Row> = {
     removed: false,
     finishedAt: null,
     replaceSourceId: null,
+    // Spec 151, T004
+    switchAfter: false,
+    switched: false,
+    switchTarget: null,
+  },
+  // Spec 156, T006
+  musicDevice: {
+    fileCount: 0,
+    totalBytes: 0n,
+    rebuildOwedAt: null,
+    removedAt: null,
+  },
+  musicDeviceRebuild: {
+    state: 'QUEUED',
+    linked: 0,
+    removed: 0,
+    errorKey: null,
+    orphanCount: 0,
+    startedAt: null,
+    finishedAt: null,
   },
   musicAlbumCleanItem: {
     allowAdopted: false,
@@ -148,9 +187,16 @@ const MODELS = [
   'musicAlbumGenreOverride',
   'musicAlbumRetag',
   'musicAlbumRetagItem',
+  // Spec 153, T007
+  'musicCoverRework',
   // Spec 146, T003
   'musicAlbumClean',
   'musicAlbumCleanItem',
+  // Spec 156, T008
+  'musicDevice',
+  'musicDeviceRule',
+  // Spec 156, T006
+  'musicDeviceRebuild',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>
@@ -209,7 +255,18 @@ export class MusicPrismaFake {
           .length > 0
       );
     }
-    if (model === 'musicArtist' && field === 'users') return false;
+    // Spec 155, T004
+    if (model === 'musicArtist' && field === 'users') {
+      return (
+        this.rows('userMusicArtist', { artistId: row.id, ...filter.some })
+          .length > 0
+      );
+    }
+    if (model === 'musicAlbum' && field === 'artist') {
+      return (
+        this.rows('musicArtist', { id: row.artistId, ...filter }).length > 0
+      );
+    }
     // Spec 147, T008
     if (model === 'mediaSource' && field === 'musicAlbum') {
       return (
@@ -251,7 +308,12 @@ export class MusicPrismaFake {
         return Object.entries(condition).every(([op, value]) => {
           if (op === 'in') return (value as unknown[]).includes(row[field]);
           if (op === 'not')
-            return value === null ? row[field] !== null : row[field] !== value;
+            return value === null || value === Prisma.DbNull
+              ? row[field] !== null
+              : row[field] !== value;
+          // Spec 155, T004
+          if (op === 'gte')
+            return row[field] !== null && row[field] >= (value as string);
           // Spec 130, T007
           if (op === 'lte' || op === 'lt') {
             if (row[field] === null || row[field] === undefined) return false;
@@ -303,6 +365,13 @@ export class MusicPrismaFake {
           source.musicTorrentId = null;
         },
       );
+    }
+    // Spec 156, T006
+    if (model === 'musicDevice' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      for (const child of ['musicDeviceRule', 'musicDeviceRebuild']) {
+        this.remove(child, this.rows(child, { deviceId: { in: ids } }));
+      }
     }
     // Spec 129, Data Model Changes
     if (model === 'musicAlbum' && rows.length > 0) {
@@ -358,6 +427,14 @@ export class MusicPrismaFake {
       copy(this.order(this.rows(model, where), orderBy)[0], select);
     const update = (row: Row, data: Row) =>
       Object.assign(row, data, { updatedAt: new Date() });
+    // Spec 151, T006
+    const nulls = (data: Row) =>
+      Object.fromEntries(
+        Object.entries(data).map(([field, value]) => [
+          field,
+          value === Prisma.DbNull ? null : value,
+        ]),
+      );
     return {
       findUnique: async ({ where, select }: Row) =>
         (await findFirst({ where, select })) ?? null,
@@ -398,7 +475,7 @@ export class MusicPrismaFake {
       },
       updateMany: async ({ where = {}, data }: Row) => {
         const rows = this.rows(model, where);
-        rows.forEach((row) => update(row, data));
+        rows.forEach((row) => update(row, nulls(data)));
         return { count: rows.length };
       },
       delete: async ({ where }: Row) => {

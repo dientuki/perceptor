@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.14.0
+version: 1.18.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-09
+last_amended: 2026-12-10
 ---
 
 # Perceptor Constitution
@@ -281,9 +281,20 @@ A third, also narrow, and the only write that changes a library file without rep
 A fourth, with the same risk as the third and on music files:
 
 4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
-   (`144-music-album-retag`), only through the album retag one of the album's owners asks for. The
-   audio is never touched. Nothing is copied, renamed or deleted. A file Perceptor adopted rather
-   than filed is never touched.
+   (`144-music-album-retag`), in four cases only:
+
+   - the album retag one of the album's owners asks for, which rewrites its tags and cover;
+   - one of the album's owners switching whether the album is a compilation
+     (`154-music-compilations-album-artist`), which runs that same album retag;
+   - an administrator changing the compilation album artist in Settings → Música (also `154`),
+     which runs that same album retag for every compilation, started by `api` when each album has
+     no other music work in flight;
+   - the library cover rework an administrator starts from Settings → Música
+     (`153-music-cover-quality-rework`), which rewrites **only the embedded front cover**. Every
+     other tag is kept as it was read.
+
+   In both, the audio is never touched. Nothing is copied, renamed or deleted. A file Perceptor
+   adopted rather than filed is never touched.
 
    As in the third exception, the write is **not atomic** and there is no copy to fall back to.
    Before writing, the worker checks that the file is a regular, readable and writable file that
@@ -299,8 +310,9 @@ A fifth, the only deletion of a file Perceptor delivered to the library:
    inside that album's library folder under the music folder. A file Perceptor adopted rather than
    filed is never deleted by that clean, whoever asks. The one case that may delete an adopted file
    is an owner replacing the album's acquisition (`147-music-album-replace`) by a torrent, a magnet
-   or an upload, after accepting the warning that names how many files will be deleted. The replace
-   runs the same clean, at the exact path recorded when the file was adopted, with the same checks.
+   or an upload, or switching the album to a different edition (`151-music-edition-switch-replace`),
+   after accepting the warning that names how many files will be deleted. Both run the same clean, at
+   the exact path recorded when the file was adopted, with the same checks.
    No folder is ever removed, an emptied album folder included, and no cover, sidecar or other file
    in the folder is touched, nor any file no track records.
 
@@ -308,8 +320,22 @@ A fifth, the only deletion of a file Perceptor delivered to the library:
    harm: a file left in place is adopted again by the next acquisition of the album, so the bad
    copy can never be replaced. A replace extends that to adopted files because the user is
    replacing the whole album with a release they chose; an adopted file left behind would keep its
-   track `COMPLETED` and the new copy of it unused. It applies to music only; a film or episode file
-   is never deleted.
+   track `COMPLETED` and the new copy of it unused. An edition switch is the same choice: the files
+   belong to the edition being left, and a file left behind would be adopted by a track of the new
+   one. It applies to music only; a film or episode file is never deleted.
+
+A sixth, which writes no library file at all:
+
+6. **The device folders under `path_devices` are not the library** (`156-music-phone-sync`).
+   `path_devices` is a folder of the destinations root, so that a hardlink to a library file can
+   live there, and it never overlaps a library folder: it is never equal to, inside or containing
+   `path_music`, `path_movies`, `path_shows` or `path_shorts`. Inside one device's folder, the
+   worker may create directories, hardlinks to music files in the library and `.m3u8` playlists.
+   It may remove those same links and playlists, and the directories it emptied, when the device's
+   rules no longer cover them or the device is removed. It never removes anything outside that one
+   device's folder, never follows or deletes a symbolic link, and never copies a library file
+   there. Removing a hardlink never removes the library file it shares an inode with. A library
+   file is never written, renamed or deleted by this exception.
 
 Everything else in the library stays write-only: no other file, folder or sidecar is ever removed.
 
@@ -327,7 +353,10 @@ these cases:
 - it is that job's sidecar `unlink`, gated by `services/worker/src/subtitles/sidecar-guard.ts` and
   reachable only after its `rename`;
 - it is the fifth exception's `unlink` in `services/worker/src/jobs/music-clean.job.ts`, reachable
-  only after that job's path check.
+  only after that job's path check;
+- it is the sixth exception's removal of a link, playlist or emptied directory by the device
+  folder rebuild job (`156-music-phone-sync`), reachable only after that job's check that the path
+  resolves inside one device's folder under `path_devices`.
 
 Any other path under the destinations root is a violation, and `services/api/src` contains no
 removal under it at all (the destinations root is mounted read-only in `api`).
@@ -352,24 +381,43 @@ The third exception has two checks:
 
 The fourth exception has two checks:
 
-- the only `api` operation that creates retag items is `retagMusicAlbum`, which refuses a caller who
-  does not own the album, and no item is ever created for an adopted track;
+- retag items are created only by these `api` paths, and no item is ever created for an adopted
+  track:
+  - `retagMusicAlbum`, which refuses a caller who does not own the album;
+  - `setMusicAlbumCompilation`, which refuses a caller who does not own the album;
+  - `startMusicCoverRework`, guarded by `AdminGuard`, whose items are all cover-only;
+  - the owed-retag sweep, which acts only on albums marked by a changed
+    `music_compilations_album_artist`, written only through `updateSettings`, guarded by
+    `AdminGuard`;
 - `grep -rn "writeMusicTags" services/worker/src --include=*.ts` finds callers only in
   `music-file.job.ts` (on its own scratch file) and `music-retag.job.ts`, the one in-place writer of
   a library music file, outside tests.
 
 The fifth exception has four checks:
 
-- clean items are created only by `cleanMusicAlbum` and by `147`'s replace path behind
-  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`; each refuses a
-  caller who does not own the album;
-- an item for an adopted track (`fileAdopted: true`) is created only by the replace path, only with
-  `force: true`, and is marked `allowAdopted`; `cleanMusicAlbum` never creates one;
+- clean items are created only by `cleanMusicAlbum`, by `147`'s replace path behind
+  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`, and by an accepted
+  `setMusicAlbumEdition` (`151-music-edition-switch-replace`); each refuses a caller who does not own
+  the album;
+- an item for an adopted track (`fileAdopted: true`) is created only by the replace path or by an
+  edition switch, only with `force: true`, and is marked `allowAdopted`; `cleanMusicAlbum` never
+  creates one;
 - `grep -rn "unlink\|rm(\|rmSync\|rmdir" services/worker/src/jobs/music-clean.job.ts` finds one
-  `unlink` and no directory removal, and that job is the only worker code that removes a path under
-  the destinations root;
+  `unlink` and no directory removal, and that job is the only worker code that removes a library
+  file (the sixth exception's rebuild job removes only inside a device folder);
 - the job's tests fail when an adopted track not marked `allowAdopted`, a symbolic link, a path
   outside the album folder (`..`, a sibling album) or a directory is deleted.
+
+The sixth exception has three checks:
+
+- `updateSettings` refuses a `path_devices` that is equal to, inside or containing `path_music`,
+  `path_movies`, `path_shows` or `path_shorts`, and refuses a library folder moved over an existing
+  `path_devices`;
+- the device folder rebuild job creates files under `path_devices` only with `link` (never
+  `symlink`, never a copy) and `.m3u8` files through a scratch name renamed in place;
+- that job's tests run against a real `mkdtemp` tree with real hardlinks, and fail when it removes
+  a path outside the device folder, follows or deletes a symbolic link, or removes the library side
+  of a link.
 
 ## Article XIII — No credential in an image
 
@@ -429,3 +477,7 @@ reads directly.
 | 1.12.0 | 2026-12-08 | Article XII gains a fourth exception, ratified alongside `144-music-album-retag` (NFR-1): an owner-requested album retag may rewrite the tags and embedded cover of a music file Perceptor filed, in place. It is not atomic, like the third exception, and is bounded the same way: checks before and after, never a second write on a mismatch. Adopted files are never touched. The Check gains two lines for it. The article's core is unchanged. |
 | 1.13.0 | 2026-12-08 | Article XII gains a fifth exception, ratified alongside `146-music-library-clean`: an owner-requested album clean may delete a music file Perceptor filed, at its exact recorded path, after the worker checks it is a regular file inside the album's library folder. It is the first exception that deletes a delivered library file, justified by adoption: a wrong file left in place is adopted again by every re-acquisition. Adopted files, folders, covers and sidecars are never deleted, and films and episodes are untouched. The removal Check names the job's `unlink`, and the article gains three checks for it. The article's core is otherwise unchanged. |
 | 1.14.0 | 2026-12-09 | Article XII's fifth exception widened, ratified alongside `147-music-album-replace` (REQ-6): an owner who replaces an album's acquisition by torrent, magnet or upload, and accepts the warning naming the files to delete, has the album cleaned with adopted files included, at their exact recorded path and with the same worker checks. `146`'s own clean still never deletes an adopted file, and folders, covers, sidecars and unrecorded files are still never deleted. The Check names the replace path as the only creator of an item for an adopted track. MINOR: a new case of library deletion under an existing exception. |
+| 1.15.0 | 2026-12-09 | Article XII's fifth exception widened again, ratified alongside `151-music-edition-switch-replace`: an owner who switches an album to a different edition, and accepts the warning naming the files to delete, has the album cleaned with adopted files included, with the same worker checks as `147`'s replace. The files belong to the edition being left, and a file left behind would be adopted by a track of the new one. The Check names an accepted `setMusicAlbumEdition` as a creator of clean items. `146`'s own clean still never deletes an adopted file. MINOR: a new case of library deletion under an existing exception. |
+| 1.16.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `153-music-cover-quality-rework` (NFR-1): besides an owner's album retag, an administrator may start a library cover rework from Settings → Música that rewrites only the embedded front cover of each music file Perceptor filed, in place, at the current cover size and quality. Same risk and same bounds as the retag: not atomic, checks before and after, never a second write on a mismatch, adopted files never touched. The Check names `startMusicCoverRework`, behind `AdminGuard`, as the second creator of retag items; `music-retag.job.ts` stays the one in-place writer. MINOR: a new case of in-place library write under an existing exception. |
+| 1.17.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `154-music-compilations-album-artist` (REQ-6, REQ-7): the album retag also runs when an owner switches whether an album is a compilation, and when an administrator changes the compilation album artist, for every compilation, started by `api` once the album is idle. Same bounds as the owner's retag: audio never touched, adopted files never touched, not atomic, checks before and after. The Check names `setMusicAlbumCompilation` and the owed-retag sweep as the two new creators of retag items. MINOR: new cases of in-place library write under an existing exception. |
+| 1.18.0 | 2026-12-10 | Article XII gains a sixth exception, ratified alongside `156-music-phone-sync`: the device folders under the new `path_devices` folder of the destinations root are not the library. Inside one device's folder the worker may create directories, hardlinks to library music files and `.m3u8` playlists, and remove those same links, playlists and emptied directories when the device's rules no longer cover them. Nothing is removed outside that folder, a symbolic link is never followed or deleted, and no library file is written, renamed or deleted. `path_devices` may never overlap a library folder, so a media server never indexes the device copies. The removal Check names the rebuild job, the fifth exception's "only worker code that removes a path under the destinations root" becomes "only worker code that removes a library file", and the article gains three checks for the sixth. MINOR: a new exception under an existing article. |

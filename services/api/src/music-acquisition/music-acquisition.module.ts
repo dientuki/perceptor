@@ -10,6 +10,7 @@ import { MusicServiceResolver } from './music-service.resolver';
 import { YoutubeCookiesResolver } from './youtube-cookies.resolver';
 import { MusicAcquisitionService } from './music-acquisition.service';
 import { MusicReportsService } from './music-reports.service';
+import { MusicHoldReleaseService } from './music-hold-release.service';
 import { MusicConversionService } from './music-conversion.service';
 import { MusicFilesService } from './music-files.service';
 import { MusicCoverService } from './music-cover.service';
@@ -17,6 +18,9 @@ import { MusicLibraryPathsService } from './music-library-paths.service';
 import { MusicFilingService } from './music-filing.service';
 import { MusicRetagService } from './music-retag.service';
 import { MusicRetagResolver } from './music-retag.resolver';
+import { MusicOwedRetagService } from './music-owed-retag.service';
+import { MusicCoverReworkService } from './music-cover-rework.service';
+import { MusicCoverReworkResolver } from './music-cover-rework.resolver';
 import { YoutubeCookiesService } from './youtube-cookies.service';
 import { IndexerSearchModule } from '@/indexer/indexer-search.module';
 import { MusicTorrentResolver } from './music-torrent.resolver';
@@ -48,6 +52,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     YoutubeCookiesResolver,
     MusicAcquisitionService,
     MusicReportsService,
+    // Spec 149, T003
+    MusicHoldReleaseService,
     MusicConversionService,
     MusicFilesService,
     MusicCoverService,
@@ -56,6 +62,11 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     // Spec 144, T008
     MusicRetagService,
     MusicRetagResolver,
+    // Spec 154, T009
+    MusicOwedRetagService,
+    // Spec 153, T007
+    MusicCoverReworkService,
+    MusicCoverReworkResolver,
     YoutubeCookiesService,
     MusicTorrentResolver,
     MusicTorrentService,

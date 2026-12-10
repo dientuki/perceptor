@@ -40,6 +40,8 @@ RUN apk add --no-cache python3 py3-pip py3-numpy && \
     apk del .ffsubsync-build
 # Spec 128: mutagen writes music tags and covers (python/music_tag.py); pure Python.
 RUN pip install --no-cache-dir --break-system-packages mutagen==1.47.0
+# Spec 153, REQ-4: Pillow re-encodes music covers at the configured JPEG quality.
+RUN apk add --no-cache py3-pillow
 COPY python/ /opt/perceptor/python/
 # whisper-cli, its shared libraries and the model (see the whisper stage).
 RUN apk add --no-cache libstdc++ libgomp

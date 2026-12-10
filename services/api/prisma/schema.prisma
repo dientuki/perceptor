@@ -135,6 +135,8 @@ model User {
   // Spec 129, Data Model Changes
   musicPlaylists        UserMusicPlaylist[]
   musicPlaylistRemovals UserMusicPlaylistRemoval[]
+  // Spec 156, Data Model Changes
+  musicDevices MusicDevice[]
 
   @@map("users")
 }
@@ -913,46 +915,57 @@ model MusicArtist {
   genres       MusicArtistGenre[]
   users        UserMusicArtist[]
   catalogLinks MusicArtistCatalogLink[]
+  // Spec 154, REQ-11
+  trackArtists MusicTrackArtist[]
+  // Spec 156, Data Model Changes
+  deviceRules MusicDeviceRule[]
 
   @@map("music_artists")
 }
 
 // Spec 125, REQ-8 REQ-9
 model MusicAlbum {
-  id                         Int                 @id @default(autoincrement())
-  mbid                       String?             @unique @db.VarChar(36)
+  id                          Int                 @id @default(autoincrement())
+  mbid                        String?             @unique @db.VarChar(36)
   // Spec 140, REQ-7 REQ-13 REQ-17 NFR-5
-  source                     MusicCatalogSource  @default(MUSICBRAINZ)
-  sourceId                   String              @db.VarChar(191)
-  sourceUrl                  String?             @db.VarChar(1000)
-  enrichedFrom               Json                @default("[]")
-  enrichmentCheckedAt        DateTime?
-  coverOriginalUrl           String?             @db.VarChar(1000)
-  artistId                   Int
-  artist                     MusicArtist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
-  title                      String              @db.VarChar(512)
-  primaryType                String?             @db.VarChar(50)
-  secondaryTypes             Json
-  firstReleaseDate           String?             @db.VarChar(10)
-  coverUrl                   String?             @db.VarChar(1000)
-  editionMbid                String?             @db.VarChar(36)
-  barcode                    String?             @db.VarChar(64)
+  source                      MusicCatalogSource  @default(MUSICBRAINZ)
+  sourceId                    String              @db.VarChar(191)
+  sourceUrl                   String?             @db.VarChar(1000)
+  enrichedFrom                Json                @default("[]")
+  enrichmentCheckedAt         DateTime?
+  coverOriginalUrl            String?             @db.VarChar(1000)
+  artistId                    Int
+  artist                      MusicArtist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  title                       String              @db.VarChar(512)
+  primaryType                 String?             @db.VarChar(50)
+  secondaryTypes              Json
+  firstReleaseDate            String?             @db.VarChar(10)
+  coverUrl                    String?             @db.VarChar(1000)
+  editionMbid                 String?             @db.VarChar(36)
+  barcode                     String?             @db.VarChar(64)
   // Spec 142, REQ-6
-  editionSourceId            String?             @db.VarChar(191)
+  editionSourceId             String?             @db.VarChar(191)
   // Spec 148, REQ-1
-  editionSource              MusicCatalogSource?
-  tracksSyncedAt             DateTime?
+  editionSource               MusicCatalogSource?
+  tracksSyncedAt              DateTime?
   // Spec 126, REQ-1
-  status                     MediaStatus         @default(MISSING)
+  status                      MediaStatus         @default(MISSING)
   // Spec 128, REQ-6 NFR-6
-  libraryFolder              String?             @db.VarChar(1000)
-  metadataBackfilledAt       DateTime?
+  libraryFolder               String?             @db.VarChar(1000)
+  metadataBackfilledAt        DateTime?
   // Spec 131, REQ-10
-  torrentFallbackAt          DateTime?
+  torrentFallbackAt           DateTime?
   // Spec 139, NFR-3
-  disambiguationBackfilledAt DateTime?
-  createdAt                  DateTime            @default(now())
-  updatedAt                  DateTime            @updatedAt
+  disambiguationBackfilledAt  DateTime?
+  // Spec 154, REQ-1
+  compilation                 Boolean             @default(false)
+  // Spec 154, REQ-6
+  retagOwedAt                 DateTime?
+  retagOwedById               String?
+  // Spec 154, REQ-12
+  creditedArtistsBackfilledAt DateTime?
+  createdAt                   DateTime            @default(now())
+  updatedAt                   DateTime            @updatedAt
 
   tracks         MusicTrack[]
   genres         MusicAlbumGenre[]
@@ -964,6 +977,10 @@ model MusicAlbum {
   retags         MusicAlbumRetag[]
   // Spec 146, REQ-1
   cleans         MusicAlbumClean[]
+  // Spec 150, REQ-4 REQ-9
+  aliases        MusicAlbumAlias[]
+  // Spec 156, Data Model Changes
+  deviceRules MusicDeviceRule[]
 
   @@unique([source, sourceId])
   @@index([artistId])
@@ -985,6 +1002,19 @@ model MusicAlbumEdition {
   @@unique([source, sourceId])
   @@index([albumId])
   @@map("music_album_editions")
+}
+
+// Spec 150, REQ-4 REQ-9
+model MusicAlbumAlias {
+  id       Int                @id @default(autoincrement())
+  source   MusicCatalogSource
+  sourceId String             @db.VarChar(191)
+  albumId  Int
+  album    MusicAlbum         @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@unique([source, sourceId])
+  @@index([albumId])
+  @@map("music_album_aliases")
 }
 
 // Spec 125, REQ-9
@@ -1012,6 +1042,8 @@ model MusicTrack {
   sourceTrackId           String?     @db.VarChar(64)
   // Spec 144, REQ-8
   fileAdopted             Boolean     @default(false)
+  // Spec 154, REQ-10
+  creditedArtists         Json        @default("[]")
 
   retagItems     MusicAlbumRetagItem[]
   // Spec 146, REQ-2
@@ -1020,9 +1052,26 @@ model MusicTrack {
   candidates     MusicTrackCandidate[]
   // Spec 129, REQ-8
   spotifyMatches SpotifyTrackMatch[]
+  // Spec 154, REQ-11
+  trackArtists   MusicTrackArtist[]
 
   @@unique([albumId, discNumber, position])
   @@map("music_tracks")
+}
+
+// Spec 154, REQ-11 REQ-12
+model MusicTrackArtist {
+  id       Int          @id @default(autoincrement())
+  trackId  Int
+  track    MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position Int
+  name     String       @db.VarChar(512)
+  artistId Int?
+  artist   MusicArtist? @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@unique([trackId, position])
+  @@index([artistId])
+  @@map("music_track_artists")
 }
 
 // Spec 125, REQ-10
@@ -1092,6 +1141,30 @@ enum MusicRetagOutcome {
   RETAGGED
   MISSING
   FAILED
+  // Spec 153, REQ-7
+  NO_COVER
+}
+
+// Spec 153, REQ-10
+enum MusicCoverReworkStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+// Spec 153, REQ-5 REQ-10 REQ-11 NFR-5
+model MusicCoverRework {
+  id                Int                    @id @default(autoincrement())
+  status            MusicCoverReworkStatus @default(QUEUED)
+  albumsTotal       Int                    @default(0)
+  albumsSkippedBusy Int                    @default(0)
+  requestedById     String
+  startedAt         DateTime               @default(now())
+  finishedAt        DateTime?
+
+  retags MusicAlbumRetag[]
+
+  @@map("music_cover_reworks")
 }
 
 // Spec 144, REQ-5 REQ-9
@@ -1109,10 +1182,16 @@ model MusicAlbumRetag {
   requestedById  String
   startedAt      DateTime              @default(now())
   finishedAt     DateTime?
+  // Spec 153, REQ-8
+  coverOnly      Boolean               @default(false)
+  noCover        Int                   @default(0)
+  coverReworkId  Int?
+  coverRework    MusicCoverRework?     @relation(fields: [coverReworkId], references: [id], onDelete: SetNull)
 
   items MusicAlbumRetagItem[]
 
   @@index([albumId])
+  @@index([coverReworkId])
   @@map("music_album_retags")
 }
 
@@ -1168,6 +1247,10 @@ model MusicAlbumClean {
   // Spec 147, REQ-8
   replaceSourceId Int?
   replaceSource   MediaSource?          @relation("MusicCleanReplaceSource", fields: [replaceSourceId], references: [id], onDelete: SetNull)
+  // Spec 151, REQ-3 NFR-2
+  switchAfter     Boolean               @default(false)
+  switched        Boolean               @default(false)
+  switchTarget    Json?
 
   items MusicAlbumCleanItem[]
 
@@ -1211,11 +1294,14 @@ model UserMusicArtist {
 
 // Spec 125, REQ-7 REQ-11
 model UserMusicAlbum {
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  albumId   Int
-  album     MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  createdAt DateTime   @default(now())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albumId       Int
+  album         MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdAt     DateTime   @default(now())
+  // Spec 155, REQ-3 REQ-7 NFR-3
+  autoAcquire   Boolean    @default(false)
+  autoAcquireAt DateTime?
 
   @@id([userId, albumId])
   @@index([albumId])
@@ -1322,6 +1408,8 @@ model UserMusicPlaylist {
   createdAt         DateTime               @default(now())
 
   entries UserMusicPlaylistEntry[]
+  // Spec 156, Data Model Changes
+  deviceRules MusicDeviceRule[]
 
   @@unique([userId, spotifyId])
   @@map("user_music_playlists")
@@ -1365,4 +1453,81 @@ model UserMusicPlaylistRemoval {
 
   @@id([userId, spotifyTrackId])
   @@map("user_music_playlist_removals")
+}
+
+// Spec 156, REQ-4
+enum MusicDeviceRuleKind {
+  ALL
+  ARTIST
+  ALBUM
+  PLAYLIST
+}
+
+// Spec 156, REQ-10
+enum MusicDeviceRebuildState {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+// Spec 156, REQ-3 REQ-7 REQ-9
+model MusicDevice {
+  id                Int       @id @default(autoincrement())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String    @db.VarChar(100)
+  syncthingDeviceId String    @unique @db.VarChar(63)
+  fileCount         Int       @default(0)
+  totalBytes        BigInt    @default(0)
+  rebuildOwedAt     DateTime?
+  removedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  rules    MusicDeviceRule[]
+  rebuilds MusicDeviceRebuild[]
+
+  @@index([userId])
+  @@map("music_devices")
+}
+
+// Spec 156, REQ-4 REQ-13
+model MusicDeviceRule {
+  id         Int                 @id @default(autoincrement())
+  deviceId   Int
+  device     MusicDevice         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  kind       MusicDeviceRuleKind
+  artistId   Int?
+  artist     MusicArtist?        @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  albumId    Int?
+  album      MusicAlbum?         @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  playlistId Int?
+  playlist   UserMusicPlaylist?  @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  // Spec 156, REQ-4: generated by the database (see the migration), never written
+  targetKey  Int?
+  createdAt  DateTime            @default(now())
+
+  @@unique([deviceId, kind, targetKey])
+  @@index([artistId])
+  @@index([albumId])
+  @@index([playlistId])
+  @@map("music_device_rules")
+}
+
+// Spec 156, REQ-7 NFR-8
+model MusicDeviceRebuild {
+  id          Int                     @id @default(autoincrement())
+  deviceId    Int
+  device      MusicDevice             @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  state       MusicDeviceRebuildState @default(QUEUED)
+  linked      Int                     @default(0)
+  removed     Int                     @default(0)
+  errorKey    String?                 @db.VarChar(100)
+  orphanCount Int                     @default(0)
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime                @default(now())
+
+  @@index([deviceId])
+  @@map("music_device_rebuilds")
 }

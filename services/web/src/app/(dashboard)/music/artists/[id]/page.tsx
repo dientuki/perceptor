@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicArtist } from "@/actions/music";
+import { getMusicDeviceChoices } from "@/actions/music-devices";
 import AcquireArtistButton from "@/components/music/AcquireArtistButton";
 import AlbumCard from "@/components/music/AlbumCard";
 import ArtistAlbumAction from "@/components/music/ArtistAlbumAction";
@@ -16,6 +17,7 @@ import MusicGenreChips from "@/components/music/MusicGenreChips";
 import RefreshDiscographyButton from "@/components/music/RefreshDiscographyButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import SearchArtistTorrentButton from "@/components/music/SearchArtistTorrentButton";
+import SendToPhoneButton from "@/components/music/SendToPhoneButton";
 import StatusBadge from "@/components/status/StatusBadge";
 import { groupAlbums, isDownloadedAlbum } from "@/lib/music-artist-groups";
 import { referenceOf } from "@/lib/music-catalog";
@@ -56,7 +58,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1
+// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1; Spec 154, REQ-13 REQ-14; Spec 156, REQ-5
 export default async function MusicArtistPage({ params }: PageProps) {
   const { id } = await params;
   const artistId = parseArtistId(id);
@@ -75,14 +77,33 @@ export default async function MusicArtistPage({ params }: PageProps) {
     .filter((part) => part !== null && part !== "")
     .join(" · ");
   const groups = groupAlbums(artist.albums);
+  const appearances = artist.appearsOn;
+  const removable =
+    artist.followed || artist.albums.some((album) => album.inLibrary);
+  // Spec 156, REQ-1 REQ-5 REQ-12
+  const phones =
+    capabilities.phoneSyncAvailable && removable
+      ? await getMusicDeviceChoices()
+      : null;
   // Spec 140, REQ-9
   const ownLink = artist.catalogLinks.find(
     (link) => link.source === artist.source,
   );
 
+  // Spec 154, REQ-14
+  const emptyHeader =
+    !artist.followed &&
+    !removable &&
+    !artist.disambiguation &&
+    !meta &&
+    artist.genres.length === 0 &&
+    artist.catalogLinks.length === 0 &&
+    !artist.discographyPending;
+
   return (
     <div>
       <ArtistHeader
+        empty={emptyHeader}
         name={artist.name}
         logoUrl={artist.logoUrl}
         thumbUrl={artist.thumbUrl}
@@ -102,11 +123,21 @@ export default async function MusicArtistPage({ params }: PageProps) {
                 artistName={artist.name}
               />
             )}
-            <RemoveMusicButton
-              kind="artist"
-              id={artist.id}
-              title={artist.name}
-            />
+            {phones && (
+              <SendToPhoneButton
+                kind="ARTIST"
+                targetId={artist.id}
+                deviceIds={artist.deviceIds}
+                devices={phones}
+              />
+            )}
+            {removable && (
+              <RemoveMusicButton
+                kind="artist"
+                id={artist.id}
+                title={artist.name}
+              />
+            )}
           </>
         }
         footer={artist.discographyPending ? <DiscographyPendingNotice /> : null}
@@ -143,7 +174,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
         </div>
       </ArtistHeader>
       <div className="mt-6 space-y-4">
-        {groups.length === 0 ? (
+        {groups.length === 0 && appearances.length === 0 ? (
           <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
             <p className="text-gray-500">{t("artist.empty")}</p>
           </div>
@@ -187,6 +218,48 @@ export default async function MusicArtistPage({ params }: PageProps) {
               }))}
             />
           ))
+        )}
+        {appearances.length > 0 && (
+          <ArtistAlbumGroup
+            defaultOpen={groups.length === 0}
+            title={t("artist.appearsOn")}
+            downloadedCount={
+              appearances.filter(({ album }) => isDownloadedAlbum(album)).length
+            }
+            total={appearances.length}
+            items={appearances.map(({ album, tracks }) => ({
+              key: album.id,
+              downloaded: isDownloadedAlbum(album),
+              card: (
+                <AlbumCard
+                  title={album.title}
+                  artistName={album.artist.name}
+                  year={album.year}
+                  typeLabel={musicTypeLabel(
+                    t,
+                    album.primaryType,
+                    album.secondaryTypes,
+                  )}
+                  coverUrl={album.coverUrl}
+                  href={`/music/albums/${album.id}`}
+                  action={
+                    <div className="mt-2">
+                      <StatusBadge status={album.status} />
+                    </div>
+                  }
+                  catalog={
+                    <ul className="text-theme-sm text-gray-700 dark:text-gray-300">
+                      {tracks.map((track) => (
+                        <li key={track.id} className="break-words">
+                          {track.title}
+                        </li>
+                      ))}
+                    </ul>
+                  }
+                />
+              ),
+            }))}
+          />
         )}
       </div>
     </div>

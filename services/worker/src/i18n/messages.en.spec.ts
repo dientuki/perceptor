@@ -78,6 +78,9 @@ const KNOWN_PARAMS: Record<string, Record<string, string | number>> = {
   [errorKeys.ERROR_MUSIC_RETAG_FAILED]: {},
   [errorKeys.ERROR_MUSIC_CLEAN_REFUSED]: {},
   [errorKeys.ERROR_MUSIC_CLEAN_FAILED]: {},
+  [errorKeys.ERROR_MUSIC_SYNC_LINK_FAILED]: {},
+  [errorKeys.ERROR_MUSIC_SYNC_REBUILD_REFUSED]: {},
+  [errorKeys.ERROR_MUSIC_SYNC_DEVICE_GONE]: {},
 };
 
 describe('messagesEn — every {placeholder} is satisfiable by the params a throw site passes', () => {

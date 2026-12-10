@@ -5,11 +5,13 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SettingsService } from '@/settings/settings.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
+import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { deriveMusicTrackStatus } from '@/pipeline-status/music-status';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
 import { toMusicTrack } from '@/music/rows';
@@ -54,6 +56,10 @@ export const HOLD_KEYS: string[] = [
   ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
 ];
 export const WAITING_STATUSES: SourceStatus[] = ['PENDING', 'QUEUED'];
+// Spec 131, REQ-10
+export const NOT_MATCHED_ONLY = {
+  OR: [{ matchOnly: false }, { videoId: null }],
+};
 
 const ACQUIRABLE: MediaStatus[] = ['MISSING', 'ERROR'];
 const STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
@@ -181,6 +187,7 @@ export class MusicAcquisitionService {
     private readonly libraryPaths: MusicLibraryPathsService,
     private readonly qbittorrent: QbittorrentClient,
     private readonly torrentCleanup: MusicTorrentCleanupService,
+    private readonly hold: MusicYoutubeHoldService,
   ) {}
 
   // Spec 126, REQ-2; Spec 131, REQ-10
@@ -356,6 +363,8 @@ export class MusicAcquisitionService {
       select: { id: true, trackId: true, mediaSourceId: true },
     });
     if (held.length === 0) return 0;
+    // Spec 149, REQ-5 REQ-6
+    await this.hold.reset();
 
     await this.prisma.$transaction(async (tx) => {
       await tx.musicTrackDownload.updateMany({
@@ -661,8 +670,8 @@ export class MusicAcquisitionService {
     }
   }
 
-  // Spec 144, REQ-12
-  private async isRetagging(
+  // Spec 144, REQ-12; Spec 153, REQ-9
+  async isRetagging(
     client: Tx | PrismaService,
     albumId: number,
   ): Promise<boolean> {
@@ -1877,10 +1886,13 @@ export class MusicAcquisitionService {
       await this.deleteTrackFiles(trackId);
       await this.titleStatus.recomputeMusicTrack(trackId);
     }
-    if (adopted.length > 0)
+    if (adopted.length > 0) {
+      // Spec 156, REQ-7
+      await oweDeviceRebuilds(this.prisma, { albumIds: [albumId] });
       this.logger.log(
         `album ${albumId}: adopted ${adopted.length} track(s) already in the library`,
       );
+    }
   }
 
   // Spec 127, REQ-10 REQ-13

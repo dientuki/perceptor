@@ -55,6 +55,13 @@ export class MusicFileTags {
   @Field(() => String, { nullable: true })
   albumArtistMbid: string | null;
 
+  // Spec 154, REQ-15
+  @Field(() => [String], {
+    description:
+      'One entry per separated artist, credit order (REQ-15). Empty writes no ARTISTS.',
+  })
+  artists: string[];
+
   // Spec 136, REQ-1 REQ-2
   @Field(() => String, {
     nullable: true,

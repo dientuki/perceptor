@@ -23,6 +23,202 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `156-music-phone-sync` (implemented; 4 of 18 ACs ticked, first phone sync done)
+
+`api`, `worker`, `web`, `infra`: send music to Android phones through a new `syncthing` container,
+per-phone rules, hardlinked device folders under `path_devices`, "Mis dispositivos" and "Enviar al
+celu". Constitution 1.18.0 (Article XII, exception 6). Amended during implementation: `deleteFolder`
+(0.2.0) and third-party servers off by default (0.3.0).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 218 suites, 4007 tests passed / 0 errors |
+| `worker` tests / typecheck | 90 files, 1652 passed, 1 skipped / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1616 keys match; `next build` not run (dev stack up) |
+| `web` lint / audit | lint fails as before (133 errors, 65 warnings) / audit PASS with `qrcode` |
+| `bin/comments` | PASS (6133 locators) |
+| Migrations | 92, up to date (`music_phone_sync` added) |
+| Contract | `schema.gql` equals the spec delta once sorted (playlist types also moved) |
+| Live, server side | a temporary device row on `Music-dev` (removed afterwards): same inodes, ARTIST with a compilation track, `.m3u8` order, symlink refused, rebuild with `syncthing` stopped, removal; no library file changed |
+| Live, phone | Motorola with Syncthing-Fork on the LAN: paired, folder accepted, 23 files (87 MB) received, Syncthing completion 100 %, third-party servers off (AC-2) |
+| Not run | rule removal on a phone, playlists, retag/clean, pause switch, failure screens, second user |
+
+Found live:
+
+- This host's destinations root belongs to group 1001 while `.env` has `MEDIA_GID=1000`, so the
+  `worker` cannot create `path_devices` there (`link_failed`). The test used a hand-made folder.
+- A `worker` started by `tsx watch` while a test run had a guard deliberately removed kept running
+  the unguarded code and deleted a planted symlink. Restart the service after any sabotage check.
+
+AC-10 was observed by setting `removedAt` in the database, not through `removeMusicDevice`.
+
+## 2026-12-10: `155-music-new-release-watch` (implemented, every AC ticked)
+
+`api`, `web`: per-owner "Descargar automáticamente" check on new music releases, the home "Nuevos
+lanzamientos" carousel and the opt-in daily `acquire_music` task.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 212 suites, 3936 tests passed / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1510 keys match; `next build` not run (dev stack up) |
+| `web` lint | fails as before this feature (133 errors, 65 warnings, same totals) |
+| `bin/comments` | PASS, `api` and `web` |
+| Migrations | `music_album_auto_acquire` added and applied |
+| Contract | `schema.gql` matches the spec delta, nothing else |
+| Live pass | AC-1 to AC-4, AC-6 to AC-9 on dev with temporary fixtures (removed afterwards); AC-9 against real Apple Music: 3 stored tracks became 13 download rows |
+| Unit tests only | AC-5 (refused album, run `FAILED`) and AC-10 (batch of 10) |
+
+Not observed: the YouTube notice on a first tick (already accepted in the browser used), and the
+inline text of `not_new_release`, which the refresh removes together with the card.
+
+## 2026-12-10: `154-music-compilations-album-artist` (implemented; AC-1 to AC-4b, AC-5b, AC-5c, AC-6 open)
+
+`api`, `worker`, `web`: stored compilation flag and owner switch, configurable compilation album
+artist with automatic retags, separated track artists, `ARTISTS` tags and "Aparece en". Constitution
+1.17.0 (Article XII, exception 4). Found live: every compilation track was searched on YouTube as
+`Various Artists` (13 of 13 `no_match`); fixed in the same feature (Amendments 0.1.1).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 210 suites, 3898 tests passed / 0 errors |
+| `worker` tests / typecheck | 87 files, 1574 passed, 1 skipped / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1501 keys match; `next build` not run (dev stack up) |
+| `bin/comments` | PASS, all services (5816 locators) |
+| Migrations | 90, up to date (`music_compilations_track_artists` added) |
+| Contract | new fields and `setMusicAlbumCompilation`; `schema.gql` also reorders music types |
+| Live pass | Spotify *50 First Dates*: 5 of 13 tracks filed, tags read from the files, Setting retag across an `api` restart, switch off and on, both refusals |
+
+Follow-up the same day (Amendments 0.1.2): `139`'s album lookup now answers for a compilation
+(`MusicTrackDownloadDetails.compilation`). `api` 3898 tests passed, `music` 11 files, 186 tests
+passed, both typechecks 0, `bin/comments` PASS. Against real YouTube Music the lookup alone finds the
+three listed tracks tried; it recovers none of the failed ones, which that album lists as
+unavailable. `True` downloaded and filed on a retry (6 of 13), found by the ordinary search.
+
+## 2026-12-10: `139-youtube-match-false-negatives` 0.5.0 (implemented; AC-15, AC-16 open)
+
+`music` only: no contract, schema or migration change. Featured artist from the candidate title,
+named mixes as version markers, adjacent transposition, an album-qualified search after the album
+fallback, and a trailing year range dropped from album titles. Of the ten reported production tracks,
+two are now matched (`It Isn't It Wasn't…`, `Sing Our Own Song`).
+
+| Check | Result |
+| :-- | :-- |
+| `music` tests / typecheck | 11 files, 183 tests passed (dev stack) / 0 errors |
+| `bin/comments` | PASS, all services (5650 locators) |
+| `measure-matching` | 16 albums, 226 tracks, 100 % precision in both scenarios; recall 96.8 % as searched, 91.7 % songs removed |
+| Production check (NFR-6) | 1025 of 1025 automatically matched tracks unchanged, over `ptor`'s backup of 2026-12-10 |
+| `api` / `web` / `worker` | untouched, not re-measured |
+| Live pass | matching step only, over live YouTube Music results; no acquisition |
+
+## 2026-12-10: `153-music-cover-quality-rework` (implemented; AC-13 open)
+
+`api`, `worker`, `web` and the worker image (`py3-pillow`). Every embedded music cover is re-encoded
+at `music_cover_quality` (default 75), and an administrator can redo the covers of the whole library
+as one cover-only retag per album. Constitution amended to 1.16.0 (Article XII, exception 4).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 201 suites, 3825 tests passed (dev stack) / 0 errors |
+| `worker` tests / typecheck | 87 files, 1562 passed, 1 skipped / 0 errors |
+| `web` typecheck / messages | 0 errors / `en` and `es` match, 1494 keys |
+| `web` lint | fails repo-wide as before (133 errors, 65 warnings) |
+| `web` build | not run: the dev stack was up |
+| `bin/comments` | PASS, all services (5644 locators) |
+| Migrations | one, `20261210054331_153_music_cover_rework` |
+| `schema.gql` | the spec's delta, nothing else |
+| `music` | not touched |
+| Live (dev, `Music-dev`) | AC-1 to AC-12 on one album of 17 filed tracks. AC-13 needs a second download |
+
+Before the pass, the dev database still held 105 tracks pointing into `Music/`, the shared
+production library, so the rework button would have rewritten them. Its music data was deleted first.
+
+## 2026-12-10: `152-spotify-album-link-register-only` (implemented; AC-7 open)
+
+`api` and `web`. A Spotify album link now registers and owns the album without acquiring it, and
+shows no terms notice. No migration; the SDL changes two descriptions only.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 199 suites, 3786 tests passed (dev stack) / 0 errors |
+| `web` typecheck / messages | 0 errors / `en` and `es` match, 1465 keys |
+| `web` lint | fails repo-wide as before (133 errors, 65 warnings); the 4 touched files are clean |
+| `bin/comments` | `api` PASS (3956 locators), `web` PASS (702) |
+| Migrations | none |
+| `schema.gql` | the two descriptions in the spec's delta, nothing else |
+| `worker`, `music` | not touched, not re-measured |
+| Live (dev, `Music-dev`) | AC-1 to AC-6 hold. AC-7 needs a real YouTube block. AC-6 was amended: its no-match error no longer exists since `142` |
+
+`npx --no tsc --noEmit` and `npm exec tsc --noEmit` hand `--noEmit` to npm, not to `tsc`. In `api`
+and `web` this was harmless (`tsconfig.json` sets `noEmit`); in `worker` and `music` a plain `tsc`
+ran and wrote `dist/`. The live instructions now say `npx --no -- tsc --noEmit`. `npx tsc --noEmit`,
+as above and in CI, was already correct.
+
+## 2026-12-10: `151-music-edition-switch-replace` (implemented)
+
+`api` and `web`. Switching an album's edition now cleans its files, adopted ones included, and writes
+the new tracklist only after a clean with nothing refused or failed. One migration
+(`20261210025358_music_clean_switch_after`), constitution v1.15.0.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 199 suites, 3784 tests passed (dev stack) / 0 errors |
+| `web` typecheck / messages | 0 errors / `en` and `es` match, 1465 keys |
+| `web` lint | fails repo-wide as before (133 errors, 65 warnings); the 8 touched files are clean |
+| `bin/comments` | `api` PASS (3946 locators), `web` PASS (697) |
+| Migrations | 88, schema up to date |
+| `schema.gql` | `force` on `setMusicAlbumEdition`, `MusicAlbumClean.switchAfter`/`switched`, as the spec's delta |
+| `worker`, `music` | not touched, not re-measured |
+| Live (dev, `Music-dev`) | AC-1 to AC-10 hold; AC-1's re-download needed a retry after a network outage and a disk I/O error. Found and fixed: the switch reused `147`'s warning sentence |
+
+## 2026-12-09: `150-music-album-dedup` (implemented)
+
+`api` only. One album is one row across catalogs; Discogs leaves the discography; a one-time boot
+pass normalizes existing rows. One migration (`20261210003906_music_album_alias`), no GraphQL change.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 198 suites, 3766 tests passed (throwaway container with Redis) / 0 errors |
+| `bin/comments` (tree) | PASS: 5486 locators |
+| `schema.gql` | no diff |
+| `worker`, `music`, `web` | not touched, not re-measured |
+| Live (copy of `ptor`, isolated) | 1754 → 1477 albums, 0 Discogs rows left, 79 media sources and 1180 non-`MISSING` tracks unchanged, about 10 minutes for 41 artists, a second boot changes nothing |
+
+## 2026-12-09: `149-music-youtube-pacing-cookies` (implemented; AC-4 open)
+
+`api` and `music`. YouTube requests 5 s apart, cookies only on an age-restricted retry, a block waits
+1/2/4 minutes before the manual `PAUSED` hold. No migration, no GraphQL change.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 194 suites, 3655 tests passed (dev stack) / 0 errors |
+| `music` tests / typecheck | 11 files, 156 tests passed / 0 errors |
+| `bin/comments` (all four) | PASS: 5381 locators |
+| `schema.gql`, `prisma/` | no diff |
+| `worker`, `web` | not touched, not re-measured |
+| Live (dev) | AC-1 to AC-3 and AC-5 to AC-11 hold, blocks forced with `MUSIC_YOUTUBE_STUB`; AC-4 needs rejected cookies |
+
+## 2026-12-09 — 142 amendment 0.7.0 (releases titled differently from their release group)
+
+`api` only; no migration, no GraphQL change. A release search by the release's own title runs when
+no release passed through the group titles.
+
+- `api`: 192 suites, 3637 tests, all passing; `tsc --noEmit` 0 errors; `bin/comments api` PASS
+  (3761 locators); `schema.gql` unchanged.
+- `worker`, `web`, `music`: not touched, not re-measured.
+- Live (dev, no download): album 907 (The Who) re-searched, stored release group `0d1ac15a`, 35 of
+  35 recording ids, artist linked to MusicBrainz. AC-16 and AC-19 to AC-21 hold.
+
+## 2026-12-09: `142-apple-music-primary-catalog` 0.6.0 (implemented, AC-17 and AC-18 ticked, AC-16 not met)
+
+**Scope.** `api` only: `matchTracks` compares in playing order when the disc counts differ and the track counts are equal. No migration, no contract change.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 191 suites, 3622 tests passed (dev stack) / 0 errors |
+| `bin/comments` | PASS: api 3746 |
+| `schema.gql` | no diff |
+| Live manual pass | AC-16 not met: The Who album registered from Spotify with no download, no MusicBrainz match, because its release group is titled *Greatest Hits* and only the release titles read *Greatest Hits & More* (see `spec.md`) |
+
 ## 2026-12-09: `148-apple-album-musicbrainz-editions` (implemented, 0 of 11 ACs ticked)
 
 **Scope.** `api`, `web`. Migration `20261209060000_music_album_union` (two columns, no backfill). Contract: `graphql-contract.md` § 148; `schema.gql` adds only `reenrichMusicAlbum` and the new `setMusicAlbumEdition` description. `worker` and `music` untouched.

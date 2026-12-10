@@ -8,6 +8,8 @@ import { useModal } from "@/hooks/useModal";
 
 type Props = {
   albumId: string;
+  libraryFileCount: number;
+  acquisitionInFlight: boolean;
   otherOwners: number;
   className?: string;
 };
@@ -15,6 +17,8 @@ type Props = {
 // Spec 125, REQ-8
 export default function EditionButton({
   albumId,
+  libraryFileCount,
+  acquisitionInFlight,
   otherOwners,
   className,
 }: Props) {
@@ -35,6 +39,8 @@ export default function EditionButton({
       {isOpen && (
         <EditionModal
           albumId={albumId}
+          libraryFileCount={libraryFileCount}
+          acquisitionInFlight={acquisitionInFlight}
           otherOwners={otherOwners}
           onClose={closeModal}
         />

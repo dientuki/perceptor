@@ -68,7 +68,7 @@ How the feature is proven end to end, as commands. Everything through `bin/` (Co
 Article I). This section is the source for the `[verify]` tasks in `tasks.md`.
 
 ```bash
-bin/cli api npx --no tsc --noEmit
+bin/cli api npx --no -- tsc --noEmit
 bin/npm api test
 ```
 

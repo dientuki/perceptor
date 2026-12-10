@@ -34,22 +34,33 @@ export default function AlbumRetagStatus({ retag }: Props) {
     return () => clearInterval(timer);
   }, [inFlight, router]);
 
+  // Spec 153, REQ-8
+  const { coverOnly } = retag;
   const counts = [
     ["retagged", retag.retagged, "success"],
     ["skippedAdopted", retag.skippedAdopted, "light"],
     ["missing", retag.missing, "warning"],
+    ...(coverOnly
+      ? ([["noCover", retag.noCover, "warning"]] as const)
+      : ([] as const)),
     ["failed", retag.failed, "error"],
   ] as const;
 
   return (
     <section className="space-y-2 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800">
       <h2 className="font-medium text-gray-800 dark:text-white/90">
-        {t("title")}
+        {t(coverOnly ? "coverTitle" : "title")}
       </h2>
       {inFlight ? (
         <div role="status" className="flex flex-wrap items-center gap-3">
           <Badge color="info">
-            {t(retag.status === "QUEUED" ? "queued" : "running")}
+            {t(
+              retag.status === "QUEUED"
+                ? "queued"
+                : coverOnly
+                  ? "coverRunning"
+                  : "running",
+            )}
           </Badge>
           <span className="text-gray-700 tabular-nums dark:text-gray-300">
             {t("progress", {
@@ -74,6 +85,11 @@ export default function AlbumRetagStatus({ retag }: Props) {
               </Badge>
             ))}
           </div>
+          {coverOnly && retag.noCover > 0 && (
+            <p className="text-gray-700 dark:text-gray-300">
+              {t("noCoverNote")}
+            </p>
+          )}
           {retag.failures.length > 0 && (
             <div className="space-y-1">
               <p className="font-medium text-gray-800 dark:text-white/90">
@@ -90,7 +106,7 @@ export default function AlbumRetagStatus({ retag }: Props) {
                       tErrors,
                       failure.reasonKey,
                       undefined,
-                      t("failureGeneric"),
+                      t(coverOnly ? "coverFailureGeneric" : "failureGeneric"),
                     )}
                   </li>
                 ))}

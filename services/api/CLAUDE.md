@@ -926,12 +926,14 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     reads, the editions, the edition switch and the removals. The removals return `TitleRemoval`
     and are not gated by `music_enabled`.
 
-  Since `125` 0.2.0 (REQ-12), the library page lists only music the caller has started: all four filters of
-  `MusicLibraryService.page()` (artists `where`, genres `where` and `_count`, albums `where` with the
-  genre clause kept) use `ownership.ts`'s `startedAlbumWhere(userId)`, `ownedAlbumWhere` plus at
+  Since `125` 0.2.0 (REQ-12), the library page lists only music the caller has started: the genres
+  `where` and `_count` and the albums `where` (genre clause kept) of `MusicLibraryService.page()` use `ownership.ts`'s `startedAlbumWhere(userId)`, `ownedAlbumWhere` plus at
   least one track not `MISSING` (`125` 0.3.0: a half-filed album reads `MISSING`, so the album
   status cannot express "started"). Single-album reads and removals still use `ownedAlbumWhere`, so a registered
   but not yet downloaded album stays reachable by id. No SDL change.
+  Since `125` 0.5.0, the artists view is the exception: it uses `heldArtistWhere(userId)` (followed,
+  or owning any album, started or not), and its search matches through `ownedAlbumWhere`, so an
+  artist leaves Artistas only when the caller neither follows it nor owns any of its albums.
 
   `edition.ts`'s `pickEdition` is pure: `Official` first, then (`142` REQ-16) the original year and the
   artist's country (each skipped when nothing passes), then most tracks, earliest date, lowest mbid. Since `125` 0.1.1, `clients/musicbrainz/mappers.ts`'s `isVideoMedium` keeps video media (DVD-Video, Blu-ray, VHS…) out of an edition's `trackCount` and out of `mapReleaseDetail`'s tracks; the format label still lists them. Every read and mutation except the removals starts with
@@ -969,6 +971,15 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     reads as held.
   - `music-reports.service.ts`: the eight service-only operations (`@AllowService()` plus the
     `principal.type !== 'service'` check in `music-service.resolver.ts`).
+  - **Automatic wait after a block (`149-music-youtube-pacing-cookies`).** `blocked()` stores the key
+    as sent and, for the first three consecutive blocks, leaves the held rows `QUEUED` with no key
+    for 60/120/240 s; the fourth writes `126`'s `PAUSED` hold. The state is the Redis key
+    `music:youtube:hold` (`{ until, count }`, no TTL, so the count survives its wait),
+    `queue/music-youtube-hold{,.service}.ts`. The gate is `MusicQueueService.enqueue`, the one
+    producer: during a wait it adds no job. `music-hold-release.service.ts` releases: a
+    one-minute cron, a timer armed by `blocked()` and one sweep at boot enqueue every `QUEUED`
+    YouTube row with no BullMQ job. A successful `matched`/`downloaded` resets the count, and
+    `releaseHold()` resets it only when it found `PAUSED` rows, never ending a running wait.
   - `music-files.service.ts`: every delete goes through `MediaRootsService.resolveFromRoot` +
     `isInsideRoot`, refuses the downloads root itself, and never touches the destinations root.
     Whatever deletes a superseded or discarded file also nulls that row's `relativePath` and file
@@ -1083,8 +1094,10 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     (`spotify-link.service.ts`): a playlist is `MusicPlaylistsService.import` wrapped; an album,
     since `142`, is registered from the embed page as `source = SPOTIFY`
     (`spotify-album-registrar.ts`; release date and artist id come from the public album page), or
-    reuses a registered album with the same track count and durations, then `acquireAlbum`; no
-    MusicBrainz release-group search and no `spotify_album_no_match`; a track runs
+    reuses a registered album with the same track count and durations; since `152` it only registers
+    and owns, and `SpotifyLinkService` no longer depends on `MusicAcquisitionService` (the owner
+    downloads from the album page); no MusicBrainz release-group search and no
+    `spotify_album_no_match`; a track runs
     `SpotifyTrackResolver.resolve`, the per-track core lifted out of the run (shared match or
     since `142` an Apple song first (`apple-track-step.ts`, `apple-track-match.ts`), else
     recording search, `addAlbum`, `matchInEdition`, `recordMatch`, `acquireTrack`; it throws
@@ -1107,7 +1120,7 @@ same three-step ladder, same 8s per-URL abort — called only from the add path
 (`movies`/`episodes`' `attachTorrentSource` callers) when the row the user picked has no hash yet;
 it throws `error.indexer.no_infohash` rather than ever returning a falsy string, since
 `attachTorrentSource`'s own `infoHash` parameter stays non-null by design), `clients/torrent/`
-(qBittorrent client + `magnet.ts` parser — since `104-torrent-api-key-auth` every request carries `Authorization: Bearer` from `auth.ts`'s `torrentAuthHeaders()`, which reads `TORRENT_API_KEY` from `process.env` (never a Setting; unset sends no header and qBittorrent answers `403`), and `shared-login/`'s `setQbittorrentLogin` sends it too, reporting `credencial rechazada (TORRENT_API_KEY)` on `401`/`403`; `downloads/torrent-client-failure.ts` holds the one `TorrentClientError` → `HttpException` mapping (`401`/`403` → `error.download.torrent_client_unauthorized`, else `torrent_client_rejected {status}`) shared by `DownloadsService.callTorrentClient` and `AttachSourceService`, plus `describeTorrentClientFailure` for the live-read log lines —
+(qBittorrent client + `magnet.ts` parser — `address.ts`'s `torrentOrigin()` is the one place the qBittorrent URL is built, shared with `shared-login/`: `QBITTORRENT_WEBUI_PORT` wins over the seeded `torrent_port` Setting; since `104-torrent-api-key-auth` every request carries `Authorization: Bearer` from `auth.ts`'s `torrentAuthHeaders()`, which reads `TORRENT_API_KEY` from `process.env` (never a Setting; unset sends no header and qBittorrent answers `403`), and `shared-login/`'s `setQbittorrentLogin` sends it too, reporting `credencial rechazada (TORRENT_API_KEY)` on `401`/`403`; `downloads/torrent-client-failure.ts` holds the one `TorrentClientError` → `HttpException` mapping (`401`/`403` → `error.download.torrent_client_unauthorized`, else `torrent_client_rejected {status}`) shared by `DownloadsService.callTorrentClient` and `AttachSourceService`, plus `describeTorrentClientFailure` for the live-read log lines —
 since `022-download-status-tags` also `start()`, tag-aware `add()`/`info()`, and state sets brought
 to qBittorrent 5.0; deliberately **no** `setForceStart`, a member with no caller; since
 `052-deselected-torrent-files` also `files(hash)` — `GET torrents/files?hash=<lowercased>`, a sibling
@@ -1409,7 +1422,8 @@ Two pure files build the tag values:
   - With MusicBrainz unreachable, the pass leaves the album for the next boot, and boot is never blocked.
 - **Age gate.**
   - `music` reports an age-gated video as `error.music.age_restricted`, `retryable: true`.
-  - `MusicReportsService.failed()` first computes the key to store: the `_with_cookies` variant when YouTube cookies are configured, mirroring `blocked()`, otherwise the sent key cut to 100 characters.
+  - `MusicReportsService.failed()` first computes the key to store: the `_with_cookies` variant when YouTube cookies are configured (`blocked()` stopped doing this in
+    `149`), otherwise the sent key cut to 100 characters.
   - It then runs its idempotency check against that key, so a repeated report is acknowledged instead of answered `download_gone`.
 
 ## Additional music catalogs (`140-music-additional-catalogs`)
@@ -1439,6 +1453,19 @@ Two pure files build the tag values:
   and Play also take. A whole-artist download skips an album being retagged without an error.
 - `music-retag.service.ts` owns the run and its items; orphans are reconciled on the worker's boot.
 
+## Music library cover rework (`153-music-cover-quality-rework`)
+
+- `startMusicCoverRework`/`musicCoverRework` (`AdminGuard`, `music-cover-rework.service.ts`) create one
+  `coverOnly` `MusicAlbumRetag` per album with a file Perceptor filed, through the same
+  `createRetag` the owner's retag uses; a busy album is counted, not waited for. Every item is
+  enqueued after the last album is created.
+- File counters and `albumsProcessed` are derived from the linked retag rows. `COMPLETED` is written
+  by `completeReworkIfDone` (from `afterRun` and from the query), so a removed album cannot leave it
+  `RUNNING`. An in-memory flag holds completion only while `start` is still creating retags.
+- A cover-only claim returns `coverPath: null` and stages nothing; the worker asks with
+  `stageMusicRetagCover`, which returns null on a fetch failure.
+- `music_cover_quality` (int 1–100, default 75) reaches the worker as `coverQuality`.
+
 ## Music discography refresh (`145-music-discography-refresh`)
 
 - `MusicRegistrationService.syncDiscography` is `claimDiscography` + `syncDiscographyClaimed`. The
@@ -1463,10 +1490,11 @@ Two pure files build the tag values:
 - `assertNotCleaning` goes beside every `assertNotRetagging`; a new acquisition entry point needs both.
 - Settling `DELETED`/`MISSING` must also discard the track's download rows and null their file facts
   (`CLEARED_FILE_FACTS`), or the track derives to `COMPLETED`/`DOWNLOADED` with no file.
-- Only `MusicCleanService.start` creates items, never for an adopted track. Since v1.14.0, Article XII
-  exception 5 allows one more creator: `147`'s album replace (implemented), which may
-  create an item for an adopted track only with `force: true`, marked `allowAdopted`. `cleanMusicAlbum`
-  itself must keep refusing adopted tracks.
+- `music-acquisition/clean-run.ts` (`createCleanRun`) is the one writer of runs and items, and takes
+  `includeAdopted` explicitly. Article XII exception 5 (v1.15.0) allows `includeAdopted: true` only
+  for `147`'s album replace and `151`'s edition switch, both after the caller accepted the warning
+  (`force: true`), and marks each adopted item `allowAdopted`. `cleanMusicAlbum` passes `false` and
+  must keep doing so.
 
 ## Album replace (`147-music-album-replace`)
 
@@ -1485,3 +1513,79 @@ Two pure files build the tag values:
 ## Music torrent folder is loose (after `131`/`132`)
 
 A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_downloads`, like a film's `<16 hex>`; it no longer sits under a `music-torrent/` folder. Rows written before the change keep their stored `downloadPath`, and every reader (scan, cleanup, `MusicFilesService.confined()`) uses that stored path, never the name.
+
+## Music album de-duplication (`150-music-album-dedup`)
+
+- **One album, one row.** `catalog/tracklist-match.ts`'s `sameRelease` (two sources, same track
+  count, 90 % of positions equal in title and duration; singles also need the album title) is a
+  second way to be the same album beside `catalog/album-match.ts`'s `sameAlbum`. Never two rows of
+  one catalog.
+- **`createAlbum` reuses before it creates** and returns `{ id, created }`. By title alone it reuses
+  only with an equal track count or barcode, so a deluxe or a single added by hand stays its own
+  row. A reuse links the caller, never the artist's followers (`145` REQ-6).
+- **`MusicAlbumAlias`** holds the catalog ids a row absorbed; `findAlbumId` reads it after the row
+  and the `mbid`. Any new lookup by `(source, sourceId)` must go through `findAlbumId`, or a
+  re-read recreates a folded album.
+- **A `MUSICBRAINZ` alias is a known release group.** `MusicEnrichmentService.adoptMusicBrainz` and
+  `reenrich` search inside it with no title comparison (track count and durations still apply).
+- **Discogs feeds no discography**; search, the artist link, enrichment and adding a Discogs result
+  are unchanged.
+- **`MusicAlbumDedupService` + `album-dedup-plan.ts` are temporary** (REQ-13): a boot pass that
+  folds existing duplicates and drops unused Discogs rows, recorded in the
+  `music_album_dedup_done_at` setting. Remove both, with their specs, before the final `v0.9.0`.
+  It runs again at every boot while any group is left for work in flight.
+
+## Music edition switch replaces the album (`151-music-edition-switch-replace`)
+
+- `MusicLibraryService.setEdition` reads first, then acts: `resolveTarget` returns an
+  `EditionSwitchTarget` (`music/edition-switch-target.ts`) or `null` for the current edition, with
+  every catalog and `edition_*` refusal raised before anything is unwound. The gate is
+  `MusicReplaceService.assertAccepted`.
+- With files, the target is stored as JSON on the clean run (`switchAfter`, `switchTarget`) and the
+  album stays on its old edition. With none, `writeEdition` runs in the same transaction.
+- `applyPendingSwitch(cleanId)` is the only deferred writer: it parses, locks, claims the target
+  with a guarded `updateMany` (`PENDING_SWITCH`) and writes in one transaction, so it applies once. A
+  `ConflictException` or an unreadable target abandons it (`switched: false`, target cleared); any
+  other error leaves it pending.
+- `MusicCleanService.afterRun` settles it **before** `enqueuePendingForAlbum`; `reconcileOrphans`
+  and `onApplicationBootstrap` recover a `COMPLETED` run whose target is still pending.
+- `music/` still must not import `music-clean/`.
+
+## Music compilations and track artists (`154-music-compilations-album-artist`)
+
+- `MusicAlbum.compilation` is derived once in `createAlbum()` from the catalog and is the only thing filing, tags and the YouTube match read. `isVariousArtists` is just one input.
+- `MusicTrack.creditedArtists` holds the artists the catalog separates, for every track (`music/track-artists.ts`). Never split a credit string by guessing; Spotify's separator is `,` + U+00A0 and is read before whitespace normalization.
+- `music/track-artist-links.service.ts` links a compilation's artists (`MusicTrackArtist`); an Apple album only after enrichment. `listedArtistWhere` is for listing only, never for `removeArtist`. A linked artist is never dropped.
+- A changed `music_compilations_album_artist` only stamps `retagOwedAt`; `music-acquisition/music-owed-retag.service.ts` (cron and boot) starts the retags through `createRetag` when each album is idle.
+- `musicTrackDownloadDetails.artistName` is the track's first artist for a compilation: matching against "Various Artists" finds nothing.
+
+## Music new release watch (`155-music-new-release-watch`)
+
+- "New release" is one pure function, `isNewRelease` in `src/music/release-date.ts` (UTC day, 30
+  days back, a partial date until its period ends). The carousel read, `MusicAlbum.isNewRelease`,
+  the tick's guard and the sweep all call it.
+- `MusicNewReleasesService` owns the per-owner check (`UserMusicAlbum.autoAcquire`/`autoAcquireAt`).
+- `scheduler/tasks/acquire-music.task.ts` acquires through `MusicAcquisitionService.acquireAlbum`,
+  never a path of its own.
+- `MusicLibraryService.rereadTracklist` re-reads the album's current edition through `151`'s readers
+  (`current: true`) and writes only when the album holds no file, download or source: a `MISSING`
+  album can still hold some tracks. Rewriting an Apple or Spotify tracklist starts enrichment again.
+
+## Music phone sync (`156-music-phone-sync`)
+
+- `music-devices/` owns devices, rules and rebuilds. `clients/syncthing/` is the REST client
+  (`SYNCTHING_URL`, `SYNCTHING_API_KEY` from the environment, never a Setting).
+- Producers never import the module: they call the Prisma-only leaf `owe-rebuild.ts`
+  (`oweDeviceRebuilds`, `dropRulesForLostOwnership`), which sets `MusicDevice.rebuildOwedAt`. A
+  minute sweep starts the `music-device-rebuild` job `{ rebuildId }` on `music-convert`, never two
+  per device at once; 04:30 and boot owe every device. A new write that changes what a folder holds
+  must owe, or the phone only catches up at 04:30.
+- `claim` computes the whole target list; `deviceFolder` is always `<path_devices>/<deviceId>` and
+  the `worker` trusts it. `deleteFolder` is true only for a removed (tombstoned) device, whose row
+  goes only once its folder is deleted and Syncthing no longer lists it.
+- `reconcile()` makes Syncthing match the database (devices, paused with the switch off, one
+  send-only folder each, third-party servers per `music_phone_sync_internet_enabled`) and gives
+  Syncthing's GUI a random password nobody keeps. It never throws and never removes anything
+  Perceptor did not create.
+- `path_devices` never overlaps a library folder (`settings/devices-path.ts`) and cannot change
+  while any device row exists.

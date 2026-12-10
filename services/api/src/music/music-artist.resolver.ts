@@ -5,6 +5,7 @@ import { MusicLibraryService } from './music-library.service';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicCatalogLink } from './entities/music-catalog-link.entity';
+import { MusicArtistAppearance } from './entities/music-artist-appearance.entity';
 
 @Resolver(() => MusicArtist)
 export class MusicArtistResolver {
@@ -29,5 +30,13 @@ export class MusicArtistResolver {
   @ResolveField(() => [MusicAlbum])
   async albums(@Parent() artist: MusicArtist) {
     return this.library.albumsOf(artist.id);
+  }
+
+  // Spec 154, REQ-14
+  @ResolveField(() => [MusicArtistAppearance], {
+    description: 'Compilations the caller owns with a track linked to this artist (REQ-14).',
+  })
+  async appearsOn(@Parent() artist: MusicArtist, @CurrentUser() principal: AuthPrincipal) {
+    return this.library.appearancesOf(artist.id, principal.type === 'user' ? principal.id : '');
   }
 }

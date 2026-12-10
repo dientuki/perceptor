@@ -12,6 +12,7 @@ import { MusicRegistrationService } from '@/music/music-registration.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { SpotifyTrackResolver } from './spotify-track-resolver';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 export const PLAYLIST_CLAIM_TTL_SECONDS = 60 * 10;
 const PLAYLIST_CLAIM_PREFIX = 'music:playlist:';
@@ -201,6 +202,10 @@ export class PlaylistRunService implements OnApplicationBootstrap {
         ...(stamp ? { lastSyncedAt: new Date() } : {}),
       },
     });
+    // Spec 156, REQ-7
+    if (syncState === 'READY') {
+      await oweDeviceRebuilds(this.prisma, { playlistIds: [playlistId] });
+    }
   }
 
   // Spec 129, REQ-10b REQ-8b

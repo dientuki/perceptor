@@ -34,6 +34,7 @@ import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { MusicCleanService } from '@/music-clean/music-clean.service';
+import { MusicDeviceRebuildService } from '@/music-devices/music-device-rebuild.service';
 import { SubtitleSearchRequestService } from '@/subtitle-search/subtitle-search-request.service';
 
 // Spec 054, REQ-4
@@ -89,6 +90,8 @@ export class ProcessJobsService {
     private readonly musicRetag: MusicRetagService,
     // Spec 146, NFR-2
     private readonly musicClean: MusicCleanService,
+    // Spec 156, NFR-8
+    private readonly musicDeviceRebuild: MusicDeviceRebuildService,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -729,6 +732,16 @@ export class ProcessJobsService {
     } catch (err) {
       console.error(
         '[reconcileOrphanedEncodes] failed to reconcile music cleans:',
+        err,
+      );
+    }
+
+    // Spec 156, NFR-8
+    try {
+      await this.musicDeviceRebuild.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music device rebuilds:',
         err,
       );
     }

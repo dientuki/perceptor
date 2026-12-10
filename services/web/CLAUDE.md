@@ -829,7 +829,7 @@ Covers come from `coverartarchive.org`, which redirects to `*.archive.org`. Both
 `next.config.ts` `images.remotePatterns`. The album page swaps `front-250` for `front-500` through
 `src/lib/music-cover.ts`.
 
-Since `128`, Settings → Medios has the `path_music` folder (disabled while music is off) and the Música tab has `MusicLibraryPanel` (the layout `Select`, labelled with an example path, and the compilations folder), and since `138` `MusicTagsPanel` (`music_cover_size` input; "Un género"/"Varios géneros" radio with `name=""` and a hidden `music_genres_max`, 1 or the 2–10 maximum shown only in multi mode); `TrackList` shows a track's `artistCredit` when it differs from the album artist and, for an admin, its `libraryPath` (api nulls it for anyone else); the three `error.music.file_*` keys render through `DownloadErrorLine` like `127`'s.
+Since `128`, Settings → Medios has the `path_music` folder (disabled while music is off) and the Música tab has `MusicLibraryPanel` (the layout `Select`, labelled with an example path, and the compilations folder), and since `138` `MusicTagsPanel` (`music_cover_size` input; "Un género"/"Varios géneros" radio with `name=""` and a hidden `music_genres_max`, 1 or the 2–10 maximum shown only in multi mode); since `153` `MusicTagsPanel` also has the `music_cover_quality` input and the tab ends with `MusicCoverReworkBlock` (outside the settings form; confirmation, then `router.refresh()` every 4 s while the rework is `QUEUED`/`RUNNING`), and `AlbumRetagStatus` labels a `coverOnly` retag as a cover update; `TrackList` shows a track's `artistCredit` when it differs from the album artist and, for an admin, its `libraryPath` (api nulls it for anyone else); the three `error.music.file_*` keys render through `DownloadErrorLine` like `127`'s.
 
 ## Music acquisition (`126-youtube-music-acquisition`)
 
@@ -846,8 +846,11 @@ Downloading music from YouTube Music. Every call goes through `src/actions/music
 - **Correction.** `TrackCorrectionButton`/`TrackCorrectionModal` list the stored candidates (score,
   kind, duration, thumbnail) and take a pasted YouTube link. Refusals render inside the modal, and
   the modal stays open.
-- **Edition switch.** `EditionModal` shows `setMusicAlbumEdition`'s refusal inline while a download
-  exists (REQ-9).
+- **Edition switch.** Since `151` a switch replaces the album: `EditionModal` shows
+  `AlbumReplaceWarning` (`variant="switch"`, its own copy) when `libraryFileCount > 0 || acquisitionInFlight` or after
+  `album_replace_required`, and only that step's confirm sends `force: true`. Every other refusal is
+  inline. `AlbumCleanStatus` reads `lastClean.switchAfter`/`switched` the way it reads
+  `removeAfter`/`removed`.
 - **`/downloads`.** A music source is one `DownloadRow`, detected by `musicAlbumId != null`. Its
   children are `MusicTrackDownloadRow`, one per track. Retry appears only on a retryable `ERROR`;
   Discard appears for any owner and goes through `DiscardMusicTrackModal`. The parent shows `N de M`.
@@ -881,7 +884,9 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
 `src/types/music.ts`) and `null` for anything else.
 
 - **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
-  first (the import acquires), keeps the pasted text on any error, and navigates to
+  first (the import acquires), except for an album link, which since `152` only registers
+  (`isSpotifyAlbumLink` in `src/lib/spotify-link.ts`, the `album` subset of `api`'s link grammar;
+  anything it does not recognise gets the notice). It keeps the pasted text on any error, and navigates to
   `/music/playlists/<id>` on success. `MusicLibraryToolbar` carries the "Playlists" link.
 - **Album and track links (0.2.0).** The bar now calls `importSpotifyLinkAction(url)`, which sends
   `importSpotifyLink` and returns `{ success: true, href }` (`/music/playlists/<id>` for `PLAYLIST`,
@@ -1275,3 +1280,24 @@ The album page's acquisition control is `AlbumAcquisitionButtons`, which reuses 
 ## Music album union (`148-apple-album-musicbrainz-editions`)
 
 `ReenrichAlbumButton` (copied from `RefreshDiscographyButton`) calls `reenrichMusicAlbumAction` on the album page for `ITUNES`/`SPOTIFY` albums, shows errors inline and hints at "Actualizar etiquetas" when files are filed. `EditionButton` also shows for a `SPOTIFY` album with `mbid`, and `EditionModal` prefixes each row with its catalog (`music.edition.source.*`).
+
+## Music compilations (`154-music-compilations-album-artist`)
+
+The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAction` and falls back to the stored value on a refusal. The artist page has the "Aparece en" group and hides "Quitar" unless followed or some album is `inLibrary`; `ArtistHeader`'s `empty` drops the card for an appearance-only artist with nothing to show. `music_compilations_album_artist` is sent even when blank so `api` can refuse it.
+
+## Music new releases (`155-music-new-release-watch`)
+
+- `components/music/NewReleasesCarousel.tsx` sits on the home page; it renders `api`'s order as
+  received and nothing for an empty list. It also shows beside the TMDB key onboarding.
+- `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (card and
+  album page). Ticking goes through the YouTube notice, unticking does not.
+
+## Music phone sync (`156-music-phone-sync`)
+
+- `/music/devices` ("Mis dispositivos", 404 unless `phoneSyncAvailable`): the server's ID and QR
+  (`qrcode`, rendered server-side), the setup steps with `tcp://<request host>:<SYNCTHING_PORT>`,
+  and one card per phone.
+- `components/music/SendToPhoneButton.tsx` on the artist, album and playlist pages. `deviceIds`
+  lists rules, not coverage. The artist page hides it for an artist neither followed nor owned.
+- Settings → Música has the two switches (`MusicPhoneSyncPanel`); `path_devices` is beside
+  `path_music`.

@@ -93,6 +93,8 @@ export const ERROR_KEYS = {
   MUSIC_RETAG_AUDIO_CHANGED: 'error.music.retag_audio_changed',
   MUSIC_RETAG_FAILED: 'error.music.retag_failed',
   MUSIC_RETAG_INTERRUPTED: 'error.music.retag_interrupted',
+  // Spec 153, REQ-11
+  MUSIC_COVER_REWORK_RUNNING: 'error.music.cover_rework_running',
   // Spec 146, REQ-7 REQ-9
   MUSIC_CLEAN_RUNNING: 'error.music.clean_running',
   MUSIC_CLEAN_TRACK_INVALID: 'error.music.clean_track_invalid',
@@ -133,6 +135,8 @@ export const ERROR_KEYS = {
   // Spec 147, REQ-4 REQ-7
   MUSIC_ALBUM_REPLACE_REQUIRED: 'error.music.album_replace_required',
   MUSIC_UPLOAD_NOT_AUDIO: 'error.music.upload_not_audio',
+  // Spec 155, REQ-3
+  MUSIC_NOT_NEW_RELEASE: 'error.music.not_new_release',
 
   // tmdb-lists (services/api/src/tmdb-lists/)
   TMDB_LIST_INVALID_REFERENCE: 'error.tmdbList.invalid_reference',
@@ -164,8 +168,13 @@ export const ERROR_KEYS = {
   SETTING_EXPECTED_CRON: 'error.setting.expected_cron',
   // Spec 128, REQ-1
   SETTING_EXPECTED_FOLDER_NAME: 'error.setting.expected_folder_name',
+  // Spec 154, REQ-5
+  SETTING_EXPECTED_ALBUM_ARTIST: 'error.setting.expected_album_artist',
   // Spec 138, NFR-2
   SETTING_OUT_OF_RANGE: 'error.setting.out_of_range',
+  // Spec 156, NFR-2
+  SETTING_PATH_DEVICES_OVERLAP: 'error.settings.path_devices_overlap',
+  SETTING_PATH_DEVICES_IN_USE: 'error.settings.path_devices_in_use',
   LANGUAGE_DUPLICATE: 'error.language.duplicate',
   LANGUAGE_UNAVAILABLE: 'error.language.unavailable',
   TORRENT_GROUP_NOT_FOUND: 'error.torrent_group.not_found',
@@ -341,6 +350,22 @@ export const ERROR_KEYS = {
   SUBTITLE_PROVIDER_LANGUAGE_INVALID: 'error.subtitleProvider.language_invalid',
   SUBTITLE_PROVIDER_LANGUAGE_DUPLICATE:
     'error.subtitleProvider.language_duplicate',
+
+  // Spec 156, GraphQL Contract Delta
+  MUSIC_SYNC_UNAVAILABLE: 'error.musicSync.unavailable',
+  MUSIC_SYNC_DEVICE_ID_INVALID: 'error.musicSync.device_id_invalid',
+  MUSIC_SYNC_DEVICE_TAKEN: 'error.musicSync.device_taken',
+  MUSIC_SYNC_DEVICE_IS_SERVER: 'error.musicSync.device_is_server',
+  MUSIC_SYNC_DEVICE_NAME_INVALID: 'error.musicSync.device_name_invalid',
+  MUSIC_SYNC_DEVICE_NOT_FOUND: 'error.musicSync.device_not_found',
+  MUSIC_SYNC_DEVICE_GONE: 'error.musicSync.device_gone',
+  MUSIC_SYNC_RULE_INVALID: 'error.musicSync.rule_invalid',
+  MUSIC_SYNC_RULE_EXISTS: 'error.musicSync.rule_exists',
+  MUSIC_SYNC_RULE_NOT_FOUND: 'error.musicSync.rule_not_found',
+  MUSIC_SYNC_SYNCTHING_UNAVAILABLE: 'error.musicSync.syncthing_unavailable',
+  MUSIC_SYNC_LINK_FAILED: 'error.musicSync.link_failed',
+  MUSIC_SYNC_REBUILD_REFUSED: 'error.musicSync.rebuild_refused',
+  MUSIC_SYNC_REBUILD_INTERRUPTED: 'error.musicSync.rebuild_interrupted',
 
   CALENDAR_INVALID_DATE: 'error.calendar.invalid_date',
   CALENDAR_INVALID_RANGE: 'error.calendar.invalid_range',

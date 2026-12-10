@@ -1,9 +1,9 @@
 ---
 title: Music catalog and registration
-spec_version: 0.3.0
+spec_version: 0.5.0
 author: Juan "Dientuki" Farias
 created_at: 2026-11-25
-last_updated: 2026-12-02
+last_updated: 2026-12-09
 status: Implemented
 services: [api, web]
 ---
@@ -104,13 +104,14 @@ root `CLAUDE.md` gain music. No other pipeline stage changes.
       same way `UserShow` records a series.
 - [ ] **REQ-12 (Library page)**: A "Mi música" sidebar entry must open `/music`. It shows only what
       the caller has started to download, through a view switch: **Artistas**, **Álbumes** or
-      **Géneros** (Amendments 0.2.0, 0.3.0). A *started album* is one in the caller's library
+      **Géneros** (Amendments 0.2.0, 0.3.0, 0.5.0). A *started album* is one in the caller's library
       (`UserMusicAlbum`) with at least one track whose status is not `MISSING`: queued, downloading,
       paused, encoding, downloaded, filed or failed. An album in the caller's library none of whose
       tracks was ever acquired (registered by following an artist and never touched) is not shown
       here; it stays reachable from its artist page, `/downloads` and `/music/playlists`.
-      - Artists: one card per artist with at least one started album, sorted by name. An artist
-        the caller follows with no started album has no card.
+      - Artists: one card per artist the caller holds, sorted by name: followed, or with at least
+        one album in the caller's library, started or not (Amendments 0.5.0). An artist leaves the
+        list when the caller neither follows it nor owns any of its albums.
       - Albums: one card per started album (cover, title, artist, year), sortable by artist, by
         title or by year. A card whose album is not `COMPLETED` carries a badge: the album's status
         while it is in flight or failed, **Incompleto** otherwise (part of it filed, the rest
@@ -454,8 +455,12 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
       with an **Error** badge, and its artist has a card (Amendments 0.3.0). Once the last track is
       `COMPLETED`, the badge goes away without any other action. An album a playlist brought in for
       one track (`129`) is on `/music` once that track is queued, with its status or **Incompleto**.
-- [ ] **AC-21**: A user who follows an artist and has started nothing of it sees no card for it in
-      `/music?view=ARTISTS`, and with nothing started at all each view shows the empty state.
+- [ ] **AC-21**: A user who follows an artist and has started nothing of it sees a card for it in
+      `/music?view=ARTISTS` but none of its albums in Álbumes; with nothing followed or owned, each
+      view shows the empty state (Amendments 0.5.0).
+- [ ] **AC-25**: A user who adds one album and leaves it paused (or `MISSING`) sees its artist in
+      `/music?view=ARTISTS`; after removing every album of that artist, the artist's card is gone
+      (Amendments 0.5.0).
 - [ ] **AC-24**: While *Use Your Illusion I* downloads, `/music?view=ALBUMS` shows it with a
       **Descargando** badge and `/music?view=ARTISTS` shows Guns N' Roses. When the queue stops with
       some tracks filed and the rest `MISSING`, the card reads **Incompleto** (Amendments 0.3.0).
@@ -487,6 +492,16 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - **Phone sync (M7).**
 
 ## Amendments
+
+### 0.5.0 (2026-12-09, user decision)
+
+- **Artistas lists every artist the caller holds, not only started ones.** An album added and
+  paused, `MISSING` or anything else, and an artist followed with nothing downloaded yet, should
+  still give the artist a card; removing every album of the artist (which also drops the follow,
+  REQ-16) is what takes it off. The Artistas filter is now REQ-15's *held* clause
+  (`heldArtistWhere`: followed, or owning any album), and its search matches through any owned
+  album. Álbumes and Géneros keep 0.3.0's *started* rule. Changed: REQ-12, AC-21. New: AC-25. No contract shape
+  change, no migration.
 
 ### 0.3.0 (2026-12-02, user decision)
 

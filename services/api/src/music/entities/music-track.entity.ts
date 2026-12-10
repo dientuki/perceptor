@@ -1,5 +1,6 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
+import { MusicTrackArtist } from './music-track-artist.entity';
 
 // Spec 125, REQ-9
 @ObjectType()
@@ -65,6 +66,13 @@ export class MusicTrack {
   artistCredit: string | null;
 
   filePath?: string | null;
+
+  // Spec 154, REQ-10
+  @Field(() => [MusicTrackArtist], {
+    description:
+      'Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.',
+  })
+  artists?: MusicTrackArtist[];
 
   // Spec 146, REQ-2 REQ-4
   @Field({

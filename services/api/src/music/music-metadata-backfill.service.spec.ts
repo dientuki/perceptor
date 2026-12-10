@@ -9,6 +9,7 @@ import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
 import { MbArtist, MbGenre, MbReleaseDetail, MbReleaseGroup } from '@/clients/musicbrainz/types';
+import { TrackArtistLinksService } from './track-artist-links.service';
 
 interface AlbumRow {
   id: number;
@@ -147,6 +148,7 @@ function release(mbid: string): MbReleaseDetail {
         artistCredit: 'Cher feat. Christina Aguilera',
         artistMbids: ['a1', 'a2'],
         recordingDisambiguation: null,
+        artists: [],
       },
     ],
   };
@@ -206,6 +208,7 @@ describe('MusicMetadataBackfillService', () => {
       {} as CatalogSourcesService,
       {} as MusicEnrichmentService,
       {} as MusicCatalogLinkService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
     );
     service = new MusicMetadataBackfillService(
       prisma as unknown as PrismaService,

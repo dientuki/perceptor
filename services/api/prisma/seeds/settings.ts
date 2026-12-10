@@ -15,6 +15,8 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'path_shorts', value: 'Shorts' },
     // Spec 128, REQ-1
     { key: 'path_music', value: 'Music' },
+    // Spec 156, NFR-2
+    { key: 'path_devices', value: 'Devices' },
     { key: 'path_downloads', value: '.' },
 
     { key: 'torrent_client', value: 'qbittorrent' },
@@ -76,11 +78,19 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 128, REQ-1
     { key: 'music_library_layout', value: 'perceptor' },
     { key: 'music_compilations_folder', value: 'Recopilaciones' },
+    // Spec 154, REQ-5
+    { key: 'music_compilations_album_artist', value: 'Various Artists' },
     // Spec 131, REQ-10
     { key: 'music_torrent_fallback_enabled', value: 'false' },
+    // Spec 156, REQ-1
+    { key: 'music_phone_sync_enabled', value: 'false' },
+    // Spec 156, REQ-1c
+    { key: 'music_phone_sync_internet_enabled', value: 'false' },
     // Spec 138, REQ-1 REQ-6 NFR-1
     { key: 'music_cover_size', value: '500' },
     { key: 'music_genres_max', value: '3' },
+    // Spec 153, REQ-1
+    { key: 'music_cover_quality', value: '75' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not
@@ -123,6 +133,9 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 145, NFR-2
     { key: 'schedule_refresh_artists_enabled', value: 'false' },
     { key: 'schedule_refresh_artists_cron', value: '0 8 * * *' },
+    // Spec 155, NFR-2
+    { key: 'schedule_acquire_music_enabled', value: 'false' },
+    { key: 'schedule_acquire_music_cron', value: '0 9 * * *' },
 
     // State the system writes about the media-server index rebuild (034), not
     // configuration a person sets — deliberately absent from

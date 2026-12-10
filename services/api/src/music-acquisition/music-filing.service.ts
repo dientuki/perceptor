@@ -8,6 +8,7 @@ import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { SettingsService } from '@/settings/settings.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { MusicFileDetails } from './entities/music-file-details.entity';
 import { hasOpenClean } from './clean-run';
 import { MusicFilesService } from './music-files.service';
@@ -241,9 +242,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
       throw gone();
     }
 
-    const { coverSize, genresMax } = musicTagSettings(
-      await this.settings.getMap(),
-    );
+    const tagSettings = musicTagSettings(await this.settings.getMap());
+    const { coverSize, coverQuality } = tagSettings;
 
     return {
       id,
@@ -262,11 +262,12 @@ export class MusicFilingService implements OnApplicationBootstrap {
         coverSize,
       ),
       coverSize,
+      coverQuality,
       tags: await buildMusicFileTags(
         this.prisma,
         track,
         album,
-        genresMax,
+        tagSettings,
         await this.provenanceOf(row),
       ),
     };
@@ -342,6 +343,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
     await this.settleAlbum(track.albumId, !adopted);
     // Spec 131, REQ-8 NFR-2 AC-3
     await this.torrentCleanup.finishIfDone(row.mediaSourceId);
+    // Spec 156, REQ-7
+    await oweDeviceRebuilds(this.prisma, { albumIds: [track.albumId] });
     return true;
   }
 

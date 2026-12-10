@@ -1,9 +1,9 @@
 ---
 title: Apple Music as the primary music catalog
-spec_version: 0.5.0
+spec_version: 0.7.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-07
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 status: Implemented
 services: [api, web]
 ---
@@ -427,3 +427,102 @@ looked up again.
 - [ ] **AC-15 (Artist name prefix)**: A Spotify album link whose title starts with "`<artist>'s `" (picked at test time,
   e.g. *ZZ Top's Greatest Hits*) gets its release group, release, genres and recording ids, and its
   artist is linked to MusicBrainz (REQ-20).
+
+### 0.6.0 — albums a catalog flattens to one disc (2026-12-09)
+
+Approved by the user after a production album got no MusicBrainz data and so offered no edition to
+switch to. The album was a Spotify link to The Who's *The Greatest Hits & More [International
+Version (Edited)]* (album 1735 on `ptor`, 35 tracks). Its title already matches *Greatest Hits &
+More* under REQ-23 and the bracketed edition marker. MusicBrainz releases it on two discs (19 + 16
+tracks, release group `0d1ac15a-0a66-4255-a618-d61db0a2c3bd`), but Spotify's embed page lists all 35
+on disc 1. REQ-8 compares each track with the one "at the same disc and position", so track 20 of
+disc 1 has nothing to compare with and every release is rejected. Compared in playing order, all 35
+durations of the Australian release (`91063af8-b04a-414e-ade9-3807843be3f1`) fall inside REQ-8's
+window. This amendment changes no contract and no schema. As in 0.4.0, an album already marked as
+checked is not looked up again on its own. `148`'s "Volver a buscar en MusicBrainz" is how an owner
+enriches one.
+
+- [ ] **REQ-24 (Playing order when discs differ)**: When the album and a release split their tracks
+      into a different number of discs, REQ-8's second rule must compare the tracks in playing
+      order, first disc first and by position within a disc, instead of by disc and position. The
+      track count must still be equal and every duration must still fall within
+      `max(3 s, 2 %)`. Each track pairs with the release's track at the same index in that order.
+      That pair also decides REQ-8's per-track data: recording MBID, ISRCs, artist credit, artist
+      MBIDs and disambiguation. When both sides have the same number of discs, the comparison stays
+      by disc and position, unchanged. REQ-17's choice among several passing releases is unchanged.
+- [ ] **REQ-25 (Layout is the album's)**: A match under REQ-24 never changes the album's own disc
+      numbers or positions. The tracklist stays the catalog's (REQ-8: order is never taken from
+      MusicBrainz). Switching to a MusicBrainz edition (`148`) takes that release's tracks and
+      therefore its discs, as any MusicBrainz edition already does.
+- [x] **AC-16 (Flattened discs)**: After "Volver a buscar en MusicBrainz" on The Who's *The Greatest
+      Hits & More [International Version (Edited)]* (Spotify `3DJhm4cXLwOuuV7YopBIrO`), the album
+      stores release group `0d1ac15a-0a66-4255-a618-d61db0a2c3bd`. All 35 tracks carry a recording
+      MBID, the edition dialog lists that group's releases beside the Spotify edition, and the
+      album's tracks still read disc 1, positions 1–35.
+- [x] **AC-17 (failure, flattened but different)**: A single-disc album whose track count equals a
+      two-disc release, but with one duration outside the window in playing order, still gets no
+      MusicBrainz data, and the `api` log records the missing match. Covered by a unit test of the
+      release match, with no live album needed.
+- [x] **AC-18 (Same layout unchanged)**: An album and a release with the same number of discs but a
+      track moved between them, for example disc 1 with 10 tracks and disc 2 with 8 against 9 and 9,
+      still match only by disc and position, and so do not match. Covered by a unit test.
+
+### Live pass for 0.6.0 (2026-12-09, dev stack, `music` stopped while importing, no download)
+
+| AC | Result |
+| :-- | :-- |
+| 16 | **Not met.** Album registered from the Spotify link (35 tracks, disc 1, positions 1–35); the import and "Volver a buscar en MusicBrainz" both log `no single MusicBrainz release matches`, and no `mbid` or recording id is stored |
+| 17, 18 | Hold (unit tests) |
+
+Cause: release group `0d1ac15a-0a66-4255-a618-d61db0a2c3bd` is titled *Greatest Hits*. Only two of
+its releases (AU `91063af8`, FR `e557d634`, 19 + 16 tracks) are titled *Greatest Hits & More*.
+`api` filters release groups by the group's title before it reads any release, so these two are
+never compared. The text of 0.6.0 above, "its title already matches", holds for the release title
+only. The title search used with an unlinked artist also returns nothing for this album. REQ-24
+is not reached by this album until a release can be found by its own title.
+
+### 0.7.0 — releases titled differently from their release group (2026-12-09)
+
+Approved by the user after 0.6.0's live pass left AC-16 not met. MusicBrainz release group
+`0d1ac15a-0a66-4255-a618-d61db0a2c3bd` is titled *Greatest Hits*; its Australian and French
+releases (35 tracks) are titled *Greatest Hits & More*. REQ-8's second rule reads the releases of a
+group only when the **group's** title matches the album, so those two are never compared. A release
+search for `"Greatest Hits & More"` by The Who returns exactly those two releases. The same search
+with the album's leading "The" returns nothing. It changes no contract and no schema. As in 0.4.0,
+an album already marked as checked is not looked up again on its own; "Volver a buscar en
+MusicBrainz" (`148`) is how an owner enriches one.
+
+- [ ] **REQ-26 (Find a release by its own title)**: When the release groups matched by title (REQ-8,
+      REQ-18, REQ-19, REQ-23) give no release that passes, `api` must search MusicBrainz **releases**
+      by the album's title and artist. A found release counts when its own title matches the album
+      under the same title rules, its artist is the album's (its linked MusicBrainz artist, or, with
+      no link, an equal artist name as in REQ-19), and its track count equals the album's. Every
+      other rule is unchanged: durations compared by disc and position or in playing order (REQ-8,
+      REQ-24), REQ-17's choice within one release group, and no match when the passing releases
+      belong to different groups. The album then takes the release group of the chosen release.
+      REQ-20 links the artist from that release.
+- [ ] **REQ-27 (What is searched)**: The searched title is the album's title without the artist
+      prefix (REQ-23), without any bracketed part, nested brackets included, and without a leading
+      "The". A title left empty by this is searched as it is.
+- [ ] **NFR-7 (Cost)**: REQ-26 costs at most one release search per enrichment, only when no release
+      passed through the group titles, and passes the same MusicBrainz gate as every other request.
+      The releases it returns are filtered by title and track count before any of them is read.
+- [x] **AC-19 (Release title)**: AC-16 holds.
+- [x] **AC-20 (failure, two groups)**: When the release search returns passing releases of two
+      different release groups, the album gets no MusicBrainz data. Covered by a unit test.
+- [x] **AC-21 (No extra request)**: An album matched through its release group's title makes no
+      release search. Covered by a unit test.
+
+Relation with `150`: its REQ-14 (a known release group skips the title check) does not cover this
+case, because the Spotify album and the MusicBrainz row of this group differ in title and track
+count and are never folded. When a release group is already known under `150` REQ-14, no release
+search is made. Both change how `findMusicBrainz` chooses its candidates, so the two are
+implemented one after the other, never at once.
+
+### Live pass for 0.7.0 (2026-12-09, dev stack, no download)
+
+| AC | Result |
+| :-- | :-- |
+| 16, 19 | Hold. "Volver a buscar en MusicBrainz" on album 907 stored release group `0d1ac15a-0a66-4255-a618-d61db0a2c3bd` (edition `91063af8`), 35 of 35 recording ids, tracks still disc 1, positions 1–35; the edition dialog lists the Spotify edition and the group's releases (BR, US and CA with 19 tracks, AU and FR with 35); artist 30 is linked to MusicBrainz `9fdaa16b-a6c4-4831-b87c-bc9ca8ce7eaa` |
+| 20, 21 | Hold (unit tests) |
+

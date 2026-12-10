@@ -664,7 +664,7 @@ leaves a half-written file at the destination.
 | Command | What |
 | :-- | :-- |
 | `bin/npm worker run dev` | `tsx watch src/index.ts` |
-| `bin/cli worker npx --no tsc --noEmit` | typecheck — today the only real gate, against `tsconfig.json` (covers `src/**/*`, including `*.spec.ts`) |
+| `bin/cli worker npx --no -- tsc --noEmit` | typecheck — today the only real gate, against `tsconfig.json` (covers `src/**/*`, including `*.spec.ts`) |
 | `bin/npm worker run build` | `tsc -p tsconfig.build.json` — the `prod` image's `builder` stage runs this; `tsconfig.build.json` extends `tsconfig.json` but excludes `**/*.spec.ts`, so `dist/` ships no test code (`015-reproducible-image-builds`) |
 | `bin/npm worker test` | `vitest run` — as of `057-content-kind-classification` (2026-09-15, re-run rather than trusted): 21 suites, 192 tests, 190 passing — the 2 failures are the same pre-existing, unrelated ones (`src/ffmpeg/cases.spec.ts`'s stale `2.json` track-title fixture, `src/ffmpeg/buildCommand.spec.ts`'s CRF mismatch), confirmed unchanged. `057` added `src/encode/content-kind.spec.ts` (the `normalizeContentKind` degradation cases) and extended `src/ffmpeg/params.spec.ts`/`buildCommand.spec.ts`/`cases.spec.ts` for the three `contentKind` branches, moving both `ffmpeg/1.json` and `ffmpeg/2.json` off the retired `isLiveAction` boolean. Earlier history — as of `053-downloads-panel-repair` (2026-09-11): 20 suites, 178 tests, 176 passing — the 2 failures are pre-existing and unrelated (`src/ffmpeg/cases.spec.ts`'s stale `2.json` track-title fixture, `src/ffmpeg/buildCommand.spec.ts`'s CRF mismatch), both in `src/ffmpeg/` territory owned by a different agent. `053` added the `encodeProgress` seam cases to `src/jobs/encode.job.spec.ts` (a driver reporting a speed, one reporting `null`, and `0` forwarded as `0` rather than laundered by a falsy check). Earlier history: spec `031` added `src/ffmpeg/variants.spec.ts` and took `src/ffmpeg/params.spec.ts` from 15 cases to 28 for the regional-variant rules (spec `024` before it deleted a startup-probe module's spec outright and reset the case corpus to one file — `ffmpeg/cases.spec.ts` still runs 1 case, authored by the user and read as the requirement); `023-ffprobe-log` added three cases to `src/jobs/encode.job.spec.ts` for the probe-recording order and its swallowed failure (`018-ui-i18n` added `src/i18n/messages.en.spec.ts` and extended `src/jobs/encode.job.spec.ts`/`src/api/graphql-client.spec.ts` for the keyed-error path; `013-season-pack-processing` added `scan/parse-episode.spec.ts` and `scan/select-matches.spec.ts`, and extended `cleanup-source.spec.ts` for the three gated flags; `011-av1-transcode` added the first three real specs; `012-post-download-processing` added `is-inside-root.spec.ts`, `cleanup-source.spec.ts` and `scan-folder.spec.ts`) |
 | `docker compose logs -f worker` | the job loop |
@@ -747,7 +747,7 @@ never `0`).
 
 ## Music filing (`128-music-library-filing`)
 
-`src/jobs/music-file.job.ts` files one converted track into the library. Order: `musicFileDetails` → `musicFileStarted` → the held check (`src/music/held-file.ts`, the folder of `outputRoot/relativeStem`, the prefixes `api` sent, `.part.<ext>` names never count) → the input check (`error.music.file_input_missing`) → `mkdir`, remove a leftover `.part`, copy the input to `<final>.part.<ext>` → hash the audio packets (`-map 0:a -c copy -f md5`), prepare the cover (`src/music/cover.ts`: since `138` the side comes from `MusicFileDetails.coverSize` (`api`'s `music_cover_size`) through `musicCoverSize` (100–3000, anything else 500 with a warning); a square MJPEG no larger than the side is used as is, else a temporary JPEG made with `crop='min(iw,ih)':'min(iw,ih)',scale='min(side,iw)':'min(side,ih)':flags=lanczos` — centred square, never upscaled, no pad; a missing cover is not a failure), write the tags (`src/music/write-tags.ts` → `python/music_tag.py`, mutagen 1.47.0, every old tag and picture removed first; ID3v2.3 with `TYER`, Vorbis comments with `METADATA_BLOCK_PICTURE`, MP4 atoms) and hash again → `placeWithoutReplace` (`src/music/place-without-replace.ts`: `link` then `unlink`, `EEXIST` means `exists`; `EPERM`/`ENOTSUP`/`ENOSYS`/`EOPNOTSUPP` falls back to `lstat` + `rename`; the `.part` is gone in every outcome) → `musicTrackFiled` (`adopted` when held or `exists`). The destination is `join(outputRoot, relativeStem + extname(inputPath))` and nothing else. The worker never deletes the input or the staged cover; `api` does. Cancellation (`music-convert:cancel`) removes the `.part` and reports nothing; `download_gone` abandons silently. `resolveMusicTagScript()` prefers `/app/python/music_tag.py` (the dev bind mount) and falls back to the image's `/opt/perceptor/python/music_tag.py`.
+`src/jobs/music-file.job.ts` files one converted track into the library. Order: `musicFileDetails` → `musicFileStarted` → the held check (`src/music/held-file.ts`, the folder of `outputRoot/relativeStem`, the prefixes `api` sent, `.part.<ext>` names never count) → the input check (`error.music.file_input_missing`) → `mkdir`, remove a leftover `.part`, copy the input to `<final>.part.<ext>` → hash the audio packets (`-map 0:a -c copy -f md5`), prepare the cover (`src/music/cover.ts`: since `138` the side comes from `MusicFileDetails.coverSize` (`api`'s `music_cover_size`) through `musicCoverSize` (100–3000, anything else 500 with a warning); since `153` every source, a fitting JPEG included, is re-encoded by `python/music_cover.py prepare` (Pillow, EXIF transpose, centred square, Lanczos down, never upscaled) at `coverQuality` through `musicCoverQuality` (1–100, anything else 75 with a warning); a missing cover is not a failure), write the tags (`src/music/write-tags.ts` → `python/music_tag.py`, mutagen 1.47.0, every old tag and picture removed first; ID3v2.3 with `TYER`, Vorbis comments with `METADATA_BLOCK_PICTURE`, MP4 atoms) and hash again → `placeWithoutReplace` (`src/music/place-without-replace.ts`: `link` then `unlink`, `EEXIST` means `exists`; `EPERM`/`ENOTSUP`/`ENOSYS`/`EOPNOTSUPP` falls back to `lstat` + `rename`; the `.part` is gone in every outcome) → `musicTrackFiled` (`adopted` when held or `exists`). The destination is `join(outputRoot, relativeStem + extname(inputPath))` and nothing else. The worker never deletes the input or the staged cover; `api` does. Cancellation (`music-convert:cancel`) removes the `.part` and reports nothing; `download_gone` abandons silently. `resolveMusicTagScript()` prefers `/app/python/music_tag.py` (the dev bind mount) and falls back to the image's `/opt/perceptor/python/music_tag.py`.
 
 The library root must be writable by the worker's uid for a new `path_music` folder: on a host whose library root is owned by another user (setgid group-writable), the worker, which has no supplementary group, fails `mkdir` with `EACCES` and the track reads `file_failed`.
 
@@ -773,10 +773,20 @@ The four MBID fields of `MusicFileTags` are nullable and `artistMbids` may be em
 
 ## Music retag (`144-music-album-retag`)
 
+Since `154`, `music_tag.py` writes `ARTISTS` from `MusicFileTags.artists` (Vorbis repeated, ID3 `TXXX:ARTISTS` joined with `/`, MP4 freeform values, nothing when empty); the worker never splits a credit.
+
 `jobs/music-retag.job.ts` is the only in-place writer of a library music file (constitution Article
 XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before and after, never
 writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and
 `keepCoverWhenNone` are for this job only; the filing leaves both off.
+
+Since `153`, a `coverOnly` item writes only the front cover (`music_tag.py`'s `coverOnly` mode keeps
+every other frame, comment, atom and non-front picture). The picture is chosen by `chooseCover`: the
+embedded front cover (`music_cover.py extract`) when its shorter side reaches `coverSize`, else the
+path `stageMusicRetagCover` returns, else the embedded one at any size, else `NO_COVER` with nothing
+written. A picture that exists but cannot be read or prepared is `FAILED`, never `NO_COVER`.
+`music/run-python.ts` is the shared spawn helper of both Python scripts. Pillow comes from Alpine's
+`py3-pillow`, not pip.
 
 ## Music clean (`146-music-library-clean`)
 
@@ -785,3 +795,18 @@ library file (constitution Article XII, exception 5): one `unlink`, after `music
 checked real paths and that the target is a regular file, not a link, inside the album's folder. A
 library root or album folder that does not resolve is `refused`, never `missing`. No folder is ever removed.
 `jobs/send-or-stop.ts` is shared with the retag job.
+
+## Music device rebuild (`156-music-phone-sync`)
+
+`jobs/music-device-rebuild.job.ts` (`music-convert`) makes one phone's folder match the list `api`
+sends: hardlinks, `.m3u8` and `.stfolder` (Syncthing cannot create it on its read-only mount).
+Constitution Article XII, exception 6.
+
+- Every `unlink`/`rmdir` path comes from `music/device-folder.ts`; `music/device-plan.ts` is the pure
+  diff, comparing `dev`+`ino`. Never copy: a failed link reports `link_failed`. A symbolic link is
+  never followed or removed (`rebuild_refused`).
+- A non-empty folder with no `.stfolder` is refused whole: the `worker` cannot see `path_devices`,
+  and this is what stops a wrong `deviceFolder` from emptying a library folder.
+- Scratch names are fixed (`.perceptor-link`, `.perceptor-part`): a suffix on a long file name would
+  pass 255 bytes.
+- `deleteFolder: true` removes `.stfolder` and the folder, never recursively.

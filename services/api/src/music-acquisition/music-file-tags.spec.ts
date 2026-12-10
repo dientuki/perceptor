@@ -2,6 +2,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import {
   buildMusicFileTags,
   effectiveFilingGenres,
+  musicTagSettings,
   TaggedAlbum,
   TaggedTrack,
 } from './music-file-tags';
@@ -123,9 +124,56 @@ describe('music file tags', () => {
     expect(await genres(1)).toEqual(['Indie Rock']);
   });
 
+  // Spec 154, REQ-3 REQ-5 REQ-15
+  describe('compilations', () => {
+    const tags = (map: Record<string, string> = {}) =>
+      buildMusicFileTags(prisma, track, album, musicTagSettings(map), null);
+
+    beforeEach(() => {
+      track.artistCredit = 'Seal, Mikey Dread';
+      track.creditedArtists = [
+        { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+        { name: 'Mikey Dread', mbid: null, source: 'SPOTIFY', sourceId: null },
+      ];
+    });
+
+    it("writes the Setting as album artist for a compilation with no MusicBrainz id, keeping the track's credit", async () => {
+      album.compilation = true;
+
+      expect(await tags({ music_compilations_album_artist: 'Varios Artistas' })).toMatchObject({
+        albumArtist: 'Varios Artistas',
+        compilation: true,
+        artist: 'Seal, Mikey Dread',
+        artists: ['Seal', 'Mikey Dread'],
+      });
+    });
+
+    it('falls back to Various Artists with no stored Setting', async () => {
+      album.compilation = true;
+
+      expect((await tags()).albumArtist).toBe('Various Artists');
+    });
+
+    it('keeps the artist as album artist for any other album, and still lists the track artists', async () => {
+      album.compilation = false;
+
+      expect(await tags({ music_compilations_album_artist: 'Varios Artistas' })).toMatchObject({
+        albumArtist: 'Beckett',
+        compilation: false,
+        artists: ['Seal', 'Mikey Dread'],
+      });
+    });
+
+    it('lists no artists for a track with no stored credit', async () => {
+      track.creditedArtists = [];
+
+      expect((await tags()).artists).toEqual([]);
+    });
+  });
+
   it('writes no provenance when none is given', async () => {
     expect(
-      await buildMusicFileTags(prisma, track, album, 3, null),
+      await buildMusicFileTags(prisma, track, album, musicTagSettings({}), null),
     ).toMatchObject({
       title: 'One',
       provenanceProvider: null,
@@ -134,4 +182,26 @@ describe('music file tags', () => {
       provenanceSourceQuality: null,
     });
   });
+});
+
+// This suite exists because the quality is only a number handed to the worker (Spec 153, REQ-1
+// NFR-6): read from the wrong key, or a bad stored value passed through, every cover is still
+// written and embedded, just at a quality nobody asked for, with no error anywhere.
+describe('musicTagSettings cover quality', () => {
+  it.each(['1', '50', '100'])('reads a stored quality of %s', (stored) => {
+    expect(
+      musicTagSettings({ music_cover_quality: stored }).coverQuality,
+    ).toBe(Number(stored));
+  });
+
+  it.each([undefined, '', 'abc', '75.5', '0', '101'])(
+    'falls back to 75 for %s',
+    (stored) => {
+      expect(
+        musicTagSettings(
+          stored === undefined ? {} : { music_cover_quality: stored },
+        ).coverQuality,
+      ).toBe(75);
+    },
+  );
 });

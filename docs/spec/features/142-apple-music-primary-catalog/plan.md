@@ -1,7 +1,7 @@
 ---
 title: Apple Music as the primary music catalog — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-12-07
+spec_version: 0.7.0
+last_updated: 2026-12-09
 status: Implemented
 ---
 
@@ -149,3 +149,104 @@ library (`/mnt/perceptor`), so point dev's music path elsewhere or stop before d
 6. AC-10–AC-13: an Apple-only album; Apple cut (block `itunes.apple.com` in the `api` container);
    iTunes switched off; `setMusicAlbumEdition` with the wrong argument from the GraphQL playground.
 7. AC-14: on a database with a MusicBrainz album already filed, remove and re-add it.
+
+## Amendment 0.6.0 — albums a catalog flattens to one disc
+
+`api` only; `web` has no work (no contract, schema or i18n key changes), so `web/plan.md` is
+untouched. One function changes: `matchTracks` in
+`services/api/src/music/catalog/musicbrainz-release-match.ts`, which is both REQ-8's candidate
+test (through `chooseRelease`, including REQ-19's `preferredReleases` filter) and the per-track
+copy (`MusicEnrichmentService.writeTracks`). Changing it there keeps the two in step by
+construction: a release can never pass on playing order and then copy by slot.
+
+Pairing rule (decided here, see Risks): pair by index over `inPlayingOrder` of both sides **only
+when** the two sides have a different number of distinct `discNumber`s **and** the same track
+count; otherwise pair by disc and position exactly as today. The duration window is unchanged and
+still applied per pair.
+
+Contract Freeze: nothing. No `schema.gql` diff, no migration, no new log key. The existing
+"no single MusicBrainz release matches" log line is what AC-17 reads.
+
+Risks (silent):
+- A wrong pairing writes another recording's MBID and ISRCs into filed tags, and its
+  disambiguation steers the YouTube matcher (REQ-8's own warning in the spec suite). The index
+  pairing is only safe because every duration must still fall in the window; it must never be used
+  with unequal counts, where an off-by-one shifts every later track.
+- The barcode rule skips the duration check in `chooseRelease`. A barcode-matched release with a
+  different disc count and a different track count must keep slot pairing (today's behaviour), not
+  drop to zero pairs and not pair by index.
+- `inPlayingOrder` mutates nothing today (it copies); keep it that way, since `album.tracks` is the
+  object `writeTracks` reads ids from.
+- REQ-25: nothing in the enrichment path writes `discNumber`/`position` today; the change must not
+  start to. REQ-11's registration-time disc split (`spotify-album-registrar.ts`) is a separate path
+  and is unchanged.
+
+Verification: `bin/cli api npx --no tsc --noEmit`, `bin/npm api test`, `bin/comments api`,
+`git diff services/api/src/schema.gql` (empty). Manual: AC-16 on the dev stack with "Volver a
+buscar en MusicBrainz" on The Who album from the spec (register it from Spotify
+`3DJhm4cXLwOuuV7YopBIrO` first; no download), then check `music_albums.mbid`, the 35
+`recordingMbid`s, the edition dialog and that disc/position still read 1/1–35.
+
+## Amendment 0.7.0 — releases titled differently from their release group
+
+`api` only; `web` has no work (no contract, schema or i18n change), so `web/plan.md` stays as it
+is. The change lives in `MusicEnrichmentService.findMusicBrainz` plus one new MusicBrainz client
+method. It covers the import-time enrichment and "Volver a buscar en MusicBrainz" (`reenrich`),
+because both already go through `findMusicBrainz`.
+
+Approach: a fallback, not a second matcher. After today's path (groups by title, then
+`editionsWithTrackCount`, then `preferredReleases`), when **no release passed**, search
+MusicBrainz releases by title and artist once. Then filter the results by the release's own
+title, its artist and its track count. Group the survivors by release group and feed them through
+the same `preferredReleases`/`chooseRelease` as today. The release search answers with the
+`release-group` id, `artist-credit` and per-medium `track-count` (checked live on 2026-12-09), so
+filtering costs no lookup. Only the releases `preferredReleases` reads cost one `release()` each,
+exactly as today.
+
+The alternative was to widen REQ-8's group filter to "group title **or** any of its release
+titles match". That needs every release of every candidate group, which is one browse per group
+of the artist's whole discography. A single search is cheaper (NFR-7).
+
+Decisions the spec left open:
+- **When the fallback runs.** Only when `preferredReleases` found **zero** passing releases. When
+  it found releases of two groups, `chooseRelease` answers none by REQ-17, and a search would not
+  change that, so none is made. The barcode path (`hits.size > 0`) never falls back.
+- **Origin for REQ-17.** A release search gives no first-release year for the group, so the
+  fallback passes `year: null`, and the artist's country as today. Looking the group up would cost
+  one more request; ordering by country and then earliest date is enough among the releases of one
+  group.
+- **Artist check.** The release's first credited artist MBID must equal the album's linked
+  MusicBrainz artist. With no link, the credit text must be equal under `normalizeArtistName`,
+  the same rule `searchByTitle` applies to groups (REQ-19).
+- **REQ-27's title.** A new pure helper, not a change to `searchableTitle`. That helper is also
+  used by REQ-11's registrar and REQ-19's group search, whose behaviour stays unchanged.
+- **`150`.** Not implemented yet. Whichever of the two lands second must keep "a known release
+  group makes no release search" (spec 0.7.0, last paragraph).
+
+Contract Freeze: nothing. No `schema.gql` diff, no migration, no new log key. A fallback that
+finds nothing ends in the existing "no single MusicBrainz release matches" line.
+
+Risks (silent):
+- **A wrong artist.** A release search is fuzzy: "Greatest Hits & More" by a tribute band or a
+  namesake could return a release that passes on track count and durations. The artist check is
+  what prevents this, and it must compare an MBID when the album's artist is linked, never only
+  the name.
+- **Search scores.** MusicBrainz returns partial matches with lower scores (`score` < 100). The
+  title filter, not the score, decides; do not filter by score.
+- **Two groups.** Releases of two different groups that both pass must still give none (AC-20).
+  Grouping before `preferredReleases` preserves this, because that function stops at the second
+  group.
+- **Gate and cost.** The search goes through the client's existing `request` (the 1.1 s gate and
+  its 503 retries). A 503 that exhausts its retries throws `catalog_unavailable`, which is handled
+  where `findMusicBrainz` is called today. Check that the fallback does not swallow it into a
+  silent "no match" that marks the album checked forever. Wrap it like the group search is wrapped
+  at its call site.
+- **REQ-20 linking.** `matchedArtist` must come from the chosen release's credit in the fallback.
+  Today it is read from `titled` groups, where the fallback's group is not.
+
+Verification: `bin/cli api npx --no -- tsc --noEmit`, `bin/npm api test`, `bin/comments api`,
+`git diff services/api/src/schema.gql` (empty). Manual (AC-19 = AC-16): album 907 already sits in
+dev with no download. Press "Volver a buscar en MusicBrainz" on it, then check that
+`music_albums.mbid` reads `0d1ac15a-0a66-4255-a618-d61db0a2c3bd`, that all 35 tracks carry
+`recordingMbid` on disc 1, positions 1–35, that the edition dialog lists the group's releases, and
+that artist 30 is linked to MusicBrainz `9fdaa16b-a6c4-4831-b87c-bc9ca8ce7eaa`.
