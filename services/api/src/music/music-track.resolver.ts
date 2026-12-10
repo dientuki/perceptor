@@ -5,6 +5,7 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicLibraryPathsService } from '@/music-acquisition/music-library-paths.service';
 import { MusicLibraryService } from './music-library.service';
 import { MusicTrack } from './entities/music-track.entity';
+import { MusicTrackArtist } from './entities/music-track-artist.entity';
 
 const ADMIN_MEMO_KEY = 'musicTrackAdminMemo';
 
@@ -64,6 +65,16 @@ export class MusicTrackResolver {
     if (!(await this.callerIsAdmin(principal, context))) return null;
     if (track.conversion !== undefined) return track.conversion;
     return (await this.library.trackFileFacts(track.id)).conversion;
+  }
+
+  // Spec 154, REQ-10
+  @ResolveField(() => [MusicTrackArtist], {
+    description:
+      'Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.',
+  })
+  async artists(@Parent() track: MusicTrack) {
+    if (track.artists !== undefined) return track.artists;
+    return this.library.trackArtistsOf(track.id);
   }
 
   // Spec 128, REQ-13

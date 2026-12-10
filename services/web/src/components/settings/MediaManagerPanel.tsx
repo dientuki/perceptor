@@ -17,12 +17,13 @@ interface MediaManagerPanelProps {
   shortsEnabled: boolean;
   musicEnabled: boolean;
   musicFolder: string;
+  devicesFolder: string;
   libraryRoot: MediaRoot;
   movieDbApiKey: string;
   onMusicEnabledChange?: (enabled: boolean) => void;
 }
 
-// Spec 029, REQ-2; Spec 044, REQ-3 REQ-4; Spec 125, REQ-1; Spec 128, REQ-1
+// Spec 029, REQ-2; Spec 044, REQ-3 REQ-4; Spec 125, REQ-1; Spec 128, REQ-1; Spec 156, NFR-2
 export default function MediaManagerPanel({
   moviesFolder,
   showsFolder,
@@ -32,6 +33,7 @@ export default function MediaManagerPanel({
   shortsEnabled,
   musicEnabled,
   musicFolder,
+  devicesFolder,
   libraryRoot,
   movieDbApiKey,
   onMusicEnabledChange,
@@ -139,6 +141,14 @@ export default function MediaManagerPanel({
         label={t("musicFolderLabel")}
         root={libraryRoot}
         value={musicFolder}
+        disabled={!musicOn}
+      />
+
+      <PathPicker
+        settingKey="path_devices"
+        label={t("devicesFolderLabel")}
+        root={libraryRoot}
+        value={devicesFolder}
         disabled={!musicOn}
       />
     </div>

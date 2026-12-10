@@ -206,6 +206,7 @@ describe('MusicFilingService', () => {
         heldPrefixes: ['02 '],
         coverPath: COVER,
         coverSize: DEFAULT_MUSIC_COVER_SIZE,
+        coverQuality: 75,
         tags: {
           title: 'Track 2',
           artist: 'Gustavo Cerati feat. Zeta',
@@ -219,6 +220,7 @@ describe('MusicFilingService', () => {
           genres: ['pop', 'alternative', 'rock'],
           isrc: 'ARF2',
           compilation: false,
+          artists: [],
           recordingMbid: 'recording-2',
           releaseMbid: 'edition-mbid',
           releaseGroupMbid: 'release-group-mbid',

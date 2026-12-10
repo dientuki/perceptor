@@ -20,6 +20,8 @@ const MEDIA_CAPABILITIES_QUERY = `
       subtitleSearchAvailable
       listImportEnabled
       musicEnabled
+      musicAutoAcquireEnabled
+      phoneSyncAvailable
     }
   }
 `;

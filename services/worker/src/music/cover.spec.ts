@@ -1,72 +1,334 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { coverResizeArgs, musicCoverSize, usableAsIs } from './cover';
+// The cover is the one part of a filed track nobody reads back: a source that
+// slips through unencoded, a quality that never reaches the encoder, an
+// off-centre or enlarged square, or a back cover picked up as the front one all
+// file the track as a success with no error anywhere. So this runs the real
+// python/music_cover.py with the real Pillow and mutagen over real pictures and
+// real Opus, MP3, FLAC and M4A files. It needs python3, Pillow, mutagen and
+// ffmpeg, which the worker image has; elsewhere it is skipped with the reason
+// logged.
 
-function vfOf(args: string[]): string {
-  const index = args.indexOf('-vf');
-  expect(index).toBeGreaterThanOrEqual(0);
-  return args[index + 1] ?? '';
+// Spec 153, REQ-2 REQ-3 REQ-4 REQ-7 NFR-6 NFR-7; Spec 138, NFR-3
+
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { EncodeCancelledError } from '../encode/cancellation';
+import {
+  extractEmbeddedCover,
+  musicCoverQuality,
+  musicCoverSize,
+  prepareMusicCover,
+  releaseMusicCover,
+  type PreparedCover,
+} from './cover';
+
+function toolMissing(): string | null {
+  const python = spawnSync('python3', ['-I', '-c', 'import mutagen, PIL']);
+  if (python.error || python.status !== 0) return 'python3 with mutagen and Pillow is not available';
+  const ffmpeg = spawnSync('ffmpeg', ['-version']);
+  if (ffmpeg.error || ffmpeg.status !== 0) return 'ffmpeg is not available';
+  return null;
 }
 
-// Defends Spec 138, REQ-2 REQ-3 NFR-3 NFR-5: the cover embedded into a filed
-// music track. A wrong filter embeds a cover that is non-square, off-centre,
-// letterboxed, enlarged or larger than the configured side, and an untrusted
-// coverSize let through embeds whatever api sent; every one of these files the
-// track as a success with no error anywhere. Real ffmpeg arguments and probe
-// shapes, no mocks beyond silencing the warning.
-describe('coverResizeArgs', () => {
-  it('crops to a centred min(iw,ih) square before scaling both axes to min(side, ...)', () => {
-    const vf = vfOf(coverResizeArgs('/in/cover.jpg', '/tmp/out.jpg', 500));
-    const crop = vf.indexOf("crop='min(iw,ih)':'min(iw,ih)'");
-    const scale = vf.indexOf("scale='min(500,iw)':'min(500,ih)'");
-    expect(crop).toBe(0);
-    expect(scale).toBeGreaterThan(crop);
-    expect(vf).toContain('flags=lanczos');
+const missing = toolMissing();
+if (missing) {
+  console.warn(`[cover.spec] skipped: ${missing}`);
+}
+
+function python(script: string, ...args: string[]): string {
+  const result = spawnSync('python3', ['-I', '-c', script, ...args], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(result.stderr);
+  return result.stdout;
+}
+
+interface ImageFacts {
+  format: string;
+  size: [number, number];
+  tables: Record<string, number[]>;
+  pixels: number[][];
+}
+
+function inspect(path: string): ImageFacts {
+  return JSON.parse(
+    python(
+      `
+import json, sys
+from PIL import Image
+im = Image.open(sys.argv[1])
+w, h = im.size
+rgb = im.convert("RGB")
+points = [(1, 1), (w - 2, 1), (w // 2, 1), (w // 2, h - 2)]
+print(json.dumps({"format": im.format, "size": [w, h], "tables": getattr(im, "quantization", {}),
+                  "pixels": [list(rgb.getpixel(p)) for p in points]}))
+`,
+      path,
+    ),
+  );
+}
+
+function tablesAt(quality: number): Record<string, number[]> {
+  return JSON.parse(
+    python(
+      `
+import io, json, sys
+from PIL import Image
+buf = io.BytesIO()
+Image.new("RGB", (16, 16)).save(buf, "JPEG", quality=int(sys.argv[1]))
+print(json.dumps(Image.open(buf).quantization))
+`,
+      String(quality),
+    ),
+  );
+}
+
+function jpeg(path: string, width: number, height: number, quality: number, colour = '0,128,0'): void {
+  python(
+    `
+import sys
+from PIL import Image
+colour = tuple(int(c) for c in sys.argv[5].split(","))
+Image.new("RGB", (int(sys.argv[2]), int(sys.argv[3])), colour).save(sys.argv[1], "JPEG", quality=int(sys.argv[4]))
+`,
+    path,
+    String(width),
+    String(height),
+    String(quality),
+    colour,
+  );
+}
+
+const EMBED = `
+import base64, sys
+import mutagen
+from mutagen.flac import FLAC, Picture
+from mutagen.id3 import APIC, ID3
+from mutagen.mp4 import MP4, MP4Cover
+path, ext = sys.argv[1], sys.argv[2]
+pictures = []
+for spec in sys.argv[3:]:
+    kind, source = spec.split("=", 1)
+    with open(source, "rb") as handle:
+        pictures.append((int(kind), handle.read()))
+def block(kind, data):
+    p = Picture()
+    p.type, p.mime, p.data = kind, "image/jpeg", data
+    return p
+if ext == "mp3":
+    id3 = ID3(path)
+    for index, (kind, data) in enumerate(pictures):
+        id3.add(APIC(encoding=3, mime="image/jpeg", type=kind, desc="p%d" % index, data=data))
+    id3.save(path, v2_version=3)
+elif ext == "flac":
+    audio = FLAC(path)
+    for kind, data in pictures:
+        audio.add_picture(block(kind, data))
+    audio.save()
+elif ext == "m4a":
+    audio = MP4(path)
+    audio["covr"] = [MP4Cover(data) for _, data in pictures]
+    audio.save()
+else:
+    audio = mutagen.File(path)
+    for kind, data in pictures:
+        audio.tags.append(("METADATA_BLOCK_PICTURE", base64.b64encode(block(kind, data).write()).decode("ascii")))
+    audio.save()
+`;
+
+const SAMPLES = [
+  { ext: 'opus', codec: ['-c:a', 'libopus'] },
+  { ext: 'mp3', codec: ['-c:a', 'libmp3lame'] },
+  { ext: 'flac', codec: ['-c:a', 'flac'] },
+  { ext: 'm4a', codec: ['-c:a', 'aac'] },
+] as const;
+
+const sha256 = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
+const signal = () => new AbortController().signal;
+
+describe.skipIf(missing !== null)('music covers against the real script', () => {
+  let dir: string;
+  const produced: PreparedCover[] = [];
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'music-cover-'));
   });
 
-  it('never letterboxes or keeps the aspect ratio', () => {
-    const vf = vfOf(coverResizeArgs('/in/cover.jpg', '/tmp/out.jpg', 500));
-    expect(vf).not.toContain('force_original_aspect_ratio');
-    expect(vf).not.toContain('pad');
+  afterAll(async () => {
+    for (const cover of produced) await releaseMusicCover(cover);
+    if (dir) await rm(dir, { recursive: true, force: true });
   });
 
-  it('uses the side it is given, reads the input and writes one JPEG frame to the output', () => {
-    const args = coverResizeArgs('/in/cover.png', '/tmp/out.jpg', 1000);
-    expect(vfOf(args)).toContain("scale='min(1000,iw)':'min(1000,ih)'");
-    expect(args[args.indexOf('-i') + 1]).toBe('/in/cover.png');
-    expect(args[args.length - 1]).toBe('/tmp/out.jpg');
-    expect(args[args.indexOf('-c:v') + 1]).toBe('mjpeg');
-    expect(args[args.indexOf('-frames:v') + 1]).toBe('1');
+  async function prepared(source: string, side: number, quality: number): Promise<PreparedCover> {
+    const cover = await prepareMusicCover(1, source, side, quality, signal());
+    expect(cover).not.toBeNull();
+    produced.push(cover!);
+    return cover!;
+  }
+
+  describe('prepareMusicCover', () => {
+    it('re-encodes a square JPEG that already fits instead of passing it through', async () => {
+      const source = join(dir, 'fits.jpg');
+      jpeg(source, 400, 400, 95);
+      const before = await sha256(source);
+
+      const cover = await prepared(source, 500, 75);
+
+      expect(cover.temporary).toBe(true);
+      expect(cover.path).not.toBe(source);
+      expect(await sha256(cover.path)).not.toBe(before);
+      expect(await sha256(source)).toBe(before);
+      const facts = inspect(cover.path);
+      expect(facts.format).toBe('JPEG');
+      expect(facts.size).toEqual([400, 400]);
+      expect(facts.tables).toEqual(tablesAt(75));
+    });
+
+    it.each([50, 75, 95])('writes the quantization tables of quality %s', async (quality) => {
+      const source = join(dir, `quality-${quality}.jpg`);
+      jpeg(source, 600, 600, 90);
+
+      const cover = await prepared(source, 500, quality);
+
+      expect(inspect(cover.path).tables).toEqual(tablesAt(quality));
+    });
+
+    it('centre-crops a 1200x800 source and shrinks it to 500x500', async () => {
+      const source = join(dir, 'wide.png');
+      python(
+        `
+import sys
+from PIL import Image
+im = Image.new("RGB", (1200, 800), (0, 255, 0))
+im.paste((255, 0, 0), (0, 0, 200, 800))
+im.paste((0, 0, 255), (1000, 0, 1200, 800))
+im.save(sys.argv[1], "PNG")
+`,
+        source,
+      );
+
+      const facts = inspect((await prepared(source, 500, 95)).path);
+
+      expect(facts.format).toBe('JPEG');
+      expect(facts.size).toEqual([500, 500]);
+      for (const [red, green, blue] of facts.pixels) {
+        expect(green).toBeGreaterThan(200);
+        expect(red).toBeLessThan(60);
+        expect(blue).toBeLessThan(60);
+      }
+    });
+
+    it('never enlarges a 300 px source', async () => {
+      const source = join(dir, 'small.jpg');
+      jpeg(source, 300, 300, 90);
+
+      expect(inspect((await prepared(source, 500, 75)).path).size).toEqual([300, 300]);
+    });
+
+    it('applies the EXIF orientation before cropping', async () => {
+      const source = join(dir, 'rotated.jpg');
+      python(
+        `
+import sys
+from PIL import Image
+im = Image.new("RGB", (200, 200), (255, 0, 0))
+im.paste((0, 0, 255), (100, 0, 200, 200))
+exif = Image.Exif()
+exif[0x0112] = 6
+im.save(sys.argv[1], "JPEG", quality=95, exif=exif.tobytes())
+`,
+        source,
+      );
+
+      const [, , top, bottom] = inspect((await prepared(source, 500, 95)).path).pixels;
+
+      expect(top![0]).toBeGreaterThan(200);
+      expect(bottom![2]).toBeGreaterThan(200);
+    });
+
+    it('answers null for no path, a missing file and a file that is not a picture', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const garbage = join(dir, 'garbage.jpg');
+      await writeFile(garbage, 'not a picture');
+
+      expect(await prepareMusicCover(1, null, 500, 75, signal())).toBeNull();
+      expect(await prepareMusicCover(1, join(dir, 'absent.jpg'), 500, 75, signal())).toBeNull();
+      expect(await prepareMusicCover(1, garbage, 500, 75, signal())).toBeNull();
+      vi.restoreAllMocks();
+    });
+
+    it('propagates a cancellation', async () => {
+      const source = join(dir, 'cancel.jpg');
+      jpeg(source, 400, 400, 90);
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(prepareMusicCover(1, source, 500, 75, controller.signal)).rejects.toBeInstanceOf(
+        EncodeCancelledError,
+      );
+    });
   });
-});
 
-describe('usableAsIs', () => {
-  const jpeg = (width: number, height: number) => [
-    { codec_type: 'video', codec_name: 'mjpeg', width, height },
-  ];
+  describe.each(SAMPLES)('extractEmbeddedCover from $ext', ({ ext, codec }) => {
+    let plain: string;
+    let front: string;
+    let back: string;
 
-  it('accepts a square JPEG exactly the side', () => {
-    expect(usableAsIs(jpeg(500, 500), 500)).toBe(true);
+    beforeAll(async () => {
+      plain = join(dir, `plain.${ext}`);
+      const result = spawnSync('ffmpeg', [
+        '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', ...codec, plain,
+      ]);
+      expect(result.status).toBe(0);
+      front = join(dir, 'front.jpg');
+      jpeg(front, 320, 240, 90, '255,0,0');
+      back = join(dir, 'back.jpg');
+      jpeg(back, 64, 64, 90, '0,0,255');
+    });
+
+    async function embedded(name: string, ...pictures: string[]): Promise<string> {
+      const path = join(dir, `${name}.${ext}`);
+      await copyFile(plain, path);
+      python(EMBED, path, ext, ...pictures);
+      return path;
+    }
+
+    it('writes out the front cover bytes and answers its size', async () => {
+      // MP4 has no picture types: the first covr is the front one.
+      const pictures = ext === 'm4a' ? [`3=${front}`, `4=${back}`] : [`4=${back}`, `3=${front}`];
+      const path = await embedded('front-and-back', ...pictures);
+
+      const cover = await extractEmbeddedCover(1, path, signal());
+      expect(cover).not.toBeNull();
+      produced.push(cover!);
+
+      expect(cover).toMatchObject({ width: 320, height: 240, temporary: true });
+      expect(await sha256(cover!.path)).toBe(await sha256(front));
+    });
+
+    it('answers null for a file with no picture', async () => {
+      expect(await extractEmbeddedCover(1, plain, signal())).toBeNull();
+    });
+
+    it.skipIf(ext === 'm4a')('answers null for a back cover only', async () => {
+      const path = await embedded('back-only', `4=${back}`);
+
+      expect(await extractEmbeddedCover(1, path, signal())).toBeNull();
+    });
+
+    it('answers null for a front cover that cannot be decoded', async () => {
+      const broken = join(dir, 'broken.jpg');
+      await writeFile(broken, 'not a picture');
+      const path = await embedded('broken', `3=${broken}`);
+
+      expect(await extractEmbeddedCover(1, path, signal())).toBeNull();
+    });
   });
 
-  it('accepts a square JPEG smaller than the side, never enlarging it', () => {
-    expect(usableAsIs(jpeg(400, 400), 500)).toBe(true);
-  });
-
-  it('rejects a non-square JPEG within the side', () => {
-    expect(usableAsIs(jpeg(400, 300), 500)).toBe(false);
-  });
-
-  it('rejects a square JPEG larger than the side', () => {
-    expect(usableAsIs(jpeg(600, 600), 500)).toBe(false);
-  });
-
-  it('rejects a square PNG', () => {
-    expect(usableAsIs([{ codec_type: 'video', codec_name: 'png', width: 300, height: 300 }], 500)).toBe(false);
-  });
-
-  it('rejects zero dimensions and more than one stream', () => {
-    expect(usableAsIs(jpeg(0, 0), 500)).toBe(false);
-    expect(usableAsIs([...jpeg(300, 300), ...jpeg(300, 300)], 500)).toBe(false);
+  it('rejects, rather than answering "no picture", when the audio file cannot be read', async () => {
+    await expect(extractEmbeddedCover(1, join(dir, 'absent.flac'), signal())).rejects.toThrow(/music cover: exit 1/);
   });
 });
 
@@ -89,4 +351,22 @@ describe('musicCoverSize', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe('musicCoverQuality', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([1, 50, 75, 100])('keeps the in-range integer %s', (value) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(musicCoverQuality(value)).toBe(value);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 101, '75', null, undefined, 80.5, Number.NaN])('defaults %s to 75 and logs it', (value) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(musicCoverQuality(value)).toBe(75);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
 });

@@ -26,6 +26,7 @@ import {
   PlaylistEntryRef,
   PlaylistRunService,
 } from './playlist-run.service';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 export type MusicPlaylistEntryMatch = 'PENDING' | 'MATCHED' | 'UNMATCHED';
 
@@ -201,10 +202,14 @@ export class MusicPlaylistsService {
 
   // Spec 129, REQ-10 AC-11
   async remove(id: number, userId: string): Promise<boolean> {
-    const { count } = await this.prisma.userMusicPlaylist.deleteMany({
-      where: { id, userId },
+    await this.prisma.$transaction(async (tx) => {
+      // Spec 156, REQ-9
+      await oweDeviceRebuilds(tx, { playlistIds: [id] });
+      const { count } = await tx.userMusicPlaylist.deleteMany({
+        where: { id, userId },
+      });
+      if (count === 0) throw notAvailable();
     });
-    if (count === 0) throw notAvailable();
     return true;
   }
 
@@ -287,6 +292,14 @@ export class MusicPlaylistsService {
       await tx.userMusicPlaylistEntry.updateMany({
         where: { playlistId, position, spotifyTrackId },
         data: { errorKey: null },
+      });
+      // Spec 156, REQ-7
+      const using = await tx.userMusicPlaylistEntry.findMany({
+        where: { spotifyTrackId },
+        select: { playlistId: true },
+      });
+      await oweDeviceRebuilds(tx, {
+        playlistIds: [...new Set(using.map((row) => row.playlistId))],
       });
     });
 

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RedisModule } from '@/redis/redis.module';
+import { QueueModule } from '@/queue/queue.module';
+import { TitleStatusModule } from '@/title-status/title-status.module';
 import { SettingsModule } from '@/settings/settings.module';
 import { MediaCapabilitiesModule } from '@/media/media-capabilities.module';
 import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
@@ -23,11 +25,24 @@ import { MusicDisambiguationBackfillService } from './music-disambiguation-backf
 import { ArtistImagesService } from './artist-images.service';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
+import { TrackArtistLinksService } from './track-artist-links.service';
+import { MusicCompilationService } from './music-compilation.service';
+import { MusicCompilationResolver } from './music-compilation.resolver';
+import { MusicTrackArtistsBackfillService } from './music-track-artists-backfill.service';
 import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
+import { MusicAlbumDedupService } from './music-album-dedup.service';
+import { MusicNewReleasesService } from './music-new-releases.service';
 
 // Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004; Spec 140, T008 T011 T012 T014
 @Module({
-  imports: [RedisModule, SettingsModule, MediaCapabilitiesModule, MusicAcquisitionModule],
+  imports: [
+    RedisModule,
+    QueueModule,
+    TitleStatusModule,
+    SettingsModule,
+    MediaCapabilitiesModule,
+    MusicAcquisitionModule,
+  ],
   providers: [
     MusicBrainzClient,
     MusicResolver,
@@ -50,7 +65,18 @@ import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
     CatalogSourcesService,
     MusicCatalogLinkService,
     MusicEnrichmentService,
+    // Spec 154, T006
+    TrackArtistLinksService,
+    // Spec 154, T010
+    MusicCompilationService,
+    MusicCompilationResolver,
+    // Spec 154, T012
+    MusicTrackArtistsBackfillService,
     MusicCatalogBackfillService,
+    // Spec 150, REQ-8
+    MusicAlbumDedupService,
+    // Spec 155, REQ-1 REQ-3
+    MusicNewReleasesService,
   ],
   exports: [
     MusicBrainzClient,

@@ -3,6 +3,7 @@ import {
   CatalogAlbumSummary,
   CatalogArtist,
   CatalogTrack,
+  CatalogTrackArtist,
   rankedGenres,
 } from '@/music/catalog/types';
 import { DiscogsTrack } from './positions';
@@ -213,10 +214,29 @@ export function mapDiscogsAlbum(
     coverOriginalUrl: image(cover?.uri),
     genres: rankedGenres(categories),
     tracks,
+    // Spec 154, REQ-2
+    compilation: credits[0]?.id === VARIOUS_ARTISTS_ID,
   };
 }
 
-export function mapDiscogsTrack(track: DiscogsTrack, albumCredit: string): CatalogTrack {
+// Spec 154, REQ-10
+function trackArtists(credits: DiscogsRawArtistCredit[]): CatalogTrackArtist[] {
+  return credits.flatMap((credit) => {
+    const name =
+      credit.id === VARIOUS_ARTISTS_ID
+        ? 'Various Artists'
+        : discogsName(credit.anv?.trim() || credit.name).name;
+    if (name === '') return [];
+    const sourceId = credit.id ? String(credit.id) : null;
+    return [{ name, mbid: null, source: MusicCatalogSource.DISCOGS, sourceId }];
+  });
+}
+
+export function mapDiscogsTrack(
+  track: DiscogsTrack,
+  albumCredit: string,
+  albumArtists: DiscogsRawArtistCredit[] = [],
+): CatalogTrack {
   return {
     recordingMbid: null,
     discNumber: track.discNumber,
@@ -226,6 +246,7 @@ export function mapDiscogsTrack(track: DiscogsTrack, albumCredit: string): Catal
     isrcs: [],
     artistCredit: (track.artists.length ? creditText(track.artists) : albumCredit) || null,
     artistMbids: [],
+    artists: trackArtists(track.artists.length ? track.artists : albumArtists),
     recordingDisambiguation: null,
   };
 }

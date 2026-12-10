@@ -11,6 +11,7 @@ type Props = {
   thumbUrl: string | null;
   actions: ReactNode;
   footer?: ReactNode;
+  empty?: boolean;
   children: ReactNode;
 };
 
@@ -18,13 +19,14 @@ const CARD_CLASS =
   "rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6";
 const HEADING_CLASS = "text-xl font-semibold text-gray-800 dark:text-white/90";
 
-// Spec 130, REQ-7 REQ-8 AC-2
+// Spec 130, REQ-7 REQ-8 AC-2; Spec 154, REQ-14
 export default function ArtistHeader({
   name,
   logoUrl,
   thumbUrl,
   actions,
   footer,
+  empty = false,
   children,
 }: Props) {
   const { logo, thumb } = artistHeaderCandidates({ logoUrl, thumbUrl });
@@ -84,7 +86,7 @@ export default function ArtistHeader({
   return (
     <>
       <PageBreadcrumb pageTitle={name} />
-      {layout(null)}
+      {!empty && layout(null)}
     </>
   );
 }

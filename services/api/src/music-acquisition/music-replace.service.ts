@@ -113,6 +113,9 @@ export class MusicReplaceService {
         trackIds: null,
         removeAfter: false,
         replaceSourceId: newSourceId,
+        includeAdopted: true,
+        switchAfter: false,
+        switchTarget: null,
       });
     });
 

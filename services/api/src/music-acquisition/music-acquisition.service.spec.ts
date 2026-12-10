@@ -10,6 +10,7 @@ import {
   rejectionKey,
   STRANGER,
 } from './testing/music-harness';
+import { MUSIC_YOUTUBE_HOLD_KEY } from '@/queue/music-youtube-hold.service';
 import { seedMusicTorrentSource } from './testing/music-prisma.fake';
 
 const VIDEO = 'dQw4w9WgXcQ';
@@ -175,6 +176,31 @@ describe('MusicAcquisitionService', () => {
       expect(held).toMatchObject({ status: 'QUEUED', errorKey: null });
       expect(sources()[0].errorKey).toBeNull();
       expect(h.queue.enqueue).toHaveBeenCalledWith(held.id);
+    });
+
+    // Spec 149, REQ-6
+    it('starts a fresh block count when it releases rows from the manual hold', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      Object.assign(h.liveOf(h.tracks[0].id), {
+        status: 'PAUSED',
+        errorKey: ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
+      });
+      await h.hold.record(new Date());
+
+      await expect(h.acquisition.releaseHold()).resolves.toBe(1);
+
+      expect(await h.redis.get(MUSIC_YOUTUBE_HOLD_KEY)).toBeNull();
+    });
+
+    // Spec 149, REQ-5 AC-10
+    it('does not end an automatic wait when another track is acquired during it', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      await h.hold.record(new Date());
+
+      await h.acquisition.acquireTrack(h.tracks[1].id, OWNER);
+
+      expect(await h.hold.active(new Date())).toBe(true);
+      expect(h.liveOf(h.tracks[1].id).status).toBe('QUEUED');
     });
 
     it('acquires every album of the artist the caller holds and reports only those with something to do', async () => {

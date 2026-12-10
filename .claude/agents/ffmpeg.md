@@ -389,7 +389,7 @@ Everything through `bin/` (Constitution, Article I). Never `npm`, `npx` or `tsc`
 ```bash
 bin/npm worker test -- src/ffmpeg/cases.spec.ts   # the corpus alone
 bin/npm worker test                               # everything — 83 files / 1395 tests as of 137
-bin/cli worker npx --no tsc --noEmit              # strict: true, a real gate
+bin/cli worker npx --no -- tsc --noEmit              # strict: true, a real gate
 ```
 
 No linter and no formatter in this service. Match the surrounding file by eye.
@@ -399,7 +399,7 @@ No linter and no formatter in this service. Match the surrounding file by eye.
 - `bin/npm worker test` is green and you report the **real** suite/test counts. If the corpus ran
   zero cases, say "zero cases ran" — the runner is built to fail loudly on that, so it means
   something broke.
-- `bin/cli worker npx --no tsc --noEmit` is clean.
+- `bin/cli worker npx --no -- tsc --noEmit` is clean.
 - Every rule you changed names the case that proves it, and § Rules above says what it now does.
 - You state what you removed. A change that only adds is a change that did not consolidate.
 

@@ -11,6 +11,7 @@ import { MusicEnrichmentService } from './music-enrichment.service';
 import { itunesError } from '@/clients/itunes/errors';
 import { discogsError } from '@/clients/discogs/errors';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
+import { TrackArtistLinksService } from './track-artist-links.service';
 
 const ARTIST_MBID = '11111111-1111-1111-1111-111111111111';
 const GROUP_NEW = 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -86,6 +87,7 @@ function release(mbid: string, groupMbid: string): MbReleaseDetail {
         artistCredit: 'Cher feat. Christina Aguilera',
         artistMbids: ['a1', 'a2'],
         recordingDisambiguation: null,
+        artists: [],
       },
     ],
   };
@@ -116,7 +118,11 @@ async function flush(): Promise<void> {
 // is never re-read, so its files are tagged with the album artist and an
 // arbitrary genre forever (Spec 128, REQ-12 NFR-6). An album or artist written
 // without its catalog reference or registration link is never found again by the
-// next add, which creates it a second time (Spec 140, NFR-5).
+// next add, which creates it a second time (Spec 140, NFR-5). A catalog id
+// folded into another row and not read back from its alias is registered again
+// by the next add, so the duplicate returns with no error (Spec 150, REQ-6). An
+// album another catalog already registered that is created instead of joined is
+// listed twice with no error (Spec 150, REQ-4).
 describe('MusicRegistrationService', () => {
   let service: MusicRegistrationService;
   let prisma: Record<string, Record<string, jest.Mock>> & { $transaction: jest.Mock };
@@ -125,7 +131,7 @@ describe('MusicRegistrationService', () => {
   let images: { lookup: jest.Mock };
   let catalog: Record<'isEnabled' | 'artist' | 'album' | 'enabledSources' | 'albumsOfArtist', jest.Mock>;
   let links: { link: jest.Mock };
-  let enrichment: { enrich: jest.Mock };
+  let enrichment: { enrich: jest.Mock; adoptMusicBrainz: jest.Mock };
 
   beforeEach(() => {
     images = { lookup: jest.fn().mockResolvedValue('checked') };
@@ -137,7 +143,10 @@ describe('MusicRegistrationService', () => {
       albumsOfArtist: jest.fn().mockResolvedValue([]),
     };
     links = { link: jest.fn().mockResolvedValue(true) };
-    enrichment = { enrich: jest.fn().mockResolvedValue(true) };
+    enrichment = {
+      enrich: jest.fn().mockResolvedValue(true),
+      adoptMusicBrainz: jest.fn().mockResolvedValue(true),
+    };
     prisma = {
       musicArtist: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -162,7 +171,17 @@ describe('MusicRegistrationService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       userMusicAlbum: { createMany: jest.fn() },
-      musicAlbumEdition: { findUnique: jest.fn().mockResolvedValue(null), createMany: jest.fn() },
+      musicDevice: { updateMany: jest.fn() },
+      musicAlbumEdition: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn(),
+      },
+      musicAlbumAlias: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
+        createMany: jest.fn(),
+      },
       $transaction: jest.fn(),
     } as never;
     prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
@@ -188,6 +207,7 @@ describe('MusicRegistrationService', () => {
       catalog as unknown as CatalogSourcesService,
       enrichment as unknown as MusicEnrichmentService,
       links as unknown as MusicCatalogLinkService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
     );
   });
 
@@ -490,6 +510,64 @@ describe('MusicRegistrationService', () => {
     });
   });
 
+  describe('the compilation flag', () => {
+    it.each([
+      [true, 'Various Artists'],
+      [false, 'Howard Shore'],
+    ])('stores %s for an Apple collection by %s', async (compilation, artistName) => {
+      catalog.album.mockResolvedValue({
+        source: 'ITUNES',
+        sourceId: '900',
+        sourceUrl: null,
+        mbid: null,
+        editionMbid: null,
+        title: 'Burlesque',
+        primaryType: 'Album',
+        secondaryTypes: [],
+        firstReleaseDate: '2010',
+        barcode: null,
+        coverUrl: null,
+        coverOriginalUrl: null,
+        genres: [],
+        artistName,
+        artistSourceId: '36270',
+        compilation,
+        tracks: [
+          {
+            recordingMbid: null,
+            discNumber: 1,
+            position: 1,
+            title: 'Express',
+            durationMs: 1000,
+            isrcs: [],
+            artistCredit: 'Christina Aguilera',
+            artistMbids: [],
+            artists: [
+              { name: 'Christina Aguilera', mbid: null, source: 'ITUNES', sourceId: '259398' },
+            ],
+            recordingDisambiguation: null,
+          },
+        ],
+      });
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 7 });
+      prisma.musicAlbum.create.mockResolvedValue({ id: 300 });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        ...ARTIST_ROW,
+        secondaryTypes: [],
+        enrichedFrom: [],
+        firstReleaseDate: '2010',
+      });
+
+      await service.registerAppleCollection('900', 'US', 'user-a');
+
+      const { data } = prisma.musicAlbum.create.mock.calls[0][0];
+      expect(data.compilation).toBe(compilation);
+      expect(data.tracks.createMany.data[0].creditedArtists).toEqual([
+        { name: 'Christina Aguilera', mbid: null, source: 'ITUNES', sourceId: '259398' },
+      ]);
+    });
+  });
+
   describe('addArtist on an already-synced artist', () => {
     it('links the caller to its music albums only and starts no fetch', async () => {
       prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 7 });
@@ -653,6 +731,18 @@ describe('MusicRegistrationService', () => {
             summary('ITUNES', '902', 'Only Apple'),
           ];
 
+    // Spec 150, REQ-5 AC-11
+    it('registers no Discogs album from a linked Discogs artist, and still links it', async () => {
+      catalog.albumsOfArtist.mockImplementation(everyCatalog);
+
+      await expect(service.syncDiscography(7)).resolves.toBe(true);
+
+      expect(links.link).toHaveBeenCalledWith(7);
+      expect(catalog.albumsOfArtist.mock.calls.map(([source]) => source)).not.toContain('DISCOGS');
+      expect(musicBrainz.releaseGroupsOfArtist.mock.calls).toEqual([[ARTIST_MBID]]);
+      expect(created().map(([source]) => source)).not.toContain('DISCOGS');
+    });
+
     // Spec 142, REQ-1
     it('registers the union once, the highest-priority catalog giving the identity', async () => {
       catalog.albumsOfArtist.mockImplementation(everyCatalog);
@@ -667,9 +757,6 @@ describe('MusicRegistrationService', () => {
         ['ITUNES', '901'],
         ['ITUNES', '902'],
       ]);
-      expect(enrichment.enrich).toHaveBeenCalledWith(101, [
-        expect.objectContaining({ source: 'DISCOGS', sourceId: 'master:0' }),
-      ]);
     });
 
     // Spec 142, REQ-2 AC-12
@@ -679,19 +766,14 @@ describe('MusicRegistrationService', () => {
 
       await expect(service.syncDiscography(7)).resolves.toBe(true);
 
-      expect(created()).toEqual([
-        ['MUSICBRAINZ', GROUP_NEW],
-        ['DISCOGS', 'master:1'],
-      ]);
-      expect(catalog.albumsOfArtist.mock.calls.map(([source]) => source)).not.toContain('ITUNES');
+      expect(created()).toEqual([['MUSICBRAINZ', GROUP_NEW]]);
+      expect(catalog.albumsOfArtist).not.toHaveBeenCalled();
     });
 
     it('drops an album only its detail reveals as non-music', async () => {
-      catalog.albumsOfArtist.mockImplementation(async (source: string) =>
-        source === 'DISCOGS' ? [summary('DISCOGS', 'master:1', 'Talk')] : [],
-      );
+      catalog.albumsOfArtist.mockResolvedValue([summary('ITUNES', '903', 'Talk')]);
       catalog.album.mockResolvedValue({
-        ...summary('DISCOGS', 'master:1', 'Talk', ['Interview']),
+        ...summary('ITUNES', '903', 'Talk', ['Interview']),
         editionMbid: null,
         tracks: [],
       });
@@ -703,17 +785,11 @@ describe('MusicRegistrationService', () => {
 
     // Spec 142, REQ-1
     it('registers the rest and leaves the artist unsynced when one catalog is down', async () => {
-      catalog.albumsOfArtist.mockImplementation(async (source: string) => {
-        if (source === 'ITUNES') throw itunesError('unavailable');
-        return [summary('DISCOGS', 'master:1', 'Only Discogs')];
-      });
+      catalog.albumsOfArtist.mockRejectedValue(itunesError('unavailable'));
 
       await expect(service.syncDiscography(7)).resolves.toBe(false);
 
-      expect(created()).toEqual([
-        ['MUSICBRAINZ', GROUP_NEW],
-        ['DISCOGS', 'master:1'],
-      ]);
+      expect(created()).toEqual([['MUSICBRAINZ', GROUP_NEW]]);
       expect(prisma.musicArtist.updateMany).toHaveBeenCalledWith({
         where: { id: 7 },
         data: { discographySyncedAt: null, discographyAttemptedAt: expect.any(Date) },
@@ -800,15 +876,23 @@ describe('MusicRegistrationService', () => {
           ...data,
           id: albums.length + 1,
           editions: data.editions?.createMany.data ?? [],
+          aliases: [],
           _count: { tracks: data.tracks.createMany.data.length },
         };
         albums.push(row);
         return { id: row.id };
       });
       prisma.musicAlbum.findMany.mockImplementation(async ({ where }) => {
-        if (where.OR) return albums.filter((album) => held(album, where.OR[0].sourceId.in));
+        if (where.OR?.[0].sourceId.in) {
+          return albums.filter((album) => held(album, where.OR[0].sourceId.in));
+        }
+        if (where.OR) return [];
         if (where.id) return albums.filter((album) => album.id === where.id);
-        return [...albums];
+        return albums.map((album) => ({
+          ...album,
+          tracks: album.tracks?.createMany.data ?? [],
+          aliases: album.aliases ?? [],
+        }));
       });
       prisma.musicAlbum.findUnique.mockImplementation(async ({ where }) => {
         if (where.id) return albums.find((a) => a.id === where.id) ?? null;
@@ -888,6 +972,7 @@ describe('MusicRegistrationService', () => {
         firstReleaseDate: '2004-01-01',
         barcode: null,
         editions: [],
+        aliases: [],
         _count: { tracks: 10 },
       });
       listings.US = [collection('900', 'Ghostlights'), collection('901', 'Ghostlights (Deluxe Edition)')];
@@ -1017,6 +1102,8 @@ describe('MusicRegistrationService', () => {
         firstReleaseDate: '2004',
         barcode: null,
         editions: [] as Row[],
+        aliases: [] as Row[],
+        tracks: [] as Row[],
         _count: { tracks: 1 },
         ...extra,
       };
@@ -1065,10 +1152,11 @@ describe('MusicRegistrationService', () => {
         for (const row of data) owners.add(`${row.userId}:${row.albumId}`);
       });
       prisma.musicAlbum.findMany.mockImplementation(async ({ where }) => {
-        if (where.OR) {
+        if (where.OR?.[0].sourceId.in) {
           const ids = where.OR[0].sourceId.in;
           return albums.filter((a) => a.source === 'ITUNES' && ids.includes(a.sourceId));
         }
+        if (where.OR) return [];
         return [...albums];
       });
       prisma.musicAlbum.findUnique.mockImplementation(async ({ where }) => {
@@ -1093,16 +1181,6 @@ describe('MusicRegistrationService', () => {
       expectUntouched();
     });
 
-    it('for a Discogs listing', async () => {
-      linkTo('DISCOGS', '9');
-      albums = [album(42, 'DISCOGS', 'master:1', 'Ghostlights')];
-      catalog.albumsOfArtist.mockResolvedValue([listed('DISCOGS', 'master:1', 'Ghostlights')]);
-
-      await expect(service.syncDiscography(7)).resolves.toBe(true);
-
-      expectUntouched();
-    });
-
     it('for an Apple collection that joins it', async () => {
       linkTo('ITUNES', '55');
       albums = [album(42, 'ITUNES', '900', 'Ghostlights')];
@@ -1114,9 +1192,9 @@ describe('MusicRegistrationService', () => {
     });
 
     it('for another catalog merged into it', async () => {
-      linkTo('DISCOGS', '9');
+      linkTo('ITUNES', '55');
       albums = [album(42, 'MUSICBRAINZ', GROUP_HELD, 'Ghostlights')];
-      catalog.albumsOfArtist.mockResolvedValue([listed('DISCOGS', 'master:1', 'Ghostlights')]);
+      catalog.albumsOfArtist.mockResolvedValue([listed('ITUNES', '900', 'Ghostlights')]);
 
       await expect(service.syncDiscography(7)).resolves.toBe(true);
 
@@ -1135,7 +1213,6 @@ describe('MusicRegistrationService', () => {
 
       it.each([
         ['MUSICBRAINZ', GROUP_HELD],
-        ['DISCOGS', 'master:1'],
         ['ITUNES', '900'],
       ])('takes the more precise one its own %s listing carries, and nothing else', async (source, sourceId) => {
         albums = [album(42, source, sourceId, 'Group 2')];
@@ -1307,7 +1384,8 @@ describe('MusicRegistrationService', () => {
         catalog as unknown as CatalogSourcesService,
         enrichment as unknown as MusicEnrichmentService,
         links as unknown as MusicCatalogLinkService,
-      );
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
+    );
       prisma.userMusicArtist.findFirst.mockResolvedValue({ userId: 'user-a' });
 
       await service.onApplicationBootstrap();
@@ -1316,6 +1394,315 @@ describe('MusicRegistrationService', () => {
 
       expect(musicBrainz.releaseGroupsOfArtist).toHaveBeenCalledWith(ARTIST_MBID);
       expect(store.store.has('show:hydrate:603')).toBe(true);
+    });
+  });
+
+  // Spec 150, REQ-3 REQ-4 REQ-6 AC-5 AC-10
+  describe('one album across catalogs', () => {
+    type Row = Record<string, any>;
+    let albums: Row[];
+    let aliases: Row[];
+    let listing: Row[];
+
+    const track = (title: string, durationMs: number, position = 1) => ({
+      title,
+      durationMs,
+      discNumber: 1,
+      position,
+    });
+
+    function held(id: number, source: string, sourceId: string, title: string, extra: Row = {}) {
+      return {
+        id,
+        mbid: source === 'MUSICBRAINZ' ? sourceId : null,
+        source,
+        sourceId,
+        title,
+        primaryType: 'Single',
+        secondaryTypes: [],
+        firstReleaseDate: '2024',
+        barcode: null,
+        tracks: [track('Veridis Quo', 345_000)],
+        ...extra,
+      };
+    }
+
+    function apple(sourceId: string, title: string, durationMs = 345_000, extra: Row = {}) {
+      return {
+        source: 'ITUNES',
+        sourceId,
+        sourceUrl: null,
+        mbid: null,
+        editionMbid: null,
+        title,
+        artistName: 'The Black Mages',
+        artistSourceId: '55',
+        artistMbid: null,
+        primaryType: 'Single',
+        secondaryTypes: [],
+        firstReleaseDate: '2001-01-01',
+        year: 2001,
+        barcode: null,
+        coverUrl: null,
+        coverOriginalUrl: null,
+        genres: [],
+        storefront: 'US',
+        trackCount: 1,
+        tracks: [track(title, durationMs)],
+        ...extra,
+      };
+    }
+
+    const aliasIds = () => aliases.map((a) => `${a.source}:${a.sourceId}>${a.albumId}`);
+    const ownerships = () =>
+      prisma.userMusicAlbum.createMany.mock.calls.flatMap(([{ data }]) =>
+        data.map((row: Row) => `${row.userId}:${row.albumId}`),
+      );
+    const withAliases = (album: Row) => ({
+      ...album,
+      aliases: aliases.filter((alias) => alias.albumId === album.id),
+    });
+
+    beforeEach(() => {
+      albums = [];
+      aliases = [];
+      listing = [];
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 7 });
+      prisma.userMusicArtist.findMany.mockResolvedValue([{ userId: 'user-a' }]);
+      catalog.enabledSources.mockResolvedValue(['MUSICBRAINZ', 'ITUNES']);
+      catalog.albumsOfArtist.mockImplementation(async () => listing);
+      catalog.album.mockImplementation(async (_source: string, sourceId: string) =>
+        listing.find((row) => row.sourceId === sourceId),
+      );
+      prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+        ...ARTIST_ROW,
+        catalogLinks: [
+          { source: 'ITUNES', sourceId: '55' },
+          { source: 'MUSICBRAINZ', sourceId: ARTIST_MBID },
+        ],
+      });
+      prisma.musicAlbum.create.mockImplementation(async ({ data }) => {
+        const row = { ...data, id: 500 + albums.length, tracks: data.tracks.createMany.data };
+        albums.push(row);
+        return { id: row.id };
+      });
+      prisma.musicAlbum.findMany.mockImplementation(async ({ where }) => {
+        if (where.OR?.[0].sourceId?.in) {
+          return albums
+            .filter((a) => a.source === 'ITUNES' && where.OR[0].sourceId.in.includes(a.sourceId))
+            .map((a) => ({ ...a, editions: [], _count: { tracks: a.tracks.length } }));
+        }
+        if (where.OR) {
+          return albums.filter((a) =>
+            where.OR.some((id: Row) => id.source === a.source && id.sourceId === a.sourceId),
+          );
+        }
+        return albums.map(withAliases);
+      });
+      prisma.musicAlbum.findUnique.mockImplementation(async ({ where }) => {
+        const found = albums.find((a) => {
+          if (where.id) return a.id === where.id;
+          if (where.mbid) return a.mbid === where.mbid;
+          const { source, sourceId } = where.source_sourceId;
+          return a.source === source && a.sourceId === sourceId;
+        });
+        return found ? withAliases(found) : null;
+      });
+      prisma.musicAlbum.findUniqueOrThrow.mockImplementation(async ({ where }) => ({
+        ...albums.find((a) => a.id === where.id),
+        genres: [],
+      }));
+      prisma.musicAlbumAlias.findUnique.mockImplementation(
+        async ({ where }) =>
+          aliases.find(
+            (a) =>
+              a.source === where.source_sourceId.source &&
+              a.sourceId === where.source_sourceId.sourceId,
+          ) ?? null,
+      );
+      prisma.musicAlbumAlias.findFirst.mockImplementation(
+        async ({ where }) =>
+          aliases.find((a) => a.source === where.source && where.sourceId.in.includes(a.sourceId)) ??
+          null,
+      );
+      prisma.musicAlbumAlias.createMany.mockImplementation(async ({ data }) => {
+        aliases.push(...data);
+      });
+      musicBrainz.releaseGroup.mockResolvedValue({
+        ...group(GROUP_NEW),
+        title: 'Veridis Quo',
+        primaryType: 'Single',
+      });
+      musicBrainz.release.mockImplementation(async (mbid: string) => ({
+        ...release(mbid, GROUP_NEW),
+        tracks: [{ ...release('x', 'y').tracks[0], title: 'Veridis Quo', durationMs: 345_000 }],
+      }));
+    });
+
+    const addApple = () =>
+      service.addAlbumByReference({ source: 'ITUNES', sourceId: '900' }, 'user-b');
+
+    it('adds an iTunes album with the tracklist of a MusicBrainz row to that row', async () => {
+      albums = [held(42, 'MUSICBRAINZ', GROUP_HELD, 'Veridis Quo')];
+      listing = [apple('900', 'Veridis Quo')];
+
+      await expect(addApple()).resolves.toMatchObject({ id: 42 });
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+      expect(aliasIds()).toEqual(['ITUNES:900>42']);
+      expect(ownerships()).toEqual(['user-b:42']);
+      expect(enrichment.adoptMusicBrainz).not.toHaveBeenCalled();
+    });
+
+    it('adds an iTunes album with the title, year and track count of a row to it', async () => {
+      albums = [held(42, 'MUSICBRAINZ', GROUP_HELD, 'Veridis Quo', { firstReleaseDate: '2001' })];
+      listing = [apple('900', 'Veridis Quo', 200_000)];
+
+      await expect(addApple()).resolves.toMatchObject({ id: 42 });
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+      expect(aliasIds()).toEqual(['ITUNES:900>42']);
+    });
+
+    const trackList = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        track(`Song ${index + 1}`, 200_000 + index * 10_000, index + 1),
+      );
+    const standard = (extra: Row = {}) =>
+      held(42, 'ITUNES', '700', 'Discovery', {
+        primaryType: 'Album',
+        firstReleaseDate: '2001',
+        tracks: trackList(3),
+        ...extra,
+      });
+
+    it('keeps a Spotify deluxe album apart from the standard row', async () => {
+      albums = [standard()];
+      const deluxe = {
+        ...apple('sp-1', 'Discovery (Deluxe Edition)'),
+        source: 'SPOTIFY' as const,
+        primaryType: 'Album',
+        tracks: trackList(4),
+      };
+
+      const album = await service.addSpotifyAlbum(deluxe as never, 7, 'user-b');
+
+      expect(album.id).not.toBe(42);
+      expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(1);
+      expect(aliasIds()).toEqual([]);
+    });
+
+    it('keeps an iTunes single apart from the album of the same name', async () => {
+      albums = [standard({ source: 'MUSICBRAINZ', sourceId: GROUP_HELD, mbid: GROUP_HELD })];
+      listing = [apple('900', 'Discovery - Single', 100_000)];
+
+      const album = await addApple();
+
+      expect(album.id).not.toBe(42);
+      expect(aliasIds()).toEqual([]);
+    });
+
+    it('joins by an equal barcode although the track counts differ', async () => {
+      albums = [standard({ source: 'MUSICBRAINZ', sourceId: GROUP_HELD, barcode: '0724384960650' })];
+      listing = [apple('900', 'Discovery (Deluxe Edition)', 100_000, { barcode: '724384960650' })];
+
+      await expect(addApple()).resolves.toMatchObject({ id: 42 });
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    it('keeps a later MusicBrainz release of the same title but another recording apart', async () => {
+      albums = [held(42, 'MUSICBRAINZ', GROUP_HELD, 'Veridis Quo')];
+      listing = [apple('900', 'Veridis Quo', 200_000)];
+
+      await expect(addApple()).resolves.toMatchObject({ id: 501 });
+    });
+
+    it.each([
+      ['is of the same catalog', held(42, 'ITUNES', '111', 'Another Title')],
+      ['already took a collection of that catalog', held(42, 'MUSICBRAINZ', GROUP_HELD, 'Veridis Quo')],
+    ])('never joins a row that %s', async (_, row) => {
+      albums = [row];
+      if (row.source !== 'ITUNES') aliases = [{ source: 'ITUNES', sourceId: '111', albumId: 42 }];
+      listing = [apple('900', 'Veridis Quo')];
+
+      const album = await addApple();
+
+      expect(album.id).not.toBe(42);
+      expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives an iTunes row the release group added over it and asks for its match', async () => {
+      albums = [held(42, 'ITUNES', '900', 'Veridis Quo', { firstReleaseDate: '2001' })];
+
+      await expect(service.addAlbum(GROUP_NEW, 'user-b')).resolves.toMatchObject({ id: 42 });
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+      expect(aliasIds()).toEqual([`MUSICBRAINZ:${GROUP_NEW}>42`]);
+      expect(enrichment.adoptMusicBrainz).toHaveBeenCalledWith(42);
+    });
+
+    it('never gives a second release group to a row already matched to one', async () => {
+      albums = [held(42, 'ITUNES', '900', 'Veridis Quo', { mbid: GROUP_HELD })];
+
+      const album = await service.addAlbum(GROUP_NEW, 'user-b');
+
+      expect(album.id).not.toBe(42);
+      expect(aliasIds()).toEqual([]);
+    });
+
+    it('links no follower when a discography fetch finds the album under another catalog', async () => {
+      albums = [held(42, 'MUSICBRAINZ', GROUP_HELD, 'Veridis Quo')];
+      listing = [apple('900', 'Veridis Quo')];
+
+      await expect(service.syncDiscography(7)).resolves.toBe(true);
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+      expect(aliasIds()).toEqual(['ITUNES:900>42']);
+      expect(ownerships()).toEqual([]);
+    });
+
+    it('records the ids a discography fetch merges by title', async () => {
+      albums = [held(42, 'MUSICBRAINZ', GROUP_HELD, 'Veridis Quo', { firstReleaseDate: '2001' })];
+      listing = [apple('900', 'Veridis Quo', 200_000)];
+      await service.syncDiscography(7);
+
+      albums.push(held(43, 'ITUNES', '700', 'Group 1', { primaryType: 'Album' }));
+      listing = [];
+      musicBrainz.releaseGroupsOfArtist.mockResolvedValue([group(GROUP_NEW)]);
+      await service.syncDiscography(7);
+
+      expect(aliasIds()).toEqual(['ITUNES:900>42', `MUSICBRAINZ:${GROUP_NEW}>43`]);
+      expect(enrichment.adoptMusicBrainz).toHaveBeenCalledWith(43);
+    });
+
+    it('creates nothing when the discography is read again after a fold', async () => {
+      albums = [
+        held(42, 'MUSICBRAINZ', GROUP_HELD, 'The Nexus', { tracks: [] }),
+        held(43, 'ITUNES', '700', 'The Cover Up', { tracks: [] }),
+      ];
+      aliases = [
+        { source: 'ITUNES', sourceId: '900', albumId: 42 },
+        { source: 'MUSICBRAINZ', sourceId: GROUP_NEW, albumId: 43 },
+      ];
+      listing = [apple('900', 'Veridis Quo'), apple('700', 'The Cover Up')];
+      musicBrainz.releaseGroupsOfArtist.mockResolvedValue([group(GROUP_NEW)]);
+
+      await expect(service.syncDiscography(7)).resolves.toBe(true);
+      await expect(service.syncDiscography(7)).resolves.toBe(true);
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    it('lands another edition of a folded collection on the survivor', async () => {
+      albums = [held(42, 'MUSICBRAINZ', GROUP_HELD, 'The Nexus', { tracks: [] })];
+      aliases = [{ source: 'ITUNES', sourceId: '901', albumId: 42 }];
+      listing = [apple('900', 'Veridis Quo'), apple('901', 'Veridis Quo (Deluxe Edition)')];
+
+      await expect(addApple()).resolves.toMatchObject({ id: 42 });
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+      expect(ownerships()).toEqual(['user-b:42']);
     });
   });
 
@@ -1397,6 +1784,67 @@ describe('MusicRegistrationService', () => {
       });
       expect(catalog.album).not.toHaveBeenCalled();
       expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    // Spec 150, REQ-7 AC-9
+    it('links the caller to a registered Spotify album although Spotify is never enabled', async () => {
+      catalog.isEnabled.mockResolvedValue(false);
+      prisma.musicAlbum.findUnique.mockResolvedValue({ id: 100 });
+
+      await expect(
+        service.addAlbumByReference({ source: 'SPOTIFY', sourceId: 'sp-1' }, 'user-a'),
+      ).resolves.toMatchObject({ id: 100 });
+
+      expect(prisma.userMusicAlbum.createMany.mock.calls[0][0].data).toEqual([
+        { userId: 'user-a', albumId: 100 },
+      ]);
+      expect(catalog.album).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    // Spec 150, REQ-7
+    it('still refuses an unregistered Spotify album', async () => {
+      catalog.isEnabled.mockResolvedValue(false);
+
+      await expect(
+        service.addAlbumByReference({ source: 'SPOTIFY', sourceId: 'sp-1' }, 'user-a'),
+      ).rejects.toMatchObject({
+        response: { i18n: { key: 'error.music.catalog_source_disabled' } },
+      });
+      expect(prisma.userMusicAlbum.createMany).not.toHaveBeenCalled();
+    });
+
+    // Spec 150, REQ-6
+    it('resolves a folded catalog id to the album holding its alias', async () => {
+      prisma.musicAlbumAlias.findUnique.mockResolvedValue({ albumId: 100 });
+      musicBrainz.releaseGroup.mockResolvedValue(group(GROUP_NEW));
+
+      await expect(service.addAlbum(GROUP_NEW, 'user-a')).resolves.toMatchObject({ id: 100 });
+
+      expect(prisma.musicAlbumAlias.findUnique).toHaveBeenCalledWith({
+        where: { source_sourceId: { source: 'MUSICBRAINZ', sourceId: GROUP_NEW } },
+        select: { albumId: true },
+      });
+      expect(prisma.userMusicAlbum.createMany.mock.calls[0][0].data).toEqual([
+        { userId: 'user-a', albumId: 100 },
+      ]);
+      expect(musicBrainz.releaseGroup).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    // Spec 150, REQ-7
+    it('links the caller to an album holding that iTunes id only as an edition', async () => {
+      catalog.isEnabled.mockResolvedValue(false);
+      prisma.musicAlbumEdition.findUnique.mockResolvedValue({ albumId: 100 });
+
+      await expect(
+        service.addAlbumByReference({ source: 'ITUNES', sourceId: '901' }, 'user-a'),
+      ).resolves.toMatchObject({ id: 100 });
+
+      expect(prisma.userMusicAlbum.createMany.mock.calls[0][0].data).toEqual([
+        { userId: 'user-a', albumId: 100 },
+      ]);
+      expect(catalog.album).not.toHaveBeenCalled();
     });
 
     it('follows an artist registered from a Spotify link without asking any catalog', async () => {

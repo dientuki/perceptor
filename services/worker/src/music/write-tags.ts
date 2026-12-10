@@ -1,14 +1,15 @@
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { EncodeCancelledError } from '../encode/cancellation';
 import { cleanTagValue } from '../tags/perceptor-tags';
 import { perceptorVersion } from '../version';
+import { PYTHON_CHECKOUT_DIR, PYTHON_IMAGE_DIR, resolvePythonScript, runPythonScript } from './run-python';
 
 // Spec 128, REQ-7
 export interface MusicFileTags {
   title: string;
   artist: string;
+  // Spec 154, REQ-15 NFR-2
+  artists: string[];
   albumArtist: string;
   album: string;
   trackNumber: number;
@@ -47,6 +48,8 @@ export interface WriteMusicTagsInput {
   // Spec 144, REQ-6 REQ-7
   keepProvenance?: boolean;
   keepCoverWhenNone?: boolean;
+  // Spec 153, REQ-6
+  coverOnly?: boolean;
 }
 
 export interface WriteMusicTagsOptions {
@@ -58,11 +61,9 @@ export function capitalizeGenre(genre: string): string {
   return genre.charAt(0).toLocaleUpperCase() + genre.slice(1);
 }
 
-export const MUSIC_TAG_IMAGE_SCRIPT = '/opt/perceptor/python/music_tag.py';
-export const MUSIC_TAG_CHECKOUT_SCRIPT = resolve(__dirname, '../../python/music_tag.py');
+export const MUSIC_TAG_IMAGE_SCRIPT = `${PYTHON_IMAGE_DIR}/music_tag.py`;
+export const MUSIC_TAG_CHECKOUT_SCRIPT = resolve(PYTHON_CHECKOUT_DIR, 'music_tag.py');
 export const MUSIC_TAG_TIMEOUT_MS = 60_000;
-const STDERR_TAIL_CHARS = 2000;
-const KILL_GRACE_MS = 5_000;
 
 const CONTAINER_BY_EXTENSION: Record<string, MusicTagContainer> = {
   '.mp3': 'mp3',
@@ -83,7 +84,7 @@ export function musicTagContainer(path: string): MusicTagContainer {
 
 // Spec 128, T014
 export function resolveMusicTagScript(): string {
-  return existsSync(MUSIC_TAG_CHECKOUT_SCRIPT) ? MUSIC_TAG_CHECKOUT_SCRIPT : MUSIC_TAG_IMAGE_SCRIPT;
+  return resolvePythonScript('music_tag.py');
 }
 
 // Spec 136, REQ-5
@@ -112,85 +113,31 @@ export function buildProvenance(tags: MusicFileTags): ProvenanceRequest {
 }
 
 // Spec 128, REQ-7 REQ-8 REQ-9
-export function writeMusicTags(
+export async function writeMusicTags(
   input: WriteMusicTagsInput,
   signal: AbortSignal,
   options: WriteMusicTagsOptions = {},
 ): Promise<void> {
-  return new Promise((resolvePromise, reject) => {
-    if (signal.aborted) {
-      reject(new EncodeCancelledError());
-      return;
-    }
+  if (signal.aborted) throw new EncodeCancelledError();
+  const container = musicTagContainer(input.path);
 
-    let container: MusicTagContainer;
-    try {
-      container = musicTagContainer(input.path);
-    } catch (error) {
-      reject(error);
-      return;
-    }
-
-    const scriptPath = options.scriptPath ?? resolveMusicTagScript();
-    const timeoutMs = options.timeoutMs ?? MUSIC_TAG_TIMEOUT_MS;
-    const child = spawn('python3', [scriptPath], { stdio: ['pipe', 'ignore', 'pipe'] });
-    let stderr = '';
-    let cancelled = false;
-    let timedOut = false;
-    let settled = false;
-    let killTimer: NodeJS.Timeout | null = null;
-
-    const kill = () => {
-      if (child.exitCode !== null || child.signalCode !== null) return;
-      child.kill('SIGTERM');
-      killTimer = setTimeout(() => {
-        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-      }, KILL_GRACE_MS);
-    };
-    const onAbort = () => {
-      cancelled = true;
-      kill();
-    };
-    const timeout = setTimeout(() => {
-      timedOut = true;
-      kill();
-    }, timeoutMs);
-    const finish = (error: Error | null) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      if (killTimer) clearTimeout(killTimer);
-      signal.removeEventListener('abort', onAbort);
-      if (error) reject(error);
-      else resolvePromise();
-    };
-    signal.addEventListener('abort', onAbort);
-
-    child.stderr.on('data', (data: Buffer) => {
-      stderr = (stderr + data.toString('utf8')).slice(-STDERR_TAIL_CHARS);
-    });
-    child.stdin.on('error', () => {});
-    child.on('error', (error) => finish(new Error(`music tags: could not start python3: ${error.message}`)));
-    child.on('close', (code, closeSignal) => {
-      if (cancelled) {
-        finish(new EncodeCancelledError());
-      } else if (timedOut) {
-        finish(new Error(`music tags: timed out after ${timeoutMs} ms on ${input.path}: ${stderr.trim()}`));
-      } else if (code !== 0) {
-        finish(new Error(`music tags: exit ${code ?? closeSignal} on ${input.path}: ${stderr.trim()}`));
-      } else {
-        finish(null);
-      }
-    });
-
-    child.stdin.end(JSON.stringify({
-      path: input.path,
-      container,
-      tags: { ...input.tags, genres: input.tags.genres.map(capitalizeGenre) },
-      coverPath: input.coverPath,
-      provenance: buildProvenance(input.tags),
-      keepProvenance: input.keepProvenance === true,
-      keepCoverWhenNone: input.keepCoverWhenNone === true,
-    }));
-  });
+  await runPythonScript(
+    {
+      scriptPath: options.scriptPath ?? resolveMusicTagScript(),
+      request: {
+        path: input.path,
+        container,
+        tags: { ...input.tags, genres: input.tags.genres.map(capitalizeGenre) },
+        coverPath: input.coverPath,
+        provenance: buildProvenance(input.tags),
+        keepProvenance: input.keepProvenance === true,
+        keepCoverWhenNone: input.keepCoverWhenNone === true,
+        coverOnly: input.coverOnly === true,
+      },
+      label: 'music tags',
+      target: input.path,
+      timeoutMs: options.timeoutMs ?? MUSIC_TAG_TIMEOUT_MS,
+    },
+    signal,
+  );
 }

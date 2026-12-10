@@ -24,11 +24,13 @@ import type {
   MusicAddResult,
   MusicAlbum,
   MusicAlbumCleanResult,
+  MusicAlbumCompilationResult,
   MusicAlbumGenresResult,
   MusicAlbumRetagResult,
   MusicAlbumSort,
   MusicArtist,
   MusicArtistRefreshResult,
+  MusicAutoAcquireResult,
   MusicCandidatesResult,
   MusicCatalogReference,
   MusicEdition,
@@ -36,6 +38,8 @@ import type {
   MusicEditionsResult,
   MusicLibraryPage,
   MusicLibraryView,
+  MusicNewRelease,
+  MusicNewReleasesResult,
   MusicRemovalResult,
   MusicSearchOutcome,
   MusicSearchResults,
@@ -77,6 +81,10 @@ const TRACK_FIELDS = `
   audioCodec
   audioBitrateKbps
   artistCredit
+  artists {
+    name
+    artist { id }
+  }
   source
   cleanable
   lastError {
@@ -93,6 +101,8 @@ const RETAG_FIELDS = `
   status
   total
   processed
+  coverOnly
+  noCover
   retagged
   skippedAdopted
   missing
@@ -127,6 +137,8 @@ const CLEAN_FIELDS = `
   }
   removeAfter
   removed
+  switchAfter
+  switched
   startedAt
   finishedAt
 `;
@@ -214,6 +226,7 @@ const MUSIC_ARTIST_QUERY = `
       genres
       followed
       discographyPending
+      deviceIds
       source
       catalogLinks {
         source
@@ -224,6 +237,15 @@ const MUSIC_ARTIST_QUERY = `
       albums {
         ${ALBUM_SUMMARY_FIELDS}
       }
+      appearsOn {
+        album {
+          ${ALBUM_SUMMARY_FIELDS}
+        }
+        tracks {
+          id
+          title
+        }
+      }
     }
   }
 `;
@@ -233,6 +255,8 @@ const MUSIC_ALBUM_QUERY = `
     musicAlbum(id: $id) {
       ${ALBUM_SUMMARY_FIELDS}
       firstReleaseDate
+      autoAcquire
+      isNewRelease
       genres
       editionMbid
       editionSourceId
@@ -243,6 +267,8 @@ const MUSIC_ALBUM_QUERY = `
       downloadedTrackCount
       otherOwners
       genresEdited
+      compilation
+      deviceIds
       lastRetag {
         ${RETAG_FIELDS}
       }
@@ -255,6 +281,29 @@ const MUSIC_ALBUM_QUERY = `
       tracks {
         ${TRACK_FIELDS}
       }
+    }
+  }
+`;
+
+// Spec 155, REQ-2
+const NEW_MUSIC_RELEASES_QUERY = `
+  query NewMusicReleases {
+    newMusicReleases {
+      ${ALBUM_SUMMARY_FIELDS}
+      firstReleaseDate
+      autoAcquire
+      isNewRelease
+    }
+  }
+`;
+
+// Spec 155, REQ-3
+const SET_MUSIC_ALBUM_AUTO_ACQUIRE_MUTATION = `
+  mutation SetMusicAlbumAutoAcquire($albumId: Int!, $enabled: Boolean!) {
+    setMusicAlbumAutoAcquire(albumId: $albumId, enabled: $enabled) {
+      id
+      autoAcquire
+      inLibrary
     }
   }
 `;
@@ -309,11 +358,13 @@ const SET_MUSIC_ALBUM_EDITION_MUTATION = `
     $albumId: Int!
     $editionMbid: String
     $editionSourceId: String
+    $force: Boolean
   ) {
     setMusicAlbumEdition(
       albumId: $albumId
       editionMbid: $editionMbid
       editionSourceId: $editionSourceId
+      force: $force
     ) {
       id
     }
@@ -326,6 +377,15 @@ const SET_MUSIC_ALBUM_GENRES_MUTATION = `
     setMusicAlbumGenres(albumId: $albumId, genres: $genres) {
       id
       genres
+    }
+  }
+`;
+
+// Spec 154, REQ-4
+const SET_MUSIC_ALBUM_COMPILATION_MUTATION = `
+  mutation SetMusicAlbumCompilation($albumId: ID!, $compilation: Boolean!) {
+    setMusicAlbumCompilation(albumId: $albumId, compilation: $compilation) {
+      id
     }
   }
 `;
@@ -650,10 +710,11 @@ export async function addMusicAlbumAction({
   return { success: true, id: String(id) };
 }
 
-// Spec 125, REQ-8; Spec 142, REQ-13
+// Spec 125, REQ-8; Spec 142, REQ-13; Spec 151, REQ-2
 export async function setMusicAlbumEditionAction(
   albumId: string,
   edition: Pick<MusicEdition, "source" | "sourceId">,
+  force: boolean,
 ): Promise<MusicEditionSwitchResult> {
   const result = await runMutation<{
     setMusicAlbumEdition: { id: number } | null;
@@ -662,6 +723,7 @@ export async function setMusicAlbumEditionAction(
     ...(edition.source === "MUSICBRAINZ"
       ? { editionMbid: edition.sourceId }
       : { editionSourceId: edition.sourceId }),
+    ...(force ? { force } : {}),
   });
   if ("error" in result) return result;
   if (!result.data.setMusicAlbumEdition) return connectionFailed();
@@ -682,6 +744,20 @@ export async function setMusicAlbumGenresAction(
   if (!album) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, genres: album.genres };
+}
+
+// Spec 154, REQ-4 REQ-7
+export async function setMusicAlbumCompilationAction(
+  albumId: string,
+  compilation: boolean,
+): Promise<MusicAlbumCompilationResult> {
+  const result = await runMutation<{
+    setMusicAlbumCompilation: { id: number } | null;
+  }>(SET_MUSIC_ALBUM_COMPILATION_MUTATION, { albumId, compilation });
+  if ("error" in result) return result;
+  if (!result.data.setMusicAlbumCompilation) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
 }
 
 // Spec 144, REQ-5
@@ -879,4 +955,40 @@ export async function setMusicTrackYoutubeAction(
   if (!track) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, track };
+}
+
+// Spec 155, REQ-2
+export async function getNewMusicReleases(): Promise<MusicNewReleasesResult> {
+  const { data, errors } = await fetchGraphQL<{
+    newMusicReleases: MusicNewRelease[];
+  }>(NEW_MUSIC_RELEASES_QUERY);
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    return toActionError(errors[0]);
+  }
+
+  return { items: data?.newMusicReleases ?? [] };
+}
+
+// Spec 155, REQ-3
+export async function setMusicAlbumAutoAcquireAction(
+  albumId: string,
+  enabled: boolean,
+): Promise<MusicAutoAcquireResult> {
+  const result = await runMutation<{
+    setMusicAlbumAutoAcquire: Pick<
+      MusicAlbum,
+      "id" | "autoAcquire" | "inLibrary"
+    > | null;
+  }>(SET_MUSIC_ALBUM_AUTO_ACQUIRE_MUTATION, {
+    albumId: Number(albumId),
+    enabled,
+  });
+  if ("error" in result) return result;
+  const album = result.data.setMusicAlbumAutoAcquire;
+  if (!album) return connectionFailed();
+  revalidatePath("/");
+  revalidatePath("/music", "layout");
+  return { album };
 }

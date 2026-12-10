@@ -1,11 +1,17 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
+  DEFAULT_MUSIC_COVER_QUALITY,
   DEFAULT_MUSIC_COVER_SIZE,
   DEFAULT_MUSIC_GENRES_MAX,
   SETTINGS_CATALOG,
 } from '@/settings/settings.catalog';
+import {
+  COMPILATIONS_ALBUM_ARTIST_KEY,
+  DEFAULT_COMPILATIONS_ALBUM_ARTIST,
+} from '@/settings/compilations-album-artist';
+import { parseCreditedArtists } from '@/music/track-artists';
 import { MusicFileTags } from './entities/music-file-tags.entity';
-import { isVariousArtists } from './library-path';
 import { musicProvenance } from './provenance';
 
 export type MusicProvenance = ReturnType<typeof musicProvenance>;
@@ -20,6 +26,7 @@ export type TaggedTrack = {
   isrcs: unknown;
   artistCredit: string | null;
   artistMbids: unknown;
+  creditedArtists: Prisma.JsonValue;
   filePath: string | null;
 };
 
@@ -30,6 +37,7 @@ export type TaggedAlbum = {
   editionMbid: string | null;
   title: string;
   firstReleaseDate: string | null;
+  compilation: boolean;
 };
 
 // Spec 144, REQ-6
@@ -56,7 +64,7 @@ function yearOf(date: string | null): number | null {
 // Spec 138, REQ-1 REQ-6 REQ-10
 function intSetting(
   map: Record<string, string>,
-  key: 'music_cover_size' | 'music_genres_max',
+  key: 'music_cover_size' | 'music_genres_max' | 'music_cover_quality',
   fallback: number,
 ): number {
   const raw = map[key];
@@ -72,6 +80,16 @@ export function musicTagSettings(map: Record<string, string>) {
   return {
     coverSize: intSetting(map, 'music_cover_size', DEFAULT_MUSIC_COVER_SIZE),
     genresMax: intSetting(map, 'music_genres_max', DEFAULT_MUSIC_GENRES_MAX),
+    // Spec 153, REQ-2 NFR-6
+    coverQuality: intSetting(
+      map,
+      'music_cover_quality',
+      DEFAULT_MUSIC_COVER_QUALITY,
+    ),
+    // Spec 154, REQ-3 REQ-5
+    compilationsAlbumArtist:
+      map[COMPILATIONS_ALBUM_ARTIST_KEY]?.trim() ||
+      DEFAULT_COMPILATIONS_ALBUM_ARTIST,
   };
 }
 
@@ -169,7 +187,10 @@ export async function buildMusicFileTags(
   prisma: PrismaService,
   track: TaggedTrack,
   album: TaggedAlbum,
-  genresMax: number,
+  settings: Pick<
+    ReturnType<typeof musicTagSettings>,
+    'genresMax' | 'compilationsAlbumArtist'
+  >,
   provenance: MusicProvenance | null,
 ): Promise<MusicFileTags> {
   const artist = await prisma.musicArtist.findUniqueOrThrow({
@@ -194,16 +215,27 @@ export async function buildMusicFileTags(
   return {
     title: track.title,
     artist: track.artistCredit || artist.name,
-    albumArtist: artist.name,
+    albumArtist: album.compilation
+      ? settings.compilationsAlbumArtist
+      : artist.name,
     album: album.title,
     trackNumber: track.position,
     trackTotal,
     discNumber: track.discNumber,
     discTotal,
     year: yearOf(album.firstReleaseDate),
-    genres: await effectiveFilingGenres(prisma, album.id, artist.id, genresMax),
+    genres: await effectiveFilingGenres(
+      prisma,
+      album.id,
+      artist.id,
+      settings.genresMax,
+    ),
     isrc: strings(track.isrcs)[0] ?? null,
-    compilation: isVariousArtists(artist.mbid),
+    compilation: album.compilation,
+    // Spec 154, REQ-15
+    artists: parseCreditedArtists(track.creditedArtists).map(
+      (entry) => entry.name,
+    ),
     recordingMbid: track.recordingMbid,
     releaseMbid: album.editionMbid,
     releaseGroupMbid: album.mbid,

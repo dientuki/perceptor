@@ -10,6 +10,7 @@ import {
   STALE_DECISION_MS,
 } from './music-fallback.service';
 import { MusicReportsService } from './music-reports.service';
+import { MusicHoldReleaseService } from './music-hold-release.service';
 import { MusicCandidateKind } from './entities/music-candidate-kind.enum';
 import {
   createMusicHarness,
@@ -82,6 +83,8 @@ describe('MusicFallbackService', () => {
       h.cookies,
       h.convertQueue as unknown as MusicConvertQueueService,
       fallback,
+      h.hold,
+      h.release as unknown as MusicHoldReleaseService,
     );
   });
 

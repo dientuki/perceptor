@@ -1,3 +1,6 @@
+import { MusicReplaceService } from '@/music-acquisition/music-replace.service';
+import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { TitleStatusService } from '@/title-status/title-status.service';
 import type { ModuleRef } from '@nestjs/core';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
@@ -12,6 +15,8 @@ import { MusicLibraryService } from './music-library.service';
 import type { MusicRegistrationService } from './music-registration.service';
 import type { MusicSearchService } from './music-search.service';
 import { MusicResolver } from './music.resolver';
+import { TrackArtistLinksService } from './track-artist-links.service';
+import type { MusicNewReleasesService } from './music-new-releases.service';
 
 const USER: AuthPrincipal = { type: 'user', id: 'user-a', username: 'a', jti: 'a' };
 
@@ -38,12 +43,17 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
       {} as MusicEnrichmentService,
       {} as ModuleRef,
       { exists: jest.fn().mockResolvedValue(0) } as unknown as RedisService,
+      {} as MusicReplaceService,
+      {} as MusicConvertQueueService,
+      {} as TitleStatusService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
     );
     resolver = new MusicResolver(
       { assertMusicEnabled: jest.fn() } as unknown as MediaCapabilitiesService,
       {} as MusicSearchService,
       {} as MusicRegistrationService,
       library,
+      {} as MusicNewReleasesService,
     );
   });
 

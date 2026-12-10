@@ -15,7 +15,7 @@ import { findHeldFile } from '../music/held-file';
 import { placeWithoutReplace } from '../music/place-without-replace';
 import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { writeMusicTags } from '../music/write-tags';
-import { musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
+import { musicCoverQuality, musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
 import type { PreparedCover } from '../music/cover';
 import { KeyedError } from '../i18n/keyed-error';
 import {
@@ -111,7 +111,7 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
     throw err;
   }
 
-  const { inputPath, outputRoot, relativeStem, heldPrefixes, coverPath, coverSize, tags } = details;
+  const { inputPath, outputRoot, relativeStem, heldPrefixes, coverPath, coverSize, coverQuality, tags } = details;
   const extension = extname(inputPath);
   const relativePath = `${relativeStem}${extension}`;
   const finalPath = join(outputRoot, relativePath);
@@ -156,8 +156,8 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
       if (signal.aborted) throw new EncodeCancelledError();
 
       const before = await audioPacketMd5(inputPath, signal);
-      // Spec 138, REQ-3 NFR-3
-      cover = await prepareMusicCover(id, coverPath ?? null, musicCoverSize(coverSize), signal);
+      // Spec 138, REQ-3 NFR-3; Spec 153, REQ-2
+      cover = await prepareMusicCover(id, coverPath ?? null, musicCoverSize(coverSize), musicCoverQuality(coverQuality), signal);
       await writeMusicTags({ path: partPath, tags, coverPath: cover?.path ?? null }, signal);
       if (signal.aborted) throw new EncodeCancelledError();
       const after = await audioPacketMd5(partPath, signal);

@@ -7,6 +7,7 @@ import {
   getMusicAlbumEditionsAction,
   setMusicAlbumEditionAction,
 } from "@/actions/music";
+import AlbumReplaceWarning from "@/components/import/AlbumReplaceWarning";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { useDateMonthFirst } from "@/context/DateFormatContext";
@@ -15,6 +16,8 @@ import type { MusicEdition } from "@/types/music";
 
 type Props = {
   albumId: string;
+  libraryFileCount: number;
+  acquisitionInFlight: boolean;
   otherOwners: number;
   onClose: () => void;
 };
@@ -32,11 +35,18 @@ function formatPartialDate(date: string, monthFirst: boolean): string {
   return date;
 }
 
-// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12; Spec 142, REQ-13; Spec 148, REQ-10
-export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
+// Spec 125, REQ-8 AC-8 AC-9; Spec 126, REQ-9 AC-12; Spec 142, REQ-13; Spec 148, REQ-10; Spec 151, REQ-2
+export default function EditionModal({
+  albumId,
+  libraryFileCount,
+  acquisitionInFlight,
+  otherOwners,
+  onClose,
+}: Props) {
   const t = useTranslations("music.edition");
   const tSource = useTranslations("music.edition.source");
   const tErrors = useTranslations("errors");
+  const tReplace = useTranslations("music.replace");
   const router = useRouter();
   const monthFirst = useDateMonthFirst();
   const [editions, setEditions] = useState<MusicEdition[] | null>(null);
@@ -44,6 +54,7 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isPending, setIsPending] = useState(false);
+  const [replaceRequired, setReplaceRequired] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,19 +87,33 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
   const current =
     editions?.find((edition) => edition.selected)?.sourceId ?? null;
 
-  const handleConfirm = async () => {
+  const chosen = editions?.find((item) => item.sourceId === selected);
+  const needsWarning =
+    chosen !== undefined &&
+    chosen.sourceId !== current &&
+    (libraryFileCount > 0 || acquisitionInFlight || replaceRequired);
+
+  const sourceLabel = (edition: MusicEdition) =>
+    tSource.has(edition.source) ? tSource(edition.source) : edition.source;
+
+  const switchEdition = async ({ force }: { force: boolean }) => {
     const edition = editions?.find((item) => item.sourceId === selected);
     if (!edition) return;
     setIsPending(true);
     setError(null);
     setLoadFailed(false);
     try {
-      const result = await setMusicAlbumEditionAction(albumId, {
-        source: edition.source,
-        sourceId: edition.sourceId,
-      });
+      const result = await setMusicAlbumEditionAction(
+        albumId,
+        { source: edition.source, sourceId: edition.sourceId },
+        force,
+      );
       if ("error" in result) {
         setError(result.error);
+        if (result.errorKey === "error.music.album_replace_required") {
+          setReplaceRequired(true);
+          router.refresh();
+        }
         if (result.errorKey === "error.music.edition_not_in_album") {
           // Spec 142, REQ-13
           const reloaded = await getMusicAlbumEditionsAction(albumId);
@@ -110,6 +135,10 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
       setIsPending(false);
     }
   };
+
+  const handleConfirm = () => switchEdition({ force: false });
+
+  const handleReplaceConfirm = () => switchEdition({ force: true });
 
   return (
     <Modal isOpen onClose={onClose} className="max-w-[640px] m-4">
@@ -143,9 +172,7 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
               <legend className="sr-only">{t("title")}</legend>
               {editions.map((edition) => {
                 const meta = [
-                  tSource.has(edition.source)
-                    ? tSource(edition.source)
-                    : edition.source,
+                  sourceLabel(edition),
                   edition.date
                     ? formatPartialDate(edition.date, monthFirst)
                     : null,
@@ -166,7 +193,11 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
                       name="music-edition"
                       value={edition.sourceId}
                       checked={selected === edition.sourceId}
-                      onChange={() => setSelected(edition.sourceId)}
+                      onChange={() => {
+                        setSelected(edition.sourceId);
+                        setError(null);
+                        setReplaceRequired(false);
+                      }}
                       className="mt-1 size-4 accent-brand-500"
                     />
                     <span className="min-w-0">
@@ -192,6 +223,21 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
               })}
             </fieldset>
           )}
+          {needsWarning && (
+            <AlbumReplaceWarning
+              variant="switch"
+              target={[
+                sourceLabel(chosen),
+                chosen.title,
+                chosen.date ? formatPartialDate(chosen.date, monthFirst) : null,
+              ]
+                .filter((part) => part !== null && part !== "")
+                .join(" · ")}
+              files={libraryFileCount}
+              inFlight={acquisitionInFlight}
+              otherOwners={otherOwners}
+            />
+          )}
         </div>
         <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
           <Button size="sm" variant="outline" type="button" onClick={onClose}>
@@ -199,11 +245,16 @@ export default function EditionModal({ albumId, otherOwners, onClose }: Props) {
           </Button>
           <Button
             size="sm"
+            variant={needsWarning ? "danger" : "primary"}
             type="button"
             disabled={isPending || !selected || selected === current}
-            onClick={handleConfirm}
+            onClick={needsWarning ? handleReplaceConfirm : handleConfirm}
           >
-            {isPending ? t("saving") : t("confirm")}
+            {isPending
+              ? t("saving")
+              : needsWarning
+                ? tReplace("confirm")
+                : t("confirm")}
           </Button>
         </div>
       </div>

@@ -1,8 +1,10 @@
 import { MusicCatalogSource, Prisma } from '@prisma/client';
-import { CatalogGenre, CatalogTrack } from './catalog/types';
+import { CatalogGenre, CatalogTrack, CatalogTrackArtist } from './catalog/types';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
+import { MusicTrackArtist } from './entities/music-track-artist.entity';
+import { parseCreditedArtists } from './track-artists';
 
 export const GENRE_INCLUDE = {
   genres: { select: { votes: true, genre: { select: { name: true } } } },
@@ -13,6 +15,18 @@ export const ALBUM_GENRE_INCLUDE = {
   ...GENRE_INCLUDE,
   genreOverrides: { select: { position: true, genre: { select: { name: true } } } },
 } as const;
+
+// Spec 154, REQ-10
+export const TRACK_ARTISTS_INCLUDE = {
+  album: { select: { compilation: true } },
+  trackArtists: {
+    select: { position: true, name: true, artist: { include: GENRE_INCLUDE } },
+  },
+} as const;
+
+export type TrackArtistsRow = Prisma.MusicTrackGetPayload<{
+  include: typeof TRACK_ARTISTS_INCLUDE;
+}>;
 
 export type MusicAlbumRow = Prisma.MusicAlbumGetPayload<{ include: typeof ALBUM_GENRE_INCLUDE }>;
 export type MusicArtistRow = Prisma.MusicArtistGetPayload<{ include: typeof GENRE_INCLUDE }>;
@@ -67,6 +81,7 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
         : (row.editionSourceId ?? row.sourceId),
     barcode: row.barcode,
     status: row.status,
+    compilation: row.compilation,
   };
 }
 
@@ -84,6 +99,19 @@ export function toMusicArtist(row: MusicArtistRow): MusicArtist {
     thumbUrl: row.thumbUrl || null,
     discographySyncedAt: row.discographySyncedAt,
   };
+}
+
+// Spec 154, REQ-10 REQ-11
+export function toMusicTrackArtists(
+  row: Pick<TrackArtistsRow, 'creditedArtists' | 'album' | 'trackArtists'>,
+): MusicTrackArtist[] {
+  if (!row.album?.compilation) return [];
+  return parseCreditedArtists(row.creditedArtists).map((entry, position) => {
+    const link = row.trackArtists.find(
+      (candidate) => candidate.position === position && candidate.name === entry.name.slice(0, 512),
+    );
+    return { name: entry.name, artist: link?.artist ? toMusicArtist(link.artist) : null };
+  });
 }
 
 export function toMusicTrack(row: MusicTrackRow): MusicTrack {
@@ -105,6 +133,18 @@ export function toMusicTrack(row: MusicTrackRow): MusicTrack {
   };
 }
 
+const MAX_ARTIST_NAME = 512;
+
+// Spec 154, REQ-10
+export function creditedArtistData(artists: CatalogTrackArtist[] | undefined) {
+  return (artists ?? []).map((artist) => ({
+    name: artist.name.slice(0, MAX_ARTIST_NAME),
+    mbid: artist.mbid,
+    source: artist.source,
+    sourceId: artist.sourceId,
+  }));
+}
+
 export function trackData(tracks: CatalogTrack[]) {
   return tracks.map((track) => ({
     recordingMbid: track.recordingMbid,
@@ -116,6 +156,8 @@ export function trackData(tracks: CatalogTrack[]) {
     // Spec 128, REQ-12
     artistCredit: track.artistCredit,
     artistMbids: track.artistMbids,
+    // Spec 154, REQ-10
+    creditedArtists: creditedArtistData(track.artists),
     // Spec 139, REQ-5
     recordingDisambiguation: track.recordingDisambiguation?.slice(0, 512) ?? null,
     // Spec 142, REQ-7

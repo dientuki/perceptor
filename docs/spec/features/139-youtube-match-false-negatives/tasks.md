@@ -1,6 +1,6 @@
 ---
 title: YouTube Music Matching False Negatives — Tasks
-last_updated: 2026-12-05
+last_updated: 2026-12-10
 status: Done
 ---
 
@@ -72,7 +72,7 @@ change, never reset or revert it.
       against that effective key, then writes it with `retryable` as sent. Spec cases: with and
       without cookies, and a repeated identical report acknowledged `true`, not `download_gone`.
       → T001
-      *Done when:* `bin/cli api npx --no tsc --noEmit` and `bin/npm api test` pass, including
+      *Done when:* `bin/cli api npx --no -- tsc --noEmit` and `bin/npm api test` pass, including
       `messages.en.spec.ts`.
 
 ### Group 2 — consumers
@@ -101,7 +101,7 @@ that reads the new field or sends the new key waits for the `api` task that prod
       `versionMismatch` treats the disambiguation's words as allowed. Tests: a `(Live at …)`
       candidate passes with a `live, …` disambiguation and fails without one (`score.spec.ts`); the
       job hands the disambiguation to scoring (`music-track.job.spec.ts`). → T005, T008
-      *Done when:* `bin/cli music npx --no tsc --noEmit` and `bin/npm music test` pass.
+      *Done when:* `bin/cli music npx --no -- tsc --noEmit` and `bin/npm music test` pass.
 - [x] **T010** `[music] [P]` REQ-7 in `src/download/classify-failure.ts`: new `age_restricted` kind
       (`/sign in to confirm your age/i`, `/age[- ]restricted/i`), checked before `UNAVAILABLE` and
       removed from it, `retryable: true`, key `ERROR_MUSIC_AGE_RESTRICTED` in
@@ -117,7 +117,7 @@ that reads the new field or sends the new key waits for the `api` task that prod
 - [x] **T012** `[web] [P]` Add `errors.music.age_restricted` and
       `errors.music.age_restricted_with_cookies` to `messages/es.json` (the spec's exact strings) and
       `messages/en.json` (the plan's English). No component change. → T006
-      *Done when:* `bin/cli web npx --no tsc --noEmit`, `bin/npm web run lint` and
+      *Done when:* `bin/cli web npx --no -- tsc --noEmit`, `bin/npm web run lint` and
       `bin/cli web node scripts/check-messages.mjs` pass.
       *Result:* typecheck 0 errors, parity OK (1330 keys); `bin/npm web run lint` fails with 133
       pre-existing errors, none in `messages/` (`biome check` on both catalogs is clean).
@@ -173,6 +173,122 @@ that reads the new field or sends the new key waits for the `api` task that prod
       `music/plan.md`, `web/plan.md` and `status: Done` here. → T015, T016, T017, T018
       *Done when:* every AC is ticked or names its blocker in `docs/spec/pending-acs.md`, and every
       file in the feature directory carries its final status.
+
+## Amendments 0.5.0 tasks
+
+Spec REQ-10 to REQ-14, NFR-6, NFR-7, AC-12 to AC-19; plans § "Amendments 0.5.0". `music` only:
+no `[api]`, `[web]`, `[worker]` or `[infra]` task, and no contract change (`plan.md` § Amendments
+0.5.0 › Contract Freeze). Every `[music]` task stays inside `services/music/`.
+
+### Group 5 — scorer and search (`music`)
+
+- [x] **T020** `[music] [P]` REQ-10a in `src/match/score.ts`: add `radio mix`, `club mix`, `house
+      mix`, `extended mix`, `dance mix`, `dub mix` to `VERSION_MARKERS`; `mix`, `stereo`, `mono`
+      stay noise words. Unit cases in `score.spec.ts` per `music/plan.md` § Amendments 0.5.0 › Tests.
+      *Done when:* `bin/npm music test` passes with `(Hip Hop Radio Mix)`/`(House Radio Mix)` refused
+      and `(2019 Mix)`, `(Stereo Mix)`, `(Radio Edit)` passing; `bin/npm music run measure-matching`
+      still shows 100 % precision and no track lost against the 0.3.0 table.
+- [x] **T021** `[music]` REQ-10 in `score.ts`: read the names in a `FEAT_PREFIX` bracket or a
+      trailing `FEAT_CLAUSE` of the raw candidate title, split on `,`, `&`, ` and `, and take
+      `artistScore = max(channel, clause, artist-in-title)` through the existing
+      `artistSimilarity`/`channelSimilarity`. → T020
+      *Done when:* `bin/npm music test` passes with the Aretha Franklin `(Album Edit) (feat. Whitney
+      Houston)` case passing, the same title without the clause failing on artist, `(With Lyrics)`
+      still failing, and a featured `(Live …)`/`(House Radio Mix)` still refused; `measure-matching`
+      as in T020.
+- [x] **T022** `[music]` REQ-13 in `oneEditApart`: an equal-length pair differing only by two
+      adjacent letters swapped is one edit; the 5-letter rule is unchanged. → T021
+      *Done when:* `bin/npm music test` passes with `Bradinksy` = `Bradinsky`, a 4-letter swap and a
+      two-edit word not matching (AC-18).
+- [x] **T023** `[music] [P]` REQ-11 in `src/match/search.ts`: extract the song/video search block
+      into one function; after the album fallback, when nothing passed, run it once more with
+      `<artist> <track title> <shortAlbumName(album)>`, skipped with no album or when the normalized
+      album equals the normalized track title; add only passing results, deduped by `videoId`;
+      `artistChannels` from both song searches; the fallback's error policy (abort and
+      `isBlockedRequestError` rethrown, anything else keeps the earlier candidates). Cases in
+      `search.spec.ts` per `music/plan.md`.
+      *Done when:* `bin/npm music test` passes with the REQ-11 cases, including a 429 and an abort
+      reaching the caller and another error keeping the earlier candidates (AC-17).
+- [x] **T024** `[docs] [P]` REQ-12 diagnosis (dev stack up, live YouTube). For *I Will Always Love
+      You: The Best Of Whitney Houston* and *The Very Best of UB40: 1980-2000*, trace the album
+      fallback with a throwaway script kept out of the repository: the album search's raw results,
+      then `plausibleRecord`, the item `author` against `sameArtist`, `readAlbum`'s header artist, and
+      whether `I Learned From the Best (Radio Edit)` / `The Earth Dies Screaming (Edit)` /
+      `Sing Our Own Song` are among the album's tracks.
+      *Done when:* `spec.md` § Amendments 0.5.0 has a "REQ-12 diagnosis" paragraph naming the cause
+      with the observed values, and `music/plan.md` § Amendments 0.5.0 step 5 names the change, or
+      "no code change" with REQ-12 struck as YouTube Music not listing the albums.
+- [x] **T025** `[music]` REQ-12 as written in `music/plan.md` step 5, with a `search.spec.ts` case
+      built from the result shape T024 recorded. If step 5 says "no code change", close the task with
+      that note and no diff. → T024, T023
+      *Done when:* `bin/npm music test` passes with the new case; `bin/cli music npx --no tsx
+      scripts/search-track.ts "Whitney Houston" "I Learned From the Best" "I Will Always Love You:
+      The Best Of Whitney Houston" 237000` lists a candidate from that album (or T024 recorded that
+      YouTube Music does not list it).
+      *Note:* the album fallback cannot supply the track: on the album pages it is a `video` row (spec
+      Amendments, REQ-12 diagnosis). AC-15 is checked in T030.
+- [x] **T026** `[music]` Update `services/music/CLAUDE.md`: "Matching and its measurement" gains
+      REQ-10, REQ-10a, REQ-11, REQ-12 (if any) and REQ-13; "Tests" drops `search.ts` from "Not
+      tested on purpose". → T022, T025
+      *Done when:* the section describes each rule as shipped and `bin/comments music` passes.
+
+### Group 6 — corpus and measurement
+
+- [x] **T027** `[docs]` REQ-14 fixtures. From `ptor` (read-only `SELECT` on `ptor-db-1`), build
+      `albums.json` for Whitney Houston *I Will Always Love You: The Best Of Whitney Houston*,
+      Vomitron *No NES for the Wicked (Reset)* and UB40 *The Very Best of UB40: 1980-2000*: each
+      track's title, duration and `recordingDisambiguation`. Record with `bin/cli music npx --no tsx
+      scripts/record-matching.ts <albums.json>` (dev stack, live YouTube) after T025. Mark
+      `acceptable` by hand: the video `ptor` holds where it was chosen from YouTube, otherwise checked
+      by hand; the six manual Vomitron tracks and `Sing Our Own Song` carry the user's pick, so they
+      measure as known misses (REQ-14). `acceptable: []` only with a `note` that YouTube has no right
+      video. → T025
+      *Done when:* three new files under `services/music/fixtures/matching/`; every track has
+      `acceptable` filled or an empty list with its `note`.
+- [x] **T028** `[docs]` Measure (AC-12): `bin/npm music run measure-matching` over the 16 albums;
+      record both scenario tables in `spec.md` § Amendments 0.5.0. A wrong pick stops the feature: a
+      new `[music]` task narrows the rule (NFR-1), the pick is never marked acceptable. → T027, T022
+      *Done when:* the Amendments hold the output, precision is 100 % in both scenarios, and no track
+      that matched in 0.3.0 misses.
+- [x] **T029** `[docs] [P]` NFR-6 production check (AC-19): export every automatically matched
+      track's stored candidates from `ptor` (read-only), score them with the new `score.ts` in a
+      throwaway Node container over `services/music`, compare with the stored choice. A changed pick
+      is not decided here: list it and ask the user (regression or corrected pick), then record the
+      answer. → T022
+      *Done when:* the Amendments record "N of N unchanged", or each changed pick with the user's
+      decision.
+
+### Group 7 — verification and docs
+
+- [x] **T030** `[docs]` Live check of AC-13 to AC-16 on the dev stack. Run `scripts/search-track.ts`
+      with each track's `ptor` title, album and duration; it runs the same `searchYoutubeMusic` +
+      `scoreCandidates` as the job's matching step. A real acquisition is not required: dev and
+      `ptor` share `/mnt/perceptor`, and filing would write into the production library. Run one
+      only if the dev library is pointed elsewhere. Tracks:
+      - `It Isn't It Wasn't, It Ain't Never Gonna Be` (AC-13);
+      - `Kalinka` and `The Soviet Mind Game` (AC-14);
+      - `The Earth Dies Screaming` and `I Learned From the Best` (AC-15);
+      - `Filtered Blow`, `Troika`, `Bradinksy`, `Korobeyniki` and `Sing Our Own Song` (AC-16).
+      → T025
+      *Done when:* each AC has the chosen id (or "none") recorded under a "Live pass (0.5.0)" heading
+      here. An AC that YouTube Music cannot satisfy is struck in the Amendments with that output
+      (AC-14, AC-15).
+- [x] **T031** `[docs]` Root `CLAUDE.md` "Find release" row: one sentence on 0.5.0 (featured artist,
+      named mixes as markers, album-qualified search, the REQ-12 outcome, transposition). Append a
+      `docs/spec/history.md` entry. `docs/spec/graphql-contract.md` is unchanged (no delta). → T026,
+      T028
+      *Done when:* the row mentions 0.5.0 and `bin/comments` passes.
+- [x] **T032** `[docs]` Walk AC-12 to AC-19 in `spec.md`, tick each verified box, run
+      `bin/pending-acs`, set `status: Implemented` on `spec.md`, `plan.md` and `music/plan.md`
+      (`api/plan.md` and `web/plan.md` stay `Implemented`), and `status: Done` here. → T028, T029,
+      T030, T031
+      *Done when:* every 0.5.0 AC is ticked or names its blocker in `docs/spec/pending-acs.md`, and
+      every file carries its final status.
+
+## Live pass (0.5.0)
+
+Recorded in `spec.md` § Amendments 0.5.0 › Live pass: AC-13 holds, AC-14 struck, AC-15 and AC-16
+open.
 
 ## Live pass (T017, 2026-12-05, dev stack)
 

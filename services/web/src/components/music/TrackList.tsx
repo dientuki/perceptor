@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import AcquireTrackButton from "@/components/music/AcquireTrackButton";
@@ -49,7 +50,7 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11
 export default function TrackList({ tracks, owned, albumArtist }: Props) {
   const t = useTranslations("music.album");
   const tAcquisition = useTranslations("music.acquisition");
@@ -97,12 +98,34 @@ export default function TrackList({ tracks, owned, albumArtist }: Props) {
                     </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       {track.title}
-                      {track.artistCredit !== null &&
+                      {track.artists.length > 0 ? (
+                        <div className="text-theme-sm text-gray-500 dark:text-gray-400">
+                          {track.artists.map((credit, index) => (
+                            <span
+                              key={`${credit.name}-${credit.artist?.id ?? ""}`}
+                            >
+                              {index > 0 && ", "}
+                              {credit.artist ? (
+                                <Link
+                                  href={`/music/artists/${credit.artist.id}`}
+                                  className="text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                                >
+                                  {credit.name}
+                                </Link>
+                              ) : (
+                                credit.name
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        track.artistCredit !== null &&
                         track.artistCredit !== albumArtist && (
                           <div className="text-theme-sm text-gray-500 dark:text-gray-400">
                             {track.artistCredit}
                           </div>
-                        )}
+                        )
+                      )}
                       {track.lastError && (
                         <DownloadErrorLine error={track.lastError} />
                       )}

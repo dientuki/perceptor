@@ -19,6 +19,14 @@ export interface CatalogArtist {
   genres: CatalogGenre[];
 }
 
+// Spec 154, REQ-10
+export interface CatalogTrackArtist {
+  name: string;
+  mbid: string | null;
+  source: MusicCatalogSource;
+  sourceId: string | null;
+}
+
 export interface CatalogTrack {
   recordingMbid: string | null;
   discNumber: number;
@@ -28,6 +36,8 @@ export interface CatalogTrack {
   isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
+  // Spec 154, REQ-10
+  artists: CatalogTrackArtist[];
   // Spec 139, REQ-5
   recordingDisambiguation: string | null;
   // Spec 142, REQ-7 REQ-12
@@ -49,13 +59,16 @@ export interface CatalogAlbum {
   coverOriginalUrl: string | null;
   genres: CatalogGenre[];
   tracks: CatalogTrack[];
+  // Spec 154, REQ-2
+  compilation: boolean;
   // Spec 142, REQ-5 REQ-6
   storefront?: string;
   trackCount?: number;
 }
 
 // Spec 140, REQ-4 REQ-12
-export type CatalogAlbumSummary = Omit<CatalogAlbum, 'tracks' | 'editionMbid'> & {
+export type CatalogAlbumSummary = Omit<CatalogAlbum, 'tracks' | 'editionMbid' | 'compilation'> & {
+  compilation?: boolean;
   artistName: string;
   artistSourceId: string | null;
   artistMbid: string | null;

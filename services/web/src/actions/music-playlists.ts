@@ -61,6 +61,7 @@ const MUSIC_PLAYLIST_QUERY = `
   query MusicPlaylist($id: Int!) {
     musicPlaylist(id: $id) {
       ${PLAYLIST_SUMMARY_FIELDS}
+      deviceIds
       entries {
         position
         spotifyTrackId

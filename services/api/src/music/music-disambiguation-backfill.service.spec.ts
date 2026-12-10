@@ -95,6 +95,7 @@ function release(mbid: string): MbReleaseDetail {
     artistCredit: null,
     artistMbids: [],
     recordingDisambiguation,
+    artists: [],
   });
   return {
     mbid,

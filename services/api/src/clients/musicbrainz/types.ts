@@ -1,3 +1,5 @@
+import type { CatalogTrackArtist } from '@/music/catalog/types';
+
 // https://musicbrainz.org/doc/MusicBrainz_API
 
 export interface MbRawGenre {
@@ -90,6 +92,11 @@ export interface MbRawRelease {
   barcode?: string | null;
   media?: MbRawMedium[];
   'release-group'?: { id: string };
+  'artist-credit'?: MbRawArtistCredit[];
+}
+
+export interface MbRawReleaseSearch {
+  releases?: MbRawRelease[];
 }
 
 export interface MbRawArtistSearch {
@@ -153,6 +160,13 @@ export interface MbEdition {
   barcode?: string | null;
 }
 
+// Spec 142, REQ-26
+export interface MbReleaseSearchHit extends MbEdition {
+  releaseGroupMbid: string;
+  artistMbid: string | null;
+  artistName: string;
+}
+
 export interface MbTrack {
   recordingMbid: string;
   discNumber: number;
@@ -162,6 +176,8 @@ export interface MbTrack {
   isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
+  // Spec 154, REQ-10
+  artists: CatalogTrackArtist[];
   // Spec 139, REQ-5
   recordingDisambiguation: string | null;
 }

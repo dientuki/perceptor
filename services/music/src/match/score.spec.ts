@@ -8,7 +8,15 @@
 import { describe, expect, it } from 'vitest';
 import { loadMatchingFixtures } from '../../scripts/matching-fixture';
 import type { SearchCandidate, TrackQuery } from './candidate';
-import { durationToleranceMs, MAX_KEPT_CANDIDATES, MATCH_THRESHOLD, scoreCandidate, scoreCandidates } from './score';
+import {
+  durationToleranceMs,
+  MAX_KEPT_CANDIDATES,
+  MATCH_THRESHOLD,
+  plausibleRecord,
+  scoreCandidate,
+  scoreCandidates,
+  shortAlbumName,
+} from './score';
 
 const corpus = loadMatchingFixtures().flatMap((fixture) => fixture.tracks);
 
@@ -97,6 +105,7 @@ describe('scoreCandidates: a track whose official upload sits on a VIDEO result 
       const videos = entry.candidates.filter((c) => c.kind !== 'SONG');
       const reachable = videos.filter(
         (c) =>
+          c.kind === 'VIDEO' &&
           entry.acceptable.includes(c.videoId) &&
           c.durationMs !== null &&
           entry.track.durationMs !== null &&
@@ -350,5 +359,144 @@ describe('scoreCandidates: a live recording is matched only when MusicBrainz say
   it('allows only the markers the disambiguation names', () => {
     const acoustic = candidate({ videoId: 'acoustic000', title: 'Metropolis Part I (Live Acoustic)', channel: 'Dream Theater', durationMs: 601_000 });
     expect(scoreCandidate(liveTrack('live, 2006-04-01'), acoustic).passed).toBe(false);
+  });
+});
+
+describe('scoreCandidates: a named mix is another version, a year or stereo mix is not (spec 139 0.5.0)', () => {
+  const track: TrackQuery = {
+    artistName: 'Whitney Houston',
+    trackTitle: 'It Isn’t, It Wasn’t, It Ain’t Never Gonna Be',
+    albumTitle: 'I Will Always Love You: The Best Of Whitney Houston',
+    durationMs: 290_600,
+  };
+  const mixed = (suffix: string) =>
+    candidate({ videoId: 'namedmix000', title: `It Isn't, It Wasn't, It Ain't Never Gonna Be ${suffix}`, channel: 'Whitney Houston', durationMs: 293_000 });
+
+  it('refuses a named mix the track does not name', () => {
+    for (const suffix of ['(Hip Hop Radio Mix)', '(House Radio Mix)', '(Club Mix)', '(Extended Mix)', '(Dance Mix)', '(Dub Mix)']) {
+      expect(scoreCandidate(track, mixed(suffix)).passed, suffix).toBe(false);
+    }
+  });
+
+  it('accepts the mix the track title, album or disambiguation names', () => {
+    const title = { ...track, trackTitle: `${track.trackTitle} (Radio Mix)` };
+    expect(scoreCandidate(title, mixed('(Radio Mix)')).passed).toBe(true);
+    expect(scoreCandidate({ ...track, recordingDisambiguation: 'radio mix' }, mixed('(Radio Mix)')).passed).toBe(true);
+    expect(scoreCandidate(title, mixed('(Club Mix)')).passed).toBe(false);
+  });
+
+  it('keeps passing a year mix, a stereo or mono mix, a bare mix and a radio edit', () => {
+    for (const suffix of ['(2019 Mix)', '(Stereo Mix)', '(Mono Mix)', '(Mix)', '(Radio Edit)']) {
+      expect(scoreCandidate(track, mixed(suffix)).passed, suffix).toBe(true);
+    }
+  });
+});
+
+describe('scoreCandidates: a guest credit in the title counts as the artist (spec 139 0.5.0)', () => {
+  const duet: TrackQuery = {
+    artistName: 'Whitney Houston',
+    trackTitle: 'It Isn’t, It Wasn’t, It Ain’t Never Gonna Be',
+    albumTitle: 'I Will Always Love You: The Best Of Whitney Houston',
+    durationMs: 290_600,
+  };
+  const aretha = (suffix: string) =>
+    candidate({ videoId: 'IZhd9nU5iqo', title: `It Isn't, It Wasn't, It Ain't Never Gonna Be ${suffix}`, channel: 'Aretha Franklin', durationMs: 290_000 });
+
+  it('passes another artist\'s result that features the track artist', () => {
+    expect(scoreCandidate(duet, aretha('(Album Edit) (feat. Whitney Houston)')).passed).toBe(true);
+  });
+
+  it('fails the same title without the clause on artist', () => {
+    expect(scoreCandidate(duet, aretha('(Album Edit)')).passed).toBe(false);
+  });
+
+  it('reads trailing, square-bracketed, with and multi-name clauses', () => {
+    for (const suffix of [
+      'feat. Whitney Houston',
+      '[ft. Whitney Houston]',
+      '(featuring Whitney Houston)',
+      '(with Whitney Houston)',
+      'ft Whitney Houston - Remastered',
+      '(feat. Cissy Houston & Whitney Houston)',
+      '(feat. Cissy Houston, Whitney Houston)',
+      '(feat. Cissy Houston and Whitney Houston)',
+    ]) {
+      expect(scoreCandidate(duet, aretha(suffix)).passed, suffix).toBe(true);
+    }
+  });
+
+  it('keeps an artist whose own name holds an ampersand', () => {
+    const track: TrackQuery = { artistName: 'Simon & Garfunkel', trackTitle: 'The Boxer', albumTitle: 'Bridge over Troubled Water', durationMs: 308_000 };
+    const guest = candidate({ videoId: 'boxerfeat00', title: 'The Boxer (feat. Simon & Garfunkel)', channel: 'Someone Else', durationMs: 308_000 });
+    expect(scoreCandidate(track, guest).passed).toBe(true);
+  });
+
+  it('never reads (With Lyrics) or another guest as the track artist', () => {
+    expect(scoreCandidate(duet, aretha('(With Lyrics)')).passed).toBe(false);
+    expect(scoreCandidate(duet, aretha('(feat. Cissy Houston)')).passed).toBe(false);
+  });
+
+  it('still refuses a live take or a named mix featuring the track artist', () => {
+    expect(scoreCandidate(duet, aretha('(Live) (feat. Whitney Houston)')).passed).toBe(false);
+    expect(scoreCandidate(duet, aretha('(House Radio Mix) (feat. Whitney Houston)')).passed).toBe(false);
+  });
+});
+
+describe('scoreCandidates: two adjacent letters swapped are one typo (spec 139 0.5.0)', () => {
+  const vomitron = (trackTitle: string): TrackQuery => ({
+    artistName: 'Vomitron',
+    trackTitle,
+    albumTitle: 'No NES for the Wicked (Reset)',
+    durationMs: 200_000,
+  });
+  const song = (title: string) => candidate({ videoId: 'vomitron000', title, channel: 'Vomitron', durationMs: 200_000 });
+
+  it('scores Bradinksy as the same title as Bradinsky', () => {
+    const swapped = scoreCandidate(vomitron('Bradinksy'), song('Bradinsky'));
+    expect(swapped.passed).toBe(true);
+    expect(swapped.score).toBe(scoreCandidate(vomitron('Bradinsky'), song('Bradinsky')).score);
+  });
+
+  it('never forgives a swap in a four-letter word', () => {
+    expect(scoreCandidate(vomitron('Form'), song('From')).passed).toBe(false);
+  });
+
+  it('never forgives two edits', () => {
+    for (const title of ['Bradinksi', 'Rbadinksy', 'Bradiknsy']) {
+      expect(scoreCandidate(vomitron('Bradinsky'), song(title)).passed, title).toBe(false);
+    }
+  });
+});
+
+describe('shortAlbumName and plausibleRecord: a compilation year range never hides the record (spec 139 0.5.0)', () => {
+  it('strips a trailing year range with whatever joins it to the title', () => {
+    for (const title of [
+      'The Very Best of UB40: 1980-2000',
+      'The Very Best of UB40 1980-2000',
+      'The Very Best of UB40 (1980-2000)',
+      'The Very Best of UB40 [1980 - 2000]',
+      'The Very Best of UB40, 1980–2000',
+      'The Very Best of UB40 - 1980–2000',
+    ]) {
+      expect(shortAlbumName(title), title).toBe('The Very Best of UB40');
+    }
+  });
+
+  it('keeps a single year, a range that is not trailing and a title that is only a range', () => {
+    for (const title of ['Greatest Hits 1999', '1989', '1980-2000', '(1980-2000)', 'The 1980-2000 Collection']) {
+      expect(shortAlbumName(title), title).toBe(title);
+    }
+  });
+
+  it('accepts the record YouTube Music titles without the range, never another one', () => {
+    const track: TrackQuery = {
+      artistName: 'UB40',
+      trackTitle: 'The Earth Dies Screaming',
+      albumTitle: 'The Very Best of UB40: 1980-2000',
+      durationMs: 278_307,
+    };
+    expect(plausibleRecord(track, 'The Very Best Of UB40')).toBe(true);
+    expect(plausibleRecord(track, 'Labour Of Love')).toBe(false);
+    expect(plausibleRecord(track, 'The Very Best Of UB40 (Live)')).toBe(false);
   });
 });

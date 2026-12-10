@@ -13,6 +13,18 @@ import {
   STORED_SETTING_MASK,
 } from './settings.catalog';
 import { isFolderName } from './folder-name';
+import {
+  DEVICES_PATH_KEY,
+  LIBRARY_PATH_DEFAULTS,
+  overlappingLibraryKeys,
+  pathSettingSegments,
+} from './devices-path';
+import {
+  COMPILATIONS_ALBUM_ARTIST_KEY,
+  DEFAULT_COMPILATIONS_ALBUM_ARTIST,
+} from './compilations-album-artist';
+
+const TAG_TEXT_MAX_LENGTH = 255;
 
 @Injectable()
 export class SettingsService {
@@ -34,7 +46,7 @@ export class SettingsService {
     }, {});
   }
 
-  async updateMany(entries: SettingInput[]) {
+  async updateMany(entries: SettingInput[], userId: string | null = null) {
     const normalizedEntries: SettingInput[] = [];
 
     for (const entry of entries) {
@@ -124,6 +136,16 @@ export class SettingsService {
         throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME, { key: entry.key });
       }
 
+      // Spec 154, REQ-5
+      if (catalogEntry.kind === 'tag_text') {
+        const value = entry.value.trim();
+        if (value.length === 0 || value.length > TAG_TEXT_MAX_LENGTH) {
+          throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_ALBUM_ARTIST, { key: entry.key });
+        }
+        normalizedEntries.push({ key: entry.key, value });
+        continue;
+      }
+
       if (catalogEntry.kind === 'cron') {
         try {
           new CronTime(entry.value);
@@ -151,6 +173,10 @@ export class SettingsService {
       normalizedEntries.push(entry);
     }
 
+    await this.assertDevicesPath(normalizedEntries);
+
+    const albumArtistChanged = await this.changesAlbumArtist(normalizedEntries);
+
     for (const entry of normalizedEntries) {
       await this.prisma.setting.upsert({
         where: { key: entry.key },
@@ -159,6 +185,51 @@ export class SettingsService {
       });
     }
 
+    if (albumArtistChanged) await this.oweCompilationRetags(userId);
+
     return this.findAll();
+  }
+
+  // Spec 156, NFR-2
+  private async assertDevicesPath(entries: SettingInput[]): Promise<void> {
+    const guarded = entries.some(
+      (entry) => entry.key === DEVICES_PATH_KEY || entry.key in LIBRARY_PATH_DEFAULTS,
+    );
+    if (!guarded) return;
+
+    const stored = await this.getMap();
+    const next = {
+      ...stored,
+      ...Object.fromEntries(entries.map((entry) => [entry.key, entry.value])),
+    };
+    const changes = (key: string) =>
+      pathSettingSegments(stored, key) !== pathSettingSegments(next, key);
+
+    const devicesChanged = changes(DEVICES_PATH_KEY);
+    if (overlappingLibraryKeys(next).some((key) => devicesChanged || changes(key))) {
+      throw i18nError.badRequest(ERROR_KEYS.SETTING_PATH_DEVICES_OVERLAP);
+    }
+
+    if (devicesChanged && (await this.prisma.musicDevice.count()) > 0) {
+      throw i18nError.badRequest(ERROR_KEYS.SETTING_PATH_DEVICES_IN_USE);
+    }
+  }
+
+  private async changesAlbumArtist(entries: SettingInput[]): Promise<boolean> {
+    const entry = entries.find((candidate) => candidate.key === COMPILATIONS_ALBUM_ARTIST_KEY);
+    if (!entry) return false;
+    const stored = (await this.getMap())[COMPILATIONS_ALBUM_ARTIST_KEY];
+    return entry.value !== (stored ?? DEFAULT_COMPILATIONS_ALBUM_ARTIST);
+  }
+
+  // Spec 154, REQ-6
+  private async oweCompilationRetags(userId: string | null): Promise<void> {
+    await this.prisma.musicAlbum.updateMany({
+      where: {
+        compilation: true,
+        tracks: { some: { filePath: { not: null }, fileAdopted: false } },
+      },
+      data: { retagOwedAt: new Date(), retagOwedById: userId },
+    });
   }
 }

@@ -104,6 +104,13 @@ export type MusicCleanJob = {
   cleanItemId: number;
 };
 
+// Spec 156, REQ-7
+export const MUSIC_DEVICE_REBUILD_JOB = 'music-device-rebuild';
+
+export type MusicDeviceRebuildJob = {
+  rebuildId: number;
+};
+
 // Spec 131, REQ-7 NFR-3 T012
 export const MUSIC_TORRENT_SCAN_JOB = 'music-torrent-scan';
 

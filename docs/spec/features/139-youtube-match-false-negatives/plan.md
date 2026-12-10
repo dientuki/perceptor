@@ -1,9 +1,12 @@
 ---
 title: YouTube Music Matching False Negatives — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-12-05
+spec_version: 0.5.0
+last_updated: 2026-12-10
 status: Implemented
 ---
+
+> Sections up to "Verification" are the 0.1.0 plan, implemented. The 0.5.0 amendment (REQ-10 to
+> REQ-14, NFR-6, NFR-7) is planned in "Amendments 0.5.0" at the end and touches `music` only.
 
 # PLAN: YouTube Music Matching False Negatives (`plan.md`)
 
@@ -101,12 +104,12 @@ two images back together (one `PERCEPTOR_TAG` already guarantees it).
 ## Verification
 
 ```bash
-bin/cli api npx --no tsc --noEmit
+bin/cli api npx --no -- tsc --noEmit
 bin/npm api test
-bin/cli music npx --no tsc --noEmit
+bin/cli music npx --no -- tsc --noEmit
 bin/npm music test
 bin/npm music run measure-matching
-bin/cli web npx --no tsc --noEmit
+bin/cli web npx --no -- tsc --noEmit
 bin/npm web run lint
 bin/comments
 ```
@@ -132,3 +135,105 @@ Manual pass (dev stack, music enabled):
    unblock, restart: the column fills (AC-10).
 6. NFR-2 / AC-11: export each auto-matched track's stored candidates from the production install
    and score them with the new rules; every pick is unchanged. Record the count in the Amendments.
+
+## Amendments 0.5.0
+
+### Approach
+
+Everything lands in `music`. The contract, the schema, `api` and `web` do not move, so the 0.1.0
+`api/plan.md` and `web/plan.md` stay `Implemented` and get no 0.5.0 work.
+
+There are two kinds of change.
+
+**Scorer changes, in the pure `score.ts`:**
+
+- **REQ-10:** the featured-artist clause becomes a second source for `artistScore`.
+- **REQ-10a:** six named mixes join `VERSION_MARKERS`.
+- **REQ-13:** an adjacent transposition counts as one edit in `oneEditApart`.
+
+**Search changes, in `search.ts`:**
+
+- **REQ-11:** one more song and video search pair, run after the album fallback.
+- **REQ-12:** a fix to the album fallback. Its cause is not known yet.
+
+REQ-12 is the one step that cannot be planned blind. The 2026-12-09 inspection only read stored
+candidates, and the fallback's rejections are not stored anywhere. So the work starts with a live
+diagnosis on the dev stack. Its finding is written into the spec's Amendments, and `music/plan.md`
+step 5 names the fix before that task is dispatched. Three outcomes are possible:
+
+- `plausibleRecord` rejects the album title;
+- the album item's `author` or header artist fails `sameArtist`;
+- YouTube Music does not list the compilation at all.
+
+In the third case REQ-12 is struck with the evidence and nothing changes in code.
+
+**Alternatives rejected:**
+
+- **Making REQ-11 the first search for every track.** It would roughly double YouTube requests for
+  the about 95 % of tracks that already match (NFR-7).
+- **Folding REQ-11 into the album fallback.** The fallback reads album pages; REQ-11 is a free-text
+  search. They fail differently, and the Vomitron tracks exist only as videos, so no album page
+  holds them.
+
+### Order of Work
+
+| Step | Who | Why here |
+| :-- | :-- | :-- |
+| 1 | `music` | REQ-10, REQ-10a, REQ-13 in `score.ts`, REQ-11 in `search.ts`. None needs the diagnosis |
+| 2 | `orch` | REQ-12 diagnosis, live, dev stack up. Writes the cause into the spec's Amendments and fills `music/plan.md` step 5 |
+| 3 | `music` | REQ-12 fix as named in step 2, or nothing if YouTube Music does not list the albums |
+| 4 | `orch` | REQ-14: build `albums.json` from a read-only `ptor` export, record the three fixtures with the step 1–3 code, mark `acceptable` by hand, run `measure-matching` (AC-12) |
+| 5 | `orch` | NFR-6 / AC-19 production check, Amendments, `music/CLAUDE.md` and root `CLAUDE.md` text |
+
+Steps 1 and 2 can run in parallel. Step 4 must come after step 3. `record-matching.ts` records
+whatever `searchYoutubeMusic` returns, and the fallback and REQ-11 add only candidates that pass
+with the scorer of the moment. A fixture recorded earlier would not contain what 0.5.0 finds.
+
+### Contract Freeze
+
+- `musicTrackMatched`'s candidate fields do not change. A candidate's `album` still never leaves
+  `music`, and REQ-11's results are reported like any other candidate.
+- The threshold (0.85), the `SONG`/same-album windows and the `VIDEO`/`UPLOAD` window do not move.
+  REQ-10a adds markers. It does not change how markers work.
+- `no_match` stays not retryable (NFR-4/NFR-6). A track already in `no_match` is never re-searched
+  by this change.
+
+### Migrations
+
+None.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| REQ-10 lets a cover by another artist that features the track's artist pass | Silent wrong pick | Title, duration and version-marker gates unchanged; NFR-1 precision over the corpus; a unit test with a guest credit on a `(Live …)` and on a `(… Radio Mix)` result |
+| `(With Lyrics)` and similar read as a featured artist | Harmless: the name is "lyrics" and never matches an artist | None needed; the unit test pins it |
+| REQ-10a refuses a mix that was the only right answer | A track that matched before now reads `no_match` | AC-12: no track of the 13 albums may lose its match; NFR-6 production check |
+| NFR-6 finds a production pick that changes under REQ-10a | Ambiguous: a regression or a corrected wrong pick (a `Radio Mix` chosen for a plain track) | Not decided by the implementer. The check stops and the case goes to the user, then is recorded in the Amendments |
+| REQ-11's extra searches turn a soft block into a hard one | Two more requests per missed track during a bad period | Only after nothing passed; through the pacer; a bot check propagates and holds the queue under `149`, same as the first search (AC-17) |
+| Fixtures recorded with an incomplete scorer | REQ-11/REQ-12 candidates missing from the fixtures; recall understated, never overstated | Record after step 3 (Order of Work) |
+| A track with no acceptable video left with `acceptable: []` | Any pick counts as a false positive; precision misread | Every track is marked by hand. An empty list is allowed only with a `note` saying YouTube has no correct video |
+
+### Verification
+
+```bash
+bin/cli music npx --no -- tsc --noEmit
+bin/npm music test
+bin/npm music run measure-matching
+bin/comments music
+```
+
+The REQ-12 diagnosis and the REQ-14 recording run with the dev stack up and hit YouTube. Use
+`scripts/search-track.ts`, plus any throwaway script kept out of the repository.
+
+The `ptor` data is read-only `SELECT`s against `ptor-db-1`. NFR-6 scores the export with the
+repo's `score.ts` in a throwaway Node container, as in 0.2.0.
+
+Manual pass (dev stack, music enabled, Settings → Música allows YouTube):
+
+1. Register the three albums; acquire the tracks of AC-13 to AC-16. Do not file into the shared
+   production library: dev and `ptor` share `/mnt/perceptor`. Use `matchOnly` or stop after
+   `musicTrackMatched` if filing cannot be kept out.
+2. Check each chosen `youtubeVideoId` against AC-13 to AC-16.
+3. AC-17 is covered by the unit tests in `search.spec.ts` with a stubbed search, not by provoking a
+   real bot check.

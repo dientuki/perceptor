@@ -1,3 +1,4 @@
+import { torrentOrigin } from '@/clients/torrent/address';
 import { torrentAuthHeaders } from '@/clients/torrent/auth';
 
 export type SharedLoginResult = {
@@ -32,7 +33,7 @@ export async function setQbittorrentLogin(
   fetchFn: FetchFn = fetch,
 ): Promise<SharedLoginResult> {
   const target = 'qbittorrent' as const;
-  const base = `http://${config['torrent_host']}:${config['torrent_port']}/api/v2/app`;
+  const base = `${torrentOrigin(config)}/api/v2/app`;
 
   try {
     // https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)#set-application-preferences

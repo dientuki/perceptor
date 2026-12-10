@@ -308,6 +308,19 @@ if env_var_is_empty TORRENT_API_KEY; then
   ensure_env_var TORRENT_API_KEY "$torrent_api_key"
 fi
 
+if env_var_is_empty SYNCTHING_API_KEY; then
+  echo "Generating SYNCTHING_API_KEY..."
+  syncthing_api_key=""
+  while [ "${#syncthing_api_key}" -ne 32 ]; do
+    syncthing_api_key="$(openssl rand -base64 64 | tr -dc 'A-Za-z0-9' | head -c 32)"
+  done
+  ensure_env_var SYNCTHING_API_KEY "$syncthing_api_key"
+fi
+
+if env_var_is_empty SYNCTHING_PORT; then
+  ensure_env_var SYNCTHING_PORT 22000
+fi
+
 # Usuario dedicado de base de datos (REQ-7), sólo en una instalación nueva. NFR-4: MariaDB sólo
 # crea MARIADB_USER cuando el volumen está vacío — si ya existe un volumen de este proyecto,
 # las credenciales que tenga son las que valen, y no se tocan acá.

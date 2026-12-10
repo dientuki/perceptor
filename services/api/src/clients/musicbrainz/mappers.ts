@@ -1,5 +1,5 @@
 import { MusicCatalogSource } from '@prisma/client';
-import { ExternalCatalogSource } from '@/music/catalog/types';
+import { CatalogTrackArtist, ExternalCatalogSource } from '@/music/catalog/types';
 import {
   MbArtist,
   MbEdition,
@@ -16,6 +16,7 @@ import {
   MbRecordingRelease,
   MbReleaseDetail,
   MbReleaseGroup,
+  MbReleaseSearchHit,
   MbTrack,
 } from './types';
 
@@ -75,9 +76,17 @@ function creditText(credits: MbRawArtistCredit[]): string {
 function trackCredit(credits: MbRawArtistCredit[] | undefined): {
   artistCredit: string | null;
   artistMbids: string[];
+  artists: CatalogTrackArtist[];
 } {
   const list = credits ?? [];
   return {
+    // Spec 154, REQ-10
+    artists: list.flatMap((c) => {
+      const name = text(c.name);
+      if (name === null) return [];
+      const id = c.artist?.id ?? null;
+      return [{ name, mbid: id, source: MusicCatalogSource.MUSICBRAINZ, sourceId: id }];
+    }),
     artistCredit: text(creditText(list)),
     artistMbids: [
       ...new Set(
@@ -167,6 +176,19 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
       .reduce((sum, medium) => sum + (medium['track-count'] ?? 0), 0),
     disambiguation: text(raw.disambiguation),
     ...(text(raw.barcode) !== null && { barcode: text(raw.barcode) }),
+  };
+}
+
+// Spec 142, REQ-26
+export function mapReleaseSearchHit(raw: MbRawRelease): MbReleaseSearchHit | null {
+  const releaseGroupMbid = raw['release-group']?.id;
+  if (!releaseGroupMbid) return null;
+  const credits = raw['artist-credit'] ?? [];
+  return {
+    ...mapEdition(raw),
+    releaseGroupMbid,
+    artistMbid: credits[0]?.artist.id ?? null,
+    artistName: creditText(credits),
   };
 }
 

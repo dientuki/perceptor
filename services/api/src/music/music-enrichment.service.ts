@@ -7,7 +7,7 @@ import { i18nError } from '@/i18n/i18n-error';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
-import { MbReleaseGroup } from '@/clients/musicbrainz/types';
+import { MbReleaseGroup, MbReleaseSearchHit } from '@/clients/musicbrainz/types';
 import { normalizeArtistName, sameAlbum } from './catalog/album-match';
 import {
   chooseRelease,
@@ -21,6 +21,7 @@ import {
   editionsWithTrackCount,
   preferredReleases,
   ReleaseOfGroup,
+  releaseSearchTitle,
   searchableTitle,
 } from './musicbrainz-releases';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
@@ -35,7 +36,14 @@ import {
 import { coverUrl } from './cover';
 import { isCatalogNotFound, MusicCatalogLinkService } from './music-catalog-link.service';
 import { isMusicReleaseGroup } from './release-group-filter';
-import { catalogSources, ensureGenres, isUniqueViolation, yearOf } from './rows';
+import { TrackArtistLinksService } from './track-artist-links.service';
+import {
+  catalogSources,
+  creditedArtistData,
+  ensureGenres,
+  isUniqueViolation,
+  yearOf,
+} from './rows';
 
 const PROBE_TIMEOUT_MS = 10_000;
 const DISCOGRAPHY_TTL_MS = 10 * 60 * 1000;
@@ -126,6 +134,7 @@ export class MusicEnrichmentService {
     private readonly musicBrainz: MusicBrainzClient,
     private readonly catalogLinks: MusicCatalogLinkService,
     private readonly redis: RedisService,
+    private readonly trackArtists: TrackArtistLinksService,
   ) {}
 
   // Spec 140, NFR-1
@@ -133,6 +142,44 @@ export class MusicEnrichmentService {
     const result = this.queue.then(() => this.run(albumId, known));
     this.queue = result.catch(() => undefined);
     return result;
+  }
+
+  // Spec 150, REQ-14
+  adoptMusicBrainz(albumId: number): Promise<boolean> {
+    const result = this.queue.then(() => this.adopt(albumId));
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async adopt(albumId: number): Promise<boolean> {
+    const album = await this.load(albumId);
+    if (!album || album.mbid !== null) return false;
+    if (album.source !== MusicCatalogSource.ITUNES && album.source !== MusicCatalogSource.SPOTIFY) {
+      return false;
+    }
+    if (album.editionSource === MusicCatalogSource.MUSICBRAINZ) return false;
+    const knownGroupMbid = await this.knownGroupOf(albumId);
+    if (knownGroupMbid === null) return false;
+    const enabled = await this.catalog.enabledSources();
+    await this.matchMusicBrainz(album, enabled, { complete: true }, knownGroupMbid);
+    // Spec 154, REQ-12
+    if (album.mbid !== null) await this.trackArtists.link(albumId);
+    return album.mbid !== null;
+  }
+
+  // Spec 150, REQ-6 REQ-14
+  private async knownGroupOf(albumId: number): Promise<string | null> {
+    const aliases = await this.prisma.musicAlbumAlias.findMany({
+      where: { albumId, source: MusicCatalogSource.MUSICBRAINZ },
+      select: { sourceId: true },
+      orderBy: { id: 'asc' },
+    });
+    if (aliases.length > 1) {
+      this.logger.log(
+        `Album ${albumId}: ${aliases.length} MusicBrainz release groups recorded, using ${aliases[0].sourceId}`,
+      );
+    }
+    return aliases[0]?.sourceId ?? null;
   }
 
   // Spec 148, REQ-8
@@ -163,7 +210,8 @@ export class MusicEnrichmentService {
     };
     const album: EnrichableAlbum = { ...loaded, mbid: null };
     const enabled = await this.catalog.enabledSources();
-    const found = await this.findMusicBrainz(album, enabled);
+    // Spec 150, REQ-14
+    const found = await this.findMusicBrainz(album, enabled, await this.knownGroupOf(albumId));
     if (!found.release && found.appleFailed) throw appleUnavailable();
 
     let appleGenre: string | null = null;
@@ -199,6 +247,8 @@ export class MusicEnrichmentService {
       release = null;
       await this.replaceMatch(album, guard, null, appleGenre);
     }
+    // Spec 154, REQ-12
+    await this.trackArtists.link(albumId);
     if (!release) {
       this.logger.log(`Album ${album.id} (${album.title}): no single MusicBrainz release matches`);
       return;
@@ -304,6 +354,8 @@ export class MusicEnrichmentService {
         data: { enrichmentCheckedAt: new Date() },
       });
     }
+    // Spec 154, REQ-10 REQ-12
+    if (!checked) await this.trackArtists.link(album.id);
     return state.complete;
   }
 
@@ -377,10 +429,12 @@ export class MusicEnrichmentService {
     album: EnrichableAlbum,
     enabled: MusicCatalogSource[],
     state: Run,
+    knownGroupMbid: string | null = null,
   ): Promise<void> {
     const { release, appleFailed, artistMbid, matchedArtist } = await this.findMusicBrainz(
       album,
       enabled,
+      knownGroupMbid,
     );
     if (!release) {
       if (appleFailed) state.complete = false;
@@ -394,19 +448,19 @@ export class MusicEnrichmentService {
     }
   }
 
-  // Spec 148, REQ-8
+  // Spec 148, REQ-8; Spec 150, REQ-14
   private async findMusicBrainz(
     album: EnrichableAlbum,
     enabled: MusicCatalogSource[],
+    knownGroupMbid: string | null = null,
   ): Promise<MusicBrainzFind> {
     const artistMbid = await this.musicBrainzArtistOf(album);
-    const groups =
-      artistMbid === null
-        ? await this.searchByTitle(album)
-        : ((await this.orNull(this.musicBrainz.releaseGroupsOfArtist(artistMbid))) ?? []);
-    const titled = groups.filter((group) =>
-      sameReleaseTitle(album.title, group.title, album.artistName),
-    );
+    const titleKnown = knownGroupMbid !== null;
+    const titled = titleKnown
+      ? await this.knownGroup(knownGroupMbid)
+      : await this.titledGroups(album, artistMbid);
+    const passes = (release: ReleaseOfGroup) =>
+      chooseRelease(album, [release], undefined, undefined, { titleKnown }) !== null;
     const editions = await editionsWithTrackCount(
       this.musicBrainz,
       titled.map((group) => group.mbid),
@@ -450,6 +504,7 @@ export class MusicEnrichmentService {
     }
 
     let releases: ReleaseOfGroup[] = [];
+    let searched: MbReleaseSearchHit[] = [];
     if (hits.size > 0) {
       releases = await preferredReleases(
         this.musicBrainz,
@@ -458,22 +513,75 @@ export class MusicEnrichmentService {
       );
     } else {
       // Spec 142, REQ-19
-      releases = await preferredReleases(
-        this.musicBrainz,
-        editions,
-        originOf,
-        (release) => chooseRelease(album, [release]) !== null,
-      );
+      releases = await preferredReleases(this.musicBrainz, editions, originOf, passes);
+      // Spec 142, REQ-26 NFR-7; Spec 150, REQ-14
+      if (releases.length === 0 && !titleKnown) {
+        ({ releases, searched } = await this.findByReleaseTitle(album, artistMbid));
+      }
     }
     const release =
       releases.length > 0
-        ? chooseRelease(album, releases, hits, originOf(releases[0].releaseGroupMbid))
+        ? chooseRelease(album, releases, hits, originOf(releases[0].releaseGroupMbid), {
+            titleKnown,
+          })
         : null;
     // Spec 142, REQ-20
     const matchedArtist = release
-      ? titled.find((group) => group.mbid === release.releaseGroupMbid)?.artistMbid
+      ? (searched.find((hit) => hit.mbid === release.mbid) ??
+        titled.find((group) => group.mbid === release.releaseGroupMbid))?.artistMbid
       : undefined;
     return { release, appleFailed, artistMbid, matchedArtist };
+  }
+
+  // Spec 150, REQ-14
+  private async knownGroup(mbid: string): Promise<MbReleaseGroup[]> {
+    const group = await this.orNull(this.musicBrainz.releaseGroup(mbid));
+    return group ? [group] : [];
+  }
+
+  private async titledGroups(
+    album: EnrichableAlbum,
+    artistMbid: string | null,
+  ): Promise<MbReleaseGroup[]> {
+    const groups =
+      artistMbid === null
+        ? await this.searchByTitle(album)
+        : ((await this.orNull(this.musicBrainz.releaseGroupsOfArtist(artistMbid))) ?? []);
+    return groups.filter((group) => sameReleaseTitle(album.title, group.title, album.artistName));
+  }
+
+  // Spec 142, REQ-26 NFR-7
+  private async findByReleaseTitle(
+    album: EnrichableAlbum,
+    artistMbid: string | null,
+  ): Promise<{ releases: ReleaseOfGroup[]; searched: MbReleaseSearchHit[] }> {
+    const found = await this.musicBrainz.searchAlbumReleases(
+      releaseSearchTitle(album.title, album.artistName),
+      album.artistName,
+    );
+    const searched = found.filter(
+      (hit) =>
+        sameReleaseTitle(album.title, hit.title, album.artistName) &&
+        hit.trackCount === album.tracks.length &&
+        (artistMbid === null
+          ? normalizeArtistName(hit.artistName) === normalizeArtistName(album.artistName)
+          : hit.artistMbid === artistMbid),
+    );
+    const country =
+      searched.length > 1
+        ? await countryOfArtist(
+            this.musicBrainz,
+            { source: album.artistSource, country: album.artistCountry },
+            artistMbid,
+          )
+        : null;
+    const releases = await preferredReleases(
+      this.musicBrainz,
+      searched,
+      () => ({ year: null, country }),
+      (release) => chooseRelease(album, [release]) !== null,
+    );
+    return { releases, searched };
   }
 
   // Spec 142, REQ-19 REQ-23
@@ -612,6 +720,8 @@ export class MusicEnrichmentService {
           isrcs: theirs.isrcs,
           ...(theirs.artistCredit !== null && { artistCredit: theirs.artistCredit }),
           artistMbids: theirs.artistMbids,
+          // Spec 154, REQ-10
+          ...(theirs.artists?.length ? { creditedArtists: creditedArtistData(theirs.artists) } : {}),
           recordingDisambiguation: theirs.recordingDisambiguation?.slice(0, 512) ?? null,
         },
       });

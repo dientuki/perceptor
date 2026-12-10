@@ -13,12 +13,16 @@ const DEFAULT_LAYOUT: MusicLibraryLayout = "perceptor";
 interface MusicLibraryPanelProps {
   libraryLayout: string;
   compilationsFolder: string;
+  compilationsAlbumArtist: string;
+  compilationsAlbumArtistError: string | null;
 }
 
-// Spec 128, REQ-3 REQ-4 NFR-7
+// Spec 128, REQ-3 REQ-4 NFR-7; Spec 154, REQ-5 AC-7
 export default function MusicLibraryPanel({
   libraryLayout,
   compilationsFolder,
+  compilationsAlbumArtist,
+  compilationsAlbumArtistError,
 }: MusicLibraryPanelProps) {
   const t = useTranslations("settings.music");
   const [layout, setLayout] = useState<MusicLibraryLayout>(
@@ -55,6 +59,23 @@ export default function MusicLibraryPanel({
           type="text"
           autoComplete="off"
           defaultValue={compilationsFolder}
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="music_compilations_album_artist">
+          {t("compilationsAlbumArtistLabel")}
+        </Label>
+        <Input
+          id="music_compilations_album_artist"
+          name="music_compilations_album_artist"
+          type="text"
+          autoComplete="off"
+          defaultValue={compilationsAlbumArtist}
+          error={compilationsAlbumArtistError !== null}
+          hint={
+            compilationsAlbumArtistError ?? t("compilationsAlbumArtistHint")
+          }
         />
       </div>
 

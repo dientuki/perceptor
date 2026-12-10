@@ -30,6 +30,7 @@ import {
   CatalogArtist,
   CatalogTrack,
 } from '@/music/catalog/types';
+import { splitSpotifyArtistLine } from '@/music/track-artists';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { primaryArtist } from './recording-match';
@@ -37,6 +38,8 @@ import { primaryArtist } from './recording-match';
 const MAX_APPLE_CANDIDATES = 5;
 // https://open.spotify.com
 const SPOTIFY_SITE = 'https://open.spotify.com';
+// Spec 154, REQ-2
+const VARIOUS_ARTISTS = 'Various Artists';
 
 type MusicBrainzMatch = { release: ReleaseOfGroup; group: MbReleaseGroup };
 
@@ -68,6 +71,7 @@ function tracksOfPage(page: EmbedAlbum, layout: LayoutTrack[] | null): CatalogTr
     isrcs: [],
     artistCredit: entry.artistLine.replace(/\s/gu, ' '),
     artistMbids: [],
+    artists: splitSpotifyArtistLine(entry.artistLine),
     recordingDisambiguation: null,
     sourceTrackId: entry.spotifyTrackId,
   }));
@@ -96,18 +100,23 @@ export class SpotifyAlbumRegistrar {
   }
 
   async register(spotifyId: string, userId: string): Promise<number> {
-    const existing = await this.prisma.musicAlbum.findUnique({
-      where: {
-        source_sourceId: { source: MusicCatalogSource.SPOTIFY, sourceId: spotifyId },
-      },
-      select: { id: true },
-    });
-    if (existing) return this.reuse(existing.id, userId);
+    // Spec 150, REQ-6
+    const existingId = await this.registration.findAlbumId(
+      MusicCatalogSource.SPOTIFY,
+      spotifyId,
+    );
+    if (existingId !== null) return this.reuse(existingId, userId);
 
     const page = await this.embed.album(spotifyId);
     const durations = page.entries.map((entry) => entry.durationMs);
     const registeredId = await this.findRegistered(page, durations);
-    if (registeredId !== null) return this.reuse(registeredId, userId);
+    if (registeredId !== null) {
+      // Spec 150, REQ-4 REQ-6
+      await this.registration.joinAlbum(registeredId, [
+        { source: MusicCatalogSource.SPOTIFY, sourceId: spotifyId },
+      ]);
+      return this.reuse(registeredId, userId);
+    }
 
     const facts = await this.embed.albumPage(spotifyId);
     const apple = await this.findOnApple(page, durations);
@@ -138,6 +147,8 @@ export class SpotifyAlbumRegistrar {
       coverOriginalUrl: page.coverUrl,
       genres: [],
       tracks: tracksOfPage(page, layout),
+      // Spec 154, REQ-2
+      compilation: page.artistLine.replace(/\s/gu, ' ').trim() === VARIOUS_ARTISTS,
     };
     return (await this.registration.addSpotifyAlbum(content, artist, userId)).id;
   }

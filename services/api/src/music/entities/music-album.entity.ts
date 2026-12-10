@@ -84,6 +84,23 @@ export class MusicAlbum {
   @Field(() => String)
   status: string;
 
+  // Spec 154, REQ-1
+  @Field(() => Boolean, { description: 'True when the album files as a compilation (REQ-1).' })
+  compilation: boolean;
+
   @Field(() => Int)
   downloadedTrackCount?: number;
+
+  // Spec 155, REQ-3
+  @Field(() => Boolean, {
+    description:
+      'The caller\'s "Descargar automáticamente" check (spec 155, REQ-3). False when the caller does not own the album.',
+  })
+  autoAcquire?: boolean;
+
+  // Spec 155, REQ-1
+  @Field(() => Boolean, {
+    description: 'True while the album is a new release for the caller (spec 155, REQ-1).',
+  })
+  isNewRelease?: boolean;
 }

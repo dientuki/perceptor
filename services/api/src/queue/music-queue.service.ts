@@ -8,6 +8,7 @@ import {
   MusicTrackJob,
 } from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
+import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
 import { RedisService } from '@/redis/redis.service';
 
 export const musicTrackJobId = (trackDownloadId: number) =>
@@ -21,9 +22,14 @@ export class MusicQueueService implements OnModuleDestroy {
     connection: redisConnection(),
   });
 
-  constructor(private readonly redis: RedisService) {}
+  constructor(
+    private readonly redis: RedisService,
+    private readonly hold: MusicYoutubeHoldService,
+  ) {}
 
   async enqueue(trackDownloadId: number): Promise<boolean> {
+    // Spec 149, REQ-5
+    if (await this.hold.active(new Date())) return true;
     const jobId = musicTrackJobId(trackDownloadId);
     try {
       const existing = await this.queue.getJob(jobId);
@@ -42,6 +48,11 @@ export class MusicQueueService implements OnModuleDestroy {
       );
       return false;
     }
+  }
+
+  async hasJob(trackDownloadId: number): Promise<boolean> {
+    const job = await this.queue.getJob(musicTrackJobId(trackDownloadId));
+    return job != null;
   }
 
   async withdraw(trackDownloadId: number): Promise<boolean> {

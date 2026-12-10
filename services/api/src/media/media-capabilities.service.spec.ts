@@ -36,6 +36,8 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
+      phoneSyncAvailable: false,
     });
   });
 
@@ -49,6 +51,8 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
+      phoneSyncAvailable: false,
     });
   });
 
@@ -62,6 +66,8 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
+      phoneSyncAvailable: false,
     });
   });
 
@@ -75,6 +81,8 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
+      phoneSyncAvailable: false,
     });
   });
 
@@ -88,6 +96,8 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
+      phoneSyncAvailable: false,
     });
   });
 
@@ -101,6 +111,8 @@ describe('MediaCapabilitiesService', () => {
       subtitleSearchAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
+      musicAutoAcquireEnabled: false,
+      phoneSyncAvailable: false,
     });
   });
 
@@ -119,6 +131,22 @@ describe('MediaCapabilitiesService', () => {
       await expect(service.read()).resolves.toMatchObject({
         listImportEnabled: expected,
       });
+    });
+  });
+
+  // Spec 156, REQ-1
+  describe('phoneSyncAvailable, on only with both music and the phone sync switch on', () => {
+    it.each([
+      ['true', 'true', true],
+      ['true', 'false', false],
+      ['false', 'true', false],
+      ['true', undefined, false],
+    ])('reads music %p and phone sync %p as %p', async (music, sync, expected) => {
+      await build({
+        music_enabled: music,
+        ...(sync !== undefined && { music_phone_sync_enabled: sync }),
+      });
+      await expect(service.read()).resolves.toMatchObject({ phoneSyncAvailable: expected });
     });
   });
 

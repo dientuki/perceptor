@@ -99,6 +99,9 @@ def vorbis_entries(tags, provenance=None):
 
     put("TITLE", tags.get("title"))
     put("ARTIST", tags.get("artist"))
+    # Spec 154, REQ-15
+    for name in strings(tags.get("artists") or []):
+        entries.append(("ARTISTS", name))
     put("ALBUMARTIST", tags.get("albumArtist"))
     put("ALBUM", tags.get("album"))
     put("TRACKNUMBER", tags.get("trackNumber"))
@@ -209,6 +212,8 @@ def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
         if present(value):
             id3.add(TXXX(encoding=3, desc=desc, text=[text(value)]))
 
+    # Spec 154, REQ-15
+    txxx("ARTISTS", "/".join(strings(tags.get("artists") or [])))
     txxx("MusicBrainz Album Id", tags.get("releaseMbid"))
     txxx("MusicBrainz Release Group Id", tags.get("releaseGroupMbid"))
     artist_mbids = strings(tags.get("artistMbids") or [])
@@ -262,6 +267,8 @@ def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
         atoms["\xa9gen"] = genres
     if tags.get("compilation") is True:
         atoms["cpil"] = True
+    # Spec 154, REQ-15
+    freeform("ARTISTS", tags.get("artists") or [])
     freeform("ISRC", [tags.get("isrc")])
     freeform("MusicBrainz Track Id", [tags.get("recordingMbid")])
     freeform("MusicBrainz Album Id", [tags.get("releaseMbid")])
@@ -275,6 +282,76 @@ def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
     if cover is not None:
         atoms["covr"] = [MP4Cover(cover, imageformat=MP4Cover.FORMAT_JPEG)]
     audio.save()
+
+
+def is_front_comment(key, value):
+    if key.upper() != VORBIS_PICTURE:
+        return False
+    try:
+        return Picture(base64.b64decode(value)).type == FRONT_COVER
+    except Exception:
+        return False
+
+
+def replace_ogg_cover(path, cover):
+    audio = OggOpus(path) if path_is_opus(path) else OggVorbis(path)
+    if audio.tags is None:
+        audio.add_tags()
+    kept = [(key, value) for key, value in audio.tags if not is_front_comment(key, value)]
+    audio.tags.clear()
+    for entry in kept:
+        audio.tags.append(entry)
+    audio.tags.append((VORBIS_PICTURE, base64.b64encode(flac_picture(cover).write()).decode("ascii")))
+    audio.save()
+
+
+def replace_flac_cover(path, cover):
+    audio = FLAC(path)
+    others = [picture for picture in audio.pictures if picture.type != FRONT_COVER]
+    audio.clear_pictures()
+    audio.add_picture(flac_picture(cover))
+    for picture in others:
+        audio.add_picture(picture)
+    audio.save()
+
+
+def replace_mp3_cover(path, cover):
+    # translate=False and the file's own version: no frame is converted on the way through.
+    try:
+        id3 = ID3(path, translate=False)
+        version = id3.version[1]
+    except ID3NoHeaderError:
+        id3 = ID3()
+        version = 3
+    if version < 3:
+        id3.update_to_v23()
+        version = 3
+    for key in [key for key, frame in id3.items() if frame.FrameID == "APIC" and frame.type == FRONT_COVER]:
+        del id3[key]
+    # mutagen keys APIC by description: reusing one would replace that other picture.
+    desc = ""
+    while "APIC:" + desc in id3:
+        desc += " "
+    id3.add(APIC(encoding=3, mime="image/jpeg", type=FRONT_COVER, desc=desc, data=cover))
+    id3.save(path, v1=1, v2_version=version, v23_sep=None)
+
+
+def replace_mp4_cover(path, cover):
+    audio = MP4(path)
+    if audio.tags is None:
+        audio.add_tags()
+    others = list(audio.tags.get("covr", []))[1:]
+    audio.tags["covr"] = [MP4Cover(cover, imageformat=MP4Cover.FORMAT_JPEG)] + others
+    audio.save()
+
+
+# Spec 153, REQ-6
+COVER_WRITERS = {
+    "mp3": replace_mp3_cover,
+    "ogg": replace_ogg_cover,
+    "flac": replace_flac_cover,
+    "mp4": replace_mp4_cover,
+}
 
 
 WRITERS = {
@@ -291,6 +368,11 @@ def main():
     if container not in WRITERS:
         raise ValueError("unknown container: %r" % (container,))
     cover = read_cover(request.get("coverPath"))
+    if request.get("coverOnly") is True:
+        if not cover:
+            raise ValueError("coverOnly needs a cover")
+        COVER_WRITERS[container](request["path"], cover)
+        return
     WRITERS[container](
         request["path"],
         request["tags"],

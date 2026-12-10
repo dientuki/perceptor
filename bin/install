@@ -145,6 +145,20 @@ if [ -z "$current_torrent_api_key" ]; then
   ensure_env_var TORRENT_API_KEY "$torrent_api_key"
 fi
 
+current_syncthing_api_key=$(grep '^SYNCTHING_API_KEY=' .env 2>/dev/null | cut -d= -f2-)
+if [ -z "$current_syncthing_api_key" ]; then
+  echo "Generating SYNCTHING_API_KEY..."
+  syncthing_api_key=""
+  while [ "${#syncthing_api_key}" -ne 32 ]; do
+    syncthing_api_key="$(openssl rand -base64 64 | tr -dc 'A-Za-z0-9' | head -c 32)"
+  done
+  ensure_env_var SYNCTHING_API_KEY "$syncthing_api_key"
+fi
+
+if ! grep -q '^SYNCTHING_PORT=.\+' .env; then
+  ensure_env_var SYNCTHING_PORT 22000
+fi
+
 set -a; . ./.env; set +a
 
 while true; do
@@ -170,7 +184,7 @@ COMPOSE_FILES="-f docker-compose.yaml -f docker-compose.build.yaml -f docker-com
 
 echo
 echo "Starting services... this can take a minute the first time the containers are created."
-if ! BUILD_TARGET=dev docker compose $COMPOSE_FILES up -d --wait --wait-timeout 180 db redis api web torrent indexer flaresolverr torrent worker music; then
+if ! BUILD_TARGET=dev docker compose $COMPOSE_FILES up -d --wait --wait-timeout 180 db redis api web torrent indexer flaresolverr torrent worker music syncthing; then
   # Sin este mensaje, `set -e` corta acá con sólo el error crudo de compose. `up -d` ya lanzó
   # los containers antes de fallar el --wait, así que pueden seguir corriendo de fondo; y este
   # script es reentrante (no pisa nada ya configurado), así que la salida es correrlo de nuevo.

@@ -14,6 +14,11 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { MusicPrismaFake } from '@/music-acquisition/testing/music-prisma.fake';
+import { MusicReplaceService } from '@/music-acquisition/music-replace.service';
+import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { TitleStatusService } from '@/title-status/title-status.service';
+import { Prisma } from '@prisma/client';
+import { TrackArtistLinksService } from './track-artist-links.service';
 
 const ALBUM_GROUP = 'aaaaaaaa-0000-0000-0000-000000000001';
 const FOREIGN_GROUP = 'bbbbbbbb-0000-0000-0000-000000000001';
@@ -49,7 +54,12 @@ describe('MusicLibraryService', () => {
   let spotifyTracks: { tracksOf: jest.Mock };
   let moduleRef: { get: jest.Mock };
   let redis: { exists: jest.Mock };
+  let replacer: MusicReplaceService;
+  let convertQueue: { enqueueClean: jest.Mock };
+  let titleStatus: { recomputeMusicAlbum: jest.Mock };
+  let trackArtists: { link: jest.Mock };
   let acquisition: {
+    lockAlbum: jest.Mock;
     lockEdition: jest.Mock;
     unwindForAlbums: jest.Mock;
     assertNotRetagging: jest.Mock;
@@ -72,7 +82,9 @@ describe('MusicLibraryService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
         delete: jest.fn(),
+        update: jest.fn(),
       },
+      musicTrackArtist: { count: jest.fn().mockResolvedValue(0) },
       musicGenre: {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
@@ -81,6 +93,13 @@ describe('MusicLibraryService', () => {
         deleteMany: jest.fn(),
         createMany: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      musicTrackDownload: { count: jest.fn().mockResolvedValue(0) },
+      musicDevice: { updateMany: jest.fn() },
+      musicDeviceRule: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn(),
       },
       userMusicAlbum: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -106,12 +125,24 @@ describe('MusicLibraryService', () => {
     spotifyTracks = { tracksOf: jest.fn() };
     moduleRef = { get: jest.fn().mockReturnValue(spotifyTracks) };
     redis = { exists: jest.fn().mockResolvedValue(0) };
+    convertQueue = { enqueueClean: jest.fn().mockResolvedValue(true) };
+    trackArtists = { link: jest.fn().mockResolvedValue(undefined) };
+    titleStatus = {
+      recomputeMusicAlbum: jest.fn().mockResolvedValue(undefined),
+    };
     acquisition = {
+      lockAlbum: jest.fn().mockResolvedValue(undefined),
       lockEdition: jest.fn().mockResolvedValue(undefined),
       assertNotRetagging: jest.fn().mockResolvedValue(undefined),
       assertNotCleaning: jest.fn().mockResolvedValue(undefined),
       unwindForAlbums: jest.fn().mockResolvedValue(undefined),
     };
+    replacer = new MusicReplaceService(
+      prisma as unknown as PrismaService,
+      acquisition as unknown as MusicAcquisitionService,
+      titleStatus as unknown as TitleStatusService,
+      convertQueue as unknown as MusicConvertQueueService,
+    );
     service = new MusicLibraryService(
       prisma as unknown as PrismaService,
       musicBrainz as unknown as MusicBrainzClient,
@@ -120,7 +151,11 @@ describe('MusicLibraryService', () => {
       catalog as unknown as CatalogSourcesService,
       enrichment as unknown as MusicEnrichmentService,
       moduleRef as unknown as ModuleRef,
-      redis as unknown as RedisService,
+        redis as unknown as RedisService,
+        replacer,
+        convertQueue as unknown as MusicConvertQueueService,
+        titleStatus as unknown as TitleStatusService,
+      trackArtists as unknown as TrackArtistLinksService,
     );
   });
 
@@ -243,6 +278,19 @@ describe('MusicLibraryService', () => {
       });
     });
 
+    // Spec 154, REQ-11 NFR-5
+    it('keeps an artist that still has links when its last held album goes', async () => {
+      prisma.userMusicAlbum.count.mockResolvedValue(0);
+      prisma.musicTrackArtist.count.mockResolvedValue(1);
+
+      await service.removeAlbum(10, USER);
+
+      expect(prisma.musicTrackArtist.count).toHaveBeenCalledWith({
+        where: { artistId: 7 },
+      });
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+    });
+
     it('refuses an album the caller does not own, and removes nothing', async () => {
       prisma.musicAlbum.findFirst.mockResolvedValue(null);
 
@@ -262,6 +310,25 @@ describe('MusicLibraryService', () => {
   describe('removeMusicArtist', () => {
     beforeEach(() => {
       prisma.musicArtist.findFirst.mockResolvedValue({ id: 7 });
+    });
+
+    // Spec 154, NFR-5
+    it('keeps an artist a compilation still links, without its albums and ready to be re-read', async () => {
+      prisma.musicTrackArtist.count.mockResolvedValue(2);
+
+      await expect(service.removeArtist(7, USER)).resolves.toEqual({
+        deleted: true,
+        remainingOwners: 0,
+      });
+
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.deleteMany).toHaveBeenCalledWith({
+        where: { artistId: 7 },
+      });
+      expect(prisma.musicArtist.update).toHaveBeenCalledWith({
+        where: { id: 7 },
+        data: { discographySyncedAt: null },
+      });
     });
 
     it('deletes the artist, and with it every album and track, when the caller was the last holder', async () => {
@@ -353,6 +420,7 @@ describe('MusicLibraryService', () => {
         deleteMany: (args: Record<string, any> = {}) =>
           albums.deleteMany({ ...args, where: flatten(args.where) }),
       };
+      fake.musicTrackArtist = { count: jest.fn().mockResolvedValue(0) };
       fake.userMusicArtist = {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn().mockResolvedValue([]),
@@ -366,8 +434,12 @@ describe('MusicLibraryService', () => {
         catalog as unknown as CatalogSourcesService,
         enrichment as unknown as MusicEnrichmentService,
         moduleRef as unknown as ModuleRef,
-      redis as unknown as RedisService,
-      );
+        redis as unknown as RedisService,
+        replacer,
+        convertQueue as unknown as MusicConvertQueueService,
+        titleStatus as unknown as TitleStatusService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
+    );
     }
 
     function albumWithMatchedTrack(
@@ -473,6 +545,43 @@ describe('MusicLibraryService', () => {
     });
   });
 
+  // Spec 154, REQ-13
+  const listed = [
+    {
+      OR: [
+        { users: { some: { userId: USER } } },
+        { albums: { some: { users: { some: { userId: USER } } } } },
+      ],
+    },
+    {
+      trackArtists: {
+        some: {
+          track: {
+            album: { compilation: true, users: { some: { userId: USER } } },
+          },
+        },
+      },
+    },
+  ];
+
+  // Spec 154, REQ-14
+  describe('appearances of an artist', () => {
+    it('reads only the compilations the caller owns, with only the tracks linked to the artist', async () => {
+      prisma.musicAlbum.findMany.mockResolvedValue([]);
+
+      await service.appearancesOf(7, USER);
+
+      const linked = { trackArtists: { some: { artistId: 7 } } };
+      const args = prisma.musicAlbum.findMany.mock.calls[0][0];
+      expect(args.where).toEqual({
+        compilation: true,
+        users: { some: { userId: USER } },
+        tracks: { some: linked },
+      });
+      expect(args.include.tracks.where).toEqual(linked);
+    });
+  });
+
   describe('scoped reads', () => {
     it('answers null for an album the caller does not own, asking with the caller in the filter', async () => {
       await expect(service.findAlbum(10, USER)).resolves.toBeNull();
@@ -489,13 +598,7 @@ describe('MusicLibraryService', () => {
 
       expect(prisma.musicArtist.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            id: 7,
-            OR: [
-              { users: { some: { userId: USER } } },
-              { albums: { some: { users: { some: { userId: USER } } } } },
-            ],
-          },
+          where: { id: 7, OR: listed },
         }),
       );
       expect(registration.resumeIfPending).not.toHaveBeenCalled();
@@ -566,7 +669,8 @@ describe('MusicLibraryService', () => {
       tracks: { some: { status: { not: 'MISSING' } } },
     };
 
-    it('lists only artists with an album the caller owns and has started', async () => {
+    // Spec 125, REQ-12 AC-21 AC-25
+    it('lists every artist the caller follows or owns an album of, started or not', async () => {
       await service.page(
         USER,
         MusicLibraryView.ARTISTS,
@@ -576,11 +680,29 @@ describe('MusicLibraryService', () => {
         24,
       );
 
-      const where = { albums: { some: owned } };
+      const where = { AND: [{ OR: listed }] };
       expect(prisma.musicArtist.count).toHaveBeenCalledWith({ where });
       expect(prisma.musicArtist.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where }),
       );
+    });
+
+    // Spec 125, REQ-12 REQ-23 AC-25
+    it('matches an artist search through any owned album, not only started ones', async () => {
+      await service.page(
+        USER,
+        MusicLibraryView.ARTISTS,
+        MusicAlbumSort.ARTIST,
+        null,
+        1,
+        24,
+        'who',
+      );
+
+      const { where } = prisma.musicArtist.count.mock.calls[0][0];
+      const albumBranch = where.AND[1].OR[1].albums.some.AND[0];
+      expect(albumBranch).toEqual({ users: { some: { userId: USER } } });
+      expect(where.AND[1].OR[0]).toEqual({ name: { contains: 'who' } });
     });
 
     // Spec 125, REQ-23
@@ -758,8 +880,12 @@ describe('MusicLibraryService', () => {
         catalog as unknown as CatalogSourcesService,
         enrichment as unknown as MusicEnrichmentService,
         moduleRef as unknown as ModuleRef,
-      redis as unknown as RedisService,
-      );
+        redis as unknown as RedisService,
+        replacer,
+        convertQueue as unknown as MusicConvertQueueService,
+        titleStatus as unknown as TitleStatusService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
+    );
 
       await expect(counting.downloadedTrackCount(album.id)).resolves.toBe(3);
     });
@@ -896,6 +1022,7 @@ describe('MusicLibraryService', () => {
             isrcs: [],
             artistCredit: 'Cher feat. Christina Aguilera',
             artistMbids: ['a1', 'a2'],
+            creditedArtists: [],
             recordingDisambiguation: 'live',
           },
         ],
@@ -1092,7 +1219,7 @@ describe('MusicLibraryService', () => {
         where: { albumId: 10 },
       });
       expect(prisma.musicTrack.createMany.mock.calls[0][0].data).toEqual([
-        { ...TRACK, albumId: 10 },
+        { ...TRACK, creditedArtists: [], albumId: 10 },
       ]);
       expect(prisma.musicAlbum.update.mock.calls[0][0].data).toMatchObject({
         editionSourceId: '200',
@@ -1319,8 +1446,13 @@ describe('MusicLibraryService', () => {
 
       expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
       expect(prisma.musicTrack.createMany.mock.calls[0][0].data).toEqual([
-        { ...MB_TRACK, albumId: 10 },
+        { ...MB_TRACK, creditedArtists: [], albumId: 10 },
       ]);
+      // Spec 154, REQ-12
+      expect(trackArtists.link).toHaveBeenCalledWith(10);
+      expect(trackArtists.link.mock.invocationCallOrder[0]).toBeGreaterThan(
+        prisma.musicTrack.createMany.mock.invocationCallOrder[0],
+      );
       const data = updateData();
       expect(data).toMatchObject({
         editionMbid: 'rel-1',
@@ -1504,6 +1636,450 @@ describe('MusicLibraryService', () => {
         expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([10]);
         expect(updateData()).toMatchObject({ editionSource: 'MUSICBRAINZ' });
       });
+    });
+  });
+
+  // This block exists because the switch now deletes files: a catalog read that fails after the
+  // unwind, or the current edition treated as a different one, destroys the album's downloads and
+  // library files for a switch that never happens, and answers with an unrelated error or none.
+  // Spec 151, REQ-4 NFR-4 AC-6 AC-10
+  describe('read before write', () => {
+    const base = {
+      id: 10,
+      mbid: ALBUM_GROUP,
+      editionMbid: 'old',
+      sourceId: '100',
+      editionSourceId: '100',
+      editionSource: null as string | null,
+      enrichedFrom: [],
+      secondaryTypes: [],
+      firstReleaseDate: null,
+      genres: [],
+    };
+    const apple = { source: 'ITUNES', sourceId: '200', storefront: 'JP' };
+
+    const onAlbum = (over: Record<string, unknown>) => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ ...base, ...over });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({ ...base, ...over });
+    };
+    const nothingWritten = () => {
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.musicTrack.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.musicAlbum.update).not.toHaveBeenCalled();
+    };
+
+    beforeEach(() => {
+      Object.assign(prisma, {
+        musicAlbumEdition: { findMany: jest.fn().mockResolvedValue([apple]) },
+      });
+    });
+
+    it.each([
+      [
+        'MusicBrainz',
+        { source: 'MUSICBRAINZ' },
+        { editionMbid: 'new' },
+        () => musicBrainz.release.mockRejectedValue(musicBrainzError(503)),
+      ],
+      [
+        'Apple',
+        { source: 'ITUNES' },
+        { editionSourceId: '200' },
+        () => catalog.album.mockRejectedValue(itunesError('unavailable')),
+      ],
+      [
+        'Spotify',
+        { source: 'SPOTIFY', sourceId: 'sp1', editionSource: 'MUSICBRAINZ' },
+        { editionSourceId: 'sp1' },
+        () => spotifyTracks.tracksOf.mockRejectedValue(new Error('down')),
+      ],
+    ])(
+      'writes and unwinds nothing when the %s read fails, forced or not',
+      async (_, album, reference, fail) => {
+        onAlbum(album);
+        fail();
+
+        await expect(
+          service.setEdition(10, reference as never, USER, true),
+        ).rejects.toThrow();
+        nothingWritten();
+      },
+    );
+
+    it.each([
+      ['MusicBrainz', { source: 'MUSICBRAINZ' }, { editionMbid: 'old' }],
+      ['Apple', { source: 'ITUNES', sourceId: '200', editionSourceId: '200' }, { editionSourceId: '200' }],
+      ['Spotify', { source: 'SPOTIFY', sourceId: 'sp1' }, { editionSourceId: 'sp1' }],
+    ])(
+      'treats the current %s edition as nothing to do',
+      async (_, album, reference) => {
+        onAlbum(album);
+        musicBrainz.release.mockResolvedValue({
+          mbid: 'old',
+          releaseGroupMbid: ALBUM_GROUP,
+          barcode: null,
+          tracks: [],
+        });
+
+        await service.setEdition(10, reference as never, USER);
+
+        nothingWritten();
+        expect(enrichment.enrich).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  // This block exists because the gate stands between a click and deleted library files: a switch
+  // that unwinds, creates a run or writes tracks without the user's acceptance destroys downloads
+  // and files and answers a refusal or a success; one that creates a run when nothing is filed
+  // leaves the album waiting for a clean no worker will ever report.
+  // Spec 151, REQ-1 REQ-2 NFR-4
+  describe('replacement gate', () => {
+    let fake: MusicPrismaFake;
+    let gated: MusicLibraryService;
+    let albumId: number;
+
+    const tracksOf = () => fake.rows('musicTrack', { albumId });
+    const runs = () => fake.rows('musicAlbumClean');
+    const switchTo = (force?: boolean) =>
+      gated.setEdition(albumId, { editionMbid: 'new' }, USER, force);
+
+    beforeEach(() => {
+      fake = new MusicPrismaFake();
+      const album = fake.seed('musicAlbum', {
+        artistId: 1,
+        source: 'MUSICBRAINZ',
+        mbid: ALBUM_GROUP,
+        editionMbid: 'old',
+        secondaryTypes: [],
+        genres: [],
+        genreOverrides: [],
+      });
+      albumId = album.id as number;
+      for (const position of [1, 2]) {
+        fake.seed('musicTrack', {
+          albumId,
+          discNumber: 1,
+          position,
+          title: `Old ${position}`,
+        });
+      }
+      fake.musicAlbum.findFirst = async () => ({ ...album });
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'new',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: null,
+        tracks: [{ discNumber: 1, position: 1, title: 'New', isrcs: [] }],
+      });
+      gated = new MusicLibraryService(
+        fake as unknown as PrismaService,
+        musicBrainz as unknown as MusicBrainzClient,
+        registration as unknown as MusicRegistrationService,
+        acquisition as unknown as MusicAcquisitionService,
+        catalog as unknown as CatalogSourcesService,
+        enrichment as unknown as MusicEnrichmentService,
+        moduleRef as unknown as ModuleRef,
+        redis as unknown as RedisService,
+        new MusicReplaceService(
+          fake as unknown as PrismaService,
+          acquisition as unknown as MusicAcquisitionService,
+          titleStatus as unknown as TitleStatusService,
+          convertQueue as unknown as MusicConvertQueueService,
+        ),
+        convertQueue as unknown as MusicConvertQueueService,
+        titleStatus as unknown as TitleStatusService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
+    );
+    });
+
+    it('refuses without force on an album with files, touching nothing', async () => {
+      tracksOf()[0].filePath = 'Music/A/01.flac';
+
+      await expect(switchTo()).rejects.toMatchObject({
+        status: 409,
+        response: {
+          i18n: {
+            key: ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED,
+            params: { files: 1, inFlight: 0 },
+          },
+        },
+      });
+      expect(acquisition.unwindForAlbums).not.toHaveBeenCalled();
+      expect(runs()).toHaveLength(0);
+      expect(tracksOf().map((track) => track.title)).toEqual([
+        'Old 1',
+        'Old 2',
+      ]);
+    });
+
+    it('keeps the old tracks and starts a clean over every file when forced', async () => {
+      Object.assign(tracksOf()[0], { filePath: 'Music/A/01.flac' });
+      Object.assign(tracksOf()[1], {
+        filePath: 'Music/A/02.flac',
+        fileAdopted: true,
+      });
+
+      await switchTo(true);
+
+      expect(tracksOf().map((track) => track.title)).toEqual([
+        'Old 1',
+        'Old 2',
+      ]);
+      expect(runs()).toHaveLength(1);
+      expect(runs()[0]).toMatchObject({ switchAfter: true, switched: false });
+      expect(runs()[0].switchTarget).toMatchObject({
+        album: { editionMbid: 'new' },
+      });
+      expect(
+        fake.rows('musicAlbumCleanItem').map((item) => item.allowAdopted),
+      ).toEqual([false, true]);
+      expect(convertQueue.enqueueClean).toHaveBeenCalledTimes(2);
+    });
+
+    it('unwinds and switches at once when work is in flight and no file exists', async () => {
+      tracksOf()[0].status = 'DOWNLOADING';
+
+      await switchTo(true);
+
+      expect(acquisition.unwindForAlbums).toHaveBeenCalledWith([albumId]);
+      expect(runs()).toHaveLength(0);
+      expect(tracksOf().map((track) => track.title)).toEqual(['New']);
+    });
+
+    describe('applyPendingSwitch', () => {
+      let cleanId: number;
+
+      beforeEach(async () => {
+        tracksOf()[0].filePath = 'Music/A/01.flac';
+        await switchTo(true);
+        cleanId = runs()[0].id as number;
+        tracksOf()[0].filePath = null;
+      });
+
+      it('replaces the tracklist once however often it runs at once', async () => {
+        const replaced = jest.spyOn(fake.musicTrack, 'createMany');
+
+        await Promise.all([
+          gated.applyPendingSwitch(cleanId),
+          gated.applyPendingSwitch(cleanId),
+        ]);
+
+        expect(replaced).toHaveBeenCalledTimes(1);
+        expect(tracksOf().map((track) => track.title)).toEqual(['New']);
+        expect(runs()[0]).toMatchObject({
+          switched: true,
+          switchTarget: null,
+        });
+      });
+
+      it('keeps the old tracks and gives up when the album started downloading', async () => {
+        acquisition.lockEdition.mockRejectedValue(
+          i18nError.conflict(ERROR_KEYS.MUSIC_EDITION_LOCKED),
+        );
+
+        await expect(
+          gated.applyPendingSwitch(cleanId),
+        ).resolves.toBeUndefined();
+
+        expect(tracksOf()).toHaveLength(2);
+        expect(runs()[0]).toMatchObject({
+          switched: false,
+          switchTarget: null,
+        });
+      });
+
+      it('abandons a malformed target without touching a track', async () => {
+        runs()[0].switchTarget = {
+          tracks: [{ title: 'half' }],
+          album: {},
+          enrichAfter: false,
+        } as Prisma.JsonObject;
+
+        await gated.applyPendingSwitch(cleanId);
+
+        expect(tracksOf()).toHaveLength(2);
+        expect(runs()[0]).toMatchObject({
+          switched: false,
+          switchTarget: null,
+        });
+      });
+    });
+  });
+
+  // This block exists because the re-read before an automatic download fails silently both ways:
+  // treated as an edition switch to the current edition it does nothing, and a pre-order's 3 tracks
+  // are downloaded as the whole album; written without looking, it deletes the tracks that hold a
+  // file or a download and orphans them, or empties an album whose catalog answered with nothing.
+  // Spec 155, REQ-8 AC-9
+  describe('rereadTracklist', () => {
+    let fake: MusicPrismaFake;
+    let rereader: MusicLibraryService;
+    let albumId: number;
+
+    const listed = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        discNumber: 1,
+        position: i + 1,
+        title: `Track ${i + 1}`,
+        durationMs: 1000,
+        isrcs: [],
+      }));
+    const titles = () => fake.rows('musicTrack', { albumId }).map((track) => track.title);
+    const stored = ['Track 1', 'Track 2', 'Track 3'];
+
+    const onAlbum = (over: Record<string, unknown>) => {
+      const album = fake.seed('musicAlbum', {
+        artistId: 1,
+        mbid: ALBUM_GROUP,
+        sourceId: 'own',
+        editionMbid: null,
+        editionSourceId: null,
+        editionSource: null,
+        enrichedFrom: [],
+        secondaryTypes: [],
+        genres: [],
+        ...over,
+      });
+      albumId = album.id as number;
+      for (const track of listed(3)) fake.seed('musicTrack', { albumId, ...track });
+      fake.musicAlbum.findFirst = async () => ({ ...album });
+      fake.musicAlbum.findUniqueOrThrow = async () => ({ ...album });
+    };
+    const onApple = () => onAlbum({ source: 'ITUNES', sourceId: '100' });
+    const catalogLists = (count: number) =>
+      catalog.album.mockResolvedValue({ tracks: listed(count), barcode: null });
+
+    beforeEach(() => {
+      fake = new MusicPrismaFake();
+      Object.assign(fake, {
+        musicAlbumEdition: {
+          findMany: jest.fn().mockResolvedValue([{ sourceId: '100', storefront: 'US' }]),
+        },
+      });
+      rereader = new MusicLibraryService(
+        fake as unknown as PrismaService,
+        musicBrainz as unknown as MusicBrainzClient,
+        registration as unknown as MusicRegistrationService,
+        acquisition as unknown as MusicAcquisitionService,
+        catalog as unknown as CatalogSourcesService,
+        enrichment as unknown as MusicEnrichmentService,
+        moduleRef as unknown as ModuleRef,
+        redis as unknown as RedisService,
+        replacer,
+        convertQueue as unknown as MusicConvertQueueService,
+        titleStatus as unknown as TitleStatusService,
+        trackArtists as unknown as TrackArtistLinksService,
+      );
+    });
+
+    it.each([
+      ['Apple', { source: 'ITUNES', sourceId: '100' }],
+      ['Spotify', { source: 'SPOTIFY', sourceId: 'sp1' }],
+      ['MusicBrainz', { source: 'MUSICBRAINZ', editionMbid: 'rel' }],
+      [
+        'MusicBrainz edition of an Apple',
+        { source: 'ITUNES', editionSource: 'MUSICBRAINZ', editionMbid: 'rel' },
+      ],
+    ])('writes the longer tracklist of the current %s edition', async (_, album) => {
+      onAlbum(album);
+      catalogLists(11);
+      spotifyTracks.tracksOf.mockResolvedValue(listed(11));
+      musicBrainz.release.mockResolvedValue({
+        mbid: 'rel',
+        releaseGroupMbid: ALBUM_GROUP,
+        barcode: null,
+        tracks: listed(11),
+      });
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 11 });
+
+      expect(titles()).toHaveLength(11);
+      expect(titleStatus.recomputeMusicAlbum).toHaveBeenCalledWith(albumId);
+    });
+
+    it.each([
+      [
+        'a filed track',
+        () => {
+          fake.rows('musicTrack', { albumId })[0].filePath = 'Music/A/01.flac';
+        },
+      ],
+      [
+        'a track download',
+        () => {
+          fake.seed('musicTrackDownload', {
+            trackId: fake.rows('musicTrack', { albumId })[0].id,
+          });
+        },
+      ],
+      [
+        'a source',
+        () => {
+          fake.seed('mediaSource', { musicAlbumId: albumId });
+        },
+      ],
+    ])('keeps the stored tracks of an album with %s', async (_, hold) => {
+      onApple();
+      catalogLists(11);
+      hold();
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(titles()).toEqual(stored);
+      expect(catalog.album).not.toHaveBeenCalled();
+    });
+
+    it('keeps the tracks when one is filed while the catalog is being read', async () => {
+      onApple();
+      catalog.album.mockImplementation(async () => {
+        fake.rows('musicTrack', { albumId })[0].filePath = 'Music/A/01.flac';
+        return { tracks: listed(11), barcode: null };
+      });
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(titles()).toEqual(stored);
+    });
+
+    it('answers 0 and deletes nothing when the catalog lists no track', async () => {
+      onApple();
+      catalogLists(0);
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 0 });
+
+      expect(titles()).toEqual(stored);
+    });
+
+    it('writes nothing when the tracklist did not change', async () => {
+      onApple();
+      catalogLists(3);
+      const deleted = jest.spyOn(fake.musicTrack, 'deleteMany');
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(deleted).not.toHaveBeenCalled();
+      expect(enrichment.enrich).not.toHaveBeenCalled();
+      expect(fake.rows('musicAlbum')[0].mbid).toBe(ALBUM_GROUP);
+    });
+
+    it('keeps the tracks of a Discogs album, which has no reader', async () => {
+      onAlbum({ source: 'DISCOGS', mbid: null });
+
+      await expect(rereader.rereadTracklist(albumId)).resolves.toEqual({ trackCount: 3 });
+
+      expect(titles()).toEqual(stored);
+      expect(catalog.album).not.toHaveBeenCalled();
+    });
+
+    it('leaves an edition switch to the current edition doing nothing', async () => {
+      onApple();
+      catalogLists(11);
+
+      await rereader.setEdition(albumId, { editionSourceId: '100' }, USER);
+
+      expect(titles()).toEqual(stored);
+      expect(catalog.album).not.toHaveBeenCalled();
     });
   });
 });

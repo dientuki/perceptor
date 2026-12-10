@@ -26,13 +26,14 @@ import { CatalogAlbum, CatalogTrack } from '@/music/catalog/types';
 import { itunesError } from '@/clients/itunes/errors';
 
 // This suite exists because a pasted album or track link goes wrong with no error anywhere: an
-// album link that also writes a playlist row or leaves the album unacquired, that stores another
-// catalog's titles, that reuses a deluxe twin and downloads the wrong track list, or that stops
-// working because Apple is down, a no-match that loses the artist
-// and name the UI needs for its search link, a track link that clears another user's removal mark or searches MusicBrainz again for a
-// Spotify track already matched, and the old playlist mutation quietly widening to take album
-// links. It runs the real MusicAcquisitionService and SpotifyTrackResolver over the in-memory
-// music fake, so "acquired" means a MusicTrackDownload row exists.
+// album link that also writes a playlist row or quietly starts downloading an edition nobody chose,
+// that stores another catalog's titles, that reuses a deluxe twin and shows the wrong track list, or
+// that stops working because Apple is down, a no-match that loses the artist and name the UI needs
+// for its search link, a track link that registers and never acquires, clears another user's removal
+// mark or searches MusicBrainz again for a Spotify track already matched, and the old playlist
+// mutation quietly widening to take album links. It runs the real MusicAcquisitionService and
+// SpotifyTrackResolver over the in-memory music fake, so "acquired" means a MusicTrackDownload row
+// exists.
 
 // Spec 142, REQ-11 REQ-12 NFR-3
 const ALBUM_ID = '1XsTzL5v2XMwF8eOZeZrZA';
@@ -135,6 +136,8 @@ describe('SpotifyLinkService', () => {
     findAppleArtistId: jest.Mock;
     linkOwners: jest.Mock;
     registerAppleCollection: jest.Mock;
+    findAlbumId: jest.Mock;
+    joinAlbum: jest.Mock;
   };
   let catalog: {
     isEnabled: jest.Mock;
@@ -172,6 +175,10 @@ describe('SpotifyLinkService', () => {
   };
   const downloads = () => h.prisma.rows('musicTrackDownload');
   const marks = () => h.prisma.rows('userMusicPlaylistRemoval');
+  const expectNothingAcquired = () => {
+    expect(downloads()).toHaveLength(0);
+    expect(h.prisma.rows('mediaSource')).toHaveLength(0);
+  };
 
   beforeEach(async () => {
     h = await createMusicHarness();
@@ -207,6 +214,11 @@ describe('SpotifyLinkService', () => {
         userIds.forEach((userId) => own(userId, albumId)),
       ),
       registerAppleCollection: jest.fn(),
+      findAlbumId: jest.fn(
+        async (source: string, sourceId: string) =>
+          h.prisma.rows('musicAlbum', { source, sourceId })[0]?.id ?? null,
+      ),
+      joinAlbum: jest.fn(),
       addSpotifyAlbum: jest.fn(async (content: CatalogAlbum, _artist: unknown, userId: string) => {
         const { tracks, genres: _genres, ...data } = content;
         const album = h.prisma.seed('musicAlbum', {
@@ -265,7 +277,6 @@ describe('SpotifyLinkService', () => {
       } as unknown as SettingsService),
       embed as unknown as SpotifyEmbedClient,
       registrar,
-      h.acquisition,
       playlists as unknown as MusicPlaylistsService,
       resolver,
     );
@@ -299,7 +310,7 @@ describe('SpotifyLinkService', () => {
       return album;
     };
 
-    it('registers the embed titles in order, acquires every track and writes no playlist', async () => {
+    it('registers the embed titles in order, acquires nothing and writes no playlist', async () => {
       const result = await service.import(`https://open.spotify.com/album/${ALBUM_ID}?si=x`, OWNER);
 
       expect(result.kind).toBe(SpotifyLinkKind.ALBUM);
@@ -317,16 +328,54 @@ describe('SpotifyLinkService', () => {
         [1, 2, 'Pixel Crush'],
       ]);
       expect(artist).toMatchObject({ source: 'SPOTIFY', sourceId: SPOTIFY_ARTIST_ID });
-      expect(downloads()).toHaveLength(2);
+      // Spec 152, REQ-1 NFR-2 AC-1
+      expectNothingAcquired();
+      const tracks = h.prisma.rows('musicTrack', { albumId: result.album!.id });
+      expect(tracks.map((track) => track.status)).toEqual(['MISSING', 'MISSING']);
       expect(h.prisma.rows('userMusicPlaylist')).toHaveLength(0);
     });
 
-    it('pasting it again adds no second album and no second live download', async () => {
+    // Spec 152, REQ-3 AC-5
+    it('pasting it again changes nothing', async () => {
       await service.import(url, OWNER);
       await service.import(url, OWNER);
 
       expect(spotifyAlbums()).toHaveLength(1);
-      expect(downloads()).toHaveLength(2);
+      expect(
+        h.prisma.rows('userMusicAlbum', { userId: OWNER, albumId: spotifyAlbums()[0].id }),
+      ).toHaveLength(1);
+      expectNothingAcquired();
+    });
+
+    // Spec 152, REQ-3
+    it('adds the caller as owner of an album another user holds, acquiring nothing', async () => {
+      await service.import(url, STRANGER);
+
+      const result = await service.import(url, OWNER);
+
+      expect(spotifyAlbums()).toHaveLength(1);
+      expect(
+        h.prisma
+          .rows('userMusicAlbum', { albumId: result.album!.id })
+          .map((row) => row.userId),
+      ).toEqual([STRANGER, OWNER]);
+      expectNothingAcquired();
+    });
+
+    // Spec 152, AC-7
+    it('succeeds during a YouTube block and leaves the held download paused', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const held = h.liveOf(h.tracks[0].id);
+      Object.assign(held, {
+        status: 'PAUSED',
+        errorKey: ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
+      });
+
+      const result = await service.import(url, OWNER);
+
+      expect(result.kind).toBe(SpotifyLinkKind.ALBUM);
+      expect(held.status).toBe('PAUSED');
+      expect(downloads()).toHaveLength(1);
     });
 
     it('reuses a registered album with the same title, count and durations', async () => {
@@ -336,7 +385,22 @@ describe('SpotifyLinkService', () => {
 
       expect(result.album?.id).toBe(album.id);
       expect(registration.addSpotifyAlbum).not.toHaveBeenCalled();
-      expect(downloads()).toHaveLength(2);
+      expectNothingAcquired();
+      // Spec 150, REQ-4 REQ-6
+      expect(registration.joinAlbum).toHaveBeenCalledWith(album.id, [
+        { source: 'SPOTIFY', sourceId: ALBUM_ID },
+      ]);
+    });
+
+    // Spec 150, REQ-6
+    it('lands a folded Spotify id on the album that holds it, whatever its title', async () => {
+      const album = seedArtistAlbum('Another Title', [157_000, 189_500]);
+      registration.findAlbumId.mockResolvedValue(album.id);
+
+      const result = await service.import(url, OWNER);
+
+      expect(result.album?.id).toBe(album.id);
+      expect(registration.addSpotifyAlbum).not.toHaveBeenCalled();
     });
 
     it('does not reuse a deluxe twin', async () => {
@@ -440,7 +504,7 @@ describe('SpotifyLinkService', () => {
       await service.import(url, OWNER);
 
       expect(spotifyAlbums()).toHaveLength(1);
-      expect(downloads()).toHaveLength(2);
+      expectNothingAcquired();
     });
   });
 

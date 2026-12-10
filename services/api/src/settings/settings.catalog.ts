@@ -11,7 +11,8 @@ export type SettingKind =
   | 'languages'
   | 'enum_list'
   | 'cron'
-  | 'folder_name';
+  | 'folder_name'
+  | 'tag_text';
 
 export type SettingCatalogEntry = {
   kind: SettingKind;
@@ -51,6 +52,8 @@ export const MUSIC_LIBRARY_LAYOUTS = [
 // Spec 138, REQ-1 REQ-6 NFR-1
 export const DEFAULT_MUSIC_COVER_SIZE = 500;
 export const DEFAULT_MUSIC_GENRES_MAX = 3;
+// Spec 153, REQ-1
+export const DEFAULT_MUSIC_COVER_QUALITY = 75;
 
 export const SUBTITLE_TEXT_FORMATS = [
   'srt',
@@ -73,6 +76,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   path_shorts: { kind: 'path', rootId: 'library' },
   // Spec 128, REQ-1
   path_music: { kind: 'path', rootId: 'library' },
+  // Spec 156, NFR-2
+  path_devices: { kind: 'path', rootId: 'library' },
   tracker_api_key: { kind: 'secret' },
   movie_db_api_key: { kind: 'secret' },
   movies_enabled: { kind: 'boolean' },
@@ -95,11 +100,19 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 128, REQ-1
   music_library_layout: { kind: 'enum', options: [...MUSIC_LIBRARY_LAYOUTS] },
   music_compilations_folder: { kind: 'folder_name' },
+  // Spec 154, REQ-5
+  music_compilations_album_artist: { kind: 'tag_text' },
   // Spec 131, REQ-10
   music_torrent_fallback_enabled: { kind: 'boolean' },
+  // Spec 156, REQ-1
+  music_phone_sync_enabled: { kind: 'boolean' },
+  // Spec 156, REQ-1c
+  music_phone_sync_internet_enabled: { kind: 'boolean' },
   // Spec 138, REQ-1 REQ-6 NFR-2
   music_cover_size: { kind: 'int', min: 100, max: 3000 },
   music_genres_max: { kind: 'int', min: 1, max: 10 },
+  // Spec 153, REQ-1
+  music_cover_quality: { kind: 'int', min: 1, max: 100 },
   compression_enabled: { kind: 'boolean' },
   compression_resolution: {
     kind: 'enum',
@@ -149,6 +162,9 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 145, REQ-1
   schedule_refresh_artists_enabled: { kind: 'boolean' },
   schedule_refresh_artists_cron: { kind: 'cron' },
+  // Spec 155, REQ-5
+  schedule_acquire_music_enabled: { kind: 'boolean' },
+  schedule_acquire_music_cron: { kind: 'cron' },
 };
 
 export function getSettingCatalogEntry(

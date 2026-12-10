@@ -6,14 +6,17 @@ import { cache } from "react";
 import { getDownloads } from "@/actions/downloads";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicAlbum } from "@/actions/music";
+import { getMusicDeviceChoices } from "@/actions/music-devices";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
 import AlbumAcquisitionButtons from "@/components/music/AlbumAcquisitionButtons";
+import AlbumAutoAcquireCheck from "@/components/music/AlbumAutoAcquireCheck";
 import AlbumCleanStatus from "@/components/music/AlbumCleanStatus";
 import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import CleanAlbumButton from "@/components/music/CleanAlbumButton";
+import CompilationToggle from "@/components/music/CompilationToggle";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -21,6 +24,7 @@ import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton"
 import ReenrichAlbumButton from "@/components/music/ReenrichAlbumButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import RetagAlbumButton from "@/components/music/RetagAlbumButton";
+import SendToPhoneButton from "@/components/music/SendToPhoneButton";
 import TrackList from "@/components/music/TrackList";
 import StatusBadge from "@/components/status/StatusBadge";
 import { musicCoverUrl } from "@/lib/music-cover";
@@ -61,7 +65,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11; Spec 154, REQ-4 REQ-8; Spec 155, REQ-3; Spec 156, REQ-5
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -88,6 +92,12 @@ export default async function MusicAlbumPage({ params }: PageProps) {
         download.owned &&
         download.awaitingFileSelection,
     ) ?? null;
+
+  // Spec 156, REQ-1 REQ-5
+  const phones =
+    capabilities.phoneSyncAvailable && album.inLibrary
+      ? await getMusicDeviceChoices()
+      : null;
 
   const t = await getTranslations("music");
   const meta = [
@@ -154,6 +164,20 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   </span>
                 </div>
               )}
+              {album.inLibrary && (
+                <CompilationToggle
+                  albumId={album.id}
+                  compilation={album.compilation}
+                  hasLibraryFile={album.libraryFileCount > 0}
+                />
+              )}
+              {!album.inLibrary && album.isNewRelease && (
+                <AlbumAutoAcquireCheck
+                  albumId={album.id}
+                  initial={album.autoAcquire}
+                  taskEnabled={capabilities.musicAutoAcquireEnabled}
+                />
+              )}
             </div>
             {album.inLibrary && (
               <div className="flex w-full flex-col items-stretch gap-3 md:w-56">
@@ -162,6 +186,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   trackCount={album.tracks.length}
                   className="w-full"
                 />
+                {album.isNewRelease && (
+                  <AlbumAutoAcquireCheck
+                    albumId={album.id}
+                    initial={album.autoAcquire}
+                    taskEnabled={capabilities.musicAutoAcquireEnabled}
+                  />
+                )}
                 {awaitingSelection && (
                   <MusicTorrentFilesButton
                     mediaSourceId={awaitingSelection.mediaSourceId}
@@ -182,6 +213,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   (album.source === "SPOTIFY" && album.mbid !== null)) && (
                   <EditionButton
                     albumId={album.id}
+                    libraryFileCount={album.libraryFileCount}
+                    acquisitionInFlight={album.acquisitionInFlight}
                     otherOwners={album.otherOwners}
                     className="w-full"
                   />
@@ -210,6 +243,15 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   cleanStatus={album.lastClean?.status ?? null}
                   className="w-full"
                 />
+                {phones && (
+                  <SendToPhoneButton
+                    kind="ALBUM"
+                    targetId={album.id}
+                    deviceIds={album.deviceIds}
+                    devices={phones}
+                    className="w-full"
+                  />
+                )}
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}

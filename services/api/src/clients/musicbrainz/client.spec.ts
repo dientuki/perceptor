@@ -262,6 +262,57 @@ describe('MusicBrainzClient', () => {
     });
   });
 
+  // Spec 142, REQ-26
+  describe('album release search', () => {
+    it('sends the fielded query with limit 25 and maps group, credit and track count', async () => {
+      fetchMock.mockImplementationOnce(() => {
+        starts.push(Date.now());
+        return Promise.resolve(
+          response(200, {
+            releases: [
+              {
+                id: RELEASE_MBID,
+                title: 'Greatest Hits & More',
+                country: 'AU',
+                date: '2010-01-01',
+                'release-group': { id: VARIOUS_ARTISTS },
+                'artist-credit': [
+                  { name: 'The Who', joinphrase: ' & ', artist: { id: CHER, name: 'The Who' } },
+                  { name: 'Guest', artist: { id: AGUILERA, name: 'Guest' } },
+                ],
+                media: [{ 'track-count': 20 }, { 'track-count': 15 }],
+              },
+              { id: ARTIST_MBID, title: 'No group' },
+            ],
+          }),
+        );
+      });
+      const client = new MusicBrainzClient(settingsStub());
+
+      const hits = await settle(
+        client.searchAlbumReleases('Greatest Hits & More', 'The Who'),
+      );
+
+      expect(hits).toEqual([
+        expect.objectContaining({
+          mbid: RELEASE_MBID,
+          releaseGroupMbid: VARIOUS_ARTISTS,
+          artistMbid: CHER,
+          artistName: 'The Who & Guest',
+          trackCount: 35,
+          country: 'AU',
+          date: '2010-01-01',
+        }),
+      ]);
+      const url = new URL(String((fetchMock.mock.calls[0] as [string])[0]));
+      expect(url.pathname).toBe('/ws/2/release');
+      expect(url.searchParams.get('query')).toBe(
+        'release:"Greatest Hits \\& More" AND artist:"The Who"',
+      );
+      expect(url.searchParams.get('limit')).toBe('25');
+    });
+  });
+
   describe('failures', () => {
     it('retries a 503 and then answers catalog_unavailable, never an empty result', async () => {
       fetchMock.mockImplementation(() => {

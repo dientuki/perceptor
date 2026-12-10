@@ -1,5 +1,5 @@
-// Spec 126, NFR-1
-export const YOUTUBE_REQUEST_GAP_MS = 3_000;
+// Spec 126, NFR-1; Spec 149, REQ-7
+export const YOUTUBE_REQUEST_GAP_MS = 5_000;
 
 export type Pacer = {
   wait(signal?: AbortSignal): Promise<void>;

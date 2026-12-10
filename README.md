@@ -64,7 +64,9 @@ who isn't on your own machine.
   come from Apple, the Cover Art Archive or Discogs, artist images are looked up by MusicBrainz id on fanart.tv
   and TheAudioDB with the administrator's keys, tracks are searched and downloaded from YouTube
   Music by the `music` container, and a pasted Spotify link is read once from Spotify's public
-  embed page — no Spotify account, no OAuth. Perceptor adds nothing else to that list.
+  embed page — no Spotify account, no OAuth. Phone sync goes directly between your server and your
+  phone; Syncthing's public discovery and relay servers are off unless an administrator turns them
+  on. Perceptor adds nothing else to that list.
 
 ## Security
 
@@ -82,8 +84,8 @@ written carefully.
   `ADMIN_USER` grants nothing (`134`); and `torrentCompleted` is accepted only from the service
   token and only for a torrent qBittorrent itself reports as finished (`135`).
 - **Defaults that fail closed.** `api` refuses to boot without `JWT_SECRET`, there is no public
-  signup, disabling a user revokes their live sessions immediately, and the library is never
-  deleted by anything Perceptor does (constitution Article XII).
+  signup, disabling a user revokes their live sessions immediately, and a file in the library is
+  never deleted or overwritten unless you ask for it (constitution Article XII).
 
 ## Status
 
@@ -92,10 +94,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc9`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc10`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and forty-eight feature specs (`001` through `148`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and fifty-six feature specs (`001` through `156`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -114,7 +116,8 @@ stage-by-stage table, and [Known limitations](#known-limitations) lists the roug
   (Cloudflare challenge proxy for Prowlarr), TMDB API v3 (catalog), OpenSubtitles.com
   and Subdivx through the SubX API (optional subtitle search), Jellyfin or Plex (media server, runs outside the stack);
   for music, Apple Music (iTunes), MusicBrainz, Discogs and the Cover Art Archive (catalog), fanart.tv and TheAudioDB (artist
-  images), YouTube Music (source) and Spotify's public embed pages (playlist import)
+  images), YouTube Music (source), Spotify's public embed pages (playlist import) and Syncthing
+  (music to your phone)
 
 ## What it does today
 
@@ -205,25 +208,35 @@ Off by default; an administrator turns it on in **Settings → Música**.
   with artist logos and photos from fanart.tv and TheAudioDB. A source that doesn't answer is named
   instead of failing the search.
 - 💿 **Follow an artist or add one album.** An artist brings its whole discography in the
-  background, leaving out spoken word, interviews and audiobooks, and joining what the linked
-  catalogs know. Apple Music is the source of truth for an album's titles, order, durations, date
-  and cover, with MusicBrainz adding ids, ISRCs, credits and genres. The edition is chosen
-  automatically (original year, the artist's country, most tracks).
-- 📻 **Paste a Spotify link.** A public playlist, album or track link on `/music` is read once, each
-  entry matched on Apple Music, then MusicBrainz, and only that track acquired. No Spotify account,
-  no OAuth. A match anyone corrects by hand is shared across the installation, and an album you remove
+  background, leaving out spoken word, interviews and audiobooks, and one record stays one album
+  whatever catalog named it. A followed artist's discography is read again every month, or when you
+  press **Actualizar discografía**. Apple Music is the source of truth for an album's titles, order,
+  durations, date and cover, with MusicBrainz adding ids, ISRCs, credits and genres. The edition is
+  chosen automatically (original year, the artist's country, most tracks), and an owner can switch
+  it — which replaces the album, after a warning when it already holds files.
+- 🆕 **New releases on the home page.** A carousel lists the upcoming and recent albums of the music
+  you follow or own; tick **Descargar automáticamente** on one and an opt-in daily task downloads it
+  two days after it comes out. Albums also show on the calendar.
+- 🎤 **Compilations are handled as compilations.** Each track keeps its own artists, who show up
+  under Artistas with an "Aparece en" group, and an owner can mark or unmark an album as one.
+- 📻 **Paste a Spotify link.** A public playlist or track link on `/music` is read once, each entry
+  matched on Apple Music, then MusicBrainz, and only that track acquired. An album link registers
+  the album and opens it, so you can check the edition before downloading. No Spotify account, no
+  OAuth. A match anyone corrects by hand is shared across the installation, and an album you remove
   is never brought back by a later sync.
 - ▶️ **From YouTube Music, matched carefully.** The `music` container searches songs and videos,
   scores each candidate on title, artist, duration and version markers, and keeps up to five. It
   forgives how catalogs write things differently — concept-album subtitles, `Part I` against
-  `Pt. 1`, a live recording that only the catalog notes says is live. Any
-  owner can pick another candidate or paste a YouTube link. A bot check or a block pauses the whole
-  queue until you resume it, and an admin can upload a `cookies.txt`, stored encrypted.
-- 🧲 **Or from a torrent.** An album or a whole discography can come from your indexers too, ranked
-  by audio format (hi-res lossless first) and seeders. One torrent can feed several albums: files
-  are assigned by folder, and a picker opens when that isn't clear. An opt-in fallback tries
-  YouTube first and fills only the gaps from a torrent. A FLAC disc image with a `.cue` is cut into
-  its tracks, sample exact, without touching the image.
+  `Pt. 1`, a `feat.` credit, a live recording that only the catalog notes says is live. Any owner
+  can pick another candidate or paste a YouTube link. A bot check or a block holds the queue and
+  retries by itself, pausing for you only if it keeps happening. An admin can upload a
+  `cookies.txt`, stored encrypted and used only for age-restricted videos.
+- 🧲 **Or from a torrent, a magnet or your own files.** An album or a whole discography can come
+  from your indexers too, ranked by audio format (hi-res lossless first) and seeders. One torrent
+  can feed several albums: files are assigned by folder, and a picker opens when that isn't clear.
+  An opt-in fallback tries YouTube first and fills only the gaps from a torrent. A FLAC disc image
+  with a `.cue` is cut into its tracks, sample exact, without touching the image. Using any of these
+  on an album you already have replaces the whole album, after a warning.
 - 🎚️ **Converted downward, never up.** FLAC, Opus or MP3 V0 — an Opus or AAC source never becomes
   FLAC — or, with conversion off, only remuxed into its standard container. Stop on an album stops
   its conversions too, and Play redoes them without downloading again.
@@ -233,8 +246,14 @@ Off by default; an administrator turns it on in **Settings → Música**.
   the size you choose. Each file also records where it came from and its source quality in
   `PERCEPTOR_*` tags. A track already in the library is adopted, never overwritten, and your media
   server is told once per album.
-- 🎼 **Mi música** (`/music`) shows only what you actually have, by artist, album or genre, with
-  each album's status and an "Incompleto" badge when tracks are missing.
+- ✏️ **Fix it afterwards.** Replace an album's genres by hand, rewrite the tags and cover of what is
+  already filed (**Actualizar etiquetas**), rework every cover in the library at a new size and
+  JPEG quality, or **Limpiar** an album to delete the files Perceptor filed and download them again.
+- 🎼 **Mi música** (`/music`) shows your albums by artist, album or genre, with a search box, each
+  album's status and an "Incompleto" badge when tracks are missing.
+- 📱 **Music on your phone.** Link an Android phone running Syncthing-Fork on **Mis dispositivos**
+  and press **Enviar al celu** on an artist, album or playlist. The phone gets an exact copy, with
+  `.m3u8` playlists, whenever it reaches the server. Off until an administrator turns it on.
 
 ### Process
 - 🎞️ **Everything to AV1** via `libsvtav1` — H.264, HEVC, VC-1, MPEG-2 and oversized AV1 alike —
@@ -481,6 +500,10 @@ photos, paste a personal [fanart.tv](https://fanart.tv/get-an-api-key/) key ther
 TheAudioDB's with your own if you have one. Filling **Settings → General → MusicBrainz contact** with
 an email or URL is good manners towards MusicBrainz.
 
+For phone sync, turn it on in Settings, then install Syncthing-Fork on the phone and follow
+**Mis dispositivos**. It listens on port `22000` (TCP and UDP; `SYNCTHING_PORT` in `.env` changes
+it, for a host that already runs Syncthing). No router port is needed on your own network.
+
 ### HTTPS
 
 With Traefik and a domain, the installer can also serve HTTPS from a **local certificate
@@ -515,6 +538,10 @@ without that key (its log says so). Your torrents and the WebUI login are kept.
 `OPENSUBTITLES_API_KEY` in `.env` are ignored from now on. A TMDB key already saved in Settings keeps
 working; an OpenSubtitles provider needs its API key entered in **Settings → Subtítulos** before it
 searches again.
+
+**Upgrading to the version that ships `156-music-phone-sync`:** re-run `install.sh` in your install
+directory. It refreshes `docker-compose.yaml`, which adds the `syncthing` container, and generates
+`SYNCTHING_API_KEY` in `.env`; pulling the images alone leaves phone sync unavailable.
 
 ## Working method
 
@@ -562,6 +589,7 @@ pipeline stage. Several specs open with the real incident that motivated them.
                         GraphQL)
                        music (no ingress, `music` queue only, GraphQL back into api; the only
                         container that talks to YouTube)
+                       syncthing (no ingress; sync port only, library mounted read-only)
 ```
 
 A one-shot `backup` service dumps the database before `api` starts, and, with HTTPS on, a one-shot
@@ -577,7 +605,7 @@ A one-shot `backup` service dumps the database before `api` starts, and, with HT
   channel. A third queue, `music-convert`, converts and files music tracks without ever waiting
   behind an encode.
 - **Music downloads in a container of its own.** `music` consumes the `music` queue one track at a
-  time, three seconds apart, and holds a Redis lease so only one instance runs. It is the only
+  time, five seconds apart, and holds a Redis lease so only one instance runs. It is the only
   container that talks to YouTube, and yt-dlp writes the audio stream exactly as served; converting
   and tagging are the worker's job.
 - **JWT auth with a machine credential.** The worker, `music` and qBittorrent's completion hook
@@ -865,7 +893,8 @@ Rough edges, stated plainly:
   starts earlier than that is not detected.
 - **Music depends on services that rate-limit.** MusicBrainz is asked at most once every 1.1
   seconds, so registering a large discography takes a while; YouTube may answer with a bot check,
-  which pauses the music queue until you resume it (a `cookies.txt` helps). Only FLAC disc images
+  which holds the music queue and, if it persists, pauses it until you resume. Phone sync is
+  Android only. Only FLAC disc images
   are split by their `.cue`; other formats are refused. Albums registered before Apple Music became
   the primary catalog are not re-identified.
 - **No quality profiles, no upgrade loop.** Perceptor normalizes what it gets rather than chasing a

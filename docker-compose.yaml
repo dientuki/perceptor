@@ -70,6 +70,8 @@ services:
       # stack, no la interna de Docker de arriba (esa sólo la ven los containers
       # entre sí).
       - PUBLIC_UPLOAD_URL=${PUBLIC_UPLOAD_URL}
+      # Spec 156, REQ-2
+      - SYNCTHING_PORT=${SYNCTHING_PORT:-22000}
     volumes:
       - ca_public:/ca:ro
     depends_on:
@@ -124,6 +126,9 @@ services:
       # Prowlarr's API key, read by the settings seed as tracker_api_key (014-dev-stack-flaresolverr).
       - INDEXER_API_KEY=${INDEXER_API_KEY}
       - TORRENT_API_KEY=${TORRENT_API_KEY}
+      # Spec 156, NFR-5: no depends_on on syncthing, api must boot and serve with it down.
+      - SYNCTHING_API_KEY=${SYNCTHING_API_KEY}
+      - SYNCTHING_URL=http://syncthing:8384
       # Opt-out only, default on (049, Contract Freeze): api applies pending Prisma migrations
       # and runs the production seed before it starts listening, unless this is set to false.
       - PERCEPTOR_AUTO_MIGRATE=${PERCEPTOR_AUTO_MIGRATE}
@@ -136,7 +141,8 @@ services:
       - CONTAINER_DESTINATIONS_DIR=${CONTAINER_DESTINATIONS_DIR}
       # Read only by environmentInfo, the Settings screen's Environment tab — they drive no
       # behaviour inside api itself (Traefik/qBittorrent/Prowlarr act on them, not this container).
-      # CORS is not gated by USE_HTTPS.
+      # CORS is not gated by USE_HTTPS. QBITTORRENT_WEBUI_PORT is the one exception: it is also
+      # the port api reaches qBittorrent on.
       - USE_TRAEFIK=${USE_TRAEFIK}
       - USE_HTTPS=${USE_HTTPS:-false}
       - QBITTORRENT_WEBUI_PORT=${QBITTORRENT_WEBUI_PORT}
@@ -563,11 +569,44 @@ services:
       - perceptor-net
     # No ports:, no labels: — the only consumer is Prowlarr, on perceptor-net (REQ-8).
 
+  # Spec 156, NFR-4: on every installation, no profile, no Traefik route, web UI port unpublished.
+  syncthing:
+    image: syncthing/syncthing:2.1.7
+    restart: unless-stopped
+    # Shown on the phone as the name of this device.
+    hostname: perceptor
+    environment:
+      # No `user:`, unlike api/worker: a new named volume is root-owned, so the image's entrypoint
+      # has to start as root, chown its home and drop to PUID:PGID itself. That drop discards
+      # group_add, which is why the library's group (MEDIA_GID) is passed as the primary one.
+      - PUID=${PUID}
+      - PGID=${MEDIA_GID}
+      - TZ=${TZ}
+      - STGUIADDRESS=0.0.0.0:8384
+      - STGUIAPIKEY=${SYNCTHING_API_KEY}
+      - STNOUPGRADE=1
+    volumes:
+      - syncthing_config:/var/syncthing
+      # Same container path as api/worker, read-only (Spec 156, NFR-4).
+      - ${HOST_DESTINATIONS_DIR}:${CONTAINER_DESTINATIONS_DIR}:ro
+    ports:
+      - "${SYNCTHING_PORT:-22000}:22000/tcp"
+      - "${SYNCTHING_PORT:-22000}:22000/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8384/rest/noauth/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - perceptor-net
+
 volumes:
   mariadb_data:
   redis_data:
   qbittorrent_config: # Nuevo volumen para la config de qBittorrent
   indexer_config: # Nuevo volumen para la config de Prowlarr
+  syncthing_config: # Syncthing's identity (device ID), config and index (156)
   ca_public: # Public CA certificate only (ca.crt), written by certs, served by web at /ca.crt (066)
   traefik_tls: # Leaf certificate + dynamic config written by certs, read by traefik (066)
 

@@ -91,7 +91,7 @@ Everything through `bin/` from the repo root. Never `npm`, `npx` or `tsc` direct
 Article I).
 
 ```bash
-bin/cli worker npx --no tsc --noEmit   # typecheck — today the only real gate
+bin/cli worker npx --no -- tsc --noEmit   # typecheck — today the only real gate
 bin/npm worker test                    # vitest — baseline 9 suites / 75 tests
 docker compose logs -f worker          # the job loop
 ```
@@ -101,7 +101,7 @@ surrounding file's style by eye; do not introduce a toolchain as a side effect o
 
 ## Done when
 
-- `bin/cli worker npx --no tsc --noEmit` is clean. This service is `strict: true`, so the
+- `bin/cli worker npx --no -- tsc --noEmit` is clean. This service is `strict: true`, so the
   typecheck is a real gate — treat any new error as a failure, not a warning.
 - `bin/npm worker test` — say plainly what happened, and report the real suite/test counts. The
   baseline is 9 suites / 75 tests; a new task should raise that number, not just stay green.

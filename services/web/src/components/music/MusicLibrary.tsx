@@ -19,6 +19,7 @@ import { musicTypeLabel } from "@/lib/music-type";
 
 type Props = {
   searchParams: RawSearchParams;
+  phoneSyncAvailable: boolean;
 };
 
 const GRID_CLASS =
@@ -44,7 +45,10 @@ function albumBadge(status: string, incompleteLabel: string) {
 }
 
 // Spec 125, REQ-12
-export default async function MusicLibrary({ searchParams }: Props) {
+export default async function MusicLibrary({
+  searchParams,
+  phoneSyncAvailable,
+}: Props) {
   const t = await getTranslations("music");
   const cookie = (await cookies()).get(MUSIC_DISPLAY_COOKIE)?.value;
   const defaults = parseMusicDisplayCookie(cookie);
@@ -127,7 +131,11 @@ export default async function MusicLibrary({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
-      <MusicLibraryToolbar state={state} defaults={defaults} />
+      <MusicLibraryToolbar
+        state={state}
+        defaults={defaults}
+        phoneSyncAvailable={phoneSyncAvailable}
+      />
       {content}
       <MusicLibraryPager
         state={state}

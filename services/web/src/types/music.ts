@@ -89,6 +89,12 @@ export interface MusicSearchResults {
   unavailableSources: MusicCatalogSource[];
 }
 
+// Spec 154, REQ-10 REQ-11
+export interface MusicTrackArtist {
+  name: string;
+  artist: { id: string } | null;
+}
+
 export interface MusicTrack {
   id: string;
   recordingMbid: string | null;
@@ -109,6 +115,8 @@ export interface MusicTrack {
   lastError: DownloadError | null;
   // Spec 128, REQ-12
   artistCredit: string | null;
+  // Spec 154, REQ-10
+  artists: MusicTrackArtist[];
   // Spec 126, REQ-2; Spec 131, REQ-2
   source: string | null;
   // Spec 146, REQ-2 REQ-4
@@ -142,6 +150,12 @@ export interface MusicArtistSummary {
   thumbUrl: string | null;
 }
 
+// Spec 154, REQ-14
+export interface MusicArtistAppearance {
+  album: MusicAlbumSummary;
+  tracks: Pick<MusicTrack, "id" | "title">[];
+}
+
 export interface MusicArtist extends MusicArtistSummary {
   source: MusicCatalogSource;
   catalogLinks: MusicCatalogLink[];
@@ -149,6 +163,10 @@ export interface MusicArtist extends MusicArtistSummary {
   followed: boolean;
   discographyPending: boolean;
   albums: MusicAlbumSummary[];
+  // Spec 154, REQ-14
+  appearsOn: MusicArtistAppearance[];
+  // Spec 156, REQ-5
+  deviceIds: number[];
 }
 
 // Spec 144, REQ-9
@@ -162,9 +180,15 @@ export interface MusicAlbumRetagFailure {
   reasonKey: string;
 }
 
+// Spec 153, REQ-7
+export type MusicRetagOutcome = "RETAGGED" | "MISSING" | "FAILED" | "NO_COVER";
+
 export interface MusicAlbumRetag {
   id: number;
   status: MusicAlbumRetagStatus;
+  // Spec 153, REQ-8
+  coverOnly: boolean;
+  noCover: number;
   total: number;
   processed: number;
   retagged: number;
@@ -172,6 +196,24 @@ export interface MusicAlbumRetag {
   missing: number;
   failed: number;
   failures: MusicAlbumRetagFailure[];
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+// Spec 153, REQ-10
+export type MusicCoverReworkStatus = "QUEUED" | "RUNNING" | "COMPLETED";
+
+export interface MusicCoverRework {
+  id: number;
+  status: MusicCoverReworkStatus;
+  albumsTotal: number;
+  albumsProcessed: number;
+  albumsSkippedBusy: number;
+  reworked: number;
+  skippedAdopted: number;
+  missing: number;
+  noCover: number;
+  failed: number;
   startedAt: string;
   finishedAt: string | null;
 }
@@ -199,13 +241,21 @@ export interface MusicAlbumClean {
   failures: MusicAlbumCleanFailure[];
   removeAfter: boolean;
   removed: boolean;
+  // Spec 151, REQ-3 REQ-7
+  switchAfter: boolean;
+  switched: boolean;
   startedAt: string;
   finishedAt: string | null;
 }
 
 export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
+  // Spec 155, REQ-1 REQ-3
+  autoAcquire: boolean;
+  isNewRelease: boolean;
   genres: string[];
+  // Spec 154, REQ-1
+  compilation: boolean;
   editionMbid: string | null;
   // Spec 142, REQ-6
   editionSourceId: string | null;
@@ -225,6 +275,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   libraryFileCount: number;
   acquisitionInFlight: boolean;
   lastClean: MusicAlbumClean | null;
+  // Spec 156, REQ-5
+  deviceIds: number[];
 }
 
 export interface MusicEdition {
@@ -279,11 +331,28 @@ export type MusicAlbumGenresResult =
   | { success: true; genres: string[] }
   | MusicActionError;
 
+// Spec 154, REQ-4
+export type MusicAlbumCompilationResult = { success: true } | MusicActionError;
+
 // Spec 144, REQ-5
 export type MusicAlbumRetagResult = { success: true } | MusicActionError;
 
 // Spec 146, REQ-1 REQ-2 REQ-11
 export type MusicAlbumCleanResult = { success: true } | MusicActionError;
+
+// Spec 155, REQ-2
+export type MusicNewRelease = MusicAlbumSummary &
+  Pick<MusicAlbum, "firstReleaseDate" | "autoAcquire" | "isNewRelease">;
+
+// Spec 155, REQ-2
+export type MusicNewReleasesResult =
+  | { items: MusicNewRelease[] }
+  | MusicActionError;
+
+// Spec 155, REQ-3
+export type MusicAutoAcquireResult =
+  | { album: Pick<MusicAlbum, "id" | "autoAcquire" | "inLibrary"> }
+  | MusicActionError;
 
 // Spec 126, REQ-3 REQ-6
 export type MusicCandidateKind = "SONG" | "VIDEO" | "UPLOAD";
@@ -362,6 +431,8 @@ export interface MusicPlaylistSummary {
 
 export interface MusicPlaylist extends MusicPlaylistSummary {
   entries: MusicPlaylistEntry[];
+  // Spec 156, REQ-5
+  deviceIds: number[];
 }
 
 // Spec 129, GraphQL Contract Delta (error table)

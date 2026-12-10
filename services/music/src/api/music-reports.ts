@@ -6,6 +6,7 @@ export type MusicTrackDownloadDetails = {
   id: number;
   artistName: string;
   albumTitle: string;
+  compilation: boolean;
   trackTitle: string;
   durationMs: number | null;
   isrcs: string[];
@@ -55,6 +56,7 @@ export async function musicTrackDownloadDetails(id: number): Promise<MusicTrackD
           id
           artistName
           albumTitle
+          compilation
           trackTitle
           durationMs
           isrcs

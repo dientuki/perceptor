@@ -4,6 +4,7 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { TitleRemoval } from '@/media/entities/title-removal.entity';
 import { MusicSearchService } from './music-search.service';
+import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { EditionReference, MusicLibraryService } from './music-library.service';
 import { i18nError } from '@/i18n/i18n-error';
@@ -41,7 +42,34 @@ export class MusicResolver {
     private readonly search: MusicSearchService,
     private readonly registration: MusicRegistrationService,
     private readonly library: MusicLibraryService,
+    private readonly newReleases: MusicNewReleasesService,
   ) {}
+
+  // Spec 155, REQ-1 REQ-2
+  @Query(() => [MusicAlbum], {
+    name: 'newMusicReleases',
+    description:
+      "The caller's new releases, ordered for the home carousel (spec 155, REQ-1 REQ-2). The `artist` field is resolved as today.",
+  })
+  async newMusicReleases(@CurrentUser() principal: AuthPrincipal) {
+    await this.capabilities.assertMusicEnabled();
+    return this.newReleases.list(callerId(principal));
+  }
+
+  // Spec 155, REQ-3
+  @Mutation(() => MusicAlbum, {
+    name: 'setMusicAlbumAutoAcquire',
+    description:
+      "Ticks or unticks the caller's automatic download of a new release; ticking owns the album (spec 155, REQ-3).",
+  })
+  async setMusicAlbumAutoAcquire(
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @Args('enabled', { type: () => Boolean }) enabled: boolean,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    await this.capabilities.assertMusicEnabled();
+    return this.newReleases.setAutoAcquire(albumId, callerId(principal), enabled);
+  }
 
   @Query(() => MusicSearchResults, { name: 'searchMusic' })
   async searchMusic(@Args('query') query: string, @CurrentUser() principal: AuthPrincipal) {
@@ -134,19 +162,21 @@ export class MusicResolver {
   @Mutation(() => MusicAlbum, {
     name: 'setMusicAlbumEdition',
     description:
-      'Exactly one of editionMbid or editionSourceId. editionMbid is accepted for a MUSICBRAINZ album and, since 148, for an ITUNES or SPOTIFY album with a release group (REQ-3).',
+      'Since 151, switching to a different edition replaces the album (REQ-1). With files or work in flight and force not set it is refused with error.music.album_replace_required. With force, it returns the album still on its current edition while the clean runs; lastClean.switchAfter is true.',
   })
   async setMusicAlbumEdition(
     @Args('albumId', { type: () => Int }) albumId: number,
     @CurrentUser() principal: AuthPrincipal,
     @Args('editionMbid', { type: () => String, nullable: true }) editionMbid?: string | null,
     @Args('editionSourceId', { type: () => String, nullable: true }) editionSourceId?: string | null,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false }) force?: boolean | null,
   ) {
     await this.capabilities.assertMusicEnabled();
     return this.library.setEdition(
       albumId,
       parseEditionReference(editionMbid, editionSourceId),
       callerId(principal),
+      force ?? false,
     );
   }
 

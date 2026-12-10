@@ -7,13 +7,20 @@ import {
   musicRetagItem,
   musicRetagItemFinished,
   musicRetagItemStarted,
+  stageMusicRetagCover,
 } from '../api/music-retag-reports';
 import type { MusicRetagItemDetails, MusicRetagOutcome } from '../api/music-retag-reports';
 import { isInsideRoot } from '../paths/is-inside-root';
 import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { musicTagContainer, writeMusicTags } from '../music/write-tags';
-import { musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
-import type { PreparedCover } from '../music/cover';
+import {
+  extractEmbeddedCover,
+  musicCoverQuality,
+  musicCoverSize,
+  prepareMusicCover,
+  releaseMusicCover,
+} from '../music/cover';
+import type { EmbeddedCover, PreparedCover } from '../music/cover';
 import { sendOrStop } from './send-or-stop';
 import {
   ERROR_MUSIC_RETAG_AUDIO_CHANGED,
@@ -30,9 +37,62 @@ interface RetagResult {
 
 const failed = (reasonKey: string): RetagResult => ({ outcome: 'FAILED', reasonKey });
 
+type CoverChoice =
+  | { kind: 'cover'; cover: PreparedCover }
+  | { kind: 'stop'; result: RetagResult | null };
+
+// Spec 153, REQ-7 NFR-4
+async function chooseCover(
+  id: number,
+  finalPath: string,
+  size: number,
+  quality: number,
+  signal: AbortSignal,
+): Promise<CoverChoice> {
+  let embedded: EmbeddedCover | null;
+  try {
+    embedded = await extractEmbeddedCover(id, finalPath, signal);
+  } catch (err) {
+    console.error(`${LOG} ${id}: reading the embedded picture of ${finalPath} failed:`, err);
+    return { kind: 'stop', result: failed(ERROR_MUSIC_RETAG_FAILED) };
+  }
+
+  try {
+    const prepare = (path: string) => prepareMusicCover(id, path, size, quality, signal);
+    const largeEnough = embedded !== null && Math.min(embedded.width, embedded.height) >= size;
+    if (embedded && largeEnough) {
+      const cover = await prepare(embedded.path);
+      if (cover) return { kind: 'cover', cover };
+    }
+
+    let staged: string | null = null;
+    const claimed = await sendOrStop(LOG, id, async () => {
+      staged = await stageMusicRetagCover(id);
+    });
+    if (!claimed) return { kind: 'stop', result: null };
+    if (staged) {
+      const cover = await prepare(staged);
+      if (cover) return { kind: 'cover', cover };
+    }
+
+    if (embedded && !largeEnough) {
+      const cover = await prepare(embedded.path);
+      if (cover) return { kind: 'cover', cover };
+    }
+
+    if (embedded || staged) {
+      console.error(`${LOG} ${id}: no picture found for ${finalPath} could be prepared`);
+      return { kind: 'stop', result: failed(ERROR_MUSIC_RETAG_FAILED) };
+    }
+    return { kind: 'stop', result: { outcome: 'NO_COVER', reasonKey: null } };
+  } finally {
+    await releaseMusicCover(embedded);
+  }
+}
+
 // Spec 144, REQ-6 REQ-7 REQ-10 NFR-2
-async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagResult> {
-  const { outputRoot, relativePath, coverPath, coverSize, tags } = details;
+async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagResult | null> {
+  const { outputRoot, relativePath, coverPath, coverSize, coverQuality, coverOnly, tags } = details;
   const finalPath = join(outputRoot, relativePath);
 
   if (!isInsideRoot(outputRoot, finalPath) || resolve(finalPath) === resolve(outputRoot)) {
@@ -59,23 +119,38 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
     return failed(ERROR_MUSIC_RETAG_UNWRITABLE);
   }
 
+  const size = musicCoverSize(coverSize);
+  const quality = musicCoverQuality(coverQuality);
+  if (typeof coverOnly !== 'boolean') {
+    console.warn(`${LOG} ${id}: unrecognised coverOnly ${JSON.stringify(coverOnly)}, treating it as false`);
+  }
+
   let cover: PreparedCover | null = null;
   try {
-    try {
-      cover = await prepareMusicCover(id, coverPath ?? null, musicCoverSize(coverSize), signal);
-    } catch (err) {
-      console.warn(`${LOG} ${id}: cover unavailable, keeping the embedded picture:`, err);
+    // Spec 153, REQ-6 REQ-7
+    if (coverOnly === true) {
+      const choice = await chooseCover(id, finalPath, size, quality, signal);
+      if (choice.kind === 'stop') return choice.result;
+      cover = choice.cover;
+    } else {
+      try {
+        cover = await prepareMusicCover(id, coverPath ?? null, size, quality, signal);
+      } catch (err) {
+        console.warn(`${LOG} ${id}: cover unavailable, keeping the embedded picture:`, err);
+      }
     }
 
     try {
       await writeMusicTags(
-        {
-          path: finalPath,
-          tags,
-          coverPath: cover?.path ?? null,
-          keepProvenance: true,
-          keepCoverWhenNone: true,
-        },
+        coverOnly === true
+          ? { path: finalPath, tags, coverPath: cover?.path ?? null, coverOnly: true }
+          : {
+              path: finalPath,
+              tags,
+              coverPath: cover?.path ?? null,
+              keepProvenance: true,
+              keepCoverWhenNone: true,
+            },
         signal,
       );
     } catch (err) {
@@ -113,7 +188,9 @@ export async function handleMusicRetag(job: Job<MusicRetagJob>): Promise<void> {
   });
   if (!claimed || !details) return;
 
-  const { outcome, reasonKey } = await retag(id, details);
+  const result = await retag(id, details);
+  if (!result) return;
+  const { outcome, reasonKey } = result;
   if (await sendOrStop(LOG, id, () => musicRetagItemFinished(id, outcome, reasonKey))) {
     console.log(`${LOG} ${id}: ${outcome} ${details.relativePath}`);
   }

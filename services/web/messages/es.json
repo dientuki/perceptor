@@ -129,6 +129,7 @@
     "setting": {
       "expected_cron": "El valor de {key} tiene que ser una expresión cron válida",
       "expected_enum_list": "El valor de {key} sólo puede contener: {options}",
+      "expected_album_artist": "El valor de {key} tiene que ser un texto de entre 1 y 255 caracteres",
       "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras",
       "expected_int": "El valor de {key} tiene que ser un número entero",
       "out_of_range": "El valor de {key} tiene que estar entre {min} y {max}"
@@ -326,7 +327,29 @@
       "clean_failed": "No se pudo borrar el archivo.",
       "clean_interrupted": "El borrado se interrumpió.",
       "album_replace_required": "Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.",
-      "upload_not_audio": "Solo se aceptan archivos de audio y .cue."
+      "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
+      "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca.",
+      "not_new_release": "Este álbum ya no es un lanzamiento nuevo."
+    },
+    "settings": {
+      "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
+      "path_devices_in_use": "No se puede cambiar la carpeta de dispositivos mientras haya celulares vinculados."
+    },
+    "musicSync": {
+      "unavailable": "La sincronización con celulares no está habilitada en esta instalación.",
+      "device_id_invalid": "El ID de dispositivo de Syncthing no es válido.",
+      "device_taken": "Ese dispositivo ya está vinculado.",
+      "device_is_server": "Ese es el ID de Perceptor, no el del celular.",
+      "device_name_invalid": "Poné un nombre para el celular.",
+      "device_not_found": "Recurso no disponible para este usuario",
+      "device_gone": "El celular ya no está vinculado.",
+      "rule_invalid": "La regla no es válida.",
+      "rule_exists": "Ese celular ya tiene esto.",
+      "rule_not_found": "Recurso no disponible para este usuario",
+      "syncthing_unavailable": "No se pudo contactar a Syncthing. Probá de nuevo en un rato.",
+      "link_failed": "No se pudieron enlazar los archivos para este celular.",
+      "rebuild_refused": "La carpeta del celular tiene algo que Perceptor no puso; no se tocó.",
+      "rebuild_interrupted": "La preparación de la carpeta del celular se interrumpió."
     }
   },
   "landing": {
@@ -1027,6 +1050,10 @@
         "refresh_artists": {
           "label": "Actualizar discografías",
           "description": "Vuelve a leer, más o menos una vez por mes, la discografía de cada artista seguido y agrega los álbumes nuevos a quienes lo siguen. Nunca descarga nada por sí sola."
+        },
+        "acquire_music": {
+          "label": "Descargar lanzamientos nuevos",
+          "description": "Descarga los álbumes nuevos que un usuario marcó, dos días después de su salida."
         }
       }
     },
@@ -1104,7 +1131,8 @@
       "saving": "Guardando...",
       "save": "Guardar",
       "musicEnabledLabel": "Habilitar música",
-      "musicFolderLabel": "Carpeta de música"
+      "musicFolderLabel": "Carpeta de música",
+      "devicesFolderLabel": "Carpeta de los celulares"
     },
     "music": {
       "cookiesLabel": "Cookies de YouTube",
@@ -1149,13 +1177,17 @@
         "disc_folders": "Artista/Álbum (Año)/Disco 1/01 - Tema"
       },
       "compilationsFolderLabel": "Carpeta de recopilaciones",
+      "compilationsAlbumArtistLabel": "Artista de recopilaciones",
+      "compilationsAlbumArtistHint": "Se escribe como artista del álbum en las recopilaciones. Si lo cambiás, se actualizan las etiquetas de los archivos que Perceptor ya guardó.",
       "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
       "coverSizeLabel": "Tamaño de portada (px)",
+      "coverQualityLabel": "Calidad de la portada",
+      "coverQualityHint": "Calidad JPEG, de 1 a 100 (por defecto, 75). Vale para las portadas que se incrusten de acá en adelante, o al rehacer las portadas de la biblioteca.",
       "genresLabel": "Géneros",
       "genresSingle": "Un género",
       "genresMulti": "Varios géneros",
       "genresMaxLabel": "Máximo de géneros",
-      "tagsHint": "La portada siempre queda cuadrada: se recorta al centro y nunca se agranda más allá del tamaño original. Los archivos MP3 guardan un solo género, elijas lo que elijas. Los cambios se aplican solo a los temas que se guarden a partir de ahora; nada de lo que ya está en la biblioteca se vuelve a etiquetar.",
+      "tagsHint": "La portada siempre queda cuadrada: se recorta al centro y nunca se agranda más allá del tamaño original. Los archivos MP3 guardan un solo género, elijas lo que elijas. Los cambios se aplican a los temas que se guarden a partir de ahora; nada de lo que ya está en la biblioteca se vuelve a etiquetar. Solo las portadas se pueden rehacer, con el botón de más abajo.",
       "fanartClientKeyLabel": "API key de fanart.tv",
       "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
       "theAudioDbApiKeyLabel": "API key de TheAudioDB",
@@ -1165,7 +1197,36 @@
       "discogsTokenLabel": "Token de Discogs",
       "discogsTokenStored": "Guardado",
       "discogsTokenMissing": "Sin token",
-      "discogsTokenHint": "Discogs solo se consulta con un token de acceso personal, que se genera en <link>la página de desarrolladores de Discogs</link>. El token guardado nunca se muestra; dejá el campo vacío para conservarlo."
+      "discogsTokenHint": "Discogs solo se consulta con un token de acceso personal, que se genera en <link>la página de desarrolladores de Discogs</link>. El token guardado nunca se muestra; dejá el campo vacío para conservarlo.",
+      "coverRework": {
+        "label": "Portadas de la biblioteca",
+        "description": "Vuelve a incrustar la portada de los archivos de música que guardó Perceptor, con el tamaño y la calidad guardados.",
+        "start": "Rehacer portadas de la biblioteca",
+        "confirmTitle": "Rehacer portadas de la biblioteca",
+        "confirmScope": "Se va a reescribir la portada de cada archivo que guardó Perceptor. Los archivos que sumaste por tu cuenta a la biblioteca no se tocan.",
+        "confirmSettings": "Se usan el tamaño y la calidad guardados. Si los cambiaste recién, guardá primero.",
+        "confirmWarning": "Mientras dura, esos álbumes no admiten descargas ni cambios de edición, y las descargas nuevas esperan su turno.",
+        "confirm": "Rehacer portadas",
+        "starting": "Iniciando…",
+        "cancel": "Cancelar",
+        "queued": "En cola",
+        "running": "Procesando {processed} de {total} álbumes",
+        "completed": "Terminado",
+        "startedAt": "Inicio: {date}",
+        "finishedAt": "Fin: {date}",
+        "counts": {
+          "reworked": "Rehechos: {count}",
+          "skippedAdopted": "Omitidos (archivos propios): {count}",
+          "albumsSkippedBusy": "Álbumes ocupados: {count}",
+          "missing": "No encontrados: {count}",
+          "noCover": "Sin portada: {count}",
+          "failed": "Fallidos: {count}"
+        }
+      },
+      "phoneSyncLabel": "Sincronización con celulares",
+      "phoneSyncHint": "Permite que cada usuario envíe música a su celu Android con Syncthing. Al apagarla se pausan todos los celus vinculados.",
+      "phoneSyncInternetLabel": "Sincronizar fuera de casa usando servidores de terceros",
+      "phoneSyncInternetHint": "Apagado por defecto. Encendido, Syncthing usa los servidores de descubrimiento y relay de la comunidad y atraviesa NAT. Apagado, los celus solo sincronizan donde llegan directo al servidor (en casa o por VPN)."
     }
   },
   "preferences": {
@@ -1537,7 +1598,8 @@
         "URL_RELATION": "vinculado por MusicBrainz",
         "DISCOGRAPHY_OVERLAP": "coincide la discografía"
       },
-      "refreshDiscography": "Actualizar discografía"
+      "refreshDiscography": "Actualizar discografía",
+      "appearsOn": "Aparece en"
     },
     "album": {
       "reenrich": "Volver a buscar en MusicBrainz",
@@ -1554,7 +1616,7 @@
       "button": "Cambiar edición",
       "title": "Elegir edición",
       "body": "La edición define la lista de temas del álbum para todos los usuarios que lo tienen.",
-      "download": "Si el álbum tiene una descarga, se borra antes del cambio. Los archivos que ya están en la biblioteca no se tocan.",
+      "download": "Si el álbum tiene archivos o una descarga en curso, se borran antes del cambio y hay que volver a bajarlo.",
       "shared": "{count, plural, one {Otro usuario tiene este álbum} other {Otros # usuarios tienen este álbum}}: la edición cambia también para {count, plural, one {ese usuario} other {esos usuarios}}.",
       "loading": "Cargando ediciones...",
       "empty": "Este álbum no tiene otras ediciones.",
@@ -1645,7 +1707,7 @@
         "placeholder": "https://open.spotify.com/…",
         "submit": "Importar",
         "submitting": "Importando…",
-        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas.",
+        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas. Un álbum se agrega a tu biblioteca sin descargar nada: lo bajás desde su página.",
         "errorDefault": "No se pudo importar el link.",
         "searchByHand": "Buscarlo a mano"
       },
@@ -1831,10 +1893,15 @@
           "retagged": "{count, plural, one {# actualizado} other {# actualizados}}",
           "skippedAdopted": "{count, plural, one {# omitido (archivo propio)} other {# omitidos (archivos propios)}}",
           "missing": "{count, plural, one {# faltante} other {# faltantes}}",
-          "failed": "{count, plural, one {# fallido} other {# fallidos}}"
+          "failed": "{count, plural, one {# fallido} other {# fallidos}}",
+          "noCover": "{count} sin portada"
         },
         "failuresTitle": "Temas con error",
-        "failureGeneric": "No se pudieron escribir las etiquetas."
+        "failureGeneric": "No se pudieron escribir las etiquetas.",
+        "coverTitle": "Actualización de portada",
+        "coverRunning": "Actualizando portada",
+        "noCoverNote": "Sin portada disponible; el archivo no se tocó.",
+        "coverFailureGeneric": "No se pudo escribir la portada."
       }
     },
     "clean": {
@@ -1867,11 +1934,16 @@
         "failureGeneric": "No se pudo borrar el archivo.",
         "removing": "Quitando el álbum...",
         "removalFailedFiles": "No se quitó el álbum porque algunos archivos no se pudieron borrar.",
-        "removalFailed": "No se pudo quitar el álbum. Probá quitarlo de nuevo."
+        "removalFailed": "No se pudo quitar el álbum. Probá quitarlo de nuevo.",
+        "switchPending": "La edición cambia cuando termine la limpieza.",
+        "switching": "Cambiando la edición...",
+        "switchFailedFiles": "No se cambió la edición porque algunos archivos no se pudieron borrar."
       }
     },
     "replace": {
       "warning": "<b>{target}</b> tiene {files, plural, one {# archivo} other {# archivos}} en la biblioteca. Si seguís, se borran de forma permanente y el álbum se vuelve a adquirir con lo que le pases. No se puede deshacer.",
+      "switchWarning": "El álbum tiene {files, plural, one {# archivo} other {# archivos}} en la biblioteca. Al cambiar a <b>{target}</b>, {files, plural, one {se borra} other {se borran}} de forma permanente y hay que volver a descargar el álbum. No se puede deshacer.",
+      "switchWarningNoFiles": "Al cambiar a <b>{target}</b> hay que volver a descargar el álbum.",
       "inFlight": "Lo que se esté descargando o procesando de este álbum se va a cancelar.",
       "otherOwners": "{count, plural, one {Otro usuario también tiene este álbum} other {Otros # usuarios también tienen este álbum}}: los archivos también se borran para ellos.",
       "confirm": "Reemplazar álbum",
@@ -1881,6 +1953,124 @@
       "title": "Importar archivos del álbum",
       "description": "Elegí los archivos de audio (y las hojas .cue) de <b>{target}</b>. Se suben por la red — podés pausar y reanudar todo el lote si se corta. El álbum se reemplaza cuando cerrás la sesión.",
       "retryFinish": "Volver a intentar cerrar"
+    },
+    "compilation": {
+      "label": "Es una recopilación",
+      "folderNote": "La carpeta no se mueve al cambiar esto: los archivos quedan donde están.",
+      "errorDefault": "No se pudo actualizar el álbum. Intentá de nuevo."
+    },
+    "newReleases": {
+      "heading": "Nuevos lanzamientos",
+      "released": "Ya salió",
+      "upcoming": "Próximamente"
+    },
+    "autoAcquire": {
+      "label": "Descargar automáticamente",
+      "taskOff": "Las descargas automáticas están desactivadas en esta instalación.",
+      "errorDefault": "No se pudo guardar el cambio."
+    },
+    "devices": {
+      "link": "Mis dispositivos",
+      "title": "Mis dispositivos",
+      "metadataTitle": "Mis dispositivos | Perceptor",
+      "metadataDescription": "Los celulares que sincronizan tu música",
+      "description": "Perceptor arma una carpeta para cada celu y el celu la baja con Syncthing.",
+      "refresh": "Actualizar",
+      "server": {
+        "title": "Configurá tu celu",
+        "idLabel": "ID de dispositivo de Perceptor",
+        "qrLabel": "Código QR del ID de Perceptor",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "unreachable": "Syncthing no responde",
+        "stepsTitle": "Pasos en el celu",
+        "stepInstall": "Instalá <link>Syncthing-Fork desde Play Store</link>.",
+        "stepAddDevice": "En Syncthing-Fork, agregá un dispositivo y escaneá el QR o pegá el ID de Perceptor.",
+        "stepAddress": "En esa entrada de Perceptor, poné como dirección:",
+        "addressHint": "Si no conecta con el nombre, usá la IP del servidor en lugar del nombre.",
+        "stepLink": "Vinculá el celu acá con su propio ID de dispositivo.",
+        "stepAcceptFolder": "Aceptá la carpeta que ofrece Perceptor y ubicala en el almacenamiento compartido (por ejemplo Music/Perceptor), nunca dentro de Android/data/.",
+        "stepPermission": "Dale a Syncthing-Fork el \"acceso a todos los archivos\"."
+      },
+      "add": {
+        "button": "Vincular celu",
+        "title": "Vincular celu",
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Mi celu",
+        "idLabel": "ID de dispositivo del celu",
+        "idPlaceholder": "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX",
+        "idHint": "En Syncthing-Fork, abrí el menú y elegí \"Mostrar ID del dispositivo\".",
+        "submit": "Vincular",
+        "submitting": "Vinculando…",
+        "cancel": "Cancelar",
+        "errorDefault": "No se pudo vincular el celu."
+      },
+      "empty": {
+        "title": "Todavía no vinculaste ningún celu",
+        "body": "Seguí los pasos de configuración y vinculá tu celu para empezar a enviarle música."
+      },
+      "card": {
+        "deviceIdLabel": "ID del dispositivo",
+        "rename": "Cambiar nombre",
+        "nameLabel": "Nombre",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "allLabel": "Toda mi música",
+        "allHint": "El celu recibe todos los álbumes de tu biblioteca, también los que agregues después.",
+        "rulesTitle": "Qué recibe",
+        "noRules": "Todavía nada. Activá \"Toda mi música\" o usá \"Enviar al celu\" en un artista, álbum o playlist.",
+        "kind": {
+          "ALL": "Toda mi música",
+          "ARTIST": "Artista",
+          "ALBUM": "Álbum",
+          "PLAYLIST": "Playlist"
+        },
+        "removeRule": "Sacar del celu",
+        "removingRule": "Sacando…",
+        "folderTitle": "Carpeta",
+        "fileCount": "{count, plural, one {# archivo} other {# archivos}}",
+        "totalSize": "Tamaño: {size}",
+        "rebuild": {
+          "QUEUED": "Preparación en cola",
+          "RUNNING": "Preparando…",
+          "DONE": "Carpeta lista",
+          "FAILED": "Falló la preparación"
+        },
+        "lastRebuiltAt": "Última preparación: {date}",
+        "neverRebuilt": "Todavía no se preparó",
+        "syncTitle": "Celu",
+        "connected": "Conectado",
+        "disconnected": "Desconectado",
+        "lastSeenAt": "Visto por última vez: {date}",
+        "neverSeen": "Nunca se conectó",
+        "completion": "{percent}% sincronizado",
+        "completionUnknown": "Todavía no hay datos de sincronización",
+        "needBytes": "Falta enviar: {size}",
+        "unreachable": "Syncthing no responde",
+        "syncNow": "Sincronizar ahora",
+        "syncing": "Pidiendo…",
+        "errorDefault": "No se pudo guardar el cambio."
+      },
+      "remove": {
+        "button": "Quitar celular",
+        "title": "Quitar celular",
+        "message": "Se va a desvincular {name} y borrar su carpeta del servidor. La biblioteca no se toca. Qué hace el celu con los archivos que ya tiene depende de Syncthing.",
+        "confirm": "Quitar",
+        "removing": "Quitando…",
+        "cancel": "Cancelar",
+        "errorDefault": "No se pudo quitar el celu."
+      }
+    },
+    "sendToPhone": {
+      "send": "Enviar al celu",
+      "remove": "Sacar del celu",
+      "sending": "Enviando…",
+      "removing": "Sacando…",
+      "menuTitle": "¿A qué celus?",
+      "noDevices": "Vinculá un celu en Mis dispositivos",
+      "allHint": "{name} ya recibe toda tu música.",
+      "errorDefault": "No se pudo guardar el cambio."
     }
   }
 }

@@ -1,5 +1,6 @@
 import { MusicCatalogSource } from '@prisma/client';
 import { MbArtist, MbReleaseGroup, MbTrack } from '@/clients/musicbrainz/types';
+import { isVariousArtists } from '@/music-acquisition/library-path';
 import { coverUrl } from '../cover';
 import { CatalogAlbum, CatalogAlbumSummary, CatalogArtist } from './types';
 
@@ -44,6 +45,8 @@ export function catalogAlbumFromMusicBrainz(
     coverOriginalUrl: null,
     genres: group.genres,
     tracks: content.tracks,
+    // Spec 154, REQ-2
+    compilation: isVariousArtists(group.artistMbid),
   };
 }
 
