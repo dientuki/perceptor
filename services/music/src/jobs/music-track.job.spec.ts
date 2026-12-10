@@ -5,7 +5,9 @@
 // keeps a Google account session on disk after the job that needed it is over. A match-only job that
 // still downloads files the album from YouTube while the torrent meant to cover it covers nothing.
 // A recording disambiguation dropped between the details and the scoring sends every track of a
-// live album to no_match although its live videos are on YouTube.
+// live album to no_match although its live videos are on YouTube. Cookies sent on a download that
+// never asked for an age check expose a real Google account while every status stays green, and an
+// anonymous block blamed on the cookies makes an administrator replace a working export.
 
 import type { Job } from 'bullmq';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -17,9 +19,12 @@ import type { RunYtDlpOptions, YtDlpOutcome } from '../download/run-ytdlp';
 import { DownloadCancelledError } from '../download/run-ytdlp';
 import { FACTS_PREFIX } from '../download/ytdlp-args';
 import {
+  ERROR_MUSIC_AGE_RESTRICTED,
+  ERROR_MUSIC_DOWNLOAD_FAILED,
   ERROR_MUSIC_DOWNLOAD_GONE,
   ERROR_MUSIC_VIDEO_UNAVAILABLE,
   ERROR_MUSIC_YOUTUBE_BLOCKED,
+  ERROR_MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
 } from '../i18n/error-keys';
 import { KeyedError } from '../i18n/keyed-error';
 import type { SearchCandidate } from '../match/candidate';
@@ -30,6 +35,20 @@ import { handleMusicTrack, type MusicReports, type MusicTrackDeps } from './musi
 
 const ID = 41;
 const VIDEO_ID = 'abcdefghijk';
+const COOKIE_VALUE = 'fake-session-value';
+const COOKIES = `# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\t${COOKIE_VALUE}\n`;
+
+const AGE_GATE: YtDlpOutcome = {
+  exitCode: 1,
+  stderr: 'ERROR: [youtube] abcdefghijk: Sign in to confirm your age. This video may be inappropriate for some users.',
+  factsLine: null,
+};
+
+const BOT_CHECK: YtDlpOutcome = {
+  exitCode: 1,
+  stderr: "ERROR: [youtube] abcdefghijk: Sign in to confirm you're not a bot.",
+  factsLine: null,
+};
 
 function gone(): KeyedError {
   return new KeyedError(ERROR_MUSIC_DOWNLOAD_GONE, 'gone');
@@ -197,8 +216,9 @@ describe('handleMusicTrack', () => {
   });
 
   it('sends no report at all once the job is cancelled', async () => {
-    details.youtubeCookies = '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tsecret\n';
-    ytDlp = async ({ options }) => {
+    details.youtubeCookies = COOKIES;
+    ytDlp = async ({ options, cookies }) => {
+      if (cookies === null) return AGE_GATE;
       await writeOutput(`${ID}.webm.part`);
       expect(cancelTrackDownload(ID)).toBe(true);
       return waitForAbort(options.signal);
@@ -229,9 +249,10 @@ describe('handleMusicTrack', () => {
   });
 
   it('removes the cookies file when the download fails, and reports the failure', async () => {
-    details.youtubeCookies = '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tsecret\n';
+    details.youtubeCookies = COOKIES;
     let seenCookies: string | null = null;
     ytDlp = async ({ cookies }) => {
+      if (cookies === null) return AGE_GATE;
       seenCookies = cookies;
       expect(await cookiesLeft()).toHaveLength(1);
       expect((await stat(join(cookiesDir, (await cookiesLeft())[0]))).mode & 0o777).toBe(0o600);
@@ -248,8 +269,9 @@ describe('handleMusicTrack', () => {
   });
 
   it('removes the cookies file when yt-dlp cannot even start', async () => {
-    details.youtubeCookies = '# Netscape HTTP Cookie File\n';
-    ytDlp = async () => {
+    details.youtubeCookies = COOKIES;
+    ytDlp = async ({ cookies }) => {
+      if (cookies === null) return AGE_GATE;
       throw new Error('spawn EACCES');
     };
 
@@ -309,6 +331,126 @@ describe('handleMusicTrack', () => {
     await expect(handleMusicTrack(job(), deps)).resolves.toBe('gone');
 
     expect(reports.started).not.toHaveBeenCalled();
+  });
+
+  describe('cookies', () => {
+    let invocations: boolean[];
+
+    beforeEach(() => {
+      details.youtubeCookies = COOKIES;
+      invocations = [];
+    });
+
+    function answer(...outcomes: (YtDlpOutcome | 'download')[]): void {
+      ytDlp = async ({ args }) => {
+        invocations.push(args.includes('--cookies'));
+        const next = outcomes[invocations.length - 1];
+        if (next === undefined) throw new Error('unexpected yt-dlp invocation');
+        if (next !== 'download') return next;
+        const path = await writeOutput(`${ID}.webm`);
+        return { exitCode: 0, stderr: '', factsLine: `${FACTS_PREFIX}${path}|webm|opus|130|213` };
+      };
+    }
+
+    async function cookiesDirWasCreated(): Promise<boolean> {
+      return stat(cookiesDir).then(
+        () => true,
+        () => false,
+      );
+    }
+
+    it('downloads anonymously and writes no cookie file although cookies are stored', async () => {
+      answer('download');
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('downloaded');
+
+      expect(invocations).toEqual([false]);
+      expect(await cookiesDirWasCreated()).toBe(false);
+    });
+
+    it('retries an age-restricted track once with cookies, paced, and removes the file', async () => {
+      const run = vi.spyOn(deps.pacer, 'run');
+      const log = vi.spyOn(console, 'log');
+      const error = vi.spyOn(console, 'error');
+      answer(AGE_GATE, 'download');
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('downloaded');
+
+      expect(invocations).toEqual([false, true]);
+      expect(run).toHaveBeenCalledTimes(2);
+      expect(reports.downloaded).toHaveBeenCalledTimes(1);
+      expect(reports.failed).not.toHaveBeenCalled();
+      expect(await cookiesDirWasCreated()).toBe(true);
+      expect(await cookiesLeft()).toEqual([]);
+      expect(JSON.stringify([...log.mock.calls, ...error.mock.calls])).not.toContain(COOKIE_VALUE);
+    });
+
+    it.each([null, '  \n'])('fails an age-restricted track after one attempt with cookies %j', async (stored) => {
+      details.youtubeCookies = stored;
+      answer(AGE_GATE);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('failed');
+
+      expect(invocations).toEqual([false]);
+      expect(reports.failed).toHaveBeenCalledWith(ID, ERROR_MUSIC_AGE_RESTRICTED, true);
+      expect(await cookiesDirWasCreated()).toBe(false);
+    });
+
+    it('reports plain age_restricted when the cookie attempt is refused too', async () => {
+      answer(AGE_GATE, AGE_GATE);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('failed');
+
+      expect(invocations).toEqual([false, true]);
+      expect(reports.failed).toHaveBeenCalledTimes(1);
+      expect(reports.failed).toHaveBeenCalledWith(ID, ERROR_MUSIC_AGE_RESTRICTED, true);
+      expect(await cookiesLeft()).toEqual([]);
+    });
+
+    it('never retries a blocked anonymous attempt and does not blame the cookies', async () => {
+      answer(BOT_CHECK);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('blocked');
+
+      expect(invocations).toEqual([false]);
+      expect(reports.blocked).toHaveBeenCalledWith(ID, ERROR_MUSIC_YOUTUBE_BLOCKED);
+      expect(await cookiesDirWasCreated()).toBe(false);
+    });
+
+    it('names the cookies when the cookie attempt is the blocked one', async () => {
+      answer(AGE_GATE, BOT_CHECK);
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('blocked');
+
+      expect(invocations).toEqual([false, true]);
+      expect(reports.blocked).toHaveBeenCalledWith(ID, ERROR_MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES);
+      expect(reports.failed).not.toHaveBeenCalled();
+      expect(await cookiesLeft()).toEqual([]);
+    });
+
+    it('never retries a generic failure with cookies', async () => {
+      answer({ exitCode: 1, stderr: 'ERROR: unexpected', factsLine: null });
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('failed');
+
+      expect(invocations).toEqual([false]);
+      expect(reports.failed).toHaveBeenCalledWith(ID, ERROR_MUSIC_DOWNLOAD_FAILED, true);
+      expect(await cookiesDirWasCreated()).toBe(false);
+    });
+
+    it('starts no cookie attempt when cancelled during the anonymous one', async () => {
+      ytDlp = async ({ args }) => {
+        invocations.push(args.includes('--cookies'));
+        cancelTrackDownload(ID);
+        return AGE_GATE;
+      };
+
+      await expect(handleMusicTrack(job(), deps)).resolves.toBe('cancelled');
+
+      expect(invocations).toEqual([false]);
+      expect(reports.failed).not.toHaveBeenCalled();
+      expect(await cookiesDirWasCreated()).toBe(false);
+    });
   });
 
   describe('match-only', () => {

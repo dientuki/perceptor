@@ -12,6 +12,7 @@ import {
   OWNER,
   rejectionKey,
 } from './testing/music-harness';
+import { MUSIC_YOUTUBE_HOLD_KEY } from '@/queue/music-youtube-hold.service';
 import { seedMusicTorrentSource } from './testing/music-prisma.fake';
 
 const VIDEO = 'dQw4w9WgXcQ';
@@ -39,7 +40,10 @@ const candidate = (videoId: string, score: number, passed = true) => ({
 // of those answers `true`, so nothing surfaces. A music torrent's rows (Spec 131, T003) sit in the
 // same table with the same statuses: a boot requeue or a bot-check hold that is not scoped to
 // YouTube sources hands torrent rows to the music service, which searches them on YouTube. Rows live in an in-memory Prisma fake and files in
-// a real mkdtemp downloads root.
+// a real mkdtemp downloads root. The automatic wait after a block (Spec 149, REQ-3 REQ-4 REQ-5
+// REQ-6) is silent the same way: a count that a retried report advances twice, or that a success
+// never resets, sends the queue to the manual hold early; one that never runs out keeps hitting
+// YouTube for ever; and a block blamed on the cookies makes the user replace working ones.
 describe('MusicReportsService', () => {
   let h: MusicHarness;
   let folder: string;
@@ -281,7 +285,28 @@ describe('MusicReportsService', () => {
   });
 
   describe('blocked', () => {
-    it('pauses every queued row of every album with the hold key and withdraws their jobs', async () => {
+    const storedHold = async () => {
+      const value = await h.redis.get(MUSIC_YOUTUBE_HOLD_KEY);
+      return value === null
+        ? null
+        : (JSON.parse(value) as { until: number; count: number });
+    };
+    const block = async (
+      errorKey: string = ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
+    ) => {
+      await h.reports.started(row(0).id);
+      return h.reports.blocked(row(0).id, errorKey);
+    };
+    const exhaust = async (errorKey?: string) => {
+      for (let attempt = 0; attempt < 4; attempt += 1) await block(errorKey);
+    };
+    const states = () =>
+      [row(0), row(1), row(2)].map((r) => [r.status, r.errorKey]);
+    const allThree = (status: string, errorKey: string | null) =>
+      [0, 1, 2].map(() => [status, errorKey]);
+
+    // Spec 149, REQ-4 REQ-5
+    it('keeps every held row of every album queued with no key, withdraws their jobs and arms a one minute wait', async () => {
       const other = h.prisma.seed('musicAlbum', {
         artistId: h.artist.id,
         title: 'Signos',
@@ -294,34 +319,108 @@ describe('MusicReportsService', () => {
       });
       h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: other.id });
       await h.acquisition.acquireAlbum(other.id, OWNER);
-      await h.reports.started(row(0).id);
+      h.prisma.rows('mediaSource')[0].errorKey = 'stale';
+      const before = Date.now();
 
-      await h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED);
+      await block();
 
-      const paused = [row(0), row(1), row(2), h.liveOf(otherTrack.id)];
-      expect(paused.map((r) => [r.status, r.errorKey])).toEqual(
-        paused.map(() => ['PAUSED', ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED]),
+      const held = [row(0), row(1), row(2), h.liveOf(otherTrack.id)];
+      expect(held.map((r) => [r.status, r.errorKey])).toEqual(
+        held.map(() => ['QUEUED', null]),
       );
       expect(h.queue.withdraw).toHaveBeenCalledWith(row(1).id);
       expect(h.queue.withdraw).toHaveBeenCalledWith(h.liveOf(otherTrack.id).id);
       expect(
         h.prisma.rows('mediaSource').map((source) => source.errorKey),
-      ).toEqual([
+      ).toEqual([null, null]);
+      expect(h.album.status).toBe('QUEUED');
+      const hold = await storedHold();
+      expect(hold?.count).toBe(1);
+      expect(hold!.until - before).toBeGreaterThanOrEqual(60_000);
+      expect(hold!.until - Date.now()).toBeLessThanOrEqual(60_000);
+      expect(h.release.arm).toHaveBeenCalledWith(hold!.until);
+    });
+
+    // Spec 149, REQ-4 REQ-6
+    it('pauses every held row with the key on the fourth consecutive block and forgets the count', async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) await block();
+      expect(states()).toEqual(allThree('QUEUED', null));
+
+      await expect(block()).resolves.toBe(true);
+
+      expect(states()).toEqual(
+        allThree('PAUSED', ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED),
+      );
+      expect(h.prisma.rows('mediaSource')[0].errorKey).toBe(
         ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
-        ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED,
-      ]);
+      );
       expect(h.album.status).toBe('PAUSED');
+      expect(await storedHold()).toBeNull();
+      expect(h.release.arm).toHaveBeenCalledTimes(3);
+    });
+
+    // Spec 149, REQ-4
+    it('does not count a repeated report of the same block twice, during a wait or after it', async () => {
+      await block();
+      const first = await storedHold();
+
       await expect(
         h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED),
       ).resolves.toBe(true);
+
+      expect(await storedHold()).toEqual(first);
+      expect(h.release.arm).toHaveBeenCalledTimes(1);
+      expect(states()).toEqual(allThree('QUEUED', null));
+
+      for (let attempt = 0; attempt < 3; attempt += 1) await block();
+      await expect(
+        h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED),
+      ).resolves.toBe(true);
+
+      expect(await storedHold()).toBeNull();
+      expect(states()).toEqual(
+        allThree('PAUSED', ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED),
+      );
+    });
+
+    // Spec 149, REQ-4 AC-8
+    it('starts again at one minute after a download succeeds', async () => {
+      await block();
+      await block();
+      expect((await storedHold())?.count).toBe(2);
+
+      await startAndMatch(1);
+      await h.redis.set(
+        MUSIC_YOUTUBE_HOLD_KEY,
+        JSON.stringify({ until: 0, count: 2 }),
+      );
+      await finish(row(1).id, '1-2.webm');
+      expect(await storedHold()).toBeNull();
+
+      const before = Date.now();
+      await block();
+      const hold = await storedHold();
+      expect(hold?.count).toBe(1);
+      expect(hold!.until - before).toBeLessThan(61_000);
+    });
+
+    // Spec 149, REQ-4
+    it('forgets the count after a successful search, with or without a match', async () => {
+      await block();
+      await startAndMatch(1);
+      expect(await storedHold()).toBeNull();
+
+      await block();
+      await h.reports.started(row(2).id);
+      await h.reports.matched(row(2).id, [], null);
+      expect(await storedHold()).toBeNull();
     });
 
     // Spec 131, T003
     it('holds no row of a music torrent, and releasing the hold queues none', async () => {
       const queued = torrentAlbum('QUEUED');
-      await h.reports.started(row(0).id);
 
-      await h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED);
+      await exhaust();
       expect(queued).toMatchObject({ status: 'QUEUED', errorKey: null });
       expect(h.queue.withdraw).not.toHaveBeenCalledWith(queued.id);
 
@@ -334,14 +433,23 @@ describe('MusicReportsService', () => {
       expect(h.queue.enqueue).not.toHaveBeenCalledWith(queued.id);
     });
 
-    it('names the cookies as the likely cause when cookies are configured', async () => {
+    // Spec 149, REQ-3 AC-5
+    it('keeps the plain key for an anonymous block even with cookies configured', async () => {
       await h.cookies.set(COOKIES);
-      await h.reports.started(row(0).id);
 
-      await h.reports.blocked(row(0).id, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED);
+      await exhaust(ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED);
 
-      expect(row(1).errorKey).toBe(
-        ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
+      expect(states()).toEqual(
+        allThree('PAUSED', ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED),
+      );
+    });
+
+    // Spec 149, REQ-3
+    it('stores the cookies key when the music service sends it', async () => {
+      await exhaust(ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES);
+
+      expect(states()).toEqual(
+        allThree('PAUSED', ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES),
       );
     });
   });

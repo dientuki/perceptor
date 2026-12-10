@@ -23,6 +23,31 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `149-music-youtube-pacing-cookies` (implemented; AC-1, AC-2, AC-4, AC-5 open)
+
+`api` and `music`. YouTube requests 5 s apart, cookies only on an age-restricted retry, a block waits
+1/2/4 minutes before the manual `PAUSED` hold. No migration, no GraphQL change.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 194 suites, 3655 tests passed (dev stack) / 0 errors |
+| `music` tests / typecheck | 11 files, 156 tests passed / 0 errors |
+| `bin/comments` (all four) | PASS: 5381 locators |
+| `schema.gql`, `prisma/` | no diff |
+| `worker`, `web` | not touched, not re-measured |
+| Live (dev) | AC-3 and AC-6 to AC-11 hold, blocks forced with `MUSIC_YOUTUBE_STUB`; AC-1, AC-2, AC-4, AC-5 need stored cookies |
+
+## 2026-12-09 — 142 amendment 0.7.0 (releases titled differently from their release group)
+
+`api` only; no migration, no GraphQL change. A release search by the release's own title runs when
+no release passed through the group titles.
+
+- `api`: 192 suites, 3637 tests, all passing; `tsc --noEmit` 0 errors; `bin/comments api` PASS
+  (3761 locators); `schema.gql` unchanged.
+- `worker`, `web`, `music`: not touched, not re-measured.
+- Live (dev, no download): album 907 (The Who) re-searched, stored release group `0d1ac15a`, 35 of
+  35 recording ids, artist linked to MusicBrainz. AC-16 and AC-19 to AC-21 hold.
+
 ## 2026-12-09: `142-apple-music-primary-catalog` 0.6.0 (implemented, AC-17 and AC-18 ticked, AC-16 not met)
 
 **Scope.** `api` only: `matchTracks` compares in playing order when the disc counts differ and the track counts are equal. No migration, no contract change.

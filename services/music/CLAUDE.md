@@ -43,14 +43,19 @@ music-track-<id>`, one attempt, removed on complete/fail.
    With `matchOnly` (`131` REQ-10, the match-first pass before a torrent fallback) the job ends
    once `musicTrackMatched` is acknowledged: no yt-dlp, no further report, nothing written; a
    match-only row that arrives with a `youtubeVideoId` reports nothing at all.
-4. yt-dlp writes `<outputDir>/<trackDownloadId>.<ext>` (`.part` while running). The cookies go to a
-   `0600` file under `/tmp/perceptor-music` (compose `tmpfs`), removed in `finally`. Progress is
-   reported at most every 2 s, one report in flight at a time.
+4. yt-dlp writes `<outputDir>/<trackDownloadId>.<ext>` (`.part` while running). The first run is
+   always anonymous (`149`). Only when it fails as age-restricted and cookies are stored does one
+   more run happen, with the cookies in a `0600` file under `/tmp/perceptor-music` (compose
+   `tmpfs`), removed in `finally`. Each run logs `yt-dlp attempt anonymous` or `with --cookies`,
+   never the arguments or the cookies. Progress is reported at most every 2 s, one report in flight
+   at a time.
 5. `musicTrackDownloaded(id, relativePath = file name, container, codec, bitrateKbps, durationMs)`
    from yt-dlp's `--print after_move:` line (`src/download/format-facts.ts`), only after checking
    the file is really in `outputDir`.
 6. Failures (`src/download/classify-failure.ts`): bot check, 429, IP block → `musicServiceBlocked`
-   (`api` holds the whole queue and picks the `_with_cookies` key); `Video unavailable` and kin →
+   (`api` holds the whole queue and releases it by itself; since `149` `music` sends
+   `youtube_blocked_with_cookies` itself, only when the blocked run carried cookies);
+   `Video unavailable` and kin →
    `musicTrackDownloadFailed(video_unavailable, false)`; an age gate (`Sign in to confirm your age`,
    `age-restricted`, checked before the unavailable list and absent from it, `139` REQ-7) →
    `musicTrackDownloadFailed(error.music.age_restricted, true)`, and `api` stores
@@ -92,7 +97,7 @@ the container with `docker compose restart music`. A healthy boot logs `lease �
 
 ## Pacing (NFR-1)
 
-`src/pacing.ts`'s `youtubePacer` keeps `YOUTUBE_REQUEST_GAP_MS` (3 s, provisional) between the end
+`src/pacing.ts`'s `youtubePacer` keeps `YOUTUBE_REQUEST_GAP_MS` (5 s, provisional, `149`) between the end
 of one YouTube request and the start of the next: each search call and each yt-dlp run goes through
 `pacer.run`, and `handleMusicTrack` waits on the pacer after every job before BullMQ hands it the
 next one. Never parallelise anything that talks to YouTube.

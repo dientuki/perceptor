@@ -3445,7 +3445,7 @@ clearYoutubeCookies: YoutubeCookiesStatus!                        # admin
 - `musicTrackDownloadStarted` and `musicTrackDownloadProgress`.
 - `musicTrackDownloaded(id, relativePath, container, codec, bitrateKbps, durationMs)`.
 - `musicTrackDownloadFailed(id, errorKey, retryable)`.
-- `musicServiceBlocked(id, errorKey)`. It holds the whole queue at `PAUSED`.
+- `musicServiceBlocked(id, errorKey)`. It holds the whole queue; see `149` below for how.
 
 Every report is idempotent. A report about a row that was discarded, deleted or superseded is
 answered `error.music.download_gone` (`Gone`), and `music` abandons that job silently.
@@ -4678,3 +4678,18 @@ copy in `services/web/messages/`.
 Frozen (plan § Contract Freeze): no `editionSource` argument and no `editionSource` field on the
 GraphQL types; a `SPOTIFY` album without a release group stays `edition_unsupported`; "no match" on a
 search again is not an error, the album comes back without a release group.
+
+## 149 — YouTube pacing, automatic block retry and age-only cookies
+
+No SDL change. What changed is the meaning of two service-only operations and of one stored key.
+
+| Condition | Sent by `music` | Stored by `api` |
+| :-- | :-- | :-- |
+| Anonymous request blocked | `musicServiceBlocked(id, 'error.music.youtube_blocked')` | While waits remain (60, 120, 240 s): held rows `QUEUED`, no key. Then `PAUSED` with the key |
+| Age retry (with cookies) blocked | `musicServiceBlocked(id, 'error.music.youtube_blocked_with_cookies')` | As above with that key. `api` no longer rewrites `youtube_blocked` |
+| Anonymous attempt age-restricted, no cookies | `musicTrackDownloadFailed(id, 'error.music.age_restricted', true)` | The key as sent |
+| Age retry still age-restricted | the same call | `error.music.age_restricted_with_cookies`, because cookies are configured |
+
+`musicServiceBlocked`'s answers are unchanged, and `music` never learns of the wait: it ends the job.
+`musicTrackDownloadDetails.youtubeCookies` is still delivered on every job; `music` sends them to
+YouTube only on the age retry.

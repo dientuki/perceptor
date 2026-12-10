@@ -7,6 +7,8 @@ import { SettingsService } from '@/settings/settings.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
+import { RedisService } from '@/redis/redis.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import {
   deriveMusicAlbumStatus,
@@ -14,6 +16,7 @@ import {
 } from '@/pipeline-status/music-status';
 import { MusicAcquisitionService } from '../music-acquisition.service';
 import { MusicReportsService } from '../music-reports.service';
+import { MusicHoldReleaseService } from '../music-hold-release.service';
 import { MusicConversionService } from '../music-conversion.service';
 import { MusicFilesService } from '../music-files.service';
 import { MusicLibraryPathsService } from '../music-library-paths.service';
@@ -45,7 +48,21 @@ export function createMusicServices(
     enqueue: jest.fn().mockResolvedValue(true),
     withdraw: jest.fn().mockResolvedValue(true),
     publishCancel: jest.fn().mockResolvedValue(undefined),
+    // Spec 149, T003
+    hasJob: jest.fn().mockResolvedValue(false),
   };
+  // Spec 149, T002
+  const stored = new Map<string, string>();
+  const redis = {
+    get: async (key: string) => stored.get(key) ?? null,
+    set: async (key: string, value: string) => {
+      stored.set(key, value);
+      return 'OK';
+    },
+    del: async (key: string) => Number(stored.delete(key)),
+  };
+  const hold = new MusicYoutubeHoldService(redis as unknown as RedisService);
+  const release = { arm: jest.fn() };
   const convertQueue = {
     enqueue: jest.fn().mockResolvedValue(true),
     withdraw: jest.fn().mockResolvedValue(true),
@@ -124,6 +141,7 @@ export function createMusicServices(
     libraryPaths,
     torrent as unknown as QbittorrentClient,
     torrentCleanup,
+    hold,
   );
   const reports = new MusicReportsService(
     asPrisma,
@@ -134,6 +152,8 @@ export function createMusicServices(
     cookies,
     convertQueue as unknown as MusicConvertQueueService,
     fallback as unknown as MusicFallbackService,
+    hold,
+    release as unknown as MusicHoldReleaseService,
   );
   const conversion = new MusicConversionService(
     asPrisma,
@@ -176,6 +196,9 @@ export function createMusicServices(
     settings,
     capabilities,
     queue,
+    hold,
+    release,
+    redis,
     convertQueue,
     titleStatus,
     files,

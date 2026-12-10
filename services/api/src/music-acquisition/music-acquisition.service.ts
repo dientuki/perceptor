@@ -5,6 +5,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SettingsService } from '@/settings/settings.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
+import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { deriveMusicTrackStatus } from '@/pipeline-status/music-status';
@@ -54,6 +55,10 @@ export const HOLD_KEYS: string[] = [
   ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
 ];
 export const WAITING_STATUSES: SourceStatus[] = ['PENDING', 'QUEUED'];
+// Spec 131, REQ-10
+export const NOT_MATCHED_ONLY = {
+  OR: [{ matchOnly: false }, { videoId: null }],
+};
 
 const ACQUIRABLE: MediaStatus[] = ['MISSING', 'ERROR'];
 const STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
@@ -181,6 +186,7 @@ export class MusicAcquisitionService {
     private readonly libraryPaths: MusicLibraryPathsService,
     private readonly qbittorrent: QbittorrentClient,
     private readonly torrentCleanup: MusicTorrentCleanupService,
+    private readonly hold: MusicYoutubeHoldService,
   ) {}
 
   // Spec 126, REQ-2; Spec 131, REQ-10
@@ -356,6 +362,8 @@ export class MusicAcquisitionService {
       select: { id: true, trackId: true, mediaSourceId: true },
     });
     if (held.length === 0) return 0;
+    // Spec 149, REQ-5 REQ-6
+    await this.hold.reset();
 
     await this.prisma.$transaction(async (tx) => {
       await tx.musicTrackDownload.updateMany({

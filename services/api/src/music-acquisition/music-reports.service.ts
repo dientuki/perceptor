@@ -4,6 +4,8 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
+import { EXHAUSTED, HoldState } from '@/queue/music-youtube-hold';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -15,9 +17,11 @@ import { YoutubeCookiesService } from './youtube-cookies.service';
 import { MusicFallbackService } from './music-fallback.service';
 import {
   MUSIC_SOURCE_KIND,
+  NOT_MATCHED_ONLY,
   WAITING_STATUSES,
   YOUTUBE_ROW,
 } from './music-acquisition.service';
+import { MusicHoldReleaseService } from './music-hold-release.service';
 
 export const YT_DLP_VERSION_KEY = 'yt_dlp_version';
 export const MAX_KEPT_CANDIDATES = 5;
@@ -25,8 +29,6 @@ export const ORPHAN_LIMIT = 2;
 
 const IN_FLIGHT: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-// Spec 131, REQ-10
-const NOT_MATCHED_ONLY = { OR: [{ matchOnly: false }, { videoId: null }] };
 
 type Row = {
   id: number;
@@ -62,6 +64,8 @@ export class MusicReportsService {
     private readonly cookies: YoutubeCookiesService,
     private readonly convertQueue: MusicConvertQueueService,
     private readonly fallback: MusicFallbackService,
+    private readonly hold: MusicYoutubeHoldService,
+    private readonly release: MusicHoldReleaseService,
   ) {}
 
   // Spec 126, REQ-11 REQ-12 REQ-14; Spec 131, T003
@@ -199,6 +203,8 @@ export class MusicReportsService {
       }
     });
 
+    // Spec 149, REQ-4
+    await this.hold.succeeded();
     if (chosenVideoId === null)
       await this.titleStatus.recomputeMusicTrack(row.trackId);
     if (row.matchOnly) await this.resolveMatchPhase(row.mediaSourceId);
@@ -275,6 +281,8 @@ export class MusicReportsService {
       throw gone();
     }
 
+    // Spec 149, REQ-4
+    await this.hold.succeeded();
     await this.convertQueue.enqueue(id);
     await this.titleStatus.recomputeMusicTrack(row.trackId);
     return true;
@@ -310,19 +318,20 @@ export class MusicReportsService {
     return true;
   }
 
-  // Spec 126, REQ-13 REQ-14; Spec 131, T003
+  // Spec 126, REQ-13 REQ-14; Spec 131, T003; Spec 149, REQ-3 REQ-4 REQ-5 REQ-6
   async blocked(id: number, errorKey: string): Promise<boolean> {
-    const key =
-      errorKey === ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED &&
-      (await this.cookies.isConfigured())
-        ? ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES
-        : errorKey.slice(0, 100);
+    const key = errorKey.slice(0, 100);
+    const now = new Date();
 
     const row = await this.prisma.musicTrackDownload.findUnique({
       where: { id },
     });
     const reporting = row !== null && row.discardedAt === null ? row : null;
-    const repeat = reporting?.status === 'PAUSED' && reporting.errorKey === key;
+    const repeatWaiting =
+      reporting?.status === 'QUEUED' && (await this.hold.active(now));
+    const repeat =
+      repeatWaiting ||
+      (reporting?.status === 'PAUSED' && reporting.errorKey === key);
     const reportingInFlight =
       reporting !== null && IN_FLIGHT.includes(reporting.status);
 
@@ -339,6 +348,13 @@ export class MusicReportsService {
       ...(reportingInFlight ? [reporting] : []),
     ];
 
+    let wait: HoldState | null = null;
+    if (!repeat) {
+      const next = await this.hold.record(now);
+      if (next !== EXHAUSTED) wait = next;
+    }
+    const heldKey = repeatWaiting || wait !== null ? null : key;
+
     if (held.length > 0) {
       await this.prisma.$transaction(async (tx) => {
         await tx.musicTrackDownload.updateMany({
@@ -347,7 +363,11 @@ export class MusicReportsService {
             status: { in: IN_FLIGHT },
             discardedAt: null,
           },
-          data: { status: 'PAUSED', errorKey: key, progress: 0 },
+          data: {
+            status: heldKey === null ? 'QUEUED' : 'PAUSED',
+            errorKey: heldKey,
+            progress: 0,
+          },
         });
         await tx.mediaSource.updateMany({
           where: {
@@ -355,7 +375,7 @@ export class MusicReportsService {
               in: [...new Set(held.map((target) => target.mediaSourceId))],
             },
           },
-          data: { errorKey: key },
+          data: { errorKey: heldKey },
         });
       });
       for (const target of held) {
@@ -365,6 +385,9 @@ export class MusicReportsService {
         await this.titleStatus.recomputeMusicTrack(trackId);
       }
     }
+
+    if (wait !== null) this.release.arm(wait.until);
+    else if (!repeat) await this.hold.reset();
 
     if (reportingInFlight || repeat) return true;
     throw gone();

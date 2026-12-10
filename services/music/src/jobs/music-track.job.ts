@@ -13,6 +13,7 @@ import {
   ERROR_MUSIC_DOWNLOAD_FAILED,
   ERROR_MUSIC_DOWNLOAD_GONE,
   ERROR_MUSIC_YOUTUBE_BLOCKED,
+  ERROR_MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
 } from '../i18n/error-keys';
 import { KeyedError } from '../i18n/keyed-error';
 import type { SearchCandidate, TrackQuery } from '../match/candidate';
@@ -220,22 +221,32 @@ export async function runMusicTrack(
 
     const chosenVideoId = videoId;
     const dir = outputDir;
+    const attempt = (cookiesPath: string | null) =>
+      deps.pacer.run(() => {
+        console.log(`[music] track download ${id}: yt-dlp attempt ${cookiesPath === null ? 'anonymous' : 'with --cookies'}`);
+        return deps.runYtDlp(
+          buildYtDlpArgs({ videoId: chosenVideoId, outputDir: dir, fileStem: String(id), cookiesPath }),
+          { signal: download.signal, onProgress },
+        );
+      }, download.signal);
+
     let outcome: YtDlpOutcome;
+    let withCookies = false;
     try {
       await mkdir(dir, { recursive: true });
-      outcome = await withCookiesFile(
-        details.youtubeCookies,
-        (cookiesPath) =>
-          deps.pacer.run(
-            () =>
-              deps.runYtDlp(
-                buildYtDlpArgs({ videoId: chosenVideoId, outputDir: dir, fileStem: String(id), cookiesPath }),
-                { signal: download.signal, onProgress },
-              ),
-            download.signal,
-          ),
-        deps.cookiesDir,
-      );
+      // Spec 149, REQ-1 REQ-2 NFR-2
+      outcome = await attempt(null);
+      await progressInFlight;
+      checkpoint();
+      if (
+        outcome.exitCode !== 0 &&
+        details.youtubeCookies?.trim() &&
+        classifyFailure(outcome.stderr).kind === 'age_restricted'
+      ) {
+        console.log(`[music] track download ${id}: anonymous attempt was age-restricted, retrying with cookies`);
+        withCookies = true;
+        outcome = await withCookiesFile(details.youtubeCookies, attempt, deps.cookiesDir);
+      }
     } catch (error) {
       checkpoint();
       if (error instanceof DownloadCancelledError) throw error;
@@ -246,7 +257,11 @@ export async function runMusicTrack(
     checkpoint();
 
     if (outcome.exitCode !== 0) {
-      const failure = classifyFailure(outcome.stderr);
+      let failure = classifyFailure(outcome.stderr);
+      // Spec 149, REQ-3
+      if (withCookies && failure.kind === 'blocked') {
+        failure = { ...failure, errorKey: ERROR_MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES };
+      }
       console.error(
         `[music] track download ${id}: yt-dlp exited ${outcome.exitCode} (${failure.errorKey}): ${lastLine(outcome.stderr)}`,
       );

@@ -10,6 +10,7 @@ import { MusicServiceResolver } from './music-service.resolver';
 import { YoutubeCookiesResolver } from './youtube-cookies.resolver';
 import { MusicAcquisitionService } from './music-acquisition.service';
 import { MusicReportsService } from './music-reports.service';
+import { MusicHoldReleaseService } from './music-hold-release.service';
 import { MusicConversionService } from './music-conversion.service';
 import { MusicFilesService } from './music-files.service';
 import { MusicCoverService } from './music-cover.service';
@@ -48,6 +49,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     YoutubeCookiesResolver,
     MusicAcquisitionService,
     MusicReportsService,
+    // Spec 149, T003
+    MusicHoldReleaseService,
     MusicConversionService,
     MusicFilesService,
     MusicCoverService,

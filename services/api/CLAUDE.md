@@ -971,6 +971,15 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     reads as held.
   - `music-reports.service.ts`: the eight service-only operations (`@AllowService()` plus the
     `principal.type !== 'service'` check in `music-service.resolver.ts`).
+  - **Automatic wait after a block (`149-music-youtube-pacing-cookies`).** `blocked()` stores the key
+    as sent and, for the first three consecutive blocks, leaves the held rows `QUEUED` with no key
+    for 60/120/240 s; the fourth writes `126`'s `PAUSED` hold. The state is the Redis key
+    `music:youtube:hold` (`{ until, count }`, no TTL, so the count survives its wait),
+    `queue/music-youtube-hold{,.service}.ts`. The gate is `MusicQueueService.enqueue`, the one
+    producer: during a wait it adds no job. `music-hold-release.service.ts` releases: a
+    one-minute cron, a timer armed by `blocked()` and one sweep at boot enqueue every `QUEUED`
+    YouTube row with no BullMQ job. A successful `matched`/`downloaded` resets the count, and
+    `releaseHold()` resets it only when it found `PAUSED` rows, never ending a running wait.
   - `music-files.service.ts`: every delete goes through `MediaRootsService.resolveFromRoot` +
     `isInsideRoot`, refuses the downloads root itself, and never touches the destinations root.
     Whatever deletes a superseded or discarded file also nulls that row's `relativePath` and file
@@ -1411,7 +1420,8 @@ Two pure files build the tag values:
   - With MusicBrainz unreachable, the pass leaves the album for the next boot, and boot is never blocked.
 - **Age gate.**
   - `music` reports an age-gated video as `error.music.age_restricted`, `retryable: true`.
-  - `MusicReportsService.failed()` first computes the key to store: the `_with_cookies` variant when YouTube cookies are configured, mirroring `blocked()`, otherwise the sent key cut to 100 characters.
+  - `MusicReportsService.failed()` first computes the key to store: the `_with_cookies` variant when YouTube cookies are configured (`blocked()` stopped doing this in
+    `149`), otherwise the sent key cut to 100 characters.
   - It then runs its idempotency check against that key, so a repeated report is acknowledged instead of answered `download_gone`.
 
 ## Additional music catalogs (`140-music-additional-catalogs`)
