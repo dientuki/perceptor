@@ -4693,3 +4693,17 @@ No SDL change. What changed is the meaning of two service-only operations and of
 `musicServiceBlocked`'s answers are unchanged, and `music` never learns of the wait: it ends the job.
 `musicTrackDownloadDetails.youtubeCookies` is still delivered on every job; `music` sends them to
 YouTube only on the age retry.
+
+## 150 — Music album de-duplication
+
+No SDL change. What changed is which row `addMusicAlbum` can answer with, and one case in which it no
+longer errors.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `addMusicAlbum` with a reference already registered, whatever its catalog | none: links the caller and returns the row | — |
+| `addMusicAlbum` with an unregistered reference whose catalog is not enabled (unchanged) | `BadRequestException`, `error.music.catalog_source_disabled` | `Ese catálogo no está habilitado en esta instalación.` (existing key) |
+| `addMusicAlbum` with an unregistered reference that matches a registered row | none: links the caller and returns the existing row | — |
+
+The returned row's `source`/`sourceId` may differ from the reference sent: one album is one row
+whatever catalog offered it. `web` keeps navigating by the returned `id`, never by the reference.

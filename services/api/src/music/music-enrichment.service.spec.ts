@@ -38,6 +38,7 @@ describe('MusicEnrichmentService', () => {
     musicGenre: { createMany: jest.Mock; findMany: jest.Mock };
     musicAlbumGenre: { count: jest.Mock; createMany: jest.Mock };
     musicAlbumGenreOverride: Record<string, jest.Mock>;
+    musicAlbumAlias: { findMany: jest.Mock };
     $transaction: jest.Mock;
   };
   let catalog: {
@@ -94,6 +95,7 @@ describe('MusicEnrichmentService', () => {
         delete: jest.fn(),
         deleteMany: jest.fn(),
       },
+      musicAlbumAlias: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn((fn) => fn(prisma)),
     };
     catalog = {
@@ -863,6 +865,136 @@ describe('MusicEnrichmentService', () => {
           mbid: null,
         });
         expect(links.link).not.toHaveBeenCalled();
+      });
+    });
+
+    // This block exists because a folded album left with no MusicBrainz match reads as a
+    // finished album with no error anywhere: it has no ISRCs, credits or editions (Spec 150,
+    // REQ-14). The opposite failure is as quiet: a known release group that lets another
+    // tracklist through writes another release's ids into the filed tags.
+    describe('known release group', () => {
+      const GROUP = '33333333-3333-3333-3333-333333333333';
+      const ALBUM_TITLE = 'The Cover Up (Original Motion Picture Soundtrack)';
+      const GROUP_TITLE = 'The Cover Up: Original Soundtrack From the Motion Picture';
+      const DURATIONS = Array.from({ length: 15 }, (_, index) => 180_000 + index * 7_000);
+      const coverUp = (durations = DURATIONS) => ({
+        ...RELEASE,
+        mbid: 'cover-up-release',
+        title: GROUP_TITLE,
+        tracks: durations.map((durationMs, index) => ({
+          ...RELEASE.tracks[0],
+          recordingMbid: `rec-${index + 1}`,
+          position: index + 1,
+          durationMs: durationMs + 1_000,
+        })),
+      });
+      const matched = () => writes().filter((data) => typeof data.mbid === 'string');
+      const group = {
+        mbid: GROUP,
+        title: GROUP_TITLE,
+        artistMbid: 'artist-1',
+        year: 2015,
+        genres: [{ name: 'Rock', votes: 3 }],
+      };
+
+      beforeEach(() => {
+        Object.assign(row, {
+          source: MusicCatalogSource.SPOTIFY,
+          sourceId: 'spotify-cover-up',
+          editionSourceId: null,
+          title: ALBUM_TITLE,
+          tracks: DURATIONS.map((durationMs, index) => ({
+            id: 41 + index,
+            discNumber: 1,
+            position: index + 1,
+            durationMs,
+          })),
+          artist: {
+            name: 'The Protomen',
+            source: MusicCatalogSource.SPOTIFY,
+            country: 'US',
+            catalogLinks: [{ source: MUSICBRAINZ, sourceId: 'artist-1' }],
+          },
+        });
+        catalog.enabledSources.mockResolvedValue([MUSICBRAINZ]);
+        prisma.musicAlbumAlias.findMany.mockResolvedValue([{ sourceId: GROUP }]);
+        musicBrainz.releaseGroupsOfArtist.mockResolvedValue([group]);
+        musicBrainz.releaseGroup.mockResolvedValue(group);
+        musicBrainz.editionsOfReleaseGroup.mockResolvedValue([
+          { mbid: 'cover-up-release', trackCount: 15 },
+        ]);
+        musicBrainz.release.mockResolvedValue(coverUp());
+      });
+
+      it('gives the survivor the match its own title could not find', async () => {
+        await expect(service.adoptMusicBrainz(5)).resolves.toBe(true);
+
+        expect(prisma.musicAlbumAlias.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { albumId: 5, source: MUSICBRAINZ } }),
+        );
+        expect(musicBrainz.editionsOfReleaseGroup.mock.calls).toEqual([[GROUP]]);
+        expect(matched()).toEqual([
+          expect.objectContaining({ mbid: GROUP, editionMbid: 'cover-up-release' }),
+        ]);
+        expect(trackWrites()).toHaveBeenCalledTimes(15);
+        expect(stamped()).toBe(false);
+      });
+
+      it.each([
+        ['with 14 tracks', DURATIONS.slice(0, 14)],
+        ['with one track outside the window', [...DURATIONS.slice(0, 14), DURATIONS[14] + 20_000]],
+      ])('refuses a release of the group %s and looks nowhere else', async (_, durations) => {
+        musicBrainz.editionsOfReleaseGroup.mockResolvedValue([
+          { mbid: 'cover-up-release', trackCount: durations.length },
+        ]);
+        musicBrainz.release.mockResolvedValue(coverUp(durations));
+
+        await expect(service.adoptMusicBrainz(5)).resolves.toBe(false);
+
+        expect(matched()).toEqual([]);
+        expect(trackWrites()).not.toHaveBeenCalled();
+        expect(musicBrainz.searchAlbumReleases).not.toHaveBeenCalled();
+      });
+
+      it('searches the recorded group again on request', async () => {
+        Object.assign(prisma.musicAlbumGenre, { upsert: jest.fn() });
+
+        await service.reenrich(5);
+
+        expect(matched()).toEqual([
+          expect.objectContaining({ mbid: GROUP, editionMbid: 'cover-up-release' }),
+        ]);
+      });
+
+      it('keeps what the album has when MusicBrainz fails, and serves the next album', async () => {
+        musicBrainz.releaseGroup.mockRejectedValueOnce(new Error('503'));
+
+        await expect(service.adoptMusicBrainz(5)).rejects.toThrow('503');
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+
+        await expect(service.adoptMusicBrainz(5)).resolves.toBe(true);
+      });
+
+      it.each([
+        ['already matched', { mbid: MBID }],
+        ['from Discogs', { source: MusicCatalogSource.DISCOGS }],
+        ['on a MusicBrainz edition', { editionSource: MUSICBRAINZ }],
+      ])('leaves an album %s untouched', async (_, difference) => {
+        Object.assign(row, difference);
+
+        await expect(service.adoptMusicBrainz(5)).resolves.toBe(false);
+
+        expect(musicBrainz.releaseGroup).not.toHaveBeenCalled();
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
+        expect(trackWrites()).not.toHaveBeenCalled();
+      });
+
+      it('does nothing for an album with no recorded group', async () => {
+        prisma.musicAlbumAlias.findMany.mockResolvedValue([]);
+
+        await expect(service.adoptMusicBrainz(5)).resolves.toBe(false);
+
+        expect(prisma.musicAlbum.updateMany).not.toHaveBeenCalled();
       });
     });
   });

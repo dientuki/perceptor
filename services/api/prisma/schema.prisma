@@ -964,6 +964,8 @@ model MusicAlbum {
   retags         MusicAlbumRetag[]
   // Spec 146, REQ-1
   cleans         MusicAlbumClean[]
+  // Spec 150, REQ-4 REQ-9
+  aliases        MusicAlbumAlias[]
 
   @@unique([source, sourceId])
   @@index([artistId])
@@ -985,6 +987,19 @@ model MusicAlbumEdition {
   @@unique([source, sourceId])
   @@index([albumId])
   @@map("music_album_editions")
+}
+
+// Spec 150, REQ-4 REQ-9
+model MusicAlbumAlias {
+  id       Int                @id @default(autoincrement())
+  source   MusicCatalogSource
+  sourceId String             @db.VarChar(191)
+  albumId  Int
+  album    MusicAlbum         @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@unique([source, sourceId])
+  @@index([albumId])
+  @@map("music_album_aliases")
 }
 
 // Spec 125, REQ-9

@@ -135,6 +135,8 @@ describe('SpotifyLinkService', () => {
     findAppleArtistId: jest.Mock;
     linkOwners: jest.Mock;
     registerAppleCollection: jest.Mock;
+    findAlbumId: jest.Mock;
+    joinAlbum: jest.Mock;
   };
   let catalog: {
     isEnabled: jest.Mock;
@@ -207,6 +209,11 @@ describe('SpotifyLinkService', () => {
         userIds.forEach((userId) => own(userId, albumId)),
       ),
       registerAppleCollection: jest.fn(),
+      findAlbumId: jest.fn(
+        async (source: string, sourceId: string) =>
+          h.prisma.rows('musicAlbum', { source, sourceId })[0]?.id ?? null,
+      ),
+      joinAlbum: jest.fn(),
       addSpotifyAlbum: jest.fn(async (content: CatalogAlbum, _artist: unknown, userId: string) => {
         const { tracks, genres: _genres, ...data } = content;
         const album = h.prisma.seed('musicAlbum', {
@@ -337,6 +344,21 @@ describe('SpotifyLinkService', () => {
       expect(result.album?.id).toBe(album.id);
       expect(registration.addSpotifyAlbum).not.toHaveBeenCalled();
       expect(downloads()).toHaveLength(2);
+      // Spec 150, REQ-4 REQ-6
+      expect(registration.joinAlbum).toHaveBeenCalledWith(album.id, [
+        { source: 'SPOTIFY', sourceId: ALBUM_ID },
+      ]);
+    });
+
+    // Spec 150, REQ-6
+    it('lands a folded Spotify id on the album that holds it, whatever its title', async () => {
+      const album = seedArtistAlbum('Another Title', [157_000, 189_500]);
+      registration.findAlbumId.mockResolvedValue(album.id);
+
+      const result = await service.import(url, OWNER);
+
+      expect(result.album?.id).toBe(album.id);
+      expect(registration.addSpotifyAlbum).not.toHaveBeenCalled();
     });
 
     it('does not reuse a deluxe twin', async () => {

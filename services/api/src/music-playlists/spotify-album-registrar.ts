@@ -96,18 +96,23 @@ export class SpotifyAlbumRegistrar {
   }
 
   async register(spotifyId: string, userId: string): Promise<number> {
-    const existing = await this.prisma.musicAlbum.findUnique({
-      where: {
-        source_sourceId: { source: MusicCatalogSource.SPOTIFY, sourceId: spotifyId },
-      },
-      select: { id: true },
-    });
-    if (existing) return this.reuse(existing.id, userId);
+    // Spec 150, REQ-6
+    const existingId = await this.registration.findAlbumId(
+      MusicCatalogSource.SPOTIFY,
+      spotifyId,
+    );
+    if (existingId !== null) return this.reuse(existingId, userId);
 
     const page = await this.embed.album(spotifyId);
     const durations = page.entries.map((entry) => entry.durationMs);
     const registeredId = await this.findRegistered(page, durations);
-    if (registeredId !== null) return this.reuse(registeredId, userId);
+    if (registeredId !== null) {
+      // Spec 150, REQ-4 REQ-6
+      await this.registration.joinAlbum(registeredId, [
+        { source: MusicCatalogSource.SPOTIFY, sourceId: spotifyId },
+      ]);
+      return this.reuse(registeredId, userId);
+    }
 
     const facts = await this.embed.albumPage(spotifyId);
     const apple = await this.findOnApple(page, durations);

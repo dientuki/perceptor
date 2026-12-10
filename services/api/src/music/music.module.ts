@@ -24,6 +24,7 @@ import { ArtistImagesService } from './artist-images.service';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
 import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
+import { MusicAlbumDedupService } from './music-album-dedup.service';
 
 // Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004; Spec 140, T008 T011 T012 T014
 @Module({
@@ -51,6 +52,8 @@ import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
     MusicCatalogLinkService,
     MusicEnrichmentService,
     MusicCatalogBackfillService,
+    // Spec 150, REQ-8
+    MusicAlbumDedupService,
   ],
   exports: [
     MusicBrainzClient,

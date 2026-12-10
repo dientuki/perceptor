@@ -23,6 +23,19 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-09: `150-music-album-dedup` (implemented)
+
+`api` only. One album is one row across catalogs; Discogs leaves the discography; a one-time boot
+pass normalizes existing rows. One migration (`20261210003906_music_album_alias`), no GraphQL change.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 198 suites, 3766 tests passed (throwaway container with Redis) / 0 errors |
+| `bin/comments` (tree) | PASS: 5486 locators |
+| `schema.gql` | no diff |
+| `worker`, `music`, `web` | not touched, not re-measured |
+| Live (copy of `ptor`, isolated) | 1754 → 1477 albums, 0 Discogs rows left, 79 media sources and 1180 non-`MISSING` tracks unchanged, about 10 minutes for 41 artists, a second boot changes nothing |
+
 ## 2026-12-09: `149-music-youtube-pacing-cookies` (implemented; AC-4 open)
 
 `api` and `music`. YouTube requests 5 s apart, cookies only on an age-restricted retry, a block waits

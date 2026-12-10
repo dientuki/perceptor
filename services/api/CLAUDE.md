@@ -1497,3 +1497,25 @@ Two pure files build the tag values:
 ## Music torrent folder is loose (after `131`/`132`)
 
 A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_downloads`, like a film's `<16 hex>`; it no longer sits under a `music-torrent/` folder. Rows written before the change keep their stored `downloadPath`, and every reader (scan, cleanup, `MusicFilesService.confined()`) uses that stored path, never the name.
+
+## Music album de-duplication (`150-music-album-dedup`)
+
+- **One album, one row.** `catalog/tracklist-match.ts`'s `sameRelease` (two sources, same track
+  count, 90 % of positions equal in title and duration; singles also need the album title) is a
+  second way to be the same album beside `catalog/album-match.ts`'s `sameAlbum`. Never two rows of
+  one catalog.
+- **`createAlbum` reuses before it creates** and returns `{ id, created }`. By title alone it reuses
+  only with an equal track count or barcode, so a deluxe or a single added by hand stays its own
+  row. A reuse links the caller, never the artist's followers (`145` REQ-6).
+- **`MusicAlbumAlias`** holds the catalog ids a row absorbed; `findAlbumId` reads it after the row
+  and the `mbid`. Any new lookup by `(source, sourceId)` must go through `findAlbumId`, or a
+  re-read recreates a folded album.
+- **A `MUSICBRAINZ` alias is a known release group.** `MusicEnrichmentService.adoptMusicBrainz` and
+  `reenrich` search inside it with no title comparison (track count and durations still apply).
+- **Discogs feeds no discography**; search, the artist link, enrichment and adding a Discogs result
+  are unchanged.
+- **`MusicAlbumDedupService` + `album-dedup-plan.ts` are temporary** (REQ-13): a boot pass that
+  folds existing duplicates and drops unused Discogs rows, recorded in the
+  `music_album_dedup_done_at` setting. Remove both, with their specs, before the final `v0.9.0`.
+  It runs again at every boot while any group is left for work in flight.
+
