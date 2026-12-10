@@ -1107,6 +1107,30 @@ enum MusicRetagOutcome {
   RETAGGED
   MISSING
   FAILED
+  // Spec 153, REQ-7
+  NO_COVER
+}
+
+// Spec 153, REQ-10
+enum MusicCoverReworkStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+// Spec 153, REQ-5 REQ-10 REQ-11 NFR-5
+model MusicCoverRework {
+  id                Int                    @id @default(autoincrement())
+  status            MusicCoverReworkStatus @default(QUEUED)
+  albumsTotal       Int                    @default(0)
+  albumsSkippedBusy Int                    @default(0)
+  requestedById     String
+  startedAt         DateTime               @default(now())
+  finishedAt        DateTime?
+
+  retags MusicAlbumRetag[]
+
+  @@map("music_cover_reworks")
 }
 
 // Spec 144, REQ-5 REQ-9
@@ -1124,10 +1148,16 @@ model MusicAlbumRetag {
   requestedById  String
   startedAt      DateTime              @default(now())
   finishedAt     DateTime?
+  // Spec 153, REQ-8
+  coverOnly      Boolean               @default(false)
+  noCover        Int                   @default(0)
+  coverReworkId  Int?
+  coverRework    MusicCoverRework?     @relation(fields: [coverReworkId], references: [id], onDelete: SetNull)
 
   items MusicAlbumRetagItem[]
 
   @@index([albumId])
+  @@index([coverReworkId])
   @@map("music_album_retags")
 }
 

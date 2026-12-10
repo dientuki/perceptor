@@ -553,6 +553,11 @@ type MusicFileDetails {
   Side, in pixels, of the square cover to embed (music_cover_size at resolution time).
   """
   coverSize: Int!
+
+  """
+  JPEG quality, 1–100, of the cover to embed (music_cover_quality at resolution time).
+  """
+  coverQuality: Int!
 }
 
 type YoutubeCookiesStatus {
@@ -650,6 +655,14 @@ type MusicAlbumRetag {
   failures: [MusicAlbumRetagFailure!]!
   startedAt: DateTime!
   finishedAt: DateTime
+
+  """
+  True for a cover-only retag created by the library cover rework (REQ-8).
+  """
+  coverOnly: Boolean!
+
+  """Files left untouched because no picture source existed (REQ-7)."""
+  noCover: Int!
 }
 
 enum MusicAlbumRetagStatus {
@@ -668,6 +681,35 @@ type MusicRetagItemDetails {
   coverPath: String
   coverSize: Int!
   tags: MusicFileTags!
+  coverQuality: Int!
+
+  """
+  True: write only the cover; `tags` is ignored and every existing tag is kept (REQ-6).
+  For a cover-only item `coverPath` is always null; the worker asks for one with
+  `stageMusicRetagCover` only when it needs it (REQ-7).
+  """
+  coverOnly: Boolean!
+}
+
+type MusicCoverRework {
+  id: Int!
+  status: MusicCoverReworkStatus!
+  albumsTotal: Int!
+  albumsProcessed: Int!
+  albumsSkippedBusy: Int!
+  reworked: Int!
+  skippedAdopted: Int!
+  missing: Int!
+  noCover: Int!
+  failed: Int!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum MusicCoverReworkStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
 }
 
 type TorrentLink {
@@ -1859,6 +1901,9 @@ type Query {
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
   musicRetagItem(id: Int!): MusicRetagItemDetails!
+
+  """Administrator only. The latest rework, null when none ever ran."""
+  musicCoverRework: MusicCoverRework
   searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
   searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
   musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
@@ -2202,8 +2247,18 @@ type Mutation {
   """Admin only. Idempotent."""
   clearYoutubeCookies: YoutubeCookiesStatus!
   retagMusicAlbum(albumId: Int!): MusicAlbumRetag!
+
+  """
+  Worker only (service token). Stages the album's catalog cover for a claimed cover-only
+  item and returns its path, or null when the album has no catalog cover or it cannot be
+  fetched.
+  """
+  stageMusicRetagCover(id: Int!): String
   musicRetagItemStarted(id: Int!): Boolean!
   musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
+
+  """Administrator only."""
+  startMusicCoverRework: MusicCoverRework!
 
   """
   Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.
@@ -2618,6 +2673,7 @@ enum MusicRetagOutcome {
   RETAGGED
   MISSING
   FAILED
+  NO_COVER
 }
 
 """

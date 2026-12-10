@@ -116,6 +116,7 @@ const EDITABLE_KEYS = [
   "music_library_layout",
   "music_compilations_folder",
   "music_cover_size",
+  "music_cover_quality",
   "music_genres_max",
   "discogs_token",
 ] as const;

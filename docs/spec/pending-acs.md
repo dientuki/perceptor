@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **96** de 153 |
-| ACs pendientes | **780** |
-| ACs totales del proyecto | 1913 |
-| ACs verificados | 1133 (59%) |
+| Specs con ACs pendientes | **97** de 154 |
+| ACs pendientes | **782** |
+| ACs totales del proyecto | 1927 |
+| ACs verificados | 1145 (59%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,7 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 153 | music-cover-quality-rework | Draft | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **Nada: no esta implementada.** `Draft` sin plan, con 3 aclaraciones abiertas. Renumerada desde 151 el 2026-12-09. |
+| 154 | music-compilations-album-artist | Draft | 13/13 | 1, 2, 3, 3b, 4, 4b, 5, 5b, 5c, 5d, 6, 7, 8 | **Nada: no esta implementada.** `Draft` sin plan ni tareas. |
+| 153 | music-cover-quality-rework | Implemented | 1/13 | 13 | **Una corrida de pipeline.** Falta bajar un segundo album mientras corre el rework y ver que espera en `ENCODING` y despues se archiva. La pasada del 2026-12-10 bajo un solo album a pedido; AC-1 a AC-12 observados ahi. |
 | 152 | spotify-album-link-register-only | Implemented | 1/7 | 7 | **Un bloqueo real de YouTube.** AC-7 pide la cola `music` en `PAUSED` por un bloqueo, que no se puede provocar a pedido. AC-1 a AC-6 se vieron en dev (2026-12-10, `Music-dev`); la mitad unitaria de AC-7 pasa (el link de album resuelve con una descarga retenida en `PAUSED`). |
 | 149 | music-youtube-pacing-cookies | Implemented | 1/11 | 4 | **Material de YouTube a mano.** AC-4 pide un `cookies.txt` que YouTube rechace (vencido o falso), subido por el usuario en Settings → Música. El resto se vio en dev con cookies reales; la mitad unitaria de la 4 está verde (`music-track.job.spec.ts`). |
 | 148 | apple-album-musicbrainz-editions | Implemented | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
@@ -37,7 +38,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 143 | music-conversion-stop | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Una corrida de pipeline.** Implementada el 2026-12-07, sin correr ninguna conversion: `worker`, `music` y `torrent` no estaban levantados. 2 a 5, 7 y 8 tienen tests en `api` por debajo; la 6 depende de las claves de `127`. La 1 se vio a medias: el panel aparece en un album propio, pero `admin` tiene los 505 albumes y no hay uno fuera de su biblioteca. |
 | 142 | apple-music-primary-catalog | Implemented | 8/14 | 1, 2, 4, 5, 6, 10, 11, 14 | **Una corrida de pipeline.** Registro probado en vivo el 2026-12-07 sin descargar. 1: `Mistache` no está entre los 6 resultados que lee el matcher. 2: `Vocal Free` aparece duplicado. 11: con Apple caído el tema de Spotify no matchea en MusicBrainz (`Mist Ache`). 4, 10, 14 piden descargas reales; 5 y 6 un disco de prueba que no se eligió (cubiertos por tests). Fuera del conteo, en Amendments: solo AC-15 sin observar; AC-16 a AC-21 se cumplen (AC-16 y AC-19 en vivo el 2026-12-09, dev, sin descargar). |
 | 140 | music-additional-catalogs | Implemented | 8/14 | 2, 7, 8, 9, 10, 11, 12, 13 | **Pasada en vivo parcial (2026-12-07, stack dev, token real de Discogs).** AC-2 pide una base que ya siguiera a Beckett antes de actualizar (`ptor`). AC-7, 8, 9, 10, 11 y 12 son casos de falla o de datos puntuales que no se forzaron (cubiertos por unit tests). AC-13: datos verificados, falta archivar un álbum de MusicBrainz después de actualizar. |
-| 139 | youtube-match-false-negatives | Draft | 10/19 | 7, 8, 12, 13, 14, 15, 16, 17, 18, 19 | **Material de YouTube a mano.** AC-7: sin cookies "Fuckboi" (`aQ2rEQARH8Q`) guardó `error.music.age_restricted` con Retry en `/downloads`, y con un `cookies.txt` falso guardó `_with_cookies`, ambos observados en dev 2026-12-05; falta que Retry baje el video con cookies reales de una cuenta adulta. AC-8: `classify-failure.spec.ts` verde con el stderr real ("Video unavailable", "Private video"); falta un id borrado o privado real, porque un id inventado da "This video is unavailable", que hoy cae en `download_failed` (brecha previa a 139). |
+| 139 | youtube-match-false-negatives | Approved | 10/19 | 7, 8, 12, 13, 14, 15, 16, 17, 18, 19 | **Material de YouTube a mano.** AC-7: sin cookies "Fuckboi" (`aQ2rEQARH8Q`) guardó `error.music.age_restricted` con Retry en `/downloads`, y con un `cookies.txt` falso guardó `_with_cookies`, ambos observados en dev 2026-12-05; falta que Retry baje el video con cookies reales de una cuenta adulta. AC-8: `classify-failure.spec.ts` verde con el stderr real ("Video unavailable", "Private video"); falta un id borrado o privado real, porque un id inventado da "This video is unavailable", que hoy cae en `download_failed` (brecha previa a 139). |
 | 138 | music-cover-and-genre-settings | Implemented | 8/11 | 2, 3, 4, 5, 6, 9, 10, 11 | **Una corrida de pipeline.** Implementada el 2026-12-05. Tildadas en vivo en Settings → Music: 1 (defaults 500 / varios / 3), 7 (el maximo se oculta con un genero y vuelve en 3 tras un 1 guardado), 8 (50 rechazado con `out_of_range`, nada del mismo guardado escrito; la mitad `music_genres_max=11` solo por `settings.service.spec.ts`). Las ocho abiertas piden archivar un album real despues del cambio: el ultimo `music_track_downloads.filedAt` en dev es 2026-12-04, anterior a la 138 (77 temas archivados). Debajo ya esta verde: tiers y fallback de CAA (`music-cover.service.spec.ts`, 9 y 10), corte de generos (`music-filing.service.spec.ts`, 5 y 6), args de crop/scale (`cover.spec.ts`), y el filtro corrido a mano en el contenedor del worker (1200×1000 → 500×500 centrado, 600×600 a 1000 → 600×600; 3 y 4). 11 necesita un `sha256sum` antes y despues de un cambio de setting. |
 | 137 | latin-tag-and-missing-original-audio | Implemented | 1/9 | 9 | **Un segundo usuario.** Implementada el 2026-12-05 sobre una copia del release real (Pokemon 2000, LightEssence) en dev. Tildadas en vivo: 1 y 5 (el archivo en la biblioteca tiene una sola pista de audio, Opus `spa` `Latino Stereo (Opus)`, sin `SPA` ni japones; la primera corrida murio por reinicios de `tsx watch` del `worker` y la segunda completo), 4 (`no_original_audio (jpn)` con la pista en `/downloads`); 2, 3 y 6 por el corpus (`8`, `9`, `12.json`), 7 y 8 por tests de `api`. La 9: la casilla guardada sobrevive el reload (`allowMissingOriginalAudio = 1` para `admin`); falta otro duenio de la peli que vea su propio valor, y `musicb` no la tiene. |
 | 136 | music-provenance-tags | Implemented | 3/10 | 2, 3, 9 | **Un release con el formato pedido.** Implementada el 2026-12-04. Tildadas en vivo: 1 (enmendada en 0.1.1, Opus a MP3), 3b, 4, 5, 6, 7 y 8 (detalle en `tasks.md` § T009). 5 se vio al rebajar la discografia FLAC de Black Mages: 31 archivos, sin magnet, `tr=` ni hash. En 2 y 3 la mitad de torrent esta vista (`PROVIDER=torrent`, `SOURCE` relativo con `<release>/<archivo>.flac`), pero el release es FLAC 16-bit/44.1 kHz. Falta uno en MP3 320 CBR y otro en FLAC 24/96, y los dos strings ya pasan en `source-quality.spec.ts`. 9 esta vista en vivo para Opus y MP3. FLAC y M4A solo en `write-tags.spec.ts` (mutagen real), y MediaInfo no esta en el stack. |
@@ -129,14 +130,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 780 ACs pendientes no son 780 problemas distintos. Se reducen a 40 destrabes, y los dos primeros se llevan el 40%:
+Los 782 ACs pendientes no son 782 problemas distintos. Se reducen a 40 destrabes, y los dos primeros se llevan el 40%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Una corrida de pipeline | 233 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143 |
+| Una corrida de pipeline | 234 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153 |
 | Sin clasificar | 80 | 094, 095, 096, 097, 100, 121 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
-| Nada: no esta implementada | 47 | 081, 105, 120, 153 |
+| Nada: no esta implementada | 48 | 081, 105, 120, 154 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Un indexer de musica en Prowlarr | 32 | 131, 132 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |

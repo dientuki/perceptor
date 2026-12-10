@@ -2,6 +2,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import {
   buildMusicFileTags,
   effectiveFilingGenres,
+  musicTagSettings,
   TaggedAlbum,
   TaggedTrack,
 } from './music-file-tags';
@@ -134,4 +135,26 @@ describe('music file tags', () => {
       provenanceSourceQuality: null,
     });
   });
+});
+
+// This suite exists because the quality is only a number handed to the worker (Spec 153, REQ-1
+// NFR-6): read from the wrong key, or a bad stored value passed through, every cover is still
+// written and embedded, just at a quality nobody asked for, with no error anywhere.
+describe('musicTagSettings cover quality', () => {
+  it.each(['1', '50', '100'])('reads a stored quality of %s', (stored) => {
+    expect(
+      musicTagSettings({ music_cover_quality: stored }).coverQuality,
+    ).toBe(Number(stored));
+  });
+
+  it.each([undefined, '', 'abc', '75.5', '0', '101'])(
+    'falls back to 75 for %s',
+    (stored) => {
+      expect(
+        musicTagSettings(
+          stored === undefined ? {} : { music_cover_quality: stored },
+        ).coverQuality,
+      ).toBe(75);
+    },
+  );
 });

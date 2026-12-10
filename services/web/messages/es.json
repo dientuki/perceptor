@@ -326,7 +326,8 @@
       "clean_failed": "No se pudo borrar el archivo.",
       "clean_interrupted": "El borrado se interrumpió.",
       "album_replace_required": "Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.",
-      "upload_not_audio": "Solo se aceptan archivos de audio y .cue."
+      "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
+      "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca."
     }
   },
   "landing": {
@@ -1151,11 +1152,13 @@
       "compilationsFolderLabel": "Carpeta de recopilaciones",
       "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
       "coverSizeLabel": "Tamaño de portada (px)",
+      "coverQualityLabel": "Calidad de la portada",
+      "coverQualityHint": "Calidad JPEG, de 1 a 100 (por defecto, 75). Vale para las portadas que se incrusten de acá en adelante, o al rehacer las portadas de la biblioteca.",
       "genresLabel": "Géneros",
       "genresSingle": "Un género",
       "genresMulti": "Varios géneros",
       "genresMaxLabel": "Máximo de géneros",
-      "tagsHint": "La portada siempre queda cuadrada: se recorta al centro y nunca se agranda más allá del tamaño original. Los archivos MP3 guardan un solo género, elijas lo que elijas. Los cambios se aplican solo a los temas que se guarden a partir de ahora; nada de lo que ya está en la biblioteca se vuelve a etiquetar.",
+      "tagsHint": "La portada siempre queda cuadrada: se recorta al centro y nunca se agranda más allá del tamaño original. Los archivos MP3 guardan un solo género, elijas lo que elijas. Los cambios se aplican a los temas que se guarden a partir de ahora; nada de lo que ya está en la biblioteca se vuelve a etiquetar. Solo las portadas se pueden rehacer, con el botón de más abajo.",
       "fanartClientKeyLabel": "API key de fanart.tv",
       "fanartClientKeyHint": "Los logos y las fotos de los artistas vienen de fanart.tv con esta clave. Iniciá sesión en fanart.tv y copiá la API key personal de tu perfil desde <link>su página de API keys</link>. Si la dejás vacía, fanart.tv no se consulta y las imágenes vienen solo de TheAudioDB.",
       "theAudioDbApiKeyLabel": "API key de TheAudioDB",
@@ -1165,7 +1168,32 @@
       "discogsTokenLabel": "Token de Discogs",
       "discogsTokenStored": "Guardado",
       "discogsTokenMissing": "Sin token",
-      "discogsTokenHint": "Discogs solo se consulta con un token de acceso personal, que se genera en <link>la página de desarrolladores de Discogs</link>. El token guardado nunca se muestra; dejá el campo vacío para conservarlo."
+      "discogsTokenHint": "Discogs solo se consulta con un token de acceso personal, que se genera en <link>la página de desarrolladores de Discogs</link>. El token guardado nunca se muestra; dejá el campo vacío para conservarlo.",
+      "coverRework": {
+        "label": "Portadas de la biblioteca",
+        "description": "Vuelve a incrustar la portada de los archivos de música que guardó Perceptor, con el tamaño y la calidad guardados.",
+        "start": "Rehacer portadas de la biblioteca",
+        "confirmTitle": "Rehacer portadas de la biblioteca",
+        "confirmScope": "Se va a reescribir la portada de cada archivo que guardó Perceptor. Los archivos que sumaste por tu cuenta a la biblioteca no se tocan.",
+        "confirmSettings": "Se usan el tamaño y la calidad guardados. Si los cambiaste recién, guardá primero.",
+        "confirmWarning": "Mientras dura, esos álbumes no admiten descargas ni cambios de edición, y las descargas nuevas esperan su turno.",
+        "confirm": "Rehacer portadas",
+        "starting": "Iniciando…",
+        "cancel": "Cancelar",
+        "queued": "En cola",
+        "running": "Procesando {processed} de {total} álbumes",
+        "completed": "Terminado",
+        "startedAt": "Inicio: {date}",
+        "finishedAt": "Fin: {date}",
+        "counts": {
+          "reworked": "Rehechos: {count}",
+          "skippedAdopted": "Omitidos (archivos propios): {count}",
+          "albumsSkippedBusy": "Álbumes ocupados: {count}",
+          "missing": "No encontrados: {count}",
+          "noCover": "Sin portada: {count}",
+          "failed": "Fallidos: {count}"
+        }
+      }
     }
   },
   "preferences": {
@@ -1831,10 +1859,15 @@
           "retagged": "{count, plural, one {# actualizado} other {# actualizados}}",
           "skippedAdopted": "{count, plural, one {# omitido (archivo propio)} other {# omitidos (archivos propios)}}",
           "missing": "{count, plural, one {# faltante} other {# faltantes}}",
-          "failed": "{count, plural, one {# fallido} other {# fallidos}}"
+          "failed": "{count, plural, one {# fallido} other {# fallidos}}",
+          "noCover": "{count} sin portada"
         },
         "failuresTitle": "Temas con error",
-        "failureGeneric": "No se pudieron escribir las etiquetas."
+        "failureGeneric": "No se pudieron escribir las etiquetas.",
+        "coverTitle": "Actualización de portada",
+        "coverRunning": "Actualizando portada",
+        "noCoverNote": "Sin portada disponible; el archivo no se tocó.",
+        "coverFailureGeneric": "No se pudo escribir la portada."
       }
     },
     "clean": {

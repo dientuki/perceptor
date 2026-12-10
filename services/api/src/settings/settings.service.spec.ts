@@ -518,6 +518,9 @@ describe('SettingsService — int range', () => {
     ['music_cover_size', '3001', 100, 3000],
     ['music_genres_max', '0', 1, 10],
     ['music_genres_max', '11', 1, 10],
+    // Spec 153, AC-2
+    ['music_cover_quality', '0', 1, 100],
+    ['music_cover_quality', '101', 1, 100],
   ])('refuses %s = %s with out_of_range and its bounds', async (key, value, min, max) => {
     await expect(service.updateMany([{ key, value }])).rejects.toMatchObject({
       response: { i18n: { key: 'error.setting.out_of_range', params: { key, min, max } } },
@@ -541,6 +544,14 @@ describe('SettingsService — int range', () => {
   it('refuses a non-integer cover size with expected_int', async () => {
     await expect(service.updateMany([{ key: 'music_cover_size', value: '500.5' }])).rejects.toMatchObject({
       response: { i18n: { key: 'error.setting.expected_int', params: { key: 'music_cover_size' } } },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  // Spec 153, AC-2
+  it('refuses a non-integer cover quality with expected_int', async () => {
+    await expect(service.updateMany([{ key: 'music_cover_quality', value: 'abc' }])).rejects.toMatchObject({
+      response: { i18n: { key: 'error.setting.expected_int', params: { key: 'music_cover_quality' } } },
     });
     expect(upsert).not.toHaveBeenCalled();
   });

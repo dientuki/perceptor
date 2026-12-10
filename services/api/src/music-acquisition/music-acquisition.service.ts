@@ -669,8 +669,8 @@ export class MusicAcquisitionService {
     }
   }
 
-  // Spec 144, REQ-12
-  private async isRetagging(
+  // Spec 144, REQ-12; Spec 153, REQ-9
+  async isRetagging(
     client: Tx | PrismaService,
     albumId: number,
   ): Promise<boolean> {

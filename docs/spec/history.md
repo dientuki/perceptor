@@ -23,6 +23,28 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `153-music-cover-quality-rework` (implemented; AC-13 open)
+
+`api`, `worker`, `web` and the worker image (`py3-pillow`). Every embedded music cover is re-encoded
+at `music_cover_quality` (default 75), and an administrator can redo the covers of the whole library
+as one cover-only retag per album. Constitution amended to 1.16.0 (Article XII, exception 4).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 201 suites, 3825 tests passed (dev stack) / 0 errors |
+| `worker` tests / typecheck | 87 files, 1562 passed, 1 skipped / 0 errors |
+| `web` typecheck / messages | 0 errors / `en` and `es` match, 1494 keys |
+| `web` lint | fails repo-wide as before (133 errors, 65 warnings) |
+| `web` build | not run: the dev stack was up |
+| `bin/comments` | PASS, all services (5644 locators) |
+| Migrations | one, `20261210054331_153_music_cover_rework` |
+| `schema.gql` | the spec's delta, nothing else |
+| `music` | not touched |
+| Live (dev, `Music-dev`) | AC-1 to AC-12 on one album of 17 filed tracks. AC-13 needs a second download |
+
+Before the pass, the dev database still held 105 tracks pointing into `Music/`, the shared
+production library, so the rework button would have rewritten them. Its music data was deleted first.
+
 ## 2026-12-10: `152-spotify-album-link-register-only` (implemented; AC-7 open)
 
 `api` and `web`. A Spotify album link now registers and owns the album without acquiring it, and

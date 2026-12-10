@@ -23,6 +23,7 @@ import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
 import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
 import MusicCatalogsPanel from "@/components/settings/MusicCatalogsPanel";
+import MusicCoverReworkBlock from "@/components/settings/MusicCoverReworkBlock";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
@@ -41,6 +42,7 @@ import type {
   MediaServerIndexStatus,
   MediaServerOption,
 } from "@/types/media-server";
+import type { MusicCoverRework } from "@/types/music";
 import type { TorrentGroup } from "@/types/preferences";
 import type { ScheduledTask } from "@/types/scheduler";
 import type { Setting } from "@/types/settings";
@@ -61,6 +63,7 @@ interface SettingsFormProps {
   webDomain: string | null;
   libraryTagMigration: LibraryTagMigration | null;
   youtubeCookies: YoutubeCookiesStatus;
+  musicCoverRework: MusicCoverRework | null;
 }
 
 const TABS = [
@@ -91,6 +94,7 @@ export default function SettingsForm({
   webDomain,
   libraryTagMigration,
   youtubeCookies,
+  musicCoverRework,
 }: SettingsFormProps) {
   const t = useTranslations("settings.form");
   const tTabs = useTranslations("settings.tabs");
@@ -259,6 +263,7 @@ export default function SettingsForm({
             />
             <MusicTagsPanel
               coverSize={getSettingValue("music_cover_size")}
+              coverQuality={getSettingValue("music_cover_quality")}
               genresMax={getSettingValue("music_genres_max")}
             />
             <MusicCatalogsPanel
@@ -322,6 +327,17 @@ export default function SettingsForm({
           </Button>
         </div>
       </StatefulForm>
+
+      {/* Spec 153, REQ-5 */}
+      <div
+        className={
+          activeTab === "music"
+            ? "mt-6 border-t border-gray-200 pt-6 dark:border-gray-800"
+            : "hidden"
+        }
+      >
+        <MusicCoverReworkBlock rework={musicCoverRework} />
+      </div>
     </div>
   );
 }

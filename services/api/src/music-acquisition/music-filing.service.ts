@@ -241,7 +241,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
       throw gone();
     }
 
-    const { coverSize, genresMax } = musicTagSettings(
+    const { coverSize, coverQuality, genresMax } = musicTagSettings(
       await this.settings.getMap(),
     );
 
@@ -262,6 +262,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
         coverSize,
       ),
       coverSize,
+      coverQuality,
       tags: await buildMusicFileTags(
         this.prisma,
         track,

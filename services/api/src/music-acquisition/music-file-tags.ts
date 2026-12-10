@@ -1,5 +1,6 @@
 import { PrismaService } from '@/prisma/prisma.service';
 import {
+  DEFAULT_MUSIC_COVER_QUALITY,
   DEFAULT_MUSIC_COVER_SIZE,
   DEFAULT_MUSIC_GENRES_MAX,
   SETTINGS_CATALOG,
@@ -56,7 +57,7 @@ function yearOf(date: string | null): number | null {
 // Spec 138, REQ-1 REQ-6 REQ-10
 function intSetting(
   map: Record<string, string>,
-  key: 'music_cover_size' | 'music_genres_max',
+  key: 'music_cover_size' | 'music_genres_max' | 'music_cover_quality',
   fallback: number,
 ): number {
   const raw = map[key];
@@ -72,6 +73,12 @@ export function musicTagSettings(map: Record<string, string>) {
   return {
     coverSize: intSetting(map, 'music_cover_size', DEFAULT_MUSIC_COVER_SIZE),
     genresMax: intSetting(map, 'music_genres_max', DEFAULT_MUSIC_GENRES_MAX),
+    // Spec 153, REQ-2 NFR-6
+    coverQuality: intSetting(
+      map,
+      'music_cover_quality',
+      DEFAULT_MUSIC_COVER_QUALITY,
+    ),
   };
 }
 

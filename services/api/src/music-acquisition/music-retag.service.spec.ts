@@ -4,6 +4,7 @@ import type { PrismaService } from '@/prisma/prisma.service';
 import type { SettingsService } from '@/settings/settings.service';
 import type { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { MusicRetagService } from './music-retag.service';
+import { MusicRetagResolver } from './music-retag.resolver';
 import type { MusicCoverService } from './music-cover.service';
 import type { MusicFilingService } from './music-filing.service';
 import {
@@ -215,6 +216,129 @@ describe('MusicRetagService', () => {
     await h.acquisition.unwindForAlbums([h.album.id]);
 
     expect(h.convertQueue.withdrawRetag).toHaveBeenCalledTimes(3);
+  });
+
+  // Spec 153, REQ-7 NFR-4 NFR-7
+  describe('cover-only retag', () => {
+    const startCoverOnly = () =>
+      retags.createRetag(h.prisma as never, h.album.id, {
+        requestedById: OWNER,
+        coverOnly: true,
+        coverReworkId: null,
+      });
+
+    it('cover-only claim never calls cover.stage and sends no cover', async () => {
+      h.settings.music_cover_quality = '60';
+      await startCoverOnly();
+
+      const details = await retags.claim(items()[0].id);
+
+      expect(details).toMatchObject({
+        coverPath: null,
+        coverOnly: true,
+        coverQuality: 60,
+      });
+      expect(cover.stage).not.toHaveBeenCalled();
+    });
+
+    it('a full claim stages the cover and carries the quality', async () => {
+      await start();
+
+      expect(await retags.claim(items()[0].id)).toMatchObject({
+        coverPath: '/staged/cover.jpg',
+        coverOnly: false,
+        coverQuality: 75,
+      });
+    });
+
+    it('counts NO_COVER on its own, with no reason, and notifies nothing', async () => {
+      await startCoverOnly();
+
+      for (const item of items()) {
+        await retags.finished(
+          item.id,
+          'NO_COVER',
+          ERROR_KEYS.MUSIC_RETAG_FAILED,
+        );
+      }
+
+      expect(await retags.latest(h.album.id)).toMatchObject({
+        status: 'COMPLETED',
+        coverOnly: true,
+        processed: 3,
+        noCover: 3,
+        failed: 0,
+        failures: [],
+      });
+      expect(items().map((item) => item.reasonKey)).toEqual([null, null, null]);
+      expect(filing.notifyAlbum).not.toHaveBeenCalled();
+    });
+
+    it('owner path still throws retag_busy on an album that cannot be retagged', async () => {
+      h.tracks[0].status = 'DOWNLOADING';
+
+      expect(await startCoverOnly()).toEqual({
+        busy: ERROR_KEYS.MUSIC_RETAG_BUSY,
+      });
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_BUSY);
+      expect(h.prisma.rows('musicAlbumRetag')).toHaveLength(0);
+    });
+
+    it('an open cover-only retag refuses the owner retag as running', async () => {
+      await startCoverOnly();
+
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+      expect(h.prisma.rows('musicAlbumRetag')).toHaveLength(1);
+    });
+  });
+
+  // Spec 153, REQ-7 NFR-4
+  describe('stageCover', () => {
+    const openItemId = async () => {
+      await start();
+      cover.stage.mockClear();
+      return items()[0].id;
+    };
+
+    it('stages at the configured side and returns the path', async () => {
+      h.settings.music_cover_size = '1200';
+      const id = await openItemId();
+
+      expect(await retags.stageCover(id)).toBe('/staged/cover.jpg');
+      expect(cover.stage).toHaveBeenCalledWith(
+        expect.objectContaining({ id: h.album.id }),
+        1200,
+      );
+    });
+
+    it('returns null, never an error, when the fetch fails', async () => {
+      const id = await openItemId();
+      cover.stage.mockRejectedValue(new Error('archive down'));
+
+      await expect(retags.stageCover(id)).resolves.toBeNull();
+    });
+
+    it('answers download_gone for a settled or deleted item', async () => {
+      const id = await openItemId();
+      await retags.finished(id, 'RETAGGED', null);
+
+      expect(await rejectionKey(retags.stageCover(id))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
+      expect(await rejectionKey(retags.stageCover(9999))).toBe(
+        ERROR_KEYS.MUSIC_DOWNLOAD_GONE,
+      );
+      expect(cover.stage).not.toHaveBeenCalled();
+    });
+
+    it('is refused to a signed-in user', () => {
+      const resolver = new MusicRetagResolver(retags);
+
+      expect(() =>
+        resolver.stageMusicRetagCover(1, { type: 'user', id: OWNER } as never),
+      ).toThrow();
+      expect(cover.stage).not.toHaveBeenCalled();
+    });
   });
 
   describe('reconcileOrphans', () => {

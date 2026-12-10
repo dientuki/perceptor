@@ -98,12 +98,23 @@ const DEFAULTS: Record<string, Row> = {
     missing: 0,
     failed: 0,
     finishedAt: null,
+    // Spec 153, T005
+    coverOnly: false,
+    noCover: 0,
+    coverReworkId: null,
   },
   musicAlbumRetagItem: {
     outcome: null,
     reasonKey: null,
     startedAt: null,
     orphanCount: 0,
+  },
+  // Spec 153, T007
+  musicCoverRework: {
+    status: 'QUEUED',
+    albumsTotal: 0,
+    albumsSkippedBusy: 0,
+    finishedAt: null,
   },
   // Spec 146, T003
   musicAlbumClean: {
@@ -154,6 +165,8 @@ const MODELS = [
   'musicAlbumGenreOverride',
   'musicAlbumRetag',
   'musicAlbumRetagItem',
+  // Spec 153, T007
+  'musicCoverRework',
   // Spec 146, T003
   'musicAlbumClean',
   'musicAlbumCleanItem',

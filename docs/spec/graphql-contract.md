@@ -4770,3 +4770,105 @@ Frozen (plan § Contract Freeze):
 - There is no "abandoned" state or reason field: `switched` stays false, and `web` tells pending from
   abandoned by polling for a bounded time after `COMPLETED`.
 - The stored target edition is never exposed over GraphQL.
+
+## 153 — Music cover quality and library cover rework
+
+Spec: `docs/spec/features/153-music-cover-quality-rework/spec.md`. Consumers: `worker`, `web`.
+
+`music_cover_quality` travels through the existing generic `settings` / `updateSettings`
+operations (`int`, 1–100, default `75`), like `138`'s two settings, with no SDL there. Everything
+else:
+
+```graphql
+enum MusicRetagOutcome { RETAGGED MISSING FAILED NO_COVER }   # NO_COVER is new
+
+enum MusicCoverReworkStatus { QUEUED RUNNING COMPLETED }
+
+type MusicCoverRework {
+  id: Int!
+  status: MusicCoverReworkStatus!
+  albumsTotal: Int!
+  albumsProcessed: Int!
+  albumsSkippedBusy: Int!
+  reworked: Int!
+  skippedAdopted: Int!
+  missing: Int!
+  noCover: Int!
+  failed: Int!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+type MusicAlbumRetag {
+  # …existing fields unchanged…
+  """True for a cover-only retag created by the library cover rework (REQ-8)."""
+  coverOnly: Boolean!
+  """Files left untouched because no picture source existed (REQ-7)."""
+  noCover: Int!
+}
+
+type MusicFileDetails {
+  # …existing fields unchanged…
+  """JPEG quality, 1–100, of the cover to embed (music_cover_quality at resolution time)."""
+  coverQuality: Int!
+}
+
+type MusicRetagItemDetails {
+  # …existing fields unchanged…
+  coverQuality: Int!
+  """True: write only the cover; `tags` is ignored and every existing tag is kept (REQ-6).
+  For a cover-only item `coverPath` is always null; the worker asks for one with
+  `stageMusicRetagCover` only when it needs it (REQ-7)."""
+  coverOnly: Boolean!
+}
+
+type Query {
+  """Administrator only. The latest rework, null when none ever ran."""
+  musicCoverRework: MusicCoverRework
+}
+
+type Mutation {
+  """Administrator only."""
+  startMusicCoverRework: MusicCoverRework!
+
+  """Worker only (service token). Stages the album's catalog cover for a claimed cover-only
+  item and returns its path, or null when the album has no catalog cover or it cannot be
+  fetched."""
+  stageMusicRetagCover(id: Int!): String
+}
+```
+
+Cross-service rules not in the SDL:
+
+- `startMusicCoverRework` and `musicCoverRework` are behind `AdminGuard` and call
+  `assertMusicEnabled` (the query does not: an administrator can read the last outcome with music
+  off).
+- `startMusicCoverRework` with no reworkable album finishes immediately as `COMPLETED` with every
+  count 0.
+- REQ-7's order is applied by the worker, the only side that can read the embedded picture: in a
+  cover-only item it uses the embedded picture when its shorter side is at least `coverSize`, else
+  the path `stageMusicRetagCover` returns, else the embedded picture at any size, else reports
+  `NO_COVER`. It calls `stageMusicRetagCover` only when the embedded picture is missing or too
+  small. Decided 2026-12-10: on demand, never up front, so an already-large library makes no
+  external request (NFR-4).
+- `stageMusicRetagCover` reuses a cover already staged for the album (`138`'s tiers) when it is
+  large enough, so the album's other items cost no further fetch; a fetch that fails returns
+  null, never an error, and the worker goes on with REQ-7's next source. It is behind the
+  service-token guard, like `musicRetagItem`.
+- With `coverOnly: true` the worker writes no tag but the front cover and keeps every other tag
+  byte for byte; `NO_COVER` writes nothing and requires no `reasonKey`.
+- `stageMusicRetagCover` on an item that no longer exists answers `error.music.download_gone`,
+  which the worker takes as "abandon", as it does for the other retag reports.
+- `musicRetagItemFinished` accepts `NO_COVER` with the same idempotency as the other outcomes.
+- The worker treats a missing or out-of-range `coverQuality` as 75 and logs (NFR-6).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `music_cover_quality` is not an integer | `BadRequestException`, `error.setting.expected_int` `{ key }` (existing) | `El valor de {key} tiene que ser un número entero` |
+| `music_cover_quality` outside 1–100 | `BadRequestException`, `error.setting.out_of_range` `{ key, min, max }` (existing) | `El valor de {key} tiene que estar entre {min} y {max}` |
+| `startMusicCoverRework` or `musicCoverRework` by a non-administrator | `ForbiddenException` (existing `AdminGuard` refusal) | existing copy |
+| `startMusicCoverRework` while music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| `startMusicCoverRework` while a rework is queued or running | `ConflictException`, new `error.music.cover_rework_running` | `Ya se están rehaciendo las portadas de la biblioteca.` |
+| An acquisition, edition switch or `retagMusicAlbum` on an album whose cover-only retag is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
+| Item outcome `NO_COVER` | no `reasonKey`; counted in `noCover` | `Sin portada disponible; el archivo no se tocó.` (outcome label) |
+| `stageMusicRetagCover` on a deleted item | `error.music.download_gone` (existing) | none: the worker abandons the item silently |

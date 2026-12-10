@@ -7,6 +7,7 @@ import Radio from "@/components/form/input/Radio";
 import Label from "@/components/form/Label";
 
 const DEFAULT_COVER_SIZE = "500";
+const DEFAULT_COVER_QUALITY = "75";
 const DEFAULT_GENRES_MAX = "3";
 
 type GenresMode = "single" | "multi";
@@ -21,12 +22,14 @@ function isIntegerBetween(value: string, min: number, max: number) {
 
 interface MusicTagsPanelProps {
   coverSize: string;
+  coverQuality: string;
   genresMax: string;
 }
 
 // Spec 138, REQ-1 REQ-6 REQ-7 REQ-9 REQ-10
 export default function MusicTagsPanel({
   coverSize,
+  coverQuality,
   genresMax,
 }: MusicTagsPanelProps) {
   const t = useTranslations("settings.music");
@@ -41,21 +44,43 @@ export default function MusicTagsPanel({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Label htmlFor="music_cover_size">{t("coverSizeLabel")}</Label>
-        <Input
-          id="music_cover_size"
-          name="music_cover_size"
-          type="number"
-          min="100"
-          max="3000"
-          step={1}
-          defaultValue={
-            /^\d+$/.test(coverSize.trim())
-              ? coverSize.trim()
-              : DEFAULT_COVER_SIZE
-          }
-        />
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="music_cover_size">{t("coverSizeLabel")}</Label>
+          <Input
+            id="music_cover_size"
+            name="music_cover_size"
+            type="number"
+            min="100"
+            max="3000"
+            step={1}
+            defaultValue={
+              /^\d+$/.test(coverSize.trim())
+                ? coverSize.trim()
+                : DEFAULT_COVER_SIZE
+            }
+          />
+        </div>
+        {/* Spec 153, REQ-1 */}
+        <div>
+          <Label htmlFor="music_cover_quality">{t("coverQualityLabel")}</Label>
+          <Input
+            id="music_cover_quality"
+            name="music_cover_quality"
+            type="number"
+            min="1"
+            max="100"
+            step={1}
+            defaultValue={
+              /^\d+$/.test(coverQuality.trim())
+                ? coverQuality.trim()
+                : DEFAULT_COVER_QUALITY
+            }
+          />
+          <p className="mt-1.5 text-theme-sm text-gray-500 dark:text-gray-400">
+            {t("coverQualityHint")}
+          </p>
+        </div>
       </div>
 
       <div>

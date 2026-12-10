@@ -162,9 +162,15 @@ export interface MusicAlbumRetagFailure {
   reasonKey: string;
 }
 
+// Spec 153, REQ-7
+export type MusicRetagOutcome = "RETAGGED" | "MISSING" | "FAILED" | "NO_COVER";
+
 export interface MusicAlbumRetag {
   id: number;
   status: MusicAlbumRetagStatus;
+  // Spec 153, REQ-8
+  coverOnly: boolean;
+  noCover: number;
   total: number;
   processed: number;
   retagged: number;
@@ -172,6 +178,24 @@ export interface MusicAlbumRetag {
   missing: number;
   failed: number;
   failures: MusicAlbumRetagFailure[];
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+// Spec 153, REQ-10
+export type MusicCoverReworkStatus = "QUEUED" | "RUNNING" | "COMPLETED";
+
+export interface MusicCoverRework {
+  id: number;
+  status: MusicCoverReworkStatus;
+  albumsTotal: number;
+  albumsProcessed: number;
+  albumsSkippedBusy: number;
+  reworked: number;
+  skippedAdopted: number;
+  missing: number;
+  noCover: number;
+  failed: number;
   startedAt: string;
   finishedAt: string | null;
 }

@@ -206,6 +206,7 @@ describe('MusicFilingService', () => {
         heldPrefixes: ['02 '],
         coverPath: COVER,
         coverSize: DEFAULT_MUSIC_COVER_SIZE,
+        coverQuality: 75,
         tags: {
           title: 'Track 2',
           artist: 'Gustavo Cerati feat. Zeta',

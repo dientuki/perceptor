@@ -61,6 +61,22 @@ export class MusicRetagResolver {
     return this.retags.claim(id);
   }
 
+  // Spec 153, REQ-7
+  @AllowService()
+  @Mutation(() => String, {
+    name: 'stageMusicRetagCover',
+    nullable: true,
+    description:
+      "Worker only (service token). Stages the album's catalog cover for a claimed cover-only\nitem and returns its path, or null when the album has no catalog cover or it cannot be\nfetched.",
+  })
+  stageMusicRetagCover(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<string | null> {
+    requireService(principal);
+    return this.retags.stageCover(id);
+  }
+
   @AllowService()
   @Mutation(() => Boolean, { name: 'musicRetagItemStarted' })
   musicRetagItemStarted(

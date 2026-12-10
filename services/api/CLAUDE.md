@@ -1453,6 +1453,19 @@ Two pure files build the tag values:
   and Play also take. A whole-artist download skips an album being retagged without an error.
 - `music-retag.service.ts` owns the run and its items; orphans are reconciled on the worker's boot.
 
+## Music library cover rework (`153-music-cover-quality-rework`)
+
+- `startMusicCoverRework`/`musicCoverRework` (`AdminGuard`, `music-cover-rework.service.ts`) create one
+  `coverOnly` `MusicAlbumRetag` per album with a file Perceptor filed, through the same
+  `createRetag` the owner's retag uses; a busy album is counted, not waited for. Every item is
+  enqueued after the last album is created.
+- File counters and `albumsProcessed` are derived from the linked retag rows. `COMPLETED` is written
+  by `completeReworkIfDone` (from `afterRun` and from the query), so a removed album cannot leave it
+  `RUNNING`. An in-memory flag holds completion only while `start` is still creating retags.
+- A cover-only claim returns `coverPath: null` and stages nothing; the worker asks with
+  `stageMusicRetagCover`, which returns null on a fetch failure.
+- `music_cover_quality` (int 1–100, default 75) reaches the worker as `coverQuality`.
+
 ## Music discography refresh (`145-music-discography-refresh`)
 
 - `MusicRegistrationService.syncDiscography` is `claimDiscography` + `syncDiscographyClaimed`. The

@@ -93,6 +93,8 @@ const RETAG_FIELDS = `
   status
   total
   processed
+  coverOnly
+  noCover
   retagged
   skippedAdopted
   missing

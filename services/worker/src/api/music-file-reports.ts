@@ -10,10 +10,11 @@ export interface MusicFileDetails {
   heldPrefixes: string[];
   coverPath: string | null;
   coverSize: number;
+  coverQuality: number;
   tags: MusicFileTags;
 }
 
-// Spec 128, NFR-1 NFR-5; Spec 138, NFR-3
+// Spec 128, NFR-1 NFR-5; Spec 138, NFR-3; Spec 153, REQ-2
 export function musicFileDetails(id: number): Promise<MusicFileDetails> {
   return deliverReport(`musicFileDetails(${id})`, async () => {
     const data = await fetchGraphQL<{ musicFileDetails: MusicFileDetails }>(
@@ -26,6 +27,7 @@ export function musicFileDetails(id: number): Promise<MusicFileDetails> {
           heldPrefixes
           coverPath
           coverSize
+          coverQuality
           tags {
             title
             artist

@@ -51,6 +51,8 @@ export const MUSIC_LIBRARY_LAYOUTS = [
 // Spec 138, REQ-1 REQ-6 NFR-1
 export const DEFAULT_MUSIC_COVER_SIZE = 500;
 export const DEFAULT_MUSIC_GENRES_MAX = 3;
+// Spec 153, REQ-1
+export const DEFAULT_MUSIC_COVER_QUALITY = 75;
 
 export const SUBTITLE_TEXT_FORMATS = [
   'srt',
@@ -100,6 +102,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 138, REQ-1 REQ-6 NFR-2
   music_cover_size: { kind: 'int', min: 100, max: 3000 },
   music_genres_max: { kind: 'int', min: 1, max: 10 },
+  // Spec 153, REQ-1
+  music_cover_quality: { kind: 'int', min: 1, max: 100 },
   compression_enabled: { kind: 'boolean' },
   compression_resolution: {
     kind: 'enum',

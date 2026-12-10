@@ -87,6 +87,7 @@ function details(over: Record<string, unknown> = {}) {
     heldPrefixes: ['2-09 '],
     coverPath: null,
     coverSize: 1000,
+    coverQuality: 60,
     tags: TAGS,
     ...over,
   };
@@ -217,7 +218,7 @@ describe('handleMusicFile — filing', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.cover).toHaveBeenCalledWith(ID, staged, 1000, expect.anything());
+    expect(h.cover).toHaveBeenCalledWith(ID, staged, 1000, 60, expect.anything());
     expect(h.tags.mock.calls[0]![0]).toEqual(expect.objectContaining({ coverPath: resized }));
     await expect(stat(resized)).rejects.toThrow();
     expect(await readFile(staged, 'utf8')).toBe('png');

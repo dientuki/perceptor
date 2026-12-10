@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.15.0
+version: 1.16.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-09
+last_amended: 2026-12-10
 ---
 
 # Perceptor Constitution
@@ -281,9 +281,15 @@ A third, also narrow, and the only write that changes a library file without rep
 A fourth, with the same risk as the third and on music files:
 
 4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
-   (`144-music-album-retag`), only through the album retag one of the album's owners asks for. The
-   audio is never touched. Nothing is copied, renamed or deleted. A file Perceptor adopted rather
-   than filed is never touched.
+   (`144-music-album-retag`), in two cases only:
+
+   - the album retag one of the album's owners asks for, which rewrites its tags and cover;
+   - the library cover rework an administrator starts from Settings → Música
+     (`153-music-cover-quality-rework`), which rewrites **only the embedded front cover**. Every
+     other tag is kept as it was read.
+
+   In both, the audio is never touched. Nothing is copied, renamed or deleted. A file Perceptor
+   adopted rather than filed is never touched.
 
    As in the third exception, the write is **not atomic** and there is no copy to fall back to.
    Before writing, the worker checks that the file is a regular, readable and writable file that
@@ -354,8 +360,10 @@ The third exception has two checks:
 
 The fourth exception has two checks:
 
-- the only `api` operation that creates retag items is `retagMusicAlbum`, which refuses a caller who
-  does not own the album, and no item is ever created for an adopted track;
+- retag items are created only by two `api` operations, and no item is ever created for an adopted
+  track:
+  - `retagMusicAlbum`, which refuses a caller who does not own the album;
+  - `startMusicCoverRework`, guarded by `AdminGuard`, whose items are all cover-only;
 - `grep -rn "writeMusicTags" services/worker/src --include=*.ts` finds callers only in
   `music-file.job.ts` (on its own scratch file) and `music-retag.job.ts`, the one in-place writer of
   a library music file, outside tests.
@@ -434,3 +442,4 @@ reads directly.
 | 1.13.0 | 2026-12-08 | Article XII gains a fifth exception, ratified alongside `146-music-library-clean`: an owner-requested album clean may delete a music file Perceptor filed, at its exact recorded path, after the worker checks it is a regular file inside the album's library folder. It is the first exception that deletes a delivered library file, justified by adoption: a wrong file left in place is adopted again by every re-acquisition. Adopted files, folders, covers and sidecars are never deleted, and films and episodes are untouched. The removal Check names the job's `unlink`, and the article gains three checks for it. The article's core is otherwise unchanged. |
 | 1.14.0 | 2026-12-09 | Article XII's fifth exception widened, ratified alongside `147-music-album-replace` (REQ-6): an owner who replaces an album's acquisition by torrent, magnet or upload, and accepts the warning naming the files to delete, has the album cleaned with adopted files included, at their exact recorded path and with the same worker checks. `146`'s own clean still never deletes an adopted file, and folders, covers, sidecars and unrecorded files are still never deleted. The Check names the replace path as the only creator of an item for an adopted track. MINOR: a new case of library deletion under an existing exception. |
 | 1.15.0 | 2026-12-09 | Article XII's fifth exception widened again, ratified alongside `151-music-edition-switch-replace`: an owner who switches an album to a different edition, and accepts the warning naming the files to delete, has the album cleaned with adopted files included, with the same worker checks as `147`'s replace. The files belong to the edition being left, and a file left behind would be adopted by a track of the new one. The Check names an accepted `setMusicAlbumEdition` as a creator of clean items. `146`'s own clean still never deletes an adopted file. MINOR: a new case of library deletion under an existing exception. |
+| 1.16.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `153-music-cover-quality-rework` (NFR-1): besides an owner's album retag, an administrator may start a library cover rework from Settings → Música that rewrites only the embedded front cover of each music file Perceptor filed, in place, at the current cover size and quality. Same risk and same bounds as the retag: not atomic, checks before and after, never a second write on a mismatch, adopted files never touched. The Check names `startMusicCoverRework`, behind `AdminGuard`, as the second creator of retag items; `music-retag.job.ts` stays the one in-place writer. MINOR: a new case of in-place library write under an existing exception. |

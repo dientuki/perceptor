@@ -127,6 +127,8 @@ export const MESSAGES_EN: Record<string, string> = {
     "The file's audio changed while writing the tags; check it by hand.",
   [ERROR_KEYS.MUSIC_RETAG_FAILED]: 'The tags could not be written.',
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
+  [ERROR_KEYS.MUSIC_COVER_REWORK_RUNNING]:
+    "The library's covers are already being redone.",
   [ERROR_KEYS.MUSIC_CLEAN_RUNNING]:
     "This album's files are already being deleted.",
   [ERROR_KEYS.MUSIC_CLEAN_TRACK_INVALID]:

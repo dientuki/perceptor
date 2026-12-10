@@ -81,6 +81,8 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 138, REQ-1 REQ-6 NFR-1
     { key: 'music_cover_size', value: '500' },
     { key: 'music_genres_max', value: '3' },
+    // Spec 153, REQ-1
+    { key: 'music_cover_quality', value: '75' },
     { key: 'compression_enabled', value: 'true' },
     { key: 'compression_resolution', value: '1080p' },
     // Spec 092, REQ-2: off by default — a heuristic nobody enabled must not
