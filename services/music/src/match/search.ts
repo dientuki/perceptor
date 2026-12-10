@@ -2,7 +2,14 @@ import { Innertube } from 'youtubei.js';
 import { isBlockedRequestError } from '../download/classify-failure';
 import { youtubePacer, type Pacer } from '../pacing';
 import type { CandidateKind, SearchCandidate, TrackQuery } from './candidate';
-import { plausibleRecord, sameArtist, scoreCandidate, scoreCandidates, shortAlbumName } from './score';
+import {
+  normalizeTitle,
+  plausibleRecord,
+  sameArtist,
+  scoreCandidate,
+  scoreCandidates,
+  shortAlbumName,
+} from './score';
 
 type Person = { name: string; channel_id?: string };
 
@@ -155,21 +162,17 @@ async function searchAlbumTracks(
   return [];
 }
 
-// Spec 126, REQ-3 NFR-1
-export async function searchYoutubeMusic(
-  track: TrackQuery,
-  signal?: AbortSignal,
-  pacer: Pacer = youtubePacer,
+async function searchSongsAndVideos(
+  yt: Innertube,
+  query: string,
+  artistChannels: Set<string>,
+  signal: AbortSignal | undefined,
+  pacer: Pacer,
 ): Promise<SearchCandidate[]> {
-  const yt = await innertube();
-  const query = searchQuery(track);
-
   const songs = shelfItems(
     (await pacer.run(() => yt.music.search(query, { type: 'song' }), signal)).contents,
   ).filter((item) => item.item_type === 'song');
-  const artistChannels = new Set(
-    songs.flatMap((item) => people(item).map((p) => p.channel_id)).filter(Boolean),
-  );
+  for (const person of songs.flatMap(people)) if (person.channel_id) artistChannels.add(person.channel_id);
 
   const videos = shelfItems(
     (await pacer.run(() => yt.music.search(query, { type: 'video' }), signal)).contents,
@@ -188,16 +191,65 @@ export async function searchYoutubeMusic(
       item.item_type === 'video' && people(item).some((p) => p.channel_id && artistChannels.has(p.channel_id));
     add(toCandidate(item, official ? 'VIDEO' : 'UPLOAD'));
   }
-  if (scoreCandidates(track, candidates).chosen) return candidates;
+  return candidates;
+}
 
+// Spec 139, REQ-11 NFR-7
+async function searchWithAlbum(
+  yt: Innertube,
+  track: TrackQuery,
+  artistChannels: Set<string>,
+  signal: AbortSignal | undefined,
+  pacer: Pacer,
+): Promise<SearchCandidate[]> {
+  if (!track.albumTitle || normalizeTitle(track.albumTitle).full === normalizeTitle(track.trackTitle).full) return [];
+  const query = asciiPunctuation(`${track.artistName} ${track.trackTitle} ${shortAlbumName(track.albumTitle)}`);
+  const found = await searchSongsAndVideos(yt, query, artistChannels, signal, pacer);
+  return found.filter((candidate) => scoreCandidate(track, candidate).passed);
+}
+
+// Spec 139, REQ-6a REQ-11 NFR-7
+async function withFallback(
+  candidates: SearchCandidate[],
+  name: string,
+  lookup: () => Promise<SearchCandidate[]>,
+  signal: AbortSignal | undefined,
+): Promise<SearchCandidate[]> {
   try {
-    const fromAlbum = await searchAlbumTracks(yt, track, signal, pacer);
-    const ids = new Set(fromAlbum.map((candidate) => candidate.videoId));
-    return [...candidates.filter((candidate) => !ids.has(candidate.videoId)), ...fromAlbum];
+    const found = await lookup();
+    const ids = new Set(found.map((candidate) => candidate.videoId));
+    return [...candidates.filter((candidate) => !ids.has(candidate.videoId)), ...found];
   } catch (error) {
     if (signal?.aborted || isBlockedRequestError(error)) throw error;
     const message = error instanceof Error ? error.message : String(error);
-    console.error(`[music] album lookup failed, keeping the search results: ${message}`);
+    console.error(`[music] ${name} failed, keeping the earlier results: ${message}`);
     return candidates;
   }
+}
+
+// Spec 126, REQ-3 NFR-1
+export async function searchYoutubeMusic(
+  track: TrackQuery,
+  signal?: AbortSignal,
+  pacer: Pacer = youtubePacer,
+): Promise<SearchCandidate[]> {
+  const yt = await innertube();
+  const artistChannels = new Set<string>();
+  const searched = await searchSongsAndVideos(yt, searchQuery(track), artistChannels, signal, pacer);
+  if (scoreCandidates(track, searched).chosen) return searched;
+
+  const withAlbumTracks = await withFallback(
+    searched,
+    'album lookup',
+    () => searchAlbumTracks(yt, track, signal, pacer),
+    signal,
+  );
+  if (scoreCandidates(track, withAlbumTracks).chosen) return withAlbumTracks;
+
+  return withFallback(
+    withAlbumTracks,
+    'album-qualified search',
+    () => searchWithAlbum(yt, track, artistChannels, signal, pacer),
+    signal,
+  );
 }

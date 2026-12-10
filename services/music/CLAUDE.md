@@ -37,8 +37,8 @@ music-track-<id>`, one attempt, removed on complete/fail.
    `youtubeCookies`, `recordingDisambiguation` (`139`, copied into the `TrackQuery`). `outputDir` is a resolved container directory inside the downloads root,
    never built from env (Article V). `api` does not create it; the job `mkdir -p`s it.
 2. `musicTrackDownloadStarted(id)`.
-3. With no `youtubeVideoId`: `src/match/search.ts` (youtubei.js, a song search plus a video search),
-   `src/match/score.ts`, then `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice is
+3. With no `youtubeVideoId`: `src/match/search.ts` (youtubei.js, a song search plus a video search,
+   then the two fallbacks of "Matching and its measurement"), `src/match/score.ts`, then `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice is
    the no-match outcome; `api` writes `error.music.no_match` itself.
    With `matchOnly` (`131` REQ-10, the match-first pass before a torrent fallback) the job ends
    once `musicTrackMatched` is acknowledged: no yt-dlp, no further report, nothing written; a
@@ -131,8 +131,16 @@ result kind, penalises version markers (live, cover, karaoke…) absent from the
   as one canonical form on both sides (`Part I` = `Pt. 1`, never `Pt. 2`); a Roman list marker
   `I.`–`X.` at the start or after `:`, `/`, `(` is dropped; a bare pronoun `I` is kept.
 - **Articles (REQ-3).** A leading `the`/`a`/`an` is optional on both sides.
-- **Typos (REQ-4).** Inside `dice`, two words of 5+ characters at edit distance 1 count as shared
-  (exact matches first, each word consumed once); shorter words must match exactly.
+- **Typos (REQ-4, REQ-13).** Inside `dice`, two words of 5+ characters at edit distance 1 count as
+  shared (exact matches first, each word consumed once); shorter words must match exactly. Two
+  adjacent letters swapped are one edit (`bradinksy` = `bradinsky`).
+- **Featured artist (REQ-10).** A guest clause in a candidate's title counts toward the artist score
+  like the channel: `feat.`/`ft.`/`featuring`/`with`/`con` inside brackets, or a trailing
+  `feat.`/`ft.`/`featuring`. A bare trailing `with` does not count, being part of ordinary titles.
+  The artist is compared with the whole clause and with each name split on `,`, `&` and ` and `.
+  Title, duration and version markers are judged as before.
+- **Named mixes (REQ-10a).** `radio mix`, `club mix`, `house mix`, `extended mix`, `dance mix` and
+  `dub mix` are version markers. A year, stereo or mono mix, a bare `mix` and `Radio Edit` are not.
 - **Duration window per kind (REQ-6).** A `SONG` passes within `max(8 s, 4 %)`
   (`songToleranceMinMs`/`songToleranceRatio`); `VIDEO` and `UPLOAD` keep `max(3 s, 2 %)`. The
   slope beyond the window is relative to that kind's window.
@@ -146,6 +154,22 @@ result kind, penalises version markers (live, cover, karaoke…) absent from the
   disambiguation (`live, 2006-04-01: …`), from `musicTrackDownloadDetails`. Its folded words join
   the track and album titles as allowed text in `versionMismatch`, so a marker it names (`live`) is
   never a mismatch; a marker it does not name still is. `null`, `""` and absent mean none.
+
+`searchYoutubeMusic` runs up to three steps and stops at the first with a passing candidate. Each
+fallback adds only passing results, so a `no_match` reports what the first searches found.
+
+1. A song search and a video search for artist and title.
+2. **Album fallback.** An album search for artist and `shortAlbumName(album)`, then at most three
+   plausible albums by the same artist are read. Only their `song` rows are candidates: a `video`
+   row carries the album's audio duration, not the file's. "Other versions" is not followed. Album
+   searches and reads are cached in memory for 30 minutes.
+3. **Album-qualified search (REQ-11).** One more song and video search for artist, title and
+   `shortAlbumName(album)`, skipped with no album or when the album normalizes to the track title.
+
+`shortAlbumName` drops a soundtrack suffix and a trailing year range (`: 1980-2000`, REQ-12); a
+single year, and a title that is only a range, are kept. In steps 2 and 3 an abort, a bot check or a
+429 reaches the caller, and any other error keeps the candidates already found. Every request goes
+through the pacer.
 
 `MATCH_THRESHOLD` and the tolerance constants move only with the corpus:
 
@@ -178,7 +202,8 @@ scripts/                 measure-matching.ts · record-matching.ts · search-tra
 
 ## Tests
 
-`bin/npm music test`. Article IX specs: `score.spec.ts` (over the fixtures), `ytdlp-args.spec.ts`,
+`bin/npm music test`. Article IX specs: `score.spec.ts` (over the fixtures), `search.spec.ts` (over
+a stubbed youtubei.js), `ytdlp-args.spec.ts`,
 `classify-failure.spec.ts`, `format-facts.spec.ts`, `run-ytdlp.spec.ts`, `cookies-file.spec.ts`,
 `music-lease.spec.ts`, the two copied `api/` specs and `music-track.job.spec.ts`. Not tested on
-purpose: `search.ts`, `pacing.ts`, `version.ts`.
+purpose: `pacing.ts`, `version.ts`.

@@ -51,6 +51,9 @@ const NOISE_WORDS = new Set([
 
 const FEAT_PREFIX = /^(feat|ft|featuring|with|con)\b/;
 const FEAT_CLAUSE = /\s\(?(feat|ft|featuring)\b\.?.*$/;
+const FEAT_NAME_SEPARATOR = /[,&]|\sand\s/;
+const BRACKETED = /[([{]([^()[\]{}]*)[)\]}]/g;
+const SEGMENT_SEPARATOR = /\s+-\s+|\s*\|\s*/;
 
 const VERSION_MARKERS = [
   'live', 'en vivo', 'ao vivo', 'en directo', 'unplugged', 'acoustic', 'acustico', 'cover',
@@ -60,6 +63,8 @@ const VERSION_MARKERS = [
   'sessions', 'take', 'outtake', 'originally performed', 'in the style of', 'made famous',
   'lullaby', 'music box', '8 bit', 'parody', 'chipmunk', 'backing track', 'drumless', 'reversed',
   'reverse', '432hz', '432 hz', '528hz', 'bass boosted', 'pitched',
+  // Spec 139, REQ-10a
+  'radio mix', 'club mix', 'house mix', 'extended mix', 'dance mix', 'dub mix',
 ];
 
 const ROMAN: Record<string, string> = {
@@ -118,14 +123,14 @@ export function normalizeTitle(raw: string): NormalizedTitle {
   const folded = canonicalNumbering(fold(raw));
   const everything = words(folded);
   const kept: string[] = [];
-  const unbracketed = folded.replace(/[([{]([^()[\]{}]*)[)\]}]/g, (_match, inner: string) => {
+  const unbracketed = folded.replace(BRACKETED, (_match, inner: string) => {
     const content = inner.trim();
     if (FEAT_PREFIX.test(content) || isNoise(content)) return ' ';
     kept.push(content);
     return ' ';
   });
   const dashSegments = unbracketed
-    .split(/\s+-\s+|\s*\|\s*/)
+    .split(SEGMENT_SEPARATOR)
     .map((s) => s.replace(FEAT_CLAUSE, ''))
     .filter((s, i) => i === 0 || !isNoise(s));
   const segments = [...dashSegments, ...kept].map(words).filter(Boolean);
@@ -136,6 +141,21 @@ export function normalizeTitle(raw: string): NormalizedTitle {
 
 export function normalizeArtist(raw: string): string {
   return words(fold(raw).replace(FEAT_CLAUSE, ''));
+}
+
+// Spec 139, REQ-10
+function featuredNames(raw: string): string[] {
+  const folded = fold(raw);
+  const bracketed = [...folded.matchAll(BRACKETED)]
+    .map((match) => match[1].trim())
+    .filter((content) => FEAT_PREFIX.test(content));
+  const trailing = folded
+    .replace(BRACKETED, ' ')
+    .split(SEGMENT_SEPARATOR)
+    .flatMap((segment) => FEAT_CLAUSE.exec(segment)?.[0].trim().replace(/^\(/, '') ?? []);
+  return [...bracketed, ...trailing]
+    .map((clause) => clause.replace(FEAT_PREFIX, '').replace(/^\./, '').trim())
+    .flatMap((clause) => [clause, ...clause.split(FEAT_NAME_SEPARATOR)]);
 }
 
 function tokenSet(value: string): Set<string> {
@@ -154,6 +174,10 @@ function oneEditApart(a: string, b: string): boolean {
       i += 1;
       j += 1;
       continue;
+    }
+    // Spec 139, REQ-13
+    if (a.length === b.length && a[i] === b[j + 1] && a[i + 1] === b[j]) {
+      return edits === 0 && a.slice(i + 2) === b.slice(j + 2);
     }
     edits += 1;
     if (edits > 1) return false;
@@ -257,9 +281,11 @@ export function sameAlbum(track: TrackQuery, candidate: SearchCandidate, thresho
 const SOUNDTRACK_SUFFIX =
   /[\s:\-–—([]+(?:original\s+(?:(?:video\s+)?game\s+|motion\s+picture\s+)?(?:soundtrack|score)|(?:(?:video\s+)?game\s+|motion\s+picture\s+)?soundtrack|ost)[)\]]?(?=\s*(?:[([]|$))/i;
 
-// Spec 139, REQ-6a
+const YEAR_RANGE_SUFFIX = /[\s,:\-–—([]+(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}[)\]]?\s*$/;
+
+// Spec 139, REQ-6a REQ-12
 export function shortAlbumName(title: string): string {
-  return title.replace(SOUNDTRACK_SUFFIX, '').trim() || title;
+  return title.replace(SOUNDTRACK_SUFFIX, '').replace(YEAR_RANGE_SUFFIX, '').trim() || title;
 }
 
 export function sameArtist(track: TrackQuery, channel: string | null): boolean {
@@ -306,6 +332,7 @@ export function scoreCandidate(
   const artistInTitle = title.segments.some((s) => artistSimilarity(artist, s) >= 0.9);
   const artistScore = Math.max(
     channelSimilarity(artist, candidate.channel),
+    ...featuredNames(candidate.title).map((name) => channelSimilarity(artist, name)),
     artistInTitle ? ARTIST_IN_TITLE_SCORE : 0,
   );
 

@@ -3,7 +3,10 @@
 // fallback that finds songs the song search never returns can fail the other way: another artist's
 // record, or another edition of this one, downloads the wrong audio with every status green; running
 // it when the search already matched, or re-reading the album per track, adds requests that get the
-// IP blocked; and a swallowed bot check keeps the queue hitting YouTube.
+// IP blocked; and a swallowed bot check keeps the queue hitting YouTube. The album-qualified search
+// adds the same risks: run when something already passed, it spends requests; adding a failing result
+// changes what a no_match offers the user; and an error swallowed or thrown wrongly there either
+// keeps hitting a blocking YouTube or loses the candidates already found.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pacer } from '../pacing';
@@ -23,13 +26,15 @@ const songs = Array.from({ length: 20 }, (_, i) =>
   i === 11 ? song('rightsong00', 'Dusk', 163) : song(`other${i}`, `Another Theme ${i}`, 163),
 );
 
-type Release = { id: string; title: string; author?: string; artist: string; tracks: [string, string, number, string?][] };
+type Row = [string, string, number, string?, ('song' | 'video')?];
+type Release = { id: string; title: string; author?: string; artist: string; tracks: Row[] };
 
 const youtube = vi.hoisted(() => ({
   songs: [] as unknown[],
   releases: [] as unknown[],
   requests: [] as string[],
   albumError: null as Error | null,
+  override: null as null | ((request: string) => unknown[] | undefined),
 }));
 
 vi.mock('youtubei.js', () => ({
@@ -45,7 +50,9 @@ vi.mock('youtubei.js', () => ({
             title: r.title,
             author: r.author ? { name: r.author } : undefined,
           }));
-          const contents = type === 'song' ? youtube.songs : type === 'album' ? albumItems : [];
+          const contents =
+            youtube.override?.(`${type}:${query}`) ??
+            (type === 'song' ? youtube.songs : type === 'album' ? albumItems : []);
           return { contents: [{ type: 'MusicShelf', contents }] };
         },
         getAlbum: async (id: string) => {
@@ -53,10 +60,10 @@ vi.mock('youtubei.js', () => ({
           const release = (youtube.releases as Release[]).find((r) => r.id === id)!;
           return {
             header: { title: release.title, strapline_text_one: release.artist },
-            contents: release.tracks.map(([videoId, title, seconds, performer]) => ({
+            contents: release.tracks.map(([videoId, title, seconds, performer, rowType = 'song']) => ({
               artists: performer ? [{ name: performer }] : undefined,
               id: videoId,
-              item_type: 'song',
+              item_type: rowType,
               title,
               duration: { seconds },
             })),
@@ -154,6 +161,31 @@ describe('searchYoutubeMusic: album fallback', () => {
     expect(await chosen()).toBeNull();
   });
 
+  it('finds a compilation listed without its year range and takes only its song rows', async () => {
+    const earth: TrackQuery = {
+      artistName: 'UB40',
+      trackTitle: 'The Earth Dies Screaming',
+      albumTitle: 'The Very Best of UB40: 1980-2000',
+      durationMs: 278_307,
+    };
+    youtube.releases = [
+      {
+        id: 'MPREb_rHkYd83bn17',
+        title: 'The Very Best Of UB40',
+        author: 'UB40',
+        artist: 'UB40',
+        tracks: [
+          ['OiE1Ir0Gnxc', 'Sing Our Own Song', 248, undefined, 'video'],
+          ['earthsong00', 'The Earth Dies Screaming', 279, undefined, 'song'],
+        ],
+      },
+    ];
+    expect(await chosen(earth)).toBe('earthsong00');
+    expect(albumRequests()).toEqual(['album:UB40 The Very Best of UB40', 'getAlbum:MPREb_rHkYd83bn17']);
+    const sing = { ...earth, trackTitle: 'Sing Our Own Song', durationMs: 247_400 };
+    expect((await search(sing)).map((c) => c.videoId)).toEqual(['unrelated00']);
+  });
+
   it('rejects a different record by the same artist', async () => {
     youtube.releases = [{ ...soundtrack, title: 'Dungeons of Dusk' }];
     expect(await chosen()).toBeNull();
@@ -207,5 +239,138 @@ describe('searchYoutubeMusic: album fallback', () => {
     let runs = 0;
     await searchYoutubeMusic(dusk, undefined, { ...unpaced, run: (fn) => ((runs += 1), fn()) });
     expect(runs).toBe(youtube.requests.length);
+  });
+});
+
+const kalinka: TrackQuery = {
+  artistName: 'Vomitron',
+  trackTitle: 'Kalinka',
+  albumTitle: 'No NES for the Wicked: Original Soundtrack',
+  durationMs: 150_000,
+};
+
+const bandVideo = (id: string, title: string, seconds: number, channelId = 'vomitron') => ({
+  id,
+  item_type: 'video',
+  title,
+  duration: { seconds },
+  authors: [{ name: 'Vomitron', channel_id: channelId }],
+});
+
+const QUALIFIED = 'Vomitron Kalinka No NES for the Wicked';
+
+describe('searchYoutubeMusic: album-qualified search', () => {
+  const search = (track: TrackQuery = kalinka, signal?: AbortSignal, pacer: Pacer = unpaced) =>
+    searchYoutubeMusic(track, signal, pacer);
+  const ids = async (track: TrackQuery = kalinka) => (await search(track)).map((c) => c.videoId);
+  const searches = () => youtube.requests.filter((r) => r.startsWith('song:') || r.startsWith('video:'));
+  const qualified = (answers: { song?: () => unknown[]; video?: () => unknown[] }) => {
+    youtube.override = (request) => {
+      if (request === `song:${QUALIFIED}`) return answers.song?.() ?? [];
+      if (request === `video:${QUALIFIED}`) return answers.video?.() ?? [];
+      return undefined;
+    };
+  };
+  const fail = (message: string) => () => {
+    throw new Error(message);
+  };
+
+  beforeEach(() => {
+    clearAlbumCache();
+    youtube.songs = [{ ...song('unrelated00', 'Another Theme', 150), artists: [{ name: 'Vomitron', channel_id: 'vomitron' }] }];
+    youtube.releases = [];
+    youtube.requests = [];
+    youtube.albumError = null;
+    qualified({ video: () => [bandVideo('kalinka0000', 'Kalinka', 150)] });
+  });
+
+  afterEach(() => {
+    youtube.override = null;
+    vi.restoreAllMocks();
+  });
+
+  it('adds the passing video found with the album, after the earlier candidates', async () => {
+    const found = await search();
+    expect(found.map((c) => c.videoId)).toEqual(['unrelated00', 'kalinka0000']);
+    expect(found[1].kind).toBe('VIDEO');
+    expect(searches().slice(2)).toEqual([`song:${QUALIFIED}`, `video:${QUALIFIED}`]);
+    expect(youtube.requests.map((r) => r.split(':')[0])).toEqual(['song', 'video', 'album', 'song', 'video']);
+  });
+
+  it('reads a video as official from the channel of either song search', async () => {
+    qualified({
+      song: () => [{ ...song('othersong00', 'Another Theme', 150), artists: [{ name: 'Vomitron', channel_id: 'second' }] }],
+      video: () => [bandVideo('kalinka0000', 'Kalinka', 150, 'second')],
+    });
+    const found = await search();
+    expect(found.map((c) => [c.videoId, c.kind])).toEqual([['unrelated00', 'SONG'], ['kalinka0000', 'VIDEO']]);
+  });
+
+  it('adds no failing result and no duplicate', async () => {
+    qualified({
+      song: () => [song('othersong00', 'Another Theme', 150)],
+      video: () => [bandVideo('toolong0000', 'Kalinka', 300), bandVideo('unrelated00', 'Another Theme', 150)],
+    });
+    expect(await ids()).toEqual(['unrelated00']);
+    expect(searches()).toHaveLength(4);
+  });
+
+  it('is not made when the first searches already matched', async () => {
+    youtube.songs = [{ ...song('kalinka0000', 'Kalinka', 150), artists: [{ name: 'Vomitron' }] }];
+    await search();
+    expect(searches()).toHaveLength(2);
+  });
+
+  it('is not made when the album fallback already matched', async () => {
+    youtube.releases = [
+      { id: 'MPREb_nes', title: 'No NES for the Wicked', artist: 'Vomitron', tracks: [['albumkalin0', 'Kalinka', 150]] },
+    ];
+    expect(await ids()).toEqual(['unrelated00', 'albumkalin0']);
+    expect(searches()).toHaveLength(2);
+  });
+
+  it('is skipped with no album, and for a single named after its song', async () => {
+    for (const albumTitle of ['', 'Kalinka', 'Kalinka (Single)']) {
+      youtube.requests = [];
+      await search({ ...kalinka, albumTitle });
+      expect(searches(), albumTitle).toHaveLength(2);
+    }
+  });
+
+  it('sends each of its requests through the pacer', async () => {
+    let runs = 0;
+    await search(kalinka, undefined, { ...unpaced, run: (fn) => ((runs += 1), fn()) });
+    expect(runs).toBe(youtube.requests.length);
+  });
+
+  it('lets a 429 reach the caller, from the song or the video search', async () => {
+    for (const answers of [{ song: fail('Request failed with status code 429') }, { video: fail('Request failed with status code 429') }]) {
+      qualified(answers);
+      await expect(search()).rejects.toThrow('429');
+    }
+  });
+
+  it('lets an abort reach the caller', async () => {
+    const controller = new AbortController();
+    qualified({
+      song: () => {
+        controller.abort();
+        throw controller.signal.reason;
+      },
+    });
+    await expect(search(kalinka, controller.signal)).rejects.toThrow('abort');
+  });
+
+  it('keeps the earlier candidates on any other error', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    qualified({ video: fail('parser exploded') });
+    expect(await ids()).toEqual(['unrelated00']);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('parser exploded'));
+  });
+
+  it('still runs when the album fallback failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    youtube.albumError = new Error('parser exploded');
+    expect(await ids()).toEqual(['unrelated00', 'kalinka0000']);
   });
 });

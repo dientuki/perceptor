@@ -23,6 +23,22 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `139-youtube-match-false-negatives` 0.5.0 (implemented; AC-15, AC-16 open)
+
+`music` only: no contract, schema or migration change. Featured artist from the candidate title,
+named mixes as version markers, adjacent transposition, an album-qualified search after the album
+fallback, and a trailing year range dropped from album titles. Of the ten reported production tracks,
+two are now matched (`It Isn't It Wasn't…`, `Sing Our Own Song`).
+
+| Check | Result |
+| :-- | :-- |
+| `music` tests / typecheck | 11 files, 183 tests passed (dev stack) / 0 errors |
+| `bin/comments` | PASS, all services (5650 locators) |
+| `measure-matching` | 16 albums, 226 tracks, 100 % precision in both scenarios; recall 96.8 % as searched, 91.7 % songs removed |
+| Production check (NFR-6) | 1025 of 1025 automatically matched tracks unchanged, over `ptor`'s backup of 2026-12-10 |
+| `api` / `web` / `worker` | untouched, not re-measured |
+| Live pass | matching step only, over live YouTube Music results; no acquisition |
+
 ## 2026-12-10: `153-music-cover-quality-rework` (implemented; AC-13 open)
 
 `api`, `worker`, `web` and the worker image (`py3-pillow`). Every embedded music cover is re-encoded

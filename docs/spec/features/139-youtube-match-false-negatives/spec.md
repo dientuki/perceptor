@@ -1,9 +1,9 @@
 ---
 title: YouTube Music Matching False Negatives
-spec_version: 0.4.0
+spec_version: 0.5.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-05
-last_updated: 2026-12-07
+last_updated: 2026-12-10
 status: Implemented
 services: [api, music, web]
 ---
@@ -103,6 +103,56 @@ acceptance — REQ-8 re-measures them against recorded fixtures.
       with cookies, that the stored cookies may belong to an account that cannot see age-restricted
       content or may have expired.
 
+REQ-10 to REQ-14 were added by Amendments 0.5.0 and touch `music` only.
+
+- [x] **REQ-10 (Featured artist in the candidate title)**: A name in a `feat.`, `ft.`, `featuring`
+      or `with` clause of a candidate's title, bracketed or trailing, must count toward the artist
+      score as the channel does today. The track's artist is compared against the whole clause and
+      against each name in it separated by `,`, `&` or ` and `, and the best of channel and clause
+      counts. The title score, the duration window and the version-marker veto are unchanged, so a
+      remix or live result naming the artist as a guest is still refused. Case: Aretha Franklin's
+      `It Isn't, It Wasn't, It Ain't Never Gonna Be (Album Edit) (feat. Whitney Houston)` for a track
+      of Whitney Houston's. REQ-10 ships with REQ-10a.
+- [x] **REQ-10a (Named mixes are versions)**: `radio mix`, `club mix`, `house mix`, `extended mix`,
+      `dance mix` and `dub mix` must become version markers under `126` REQ-3's rules: refused unless
+      the track title, album title or recording disambiguation names the same marker. A mix named by a
+      year, `stereo` or `mono` (`Oh! Darling (2019 Mix)`, `… (Stereo Mix)`) and a bare `mix` keep
+      passing as today, and so does `Radio Edit`. Why: the same Aretha Franklin results include
+      `(Hip Hop Radio Mix)` at 293 s, inside the `SONG` window of a 290.6 s track; with REQ-10 alone
+      it would tie with the album edit and win on search order. (User decision, 2026-12-10.)
+- [x] **REQ-11 (Search with the album)**: When neither the song and video searches nor the album
+      fallback (Amendments 0.4.0) produce a passing candidate, `music` must run one more song search
+      and one more video search for the artist, the track title and the album title without a
+      soundtrack suffix. Only passing results are added, as with the album fallback, so a track that
+      still reads `no_match` reports the same candidates as before. The step is skipped when the album
+      title, normalized as titles are, equals the track title (a single named after its song).
+      Cases: Vomitron `Kalinka` and `The Soviet Mind Game`, which exist only as videos on the band's
+      own channel, and UB40 `The Earth Dies Screaming`, whose edit is lost among 25+ versions.
+- [x] **REQ-12 (Compilations in the album fallback)**: The album fallback must find and read a
+      compilation by the track's own artist whose YouTube Music title matches the track's album,
+      including a title with a `:` subtitle and "Best Of": *I Will Always Love You: The Best Of
+      Whitney Houston* and *The Very Best of UB40: 1980-2000*. The cause of today's miss is diagnosed
+      in the plan, not here. If YouTube Music does not list such an album at all, the requirement
+      cannot apply to it, and the Amendments record the evidence. A Various Artists compilation is
+      still never used.
+- [x] **REQ-13 (Adjacent transposition)**: REQ-4's typo rule must also count two adjacent letters
+      swapped as one edit, under the same conditions: both words at least 5 characters, each word
+      consumed once, exact matches first (`bradinksy` = `bradinsky`). A word two edits away still
+      does not match.
+- [x] **REQ-14 (Corpus 0.5.0)**: Three albums must be recorded as fixtures with their acceptable
+      videos marked, as production holds them:
+      - Whitney Houston, *I Will Always Love You: The Best Of Whitney Houston*;
+      - Vomitron, *No NES for the Wicked (Reset)*;
+      - UB40, *The Very Best of UB40: 1980-2000*.
+      A recording must capture what the REQ-11 and REQ-12 steps see, not only the first searches.
+      Tracks expected to stay manual are kept with their accepted video, so the measurement shows them
+      as known misses:
+      - re-uploads by another channel: Vomitron `Filtered Blow` and `Troika`;
+      - remixes by another channel: `Bradinksy` and `Korobeyniki`;
+      - the official clip longer than the track: UB40 `Sing Our Own Song`, unless REQ-12 finds the
+        audio.
+      `measure-matching` is re-run over the whole corpus and the numbers go into the Amendments.
+
 ### Non-Functional & Operational Requirements
 
 - [x] **NFR-1 (Precision first)**: Over the corpus, with the new rules, precision must stay 100 % in
@@ -127,6 +177,15 @@ acceptance — REQ-8 re-measures them against recorded fixtures.
 - [x] **NFR-5 (Two contracts move together)**: The new job-details field and the new error keys are
       retyped by hand in `music` and `web`; `docs/spec/graphql-contract.md` is updated in the same
       change.
+- [x] **NFR-6 (0.5.0 keeps NFR-1, NFR-2 and NFR-4)**: Precision stays 100 % in both scenarios with
+      the 0.5.0 corpus, and every automatic match in a fresh `ptor` export keeps its chosen video,
+      recorded in the Amendments. Nothing re-matches on its own: tracks already in `no_match` or
+      already picked by hand stay as they are.
+- [x] **NFR-7 (YouTube request budget)**: REQ-11 adds at most two search requests per track, and
+      only for a track with no passing candidate after the earlier steps. Every request goes through
+      the YouTube pacer (`149`, 5 s). A bot check, a 429 or an abort in REQ-11's searches propagates
+      as it does from the first search (the queue is held per `149`). Any other error keeps the
+      candidates already found, and the track reads `no_match` as it would without the step.
 
 ## GraphQL Contract Delta
 
@@ -160,6 +219,10 @@ from its catalog (`en`/`es`) wherever `MusicTrack.lastError` is shown, and offer
 `retryable` is true. An unknown key falls back as every key does today.
 
 The queue payload (`music-track`) is unchanged.
+
+Amendments 0.5.0 adds nothing to this delta: REQ-10 to REQ-14 live entirely inside `music`.
+Candidates are still reported through `musicTrackMatched` with the same fields, and a candidate's
+album still never leaves `music`.
 
 ## Data Model Changes
 
@@ -208,6 +271,33 @@ The queue payload (`music-track`) is unchanged.
 - [x] **AC-11**: The NFR-2 check over a production export (each auto-matched track's stored
       candidates scored with the new rules) reports the same chosen video for every track; the count
       is recorded in the Amendments.
+- [x] **AC-12**: `bin/npm music run measure-matching` over the corpus with REQ-14's fixtures prints
+      100 % precision in both scenarios. On the 13 albums measured in 0.3.0, no track that matched
+      there misses. The full output is recorded in the Amendments.
+- [x] **AC-13**: A fresh acquisition of `It Isn't It Wasn't, It Ain't Never Gonna Be` (290 600 ms)
+      on *I Will Always Love You: The Best Of Whitney Houston* chooses Aretha Franklin's album edit
+      (`IZhd9nU5iqo`) or the plain `SONG` (`27k5GRBaODc`), never a `Radio Mix`.
+- [x] **AC-14** (struck, see Amendments 0.5.0 live pass): A fresh acquisition of Vomitron `Kalinka` and `The Soviet Mind Game` on *No NES for
+      the Wicked (Reset)* chooses the band's own videos (`aH6G_IDIuRw`, `KsDheXMrBqs`). If REQ-14's
+      recording shows that no search returns them, this criterion is struck in the Amendments with
+      that evidence.
+- [ ] **AC-15**: A fresh acquisition of UB40 `The Earth Dies Screaming` (278 307 ms) and Whitney
+      Houston `I Learned From the Best` (237 000 ms), on the albums above, chooses the Topic `(Edit)`
+      (`3kiUC_g5jjs`) and the `(Radio Edit)` (`AAvWHCGUzBI`). The same rule as AC-14 applies if
+      YouTube Music does not list them.
+- [ ] **AC-16 (failure path)**: A fresh acquisition of Vomitron `Filtered Blow`, `Troika`,
+      `Bradinksy` and `Korobeyniki` still reads `error.music.no_match`; the re-uploads (WeirdcongLP)
+      and the remixes (Xenysys) are listed but not chosen. UB40 `Sing Our Own Song` never chooses the
+      UB40VEVO clip (`OiE1Ir0Gnxc`, 269 s against 247.4 s).
+- [x] **AC-17 (failure path)**: With a bot check answered during REQ-11's searches (a stubbed search
+      or a unit test with recorded data), the queue is held exactly as when the first search is
+      blocked. With any other error there, the track reads `no_match` with the earlier candidates.
+- [x] **AC-18**: `bin/npm music test` covers REQ-13 and REQ-10a. For REQ-13, `Bradinksy` scores the
+      same title as `Bradinsky`, and a word two edits away does not. For REQ-10a, `(Hip Hop Radio Mix)`
+      and `(House Radio Mix)` are refused for a track that does not name them, while `(2019 Mix)`,
+      `(Stereo Mix)` and `(Radio Edit)` still pass.
+- [x] **AC-19**: NFR-6's check over a fresh `ptor` export reports the same chosen video for every
+      automatically matched track; the count is recorded in the Amendments.
 
 ## Out of Scope
 
@@ -224,8 +314,38 @@ The queue payload (`music-track`) is unchanged.
   false `no_match` simply means it fires less.
 - **Age-restricted content without cookies.** yt-dlp cannot download it signed out; Perceptor does
   not try to work around the age gate.
+- **Re-uploads and remixes by another channel (0.5.0).** `Vomitron - Filtered Blow` on WeirdcongLP
+  or `Tetris (Bradinsky) METAL Remix - Vomitron` on Xenysys have the shape covers and tributes have.
+  Accepting the artist named only in the title (0.5 today) or a `remix` from another channel would
+  break NFR-1. They stay hand picks.
+- **Widening the `VIDEO` window (0.5.0).** The UB40VEVO clip of `Sing Our Own Song` is 8 % longer
+  than the track because of its intro and outro; the 0.2.0 sweep keeps `VIDEO` at `max(3 s, 2 %)`.
+- **Splitting the track's own artist credit (0.5.0).** A credit such as `Aretha Franklin & Whitney
+  Houston` on the track side was not observed. REQ-10 covers only the candidate's title.
 
 ## Amendments
+
+### 0.5.0 (2026-12-10, candidates that never reach the list)
+
+Asked by the user, from cases in production (`ptor`, read-only, 2026-12-09). Working notes with
+every case, its stored candidates and the video the user picked:
+`docs/spec/music/notes-youtube-match-misses.md`.
+
+**Why.** In most of these cases the scorer would accept the right video, but the video never
+becomes a candidate:
+
+- Whitney Houston *I Learned From the Best* (`(Radio Edit)`, 237 s): the song search returns only
+  the 260 s album version and longer mixes.
+- UB40 *The Earth Dies Screaming* (`(Edit)`): the installation holds 25+ versions of this title.
+- Vomitron `Kalinka` and `The Soviet Mind Game`: these exist only as videos on the band's channel.
+
+Both compilations hold tracks the 0.4.0 album fallback should have read, and it did not. One case is
+a scorer miss: an Aretha Franklin `SONG` credits Whitney Houston only in `(feat. …)`, which the
+scorer drops. One case is a catalog typo (`Bradinksy`).
+
+**What changed.** REQ-10, REQ-10a (user decision: named mixes become version markers), REQ-11 to REQ-14, NFR-6, NFR-7, AC-12 to AC-19, and three Out of Scope entries.
+`music` only; the contract delta is unchanged. Status leaves `Implemented` until 0.5.0 is implemented
+and measured.
 
 ### 0.4.0 (2026-12-07, album fallback, REQ-6a)
 
@@ -357,3 +477,67 @@ MusicBrainz returns for them. The export was scored with the repo's `score.ts` i
   remaining one is Attaque 77 "Do You Wanna Dance?", which is out of scope.
 - The age-gated "Fuckboi" (`video_unavailable` at the time) scores its `SONG` as before. Its fix is
   REQ-7, not matching.
+
+**REQ-12 diagnosis (2026-12-10, dev stack, live YouTube Music).** The two compilations miss for
+different reasons.
+
+- *UB40*: the album search for `UB40 The Very Best of UB40: 1980-2000` answers "No results", with or
+  without the `:`. YouTube Music titles the record `The Very Best Of UB40` (`MPREb_rHkYd83bn17`), and
+  the trailing `1980-2000` also puts it under `plausibleRecord`'s 0.85 (0.80). The cause is the year
+  range at the end of the album title.
+- *Whitney Houston*: the fallback already finds and reads `MPREb_6byOIsxbQWd`. That standard edition
+  holds neither reported track, and 17 of its 18 rows are `video`, which the fallback skips. Both
+  tracks are on the `(Deluxe Edition)` (`MPREb_SDLjCCktue2`), listed only under "Other versions" on
+  the album page: `It Isn't…` as a song (`zsH4Eld6q_U`), `I Learned From the Best (Radio Edit)` as a
+  video row (`YFVnVuTcz9I`).
+- *Video rows stay skipped.* An album page gives a video row the album's audio duration, not the
+  video's: `cWl69ZOINfE` reads 279 s on the page and is 264 s, `OiE1Ir0Gnxc` reads 248 s and is 268 s.
+  Accepting them would pass the duration check on a number that is not the file's, and would choose
+  the clip AC-16 forbids.
+
+**Change:** the album title used for the fallback and for REQ-11 also loses a trailing year range.
+"Other versions" is not followed: it would add no match for the reported tracks.
+
+**REQ-10 wording.** A trailing clause counts for `feat.`, `ft.` and `featuring`. `with` counts only
+inside brackets, because a bare trailing `with` is part of ordinary titles.
+
+**NFR-6 production check (2026-12-10, AC-19).** Data: `ptor`'s backup of 2026-12-10 01:51, loaded
+into a throwaway database (`ptor` itself was stopped and not started). 1025 of 1025 automatically
+matched tracks keep the same chosen video: the 0.4.0 scorer and the 0.5.0 scorer agree on every one,
+and both agree with the stored choice. Stored candidates carry no album, as in the 0.2.0 check.
+
+**Measurement (AC-12, 2026-12-10).** `bin/npm music run measure-matching`, 16 albums, 226 tracks.
+
+| Scenario | Precision | Recall | tp | fp | fn | tn |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| as searched | 100.0% | 96.8% | 214 | 0 | 7 | 5 |
+| song results removed | 100.0% | 91.7% | 99 | 0 | 9 | 118 |
+
+- Misses as searched: Soda Stereo - Té para 3; UB40 - Can't Help Falling in Love; Vomitron - Filtered Blow; Vomitron - Troika; Vomitron - Bradinksy; Vomitron - Korobeyniki; Whitney Houston - My Love Is Your Love.
+- Misses with song results removed: Daft Punk - Aerodynamic; Pink Floyd - Time; Pink Floyd - Money; Pink Floyd - Us and Them; Queen - Seaside Rendezvous; Vomitron - Filtered Blow; Vomitron - Troika; Vomitron - Bradinksy; Vomitron - Korobeyniki.
+- Over the 13 albums of 0.3.0 alone the output is identical to the one taken before any 0.5.0 edit
+  (as searched 100 % / 99.4 %, songs removed 100 % / 93.5 %): no track lost.
+- The new fixtures first read 19 "wrong picks" with song results removed. All were the artist's
+  official video of the same title and length, chosen identically by the 0.4.0 scorer. They were
+  added as acceptable, judged by channel, title and duration, not by listening.
+- One corpus test counted any non-`SONG` acceptable result as an official video; it now counts only
+  `VIDEO`, so the four re-uploads stay known misses (REQ-14).
+
+**Live pass (2026-12-10).** `searchYoutubeMusic` and `scoreCandidates` over the REQ-14 recording,
+the same code the job's matching step runs. No acquisition was run.
+
+| Track | Chosen | Criterion |
+| :-- | :-- | :-- |
+| It Isn't It Wasn't, It Ain't Never Gonna Be | `IZhd9nU5iqo` | AC-13 holds |
+| Kalinka, The Soviet Mind Game | none; the band's videos are returned by no search | AC-14 struck |
+| The Earth Dies Screaming, I Learned From the Best | none; `3kiUC_g5jjs` and `AAvWHCGUzBI` are returned by none of the matcher's searches | AC-15 open |
+| Filtered Blow, Troika, Bradinksy, Korobeyniki | none | AC-16, partly |
+| Sing Our Own Song | `1SEPlc0YPeU`, the record's audio (239 s), not the clip | AC-16, partly |
+
+- **AC-15** stays open instead of struck: YouTube Music does list both videos. A song search that
+  adds `Edit` or `Radio Edit` to artist and title returns them, which no step of the matcher does.
+  Decided by the user (2026-12-10): that search is not added; both tracks stay hand picks.
+- **AC-16** stays open on one clause: `Bradinksy`'s and `Korobeyniki`'s remixes are returned by the
+  search but are not among the 5 candidates kept, so they are not listed to the user. Nothing wrong
+  is chosen.
+
