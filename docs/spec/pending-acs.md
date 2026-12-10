@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **98** de 153 |
-| ACs pendientes | **804** |
+| ACs pendientes | **801** |
 | ACs totales del proyecto | 1905 |
-| ACs verificados | 1101 (58%) |
+| ACs verificados | 1104 (58%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -32,7 +32,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 152 | spotify-album-link-register-only | Draft | 7/7 | 1, 2, 3, 4, 5, 6, 7 | **Nada: no esta implementada.** `Draft` sin plan ni tareas. |
 | 151 | music-edition-switch-replace | Draft | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **Nada: no esta implementada.** `Draft` sin plan. |
 | 150 | music-album-dedup | Approved | 13/13 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 | **Nada: no esta implementada.** `Approved` y planeada, 0 de 12 tareas hechas. |
-| 149 | music-youtube-pacing-cookies | Implemented | 4/11 | 1, 2, 4, 5 | **Material de YouTube a mano.** Las cuatro piden cookies guardadas y dev no tiene ninguna (`youtube_cookies` vacío): 1, 2 y 4 necesitan un `cookies.txt` subido por el usuario (válido para la 2, vencido para la 4); la 5, además, forzar bloqueos con `MUSIC_YOUTUBE_STUB`. La mitad unitaria de las cuatro está verde (`music-track.job.spec.ts`, `music-reports.service.spec.ts`). |
+| 149 | music-youtube-pacing-cookies | Implemented | 1/11 | 4 | **Material de YouTube a mano.** AC-4 pide un `cookies.txt` que YouTube rechace (vencido o falso), subido por el usuario en Settings → Música. El resto se vio en dev con cookies reales; la mitad unitaria de la 4 está verde (`music-track.job.spec.ts`). |
 | 148 | apple-album-musicbrainz-editions | Implemented | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
 | 147 | music-album-replace | Implemented | 14/16 | 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **Un album descartable con archivos y subir archivos desde el browser.** Implementada el 2026-12-09. `api` y `web` compilan y sus specs pasan (3573 tests en `api`). Prueba viva en el album 615 (Ghostlights), con dos archivos falsos en `Music-dev` (uno adoptado) y magnets falsos, ya limpiado: el aviso conto 2 archivos; confirmar borro ambos (el adoptado con `allowAdopted=1`), dejo la carpeta y la fila de la descarga nueva sobrevivio a la limpieza (AC-2 salvo que el torrent nunca completo); con un torrent en curso el aviso sumo la frase del trabajo en curso y confirmar saco el hash viejo de qBittorrent y agrego el nuevo (AC-3 salvo la carpeta de descargas, que un magnet falso no crea). El 2026-12-09 el usuario subio de verdad un disco FLAC con su `.cue` (Avantasia, Moonglow CD 1, album 775): cerrar la sesion reemplazo el album, el escaneo corto y archivo 12 de 12 temas (AC-5); la subida tambien borro los 11 temas del CD 2 del mismo album, porque el reemplazo es de album entero (un reemplazo parcial seria otra spec). Sin observar: la subida de archivos sueltos, el rechazo de un `.jpg`, reemplazo con retag corriendo, symlink, qBittorrent caido y cola pausada; falta tambien la subida de temporada de dos archivos que `web/plan.md` pide como regresion. |
 | 146 | music-library-clean | Implemented | 11/13 | 1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 10 | **Sesion admin en un browser.** Implementada el 2026-12-09. En el stack dev, con corridas sembradas en la base y archivos descartables en `Music-dev`, se observaron AC-7 y AC-8, y por debajo de la UI: borrado, enlace simbolico rechazado (5, 11), archivo adoptado intacto (4), quitar tras limpiar (9) y la recuperacion al reiniciar el `worker` desde un estado simulado (10, falta matar el `worker` de verdad). 3, 6 y 12 solo tienen tests en `api`; 2 pide una adquisicion real; 13, un segundo usuario |
@@ -131,7 +131,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 804 ACs pendientes no son 804 problemas distintos. Se reducen a 39 destrabes, y los dos primeros se llevan el 39%:
+Los 801 ACs pendientes no son 801 problemas distintos. Se reducen a 39 destrabes, y los dos primeros se llevan el 39%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
@@ -160,7 +160,6 @@ Los 804 ACs pendientes no son 804 problemas distintos. Se reducen a 39 destrabes
 | Pasada en vivo parcial (2026-12-07, stack dev, token real de Discogs) | 8 | 140 |
 | La proxima RC y las keys reales del admin | 7 | 133 |
 | Archivos de video locales | 6 | 068 |
-| Material de YouTube a mano | 6 | 139, 149 |
 | Un host arm64 / GHCR | 5 | 083 |
 | Un reemplazo forzado (`force`) en una instalacion real | 5 | 089 |
 | Datos que este stack no tiene | 5 | 125 |
@@ -169,6 +168,7 @@ Los 804 ACs pendientes no son 804 problemas distintos. Se reducen a 39 destrabes
 | Sujetos que el indexer no devuelve | 3 | 036 |
 | La UI de GitHub | 3 | 085 |
 | Un release con el formato pedido | 3 | 136 |
+| Material de YouTube a mano | 3 | 139, 149 |
 | Dos peliculas que esta biblioteca no tiene | 2 | 075 |
 | Pasada en vivo con un archivo real | 2 | 115 |
 | Una biblioteca vacia | 1 | 007 |

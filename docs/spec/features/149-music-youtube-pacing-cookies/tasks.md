@@ -132,4 +132,4 @@ These run in parallel with Group 1. They consume only the frozen contract.
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
-| T006 | docs | AC-1, AC-2, AC-4 and AC-5 need YouTube cookies stored | The user uploads a `cookies.txt` in Settings → Música |
+| T006 | docs | AC-4 needs cookies YouTube rejects | The user uploads an expired or fake `cookies.txt` in Settings → Música |

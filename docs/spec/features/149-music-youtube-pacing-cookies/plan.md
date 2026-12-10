@@ -156,4 +156,10 @@ restored afterwards.
 - **AC-10** holds: "Download album" mid-wait gave a `QUEUED` row and no request.
 - **AC-11** holds, indirectly: consecutive search-only jobs ended 11.1 to 11.4 s apart (two searches
   each, 5 s before each); individual search requests are not logged.
-- **AC-1, AC-2, AC-4, AC-5** not run: no YouTube cookies are stored in dev.
+- **AC-1** holds, with real cookies uploaded to dev: "Download album" on a single, one anonymous
+  attempt, downloaded, no `--cookies` line.
+- **AC-2** holds: `aQ2rEQARH8Q`, anonymous attempt age-restricted, 5 s later one attempt with
+  `--cookies`, downloaded, no cookie file left.
+- **AC-5** holds: cookies stored, four anonymous blocks, rows `PAUSED` with
+  `error.music.youtube_blocked`.
+- **AC-4** not run: it needs cookies YouTube rejects.

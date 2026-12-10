@@ -23,7 +23,7 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
-## 2026-12-09: `149-music-youtube-pacing-cookies` (implemented; AC-1, AC-2, AC-4, AC-5 open)
+## 2026-12-09: `149-music-youtube-pacing-cookies` (implemented; AC-4 open)
 
 `api` and `music`. YouTube requests 5 s apart, cookies only on an age-restricted retry, a block waits
 1/2/4 minutes before the manual `PAUSED` hold. No migration, no GraphQL change.
@@ -35,7 +35,7 @@ change added nothing, not as a fact to cite.
 | `bin/comments` (all four) | PASS: 5381 locators |
 | `schema.gql`, `prisma/` | no diff |
 | `worker`, `web` | not touched, not re-measured |
-| Live (dev) | AC-3 and AC-6 to AC-11 hold, blocks forced with `MUSIC_YOUTUBE_STUB`; AC-1, AC-2, AC-4, AC-5 need stored cookies |
+| Live (dev) | AC-1 to AC-3 and AC-5 to AC-11 hold, blocks forced with `MUSIC_YOUTUBE_STUB`; AC-4 needs rejected cookies |
 
 ## 2026-12-09 — 142 amendment 0.7.0 (releases titled differently from their release group)
 

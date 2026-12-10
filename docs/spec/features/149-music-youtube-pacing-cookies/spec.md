@@ -138,10 +138,10 @@ wait it reads `QUEUED` with no `errorKey`, and so does its `MediaSource` (REQ-5)
 
 ## Acceptance Criteria
 
-- [ ] **AC-1**: Given cookies stored in Settings → Música, when a user acquires an album with no
+- [x] **AC-1**: Given cookies stored in Settings → Música, when a user acquires an album with no
       age-gated tracks, then every track downloads and the `music` logs show no yt-dlp invocation
       with `--cookies`.
-- [ ] **AC-2**: Given cookies stored, when a user acquires an age-gated track, then the logs show
+- [x] **AC-2**: Given cookies stored, when a user acquires an age-gated track, then the logs show
       one anonymous yt-dlp attempt failing as age-restricted, followed by one attempt with
       `--cookies`, and the track reaches `DOWNLOADED`.
 - [x] **AC-3 (failure)**: Given no cookies stored, when a user acquires an age-gated track, then it
@@ -150,7 +150,7 @@ wait it reads `QUEUED` with no `errorKey`, and so does its `MediaSource` (REQ-5)
 - [ ] **AC-4 (failure)**: Given cookies stored that YouTube rejects (an expired export), when a user
       acquires an age-gated track, then it reads `ERROR` with
       `error.music.age_restricted_with_cookies` after exactly two attempts.
-- [ ] **AC-5**: Given cookies stored, when an anonymous request is blocked, then once the waits are
+- [x] **AC-5**: Given cookies stored, when an anonymous request is blocked, then once the waits are
       exhausted the held tracks show the `youtube_blocked` message, not `youtube_blocked_with_cookies`.
 - [x] **AC-6**: Given an album of several tracks downloading, when YouTube blocks a request (forced
       with a test harness or a real 429), then every remaining track of the album reads `QUEUED`
