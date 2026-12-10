@@ -32,5 +32,7 @@ import { AppleTrackStep } from './apple-track-step';
     MusicPlaylistsService,
     MusicPlaylistsResolver,
   ],
+  // Spec 156, T007
+  exports: [MusicPlaylistsService],
 })
 export class MusicPlaylistsModule {}

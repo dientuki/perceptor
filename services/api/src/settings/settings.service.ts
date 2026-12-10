@@ -14,6 +14,12 @@ import {
 } from './settings.catalog';
 import { isFolderName } from './folder-name';
 import {
+  DEVICES_PATH_KEY,
+  LIBRARY_PATH_DEFAULTS,
+  overlappingLibraryKeys,
+  pathSettingSegments,
+} from './devices-path';
+import {
   COMPILATIONS_ALBUM_ARTIST_KEY,
   DEFAULT_COMPILATIONS_ALBUM_ARTIST,
 } from './compilations-album-artist';
@@ -167,6 +173,8 @@ export class SettingsService {
       normalizedEntries.push(entry);
     }
 
+    await this.assertDevicesPath(normalizedEntries);
+
     const albumArtistChanged = await this.changesAlbumArtist(normalizedEntries);
 
     for (const entry of normalizedEntries) {
@@ -180,6 +188,31 @@ export class SettingsService {
     if (albumArtistChanged) await this.oweCompilationRetags(userId);
 
     return this.findAll();
+  }
+
+  // Spec 156, NFR-2
+  private async assertDevicesPath(entries: SettingInput[]): Promise<void> {
+    const guarded = entries.some(
+      (entry) => entry.key === DEVICES_PATH_KEY || entry.key in LIBRARY_PATH_DEFAULTS,
+    );
+    if (!guarded) return;
+
+    const stored = await this.getMap();
+    const next = {
+      ...stored,
+      ...Object.fromEntries(entries.map((entry) => [entry.key, entry.value])),
+    };
+    const changes = (key: string) =>
+      pathSettingSegments(stored, key) !== pathSettingSegments(next, key);
+
+    const devicesChanged = changes(DEVICES_PATH_KEY);
+    if (overlappingLibraryKeys(next).some((key) => devicesChanged || changes(key))) {
+      throw i18nError.badRequest(ERROR_KEYS.SETTING_PATH_DEVICES_OVERLAP);
+    }
+
+    if (devicesChanged && (await this.prisma.musicDevice.count()) > 0) {
+      throw i18nError.badRequest(ERROR_KEYS.SETTING_PATH_DEVICES_IN_USE);
+    }
   }
 
   private async changesAlbumArtist(entries: SettingInput[]): Promise<boolean> {

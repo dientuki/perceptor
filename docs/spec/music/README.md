@@ -30,6 +30,7 @@ in the library.
 | [M6](M6-music-torrent-fallback.md) → [`131-music-torrent-acquisition`](../features/131-music-torrent-acquisition/spec.md) | Torrent fallback, album-level, the FLAC path | M1, M4 |
 | [M8](M8-new-release-watch.md) → [`155-music-new-release-watch`](../features/155-music-new-release-watch/spec.md) (and `145-music-discography-refresh`) | Watch registered artists for new releases | M1, M2 |
 | [M7](M7-phone-sync.md) → [`156-music-phone-sync`](../features/156-music-phone-sync/spec.md) | Send music to an Android phone through Syncthing (second stage) | M4, M5 |
+| [M9](M9-new-release-polish.md) | Follow-ups of `155`: carousel layout, error message, sweep quota, tracklist re-read | M8 |
 
 ## Decided before the sketches
 

@@ -96,6 +96,11 @@ describe('MusicLibraryService', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       musicTrackDownload: { count: jest.fn().mockResolvedValue(0) },
+      musicDevice: { updateMany: jest.fn() },
+      musicDeviceRule: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn(),
+      },
       userMusicAlbum: {
         findFirst: jest.fn().mockResolvedValue(null),
         delete: jest.fn(),

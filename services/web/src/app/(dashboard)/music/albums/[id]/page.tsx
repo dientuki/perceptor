@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getDownloads } from "@/actions/downloads";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicAlbum } from "@/actions/music";
+import { getMusicDeviceChoices } from "@/actions/music-devices";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadsPanel from "@/components/downloads/DownloadsPanel";
 import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
@@ -23,6 +24,7 @@ import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton"
 import ReenrichAlbumButton from "@/components/music/ReenrichAlbumButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import RetagAlbumButton from "@/components/music/RetagAlbumButton";
+import SendToPhoneButton from "@/components/music/SendToPhoneButton";
 import TrackList from "@/components/music/TrackList";
 import StatusBadge from "@/components/status/StatusBadge";
 import { musicCoverUrl } from "@/lib/music-cover";
@@ -63,7 +65,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11; Spec 154, REQ-4 REQ-8; Spec 155, REQ-3
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11; Spec 154, REQ-4 REQ-8; Spec 155, REQ-3; Spec 156, REQ-5
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -90,6 +92,12 @@ export default async function MusicAlbumPage({ params }: PageProps) {
         download.owned &&
         download.awaitingFileSelection,
     ) ?? null;
+
+  // Spec 156, REQ-1 REQ-5
+  const phones =
+    capabilities.phoneSyncAvailable && album.inLibrary
+      ? await getMusicDeviceChoices()
+      : null;
 
   const t = await getTranslations("music");
   const meta = [
@@ -235,6 +243,15 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   cleanStatus={album.lastClean?.status ?? null}
                   className="w-full"
                 />
+                {phones && (
+                  <SendToPhoneButton
+                    kind="ALBUM"
+                    targetId={album.id}
+                    deviceIds={album.deviceIds}
+                    devices={phones}
+                    className="w-full"
+                  />
+                )}
                 <RemoveMusicButton
                   kind="album"
                   id={album.id}

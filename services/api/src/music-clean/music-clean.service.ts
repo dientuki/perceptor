@@ -25,6 +25,7 @@ import {
   MusicAlbumCleanFailure,
   MusicCleanItemDetails,
 } from './entities/music-album-clean.entity';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 const LIBRARY = 'library';
 const ORPHAN_ALLOWANCE = 1;
@@ -472,6 +473,8 @@ export class MusicCleanService implements OnApplicationBootstrap {
     await this.filing.enqueuePendingForAlbum(run.albumId);
     await this.filing.dropCoverIfIdle(run.albumId);
     if (run.deleted > 0) await this.filing.notifyAlbum(run.albumId);
+    // Spec 156, REQ-7 REQ-9
+    await oweDeviceRebuilds(this.prisma, { albumIds: [run.albumId] });
     if (!run.removeAfter || run.failed > 0) return;
     try {
       await this.library.removeAlbum(run.albumId, run.requestedById);

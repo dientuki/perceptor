@@ -1570,3 +1570,22 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
 - `MusicLibraryService.rereadTracklist` re-reads the album's current edition through `151`'s readers
   (`current: true`) and writes only when the album holds no file, download or source: a `MISSING`
   album can still hold some tracks. Rewriting an Apple or Spotify tracklist starts enrichment again.
+
+## Music phone sync (`156-music-phone-sync`)
+
+- `music-devices/` owns devices, rules and rebuilds. `clients/syncthing/` is the REST client
+  (`SYNCTHING_URL`, `SYNCTHING_API_KEY` from the environment, never a Setting).
+- Producers never import the module: they call the Prisma-only leaf `owe-rebuild.ts`
+  (`oweDeviceRebuilds`, `dropRulesForLostOwnership`), which sets `MusicDevice.rebuildOwedAt`. A
+  minute sweep starts the `music-device-rebuild` job `{ rebuildId }` on `music-convert`, never two
+  per device at once; 04:30 and boot owe every device. A new write that changes what a folder holds
+  must owe, or the phone only catches up at 04:30.
+- `claim` computes the whole target list; `deviceFolder` is always `<path_devices>/<deviceId>` and
+  the `worker` trusts it. `deleteFolder` is true only for a removed (tombstoned) device, whose row
+  goes only once its folder is deleted and Syncthing no longer lists it.
+- `reconcile()` makes Syncthing match the database (devices, paused with the switch off, one
+  send-only folder each, third-party servers per `music_phone_sync_internet_enabled`) and gives
+  Syncthing's GUI a random password nobody keeps. It never throws and never removes anything
+  Perceptor did not create.
+- `path_devices` never overlaps a library folder (`settings/devices-path.ts`) and cannot change
+  while any device row exists.

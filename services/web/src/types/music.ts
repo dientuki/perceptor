@@ -165,6 +165,8 @@ export interface MusicArtist extends MusicArtistSummary {
   albums: MusicAlbumSummary[];
   // Spec 154, REQ-14
   appearsOn: MusicArtistAppearance[];
+  // Spec 156, REQ-5
+  deviceIds: number[];
 }
 
 // Spec 144, REQ-9
@@ -273,6 +275,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   libraryFileCount: number;
   acquisitionInFlight: boolean;
   lastClean: MusicAlbumClean | null;
+  // Spec 156, REQ-5
+  deviceIds: number[];
 }
 
 export interface MusicEdition {
@@ -427,6 +431,8 @@ export interface MusicPlaylistSummary {
 
 export interface MusicPlaylist extends MusicPlaylistSummary {
   entries: MusicPlaylistEntry[];
+  // Spec 156, REQ-5
+  deviceIds: number[];
 }
 
 // Spec 129, GraphQL Contract Delta (error table)

@@ -15,6 +15,8 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'path_shorts', value: 'Shorts' },
     // Spec 128, REQ-1
     { key: 'path_music', value: 'Music' },
+    // Spec 156, NFR-2
+    { key: 'path_devices', value: 'Devices' },
     { key: 'path_downloads', value: '.' },
 
     { key: 'torrent_client', value: 'qbittorrent' },
@@ -80,6 +82,10 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'music_compilations_album_artist', value: 'Various Artists' },
     // Spec 131, REQ-10
     { key: 'music_torrent_fallback_enabled', value: 'false' },
+    // Spec 156, REQ-1
+    { key: 'music_phone_sync_enabled', value: 'false' },
+    // Spec 156, REQ-1c
+    { key: 'music_phone_sync_internet_enabled', value: 'false' },
     // Spec 138, REQ-1 REQ-6 NFR-1
     { key: 'music_cover_size', value: '500' },
     { key: 'music_genres_max', value: '3' },

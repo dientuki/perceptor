@@ -5000,3 +5000,180 @@ through the existing `MusicAlbum.artist` field. `autoAcquire` is `false`, never 
 non-owner. The mutation succeeds while `acquire_music` is disabled; `web` shows a hint from
 `musicAutoAcquireEnabled`. `web` does not call `newMusicReleases` while
 `MediaCapabilities.musicEnabled` is false.
+
+## 156 — Music phone sync
+
+Copied from `docs/spec/features/156-music-phone-sync/spec.md` § GraphQL Contract Delta.
+
+Job payload, queue `music-convert`, job name `music-device-rebuild`:
+
+```ts
+{ rebuildId: number }
+```
+
+
+```graphql
+enum MusicDeviceRuleKind { ALL ARTIST ALBUM PLAYLIST }
+
+enum MusicDeviceRebuildState { QUEUED RUNNING DONE FAILED }
+
+type MusicDeviceRule {
+  id: Int!
+  kind: MusicDeviceRuleKind!
+  """Filled for ARTIST."""
+  artist: MusicArtist
+  """Filled for ALBUM."""
+  album: MusicAlbum
+  """Filled for PLAYLIST."""
+  playlist: MusicPlaylist
+  createdAt: DateTime!
+}
+
+"""From Syncthing. Null fields when Syncthing did not answer (REQ-10)."""
+type MusicDeviceSyncStatus {
+  reachable: Boolean!
+  connected: Boolean
+  lastSeenAt: DateTime
+  """0–100."""
+  completion: Float
+  needBytes: Float
+}
+
+type MusicDevice {
+  id: Int!
+  name: String!
+  syncthingDeviceId: String!
+  rules: [MusicDeviceRule!]!
+  """Files and bytes the rules cover now (REQ-10)."""
+  fileCount: Int!
+  totalBytes: Float!
+  rebuildState: MusicDeviceRebuildState!
+  lastRebuiltAt: DateTime
+  lastErrorKey: String
+  syncStatus: MusicDeviceSyncStatus!
+  createdAt: DateTime!
+}
+
+"""Perceptor's own Syncthing identity (REQ-2). Null deviceId when Syncthing did not answer."""
+type MusicSyncServer {
+  reachable: Boolean!
+  deviceId: String
+}
+
+type MediaCapabilities {
+  # every existing field unchanged
+  """REQ-1: music enabled and music_phone_sync_enabled on. Never exposes the Syncthing key."""
+  phoneSyncAvailable: Boolean!
+}
+
+type MusicArtist {
+  # every existing field unchanged
+  """Ids of the caller's devices holding an ARTIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+type MusicAlbum {
+  # every existing field unchanged
+  """Ids of the caller's devices holding an ALBUM rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+type MusicPlaylist {
+  # every existing field unchanged
+  """Ids of the caller's devices holding a PLAYLIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+"""Worker only (service token). What one rebuild must make the device folder hold."""
+type MusicDeviceRebuildFile {
+  """Library file, relative to outputRoot."""
+  libraryPath: String!
+  """Target inside the device folder, relative to it."""
+  devicePath: String!
+}
+
+type MusicDeviceRebuildPlaylist {
+  """File name at the device folder root, already made safe and unique."""
+  fileName: String!
+  """Paths relative to the device folder, in playlist order."""
+  entries: [String!]!
+}
+
+type MusicDeviceRebuildDetails {
+  rebuildId: Int!
+  outputRoot: String!
+  """The device folder, relative to outputRoot."""
+  deviceFolder: String!
+  """True only for a removed device: after emptying the folder, remove it too (REQ-9)."""
+  deleteFolder: Boolean!
+  files: [MusicDeviceRebuildFile!]!
+  playlists: [MusicDeviceRebuildPlaylist!]!
+}
+
+type Query {
+  musicDevices: [MusicDevice!]!
+  musicSyncServer: MusicSyncServer!
+  musicDeviceRebuild(rebuildId: Int!): MusicDeviceRebuildDetails!          # service only
+}
+
+type Mutation {
+  addMusicDevice(name: String!, syncthingDeviceId: String!): MusicDevice!
+  renameMusicDevice(id: Int!, name: String!): MusicDevice!
+  removeMusicDevice(id: Int!): Boolean!
+  """targetId is the artist, album or playlist id; null for ALL."""
+  addMusicDeviceRule(deviceId: Int!, kind: MusicDeviceRuleKind!, targetId: Int): MusicDeviceRule!
+  removeMusicDeviceRule(id: Int!): Boolean!
+  """REQ-7: "Sincronizar ahora"."""
+  rebuildMusicDevice(id: Int!): MusicDevice!
+  musicDeviceRebuildStarted(rebuildId: Int!): Boolean!                     # service only
+  musicDeviceRebuildFinished(rebuildId: Int!, linked: Int!, removed: Int!, errorKey: String): Boolean!   # service only
+}
+```
+
+Cross-service rules not in the SDL:
+
+- Every user operation is user principal only, checks REQ-1 and acts on the caller's own devices
+  (REQ-12). The three `service only` operations refuse any principal but the service.
+- `api` computes the full target set and enqueues one `music-device-rebuild` job, `{ rebuildId }`,
+  on `music-convert`. The `worker` diffs the folder against `musicDeviceRebuild`'s answer, applies
+  it under NFR-1's guard and reports. After `musicDeviceRebuildFinished` without `errorKey`, `api`
+  asks Syncthing to rescan the folder.
+- `musicDeviceRebuild` answers `error.musicSync.device_gone` for a rebuild whose device was
+  removed. The `worker` abandons it silently (`126`'s posture). `musicDeviceRebuildFinished` is
+  idempotent.
+- `removeMusicDevice` enqueues the folder's deletion as a rebuild with an empty target set and
+  `deleteFolder: true`; the `worker` empties the folder and then removes it. A live device with
+  nothing to cover also gets an empty set, with `deleteFolder: false`, and keeps its folder. The
+  mutation returns once Syncthing has been told, or once Syncthing failed to answer, in which case
+  `api` retries the unshare on its next contact.
+- `syncthingDeviceId` and `deviceId` are Syncthing's own public identifiers, not credentials.
+  No path from `outputRoot` onwards ever reaches `web` (Article V).
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Music disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| Phone sync not available (REQ-1) | `ForbiddenException`, new `error.musicSync.unavailable` | `La sincronización con celulares no está habilitada en esta instalación.` |
+| Device ID malformed or bad check digits | `BadRequestException`, new `error.musicSync.device_id_invalid` | `El ID de dispositivo de Syncthing no es válido.` |
+| Device ID already linked (to anyone) | `ConflictException`, new `error.musicSync.device_taken` | `Ese dispositivo ya está vinculado.` |
+| Device ID is Perceptor's own | `BadRequestException`, new `error.musicSync.device_is_server` | `Ese es el ID de Perceptor, no el del celular.` |
+| Empty or overlong name | `BadRequestException`, new `error.musicSync.device_name_invalid` | `Poné un nombre para el celular.` |
+| Device missing or not the caller's | `NotFoundException`, new `error.musicSync.device_not_found` | `Recurso no disponible para este usuario` |
+| `targetId` missing for ARTIST/ALBUM/PLAYLIST, or given for ALL | `BadRequestException`, new `error.musicSync.rule_invalid` | `La regla no es válida.` |
+| Target not owned or followed by the caller, or missing | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| Same rule already on that device | `ConflictException`, new `error.musicSync.rule_exists` | `Ese celular ya tiene esto.` |
+| Rule missing or not the caller's | `NotFoundException`, new `error.musicSync.rule_not_found` | `Recurso no disponible para este usuario` |
+| Syncthing refused or did not answer while linking a device | `ServiceUnavailableException`, new `error.musicSync.syncthing_unavailable` | `No se pudo contactar a Syncthing. Probá de nuevo en un rato.` |
+| `path_devices` overlaps a library folder (NFR-2) | `BadRequestException`, new `error.settings.path_devices_overlap` | `La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.` |
+| `path_devices` changed while a device is linked (NFR-2) | `BadRequestException`, new `error.settings.path_devices_in_use` | `No se puede cambiar la carpeta de dispositivos mientras haya celulares vinculados.` |
+| Rebuild outcome: a link could not be made (NFR-3) | `errorKey` `error.musicSync.link_failed` | `No se pudieron enlazar los archivos para este celular.` |
+| Rebuild outcome: a path failed the guard (NFR-1) | `errorKey` `error.musicSync.rebuild_refused` | `La carpeta del celular tiene algo que Perceptor no puso; no se tocó.` |
+| Rebuild outcome: `worker` crashed twice (NFR-8) | `errorKey` `error.musicSync.rebuild_interrupted` | `La preparación de la carpeta del celular se interrumpió.` |
+
+What each consumer does with them:
+
+- `web`: thrown keys appear inline in the form or dialog that caused them, which stays open.
+  `lastErrorKey` is translated beside the device's rebuild state. `syncStatus.reachable: false`
+  shows "Syncthing no responde" with Perceptor's own figures still visible.
+  `syncthing_unavailable` on `addMusicDevice` leaves nothing created.
+- `worker`: `device_gone` abandons the rebuild and reports nothing; any other refusal of a report is
+  logged and the rebuild stops, as in `146`.

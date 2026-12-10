@@ -679,3 +679,129 @@ describe('SettingsService — compilations album artist', () => {
     expect(updateMany).not.toHaveBeenCalled();
   });
 });
+
+// This suite exists because otherwise an overlapping `path_devices` fails with
+// no error anywhere: saved inside `path_music`, the media server indexes every
+// hardlinked phone copy as a second library, and saved around it, the folder
+// the worker is allowed to delete from holds the library itself. Moving it
+// while a phone is linked is as quiet: the shared folder stays behind, never
+// rebuilt or removed again.
+describe('SettingsService — devices folder', () => {
+  let service: SettingsService;
+  let upsert: jest.Mock;
+  let count: jest.Mock;
+  let devices: { removedAt: Date | null }[];
+  let stored: Record<string, string>;
+
+  beforeEach(async () => {
+    stored = {
+      path_devices: 'Devices',
+      path_music: 'Media/Music',
+      path_movies: 'Movies',
+      path_shows: 'Shows',
+      path_shorts: 'Shorts',
+    };
+    upsert = jest.fn().mockResolvedValue({});
+    devices = [];
+    count = jest.fn(async (args?: { where?: { removedAt: null } }) =>
+      devices.filter((device) => !args?.where || device.removedAt === args.where.removedAt).length,
+    );
+    const findMany = jest.fn(async () =>
+      Object.entries(stored).map(([key, value]) => ({ key, value })),
+    );
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SettingsService,
+        { provide: PrismaService, useValue: { setting: { upsert, findMany }, musicDevice: { count } } },
+        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
+        { provide: LanguagesService, useValue: {} },
+      ],
+    }).compile();
+
+    service = module.get<SettingsService>(SettingsService);
+  });
+
+  const overlap = { status: 400, response: { i18n: { key: 'error.settings.path_devices_overlap' } } };
+  const inUse = { status: 400, response: { i18n: { key: 'error.settings.path_devices_in_use' } } };
+
+  it.each([
+    ['equal to the music folder', 'Media/Music'],
+    ['equal to it with a trailing slash', 'Media/Music/'],
+    ['inside the music folder', 'Media/Music/Phones'],
+    ['containing the music folder', 'Media'],
+    ['the library root itself', '.'],
+    ['inside the movies folder', 'Movies/Phones'],
+    ['inside the series folder', './Shows/Phones'],
+    ['equal to the shorts folder', 'Shorts'],
+  ])('refuses a devices folder %s and writes nothing', async (_label, value) => {
+    await expect(service.updateMany([{ key: 'path_devices', value }])).rejects.toMatchObject(overlap);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it.each(['path_music', 'path_movies', 'path_shows', 'path_shorts'])(
+    'refuses moving %s into or around the devices folder',
+    async (key) => {
+      stored.path_devices = 'Phones/Sync';
+
+      for (const value of ['Phones/Sync', 'Phones/Sync/Inside', 'Phones']) {
+        await expect(service.updateMany([{ key, value }])).rejects.toMatchObject(overlap);
+      }
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses one request that moves both keys onto each other', async () => {
+    await expect(
+      service.updateMany([
+        { key: 'path_music', value: 'Elsewhere' },
+        { key: 'path_devices', value: 'Elsewhere/Phones' },
+      ]),
+    ).rejects.toMatchObject(overlap);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('judges one request by the values it leaves behind, not the stored ones', async () => {
+    await service.updateMany([
+      { key: 'path_music', value: 'Elsewhere' },
+      { key: 'path_devices', value: 'Media/Music' },
+    ]);
+
+    expect(upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts a sibling that only shares a name prefix', async () => {
+    await service.updateMany([{ key: 'path_devices', value: 'Media/Music-phones' }]);
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a phone is linked', null],
+    ['a removed phone still has its row', new Date()],
+  ])('refuses moving the devices folder while %s and writes nothing', async (_label, removedAt) => {
+    devices = [{ removedAt }];
+
+    await expect(
+      service.updateMany([{ key: 'path_devices', value: 'Phones' }]),
+    ).rejects.toMatchObject(inUse);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('allows moving it when no device row is left', async () => {
+    await service.updateMany([{ key: 'path_devices', value: 'Phones' }]);
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves a form that resends the current devices folder while a phone is linked', async () => {
+    devices = [{ removedAt: null }];
+
+    await service.updateMany([
+      { key: 'path_devices', value: 'Devices' },
+      { key: 'path_music', value: 'Media/Music' },
+    ]);
+
+    expect(upsert).toHaveBeenCalledTimes(2);
+  });
+});

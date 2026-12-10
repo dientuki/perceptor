@@ -11,6 +11,7 @@ import { TitleStatusService } from '@/title-status/title-status.service';
 import { deriveMusicTrackStatus } from '@/pipeline-status/music-status';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
 import { toMusicTrack } from '@/music/rows';
@@ -1885,10 +1886,13 @@ export class MusicAcquisitionService {
       await this.deleteTrackFiles(trackId);
       await this.titleStatus.recomputeMusicTrack(trackId);
     }
-    if (adopted.length > 0)
+    if (adopted.length > 0) {
+      // Spec 156, REQ-7
+      await oweDeviceRebuilds(this.prisma, { albumIds: [albumId] });
       this.logger.log(
         `album ${albumId}: adopted ${adopted.length} track(s) already in the library`,
       );
+    }
   }
 
   // Spec 127, REQ-10 REQ-13

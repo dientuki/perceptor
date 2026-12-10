@@ -1,6 +1,6 @@
 ---
 title: Perceptor Constitution
-version: 1.17.0
+version: 1.18.0
 ratified_at: 2026-08-09
 last_amended: 2026-12-10
 ---
@@ -324,6 +324,19 @@ A fifth, the only deletion of a file Perceptor delivered to the library:
    belong to the edition being left, and a file left behind would be adopted by a track of the new
    one. It applies to music only; a film or episode file is never deleted.
 
+A sixth, which writes no library file at all:
+
+6. **The device folders under `path_devices` are not the library** (`156-music-phone-sync`).
+   `path_devices` is a folder of the destinations root, so that a hardlink to a library file can
+   live there, and it never overlaps a library folder: it is never equal to, inside or containing
+   `path_music`, `path_movies`, `path_shows` or `path_shorts`. Inside one device's folder, the
+   worker may create directories, hardlinks to music files in the library and `.m3u8` playlists.
+   It may remove those same links and playlists, and the directories it emptied, when the device's
+   rules no longer cover them or the device is removed. It never removes anything outside that one
+   device's folder, never follows or deletes a symbolic link, and never copies a library file
+   there. Removing a hardlink never removes the library file it shares an inode with. A library
+   file is never written, renamed or deleted by this exception.
+
 Everything else in the library stays write-only: no other file, folder or sidecar is ever removed.
 
 This is why every deletion path resolves its target against a media root before touching disk
@@ -340,7 +353,10 @@ these cases:
 - it is that job's sidecar `unlink`, gated by `services/worker/src/subtitles/sidecar-guard.ts` and
   reachable only after its `rename`;
 - it is the fifth exception's `unlink` in `services/worker/src/jobs/music-clean.job.ts`, reachable
-  only after that job's path check.
+  only after that job's path check;
+- it is the sixth exception's removal of a link, playlist or emptied directory by the device
+  folder rebuild job (`156-music-phone-sync`), reachable only after that job's check that the path
+  resolves inside one device's folder under `path_devices`.
 
 Any other path under the destinations root is a violation, and `services/api/src` contains no
 removal under it at all (the destinations root is mounted read-only in `api`).
@@ -387,10 +403,21 @@ The fifth exception has four checks:
   edition switch, only with `force: true`, and is marked `allowAdopted`; `cleanMusicAlbum` never
   creates one;
 - `grep -rn "unlink\|rm(\|rmSync\|rmdir" services/worker/src/jobs/music-clean.job.ts` finds one
-  `unlink` and no directory removal, and that job is the only worker code that removes a path under
-  the destinations root;
+  `unlink` and no directory removal, and that job is the only worker code that removes a library
+  file (the sixth exception's rebuild job removes only inside a device folder);
 - the job's tests fail when an adopted track not marked `allowAdopted`, a symbolic link, a path
   outside the album folder (`..`, a sibling album) or a directory is deleted.
+
+The sixth exception has three checks:
+
+- `updateSettings` refuses a `path_devices` that is equal to, inside or containing `path_music`,
+  `path_movies`, `path_shows` or `path_shorts`, and refuses a library folder moved over an existing
+  `path_devices`;
+- the device folder rebuild job creates files under `path_devices` only with `link` (never
+  `symlink`, never a copy) and `.m3u8` files through a scratch name renamed in place;
+- that job's tests run against a real `mkdtemp` tree with real hardlinks, and fail when it removes
+  a path outside the device folder, follows or deletes a symbolic link, or removes the library side
+  of a link.
 
 ## Article XIII — No credential in an image
 
@@ -453,3 +480,4 @@ reads directly.
 | 1.15.0 | 2026-12-09 | Article XII's fifth exception widened again, ratified alongside `151-music-edition-switch-replace`: an owner who switches an album to a different edition, and accepts the warning naming the files to delete, has the album cleaned with adopted files included, with the same worker checks as `147`'s replace. The files belong to the edition being left, and a file left behind would be adopted by a track of the new one. The Check names an accepted `setMusicAlbumEdition` as a creator of clean items. `146`'s own clean still never deletes an adopted file. MINOR: a new case of library deletion under an existing exception. |
 | 1.16.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `153-music-cover-quality-rework` (NFR-1): besides an owner's album retag, an administrator may start a library cover rework from Settings → Música that rewrites only the embedded front cover of each music file Perceptor filed, in place, at the current cover size and quality. Same risk and same bounds as the retag: not atomic, checks before and after, never a second write on a mismatch, adopted files never touched. The Check names `startMusicCoverRework`, behind `AdminGuard`, as the second creator of retag items; `music-retag.job.ts` stays the one in-place writer. MINOR: a new case of in-place library write under an existing exception. |
 | 1.17.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `154-music-compilations-album-artist` (REQ-6, REQ-7): the album retag also runs when an owner switches whether an album is a compilation, and when an administrator changes the compilation album artist, for every compilation, started by `api` once the album is idle. Same bounds as the owner's retag: audio never touched, adopted files never touched, not atomic, checks before and after. The Check names `setMusicAlbumCompilation` and the owed-retag sweep as the two new creators of retag items. MINOR: new cases of in-place library write under an existing exception. |
+| 1.18.0 | 2026-12-10 | Article XII gains a sixth exception, ratified alongside `156-music-phone-sync`: the device folders under the new `path_devices` folder of the destinations root are not the library. Inside one device's folder the worker may create directories, hardlinks to library music files and `.m3u8` playlists, and remove those same links, playlists and emptied directories when the device's rules no longer cover them. Nothing is removed outside that folder, a symbolic link is never followed or deleted, and no library file is written, renamed or deleted. `path_devices` may never overlap a library folder, so a media server never indexes the device copies. The removal Check names the rebuild job, the fifth exception's "only worker code that removes a path under the destinations root" becomes "only worker code that removes a library file", and the article gains three checks for the sixth. MINOR: a new exception under an existing article. |

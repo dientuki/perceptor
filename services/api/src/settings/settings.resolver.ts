@@ -15,6 +15,7 @@ import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
 import { isSupportedLocale } from '@/i18n/locales';
 import { SchedulerService } from '@/scheduler/scheduler.service';
+import { SyncthingSyncService } from '@/music-devices/syncthing-sync.service';
 import {
   SCHEDULED_TASKS,
   scheduleCronSettingKey,
@@ -197,6 +198,17 @@ export class SettingsResolver {
     );
     if (scheduleChanged) {
       await this.schedulerService.arm();
+    }
+
+    // Spec 156, REQ-1b REQ-1c
+    const phoneSyncChanged = entries.some(
+      (entry) =>
+        (entry.key === 'music_phone_sync_enabled' ||
+          entry.key === 'music_phone_sync_internet_enabled') &&
+        before[entry.key] !== entry.value,
+    );
+    if (phoneSyncChanged) {
+      void this.moduleRef.get(SyncthingSyncService, { strict: false }).reconcile();
     }
 
     return result;

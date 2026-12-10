@@ -1291,3 +1291,13 @@ The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAct
   received and nothing for an empty list. It also shows beside the TMDB key onboarding.
 - `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (card and
   album page). Ticking goes through the YouTube notice, unticking does not.
+
+## Music phone sync (`156-music-phone-sync`)
+
+- `/music/devices` ("Mis dispositivos", 404 unless `phoneSyncAvailable`): the server's ID and QR
+  (`qrcode`, rendered server-side), the setup steps with `tcp://<request host>:<SYNCTHING_PORT>`,
+  and one card per phone.
+- `components/music/SendToPhoneButton.tsx` on the artist, album and playlist pages. `deviceIds`
+  lists rules, not coverage. The artist page hides it for an artist neither followed nor owned.
+- Settings → Música has the two switches (`MusicPhoneSyncPanel`); `path_devices` is beside
+  `path_music`.

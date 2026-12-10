@@ -76,6 +76,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   path_shorts: { kind: 'path', rootId: 'library' },
   // Spec 128, REQ-1
   path_music: { kind: 'path', rootId: 'library' },
+  // Spec 156, NFR-2
+  path_devices: { kind: 'path', rootId: 'library' },
   tracker_api_key: { kind: 'secret' },
   movie_db_api_key: { kind: 'secret' },
   movies_enabled: { kind: 'boolean' },
@@ -102,6 +104,10 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   music_compilations_album_artist: { kind: 'tag_text' },
   // Spec 131, REQ-10
   music_torrent_fallback_enabled: { kind: 'boolean' },
+  // Spec 156, REQ-1
+  music_phone_sync_enabled: { kind: 'boolean' },
+  // Spec 156, REQ-1c
+  music_phone_sync_internet_enabled: { kind: 'boolean' },
   // Spec 138, REQ-1 REQ-6 NFR-2
   music_cover_size: { kind: 'int', min: 100, max: 3000 },
   music_genres_max: { kind: 'int', min: 1, max: 10 },

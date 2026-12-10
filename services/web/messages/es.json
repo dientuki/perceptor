@@ -330,6 +330,26 @@
       "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
       "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca.",
       "not_new_release": "Este álbum ya no es un lanzamiento nuevo."
+    },
+    "settings": {
+      "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
+      "path_devices_in_use": "No se puede cambiar la carpeta de dispositivos mientras haya celulares vinculados."
+    },
+    "musicSync": {
+      "unavailable": "La sincronización con celulares no está habilitada en esta instalación.",
+      "device_id_invalid": "El ID de dispositivo de Syncthing no es válido.",
+      "device_taken": "Ese dispositivo ya está vinculado.",
+      "device_is_server": "Ese es el ID de Perceptor, no el del celular.",
+      "device_name_invalid": "Poné un nombre para el celular.",
+      "device_not_found": "Recurso no disponible para este usuario",
+      "device_gone": "El celular ya no está vinculado.",
+      "rule_invalid": "La regla no es válida.",
+      "rule_exists": "Ese celular ya tiene esto.",
+      "rule_not_found": "Recurso no disponible para este usuario",
+      "syncthing_unavailable": "No se pudo contactar a Syncthing. Probá de nuevo en un rato.",
+      "link_failed": "No se pudieron enlazar los archivos para este celular.",
+      "rebuild_refused": "La carpeta del celular tiene algo que Perceptor no puso; no se tocó.",
+      "rebuild_interrupted": "La preparación de la carpeta del celular se interrumpió."
     }
   },
   "landing": {
@@ -1111,7 +1131,8 @@
       "saving": "Guardando...",
       "save": "Guardar",
       "musicEnabledLabel": "Habilitar música",
-      "musicFolderLabel": "Carpeta de música"
+      "musicFolderLabel": "Carpeta de música",
+      "devicesFolderLabel": "Carpeta de los celulares"
     },
     "music": {
       "cookiesLabel": "Cookies de YouTube",
@@ -1201,7 +1222,11 @@
           "noCover": "Sin portada: {count}",
           "failed": "Fallidos: {count}"
         }
-      }
+      },
+      "phoneSyncLabel": "Sincronización con celulares",
+      "phoneSyncHint": "Permite que cada usuario envíe música a su celu Android con Syncthing. Al apagarla se pausan todos los celus vinculados.",
+      "phoneSyncInternetLabel": "Sincronizar fuera de casa usando servidores de terceros",
+      "phoneSyncInternetHint": "Apagado por defecto. Encendido, Syncthing usa los servidores de descubrimiento y relay de la comunidad y atraviesa NAT. Apagado, los celus solo sincronizan donde llegan directo al servidor (en casa o por VPN)."
     }
   },
   "preferences": {
@@ -1942,6 +1967,109 @@
     "autoAcquire": {
       "label": "Descargar automáticamente",
       "taskOff": "Las descargas automáticas están desactivadas en esta instalación.",
+      "errorDefault": "No se pudo guardar el cambio."
+    },
+    "devices": {
+      "link": "Mis dispositivos",
+      "title": "Mis dispositivos",
+      "metadataTitle": "Mis dispositivos | Perceptor",
+      "metadataDescription": "Los celulares que sincronizan tu música",
+      "description": "Perceptor arma una carpeta para cada celu y el celu la baja con Syncthing.",
+      "refresh": "Actualizar",
+      "server": {
+        "title": "Configurá tu celu",
+        "idLabel": "ID de dispositivo de Perceptor",
+        "qrLabel": "Código QR del ID de Perceptor",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "unreachable": "Syncthing no responde",
+        "stepsTitle": "Pasos en el celu",
+        "stepInstall": "Instalá <link>Syncthing-Fork desde Play Store</link>.",
+        "stepAddDevice": "En Syncthing-Fork, agregá un dispositivo y escaneá el QR o pegá el ID de Perceptor.",
+        "stepAddress": "En esa entrada de Perceptor, poné como dirección:",
+        "addressHint": "Si no conecta con el nombre, usá la IP del servidor en lugar del nombre.",
+        "stepLink": "Vinculá el celu acá con su propio ID de dispositivo.",
+        "stepAcceptFolder": "Aceptá la carpeta que ofrece Perceptor y ubicala en el almacenamiento compartido (por ejemplo Music/Perceptor), nunca dentro de Android/data/.",
+        "stepPermission": "Dale a Syncthing-Fork el \"acceso a todos los archivos\"."
+      },
+      "add": {
+        "button": "Vincular celu",
+        "title": "Vincular celu",
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Mi celu",
+        "idLabel": "ID de dispositivo del celu",
+        "idPlaceholder": "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX",
+        "idHint": "En Syncthing-Fork, abrí el menú y elegí \"Mostrar ID del dispositivo\".",
+        "submit": "Vincular",
+        "submitting": "Vinculando…",
+        "cancel": "Cancelar",
+        "errorDefault": "No se pudo vincular el celu."
+      },
+      "empty": {
+        "title": "Todavía no vinculaste ningún celu",
+        "body": "Seguí los pasos de configuración y vinculá tu celu para empezar a enviarle música."
+      },
+      "card": {
+        "deviceIdLabel": "ID del dispositivo",
+        "rename": "Cambiar nombre",
+        "nameLabel": "Nombre",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "allLabel": "Toda mi música",
+        "allHint": "El celu recibe todos los álbumes de tu biblioteca, también los que agregues después.",
+        "rulesTitle": "Qué recibe",
+        "noRules": "Todavía nada. Activá \"Toda mi música\" o usá \"Enviar al celu\" en un artista, álbum o playlist.",
+        "kind": {
+          "ALL": "Toda mi música",
+          "ARTIST": "Artista",
+          "ALBUM": "Álbum",
+          "PLAYLIST": "Playlist"
+        },
+        "removeRule": "Sacar del celu",
+        "removingRule": "Sacando…",
+        "folderTitle": "Carpeta",
+        "fileCount": "{count, plural, one {# archivo} other {# archivos}}",
+        "totalSize": "Tamaño: {size}",
+        "rebuild": {
+          "QUEUED": "Preparación en cola",
+          "RUNNING": "Preparando…",
+          "DONE": "Carpeta lista",
+          "FAILED": "Falló la preparación"
+        },
+        "lastRebuiltAt": "Última preparación: {date}",
+        "neverRebuilt": "Todavía no se preparó",
+        "syncTitle": "Celu",
+        "connected": "Conectado",
+        "disconnected": "Desconectado",
+        "lastSeenAt": "Visto por última vez: {date}",
+        "neverSeen": "Nunca se conectó",
+        "completion": "{percent}% sincronizado",
+        "completionUnknown": "Todavía no hay datos de sincronización",
+        "needBytes": "Falta enviar: {size}",
+        "unreachable": "Syncthing no responde",
+        "syncNow": "Sincronizar ahora",
+        "syncing": "Pidiendo…",
+        "errorDefault": "No se pudo guardar el cambio."
+      },
+      "remove": {
+        "button": "Quitar celular",
+        "title": "Quitar celular",
+        "message": "Se va a desvincular {name} y borrar su carpeta del servidor. La biblioteca no se toca. Qué hace el celu con los archivos que ya tiene depende de Syncthing.",
+        "confirm": "Quitar",
+        "removing": "Quitando…",
+        "cancel": "Cancelar",
+        "errorDefault": "No se pudo quitar el celu."
+      }
+    },
+    "sendToPhone": {
+      "send": "Enviar al celu",
+      "remove": "Sacar del celu",
+      "sending": "Enviando…",
+      "removing": "Sacando…",
+      "menuTitle": "¿A qué celus?",
+      "noDevices": "Vinculá un celu en Mis dispositivos",
+      "allHint": "{name} ya recibe toda tu música.",
       "errorDefault": "No se pudo guardar el cambio."
     }
   }

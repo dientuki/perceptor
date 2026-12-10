@@ -226,6 +226,7 @@ const MUSIC_ARTIST_QUERY = `
       genres
       followed
       discographyPending
+      deviceIds
       source
       catalogLinks {
         source
@@ -267,6 +268,7 @@ const MUSIC_ALBUM_QUERY = `
       otherOwners
       genresEdited
       compilation
+      deviceIds
       lastRetag {
         ${RETAG_FIELDS}
       }

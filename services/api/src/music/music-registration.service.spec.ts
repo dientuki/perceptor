@@ -171,6 +171,7 @@ describe('MusicRegistrationService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       userMusicAlbum: { createMany: jest.fn() },
+      musicDevice: { updateMany: jest.fn() },
       musicAlbumEdition: {
         findUnique: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),

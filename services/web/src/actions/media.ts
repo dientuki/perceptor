@@ -21,6 +21,7 @@ const MEDIA_CAPABILITIES_QUERY = `
       listImportEnabled
       musicEnabled
       musicAutoAcquireEnabled
+      phoneSyncAvailable
     }
   }
 `;

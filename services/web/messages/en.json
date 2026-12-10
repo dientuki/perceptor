@@ -330,6 +330,26 @@
       "upload_not_audio": "Only audio and .cue files are accepted.",
       "cover_rework_running": "The library covers are already being redone.",
       "not_new_release": "This album is no longer a new release."
+    },
+    "settings": {
+      "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
+      "path_devices_in_use": "The devices folder cannot be changed while phones are linked."
+    },
+    "musicSync": {
+      "unavailable": "Phone sync is not enabled on this system.",
+      "device_id_invalid": "The Syncthing device ID is not valid.",
+      "device_taken": "That device is already linked.",
+      "device_is_server": "That is Perceptor's own ID, not the phone's.",
+      "device_name_invalid": "Give the phone a name.",
+      "device_not_found": "Resource not available for this user",
+      "device_gone": "The device was removed.",
+      "rule_invalid": "The rule is not valid.",
+      "rule_exists": "That phone already has this.",
+      "rule_not_found": "Resource not available for this user",
+      "syncthing_unavailable": "Syncthing could not be reached. Try again in a while.",
+      "link_failed": "The files could not be linked for this phone.",
+      "rebuild_refused": "The phone folder holds something Perceptor did not put there; it was left untouched.",
+      "rebuild_interrupted": "Preparing the phone folder was interrupted."
     }
   },
   "landing": {
@@ -1111,7 +1131,8 @@
       "saving": "Saving...",
       "save": "Save",
       "musicEnabledLabel": "Enable music",
-      "musicFolderLabel": "Music folder"
+      "musicFolderLabel": "Music folder",
+      "devicesFolderLabel": "Phone sync folder"
     },
     "music": {
       "cookiesLabel": "YouTube cookies",
@@ -1201,7 +1222,11 @@
           "noCover": "No cover: {count}",
           "failed": "Failed: {count}"
         }
-      }
+      },
+      "phoneSyncLabel": "Phone sync",
+      "phoneSyncHint": "Lets each user send music to their Android phone with Syncthing. Turning it off pauses every linked phone.",
+      "phoneSyncInternetLabel": "Sync away from home through third-party servers",
+      "phoneSyncInternetHint": "Off by default. On, Syncthing uses the community's discovery and relay servers and NAT traversal. Off, phones only sync where they reach the server directly (at home or over a VPN)."
     }
   },
   "preferences": {
@@ -1943,6 +1968,109 @@
       "label": "Download automatically",
       "taskOff": "Automatic downloads are off on this installation.",
       "errorDefault": "Could not save the change."
+    },
+    "devices": {
+      "link": "My devices",
+      "title": "My devices",
+      "metadataTitle": "My devices | Perceptor",
+      "metadataDescription": "Phones that sync your music",
+      "description": "Perceptor prepares a folder for each phone, and the phone downloads it with Syncthing.",
+      "refresh": "Refresh",
+      "server": {
+        "title": "Set up your phone",
+        "idLabel": "Perceptor's device ID",
+        "qrLabel": "QR code of Perceptor's device ID",
+        "copy": "Copy",
+        "copied": "Copied",
+        "unreachable": "Syncthing is not answering",
+        "stepsTitle": "Steps on the phone",
+        "stepInstall": "Install <link>Syncthing-Fork from the Play Store</link>.",
+        "stepAddDevice": "In Syncthing-Fork, add a device and scan the QR code or paste Perceptor's ID.",
+        "stepAddress": "In that Perceptor entry, set the address to:",
+        "addressHint": "If it does not connect by name, use the server's IP address instead of the name.",
+        "stepLink": "Link the phone here with its own device ID.",
+        "stepAcceptFolder": "Accept the folder Perceptor offers and place it in shared storage (for example Music/Perceptor), never under Android/data/.",
+        "stepPermission": "Give Syncthing-Fork \"all files access\"."
+      },
+      "add": {
+        "button": "Link a phone",
+        "title": "Link a phone",
+        "nameLabel": "Name",
+        "namePlaceholder": "My phone",
+        "idLabel": "The phone's device ID",
+        "idPlaceholder": "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX",
+        "idHint": "In Syncthing-Fork, open the menu and choose \"Show device ID\".",
+        "submit": "Link",
+        "submitting": "Linking…",
+        "cancel": "Cancel",
+        "errorDefault": "The phone could not be linked."
+      },
+      "empty": {
+        "title": "You have no linked phones",
+        "body": "Follow the setup steps and link your phone to start sending it music."
+      },
+      "card": {
+        "deviceIdLabel": "Device ID",
+        "rename": "Rename",
+        "nameLabel": "Name",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "allLabel": "All my music",
+        "allHint": "The phone receives every album in your library, including the ones you add later.",
+        "rulesTitle": "What it receives",
+        "noRules": "Nothing yet. Turn on \"All my music\" or use \"Send to phone\" on an artist, album or playlist.",
+        "kind": {
+          "ALL": "All my music",
+          "ARTIST": "Artist",
+          "ALBUM": "Album",
+          "PLAYLIST": "Playlist"
+        },
+        "removeRule": "Remove from phone",
+        "removingRule": "Removing…",
+        "folderTitle": "Folder",
+        "fileCount": "{count, plural, one {# file} other {# files}}",
+        "totalSize": "Size: {size}",
+        "rebuild": {
+          "QUEUED": "Preparation queued",
+          "RUNNING": "Preparing…",
+          "DONE": "Folder ready",
+          "FAILED": "Preparation failed"
+        },
+        "lastRebuiltAt": "Last prepared: {date}",
+        "neverRebuilt": "Never prepared",
+        "syncTitle": "Phone",
+        "connected": "Connected",
+        "disconnected": "Disconnected",
+        "lastSeenAt": "Last seen: {date}",
+        "neverSeen": "Never connected",
+        "completion": "{percent}% synced",
+        "completionUnknown": "No sync data yet",
+        "needBytes": "Left to send: {size}",
+        "unreachable": "Syncthing is not answering",
+        "syncNow": "Sync now",
+        "syncing": "Requesting…",
+        "errorDefault": "The change could not be saved."
+      },
+      "remove": {
+        "button": "Remove phone",
+        "title": "Remove phone",
+        "message": "{name} will be unlinked and its folder on the server deleted. The library is not touched. What the phone keeps of the files it already has is up to Syncthing.",
+        "confirm": "Remove",
+        "removing": "Removing…",
+        "cancel": "Cancel",
+        "errorDefault": "The phone could not be removed."
+      }
+    },
+    "sendToPhone": {
+      "send": "Send to phone",
+      "remove": "Remove from phone",
+      "sending": "Sending…",
+      "removing": "Removing…",
+      "menuTitle": "Which phones?",
+      "noDevices": "Link a phone in My devices",
+      "allHint": "{name} already receives all your music.",
+      "errorDefault": "The change could not be saved."
     }
   }
 }

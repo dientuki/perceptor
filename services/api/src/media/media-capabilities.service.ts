@@ -28,6 +28,9 @@ export class MediaCapabilitiesService {
       musicEnabled: map['music_enabled'] === 'true',
       // Spec 155, REQ-4
       musicAutoAcquireEnabled: map['schedule_acquire_music_enabled'] === 'true',
+      // Spec 156, REQ-1
+      phoneSyncAvailable:
+        map['music_enabled'] === 'true' && map['music_phone_sync_enabled'] === 'true',
     };
   }
 
@@ -85,6 +88,14 @@ export class MediaCapabilitiesService {
     const capabilities = await this.read();
     if (!capabilities.musicEnabled) {
       throw i18nError.forbidden(ERROR_KEYS.MEDIA_TYPE_DISABLED, { type: 'music' });
+    }
+  }
+
+  // Spec 156, REQ-1
+  async assertPhoneSyncAvailable(): Promise<void> {
+    await this.assertMusicEnabled();
+    if (!(await this.read()).phoneSyncAvailable) {
+      throw i18nError.forbidden(ERROR_KEYS.MUSIC_SYNC_UNAVAILABLE);
     }
   }
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 import { getMediaCapabilities } from "@/actions/media";
+import { getMusicDeviceChoices } from "@/actions/music-devices";
 import { getMusicPlaylist } from "@/actions/music-playlists";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
@@ -13,6 +14,7 @@ import PlaylistEntryRow from "@/components/music/PlaylistEntryRow";
 import PlaylistSyncButton from "@/components/music/PlaylistSyncButton";
 import PlaylistSyncStateBadge from "@/components/music/PlaylistSyncStateBadge";
 import RemovePlaylistButton from "@/components/music/RemovePlaylistButton";
+import SendToPhoneButton from "@/components/music/SendToPhoneButton";
 
 const getPlaylist = cache(getMusicPlaylist);
 
@@ -50,7 +52,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 129, REQ-3 REQ-9 REQ-10 REQ-11 REQ-12 REQ-13 AC-3 AC-7 AC-14
+// Spec 129, REQ-3 REQ-9 REQ-10 REQ-11 REQ-12 REQ-13 AC-3 AC-7 AC-14; Spec 156, REQ-5
 export default async function MusicPlaylistPage({ params }: PageProps) {
   const { id } = await params;
   const playlistId = parsePlaylistId(id);
@@ -63,6 +65,11 @@ export default async function MusicPlaylistPage({ params }: PageProps) {
   ]);
 
   if (!capabilities.musicEnabled || !playlist) notFound();
+
+  // Spec 156, REQ-1 REQ-5
+  const phones = capabilities.phoneSyncAvailable
+    ? await getMusicDeviceChoices()
+    : null;
 
   const t = await getTranslations("music.playlists");
   const entries = [...playlist.entries].sort((a, b) => a.position - b.position);
@@ -111,6 +118,14 @@ export default async function MusicPlaylistPage({ params }: PageProps) {
             </div>
             <div className="flex flex-col items-start gap-3 md:items-end">
               <PlaylistSyncButton playlistId={playlistKey} />
+              {phones && (
+                <SendToPhoneButton
+                  kind="PLAYLIST"
+                  targetId={playlistKey}
+                  deviceIds={playlist.deviceIds}
+                  devices={phones}
+                />
+              )}
               <RemovePlaylistButton
                 playlistId={playlistKey}
                 name={playlist.name}

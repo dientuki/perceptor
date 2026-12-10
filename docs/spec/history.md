@@ -23,6 +23,35 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `156-music-phone-sync` (implemented; 4 of 18 ACs ticked, first phone sync done)
+
+`api`, `worker`, `web`, `infra`: send music to Android phones through a new `syncthing` container,
+per-phone rules, hardlinked device folders under `path_devices`, "Mis dispositivos" and "Enviar al
+celu". Constitution 1.18.0 (Article XII, exception 6). Amended during implementation: `deleteFolder`
+(0.2.0) and third-party servers off by default (0.3.0).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 218 suites, 4007 tests passed / 0 errors |
+| `worker` tests / typecheck | 90 files, 1652 passed, 1 skipped / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1616 keys match; `next build` not run (dev stack up) |
+| `web` lint / audit | lint fails as before (133 errors, 65 warnings) / audit PASS with `qrcode` |
+| `bin/comments` | PASS (6133 locators) |
+| Migrations | 92, up to date (`music_phone_sync` added) |
+| Contract | `schema.gql` equals the spec delta once sorted (playlist types also moved) |
+| Live, server side | a temporary device row on `Music-dev` (removed afterwards): same inodes, ARTIST with a compilation track, `.m3u8` order, symlink refused, rebuild with `syncthing` stopped, removal; no library file changed |
+| Live, phone | Motorola with Syncthing-Fork on the LAN: paired, folder accepted, 23 files (87 MB) received, Syncthing completion 100 %, third-party servers off (AC-2) |
+| Not run | rule removal on a phone, playlists, retag/clean, pause switch, failure screens, second user |
+
+Found live:
+
+- This host's destinations root belongs to group 1001 while `.env` has `MEDIA_GID=1000`, so the
+  `worker` cannot create `path_devices` there (`link_failed`). The test used a hand-made folder.
+- A `worker` started by `tsx watch` while a test run had a guard deliberately removed kept running
+  the unguarded code and deleted a planted symlink. Restart the service after any sabotage check.
+
+AC-10 was observed by setting `removedAt` in the database, not through `removeMusicDevice`.
+
 ## 2026-12-10: `155-music-new-release-watch` (implemented, every AC ticked)
 
 `api`, `web`: per-owner "Descargar automáticamente" check on new music releases, the home "Nuevos

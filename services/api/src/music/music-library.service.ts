@@ -70,6 +70,7 @@ import {
   PENDING_SWITCH,
   serializeEditionSwitchTarget,
 } from './edition-switch-target';
+import { dropRulesForLostOwnership, oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 const ALBUM_ORDER: Record<
   MusicAlbumSort,
@@ -992,6 +993,8 @@ export class MusicLibraryService {
     return this.prisma.$transaction(async (tx) => {
       // Spec 129, REQ-10b
       await markRemovedForCaller(tx, userId, [id]);
+      // Spec 156, REQ-9
+      await oweDeviceRebuilds(tx, { albumIds: [id], userIds: [userId] });
       await tx.userMusicAlbum.delete({
         where: { userId_albumId: { userId, albumId: id } },
       });
@@ -1003,6 +1006,11 @@ export class MusicLibraryService {
           where: { userId, artistId: album.artistId },
         });
       }
+      // Spec 156, REQ-13
+      await dropRulesForLostOwnership(tx, userId, {
+        albumIds: [id],
+        artistIds: [album.artistId],
+      });
 
       const remainingOwners = await tx.userMusicAlbum.count({
         where: { albumId: id },
@@ -1046,10 +1054,20 @@ export class MusicLibraryService {
         userId,
         held.map((album) => album.id),
       );
+      // Spec 156, REQ-9
+      await oweDeviceRebuilds(tx, {
+        albumIds: held.map((album) => album.id),
+        userIds: [userId],
+      });
       await tx.userMusicAlbum.deleteMany({
         where: { userId, album: { artistId: id } },
       });
       await tx.userMusicArtist.deleteMany({ where: { userId, artistId: id } });
+      // Spec 156, REQ-13
+      await dropRulesForLostOwnership(tx, userId, {
+        albumIds: held.map((album) => album.id),
+        artistIds: [id],
+      });
 
       const remainingOwners = await this.holdersOf(tx, id);
       if (remainingOwners === 0) {

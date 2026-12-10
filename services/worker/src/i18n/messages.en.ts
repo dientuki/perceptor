@@ -48,6 +48,9 @@ import {
   ERROR_MUSIC_RETAG_FAILED,
   ERROR_MUSIC_CLEAN_REFUSED,
   ERROR_MUSIC_CLEAN_FAILED,
+  ERROR_MUSIC_SYNC_LINK_FAILED,
+  ERROR_MUSIC_SYNC_REBUILD_REFUSED,
+  ERROR_MUSIC_SYNC_DEVICE_GONE,
 } from './error-keys';
 
 export const messagesEn: Record<string, string> = {
@@ -111,6 +114,10 @@ export const messagesEn: Record<string, string> = {
   [ERROR_MUSIC_RETAG_FAILED]: 'The tags could not be written.',
   [ERROR_MUSIC_CLEAN_REFUSED]: 'The file is not where Perceptor left it; it was not deleted.',
   [ERROR_MUSIC_CLEAN_FAILED]: 'The file could not be deleted.',
+  [ERROR_MUSIC_SYNC_LINK_FAILED]: 'The files could not be linked for this phone.',
+  [ERROR_MUSIC_SYNC_REBUILD_REFUSED]:
+    'The phone folder holds something Perceptor did not put there; it was not touched.',
+  [ERROR_MUSIC_SYNC_DEVICE_GONE]: 'The device was removed.',
 };
 
 // Fills `{param}` placeholders in a message template with the corresponding

@@ -140,6 +140,22 @@ const DEFAULTS: Record<string, Row> = {
     switched: false,
     switchTarget: null,
   },
+  // Spec 156, T006
+  musicDevice: {
+    fileCount: 0,
+    totalBytes: 0n,
+    rebuildOwedAt: null,
+    removedAt: null,
+  },
+  musicDeviceRebuild: {
+    state: 'QUEUED',
+    linked: 0,
+    removed: 0,
+    errorKey: null,
+    orphanCount: 0,
+    startedAt: null,
+    finishedAt: null,
+  },
   musicAlbumCleanItem: {
     allowAdopted: false,
     outcome: null,
@@ -176,6 +192,11 @@ const MODELS = [
   // Spec 146, T003
   'musicAlbumClean',
   'musicAlbumCleanItem',
+  // Spec 156, T008
+  'musicDevice',
+  'musicDeviceRule',
+  // Spec 156, T006
+  'musicDeviceRebuild',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>
@@ -344,6 +365,13 @@ export class MusicPrismaFake {
           source.musicTorrentId = null;
         },
       );
+    }
+    // Spec 156, T006
+    if (model === 'musicDevice' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      for (const child of ['musicDeviceRule', 'musicDeviceRebuild']) {
+        this.remove(child, this.rows(child, { deviceId: { in: ids } }));
+      }
     }
     // Spec 129, Data Model Changes
     if (model === 'musicAlbum' && rows.length > 0) {

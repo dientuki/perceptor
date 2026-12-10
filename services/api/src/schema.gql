@@ -401,6 +401,9 @@ type MusicAlbum {
   """
   cleanableTrackCount: Int!
   artist: MusicArtist!
+
+  """Ids of the caller's devices holding an ALBUM rule for it (REQ-5)."""
+  deviceIds: [Int!]!
 }
 
 enum MusicCatalogSource {
@@ -471,6 +474,9 @@ type MusicArtist {
   Compilations the caller owns with a track linked to this artist (REQ-14).
   """
   appearsOn: [MusicArtistAppearance!]!
+
+  """Ids of the caller's devices holding an ARTIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
 }
 
 type MusicTrackArtist {
@@ -1581,6 +1587,197 @@ type MusicCleanItemDetails {
   albumFolder: String!
 }
 
+type MusicPlaylistEntry {
+  """1-based, Spotify's order at the last successful read."""
+  position: Int!
+  spotifyTrackId: String!
+  title: String!
+
+  """Spotify's comma-joined artist line, verbatim."""
+  artistLine: String!
+  durationMs: Int
+  match: MusicPlaylistEntryMatch!
+
+  """Filled when match is MATCHED."""
+  track: MusicTrack
+
+  """Filled when match is MATCHED."""
+  album: MusicAlbum
+
+  """
+  Filled when match is UNMATCHED, or PENDING after a catalog failure (NFR-5).
+  """
+  lastError: DownloadError
+  matchChosenByUser: Boolean!
+  removedFromLibrary: Boolean!
+}
+
+enum MusicPlaylistEntryMatch {
+  PENDING
+  MATCHED
+  UNMATCHED
+}
+
+type MusicPlaylist {
+  id: Int!
+  spotifyId: String!
+  spotifyUrl: String!
+  name: String!
+  ownerName: String
+  coverUrl: String
+  syncState: MusicPlaylistSyncState!
+
+  """True when the embed page listed exactly 100 entries (REQ-3)."""
+  possiblyTruncated: Boolean!
+  entryCount: Int!
+  matchedCount: Int!
+
+  """Matched entries whose track reads COMPLETED."""
+  completedCount: Int!
+  lastSyncedAt: DateTime
+  lastError: DownloadError
+  entries: [MusicPlaylistEntry!]!
+
+  """Ids of the caller's devices holding a PLAYLIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+enum MusicPlaylistSyncState {
+  """
+  Matching or acquiring is still running, or entries are pending after a restart.
+  """
+  SYNCING
+
+  """The last sync finished; individual entries may still be unmatched."""
+  READY
+
+  """
+  The last sync failed as a whole; lastError says why. Stored entries are unchanged.
+  """
+  FAILED
+}
+
+type SpotifyLinkImport {
+  kind: SpotifyLinkKind!
+
+  """
+  Filled when kind is PLAYLIST: exactly what importMusicPlaylist returns.
+  """
+  playlist: MusicPlaylist
+
+  """
+  Filled when kind is ALBUM or TRACK: the album now in the caller's library. Since 152, an ALBUM link requests no acquisition; a TRACK link still acquires its track.
+  """
+  album: MusicAlbum
+
+  """Filled when kind is TRACK: the matched track, acquisition requested."""
+  track: MusicTrack
+}
+
+enum SpotifyLinkKind {
+  PLAYLIST
+  ALBUM
+  TRACK
+}
+
+"""From Syncthing. Null fields when Syncthing did not answer (REQ-10)."""
+type MusicDeviceSyncStatus {
+  reachable: Boolean!
+  connected: Boolean
+  lastSeenAt: DateTime
+
+  """0–100."""
+  completion: Float
+  needBytes: Float
+}
+
+type MusicDevice {
+  id: Int!
+  name: String!
+  syncthingDeviceId: String!
+
+  """Files and bytes the rules cover now (REQ-10)."""
+  fileCount: Int!
+  totalBytes: Float!
+  rebuildState: MusicDeviceRebuildState!
+  lastRebuiltAt: DateTime
+  lastErrorKey: String
+  createdAt: DateTime!
+  rules: [MusicDeviceRule!]!
+  syncStatus: MusicDeviceSyncStatus!
+}
+
+enum MusicDeviceRebuildState {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+"""
+Perceptor's own Syncthing identity (REQ-2). Null deviceId when Syncthing did not answer.
+"""
+type MusicSyncServer {
+  reachable: Boolean!
+  deviceId: String
+}
+
+type MusicDeviceRule {
+  id: Int!
+  kind: MusicDeviceRuleKind!
+  createdAt: DateTime!
+
+  """Filled for ARTIST."""
+  artist: MusicArtist
+
+  """Filled for ALBUM."""
+  album: MusicAlbum
+
+  """Filled for PLAYLIST."""
+  playlist: MusicPlaylist
+}
+
+enum MusicDeviceRuleKind {
+  ALL
+  ARTIST
+  ALBUM
+  PLAYLIST
+}
+
+"""
+Worker only (service token). What one rebuild must make the device folder hold.
+"""
+type MusicDeviceRebuildFile {
+  """Library file, relative to outputRoot."""
+  libraryPath: String!
+
+  """Target inside the device folder, relative to it."""
+  devicePath: String!
+}
+
+type MusicDeviceRebuildPlaylist {
+  """File name at the device folder root, already made safe and unique."""
+  fileName: String!
+
+  """Paths relative to the device folder, in playlist order."""
+  entries: [String!]!
+}
+
+type MusicDeviceRebuildDetails {
+  rebuildId: Int!
+  outputRoot: String!
+
+  """The device folder, relative to outputRoot."""
+  deviceFolder: String!
+
+  """
+  True only for a removed device: after emptying the folder, remove it too (REQ-9).
+  """
+  deleteFolder: Boolean!
+  files: [MusicDeviceRebuildFile!]!
+  playlists: [MusicDeviceRebuildPlaylist!]!
+}
+
 type MediaSearchResult {
   id: Int!
   title: String!
@@ -1619,6 +1816,11 @@ type MediaCapabilities {
 
   """True when the acquire_music task is enabled (spec 155, REQ-4)."""
   musicAutoAcquireEnabled: Boolean!
+
+  """
+  REQ-1: music enabled and music_phone_sync_enabled on. Never exposes the Syncthing key.
+  """
+  phoneSyncAvailable: Boolean!
 }
 
 type FfprobeLog {
@@ -1806,96 +2008,6 @@ enum MovieReleaseType {
   PHYSICAL
 }
 
-type MusicPlaylistEntry {
-  """1-based, Spotify's order at the last successful read."""
-  position: Int!
-  spotifyTrackId: String!
-  title: String!
-
-  """Spotify's comma-joined artist line, verbatim."""
-  artistLine: String!
-  durationMs: Int
-  match: MusicPlaylistEntryMatch!
-
-  """Filled when match is MATCHED."""
-  track: MusicTrack
-
-  """Filled when match is MATCHED."""
-  album: MusicAlbum
-
-  """
-  Filled when match is UNMATCHED, or PENDING after a catalog failure (NFR-5).
-  """
-  lastError: DownloadError
-  matchChosenByUser: Boolean!
-  removedFromLibrary: Boolean!
-}
-
-enum MusicPlaylistEntryMatch {
-  PENDING
-  MATCHED
-  UNMATCHED
-}
-
-type MusicPlaylist {
-  id: Int!
-  spotifyId: String!
-  spotifyUrl: String!
-  name: String!
-  ownerName: String
-  coverUrl: String
-  syncState: MusicPlaylistSyncState!
-
-  """True when the embed page listed exactly 100 entries (REQ-3)."""
-  possiblyTruncated: Boolean!
-  entryCount: Int!
-  matchedCount: Int!
-
-  """Matched entries whose track reads COMPLETED."""
-  completedCount: Int!
-  lastSyncedAt: DateTime
-  lastError: DownloadError
-  entries: [MusicPlaylistEntry!]!
-}
-
-enum MusicPlaylistSyncState {
-  """
-  Matching or acquiring is still running, or entries are pending after a restart.
-  """
-  SYNCING
-
-  """The last sync finished; individual entries may still be unmatched."""
-  READY
-
-  """
-  The last sync failed as a whole; lastError says why. Stored entries are unchanged.
-  """
-  FAILED
-}
-
-type SpotifyLinkImport {
-  kind: SpotifyLinkKind!
-
-  """
-  Filled when kind is PLAYLIST: exactly what importMusicPlaylist returns.
-  """
-  playlist: MusicPlaylist
-
-  """
-  Filled when kind is ALBUM or TRACK: the album now in the caller's library. Since 152, an ALBUM link requests no acquisition; a TRACK link still acquires its track.
-  """
-  album: MusicAlbum
-
-  """Filled when kind is TRACK: the matched track, acquisition requested."""
-  track: MusicTrack
-}
-
-enum SpotifyLinkKind {
-  PLAYLIST
-  ALBUM
-  TRACK
-}
-
 type Query {
   ping: String!
   items: [Item!]!
@@ -2020,6 +2132,17 @@ type Query {
   musicArtist(id: Int!): MusicArtist
   musicAlbum(id: Int!): MusicAlbum
   musicAlbumEditions(albumId: Int!): [MusicEdition!]!
+  musicDevices: [MusicDevice!]!
+  musicSyncServer: MusicSyncServer!
+  musicDeviceRebuild(rebuildId: Int!): MusicDeviceRebuildDetails!
+
+  """
+  The caller's playlists, newest first. Entries are not resolved by the list view.
+  """
+  musicPlaylists: [MusicPlaylist!]!
+
+  """Null for an id the caller does not hold."""
+  musicPlaylist(id: Int!): MusicPlaylist
   mediaCapabilities: MediaCapabilities!
   searchMedia(query: String!, type: String!): [MediaSearchResult!]!
   searchAllMedia(query: String!): [MediaSearchResult!]!
@@ -2063,14 +2186,6 @@ type Query {
 
   """Service-only (worker). Exactly one of movieId/episodeId is set."""
   libraryProbeDetails(target: LibraryProbeTarget!): LibraryProbeDetails!
-
-  """
-  The caller's playlists, newest first. Entries are not resolved by the list view.
-  """
-  musicPlaylists: [MusicPlaylist!]!
-
-  """Null for an id the caller does not hold."""
-  musicPlaylist(id: Int!): MusicPlaylist
 }
 
 enum LibraryPossession {
@@ -2546,6 +2661,40 @@ type Mutation {
   Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album holds a filed file (REQ-7). Returns the album.
   """
   setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
+  addMusicDevice(name: String!, syncthingDeviceId: String!): MusicDevice!
+  renameMusicDevice(id: Int!, name: String!): MusicDevice!
+  removeMusicDevice(id: Int!): Boolean!
+
+  """targetId is the artist, album or playlist id; null for ALL."""
+  addMusicDeviceRule(deviceId: Int!, kind: MusicDeviceRuleKind!, targetId: Int): MusicDeviceRule!
+  removeMusicDeviceRule(id: Int!): Boolean!
+
+  """REQ-7: "Sincronizar ahora"."""
+  rebuildMusicDevice(id: Int!): MusicDevice!
+  musicDeviceRebuildStarted(rebuildId: Int!): Boolean!
+  musicDeviceRebuildFinished(rebuildId: Int!, linked: Int!, removed: Int!, errorKey: String): Boolean!
+
+  """
+  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
+  """
+  importMusicPlaylist(url: String!): MusicPlaylist!
+
+  """
+  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17). Since 152, an album link registers and owns the album without acquiring it.
+  """
+  importSpotifyLink(url: String!): SpotifyLinkImport!
+  syncMusicPlaylist(id: Int!): MusicPlaylist!
+  removeMusicPlaylist(id: Int!): Boolean!
+
+  """
+  REQ-8b. trackId is a MusicTrack of an album the caller holds. Replaces the shared match for every user.
+  """
+  setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
+
+  """
+  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
+  """
+  restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
   addMedia(tmdbId: Int!, type: String!): MediaRef!
 
   """The worker reports one raw ffprobe payload before an encode starts"""
@@ -2665,28 +2814,6 @@ type Mutation {
     """
     sidecarLanguageTags: [String!]!
   ): Boolean!
-
-  """
-  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
-  """
-  importMusicPlaylist(url: String!): MusicPlaylist!
-
-  """
-  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17). Since 152, an album link registers and owns the album without acquiring it.
-  """
-  importSpotifyLink(url: String!): SpotifyLinkImport!
-  syncMusicPlaylist(id: Int!): MusicPlaylist!
-  removeMusicPlaylist(id: Int!): Boolean!
-
-  """
-  REQ-8b. trackId is a MusicTrack of an album the caller holds. Replaces the shared match for every user.
-  """
-  setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
-
-  """
-  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
-  """
-  restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
 }
 
 input LoginInput {

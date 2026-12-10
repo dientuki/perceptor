@@ -228,6 +228,10 @@ export const MESSAGES_EN: Record<string, string> = {
     '"{key}" must be a valid folder name, with no slashes',
   [ERROR_KEYS.SETTING_EXPECTED_ALBUM_ARTIST]:
     '"{key}" must be a text of 1 to 255 characters',
+  [ERROR_KEYS.SETTING_PATH_DEVICES_OVERLAP]:
+    'The devices folder cannot be inside the library or contain it',
+  [ERROR_KEYS.SETTING_PATH_DEVICES_IN_USE]:
+    'The devices folder cannot be changed while phones are linked',
   [ERROR_KEYS.LANGUAGE_DUPLICATE]: 'Language {tag} is repeated',
   [ERROR_KEYS.LANGUAGE_UNAVAILABLE]: 'Language {tag} is not available',
   [ERROR_KEYS.TORRENT_GROUP_NOT_FOUND]: 'Torrent group {id} does not exist',
@@ -474,6 +478,30 @@ export const MESSAGES_EN: Record<string, string> = {
     'Cannot resume: the download is missing on disk',
   [ERROR_KEYS.DOWNLOAD_RETRY_ENQUEUE_FAILED]:
     'The job could not be queued again, try again',
+
+  [ERROR_KEYS.MUSIC_SYNC_UNAVAILABLE]:
+    'Phone sync is not enabled on this system',
+  [ERROR_KEYS.MUSIC_SYNC_DEVICE_ID_INVALID]:
+    'The Syncthing device ID is not valid',
+  [ERROR_KEYS.MUSIC_SYNC_DEVICE_TAKEN]: 'That device is already linked',
+  [ERROR_KEYS.MUSIC_SYNC_DEVICE_IS_SERVER]:
+    "That is Perceptor's own ID, not the phone's",
+  [ERROR_KEYS.MUSIC_SYNC_DEVICE_NAME_INVALID]: 'Give the phone a name',
+  [ERROR_KEYS.MUSIC_SYNC_DEVICE_NOT_FOUND]:
+    'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_SYNC_DEVICE_GONE]: 'The device was removed',
+  [ERROR_KEYS.MUSIC_SYNC_RULE_INVALID]: 'The rule is not valid',
+  [ERROR_KEYS.MUSIC_SYNC_RULE_EXISTS]: 'That phone already has this',
+  [ERROR_KEYS.MUSIC_SYNC_RULE_NOT_FOUND]:
+    'Resource not available for this user',
+  [ERROR_KEYS.MUSIC_SYNC_SYNCTHING_UNAVAILABLE]:
+    'Syncthing could not be reached, try again in a while',
+  [ERROR_KEYS.MUSIC_SYNC_LINK_FAILED]:
+    'The files could not be linked for this phone',
+  [ERROR_KEYS.MUSIC_SYNC_REBUILD_REFUSED]:
+    'The phone folder holds something Perceptor did not put there; it was left untouched',
+  [ERROR_KEYS.MUSIC_SYNC_REBUILD_INTERRUPTED]:
+    'Preparing the phone folder was interrupted',
 
   [ERROR_KEYS.CALENDAR_INVALID_DATE]: 'Invalid date: {value}',
   [ERROR_KEYS.CALENDAR_INVALID_RANGE]: 'Invalid calendar range',

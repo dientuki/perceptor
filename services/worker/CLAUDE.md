@@ -795,3 +795,18 @@ library file (constitution Article XII, exception 5): one `unlink`, after `music
 checked real paths and that the target is a regular file, not a link, inside the album's folder. A
 library root or album folder that does not resolve is `refused`, never `missing`. No folder is ever removed.
 `jobs/send-or-stop.ts` is shared with the retag job.
+
+## Music device rebuild (`156-music-phone-sync`)
+
+`jobs/music-device-rebuild.job.ts` (`music-convert`) makes one phone's folder match the list `api`
+sends: hardlinks, `.m3u8` and `.stfolder` (Syncthing cannot create it on its read-only mount).
+Constitution Article XII, exception 6.
+
+- Every `unlink`/`rmdir` path comes from `music/device-folder.ts`; `music/device-plan.ts` is the pure
+  diff, comparing `dev`+`ino`. Never copy: a failed link reports `link_failed`. A symbolic link is
+  never followed or removed (`rebuild_refused`).
+- A non-empty folder with no `.stfolder` is refused whole: the `worker` cannot see `path_devices`,
+  and this is what stops a wrong `deviceFolder` from emptying a library folder.
+- Scratch names are fixed (`.perceptor-link`, `.perceptor-part`): a suffix on a long file name would
+  pass 255 bytes.
+- `deleteFolder: true` removes `.stfolder` and the folder, never recursively.

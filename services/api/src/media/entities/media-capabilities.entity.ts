@@ -36,4 +36,11 @@ export class MediaCapabilities {
   // Spec 155, REQ-4
   @Field({ description: 'True when the acquire_music task is enabled (spec 155, REQ-4).' })
   musicAutoAcquireEnabled: boolean;
+
+  // Spec 156, REQ-1
+  @Field({
+    description:
+      'REQ-1: music enabled and music_phone_sync_enabled on. Never exposes the Syncthing key.',
+  })
+  phoneSyncAvailable: boolean;
 }

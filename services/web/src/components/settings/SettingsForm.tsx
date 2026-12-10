@@ -27,6 +27,7 @@ import MusicCoverReworkBlock from "@/components/settings/MusicCoverReworkBlock";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
 import MusicPanel from "@/components/settings/MusicPanel";
+import MusicPhoneSyncPanel from "@/components/settings/MusicPhoneSyncPanel";
 import MusicTagsPanel from "@/components/settings/MusicTagsPanel";
 import MusicTorrentFallbackPanel from "@/components/settings/MusicTorrentFallbackPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
@@ -226,6 +227,7 @@ export default function SettingsForm({
               shortsEnabled={getSettingValue("shorts_enabled") === "true"}
               musicEnabled={getSettingValue("music_enabled") === "true"}
               musicFolder={getSettingValue("path_music")}
+              devicesFolder={getSettingValue("path_devices")}
               libraryRoot={rootOf("library")}
               movieDbApiKey={getSettingValue("movie_db_api_key")}
               onMusicEnabledChange={setMusicOn}
@@ -252,7 +254,7 @@ export default function SettingsForm({
             />
           </div>
 
-          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7; Spec 140, REQ-2 REQ-3 */}
+          {/* Spec 127, REQ-1; Spec 128, REQ-3 REQ-4; Spec 130, REQ-12; Spec 131, REQ-10; Spec 133, REQ-9; Spec 138, REQ-7; Spec 140, REQ-2 REQ-3; Spec 156, REQ-1 REQ-1c */}
           <div className={`space-y-6 ${panelClass("music")}`}>
             <MusicFormatPanel
               musicFormat={getSettingValue("music_format")}
@@ -263,6 +265,15 @@ export default function SettingsForm({
             <MusicTorrentFallbackPanel
               torrentFallbackEnabled={
                 getSettingValue("music_torrent_fallback_enabled") === "true"
+              }
+              musicEnabled={musicOn}
+            />
+            <MusicPhoneSyncPanel
+              phoneSyncEnabled={
+                getSettingValue("music_phone_sync_enabled") === "true"
+              }
+              internetEnabled={
+                getSettingValue("music_phone_sync_internet_enabled") === "true"
               }
               musicEnabled={musicOn}
             />

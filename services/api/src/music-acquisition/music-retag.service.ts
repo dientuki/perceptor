@@ -22,6 +22,7 @@ import {
   MusicAlbumRetag,
   MusicRetagItemDetails,
 } from './entities/music-album-retag.entity';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 const LIBRARY = 'library';
 const ORPHAN_ALLOWANCE = 1;
@@ -485,5 +486,7 @@ export class MusicRetagService {
     }
     await this.filing.dropCoverIfIdle(run.albumId);
     if (run.retagged > 0) await this.filing.notifyAlbum(run.albumId);
+    // Spec 156, REQ-7
+    await oweDeviceRebuilds(this.prisma, { albumIds: [run.albumId] });
   }
 }

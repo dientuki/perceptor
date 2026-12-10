@@ -57,6 +57,7 @@ import {
   normalizeBarcode,
 } from './catalog/album-match';
 import { sameRelease } from './catalog/tracklist-match';
+import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 export const DISCOGRAPHY_CLAIM_TTL_SECONDS = 60 * 10;
 
@@ -1323,6 +1324,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       data: userIds.map((userId) => ({ userId, albumId })),
       skipDuplicates: true,
     });
+    // Spec 156, REQ-7
+    await oweDeviceRebuilds(this.prisma, { userIds });
   }
 
   private async linkFollowers(artistId: number, albumId: number): Promise<void> {
@@ -1345,6 +1348,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       data: music.map((album) => ({ userId, albumId: album.id })),
       skipDuplicates: true,
     });
+    // Spec 156, REQ-7
+    await oweDeviceRebuilds(this.prisma, { userIds: [userId] });
   }
 
   private async loadAlbum(id: number): Promise<MusicAlbum> {

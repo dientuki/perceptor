@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 import { getMediaCapabilities } from "@/actions/media";
 import { getMusicArtist } from "@/actions/music";
+import { getMusicDeviceChoices } from "@/actions/music-devices";
 import AcquireArtistButton from "@/components/music/AcquireArtistButton";
 import AlbumCard from "@/components/music/AlbumCard";
 import ArtistAlbumAction from "@/components/music/ArtistAlbumAction";
@@ -16,6 +17,7 @@ import MusicGenreChips from "@/components/music/MusicGenreChips";
 import RefreshDiscographyButton from "@/components/music/RefreshDiscographyButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import SearchArtistTorrentButton from "@/components/music/SearchArtistTorrentButton";
+import SendToPhoneButton from "@/components/music/SendToPhoneButton";
 import StatusBadge from "@/components/status/StatusBadge";
 import { groupAlbums, isDownloadedAlbum } from "@/lib/music-artist-groups";
 import { referenceOf } from "@/lib/music-catalog";
@@ -56,7 +58,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1; Spec 154, REQ-13 REQ-14
+// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1; Spec 154, REQ-13 REQ-14; Spec 156, REQ-5
 export default async function MusicArtistPage({ params }: PageProps) {
   const { id } = await params;
   const artistId = parseArtistId(id);
@@ -78,6 +80,11 @@ export default async function MusicArtistPage({ params }: PageProps) {
   const appearances = artist.appearsOn;
   const removable =
     artist.followed || artist.albums.some((album) => album.inLibrary);
+  // Spec 156, REQ-1 REQ-5 REQ-12
+  const phones =
+    capabilities.phoneSyncAvailable && removable
+      ? await getMusicDeviceChoices()
+      : null;
   // Spec 140, REQ-9
   const ownLink = artist.catalogLinks.find(
     (link) => link.source === artist.source,
@@ -114,6 +121,14 @@ export default async function MusicArtistPage({ params }: PageProps) {
               <SearchArtistTorrentButton
                 artistId={artist.id}
                 artistName={artist.name}
+              />
+            )}
+            {phones && (
+              <SendToPhoneButton
+                kind="ARTIST"
+                targetId={artist.id}
+                deviceIds={artist.deviceIds}
+                devices={phones}
               />
             )}
             {removable && (
