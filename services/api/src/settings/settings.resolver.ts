@@ -11,6 +11,8 @@ import { MediaServerIndexService } from '@/media-server-index/media-server-index
 import { MEDIA_SERVER_NONE } from '@/clients/media-server/types';
 import { AdminGuard } from '@/auth/guards/admin.guard';
 import { Public } from '@/auth/decorators/public.decorator';
+import { CurrentUser } from '@/auth/decorators/current-user.decorator';
+import type { AuthPrincipal } from '@/auth/auth.types';
 import { isSupportedLocale } from '@/i18n/locales';
 import { SchedulerService } from '@/scheduler/scheduler.service';
 import {
@@ -129,12 +131,14 @@ export class SettingsResolver {
   @Mutation(() => [Setting], { name: 'updateSettings' })
   async updateSettings(
     @Args('entries', { type: () => [SettingInput] }) entries: SettingInput[],
+    @CurrentUser() principal?: AuthPrincipal,
   ) {
     // Captured before the write so the comparison below is against what was
     // actually stored, not against this submission's own values.
     const before = await this.settingsService.getMap();
 
-    const result = toPublicRows(await this.settingsService.updateMany(entries));
+    const userId = principal?.type === 'user' ? principal.id : null;
+    const result = toPublicRows(await this.settingsService.updateMany(entries, userId));
 
     const changedDownloadsPath = entries.find(
       (entry) => entry.key === 'path_downloads',

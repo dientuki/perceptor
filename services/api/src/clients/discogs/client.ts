@@ -130,7 +130,7 @@ export class DiscogsClient {
     return {
       ...detail,
       artistSourceId: String(artistId),
-      tracks: parsed.tracks.map((track) => mapDiscogsTrack(track, detail.artistName)),
+      tracks: parsed.tracks.map((track) => mapDiscogsTrack(track, detail.artistName, credits)),
     };
   }
 

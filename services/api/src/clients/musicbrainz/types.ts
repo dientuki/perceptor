@@ -1,3 +1,5 @@
+import type { CatalogTrackArtist } from '@/music/catalog/types';
+
 // https://musicbrainz.org/doc/MusicBrainz_API
 
 export interface MbRawGenre {
@@ -174,6 +176,8 @@ export interface MbTrack {
   isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
+  // Spec 154, REQ-10
+  artists: CatalogTrackArtist[];
   // Spec 139, REQ-5
   recordingDisambiguation: string | null;
 }

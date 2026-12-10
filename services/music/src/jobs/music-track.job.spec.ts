@@ -113,6 +113,7 @@ describe('handleMusicTrack', () => {
       outputDir,
       youtubeCookies: null,
       matchOnly: false,
+      compilation: false,
       recordingDisambiguation: null,
     };
     reports = {

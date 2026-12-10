@@ -67,7 +67,8 @@ export class MusicLibraryPathsService {
         libraryFolder: true,
         title: true,
         firstReleaseDate: true,
-        artist: { select: { name: true, mbid: true } },
+        compilation: true,
+        artist: { select: { name: true } },
       },
     });
     if (album.libraryFolder !== null) return album.libraryFolder;
@@ -76,7 +77,7 @@ export class MusicLibraryPathsService {
     const computed = albumFolder({
       layout: this.layoutFrom(map),
       artistName: album.artist.name,
-      artistMbid: album.artist.mbid,
+      compilation: album.compilation,
       albumTitle: album.title,
       year: yearOf(album.firstReleaseDate),
       compilationsFolder: map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,

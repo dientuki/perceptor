@@ -23,6 +23,29 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-10: `154-music-compilations-album-artist` (implemented; AC-1 to AC-4b, AC-5b, AC-5c, AC-6 open)
+
+`api`, `worker`, `web`: stored compilation flag and owner switch, configurable compilation album
+artist with automatic retags, separated track artists, `ARTISTS` tags and "Aparece en". Constitution
+1.17.0 (Article XII, exception 4). Found live: every compilation track was searched on YouTube as
+`Various Artists` (13 of 13 `no_match`); fixed in the same feature (Amendments 0.1.1).
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 210 suites, 3898 tests passed / 0 errors |
+| `worker` tests / typecheck | 87 files, 1574 passed, 1 skipped / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1501 keys match; `next build` not run (dev stack up) |
+| `bin/comments` | PASS, all services (5816 locators) |
+| Migrations | 90, up to date (`music_compilations_track_artists` added) |
+| Contract | new fields and `setMusicAlbumCompilation`; `schema.gql` also reorders music types |
+| Live pass | Spotify *50 First Dates*: 5 of 13 tracks filed, tags read from the files, Setting retag across an `api` restart, switch off and on, both refusals |
+
+Follow-up the same day (Amendments 0.1.2): `139`'s album lookup now answers for a compilation
+(`MusicTrackDownloadDetails.compilation`). `api` 3898 tests passed, `music` 11 files, 186 tests
+passed, both typechecks 0, `bin/comments` PASS. Against real YouTube Music the lookup alone finds the
+three listed tracks tried; it recovers none of the failed ones, which that album lists as
+unavailable. `True` downloaded and filed on a retry (6 of 13), found by the ordinary search.
+
 ## 2026-12-10: `139-youtube-match-false-negatives` 0.5.0 (implemented; AC-15, AC-16 open)
 
 `music` only: no contract, schema or migration change. Featured artist from the candidate title,

@@ -1,6 +1,7 @@
 import { mapArtist, mapEdition, mapReleaseDetail, mapUrlRelations, parseCatalogUrl } from './mappers';
 import { MbRawMedium, MbRawRelease, MbRawTrack } from './types';
 import { pickEdition } from '@/music/edition';
+import { catalogAlbumFromMusicBrainz } from '@/music/catalog/from-musicbrainz';
 
 function tracks(count: number, prefix: string): MbRawTrack[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -197,5 +198,59 @@ describe('mapArtist name', () => {
   it('reorders the sort name of a person', () => {
     const raw = { ...base, name: '宇多田ヒカル', 'sort-name': 'Utada, Hikaru', type: 'Person' };
     expect(mapArtist(raw).name).toBe('Hikaru Utada');
+  });
+});
+
+// Spec 154, REQ-2 REQ-10
+describe('compilation and track artists', () => {
+  it('lists one artist per credit entry, named as credited', () => {
+    const [track] = mapReleaseDetail({
+      ...CD_ONLY,
+      media: [
+        {
+          position: 1,
+          format: 'CD',
+          'track-count': 1,
+          tracks: [
+            {
+              position: 1,
+              title: 'Lips Like Sugar',
+              recording: { id: 'r1', title: 'Lips Like Sugar' },
+              'artist-credit': [
+                { name: 'Seal', joinphrase: ', ', artist: { id: 'a1', name: 'Seal' } },
+                { name: 'Mikey Dread', artist: { id: 'a2', name: 'Michael Campbell' } },
+              ],
+            },
+          ],
+        },
+      ],
+    }).tracks;
+
+    expect(track.artists).toEqual([
+      { name: 'Seal', mbid: 'a1', source: 'MUSICBRAINZ', sourceId: 'a1' },
+      { name: 'Mikey Dread', mbid: 'a2', source: 'MUSICBRAINZ', sourceId: 'a2' },
+    ]);
+  });
+
+  it.each([
+    ['89ad4ac3-39f7-470e-963a-56509c546377', true],
+    ['a74b1b7f-71a5-4011-9441-d0b5e4122711', false],
+  ])('derives the flag from the release group artist %s', (artistMbid, expected) => {
+    const album = catalogAlbumFromMusicBrainz(
+      {
+        mbid: 'g',
+        title: 'x',
+        primaryType: 'Album',
+        secondaryTypes: ['Compilation'],
+        firstReleaseDate: null,
+        year: null,
+        artistMbid,
+        artistName: 'x',
+        genres: [],
+      },
+      { editionMbid: 'e', barcode: null, tracks: [] },
+    );
+
+    expect(album.compilation).toBe(expected);
   });
 });

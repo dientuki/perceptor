@@ -14,6 +14,7 @@ import AlbumCleanStatus from "@/components/music/AlbumCleanStatus";
 import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import CleanAlbumButton from "@/components/music/CleanAlbumButton";
+import CompilationToggle from "@/components/music/CompilationToggle";
 import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
@@ -61,7 +62,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11
+// Spec 125, REQ-2 REQ-8 REQ-14 REQ-15 REQ-16; Spec 126, REQ-1 REQ-2 REQ-15; Spec 131, REQ-2 REQ-6; Spec 143, REQ-1; Spec 144, REQ-1 REQ-5 REQ-9; Spec 146, REQ-1 REQ-9 REQ-11; Spec 154, REQ-4 REQ-8
 export default async function MusicAlbumPage({ params }: PageProps) {
   const { id } = await params;
   const albumId = parseAlbumId(id);
@@ -153,6 +154,13 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     })}
                   </span>
                 </div>
+              )}
+              {album.inLibrary && (
+                <CompilationToggle
+                  albumId={album.id}
+                  compilation={album.compilation}
+                  hasLibraryFile={album.libraryFileCount > 0}
+                />
               )}
             </div>
             {album.inLibrary && (

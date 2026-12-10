@@ -210,6 +210,43 @@ describe('searchYoutubeMusic: album fallback', () => {
     expect(albumRequests()).toHaveLength(4);
   });
 
+  const lips: TrackQuery = {
+    artistName: 'Seal',
+    trackTitle: 'Lips Like Sugar',
+    albumTitle: '50 First Dates (Love Songs from the Original Motion Picture)',
+    durationMs: 301_346,
+    compilation: true,
+  };
+  const variousArtists: Release = {
+    id: 'MPREb_fHuk16ibrVt',
+    title: '50 First Dates (Love Songs from the Original Motion Picture)',
+    artist: 'Various Artists',
+    tracks: [
+      ['lipssugar00', 'Lips Like Sugar (feat. Mikey Dread)', 302, 'Seal'],
+      ['nobodyrow00', 'Drive', 267],
+    ],
+  };
+
+  it("finds a compilation track on the Various Artists record, searched by the album title alone", async () => {
+    youtube.releases = [variousArtists];
+    expect(await chosen(lips)).toBe('lipssugar00');
+    expect(albumRequests()).toEqual([
+      'album:50 First Dates (Love Songs from the Original Motion Picture)',
+      'getAlbum:MPREb_fHuk16ibrVt',
+    ]);
+  });
+
+  it('ignores a record one artist put out under the same title as the compilation', async () => {
+    youtube.releases = [{ ...variousArtists, artist: 'Seal' }];
+    expect((await search(lips)).map((c) => c.videoId)).toEqual(['unrelated00']);
+  });
+
+  it("never credits a compilation row with no artist of its own to this track's artist", async () => {
+    youtube.releases = [variousArtists];
+    const drive = { ...lips, trackTitle: 'Drive', durationMs: 267_000 };
+    expect((await search(drive)).map((c) => c.videoId)).toEqual(['unrelated00']);
+  });
+
   it('keeps the search results when the album lookup fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     youtube.albumError = new Error('parser exploded');

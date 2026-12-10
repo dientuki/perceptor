@@ -327,6 +327,152 @@ type Download {
   sharedWithAlbums: [String!]!
 }
 
+type MusicAlbum {
+  id: Int!
+  mbid: String
+  source: MusicCatalogSource!
+  sourceId: String!
+  sourceUrl: String
+
+  """Catalogs that filled fields its own source left empty."""
+  enrichedFrom: [MusicCatalogSource!]!
+  title: String!
+  primaryType: String
+  secondaryTypes: [String!]!
+
+  """
+  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
+  """
+  firstReleaseDate: String
+  year: Int
+  coverUrl: String
+  genres: [String!]!
+
+  """True while the album has a hand genre list (REQ-1)."""
+  genresEdited: Boolean!
+  editionMbid: String
+
+  """
+  The selected edition's id in `source`. Equals sourceId for a single-edition album.
+  """
+  editionSourceId: String
+  barcode: String
+  inLibrary: Boolean!
+
+  """How many users other than the caller hold this album. Advisory."""
+  otherOwners: Int!
+
+  """Empty until the album's own fetch has finished."""
+  tracks: [MusicTrack!]!
+  status: String!
+
+  """True when the album files as a compilation (REQ-1)."""
+  compilation: Boolean!
+  downloadedTrackCount: Int!
+
+  """The latest retag of the album, null when it was never retagged."""
+  lastRetag: MusicAlbumRetag
+
+  """
+  Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7).
+  """
+  libraryFileCount: Int!
+
+  """
+  True while the album has an acquisition in flight that a replace would cancel (REQ-7).
+  """
+  acquisitionInFlight: Boolean!
+
+  """The latest clean of the album, null when it was never cleaned."""
+  lastClean: MusicAlbumClean
+
+  """
+  Tracks holding a file Perceptor filed, the ones a whole-album clean would delete.
+  """
+  cleanableTrackCount: Int!
+  artist: MusicArtist!
+}
+
+enum MusicCatalogSource {
+  MUSICBRAINZ
+  DISCOGS
+  ITUNES
+  SPOTIFY
+}
+
+type MusicCatalogLink {
+  source: MusicCatalogSource!
+  sourceId: String!
+
+  """The artist's page in that catalog."""
+  sourceUrl: String
+  linkedBy: MusicCatalogLinkReason!
+}
+
+"""How an artist got linked to a catalog."""
+enum MusicCatalogLinkReason {
+  REGISTRATION
+  URL_RELATION
+  DISCOGRAPHY_OVERLAP
+}
+
+type MusicArtistAppearance {
+  album: MusicAlbum!
+
+  """The album's tracks linked to this artist (REQ-14)."""
+  tracks: [MusicTrack!]!
+}
+
+type MusicArtist {
+  id: Int!
+  mbid: String
+
+  """The catalog the artist was registered from."""
+  source: MusicCatalogSource!
+
+  """Every catalog the artist is linked to, its own source included."""
+  catalogLinks: [MusicCatalogLink!]!
+  name: String!
+  disambiguation: String
+  artistType: String
+  country: String
+  genres: [String!]!
+
+  """
+  Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
+  """
+  logoUrl: String
+
+  """
+  Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
+  """
+  thumbUrl: String
+
+  """True when the caller follows this artist's whole discography (REQ-6)."""
+  followed: Boolean!
+
+  """True while the background discography fetch has not finished (REQ-13)."""
+  discographyPending: Boolean!
+
+  """Every registered album of this artist, owned by the caller or not."""
+  albums: [MusicAlbum!]!
+
+  """
+  Compilations the caller owns with a track linked to this artist (REQ-14).
+  """
+  appearsOn: [MusicArtistAppearance!]!
+}
+
+type MusicTrackArtist {
+  """The name as credited on this track (REQ-10)."""
+  name: String!
+
+  """
+  The linked artist, null when REQ-11 could not resolve one (ambiguous name).
+  """
+  artist: MusicArtist
+}
+
 type MusicTrack {
   id: Int!
   recordingMbid: String
@@ -357,6 +503,11 @@ type MusicTrack {
   The track's artist credit as MusicBrainz writes it; null when the catalog has none.
   """
   artistCredit: String
+
+  """
+  Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.
+  """
+  artists: [MusicTrackArtist!]!
 
   """
   True when the track holds a file Perceptor filed (not adopted): a clean would delete it.
@@ -410,6 +561,11 @@ type MusicTrackDownloadDetails {
   id: Int!
   artistName: String!
   albumTitle: String!
+
+  """
+  The album's stored compilation flag; the service then looks the record up under Various Artists.
+  """
+  compilation: Boolean!
   trackTitle: String!
   durationMs: Int
   isrcs: [String!]!
@@ -493,6 +649,11 @@ type MusicFileTags {
   albumArtistMbid: String
 
   """
+  One entry per separated artist, credit order (REQ-15). Empty writes no ARTISTS.
+  """
+  artists: [String!]!
+
+  """
   `youtube` or `torrent`; null when the source is unknown (written as PERCEPTOR_PROVIDER).
   """
   provenanceProvider: String
@@ -563,76 +724,6 @@ type MusicFileDetails {
 type YoutubeCookiesStatus {
   configured: Boolean!
   uploadedAt: DateTime
-}
-
-type MusicAlbum {
-  id: Int!
-  mbid: String
-  source: MusicCatalogSource!
-  sourceId: String!
-  sourceUrl: String
-
-  """Catalogs that filled fields its own source left empty."""
-  enrichedFrom: [MusicCatalogSource!]!
-  title: String!
-  primaryType: String
-  secondaryTypes: [String!]!
-
-  """
-  ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).
-  """
-  firstReleaseDate: String
-  year: Int
-  coverUrl: String
-  genres: [String!]!
-
-  """True while the album has a hand genre list (REQ-1)."""
-  genresEdited: Boolean!
-  editionMbid: String
-
-  """
-  The selected edition's id in `source`. Equals sourceId for a single-edition album.
-  """
-  editionSourceId: String
-  barcode: String
-  inLibrary: Boolean!
-
-  """How many users other than the caller hold this album. Advisory."""
-  otherOwners: Int!
-
-  """Empty until the album's own fetch has finished."""
-  tracks: [MusicTrack!]!
-  status: String!
-  downloadedTrackCount: Int!
-
-  """The latest retag of the album, null when it was never retagged."""
-  lastRetag: MusicAlbumRetag
-
-  """
-  Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7).
-  """
-  libraryFileCount: Int!
-
-  """
-  True while the album has an acquisition in flight that a replace would cancel (REQ-7).
-  """
-  acquisitionInFlight: Boolean!
-
-  """The latest clean of the album, null when it was never cleaned."""
-  lastClean: MusicAlbumClean
-
-  """
-  Tracks holding a file Perceptor filed, the ones a whole-album clean would delete.
-  """
-  cleanableTrackCount: Int!
-  artist: MusicArtist!
-}
-
-enum MusicCatalogSource {
-  MUSICBRAINZ
-  DISCOGS
-  ITUNES
-  SPOTIFY
 }
 
 type MusicAlbumRetagFailure {
@@ -1373,57 +1464,6 @@ type MusicSearchResults {
 
   """Enabled sources that failed or timed out for this search."""
   unavailableSources: [MusicCatalogSource!]!
-}
-
-type MusicCatalogLink {
-  source: MusicCatalogSource!
-  sourceId: String!
-
-  """The artist's page in that catalog."""
-  sourceUrl: String
-  linkedBy: MusicCatalogLinkReason!
-}
-
-"""How an artist got linked to a catalog."""
-enum MusicCatalogLinkReason {
-  REGISTRATION
-  URL_RELATION
-  DISCOGRAPHY_OVERLAP
-}
-
-type MusicArtist {
-  id: Int!
-  mbid: String
-
-  """The catalog the artist was registered from."""
-  source: MusicCatalogSource!
-
-  """Every catalog the artist is linked to, its own source included."""
-  catalogLinks: [MusicCatalogLink!]!
-  name: String!
-  disambiguation: String
-  artistType: String
-  country: String
-  genres: [String!]!
-
-  """
-  Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
-  """
-  logoUrl: String
-
-  """
-  Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).
-  """
-  thumbUrl: String
-
-  """True when the caller follows this artist's whole discography (REQ-6)."""
-  followed: Boolean!
-
-  """True while the background discography fetch has not finished (REQ-13)."""
-  discographyPending: Boolean!
-
-  """Every registered album of this artist, owned by the caller or not."""
-  albums: [MusicAlbum!]!
 }
 
 type MusicGenreCount {
@@ -2478,6 +2518,11 @@ type Mutation {
   Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
   """
   setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
+
+  """
+  Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album holds a filed file (REQ-7). Returns the album.
+  """
+  setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
   addMedia(tmdbId: Int!, type: String!): MediaRef!
 
   """The worker reports one raw ffprobe payload before an encode starts"""

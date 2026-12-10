@@ -6,6 +6,7 @@ import {
   CatalogTrack,
   rankedGenres,
 } from '@/music/catalog/types';
+import { wholeCredit } from '@/music/track-artists';
 import { ItunesRawResult } from './types';
 
 const SITE = 'https://music.apple.com/us';
@@ -57,18 +58,16 @@ export function mapItunesArtist(raw: ItunesRawResult): CatalogArtist {
 }
 
 // Spec 140, REQ-8 REQ-12
-export function mapItunesAlbum(raw: ItunesRawResult): CatalogAlbumSummary {
+export function mapItunesAlbum(raw: ItunesRawResult): CatalogAlbumSummary & { compilation: boolean } {
   const sourceId = String(raw.collectionId);
   const fullTitle = text(raw.collectionName) ?? sourceId;
   const suffix = RELEASE_SUFFIX.exec(fullTitle)?.[1].toLowerCase();
   const title = fullTitle.replace(RELEASE_SUFFIX, '').trim() || fullTitle;
   const artistName = text(raw.artistName) ?? '';
 
+  const variousArtists = (text(raw.collectionArtistName) ?? artistName) === VARIOUS_ARTISTS;
   const secondaryTypes: string[] = [];
-  if (
-    (text(raw.collectionArtistName) ?? artistName) === VARIOUS_ARTISTS ||
-    raw.collectionType === 'Compilation'
-  ) {
+  if (variousArtists || raw.collectionType === 'Compilation') {
     secondaryTypes.push('Compilation');
   }
   const nonMusic = NON_MUSIC_GENRES[raw.primaryGenreName?.toLowerCase() ?? ''];
@@ -93,6 +92,8 @@ export function mapItunesAlbum(raw: ItunesRawResult): CatalogAlbumSummary {
     coverOriginalUrl: artwork(raw.artworkUrl100, 3000),
     genres: rankedGenres(raw.primaryGenreName ? [raw.primaryGenreName] : []),
     trackCount: raw.trackCount,
+    // Spec 154, REQ-2
+    compilation: variousArtists,
   };
 }
 
@@ -125,6 +126,12 @@ export function mapItunesTracks(results: ItunesRawResult[]): CatalogTrack[] {
       isrcs: [],
       artistCredit: text(raw.artistName),
       artistMbids: [],
+      // Spec 154, REQ-10
+      artists: wholeCredit(
+        raw.artistName,
+        MusicCatalogSource.ITUNES,
+        raw.artistId === undefined ? null : String(raw.artistId),
+      ),
       recordingDisambiguation: null,
       // Spec 142, REQ-7
       sourceTrackId: raw.trackId === undefined ? null : String(raw.trackId),

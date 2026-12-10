@@ -76,6 +76,8 @@ export async function seedSettings(prisma: PrismaClient) {
     // Spec 128, REQ-1
     { key: 'music_library_layout', value: 'perceptor' },
     { key: 'music_compilations_folder', value: 'Recopilaciones' },
+    // Spec 154, REQ-5
+    { key: 'music_compilations_album_artist', value: 'Various Artists' },
     // Spec 131, REQ-10
     { key: 'music_torrent_fallback_enabled', value: 'false' },
     // Spec 138, REQ-1 REQ-6 NFR-1

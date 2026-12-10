@@ -36,9 +36,14 @@ import {
 import { MusicCatalogLink } from './entities/music-catalog-link.entity';
 import {
   startedAlbumWhere,
+  appearanceAlbumWhere,
   heldArtistWhere,
+  listedArtistWhere,
   ownedAlbumWhere,
 } from './ownership';
+import { TrackArtistLinksService } from './track-artist-links.service';
+import { MusicArtistAppearance } from './entities/music-artist-appearance.entity';
+import { MusicTrackArtist } from './entities/music-track-artist.entity';
 import { markRemovedForCaller } from './playlist-removal-marks';
 import {
   catalogSources,
@@ -47,6 +52,8 @@ import {
   toMusicAlbum,
   toMusicArtist,
   toMusicTrack,
+  toMusicTrackArtists,
+  TRACK_ARTISTS_INCLUDE,
   trackData,
 } from './rows';
 import { MusicLibraryView } from './entities/music-library-view.enum';
@@ -223,6 +230,23 @@ function slice(totalCount: number, page: number, pageSize: number): PageSlice {
   };
 }
 
+const LISTED_TRACK_INCLUDE = {
+  downloads: { select: MUSIC_TRACK_FILE_SELECT },
+  ...TRACK_ARTISTS_INCLUDE,
+} as const;
+
+// Spec 154, REQ-10
+function toListedTrack(
+  row: Prisma.MusicTrackGetPayload<{ include: typeof LISTED_TRACK_INCLUDE }>,
+): MusicTrack {
+  const { downloads, ...track } = row;
+  return {
+    ...toMusicTrack(track),
+    ...musicTrackFileFacts(downloads),
+    artists: toMusicTrackArtists(track),
+  };
+}
+
 // Spec 125, REQ-8 REQ-12 REQ-13 REQ-14 REQ-15 REQ-16
 @Injectable()
 export class MusicLibraryService {
@@ -240,6 +264,7 @@ export class MusicLibraryService {
     private readonly replacer: MusicReplaceService,
     private readonly convertQueue: MusicConvertQueueService,
     private readonly titleStatus: TitleStatusService,
+    private readonly trackArtists: TrackArtistLinksService,
   ) {}
 
   async page(
@@ -258,7 +283,8 @@ export class MusicLibraryService {
       // Spec 125, REQ-12 AC-21 AC-25
       const where: Prisma.MusicArtistWhereInput = {
         AND: [
-          heldArtistWhere(userId),
+          // Spec 154, REQ-13
+          listedArtistWhere(userId),
           ...(term
             ? [
                 {
@@ -351,7 +377,7 @@ export class MusicLibraryService {
 
   async findArtist(id: number, userId: string): Promise<MusicArtist | null> {
     const row = await this.prisma.musicArtist.findFirst({
-      where: { id, ...heldArtistWhere(userId) },
+      where: { id, ...listedArtistWhere(userId) },
       include: GENRE_INCLUDE,
     });
     if (!row) return null;
@@ -575,6 +601,8 @@ export class MusicLibraryService {
     albumId: number,
     target: EditionSwitchTarget,
   ): Promise<void> {
+    // Spec 154, REQ-12
+    await this.trackArtists.link(albumId);
     if (target.enrichAfter) this.startEnrichment(albumId);
     await this.titleStatus.recomputeMusicAlbum(albumId);
   }
@@ -811,6 +839,8 @@ export class MusicLibraryService {
         ...target.album,
         tracksSyncedAt: new Date(),
         torrentFallbackAt: null,
+        // Spec 154, REQ-12
+        creditedArtistsBackfilledAt: new Date(),
         // Spec 139, NFR-3
         disambiguationBackfilledAt: new Date(),
       },
@@ -858,7 +888,7 @@ export class MusicLibraryService {
       await tx.musicAlbum.delete({ where: { id } });
       const artistHolders = await this.holdersOf(tx, album.artistId);
       if (artistHolders === 0)
-        await tx.musicArtist.delete({ where: { id: album.artistId } });
+        await this.dropUnheldArtist(tx, album.artistId);
       return { deleted: true, remainingOwners: 0 };
     });
   }
@@ -896,7 +926,7 @@ export class MusicLibraryService {
 
       const remainingOwners = await this.holdersOf(tx, id);
       if (remainingOwners === 0) {
-        await tx.musicArtist.delete({ where: { id } });
+        await this.dropUnheldArtist(tx, id);
         return { deleted: true, remainingOwners: 0 };
       }
       if (!(await this.isFollowedByAnyone(tx, id))) {
@@ -930,12 +960,59 @@ export class MusicLibraryService {
     const rows = await this.prisma.musicTrack.findMany({
       where: { albumId },
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
-      include: { downloads: { select: MUSIC_TRACK_FILE_SELECT } },
+      include: LISTED_TRACK_INCLUDE,
     });
-    return rows.map(({ downloads, ...row }) => ({
-      ...toMusicTrack(row),
-      ...musicTrackFileFacts(downloads),
+    return rows.map(toListedTrack);
+  }
+
+  // Spec 154, REQ-14
+  async appearancesOf(
+    artistId: number,
+    userId: string,
+  ): Promise<MusicArtistAppearance[]> {
+    const linked = { trackArtists: { some: { artistId } } };
+    const rows = await this.prisma.musicAlbum.findMany({
+      where: { ...appearanceAlbumWhere(userId), tracks: { some: linked } },
+      include: {
+        ...ALBUM_GENRE_INCLUDE,
+        tracks: {
+          where: linked,
+          orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+          include: LISTED_TRACK_INCLUDE,
+        },
+      },
+      orderBy: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map(({ tracks, ...album }) => ({
+      album: toMusicAlbum(album),
+      tracks: tracks.map(toListedTrack),
     }));
+  }
+
+  // Spec 154, REQ-10
+  async trackArtistsOf(trackId: number): Promise<MusicTrackArtist[]> {
+    const row = await this.prisma.musicTrack.findUnique({
+      where: { id: trackId },
+      include: TRACK_ARTISTS_INCLUDE,
+    });
+    return row ? toMusicTrackArtists(row) : [];
+  }
+
+  // Spec 154, REQ-11 NFR-5
+  private async dropUnheldArtist(
+    tx: Prisma.TransactionClient,
+    artistId: number,
+  ): Promise<void> {
+    const links = await tx.musicTrackArtist.count({ where: { artistId } });
+    if (links === 0) {
+      await tx.musicArtist.delete({ where: { id: artistId } });
+      return;
+    }
+    await tx.musicAlbum.deleteMany({ where: { artistId } });
+    await tx.musicArtist.update({
+      where: { id: artistId },
+      data: { discographySyncedAt: null },
+    });
   }
 
   // Spec 127, REQ-9

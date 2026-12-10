@@ -4872,3 +4872,84 @@ Cross-service rules not in the SDL:
 | An acquisition, edition switch or `retagMusicAlbum` on an album whose cover-only retag is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
 | Item outcome `NO_COVER` | no `reasonKey`; counted in `noCover` | `Sin portada disponible; el archivo no se tocó.` (outcome label) |
 | `stageMusicRetagCover` on a deleted item | `error.music.download_gone` (existing) | none: the worker abandons the item silently |
+
+## 154 — Music compilations, track artists and "Aparece en"
+
+```graphql
+type MusicAlbum {
+  # every existing field unchanged
+  """True when the album files as a compilation (REQ-1)."""
+  compilation: Boolean!
+}
+
+type MusicTrackArtist {
+  """The name as credited on this track (REQ-10)."""
+  name: String!
+  """The linked artist, null when REQ-11 could not resolve one (ambiguous name)."""
+  artist: MusicArtist
+}
+
+type MusicTrack {
+  # every existing field unchanged
+  """Separated artists of the track, credit order (REQ-10). Empty for a track of a
+  non-compilation or with no credit."""
+  artists: [MusicTrackArtist!]!
+}
+
+type MusicArtistAppearance {
+  album: MusicAlbum!
+  """The album's tracks linked to this artist (REQ-14)."""
+  tracks: [MusicTrack!]!
+}
+
+type MusicArtist {
+  # every existing field unchanged
+  """Compilations the caller owns with a track linked to this artist (REQ-14)."""
+  appearsOn: [MusicArtistAppearance!]!
+}
+
+type MusicFileTags {
+  # every existing field unchanged
+  """One entry per separated artist, credit order (REQ-15). Empty writes no ARTISTS."""
+  artists: [String!]!
+}
+
+type Mutation {
+  """Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album
+  holds a filed file (REQ-7). Returns the album."""
+  setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
+}
+```
+
+`settings`/`updateSettings` gain the key `music_compilations_album_artist` (string, REQ-5); `web`
+sends it on every save of the Música tab together with `music_library_layout` and
+`music_compilations_folder`. `MusicFileTags` (`worker`'s `musicFileDetails`/`musicRetagDetails`)
+gains `artists`, which `worker` must select in both queries; `albumArtist` and `compilation` now
+carry REQ-3's values. The `musicArtists` library query and `musicArtist(id)` keep their signatures;
+what changes is which artists they answer for (REQ-13), so an artist reachable only through a
+compilation no longer answers `error.music.not_available`.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `setMusicAlbumCompilation` while music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| `setMusicAlbumCompilation` on an album the caller does not own, or that does not exist | `NotFoundException`, `error.music.not_available` (existing) | `Recurso no disponible para este usuario` |
+| `setMusicAlbumCompilation` while a retag of the album is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` |
+| `setMusicAlbumCompilation` while a track of the album is downloading, converting or being filed | `ConflictException`, `error.music.retag_busy` (existing) | `Hay pistas de este álbum en proceso. Esperá a que terminen para actualizar las etiquetas.` |
+| `setMusicAlbumCompilation` while a clean of the album's files is running | `ConflictException`, `error.music.clean_running` (existing; added during implementation, the same condition `144`'s retag already refuses) | the existing `error.music.clean_running` copy |
+| `updateSettings` with `music_compilations_album_artist` empty after trim or over 255 characters | `BadRequestException`, new `error.setting.expected_album_artist` | `El valor de {key} tiene que ser un texto de entre 1 y 255 caracteres` |
+
+`web` shows each error inline beside the switch (album page) or the field (Settings), leaving the
+switch at its previous value; a `setMusicAlbumCompilation` that returns normally re-renders the
+album with its new flag and, when a retag started, `144`'s retag progress.
+
+**Setting.** `music_compilations_album_artist` (seeded `Various Artists`), 1 to 255 characters after
+trimming, written through `updateSettings` like the other Música keys.
+
+**Consumers.** `worker` selects `tags { artists }` in both `musicFileDetails` and
+`musicRetagDetails`, writes the names as given and never splits a credit. `MusicTrack.artists` is
+empty on an album that is not a compilation, while `MusicFileTags.artists` is filled for every track
+that has separated artists.
+`musicTrackDownloadDetails.artistName` (`music`) is, for a compilation, the track's own first artist
+rather than the album artist; its type is unchanged. `MusicTrackDownloadDetails.compilation:
+Boolean!` (spec 154, Amendments 0.1.2) is the album's stored flag: `music` uses it only to look the
+album up under YouTube's *Various Artists*.

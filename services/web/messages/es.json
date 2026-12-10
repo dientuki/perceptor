@@ -129,6 +129,7 @@
     "setting": {
       "expected_cron": "El valor de {key} tiene que ser una expresión cron válida",
       "expected_enum_list": "El valor de {key} sólo puede contener: {options}",
+      "expected_album_artist": "El valor de {key} tiene que ser un texto de entre 1 y 255 caracteres",
       "expected_folder_name": "El valor de {key} tiene que ser un nombre de carpeta válido, sin barras",
       "expected_int": "El valor de {key} tiene que ser un número entero",
       "out_of_range": "El valor de {key} tiene que estar entre {min} y {max}"
@@ -1150,6 +1151,8 @@
         "disc_folders": "Artista/Álbum (Año)/Disco 1/01 - Tema"
       },
       "compilationsFolderLabel": "Carpeta de recopilaciones",
+      "compilationsAlbumArtistLabel": "Artista de recopilaciones",
+      "compilationsAlbumArtistHint": "Se escribe como artista del álbum en las recopilaciones. Si lo cambiás, se actualizan las etiquetas de los archivos que Perceptor ya guardó.",
       "libraryHint": "La carpeta de música, la organización y la carpeta de recopilaciones se aplican solo a los álbumes que todavía no tienen nada guardado. Nada de lo que ya está en la biblioteca se mueve.",
       "coverSizeLabel": "Tamaño de portada (px)",
       "coverQualityLabel": "Calidad de la portada",
@@ -1565,7 +1568,8 @@
         "URL_RELATION": "vinculado por MusicBrainz",
         "DISCOGRAPHY_OVERLAP": "coincide la discografía"
       },
-      "refreshDiscography": "Actualizar discografía"
+      "refreshDiscography": "Actualizar discografía",
+      "appearsOn": "Aparece en"
     },
     "album": {
       "reenrich": "Volver a buscar en MusicBrainz",
@@ -1919,6 +1923,11 @@
       "title": "Importar archivos del álbum",
       "description": "Elegí los archivos de audio (y las hojas .cue) de <b>{target}</b>. Se suben por la red — podés pausar y reanudar todo el lote si se corta. El álbum se reemplaza cuando cerrás la sesión.",
       "retryFinish": "Volver a intentar cerrar"
+    },
+    "compilation": {
+      "label": "Es una recopilación",
+      "folderNote": "La carpeta no se mueve al cambiar esto: los archivos quedan donde están.",
+      "errorDefault": "No se pudo actualizar el álbum. Intentá de nuevo."
     }
   }
 }

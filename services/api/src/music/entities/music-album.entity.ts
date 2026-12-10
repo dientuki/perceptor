@@ -84,6 +84,10 @@ export class MusicAlbum {
   @Field(() => String)
   status: string;
 
+  // Spec 154, REQ-1
+  @Field(() => Boolean, { description: 'True when the album files as a compilation (REQ-1).' })
+  compilation: boolean;
+
   @Field(() => Int)
   downloadedTrackCount?: number;
 }

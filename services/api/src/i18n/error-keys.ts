@@ -166,6 +166,8 @@ export const ERROR_KEYS = {
   SETTING_EXPECTED_CRON: 'error.setting.expected_cron',
   // Spec 128, REQ-1
   SETTING_EXPECTED_FOLDER_NAME: 'error.setting.expected_folder_name',
+  // Spec 154, REQ-5
+  SETTING_EXPECTED_ALBUM_ARTIST: 'error.setting.expected_album_artist',
   // Spec 138, NFR-2
   SETTING_OUT_OF_RANGE: 'error.setting.out_of_range',
   LANGUAGE_DUPLICATE: 'error.language.duplicate',

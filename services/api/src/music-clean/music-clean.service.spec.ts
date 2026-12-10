@@ -14,6 +14,7 @@ import {
 } from '@/music-acquisition/testing/music-harness';
 import { createCleanRun } from '@/music-acquisition/clean-run';
 import { MusicCleanService } from './music-clean.service';
+import { TrackArtistLinksService } from '@/music/track-artist-links.service';
 
 // This suite exists because a clean deletes library files on the api's word (Spec 146, REQ-3
 // REQ-4 REQ-5 REQ-7 REQ-11 NFR-2): an item created for an adopted track deletes the user's own
@@ -545,7 +546,8 @@ describe('MusicCleanService', () => {
         h.replacer,
         h.convertQueue as unknown as MusicConvertQueueService,
         h.titleStatus as unknown as TitleStatusService,
-      );
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
+    );
       library.applyPendingSwitch.mockImplementation((id: number) =>
         real.applyPendingSwitch(id),
       );

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { MusicCatalogLinkReason, MusicCatalogSource } from '@prisma/client';
+import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
@@ -44,6 +44,8 @@ import {
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { ArtistImagesService } from './artist-images.service';
+import { createArtistRow } from './artist-rows';
+import { TrackArtistLinksService } from './track-artist-links.service';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
@@ -196,6 +198,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     private readonly catalog: CatalogSourcesService,
     private readonly enrichment: MusicEnrichmentService,
     private readonly catalogLinks: MusicCatalogLinkService,
+    private readonly trackArtists: TrackArtistLinksService,
   ) {}
 
   // Spec 125, NFR-3 AC-14
@@ -1200,31 +1203,14 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
   private async ensureArtist(artist: CatalogArtist): Promise<number> {
     const genreLinks = await this.ensureGenres(artist.genres);
     try {
-      const created = await this.prisma.musicArtist.create({
-        data: {
-          mbid: artist.mbid,
-          source: artist.source,
-          name: artist.name,
-          sortName: artist.sortName,
-          disambiguation: artist.disambiguation,
-          artistType: artist.artistType,
-          country: artist.country,
-          genres: { createMany: { data: genreLinks } },
-          // Spec 140, REQ-9
-          catalogLinks: {
-            create: {
-              source: artist.source,
-              sourceId: artist.sourceId,
-              sourceUrl: artist.sourceUrl,
-              linkedBy: MusicCatalogLinkReason.REGISTRATION,
-            },
-          },
-        },
-        select: { id: true },
+      const id = await createArtistRow(this.prisma, artist, genreLinks, {
+        source: artist.source,
+        sourceId: artist.sourceId,
+        sourceUrl: artist.sourceUrl,
       });
       // Spec 130, REQ-1
-      void this.images.lookup(created.id);
-      return created.id;
+      void this.images.lookup(id);
+      return id;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const racedId = await this.findArtistId(artist.source, artist.sourceId);
@@ -1268,6 +1254,10 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
             editionMbid: content.editionMbid,
             barcode: content.barcode,
             tracksSyncedAt: new Date(),
+            // Spec 154, REQ-1 REQ-2
+            compilation: content.compilation,
+            // Spec 154, REQ-12
+            creditedArtistsBackfilledAt: new Date(),
             // Spec 128, NFR-6
             metadataBackfilledAt: new Date(),
             // Spec 139, NFR-3
@@ -1307,6 +1297,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         }
         return album.id;
       });
+      // Spec 154, REQ-11 REQ-12
+      if (content.compilation) await this.trackArtists.link(albumId);
       // Spec 140, REQ-13; Spec 142, REQ-8
       if (content.source !== MusicCatalogSource.DISCOGS) this.enrichDetached(albumId);
       return { id: albumId, created: true };

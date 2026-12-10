@@ -773,6 +773,8 @@ The four MBID fields of `MusicFileTags` are nullable and `artistMbids` may be em
 
 ## Music retag (`144-music-album-retag`)
 
+Since `154`, `music_tag.py` writes `ARTISTS` from `MusicFileTags.artists` (Vorbis repeated, ID3 `TXXX:ARTISTS` joined with `/`, MP4 freeform values, nothing when empty); the worker never splits a credit.
+
 `jobs/music-retag.job.ts` is the only in-place writer of a library music file (constitution Article
 XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before and after, never
 writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and

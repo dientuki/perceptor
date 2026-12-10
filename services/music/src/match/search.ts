@@ -121,12 +121,20 @@ async function readAlbum(yt: Innertube, id: string): Promise<Album> {
   };
 }
 
+const VARIOUS_ARTISTS = /^various artists$/i;
+
+// Spec 154, REQ-10
+function filedUnder(track: TrackQuery, recordArtist: string): boolean {
+  return track.compilation ? VARIOUS_ARTISTS.test(recordArtist.trim()) : sameArtist(track, recordArtist);
+}
+
 function albumCandidates(track: TrackQuery, album: Album): SearchCandidate[] {
-  if (!album.artist || !sameArtist(track, album.artist)) return [];
+  if (!album.artist || !filedUnder(track, album.artist)) return [];
   return album.tracks
     .filter((item) => item.item_type === 'song')
     .flatMap((item) => {
-      const artists = people(item).length > 0 ? people(item) : [{ name: album.artist as string }];
+      const fallback = track.compilation ? [] : [{ name: album.artist as string }];
+      const artists = people(item).length > 0 ? people(item) : fallback;
       const candidate = toCandidate({ ...item, artists, album: { name: album.title } }, 'SONG');
       return candidate ? [{ ...candidate, thumbnailUrl: candidate.thumbnailUrl ?? album.thumbnailUrl }] : [];
     })
@@ -141,7 +149,8 @@ async function searchAlbumTracks(
   pacer: Pacer,
 ): Promise<SearchCandidate[]> {
   if (!track.albumTitle) return [];
-  const query = asciiPunctuation(`${track.artistName} ${shortAlbumName(track.albumTitle)}`);
+  const record = shortAlbumName(track.albumTitle);
+  const query = asciiPunctuation(track.compilation ? record : `${track.artistName} ${record}`);
   const results = await cached(albumSearches, query, async () =>
     shelfItems((await pacer.run(() => yt.music.search(query, { type: 'album' }), signal)).contents),
   );
@@ -151,7 +160,7 @@ async function searchAlbumTracks(
       item.id &&
       item.title &&
       plausibleRecord(track, item.title) &&
-      (!item.author || sameArtist(track, item.author.name)),
+      (!item.author || filedUnder(track, item.author.name)),
   );
   for (const item of plausible.slice(0, MAX_ALBUM_READS)) {
     const id = item.id as string;

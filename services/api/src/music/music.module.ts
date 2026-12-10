@@ -25,6 +25,10 @@ import { MusicDisambiguationBackfillService } from './music-disambiguation-backf
 import { ArtistImagesService } from './artist-images.service';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
+import { TrackArtistLinksService } from './track-artist-links.service';
+import { MusicCompilationService } from './music-compilation.service';
+import { MusicCompilationResolver } from './music-compilation.resolver';
+import { MusicTrackArtistsBackfillService } from './music-track-artists-backfill.service';
 import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
 import { MusicAlbumDedupService } from './music-album-dedup.service';
 
@@ -60,6 +64,13 @@ import { MusicAlbumDedupService } from './music-album-dedup.service';
     CatalogSourcesService,
     MusicCatalogLinkService,
     MusicEnrichmentService,
+    // Spec 154, T006
+    TrackArtistLinksService,
+    // Spec 154, T010
+    MusicCompilationService,
+    MusicCompilationResolver,
+    // Spec 154, T012
+    MusicTrackArtistsBackfillService,
     MusicCatalogBackfillService,
     // Spec 150, REQ-8
     MusicAlbumDedupService,

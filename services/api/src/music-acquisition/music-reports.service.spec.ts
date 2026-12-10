@@ -99,6 +99,39 @@ describe('MusicReportsService', () => {
       });
     });
 
+    // Spec 154, REQ-10
+    it.each<[string, unknown, string | null, string]>([
+      [
+        'the first credited artist',
+        [
+          { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+          { name: 'Mikey Dread', mbid: null, source: 'SPOTIFY', sourceId: null },
+        ],
+        'Seal, Mikey Dread',
+        'Seal',
+      ],
+      ['the credit when none is separated', [], 'Seal, Mikey Dread', 'Seal, Mikey Dread'],
+      ['the album artist when there is no credit', [], null, 'Soda Stereo'],
+    ])('searches a compilation track under %s', async (_label, creditedArtists, artistCredit, expected) => {
+      h.album.compilation = true;
+      Object.assign(h.tracks[0], { creditedArtists, artistCredit });
+
+      const details = await h.reports.details(row().id);
+
+      expect(details.artistName).toBe(expected);
+      expect(details.compilation).toBe(true);
+    });
+
+    // Spec 154, REQ-3
+    it('keeps the album artist for any other album, whatever the track credit says', async () => {
+      Object.assign(h.tracks[0], {
+        creditedArtists: [{ name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null }],
+        artistCredit: 'Seal',
+      });
+
+      expect((await h.reports.details(row().id)).artistName).toBe('Soda Stereo');
+    });
+
     // Spec 139, REQ-5
     it('serves the recording disambiguation so a live recording can match its live candidates', async () => {
       const live = 'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';

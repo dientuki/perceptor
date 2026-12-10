@@ -1551,3 +1551,10 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   and `onApplicationBootstrap` recover a `COMPLETED` run whose target is still pending.
 - `music/` still must not import `music-clean/`.
 
+## Music compilations and track artists (`154-music-compilations-album-artist`)
+
+- `MusicAlbum.compilation` is derived once in `createAlbum()` from the catalog and is the only thing filing, tags and the YouTube match read. `isVariousArtists` is just one input.
+- `MusicTrack.creditedArtists` holds the artists the catalog separates, for every track (`music/track-artists.ts`). Never split a credit string by guessing; Spotify's separator is `,` + U+00A0 and is read before whitespace normalization.
+- `music/track-artist-links.service.ts` links a compilation's artists (`MusicTrackArtist`); an Apple album only after enrichment. `listedArtistWhere` is for listing only, never for `removeArtist`. A linked artist is never dropped.
+- A changed `music_compilations_album_artist` only stamps `retagOwedAt`; `music-acquisition/music-owed-retag.service.ts` (cron and boot) starts the retags through `createRetag` when each album is idle.
+- `musicTrackDownloadDetails.artistName` is the track's first artist for a compilation: matching against "Various Artists" finds nothing.

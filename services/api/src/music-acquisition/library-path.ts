@@ -48,15 +48,15 @@ export function safeSegment(name: string, maxBytes: number = MAX_SEGMENT_BYTES):
 export interface AlbumFolderInput {
   layout: MusicLibraryLayout;
   artistName: string;
-  artistMbid: string | null;
+  compilation: boolean;
   albumTitle: string;
   year: number | null;
   compilationsFolder: string;
 }
 
-// Spec 128, REQ-3 REQ-4 REQ-5
+// Spec 128, REQ-3 REQ-4 REQ-5; Spec 154, REQ-3
 export function albumFolder(input: AlbumFolderInput): string {
-  const artist = isVariousArtists(input.artistMbid)
+  const artist = input.compilation
     ? safeSegment(input.compilationsFolder)
     : safeSegment(input.artistName);
   const withYear = input.layout !== 'perceptor' && input.year !== null;

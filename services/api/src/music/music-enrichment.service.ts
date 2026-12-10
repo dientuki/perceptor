@@ -36,7 +36,14 @@ import {
 import { coverUrl } from './cover';
 import { isCatalogNotFound, MusicCatalogLinkService } from './music-catalog-link.service';
 import { isMusicReleaseGroup } from './release-group-filter';
-import { catalogSources, ensureGenres, isUniqueViolation, yearOf } from './rows';
+import { TrackArtistLinksService } from './track-artist-links.service';
+import {
+  catalogSources,
+  creditedArtistData,
+  ensureGenres,
+  isUniqueViolation,
+  yearOf,
+} from './rows';
 
 const PROBE_TIMEOUT_MS = 10_000;
 const DISCOGRAPHY_TTL_MS = 10 * 60 * 1000;
@@ -127,6 +134,7 @@ export class MusicEnrichmentService {
     private readonly musicBrainz: MusicBrainzClient,
     private readonly catalogLinks: MusicCatalogLinkService,
     private readonly redis: RedisService,
+    private readonly trackArtists: TrackArtistLinksService,
   ) {}
 
   // Spec 140, NFR-1
@@ -154,6 +162,8 @@ export class MusicEnrichmentService {
     if (knownGroupMbid === null) return false;
     const enabled = await this.catalog.enabledSources();
     await this.matchMusicBrainz(album, enabled, { complete: true }, knownGroupMbid);
+    // Spec 154, REQ-12
+    if (album.mbid !== null) await this.trackArtists.link(albumId);
     return album.mbid !== null;
   }
 
@@ -237,6 +247,8 @@ export class MusicEnrichmentService {
       release = null;
       await this.replaceMatch(album, guard, null, appleGenre);
     }
+    // Spec 154, REQ-12
+    await this.trackArtists.link(albumId);
     if (!release) {
       this.logger.log(`Album ${album.id} (${album.title}): no single MusicBrainz release matches`);
       return;
@@ -342,6 +354,8 @@ export class MusicEnrichmentService {
         data: { enrichmentCheckedAt: new Date() },
       });
     }
+    // Spec 154, REQ-10 REQ-12
+    if (!checked) await this.trackArtists.link(album.id);
     return state.complete;
   }
 
@@ -706,6 +720,8 @@ export class MusicEnrichmentService {
           isrcs: theirs.isrcs,
           ...(theirs.artistCredit !== null && { artistCredit: theirs.artistCredit }),
           artistMbids: theirs.artistMbids,
+          // Spec 154, REQ-10
+          ...(theirs.artists?.length ? { creditedArtists: creditedArtistData(theirs.artists) } : {}),
           recordingDisambiguation: theirs.recordingDisambiguation?.slice(0, 512) ?? null,
         },
       });

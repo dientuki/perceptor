@@ -66,6 +66,8 @@ const DEFAULTS: Record<string, Row> = {
     youtubeChosenByUser: false,
     durationMs: null,
     isrcs: [],
+    // Spec 154, T008
+    creditedArtists: [],
     filePath: null,
     fileAdopted: false,
   },
@@ -74,6 +76,10 @@ const DEFAULTS: Record<string, Row> = {
     firstReleaseDate: null,
     libraryFolder: null,
     torrentFallbackAt: null,
+    // Spec 154, T009
+    compilation: false,
+    retagOwedAt: null,
+    retagOwedById: null,
   },
   // Spec 130, T003
   musicArtist: { logoUrl: null, thumbUrl: null, imagesCheckedAt: null },

@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **97** de 154 |
-| ACs pendientes | **776** |
+| ACs pendientes | **772** |
 | ACs totales del proyecto | 1927 |
-| ACs verificados | 1151 (60%) |
+| ACs verificados | 1155 (60%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,7 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 154 | music-compilations-album-artist | Approved | 13/13 | 1, 2, 3, 3b, 4, 4b, 5, 5b, 5c, 5d, 6, 7, 8 | **Nada: no esta implementada.** `Draft` sin plan ni tareas. |
+| 154 | music-compilations-album-artist | Implemented | 9/13 | 1, 2, 3, 3b, 4, 4b, 5b, 5c, 6 | **Una corrida de pipeline.** Corrida parcial hecha (2026-12-10): *50 First Dates* con 5 de 13 temas archivados, etiquetas Opus leidas, retag por setting con reinicio de `api`. Falta: albumes de Apple (AC-1, AC-2, AC-3b), *Smash* y los 8 temas `no_match` (AC-3), un archivo adoptado (AC-4), un tema que se archive despues del guardado (AC-4b), un segundo usuario (AC-5b), MP3 en vivo (AC-5c) y un album *Various Artists* previo a la migracion (AC-6). Todo eso esta cubierto por tests unitarios. |
 | 153 | music-cover-quality-rework | Implemented | 1/13 | 13 | **Una corrida de pipeline.** Falta bajar un segundo album mientras corre el rework y ver que espera en `ENCODING` y despues se archiva. La pasada del 2026-12-10 bajo un solo album a pedido; AC-1 a AC-12 observados ahi. |
 | 152 | spotify-album-link-register-only | Implemented | 1/7 | 7 | **Un bloqueo real de YouTube.** AC-7 pide la cola `music` en `PAUSED` por un bloqueo, que no se puede provocar a pedido. AC-1 a AC-6 se vieron en dev (2026-12-10, `Music-dev`); la mitad unitaria de AC-7 pasa (el link de album resuelve con una descarga retenida en `PAUSED`). |
 | 149 | music-youtube-pacing-cookies | Implemented | 1/11 | 4 | **Material de YouTube a mano.** AC-4 pide un `cookies.txt` que YouTube rechace (vencido o falso), subido por el usuario en Settings → Música. El resto se vio en dev con cookies reales; la mitad unitaria de la 4 está verde (`music-track.job.spec.ts`). |
@@ -130,14 +130,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 776 ACs pendientes no son 776 problemas distintos. Se reducen a 40 destrabes, y los dos primeros se llevan el 40%:
+Los 772 ACs pendientes no son 772 problemas distintos. Se reducen a 40 destrabes, y los dos primeros se llevan el 42%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Una corrida de pipeline | 234 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153 |
+| Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
 | Sin clasificar | 80 | 094, 095, 096, 097, 100, 121 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
-| Nada: no esta implementada | 48 | 081, 105, 120, 154 |
+| Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
 | Un indexer de musica en Prowlarr | 32 | 131, 132 |
 | Stack vivo con servidor de medios | 31 | 107, 108 |

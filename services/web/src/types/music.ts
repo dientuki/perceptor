@@ -89,6 +89,12 @@ export interface MusicSearchResults {
   unavailableSources: MusicCatalogSource[];
 }
 
+// Spec 154, REQ-10 REQ-11
+export interface MusicTrackArtist {
+  name: string;
+  artist: { id: string } | null;
+}
+
 export interface MusicTrack {
   id: string;
   recordingMbid: string | null;
@@ -109,6 +115,8 @@ export interface MusicTrack {
   lastError: DownloadError | null;
   // Spec 128, REQ-12
   artistCredit: string | null;
+  // Spec 154, REQ-10
+  artists: MusicTrackArtist[];
   // Spec 126, REQ-2; Spec 131, REQ-2
   source: string | null;
   // Spec 146, REQ-2 REQ-4
@@ -142,6 +150,12 @@ export interface MusicArtistSummary {
   thumbUrl: string | null;
 }
 
+// Spec 154, REQ-14
+export interface MusicArtistAppearance {
+  album: MusicAlbumSummary;
+  tracks: Pick<MusicTrack, "id" | "title">[];
+}
+
 export interface MusicArtist extends MusicArtistSummary {
   source: MusicCatalogSource;
   catalogLinks: MusicCatalogLink[];
@@ -149,6 +163,8 @@ export interface MusicArtist extends MusicArtistSummary {
   followed: boolean;
   discographyPending: boolean;
   albums: MusicAlbumSummary[];
+  // Spec 154, REQ-14
+  appearsOn: MusicArtistAppearance[];
 }
 
 // Spec 144, REQ-9
@@ -233,6 +249,8 @@ export interface MusicAlbumClean {
 export interface MusicAlbum extends MusicAlbumSummary {
   firstReleaseDate: string | null;
   genres: string[];
+  // Spec 154, REQ-1
+  compilation: boolean;
   editionMbid: string | null;
   // Spec 142, REQ-6
   editionSourceId: string | null;
@@ -305,6 +323,9 @@ export type MusicRemovalResult = TitleRemovalResult;
 export type MusicAlbumGenresResult =
   | { success: true; genres: string[] }
   | MusicActionError;
+
+// Spec 154, REQ-4
+export type MusicAlbumCompilationResult = { success: true } | MusicActionError;
 
 // Spec 144, REQ-5
 export type MusicAlbumRetagResult = { success: true } | MusicActionError;

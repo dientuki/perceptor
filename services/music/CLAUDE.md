@@ -34,7 +34,7 @@ music-track-<id>`, one attempt, removed on complete/fail.
 `music-track.job.ts` (`runMusicTrack` holds the logic; `handleMusicTrack` wraps it for BullMQ):
 
 1. `musicTrackDownloadDetails(id)`: artist, album, title, duration, `youtubeVideoId`, `outputDir`,
-   `youtubeCookies`, `recordingDisambiguation` (`139`, copied into the `TrackQuery`). `outputDir` is a resolved container directory inside the downloads root,
+   `youtubeCookies`, `recordingDisambiguation` (`139`) and `compilation` (`154`), both copied into the `TrackQuery`. `outputDir` is a resolved container directory inside the downloads root,
    never built from env (Article V). `api` does not create it; the job `mkdir -p`s it.
 2. `musicTrackDownloadStarted(id)`.
 3. With no `youtubeVideoId`: `src/match/search.ts` (youtubei.js, a song search plus a video search,
@@ -144,6 +144,10 @@ result kind, penalises version markers (live, cover, karaoke…) absent from the
 - **Duration window per kind (REQ-6).** A `SONG` passes within `max(8 s, 4 %)`
   (`songToleranceMinMs`/`songToleranceRatio`); `VIDEO` and `UPLOAD` keep `max(3 s, 2 %)`. The
   slope beyond the window is relative to that kind's window.
+- **Compilation album lookup (`154`).** With `compilation` true, the album lookup searches the album
+  title alone and accepts only a record YouTube files under `Various Artists`; `artistName` is then
+  the track's own artist, and a listed row with no artist of its own is ignored. A row YouTube Music
+  lists as unavailable has no id and cannot be matched.
 - **Same-album window (REQ-6a, Amendments 0.3.0).** `search.ts` keeps a `SONG` result's album
   (`SearchCandidate.album`, never sent to `api`). A `SONG` whose album matches the track's album
   (`sameAlbum`: normalized like titles, so `Pt. 2` = `Pt. II`, dice at the threshold) passes within

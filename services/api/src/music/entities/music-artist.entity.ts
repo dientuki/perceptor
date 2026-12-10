@@ -2,6 +2,7 @@ import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { MusicAlbum } from './music-album.entity';
 import { MusicCatalogSource } from './music-catalog.enum';
 import { MusicCatalogLink } from './music-catalog-link.entity';
+import { MusicArtistAppearance } from './music-artist-appearance.entity';
 
 // Spec 125, REQ-6 REQ-10 REQ-13
 @ObjectType()
@@ -61,4 +62,10 @@ export class MusicArtist {
     description: 'Every registered album of this artist, owned by the caller or not.',
   })
   albums?: MusicAlbum[];
+
+  // Spec 154, REQ-14
+  @Field(() => [MusicArtistAppearance], {
+    description: 'Compilations the caller owns with a track linked to this artist (REQ-14).',
+  })
+  appearsOn?: MusicArtistAppearance[];
 }

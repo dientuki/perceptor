@@ -8,6 +8,8 @@ import { PYTHON_CHECKOUT_DIR, PYTHON_IMAGE_DIR, resolvePythonScript, runPythonSc
 export interface MusicFileTags {
   title: string;
   artist: string;
+  // Spec 154, REQ-15 NFR-2
+  artists: string[];
   albumArtist: string;
   album: string;
   trackNumber: number;

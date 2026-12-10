@@ -9,7 +9,7 @@
 // audio-packet MD5 before and after. It needs python3, mutagen and ffmpeg, which
 // the worker image has; elsewhere it is skipped with the reason logged.
 
-// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6; Spec 153, REQ-6 NFR-7
+// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6; Spec 153, REQ-6 NFR-7; Spec 154, REQ-15 AC-5c
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -48,6 +48,7 @@ if (missing) {
 const FULL: MusicFileTags = {
   title: 'Enter Sandman',
   artist: 'Metallica feat. Michael Kamen',
+  artists: ['Metallica', 'Michael Kamen'],
   albumArtist: 'Metallica',
   album: 'S&M',
   trackNumber: 9,
@@ -71,6 +72,7 @@ const FULL: MusicFileTags = {
 
 const MINIMAL: MusicFileTags = {
   ...FULL,
+  artists: [],
   year: null,
   genres: [],
   isrc: null,
@@ -257,6 +259,15 @@ function probe(path: string): Probe {
 function readback(path: string, ext: Ext): Record<string, any> {
   const kind = ext === 'm4a' ? 'mp4' : ext === 'mp3' ? 'mp3' : 'vorbis';
   return JSON.parse(run('python3', ['-I', '-c', READBACK, path, kind]));
+}
+
+function artistsTag(back: Record<string, any>, ext: Ext): string[] | undefined {
+  const key = ext === 'mp3' ? 'TXXX:ARTISTS' : ext === 'm4a' ? '----:com.apple.iTunes:ARTISTS' : 'ARTISTS';
+  return back[key] as string[] | undefined;
+}
+
+function storedArtists(ext: Ext, artists: string[]): string[] {
+  return ext === 'mp3' ? [artists.join('/')] : artists;
 }
 
 function embeddedPicture(path: string): string {
@@ -480,6 +491,45 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
     });
   });
 
+  // Spec 154, REQ-15 AC-5c
+  describe.each(SAMPLES.map((s) => s.ext))('%s ARTISTS', (ext) => {
+    const CREDITED: MusicFileTags = { ...FULL, artist: 'Seal, Mikey Dread', artists: ['Seal', 'Mikey Dread'] };
+
+    const retag = (path: string, tags: MusicFileTags) =>
+      writeMusicTags(
+        { path, tags, coverPath: null, keepProvenance: true, keepCoverWhenNone: true },
+        new AbortController().signal,
+      );
+
+    it('writes one value per artist beside the full credit and keeps the packets', async () => {
+      const { part, before, after } = await tagged(ext, CREDITED, null, 'artists');
+      expect(after).toBe(before);
+      expect(artistsTag(readback(part, ext), ext)).toEqual(storedArtists(ext, ['Seal', 'Mikey Dread']));
+      expect(probe(part).tags.artist).toBe('Seal, Mikey Dread');
+    });
+
+    it('writes no ARTISTS key for an empty list', async () => {
+      const { part } = await tagged(ext, { ...CREDITED, artists: [] }, null, 'artists-empty');
+      expect(Object.keys(readback(part, ext)).filter((key) => /artists$/i.test(key))).toEqual([]);
+      expect(probe(part).tags.artist).toBe('Seal, Mikey Dread');
+    });
+
+    it('leaves exactly the new list on a retag, or none, never a duplicate of the old one', async () => {
+      const { part, before } = await tagged(ext, CREDITED, null, 'artists-retag');
+
+      await retag(part, CREDITED);
+      await retag(part, CREDITED);
+      expect(artistsTag(readback(part, ext), ext)).toEqual(storedArtists(ext, ['Seal', 'Mikey Dread']));
+
+      await retag(part, { ...CREDITED, artists: ['UB40'] });
+      expect(artistsTag(readback(part, ext), ext)).toEqual(['UB40']);
+
+      await retag(part, { ...CREDITED, artists: [] });
+      expect(artistsTag(readback(part, ext), ext)).toBeUndefined();
+      expect(audioMd5(part)).toBe(before);
+    });
+  });
+
   // Spec 144, REQ-6 REQ-7
   describe.each(SAMPLES.map((s) => s.ext))('%s retag', (ext) => {
     const seeded = {
@@ -590,6 +640,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
 
       const after = snapshot(path);
       expect(after.other).toEqual(before.other);
+      expect(artistsTag(readback(path, ext), ext)).toEqual(storedArtists(ext, FULL.artists));
       expect(audioMd5(path)).toBe(audioBefore);
       expect(after.pictures).toEqual(
         [

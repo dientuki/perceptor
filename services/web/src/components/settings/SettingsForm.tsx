@@ -126,6 +126,15 @@ export default function SettingsForm({
     setMessageDismissed(false);
   }
 
+  // Spec 154, AC-7
+  const albumArtistError =
+    !messageDismissed &&
+    state &&
+    "error" in state &&
+    state.errorKey === "error.setting.expected_album_artist"
+      ? (state.error ?? null)
+      : null;
+
   const getSettingValue = (key: string) =>
     settings.find((setting) => setting.key === key)?.value ?? "";
   // Spec 131, REQ-10
@@ -260,6 +269,10 @@ export default function SettingsForm({
             <MusicLibraryPanel
               libraryLayout={getSettingValue("music_library_layout")}
               compilationsFolder={getSettingValue("music_compilations_folder")}
+              compilationsAlbumArtist={getSettingValue(
+                "music_compilations_album_artist",
+              )}
+              compilationsAlbumArtistError={albumArtistError}
             />
             <MusicTagsPanel
               coverSize={getSettingValue("music_cover_size")}
@@ -311,11 +324,15 @@ export default function SettingsForm({
           </div>
         </div>
 
-        {!messageDismissed && state && "error" in state && state.error && (
-          <p className="mt-6 rounded-lg bg-error-50 p-3 text-error-500 dark:bg-error-500/10">
-            {state.error}
-          </p>
-        )}
+        {!messageDismissed &&
+          state &&
+          "error" in state &&
+          state.error &&
+          !(albumArtistError && activeTab === "music") && (
+            <p className="mt-6 rounded-lg bg-error-50 p-3 text-error-500 dark:bg-error-500/10">
+              {state.error}
+            </p>
+          )}
 
         {!messageDismissed && state && "success" in state && state.success && (
           <p className="mt-6 text-success-500">{t("saved")}</p>

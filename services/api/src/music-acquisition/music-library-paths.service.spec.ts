@@ -21,6 +21,7 @@ type Album = {
   libraryFolder: string | null;
   title: string;
   firstReleaseDate: string | null;
+  compilation?: boolean;
   artist: { name: string; mbid: string };
 };
 
@@ -140,6 +141,22 @@ describe('MusicLibraryPathsService', () => {
       albums[0].libraryFolder = 'Old/daft punk/Discovery';
       settings.path_music = 'Elsewhere';
       await expect(service.folderFor(1)).resolves.toBe('Old/daft punk/Discovery');
+    });
+
+    // Spec 154, REQ-3
+    it('files a compilation with no MusicBrainz id under the compilations folder', async () => {
+      albums[0].compilation = true;
+      albums[0].artist = { name: 'Various Artists', mbid: '' };
+
+      await expect(service.folderFor(1)).resolves.toBe('Music/Recopilaciones/discovery');
+    });
+
+    // Spec 154, REQ-8
+    it('keeps the folder of the first filing when the compilation flag flips afterwards', async () => {
+      await service.fixFolder(1, await service.folderFor(1));
+      albums[0].compilation = true;
+
+      await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/Discovery');
     });
 
     it('refuses a folder that would go through a symlink pointing outside the root', async () => {

@@ -1280,3 +1280,7 @@ The album page's acquisition control is `AlbumAcquisitionButtons`, which reuses 
 ## Music album union (`148-apple-album-musicbrainz-editions`)
 
 `ReenrichAlbumButton` (copied from `RefreshDiscographyButton`) calls `reenrichMusicAlbumAction` on the album page for `ITUNES`/`SPOTIFY` albums, shows errors inline and hints at "Actualizar etiquetas" when files are filed. `EditionButton` also shows for a `SPOTIFY` album with `mbid`, and `EditionModal` prefixes each row with its catalog (`music.edition.source.*`).
+
+## Music compilations (`154-music-compilations-album-artist`)
+
+The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAction` and falls back to the stored value on a refusal. The artist page has the "Aparece en" group and hides "Quitar" unless followed or some album is `inLibrary`; `ArtistHeader`'s `empty` drops the card for an appearance-only artist with nothing to show. `music_compilations_album_artist` is sent even when blank so `api` can refuse it.

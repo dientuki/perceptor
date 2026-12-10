@@ -177,6 +177,7 @@ export async function runMusicTrack(
         albumTitle: details.albumTitle,
         durationMs: details.durationMs,
         recordingDisambiguation: details.recordingDisambiguation,
+        compilation: details.compilation,
       };
       let found: SearchCandidate[];
       try {

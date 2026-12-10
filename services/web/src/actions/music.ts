@@ -24,6 +24,7 @@ import type {
   MusicAddResult,
   MusicAlbum,
   MusicAlbumCleanResult,
+  MusicAlbumCompilationResult,
   MusicAlbumGenresResult,
   MusicAlbumRetagResult,
   MusicAlbumSort,
@@ -77,6 +78,10 @@ const TRACK_FIELDS = `
   audioCodec
   audioBitrateKbps
   artistCredit
+  artists {
+    name
+    artist { id }
+  }
   source
   cleanable
   lastError {
@@ -228,6 +233,15 @@ const MUSIC_ARTIST_QUERY = `
       albums {
         ${ALBUM_SUMMARY_FIELDS}
       }
+      appearsOn {
+        album {
+          ${ALBUM_SUMMARY_FIELDS}
+        }
+        tracks {
+          id
+          title
+        }
+      }
     }
   }
 `;
@@ -247,6 +261,7 @@ const MUSIC_ALBUM_QUERY = `
       downloadedTrackCount
       otherOwners
       genresEdited
+      compilation
       lastRetag {
         ${RETAG_FIELDS}
       }
@@ -332,6 +347,15 @@ const SET_MUSIC_ALBUM_GENRES_MUTATION = `
     setMusicAlbumGenres(albumId: $albumId, genres: $genres) {
       id
       genres
+    }
+  }
+`;
+
+// Spec 154, REQ-4
+const SET_MUSIC_ALBUM_COMPILATION_MUTATION = `
+  mutation SetMusicAlbumCompilation($albumId: ID!, $compilation: Boolean!) {
+    setMusicAlbumCompilation(albumId: $albumId, compilation: $compilation) {
+      id
     }
   }
 `;
@@ -690,6 +714,20 @@ export async function setMusicAlbumGenresAction(
   if (!album) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, genres: album.genres };
+}
+
+// Spec 154, REQ-4 REQ-7
+export async function setMusicAlbumCompilationAction(
+  albumId: string,
+  compilation: boolean,
+): Promise<MusicAlbumCompilationResult> {
+  const result = await runMutation<{
+    setMusicAlbumCompilation: { id: number } | null;
+  }>(SET_MUSIC_ALBUM_COMPILATION_MUTATION, { albumId, compilation });
+  if ("error" in result) return result;
+  if (!result.data.setMusicAlbumCompilation) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
 }
 
 // Spec 144, REQ-5

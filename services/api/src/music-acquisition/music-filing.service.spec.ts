@@ -220,6 +220,7 @@ describe('MusicFilingService', () => {
           genres: ['pop', 'alternative', 'rock'],
           isrc: 'ARF2',
           compilation: false,
+          artists: [],
           recordingMbid: 'recording-2',
           releaseMbid: 'edition-mbid',
           releaseGroupMbid: 'release-group-mbid',

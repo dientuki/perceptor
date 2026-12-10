@@ -31,6 +31,7 @@ export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
           tags {
             title
             artist
+            artists
             albumArtist
             album
             trackNumber

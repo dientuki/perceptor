@@ -15,6 +15,13 @@ export class MusicTrackDownloadDetails {
   @Field()
   albumTitle: string;
 
+  // Spec 154, REQ-10
+  @Field({
+    description:
+      "The album's stored compilation flag; the service then looks the record up under Various Artists.",
+  })
+  compilation: boolean;
+
   @Field()
   trackTitle: string;
 

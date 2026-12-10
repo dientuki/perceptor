@@ -26,6 +26,9 @@ export const PENDING_SWITCH = {
 
 type Check = (value: unknown) => boolean;
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const isString: Check = (value) => typeof value === 'string';
 const isNumber: Check = (value) => Number.isInteger(value);
 const isStringOrNull: Check = (value) => value === null || isString(value);
@@ -58,13 +61,19 @@ const ALBUM_SHAPE: Record<keyof EditionSwitchAlbum, Check> = {
   enrichedFrom: (value) => Array.isArray(value) && value.every(isSource),
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isArtist: Check = (value) =>
+  isObject(value) &&
+  isString(value.name) &&
+  isStringOrNull(value.mbid) &&
+  isSource(value.source) &&
+  isStringOrNull(value.sourceId);
 
 function isTrack(value: unknown): boolean {
   if (!isObject(value)) return false;
-  const { sourceTrackId } = value;
+  const { sourceTrackId, artists } = value;
   return (
+    // Spec 154, REQ-12
+    (artists === undefined || (Array.isArray(artists) && artists.every(isArtist))) &&
     (sourceTrackId === undefined || isStringOrNull(sourceTrackId)) &&
     Object.entries(TRACK_SHAPE).every(([key, check]) => check(value[key]))
   );
@@ -91,6 +100,7 @@ export function serializeEditionSwitchTarget(
     isrcs: track.isrcs ?? [],
     artistCredit: track.artistCredit ?? null,
     artistMbids: track.artistMbids ?? [],
+    artists: track.artists ?? [],
     recordingDisambiguation: track.recordingDisambiguation ?? null,
   }));
   return JSON.parse(

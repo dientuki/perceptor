@@ -99,6 +99,9 @@ def vorbis_entries(tags, provenance=None):
 
     put("TITLE", tags.get("title"))
     put("ARTIST", tags.get("artist"))
+    # Spec 154, REQ-15
+    for name in strings(tags.get("artists") or []):
+        entries.append(("ARTISTS", name))
     put("ALBUMARTIST", tags.get("albumArtist"))
     put("ALBUM", tags.get("album"))
     put("TRACKNUMBER", tags.get("trackNumber"))
@@ -209,6 +212,8 @@ def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
         if present(value):
             id3.add(TXXX(encoding=3, desc=desc, text=[text(value)]))
 
+    # Spec 154, REQ-15
+    txxx("ARTISTS", "/".join(strings(tags.get("artists") or [])))
     txxx("MusicBrainz Album Id", tags.get("releaseMbid"))
     txxx("MusicBrainz Release Group Id", tags.get("releaseGroupMbid"))
     artist_mbids = strings(tags.get("artistMbids") or [])
@@ -262,6 +267,8 @@ def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
         atoms["\xa9gen"] = genres
     if tags.get("compilation") is True:
         atoms["cpil"] = True
+    # Spec 154, REQ-15
+    freeform("ARTISTS", tags.get("artists") or [])
     freeform("ISRC", [tags.get("isrc")])
     freeform("MusicBrainz Track Id", [tags.get("recordingMbid")])
     freeform("MusicBrainz Album Id", [tags.get("releaseMbid")])

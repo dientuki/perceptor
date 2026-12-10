@@ -6,7 +6,7 @@ import {
   redirectToClearSession,
 } from "@/lib/auth-session";
 import { fetchGraphQL } from "@/lib/graphql-client";
-import { translateGraphQLError } from "@/lib/graphql-error";
+import { toActionError, translateGraphQLError } from "@/lib/graphql-error";
 import type { Setting } from "@/types/settings";
 
 const SETTINGS_QUERY = `
@@ -167,10 +167,13 @@ const CLEARABLE_KEYS = [
   "theaudiodb_api_key",
 ] as const;
 
+// Spec 154, REQ-5 AC-7
+const REQUIRED_KEYS = ["music_compilations_album_artist"] as const;
+
 export async function updateSettingsAction(
   prevState: any,
   formData: FormData,
-): Promise<{ error?: string } | { success: true }> {
+): Promise<{ error?: string; errorKey?: string } | { success: true }> {
   const entries: { key: string; value: string }[] = EDITABLE_KEYS.map(
     (key) => ({ key, value: formData.get(key) }),
   ).filter(
@@ -192,7 +195,7 @@ export async function updateSettingsAction(
     }
   }
 
-  for (const key of CLEARABLE_KEYS) {
+  for (const key of [...CLEARABLE_KEYS, ...REQUIRED_KEYS]) {
     const value = formData.get(key);
     if (typeof value === "string") {
       entries.push({ key, value: value.trim() });
@@ -216,7 +219,7 @@ export async function updateSettingsAction(
 
   if (errors && errors.length > 0) {
     await redirectIfUnauthenticated(errors);
-    return { error: await translateGraphQLError(errors[0]) };
+    return toActionError(errors[0]);
   }
 
   return { success: true };

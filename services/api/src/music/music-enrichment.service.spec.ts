@@ -8,6 +8,7 @@ import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { coverUrl } from './cover';
+import { TrackArtistLinksService } from './track-artist-links.service';
 
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
 const MBID = '22222222-2222-2222-2222-222222222222';
@@ -51,6 +52,7 @@ describe('MusicEnrichmentService', () => {
   let musicBrainz: Record<string, jest.Mock>;
   let links: { link: jest.Mock };
   let redis: { set: jest.Mock; del: jest.Mock };
+  let trackArtists: { link: jest.Mock };
 
   beforeEach(() => {
     genreRows = 0;
@@ -103,6 +105,7 @@ describe('MusicEnrichmentService', () => {
       albumByBarcode: jest.fn().mockResolvedValue(FOUND),
     };
     musicBrainz = {};
+    trackArtists = { link: jest.fn().mockResolvedValue(undefined) };
     links = { link: jest.fn().mockResolvedValue(true) };
     redis = { set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1) };
     fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ status: 404 } as Response);
@@ -112,6 +115,7 @@ describe('MusicEnrichmentService', () => {
       musicBrainz as unknown as MusicBrainzClient,
       links as unknown as MusicCatalogLinkService,
       redis as unknown as RedisService,
+      trackArtists as unknown as TrackArtistLinksService,
     );
   });
 
@@ -205,6 +209,19 @@ describe('MusicEnrichmentService', () => {
     expect(writes()).toEqual([]);
   });
 
+  // Spec 154, REQ-10 REQ-12
+  it('links the track artists only after the album is marked checked', async () => {
+    await service.enrich(5);
+
+    expect(trackArtists.link).toHaveBeenCalledWith(5);
+    const stamp = prisma.musicAlbum.updateMany.mock.calls.findIndex(
+      (call) => 'enrichmentCheckedAt' in call[0].data,
+    );
+    expect(prisma.musicAlbum.updateMany.mock.invocationCallOrder[stamp]).toBeLessThan(
+      trackArtists.link.mock.invocationCallOrder[0],
+    );
+  });
+
   // Spec 142, REQ-7 REQ-8 REQ-9 NFR-4
   describe('MusicBrainz step for an Apple album', () => {
     const RELEASE = {
@@ -268,6 +285,22 @@ describe('MusicEnrichmentService', () => {
     });
 
     const trackWrites = () => (prisma as any).musicTrack.updateMany;
+
+    // Spec 154, REQ-10
+    it('stores the artists MusicBrainz separates for the matched tracks', async () => {
+      const artists = [
+        { name: 'Beckett', mbid: 'artist-1', source: MUSICBRAINZ, sourceId: 'artist-1' },
+        { name: 'X', mbid: 'artist-2', source: MUSICBRAINZ, sourceId: 'artist-2' },
+      ];
+      musicBrainz.release.mockResolvedValue({
+        ...RELEASE,
+        tracks: [{ ...RELEASE.tracks[0], artists }],
+      });
+
+      await service.enrich(5);
+
+      expect(trackWrites().mock.calls[0][0].data.creditedArtists).toEqual(artists);
+    });
 
     it('fills ids, ISRCs, credits and genres but never a title, duration, date or cover', async () => {
       await service.enrich(5);

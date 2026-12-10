@@ -615,3 +615,67 @@ describe('SettingsService discogs_token mask', () => {
     );
   });
 });
+
+// This suite exists because the album artist is written into files: a blank or
+// oversized value stored tags every compilation with it, a change that marks no
+// album leaves the library on the old value forever, and a save that changes
+// nothing but marks every album rewrites the whole library for no reason
+// (Spec 154, REQ-5 REQ-6 AC-7).
+describe('SettingsService — compilations album artist', () => {
+  const KEY = 'music_compilations_album_artist';
+  let stored: string;
+  let upsert: jest.Mock;
+  let updateMany: jest.Mock;
+  let service: SettingsService;
+
+  beforeEach(() => {
+    stored = 'Various Artists';
+    upsert = jest.fn(({ update }) => {
+      stored = update.value;
+      return Promise.resolve({});
+    });
+    updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    service = new SettingsService(
+      {
+        setting: {
+          upsert,
+          findMany: jest.fn(async () => [{ key: KEY, value: stored }]),
+        },
+        musicAlbum: { updateMany },
+      } as unknown as PrismaService,
+      {} as MediaRootsService,
+      {} as LanguagesService,
+    );
+  });
+
+  it.each([
+    ['blank', '   '],
+    ['256 characters long', 'a'.repeat(256)],
+  ])('refuses a value that is %s and writes nothing', async (_label, value) => {
+    await expect(service.updateMany([{ key: KEY, value }], 'user-a')).rejects.toMatchObject({
+      status: 400,
+      response: { i18n: { key: 'error.setting.expected_album_artist' } },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('stores a changed value trimmed and marks only compilations holding a file Perceptor filed', async () => {
+    await service.updateMany([{ key: KEY, value: '  Varios Artistas ' }], 'user-a');
+
+    expect(stored).toBe('Varios Artistas');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        compilation: true,
+        tracks: { some: { filePath: { not: null }, fileAdopted: false } },
+      },
+      data: { retagOwedAt: expect.any(Date), retagOwedById: 'user-a' },
+    });
+  });
+
+  it('marks nothing when the value is the one already stored', async () => {
+    await service.updateMany([{ key: KEY, value: ' Various Artists ' }], 'user-a');
+
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+});

@@ -13,6 +13,12 @@ import {
   STORED_SETTING_MASK,
 } from './settings.catalog';
 import { isFolderName } from './folder-name';
+import {
+  COMPILATIONS_ALBUM_ARTIST_KEY,
+  DEFAULT_COMPILATIONS_ALBUM_ARTIST,
+} from './compilations-album-artist';
+
+const TAG_TEXT_MAX_LENGTH = 255;
 
 @Injectable()
 export class SettingsService {
@@ -34,7 +40,7 @@ export class SettingsService {
     }, {});
   }
 
-  async updateMany(entries: SettingInput[]) {
+  async updateMany(entries: SettingInput[], userId: string | null = null) {
     const normalizedEntries: SettingInput[] = [];
 
     for (const entry of entries) {
@@ -124,6 +130,16 @@ export class SettingsService {
         throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME, { key: entry.key });
       }
 
+      // Spec 154, REQ-5
+      if (catalogEntry.kind === 'tag_text') {
+        const value = entry.value.trim();
+        if (value.length === 0 || value.length > TAG_TEXT_MAX_LENGTH) {
+          throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_ALBUM_ARTIST, { key: entry.key });
+        }
+        normalizedEntries.push({ key: entry.key, value });
+        continue;
+      }
+
       if (catalogEntry.kind === 'cron') {
         try {
           new CronTime(entry.value);
@@ -151,6 +167,8 @@ export class SettingsService {
       normalizedEntries.push(entry);
     }
 
+    const albumArtistChanged = await this.changesAlbumArtist(normalizedEntries);
+
     for (const entry of normalizedEntries) {
       await this.prisma.setting.upsert({
         where: { key: entry.key },
@@ -159,6 +177,26 @@ export class SettingsService {
       });
     }
 
+    if (albumArtistChanged) await this.oweCompilationRetags(userId);
+
     return this.findAll();
+  }
+
+  private async changesAlbumArtist(entries: SettingInput[]): Promise<boolean> {
+    const entry = entries.find((candidate) => candidate.key === COMPILATIONS_ALBUM_ARTIST_KEY);
+    if (!entry) return false;
+    const stored = (await this.getMap())[COMPILATIONS_ALBUM_ARTIST_KEY];
+    return entry.value !== (stored ?? DEFAULT_COMPILATIONS_ALBUM_ARTIST);
+  }
+
+  // Spec 154, REQ-6
+  private async oweCompilationRetags(userId: string | null): Promise<void> {
+    await this.prisma.musicAlbum.updateMany({
+      where: {
+        compilation: true,
+        tracks: { some: { filePath: { not: null }, fileAdopted: false } },
+      },
+      data: { retagOwedAt: new Date(), retagOwedById: userId },
+    });
   }
 }

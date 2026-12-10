@@ -11,6 +11,7 @@ import { MusicEnrichmentService } from './music-enrichment.service';
 import { itunesError } from '@/clients/itunes/errors';
 import { discogsError } from '@/clients/discogs/errors';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
+import { TrackArtistLinksService } from './track-artist-links.service';
 
 const ARTIST_MBID = '11111111-1111-1111-1111-111111111111';
 const GROUP_NEW = 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -86,6 +87,7 @@ function release(mbid: string, groupMbid: string): MbReleaseDetail {
         artistCredit: 'Cher feat. Christina Aguilera',
         artistMbids: ['a1', 'a2'],
         recordingDisambiguation: null,
+        artists: [],
       },
     ],
   };
@@ -204,6 +206,7 @@ describe('MusicRegistrationService', () => {
       catalog as unknown as CatalogSourcesService,
       enrichment as unknown as MusicEnrichmentService,
       links as unknown as MusicCatalogLinkService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
     );
   });
 
@@ -503,6 +506,64 @@ describe('MusicRegistrationService', () => {
       const data = await written(source);
       expect(data).toEqual([{ genreId: 30, votes: 1 }]);
       expect(data[0].fromApple).toBeUndefined();
+    });
+  });
+
+  describe('the compilation flag', () => {
+    it.each([
+      [true, 'Various Artists'],
+      [false, 'Howard Shore'],
+    ])('stores %s for an Apple collection by %s', async (compilation, artistName) => {
+      catalog.album.mockResolvedValue({
+        source: 'ITUNES',
+        sourceId: '900',
+        sourceUrl: null,
+        mbid: null,
+        editionMbid: null,
+        title: 'Burlesque',
+        primaryType: 'Album',
+        secondaryTypes: [],
+        firstReleaseDate: '2010',
+        barcode: null,
+        coverUrl: null,
+        coverOriginalUrl: null,
+        genres: [],
+        artistName,
+        artistSourceId: '36270',
+        compilation,
+        tracks: [
+          {
+            recordingMbid: null,
+            discNumber: 1,
+            position: 1,
+            title: 'Express',
+            durationMs: 1000,
+            isrcs: [],
+            artistCredit: 'Christina Aguilera',
+            artistMbids: [],
+            artists: [
+              { name: 'Christina Aguilera', mbid: null, source: 'ITUNES', sourceId: '259398' },
+            ],
+            recordingDisambiguation: null,
+          },
+        ],
+      });
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 7 });
+      prisma.musicAlbum.create.mockResolvedValue({ id: 300 });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        ...ARTIST_ROW,
+        secondaryTypes: [],
+        enrichedFrom: [],
+        firstReleaseDate: '2010',
+      });
+
+      await service.registerAppleCollection('900', 'US', 'user-a');
+
+      const { data } = prisma.musicAlbum.create.mock.calls[0][0];
+      expect(data.compilation).toBe(compilation);
+      expect(data.tracks.createMany.data[0].creditedArtists).toEqual([
+        { name: 'Christina Aguilera', mbid: null, source: 'ITUNES', sourceId: '259398' },
+      ]);
     });
   });
 
@@ -1322,7 +1383,8 @@ describe('MusicRegistrationService', () => {
         catalog as unknown as CatalogSourcesService,
         enrichment as unknown as MusicEnrichmentService,
         links as unknown as MusicCatalogLinkService,
-      );
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
+    );
       prisma.userMusicArtist.findFirst.mockResolvedValue({ userId: 'user-a' });
 
       await service.onApplicationBootstrap();

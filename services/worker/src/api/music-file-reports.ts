@@ -31,6 +31,7 @@ export function musicFileDetails(id: number): Promise<MusicFileDetails> {
           tags {
             title
             artist
+            artists
             albumArtist
             album
             trackNumber

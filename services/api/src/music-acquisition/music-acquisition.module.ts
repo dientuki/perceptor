@@ -18,6 +18,7 @@ import { MusicLibraryPathsService } from './music-library-paths.service';
 import { MusicFilingService } from './music-filing.service';
 import { MusicRetagService } from './music-retag.service';
 import { MusicRetagResolver } from './music-retag.resolver';
+import { MusicOwedRetagService } from './music-owed-retag.service';
 import { MusicCoverReworkService } from './music-cover-rework.service';
 import { MusicCoverReworkResolver } from './music-cover-rework.resolver';
 import { YoutubeCookiesService } from './youtube-cookies.service';
@@ -61,6 +62,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     // Spec 144, T008
     MusicRetagService,
     MusicRetagResolver,
+    // Spec 154, T009
+    MusicOwedRetagService,
     // Spec 153, T007
     MusicCoverReworkService,
     MusicCoverReworkResolver,

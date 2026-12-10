@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { SourceStatus } from '@prisma/client';
+import { SourceStatus, Prisma } from '@prisma/client';
+import { parseCreditedArtists } from '@/music/track-artists';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
@@ -48,6 +49,15 @@ function gone() {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+// Spec 154, REQ-10
+function matchingArtist(
+  track: { creditedArtists: Prisma.JsonValue; artistCredit: string | null },
+  albumArtist: string,
+): string {
+  const [first] = parseCreditedArtists(track.creditedArtists);
+  return first?.name || track.artistCredit?.trim() || albumArtist;
 }
 
 // Spec 126, REQ-12 REQ-13 NFR-3 NFR-4
@@ -100,8 +110,12 @@ export class MusicReportsService {
 
     return {
       id,
-      artistName: artist.name,
+      // Spec 154, REQ-3 REQ-10
+      artistName: album.compilation
+        ? matchingArtist(track, artist.name)
+        : artist.name,
       albumTitle: album.title,
+      compilation: album.compilation,
       trackTitle: track.title,
       durationMs: track.durationMs,
       isrcs: jsonStrings(track.isrcs),

@@ -225,6 +225,8 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.SETTING_EXPECTED_CRON]: '"{key}" must be a valid cron expression',
   [ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME]:
     '"{key}" must be a valid folder name, with no slashes',
+  [ERROR_KEYS.SETTING_EXPECTED_ALBUM_ARTIST]:
+    '"{key}" must be a text of 1 to 255 characters',
   [ERROR_KEYS.LANGUAGE_DUPLICATE]: 'Language {tag} is repeated',
   [ERROR_KEYS.LANGUAGE_UNAVAILABLE]: 'Language {tag} is not available',
   [ERROR_KEYS.TORRENT_GROUP_NOT_FOUND]: 'Torrent group {id} does not exist',

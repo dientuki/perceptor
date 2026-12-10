@@ -11,7 +11,8 @@ export type SettingKind =
   | 'languages'
   | 'enum_list'
   | 'cron'
-  | 'folder_name';
+  | 'folder_name'
+  | 'tag_text';
 
 export type SettingCatalogEntry = {
   kind: SettingKind;
@@ -97,6 +98,8 @@ export const SETTINGS_CATALOG: Record<string, SettingCatalogEntry> = {
   // Spec 128, REQ-1
   music_library_layout: { kind: 'enum', options: [...MUSIC_LIBRARY_LAYOUTS] },
   music_compilations_folder: { kind: 'folder_name' },
+  // Spec 154, REQ-5
+  music_compilations_album_artist: { kind: 'tag_text' },
   // Spec 131, REQ-10
   music_torrent_fallback_enabled: { kind: 'boolean' },
   // Spec 138, REQ-1 REQ-6 NFR-2

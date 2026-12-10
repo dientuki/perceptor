@@ -241,9 +241,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
       throw gone();
     }
 
-    const { coverSize, coverQuality, genresMax } = musicTagSettings(
-      await this.settings.getMap(),
-    );
+    const tagSettings = musicTagSettings(await this.settings.getMap());
+    const { coverSize, coverQuality } = tagSettings;
 
     return {
       id,
@@ -267,7 +266,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
         this.prisma,
         track,
         album,
-        genresMax,
+        tagSettings,
         await this.provenanceOf(row),
       ),
     };

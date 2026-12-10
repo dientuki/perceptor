@@ -56,7 +56,7 @@ export async function generateMetadata({
   };
 }
 
-// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1
+// Spec 125, REQ-2 REQ-13 REQ-15 REQ-16; Spec 126, REQ-2 REQ-15; Spec 130, REQ-7; Spec 132, REQ-1; Spec 154, REQ-13 REQ-14
 export default async function MusicArtistPage({ params }: PageProps) {
   const { id } = await params;
   const artistId = parseArtistId(id);
@@ -75,14 +75,28 @@ export default async function MusicArtistPage({ params }: PageProps) {
     .filter((part) => part !== null && part !== "")
     .join(" · ");
   const groups = groupAlbums(artist.albums);
+  const appearances = artist.appearsOn;
+  const removable =
+    artist.followed || artist.albums.some((album) => album.inLibrary);
   // Spec 140, REQ-9
   const ownLink = artist.catalogLinks.find(
     (link) => link.source === artist.source,
   );
 
+  // Spec 154, REQ-14
+  const emptyHeader =
+    !artist.followed &&
+    !removable &&
+    !artist.disambiguation &&
+    !meta &&
+    artist.genres.length === 0 &&
+    artist.catalogLinks.length === 0 &&
+    !artist.discographyPending;
+
   return (
     <div>
       <ArtistHeader
+        empty={emptyHeader}
         name={artist.name}
         logoUrl={artist.logoUrl}
         thumbUrl={artist.thumbUrl}
@@ -102,11 +116,13 @@ export default async function MusicArtistPage({ params }: PageProps) {
                 artistName={artist.name}
               />
             )}
-            <RemoveMusicButton
-              kind="artist"
-              id={artist.id}
-              title={artist.name}
-            />
+            {removable && (
+              <RemoveMusicButton
+                kind="artist"
+                id={artist.id}
+                title={artist.name}
+              />
+            )}
           </>
         }
         footer={artist.discographyPending ? <DiscographyPendingNotice /> : null}
@@ -143,7 +159,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
         </div>
       </ArtistHeader>
       <div className="mt-6 space-y-4">
-        {groups.length === 0 ? (
+        {groups.length === 0 && appearances.length === 0 ? (
           <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
             <p className="text-gray-500">{t("artist.empty")}</p>
           </div>
@@ -187,6 +203,48 @@ export default async function MusicArtistPage({ params }: PageProps) {
               }))}
             />
           ))
+        )}
+        {appearances.length > 0 && (
+          <ArtistAlbumGroup
+            defaultOpen={groups.length === 0}
+            title={t("artist.appearsOn")}
+            downloadedCount={
+              appearances.filter(({ album }) => isDownloadedAlbum(album)).length
+            }
+            total={appearances.length}
+            items={appearances.map(({ album, tracks }) => ({
+              key: album.id,
+              downloaded: isDownloadedAlbum(album),
+              card: (
+                <AlbumCard
+                  title={album.title}
+                  artistName={album.artist.name}
+                  year={album.year}
+                  typeLabel={musicTypeLabel(
+                    t,
+                    album.primaryType,
+                    album.secondaryTypes,
+                  )}
+                  coverUrl={album.coverUrl}
+                  href={`/music/albums/${album.id}`}
+                  action={
+                    <div className="mt-2">
+                      <StatusBadge status={album.status} />
+                    </div>
+                  }
+                  catalog={
+                    <ul className="text-theme-sm text-gray-700 dark:text-gray-300">
+                      {tracks.map((track) => (
+                        <li key={track.id} className="break-words">
+                          {track.title}
+                        </li>
+                      ))}
+                    </ul>
+                  }
+                />
+              ),
+            }))}
+          />
         )}
       </div>
     </div>

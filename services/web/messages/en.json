@@ -129,6 +129,7 @@
     "setting": {
       "expected_cron": "The value of {key} must be a valid cron expression",
       "expected_enum_list": "{key} may only contain: {options}",
+      "expected_album_artist": "The value of {key} must be a text between 1 and 255 characters",
       "expected_folder_name": "{key} must be a valid folder name, with no slashes",
       "expected_int": "{key} must be a whole number",
       "out_of_range": "{key} must be between {min} and {max}"
@@ -1150,6 +1151,8 @@
         "disc_folders": "Artist/Album (Year)/Disc 1/01 - Track"
       },
       "compilationsFolderLabel": "Compilations folder",
+      "compilationsAlbumArtistLabel": "Compilation albums artist",
+      "compilationsAlbumArtistHint": "Written as the album artist of compilations. Changing it updates the tags of the files Perceptor already filed.",
       "libraryHint": "The music folder, the layout and the compilations folder apply only to albums with nothing filed yet. Nothing already in the library is moved.",
       "coverSizeLabel": "Cover size (px)",
       "coverQualityLabel": "Cover quality",
@@ -1565,7 +1568,8 @@
         "URL_RELATION": "linked by MusicBrainz",
         "DISCOGRAPHY_OVERLAP": "matched by discography"
       },
-      "refreshDiscography": "Refresh discography"
+      "refreshDiscography": "Refresh discography",
+      "appearsOn": "Appears on"
     },
     "album": {
       "reenrich": "Search again on MusicBrainz",
@@ -1919,6 +1923,11 @@
       "title": "Import album files",
       "description": "Choose the audio files (and .cue sheets) for <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The album is replaced when you close the session.",
       "retryFinish": "Try closing again"
+    },
+    "compilation": {
+      "label": "Compilation",
+      "folderNote": "Changing this does not move the folder: the files stay where they are.",
+      "errorDefault": "The album could not be updated. Try again."
     }
   }
 }

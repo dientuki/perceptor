@@ -15,6 +15,7 @@ import { MusicLibraryService } from './music-library.service';
 import type { MusicRegistrationService } from './music-registration.service';
 import type { MusicSearchService } from './music-search.service';
 import { MusicResolver } from './music.resolver';
+import { TrackArtistLinksService } from './track-artist-links.service';
 
 const USER: AuthPrincipal = { type: 'user', id: 'user-a', username: 'a', jti: 'a' };
 
@@ -44,6 +45,7 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
       {} as MusicReplaceService,
       {} as MusicConvertQueueService,
       {} as TitleStatusService,
+      { link: jest.fn() } as unknown as TrackArtistLinksService,
     );
     resolver = new MusicResolver(
       { assertMusicEnabled: jest.fn() } as unknown as MediaCapabilitiesService,
