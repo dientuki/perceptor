@@ -105,6 +105,7 @@ describe('handleMusicTrack', () => {
     details = {
       id: ID,
       artistName: 'Soda Stereo',
+      trackArtistName: null,
       albumTitle: 'Canción animal',
       trackTitle: 'De música ligera',
       durationMs: 213_000,

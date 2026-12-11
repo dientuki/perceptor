@@ -971,6 +971,8 @@ export class MusicLibraryService {
         creditedArtistsBackfilledAt: new Date(),
         // Spec 139, NFR-3
         disambiguationBackfilledAt: new Date(),
+        // Spec 157, T008
+        ...(target.album.enrichmentCheckedAt === null ? { filingHoldSince: null } : {}),
       },
     });
   }

@@ -239,6 +239,27 @@ describe('MusicAcquisitionService', () => {
     });
   });
 
+  // Spec 157, T007: without this a new acquisition leaves its album waiting
+  // behind the enrichment queue with no error anywhere.
+  describe('enrichment priority', () => {
+    it('prioritizes the album once rows were created', async () => {
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+      expect(h.priority.prioritize).toHaveBeenCalledWith(h.album.id);
+    });
+
+    it('never fails the acquisition when the token throws', async () => {
+      h.priority.prioritize.mockImplementation(() => {
+        throw new Error('boom');
+      });
+
+      await expect(
+        h.acquisition.acquireAlbum(h.album.id, OWNER),
+      ).resolves.toBeDefined();
+      expect(sources()).toHaveLength(1);
+    });
+  });
+
   describe('refusals', () => {
     it('refuses every trigger and the correction with type_disabled while music is off, writing nothing', async () => {
       h.settings.music_enabled = 'false';
@@ -1027,6 +1048,31 @@ describe('MusicAcquisitionService', () => {
         null,
         null,
       ]);
+    });
+
+    // Spec 157, REQ-2
+    it('Retry on file_failed holds the filing while the album awaits enrichment', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await converted(0, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_FILE_FAILED,
+        retryable: true,
+        fileStartedAt: new Date(),
+        fileOrphanCount: 2,
+      });
+      Object.assign(h.album, {
+          source: 'ITUNES',
+          editionSource: null,
+          enrichmentCheckedAt: null,
+          filingHoldSince: null,
+        });
+      h.convertQueue.enqueueFiling.mockClear();
+
+      await h.acquisition.retry(row.id, OWNER);
+
+      expect(row.status).toBe('READY');
+      expect(row.filingHeldAt).toBeInstanceOf(Date);
+      expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
     });
 
     it('Retry on file_failed or file_interrupted files the same row again, with no download', async () => {

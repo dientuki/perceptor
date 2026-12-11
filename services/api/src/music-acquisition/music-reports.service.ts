@@ -60,6 +60,18 @@ function matchingArtist(
   return first?.name || track.artistCredit?.trim() || albumArtist;
 }
 
+// Spec 139, REQ-16
+function trackArtistFor(
+  track: { creditedArtists: Prisma.JsonValue; artistCredit: string | null },
+  albumArtist: string,
+): string | null {
+  const name = matchingArtist(track, albumArtist).trim();
+  if (name.toLowerCase() === albumArtist.trim().toLowerCase()) return null;
+  if (/^\[.*\]$/.test(name) || name.toLowerCase() === 'various artists')
+    return null;
+  return name;
+}
+
 // Spec 126, REQ-12 REQ-13 NFR-3 NFR-4
 @Injectable()
 export class MusicReportsService {
@@ -114,6 +126,10 @@ export class MusicReportsService {
       artistName: album.compilation
         ? matchingArtist(track, artist.name)
         : artist.name,
+      // Spec 139, REQ-16
+      trackArtistName: album.compilation
+        ? null
+        : trackArtistFor(track, artist.name),
       albumTitle: album.title,
       compilation: album.compilation,
       trackTitle: track.title,

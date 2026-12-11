@@ -65,7 +65,12 @@ const VERSION_MARKERS = [
   'reverse', '432hz', '432 hz', '528hz', 'bass boosted', 'pitched',
   // Spec 139, REQ-10a
   'radio mix', 'club mix', 'house mix', 'extended mix', 'dance mix', 'dub mix',
+  // Spec 139, REQ-17
+  'rerecorded',
 ];
+
+const RERECORDING_TEXT = /\bre[- ]?record(?:ed|ing)?\b/g;
+const RERECORDING = /\bre ?record(?:ed|ing)?\b/g;
 
 const ROMAN: Record<string, string> = {
   i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10',
@@ -120,7 +125,7 @@ export type NormalizedTitle = {
 };
 
 export function normalizeTitle(raw: string): NormalizedTitle {
-  const folded = canonicalNumbering(fold(raw));
+  const folded = canonicalNumbering(fold(raw)).replace(RERECORDING_TEXT, 'rerecorded');
   const everything = words(folded);
   const kept: string[] = [];
   const unbracketed = folded.replace(BRACKETED, (_match, inner: string) => {
@@ -248,10 +253,10 @@ function trackTitleVariants(raw: string): string[] {
   return withArticleVariants([normalizeTitle(raw).full, ...tails]);
 }
 
-function titleSimilarity(trackTitles: string[], candidate: NormalizedTitle, artist: string): number {
+function titleSimilarity(trackTitles: string[], candidate: NormalizedTitle, artists: string[]): number {
   const variants = new Set<string>([candidate.full, ...candidate.segments]);
   if (candidate.segments.length > 1) {
-    const withoutArtist = candidate.segments.filter((s) => artistSimilarity(artist, s) < 0.9);
+    const withoutArtist = candidate.segments.filter((s) => artists.every((a) => artistSimilarity(a, s) < 0.9));
     variants.add(withoutArtist.join(' '));
   }
   const candidates = withArticleVariants(variants);
@@ -265,8 +270,8 @@ function hasMarker(text: string, marker: string): boolean {
 // Spec 139, REQ-5
 function versionMismatch(track: TrackQuery, candidate: SearchCandidate, title: NormalizedTitle): boolean {
   const disambiguation = words(fold(track.recordingDisambiguation ?? ''));
-  const allowed = `${words(fold(track.trackTitle))} ${words(fold(track.albumTitle))} ${disambiguation}`;
-  const observed = `${title.everything} ${candidate.channel ? words(fold(candidate.channel)) : ''}`;
+  const allowed = `${words(fold(track.trackTitle))} ${words(fold(track.albumTitle))} ${disambiguation}`.replace(RERECORDING, 'rerecorded');
+  const observed = `${title.everything} ${candidate.channel ? words(fold(candidate.channel)) : ''}`.replace(RERECORDING, 'rerecorded');
   return VERSION_MARKERS.some((m) => hasMarker(observed, m) && !hasMarker(allowed, m));
 }
 
@@ -290,6 +295,14 @@ export function shortAlbumName(title: string): string {
 
 export function sameArtist(track: TrackQuery, channel: string | null): boolean {
   return channelSimilarity(normalizeArtist(track.artistName), channel) >= MATCH_THRESHOLD;
+}
+
+// Spec 139, REQ-15 REQ-16
+export function trackArtists(track: TrackQuery): string[] {
+  const album = normalizeArtist(track.artistName);
+  const own = track.compilation || !track.trackArtistName ? '' : normalizeArtist(track.trackArtistName);
+  if (!own || channelSimilarity(album, own) >= MATCH_THRESHOLD) return [album];
+  return [own, album];
 }
 
 // Spec 139, REQ-5 REQ-6a
@@ -325,15 +338,19 @@ export function scoreCandidate(
   options: MatchOptions = DEFAULT_MATCH_OPTIONS,
 ): ScoredCandidate {
   const trackTitles = trackTitleVariants(track.trackTitle);
-  const artist = normalizeArtist(track.artistName);
+  const artists = trackArtists(track);
   const title = normalizeTitle(candidate.title);
 
-  const titleScore = titleSimilarity(trackTitles, title, artist);
-  const artistInTitle = title.segments.some((s) => artistSimilarity(artist, s) >= 0.9);
+  const titleScore = titleSimilarity(trackTitles, title, artists);
+  const featured = featuredNames(candidate.title);
   const artistScore = Math.max(
-    channelSimilarity(artist, candidate.channel),
-    ...featuredNames(candidate.title).map((name) => channelSimilarity(artist, name)),
-    artistInTitle ? ARTIST_IN_TITLE_SCORE : 0,
+    ...artists.map((artist) =>
+      Math.max(
+        channelSimilarity(artist, candidate.channel),
+        ...featured.map((name) => channelSimilarity(artist, name)),
+        title.segments.some((s) => artistSimilarity(artist, s) >= 0.9) ? ARTIST_IN_TITLE_SCORE : 0,
+      ),
+    ),
   );
 
   let durationOk = true;

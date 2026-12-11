@@ -35,6 +35,8 @@ export interface MusicTrackDownload {
   progress: number;
   lastError: DownloadError | null;
   retryable: boolean;
+  // Spec 157, REQ-8
+  filingHeldUntil: string | null;
 }
 
 export interface Download {

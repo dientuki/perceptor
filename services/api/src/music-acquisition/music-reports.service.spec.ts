@@ -142,6 +142,46 @@ describe('MusicReportsService', () => {
       expect((await h.reports.details(row(1).id)).recordingDisambiguation).toBeNull();
     });
 
+    // Spec 139, REQ-16
+    it.each<[string, string, unknown, string | null, string | null]>([
+      [
+        'a differing credited artist',
+        'Starship',
+        [{ name: 'Jefferson Starship', mbid: null, source: 'SPOTIFY', sourceId: null }],
+        null,
+        'Jefferson Starship',
+      ],
+      [
+        'the album artist as first credit',
+        'UB40',
+        [{ name: 'UB40', mbid: null, source: 'SPOTIFY', sourceId: null }],
+        null,
+        null,
+      ],
+      ['a case-only difference', 'UB40', [], 'ub40', null],
+      ['a differing credit with no separated artists', 'Starship', [], 'Jefferson Starship', 'Jefferson Starship'],
+      ['a placeholder', 'Starship', [], '[no artist]', null],
+    ])('sends the track artist for %s', async (_label, albumArtist, creditedArtists, artistCredit, expected) => {
+      h.artist.name = albumArtist;
+      Object.assign(h.tracks[0], { creditedArtists, artistCredit });
+
+      const details = await h.reports.details(row().id);
+
+      expect(details.artistName).toBe(albumArtist);
+      expect(details.trackArtistName).toBe(expected);
+    });
+
+    // Spec 139, REQ-16
+    it('sends no track artist for a compilation track and keeps its artistName', async () => {
+      h.album.compilation = true;
+      Object.assign(h.tracks[0], { creditedArtists: [], artistCredit: 'Seal' });
+
+      const details = await h.reports.details(row().id);
+
+      expect(details.artistName).toBe('Seal');
+      expect(details.trackArtistName).toBeNull();
+    });
+
     it('pauses a queued row and answers download_gone while music is off', async () => {
       h.settings.music_enabled = 'false';
 

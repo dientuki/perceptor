@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { relative } from 'node:path';
 import { MediaStatus, Prisma, SourceKind, SourceStatus } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -43,6 +44,11 @@ import {
 } from './music-torrent-cleanup.service';
 
 import { hasOpenClean } from './clean-run';
+import { MusicFilingHoldService } from './music-filing-hold.service';
+import {
+  EnrichmentPriority,
+  MUSIC_ENRICHMENT_PRIORITY,
+} from './enrichment-priority';
 
 type Tx = Prisma.TransactionClient;
 
@@ -188,7 +194,22 @@ export class MusicAcquisitionService {
     private readonly qbittorrent: QbittorrentClient,
     private readonly torrentCleanup: MusicTorrentCleanupService,
     private readonly hold: MusicYoutubeHoldService,
+    private readonly filingHold: MusicFilingHoldService,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  // Spec 157, REQ-3
+  prioritizeEnrichment(albumId: number): void {
+    try {
+      this.moduleRef
+        .get<EnrichmentPriority>(MUSIC_ENRICHMENT_PRIORITY, { strict: false })
+        .prioritize(albumId);
+    } catch (err) {
+      this.logger.warn(
+        `Could not prioritize enrichment of album ${albumId}: ${String(err)}`,
+      );
+    }
+  }
 
   // Spec 126, REQ-2; Spec 131, REQ-10
   async acquireAlbum(
@@ -1317,7 +1338,16 @@ export class MusicAcquisitionService {
     const [albums, tracks, rows, owners, settings] = await Promise.all([
       this.prisma.musicAlbum.findMany({
         where: { id: { in: albumIds } },
-        select: { id: true, title: true, status: true, artistId: true },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          artistId: true,
+          source: true,
+          editionSource: true,
+          enrichmentCheckedAt: true,
+          filingHoldSince: true,
+        },
       }),
       this.prisma.musicTrack.findMany({
         where: { albumId: { in: albumIds } },
@@ -1342,6 +1372,7 @@ export class MusicAcquisitionService {
           discardedAt: true,
           convertedAt: true,
           filedAt: true,
+          filingHeldAt: true,
         },
       }),
       this.prisma.userMusicAlbum.findMany({
@@ -1609,6 +1640,8 @@ export class MusicAcquisitionService {
     for (const id of outcome.created) {
       await this.queue.enqueue(id);
     }
+    // Spec 157, REQ-3
+    if (outcome.created.length > 0) this.prioritizeEnrichment(albumId);
     if (outcome.sourceId !== null) {
       await this.titleStatus.recomputeMusicAlbum(albumId);
     }
@@ -1697,6 +1730,8 @@ export class MusicAcquisitionService {
     for (const id of outcome.created) {
       await this.queue.enqueue(id);
     }
+    // Spec 157, REQ-3
+    if (outcome.created.length > 0) this.prioritizeEnrichment(albumId);
     if (outcome.sourceId !== null)
       await this.titleStatus.recomputeMusicAlbum(albumId);
     return outcome;
@@ -1817,9 +1852,10 @@ export class MusicAcquisitionService {
     });
     if (trackId === null) return false;
 
-    if (!(await this.convertQueue.enqueueFiling(id))) {
+    // Spec 157, REQ-2
+    if (!(await this.filingHold.enqueueOrHold(id, source.musicAlbumId))) {
       this.logger.warn(
-        `music track download ${id}: filing not enqueued, the next api boot retries it`,
+        `music track download ${id}: filing not enqueued now (held for enrichment or queue unavailable), the hold sweep or the next api boot retries it`,
       );
     }
     await this.titleStatus.recomputeMusicTrack(trackId);

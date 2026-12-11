@@ -5,6 +5,7 @@ import { TitleStatusModule } from '@/title-status/title-status.module';
 import { SettingsModule } from '@/settings/settings.module';
 import { MediaCapabilitiesModule } from '@/media/media-capabilities.module';
 import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
+import { MUSIC_ENRICHMENT_PRIORITY } from '@/music-acquisition/enrichment-priority';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { FanartClient } from '@/clients/fanart/client';
 import { TheAudioDbClient } from '@/clients/theaudiodb/client';
@@ -65,6 +66,8 @@ import { MusicNewReleasesService } from './music-new-releases.service';
     CatalogSourcesService,
     MusicCatalogLinkService,
     MusicEnrichmentService,
+    // Spec 157, T006
+    { provide: MUSIC_ENRICHMENT_PRIORITY, useExisting: MusicEnrichmentService },
     // Spec 154, T006
     TrackArtistLinksService,
     // Spec 154, T010

@@ -173,6 +173,7 @@ export async function runMusicTrack(
     if (videoId === null) {
       const track: TrackQuery = {
         artistName: details.artistName,
+        trackArtistName: details.trackArtistName,
         trackTitle: details.trackTitle,
         albumTitle: details.albumTitle,
         durationMs: details.durationMs,

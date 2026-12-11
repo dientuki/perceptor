@@ -110,6 +110,7 @@ describe('MusicFilingService', () => {
       mediaServer as unknown as MediaServerService,
       h.torrentCleanup,
       settingsService,
+      h.filingHold,
     );
 
     await h.acquisition.acquireAlbum(h.album.id, OWNER);
@@ -633,6 +634,40 @@ describe('MusicFilingService', () => {
       h.convertQueue.enqueueFiling.mockClear();
 
       await expect(filing.reconcileOrphans()).resolves.toBe(0);
+      expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
+    });
+  });
+
+  // Spec 157, REQ-2
+  describe('while the album awaits enrichment', () => {
+    const unsettle = () =>
+      Object.assign(h.album, {
+          source: 'ITUNES',
+          editionSource: null,
+          enrichmentCheckedAt: null,
+          filingHoldSince: null,
+        });
+
+    it('backfill marks the row held and never enqueues it', async () => {
+      const id = await converted(0);
+      h.convertQueue.enqueueFiling.mockClear();
+      unsettle();
+
+      await expect(filing.backfill()).resolves.toBe(0);
+
+      expect(row().filingHeldAt).toBeInstanceOf(Date);
+      expect(row().id).toBe(id);
+      expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
+    });
+
+    it('the album pass marks the row held and never enqueues it', async () => {
+      await converted(0);
+      h.convertQueue.enqueueFiling.mockClear();
+      unsettle();
+
+      await expect(filing.enqueuePendingForAlbum(h.album.id)).resolves.toBe(0);
+
+      expect(row().filingHeldAt).toBeInstanceOf(Date);
       expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
     });
   });

@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useOptimistic, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { setMusicAlbumCompilationAction } from "@/actions/music";
-import Checkbox from "@/components/form/input/Checkbox";
+import Switch from "@/components/form/switch/Switch";
 
 type Props = {
   albumId: string;
@@ -20,34 +20,37 @@ export default function CompilationToggle({
 }: Props) {
   const t = useTranslations("music.compilation");
   const router = useRouter();
-  const [checked, setChecked] = useOptimistic(compilation);
+  const [value, setValue] = useState(compilation);
+  const [switchKey, setSwitchKey] = useState(0);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const handleChange = (next: boolean) => {
     setError(null);
     startTransition(async () => {
-      setChecked(next);
       try {
         const result = await setMusicAlbumCompilationAction(albumId, next);
         if ("error" in result) {
           setError(result.error);
+          setSwitchKey((key) => key + 1);
           return;
         }
+        setValue(next);
         router.refresh();
       } catch (err) {
         console.error("Error al cambiar la recopilación:", err);
         setError(t("errorDefault"));
+        setSwitchKey((key) => key + 1);
       }
     });
   };
 
   return (
     <div className="space-y-2">
-      <Checkbox
-        id="music_album_compilation"
+      <Switch
+        key={switchKey}
         label={t("label")}
-        checked={checked}
+        defaultChecked={value}
         disabled={pending}
         onChange={handleChange}
       />

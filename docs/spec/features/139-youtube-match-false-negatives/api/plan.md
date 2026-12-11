@@ -1,9 +1,12 @@
 ---
 title: YouTube Music Matching False Negatives — api slice
 service: api
-last_updated: 2026-12-05
+last_updated: 2026-12-11
 status: Implemented
 ---
+
+> Sections up to "Done when" are the 0.1.0 slice, implemented. The work to do now is
+> "Amendments 0.6.0" at the end.
 
 # PLAN: YouTube Music Matching False Negatives — `api` (`api/plan.md`)
 
@@ -115,3 +118,70 @@ bin/cli api npx prisma migrate status
 All pass; `src/schema.gql` (regenerated on boot) shows `recordingDisambiguation: String` on
 `MusicTrackDownloadDetails`; after a boot on a database with registered albums, the backfill logs
 `N of N album(s) filled` and `music_albums.disambiguationBackfilledAt` has no `NULL` left.
+
+## Amendments 0.6.0
+
+### Scope
+
+This slice adds `trackArtistName` to `MusicTrackDownloadDetails` (spec § GraphQL Contract Delta,
+Amendments 0.6.0). It does not change `artistName`, the schema, any other operation, the queue
+payload or `web`. Writes are confined to `services/api/` and this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/music-acquisition/entities/music-track-download-details.entity.ts` | Modified | `trackArtistName: string \| null`, nullable `String` field with the spec's description |
+| `src/music-acquisition/music-reports.service.ts` | Modified | `details()` fills it |
+| `src/music-acquisition/music-reports.service.spec.ts` | Modified | Cases below |
+
+### Existing code to reuse
+
+- `matchingArtist(track, albumArtist)` in `music-reports.service.ts` is already the spec's definition
+  of the track artist (`parseCreditedArtists` first, then `artistCredit`, then the album artist). Use
+  it for both fields; do not write a second resolution.
+- `details()` already loads the track, the album and the artist. No new query.
+
+### Steps
+
+1. Add the field to the entity, after `artistName`, with a `// Spec 139, REQ-16` locator.
+2. In `details()`: for a compilation, `trackArtistName` is `null` and `artistName` keeps its `154`
+   value. Otherwise compute `matchingArtist(track, artist.name)` and send it when both of these hold:
+   - it differs from `artist.name` ignoring case and surrounding spaces;
+   - it is not a MusicBrainz placeholder. Match `[...]` names such as `[no artist]` and `[unknown]`,
+     and `Various Artists`, ignoring case.
+
+   Otherwise send `null`.
+
+### Contract obligations
+
+- `src/schema.gql` (regenerated on boot) gains exactly `trackArtistName: String` on
+  `MusicTrackDownloadDetails`, with the description from the spec.
+- The orchestrator updates `docs/spec/graphql-contract.md`; this slice does not.
+
+### Tests
+
+`src/music-acquisition/music-reports.service.spec.ts`, in `describe('details')`. Owed: a missing or
+wrong value fails in silence as `no_match` in `music`.
+
+- A track credited to `Jefferson Starship` on a `Starship` album gets `artistName: 'Starship'`
+  and `trackArtistName: 'Jefferson Starship'`.
+- A track whose first credited artist equals the album artist (`UB40` on `UB40`) gets `null`. So does a case-only difference.
+  A credit that is only the lead name of a `feat.` album artist is sent as is: one extra search, no wrong match.
+- A track with an empty `creditedArtists` and an `artistCredit` that differs gets the credit.
+- `[no artist]` gets `null`.
+- A compilation track gets `null`, with `artistName` unchanged from `154`.
+
+Fault injection: dropping the compilation branch, or comparing without ignoring case, must fail a
+case.
+
+### Done when
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/comments api
+```
+
+All pass, and `git diff services/api/src/schema.gql` (after a dev boot, if one is allowed) shows
+only the new field.

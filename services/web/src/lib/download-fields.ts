@@ -64,6 +64,7 @@ export const DOWNLOAD_FIELDS = `
       message
     }
     retryable
+    filingHeldUntil
   }
   awaitingFileSelection
   unmatchedFiles

@@ -1,6 +1,6 @@
 ---
 title: Music New Release Watch
-spec_version: 0.1.1
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-10
 last_updated: 2026-12-10
@@ -53,15 +53,15 @@ unchanged: the sweep calls the existing album acquisition.
       the furthest announcement last, with a partial date sorted after the full days of its
       period. Each card shows the cover, the album title, the artist name, the release type, the
       release date at the precision stored (formatted per `096`), and whether it is out or
-      upcoming. It also shows the album's status when it is not `MISSING` and the "Descargar
-      automáticamente" check. The card links to the album page when the caller owns it, to the
+      upcoming. It also shows the album's status when it is not `MISSING`. It sits below the
+      popular series carousel and carries no check (0.2.0). The card links to the album page when the caller owns it, to the
       artist page otherwise. The carousel is not shown while music is off, nor when the caller
       has no new release.
 - [ ] **REQ-3 (The check)**: The "Descargar automáticamente" check is per user and per album, off by
       default, and exists only for a new release (REQ-1). Ticking it on an album the caller does
       not own (for example one they removed) makes the caller own it again, then sets the
       check. Unticking it only clears the check, and the caller keeps owning the album. The check is
-      also shown, with the same behaviour, on the album page while the album is a new release.
+      shown on the album page while the album is a new release, and nowhere else (0.2.0).
 - [ ] **REQ-4 (Check disabled when it cannot fire)**: While the `acquire_music` task is disabled,
       the check must stay usable but carry a hint that automatic downloads are off for this
       installation, the way `109` reports `listImportEnabled`. A user who ticks it still has it
@@ -193,6 +193,13 @@ The two Settings rows are seeded data, not schema (NFR-2).
       tracks on release, the run's download has 11 track rows.
 - [x] **AC-10**: With 12 due ticked albums, one run acquires the 10 with the oldest release days and
       the next run acquires the other 2.
+
+## Amendments
+
+- **0.2.0 (2026-12-10).** The home carousel moved below the popular series carousel and its cards
+  lost the "Descargar automáticamente" check, which stays on the album page. Where AC-4 and AC-7
+  tick an album "in the carousel", the user now adds it from the artist page if they do not own it
+  and ticks it on the album page.
 
 ## Out of Scope
 

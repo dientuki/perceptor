@@ -1287,10 +1287,10 @@ The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAct
 
 ## Music new releases (`155-music-new-release-watch`)
 
-- `components/music/NewReleasesCarousel.tsx` sits on the home page; it renders `api`'s order as
+- `components/music/NewReleasesCarousel.tsx` sits on the home page below the popular series; it renders `api`'s order as
   received and nothing for an empty list. It also shows beside the TMDB key onboarding.
-- `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (card and
-  album page). Ticking goes through the YouTube notice, unticking does not.
+- `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (album
+  page only; the home cards carry none). Ticking goes through the YouTube notice, unticking does not.
 
 ## Music phone sync (`156-music-phone-sync`)
 
@@ -1301,3 +1301,10 @@ The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAct
   lists rules, not coverage. The artist page hides it for an artist neither followed nor owned.
 - Settings → Música has the two switches (`MusicPhoneSyncPanel`); `path_devices` is beside
   `path_music`.
+
+## Music filing hold (`157-music-filing-awaits-enrichment`)
+
+`MusicTrackDownloadRow` shows `downloads.music.filingHeld` ("Esperando datos del álbum para etiquetar
+(hasta las HH:MM)") under the track label while `MusicTrackDownload.filingHeldUntil` is non-null,
+on `/downloads` and on the album page alike. `formatTime(iso)` in `lib/format.ts` is the local
+24-hour `HH:MM`. The track's status and badge are unchanged; null renders the row as before.

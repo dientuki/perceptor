@@ -1,6 +1,6 @@
 ---
 title: YouTube Music Matching False Negatives — Tasks
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 status: Done
 ---
 
@@ -284,6 +284,83 @@ no `[api]`, `[web]`, `[worker]` or `[infra]` task, and no contract change (`plan
       T030, T031
       *Done when:* every 0.5.0 AC is ticked or names its blocker in `docs/spec/pending-acs.md`, and
       every file carries its final status.
+
+## Amendments 0.6.0 tasks
+
+Spec REQ-15 to REQ-18, NFR-8, NFR-9, AC-20 to AC-25. Plans: `plan.md`, `api/plan.md` and
+`music/plan.md`, each under "Amendments 0.6.0". `web` has no work.
+
+### Group 8 — contract and scorer (`api`, `music`)
+
+- [x] **T033** `[api] [P]` Add `trackArtistName: String` (nullable) to `MusicTrackDownloadDetails`.
+      Fill it in `MusicReportsService.details()` per `api/plan.md` § Amendments 0.6.0 Steps:
+      - use `matchingArtist`;
+      - `null` for a compilation, for a case-insensitive equal name and for a MusicBrainz
+        placeholder.
+
+      Add the five `details` cases of that plan's Tests.
+      *Done when* `bin/cli api npx --no -- tsc --noEmit` reports 0 errors and `bin/npm api test`
+      and `bin/comments api` pass. Dropping the compilation branch fails a case.
+- [x] **T034** `[music] [P]` REQ-15 and REQ-17 in `src/match/score.ts`, plus `TrackQuery.trackArtistName`
+      in `candidate.ts`, per `music/plan.md` § Amendments 0.6.0 steps 1–3. Export the one
+      artist-list helper that `search.ts` will use. Add the `score.spec.ts` cases of that plan
+      (Starship recorded data, third artist, *Various Artists*, the re-recording spellings,
+      `Record Collection`).
+      *Done when* `bin/cli music npx --no -- tsc --noEmit` reports 0 errors and `bin/npm music test`
+      passes. `bin/npm music run measure-matching` over the 16 fixtures shows 100 % precision in
+      both scenarios. Any track lost against 0.5.0 is reported, not accepted.
+
+### Group 9 — search and wiring (`music`)
+
+- [x] **T035** `[music]` → T033, T034. REQ-16 in `src/match/search.ts`, plus the field in
+      `src/api/music-reports.ts`'s query and type and in `music-track.job.ts`'s `TrackQuery`,
+      per `music/plan.md` steps 4–5. Add the `search.spec.ts` cases of that plan:
+      - query order;
+      - one fallback pair;
+      - unchanged request count when the artists are equal;
+      - the album lookup still uses `artistName`;
+      - a bot check propagates, any other error keeps the first pair's candidates.
+
+      *Done when* the same three commands as T034 pass, plus `bin/comments music`.
+- [x] **T036** `[music]` → T035. Update `services/music/CLAUDE.md` "Matching and its measurement":
+      either artist, the search order, the re-recording marker, the new details field.
+      *Done when* the section names all four and `bin/comments music` passes.
+
+### Group 10 — corpus, production check, docs
+
+- [x] **T037** `[docs]` → T035. REQ-18 fixture.
+      1. From `ptor` (read-only `SELECT` on `ptor-db-1`), build an `albums.json` for Starship,
+         *Greatest Hits (Ten Years and Change 1979-1991)*. Each track needs its title and duration,
+         `artistName: Starship`, and the `trackArtistName` `api` would send.
+      2. Record it with `scripts/record-matching.ts` in a throwaway Node container from
+         `services/music`, without starting the dev stack.
+      3. Mark `acceptable` by hand. `We Built This City` keeps its accepted video as a known miss.
+
+      Run `measure-matching` over the 17 albums (AC-24).
+      *Done when* `fixtures/matching/starship-greatest-hits-ten-years-and-change-1979-1991.json`
+      exists, every track has a non-empty `acceptable` or a `note`, and the output is recorded in
+      the spec's Amendments 0.6.0 with 100 % precision in both scenarios.
+- [x] **T038** `[docs] [P]` → T035. NFR-8 production check (AC-25). Load a fresh `ptor` backup into
+      a throwaway MariaDB container. Score every automatically matched track's stored candidates
+      with the 0.5.0 and 0.6.0 scorers, giving each track the `trackArtistName` `api` would send.
+      *Done when* the Amendments record the counts and list every changed pick. Any change not
+      explained by REQ-17 goes to the user before T040, not decided here.
+- [x] **T039** `[docs]` → T037, T038.
+      - `docs/spec/graphql-contract.md`: the `trackArtistName` field in the `139` section.
+      - Root `CLAUDE.md` "Find release" row: one sentence on 0.6.0, after the 0.5.0 one.
+      - `docs/spec/history.md`: a new top entry.
+
+      *Done when* all three are updated and `bin/comments` passes.
+- [x] **T040** `[docs]` → T039. Walk AC-20 to AC-25.
+      - AC-20 and AC-21 come from a live run of `searchYoutubeMusic` and `scoreCandidates` on the
+        Starship tracks, in a throwaway container as on 2026-12-11.
+      - A real acquisition needs the dev stack, so it runs only if the user allows it.
+
+      Tick each verified box and run `bin/pending-acs`. Flip `status: Implemented` on `spec.md`,
+      `plan.md`, `api/plan.md` and `music/plan.md`, and `status: Done` here.
+      *Done when* `bin/pending-acs --check` reports the file up to date.
+
+**Critical path:** T034 → T035 → T037 → T039 → T040 (T033 runs beside T034; T038 beside T037).
 
 ## Live pass (0.5.0)
 

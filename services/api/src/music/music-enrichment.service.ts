@@ -5,6 +5,7 @@ import { RedisService } from '@/redis/redis.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
+import { awaitsEnrichment } from '@/music-acquisition/filing-hold';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
 import { MbReleaseGroup, MbReleaseSearchHit } from '@/clients/musicbrainz/types';
@@ -121,11 +122,24 @@ function refines(date: string | null, current: string | null): date is string {
   return current === null || (date.length > current.length && date.startsWith(current));
 }
 
+// Spec 157, REQ-3
+interface QueuedRun {
+  albumId: number;
+  kind: 'enrich' | 'adopt';
+  run: () => Promise<boolean>;
+  resolve: (value: boolean) => void;
+  reject: (reason: unknown) => void;
+  promise: Promise<boolean>;
+}
+
 // Spec 140, REQ-12 REQ-13
 @Injectable()
 export class MusicEnrichmentService {
   private readonly logger = new Logger(MusicEnrichmentService.name);
-  private queue: Promise<unknown> = Promise.resolve();
+  private readonly front: QueuedRun[] = [];
+  private readonly normal: QueuedRun[] = [];
+  private running: number | null = null;
+  private draining = false;
   private readonly discographies = new Map<string, { at: number; albums: CatalogAlbumSummary[] }>();
 
   constructor(
@@ -137,18 +151,81 @@ export class MusicEnrichmentService {
     private readonly trackArtists: TrackArtistLinksService,
   ) {}
 
-  // Spec 140, NFR-1
+  // Spec 140, NFR-1; Spec 157, REQ-3
   enrich(albumId: number, known: CatalogAlbumSummary[] = []): Promise<boolean> {
-    const result = this.queue.then(() => this.run(albumId, known));
-    this.queue = result.catch(() => undefined);
-    return result;
+    const queued = [...this.front, ...this.normal].find(
+      (entry) => entry.kind === 'enrich' && entry.albumId === albumId,
+    );
+    if (queued) return queued.promise;
+    return this.submit(this.normal, albumId, 'enrich', () => this.run(albumId, known));
   }
 
-  // Spec 150, REQ-14
+  // Spec 150, REQ-14; Spec 157, REQ-3
   adoptMusicBrainz(albumId: number): Promise<boolean> {
-    const result = this.queue.then(() => this.adopt(albumId));
-    this.queue = result.catch(() => undefined);
-    return result;
+    return this.submit(this.normal, albumId, 'adopt', () => this.adopt(albumId));
+  }
+
+  // Spec 157, REQ-3
+  async prioritize(albumId: number): Promise<void> {
+    try {
+      if (this.running === albumId) return;
+      const waiting = this.normal.findIndex((entry) => entry.albumId === albumId);
+      if (waiting !== -1) {
+        this.front.push(...this.normal.splice(waiting, 1));
+        return;
+      }
+      if (this.front.some((entry) => entry.albumId === albumId)) return;
+      const album = await this.load(albumId);
+      if (!album || !awaitsEnrichment(album)) return;
+      if (this.running === albumId || this.front.some((entry) => entry.albumId === albumId)) return;
+      const promoted = this.normal.findIndex((entry) => entry.albumId === albumId);
+      if (promoted !== -1) {
+        this.front.push(...this.normal.splice(promoted, 1));
+        return;
+      }
+      void this.submit(this.front, albumId, 'enrich', () => this.run(albumId, [])).catch(
+        () => undefined,
+      );
+    } catch (error) {
+      this.logger.warn(`Prioritizing album ${albumId} failed: ${(error as Error).message}`);
+    }
+  }
+
+  private submit(
+    lane: QueuedRun[],
+    albumId: number,
+    kind: QueuedRun['kind'],
+    run: () => Promise<boolean>,
+  ): Promise<boolean> {
+    let resolve!: (value: boolean) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<boolean>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    lane.push({ albumId, kind, run, resolve, reject, promise });
+    void this.drain();
+    return promise;
+  }
+
+  private async drain(): Promise<void> {
+    if (this.draining) return;
+    this.draining = true;
+    try {
+      for (let next = this.front.shift() ?? this.normal.shift(); next; ) {
+        this.running = next.albumId;
+        try {
+          next.resolve(await next.run());
+        } catch (error) {
+          next.reject(error);
+        }
+        this.running = null;
+        next = this.front.shift() ?? this.normal.shift();
+      }
+    } finally {
+      this.running = null;
+      this.draining = false;
+    }
   }
 
   private async adopt(albumId: number): Promise<boolean> {

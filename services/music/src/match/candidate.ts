@@ -12,6 +12,7 @@ export type SearchCandidate = {
 
 export type TrackQuery = {
   artistName: string;
+  trackArtistName?: string | null;
   trackTitle: string;
   albumTitle: string;
   durationMs: number | null;

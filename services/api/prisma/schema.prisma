@@ -933,6 +933,8 @@ model MusicAlbum {
   sourceUrl                   String?             @db.VarChar(1000)
   enrichedFrom                Json                @default("[]")
   enrichmentCheckedAt         DateTime?
+  // Spec 157
+  filingHoldSince             DateTime?
   coverOriginalUrl            String?             @db.VarChar(1000)
   artistId                    Int
   artist                      MusicArtist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
@@ -1340,6 +1342,8 @@ model MusicTrackDownload {
   convertOrphanCount Int          @default(0)
   // Spec 128, REQ-2 NFR-4
   fileStartedAt      DateTime?
+  // Spec 157
+  filingHeldAt       DateTime?
   fileOrphanCount    Int          @default(0)
   filedAt            DateTime?
   // Spec 131, REQ-10
