@@ -94,6 +94,23 @@ passed, both typechecks 0, `bin/comments` PASS. Against real YouTube Music the l
 three listed tracks tried; it recovers none of the failed ones, which that album lists as
 unavailable. `True` downloaded and filed on a retry (6 of 13), found by the ordinary search.
 
+## 2026-12-11: `139-youtube-match-false-negatives` 0.6.0 (implemented; AC-20 to AC-25 as listed in the spec)
+
+`api` and `music`: a track credited to another artist than its album (`Jefferson Starship` on a
+`Starship` album) now matches either name, searched track artist first, and `re-recorded` is a
+version marker. Contract delta: one nullable field, `MusicTrackDownloadDetails.trackArtistName`
+(`schema.gql` +5 lines, as in the spec). No migration.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 218 suites, 4013 tests passed (dev stack) / 0 errors |
+| `music` tests / typecheck | 11 files, 199 tests passed (dev stack) / 0 errors |
+| `bin/comments` | PASS, all services (6146 locators) |
+| `measure-matching` | 17 albums, 238 tracks, 100 % precision in both scenarios; recall 97.0 % as searched, 92.0 % songs removed |
+| Production check (NFR-8) | 1,911 of 1,914 automatically chosen tracks of `ptor` unchanged; the 3 that change (`Rhapsody of Fire`, *Dawn of Victory*) were re-recordings and now pick the original, see the spec's Amendments 0.6.0 |
+| `web` / `worker` | untouched, not re-measured |
+| Live pass | the five Starship tracks resolve to the video ids in AC-20 over live YouTube Music results; no acquisition |
+
 ## 2026-12-10: `139-youtube-match-false-negatives` 0.5.0 (implemented; AC-15, AC-16 open)
 
 `music` only: no contract, schema or migration change. Featured artist from the candidate title,

@@ -5,6 +5,7 @@ import { fetchGraphQL } from './graphql-client';
 export type MusicTrackDownloadDetails = {
   id: number;
   artistName: string;
+  trackArtistName: string | null;
   albumTitle: string;
   compilation: boolean;
   trackTitle: string;
@@ -55,6 +56,7 @@ export async function musicTrackDownloadDetails(id: number): Promise<MusicTrackD
         musicTrackDownloadDetails(id: $id) {
           id
           artistName
+          trackArtistName
           albumTitle
           compilation
           trackTitle

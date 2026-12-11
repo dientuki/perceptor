@@ -1,9 +1,9 @@
 ---
 title: YouTube Music Matching False Negatives
-spec_version: 0.5.0
+spec_version: 0.6.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-05
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 status: Implemented
 services: [api, music, web]
 ---
@@ -153,6 +153,30 @@ REQ-10 to REQ-14 were added by Amendments 0.5.0 and touch `music` only.
         audio.
       `measure-matching` is re-run over the whole corpus and the numbers go into the Amendments.
 
+REQ-15 to REQ-18 were added by Amendments 0.6.0 and touch `api` and `music`.
+
+The **track artist** of a track is the one `154` REQ-4c already defines: its first separated artist,
+else its artist credit, else the album artist.
+
+- [ ] **REQ-15 (Either artist)**: For a track of an album that is not a compilation, a candidate's
+      artist must pass when it matches the album artist **or** the track artist, everywhere the
+      matcher judges an artist (the channel, a `feat.` clause, an artist named in the title). The
+      0.85 threshold and the title, duration and version rules do not change. A compilation is
+      unchanged: only the track artist counts, never *Various Artists*.
+- [ ] **REQ-16 (Search by the track artist first)**: When the two artists differ after
+      normalization, the song and video searches must ask with the track artist. When no candidate
+      passes, the same two searches must be made once with the album artist before the later steps.
+      The album fallback (REQ-6a) keeps finding the album under the album artist, and REQ-11's search
+      uses the track artist.
+- [ ] **REQ-17 (Re-recordings are versions)**: `re-recorded`, `rerecorded` and `re-record` are one
+      version marker, however either side spells it: a candidate naming it is refused for a track
+      whose title, album title and recording disambiguation do not. `Remastered` stays ignored.
+- [ ] **REQ-18 (Corpus 0.6.0)**: Starship, *Greatest Hits (Ten Years and Change 1979-1991)* (12
+      tracks, five of them credited to Jefferson Starship) must be recorded as a fixture with its
+      acceptable videos marked, including what REQ-16's second search sees. `We Built This City`
+      (278 s) is kept as a known miss. `measure-matching` is re-run over the whole corpus and the
+      numbers go into the Amendments.
+
 ### Non-Functional & Operational Requirements
 
 - [x] **NFR-1 (Precision first)**: Over the corpus, with the new rules, precision must stay 100 % in
@@ -186,6 +210,15 @@ REQ-10 to REQ-14 were added by Amendments 0.5.0 and touch `music` only.
       the YouTube pacer (`149`, 5 s). A bot check, a 429 or an abort in REQ-11's searches propagates
       as it does from the first search (the queue is held per `149`). Any other error keeps the
       candidates already found, and the track reads `no_match` as it would without the step.
+
+- [ ] **NFR-8 (0.6.0 keeps NFR-1 and NFR-4)**: Precision stays 100 % in both scenarios with the
+      0.6.0 corpus. Every automatic match in a fresh `ptor` export keeps its chosen video, except one
+      whose chosen candidate names a re-recording the track does not (REQ-17); each such track is
+      listed in the Amendments. Nothing re-matches on its own and no filed file is touched.
+- [ ] **NFR-9 (YouTube request budget)**: A track whose two artists are equal after normalization
+      makes the same requests as in 0.5.0. A track whose artists differ adds at most two search
+      requests, only when the first two chose nothing. REQ-16's second search follows NFR-7's pacing
+      and error rules.
 
 ## GraphQL Contract Delta
 
@@ -223,6 +256,20 @@ The queue payload (`music-track`) is unchanged.
 Amendments 0.5.0 adds nothing to this delta: REQ-10 to REQ-14 live entirely inside `music`.
 Candidates are still reported through `musicTrackMatched` with the same fields, and a candidate's
 album still never leaves `music`.
+
+Amendments 0.6.0 adds one field to the same service-only type:
+
+```graphql
+type MusicTrackDownloadDetails {
+  # existing fields unchanged
+  """The track artist, when the album is not a compilation and it differs from artistName. Null otherwise."""
+  trackArtistName: String
+}
+```
+
+`artistName` keeps its meaning (the album artist; the track artist for a compilation). `music` treats
+`null` and an empty string the same: only `artistName` exists. No error key, operation or queue
+payload changes.
 
 ## Data Model Changes
 
@@ -299,6 +346,23 @@ album still never leaves `music`.
 - [x] **AC-19**: NFR-6's check over a fresh `ptor` export reports the same chosen video for every
       automatically matched track; the count is recorded in the Amendments.
 
+- [x] **AC-20**: Fresh acquisitions of `Jane`, `Find Your Way Back`, `Stranger`, `No Way Out` and
+      `Layin' It on the Line` on the REQ-18 album each choose a Jefferson Starship `SONG` within the
+      duration window (observed 2026-12-11: `3sG1e9aRQEE`, `Ax0lwua4bqw`, `GgjmQxjW288`,
+      `oU1g8QYIHc8`, `cfYbhPM8wKk`). Verified 2026-12-11 over live search results, not by a
+      download.
+- [x] **AC-21**: On the same album, the tracks credited to Starship (`Sara`, `Nothing's Gonna Stop
+      Us Now` and the rest) still match as before, never to a re-recording.
+- [x] **AC-22 (failure path)**: A track whose only candidates within the duration window are
+      `(Re-Recorded)` ones reads `error.music.no_match`; they are listed and can be picked by hand. A
+      track titled `… (Re-Recorded)` still matches a `(Rerecorded)` result.
+- [x] **AC-23 (failure path)**: A candidate by an artist that is neither the album artist nor the
+      track artist is refused, and a compilation track is never matched under *Various Artists*.
+- [x] **AC-24**: `bin/npm music run measure-matching` over the corpus with REQ-18's fixture prints
+      100 % precision in both scenarios, and no track that matched in 0.5.0's measurement misses,
+      except by REQ-17, listed in the Amendments.
+- [x] **AC-25**: NFR-8's check over a fresh `ptor` export reports its counts in the Amendments.
+
 ## Out of Scope
 
 - **Re-matching tracks already in `no_match`.** Decided against (NFR-4): no Retry for `no_match` and
@@ -322,8 +386,61 @@ album still never leaves `music`.
   than the track because of its intro and outro; the 0.2.0 sweep keeps `VIDEO` at `max(3 s, 2 %)`.
 - **Splitting the track's own artist credit (0.5.0).** A credit such as `Aretha Franklin & Whitney
   Houston` on the track side was not observed. REQ-10 covers only the candidate's title.
+- **Shorter edits no catalog result matches (0.6.0).** Starship `We Built This City` is 278 s on the
+  compilation and 292 to 299 s in every result seen. No duration window changes; it is a hand pick.
+- **Other re-issue wordings (0.6.0).** `Taylor's Version` and similar labels are not covered by
+  REQ-17; none was observed.
 
 ## Amendments
+
+### 0.6.0 (2026-12-11, album artist against track artist)
+
+Asked by the user, from Starship's *Greatest Hits (Ten Years And Change 1979-1991)* in production
+(`ptor`, read-only), registered from Spotify. Six of its twelve tracks read `error.music.no_match`
+and were picked by hand.
+
+**Why.** Five are credited to Jefferson Starship on an album filed under Starship. The matcher is
+given only the album artist for an album that is not a compilation, so correct `SONG` results at the
+right duration were stored and rejected on the artist alone. Running the 0.5.0 matcher on
+2026-12-11 with each name: as `Starship` all five find nothing, as `Jefferson Starship` all five
+match. The sixth, `We Built This City`, is a duration miss (see Out of Scope). The same data showed
+`(Re-Recorded)` results passing the filter for `Sara`; they were not chosen, but could have been.
+
+For `Find Your Way Back`, `Stranger`, `No Way Out` and `Layin' It on the Line` the user picked the
+official video, 10 to 44 s longer than the track. REQ-15 would choose the record's audio instead.
+
+**What changed.** REQ-15 to REQ-18, NFR-8, NFR-9, the `trackArtistName` field, AC-20 to AC-25 and
+two Out of Scope entries. `api` and `music`; `web` is unchanged. Status leaves `Implemented` until
+0.6.0 is implemented and measured (done 2026-12-11).
+
+**Measured (2026-12-11).**
+
+- *Fixture (AC-24).* `starship-greatest-hits-ten-years-and-change-1979-1991.json`, recorded from the
+  12 tracks of album 2220 with the `trackArtistName` `api` sends (`Jefferson Starship` for tracks 1
+  to 5, none for the rest). With it, `measure-matching` covers 17 albums and 238 tracks:
+  - as searched: precision 100.0 %, recall 97.0 % (tp 225, fp 0, fn 7, tn 6);
+  - song results removed: precision 100.0 %, recall 92.0 % (tp 103, fp 0, fn 9, tn 126);
+  - the other 16 albums lose no track against 0.5.0.
+  `We Built This City` stays a known miss (278 s against 292 to 299 s). The first run of the
+  second scenario found one wrong pick, the official video of `Nothing's Gonna Stop Us Now` (268 s
+  against 270 s, channel `Starship`); it was added to `acceptable` under the fixture's own rule
+  (artist's official video, same title and length).
+- *Production (NFR-8, AC-25).* Every automatically chosen track of `ptor` (1,914) was re-scored from
+  its stored candidates with the 0.5.0 and the 0.6.0 scorer, `trackArtistName` computed as `api`
+  does (126 tracks carry one). 1,911 picks are unchanged; 3 change. The stored candidates are the
+  passing ones only and carry no album, so this checks regressions, not new matches.
+
+  | Track | Chosen before | Chosen now |
+  | :-- | :-- | :-- |
+  | `Dawn of Victory` | `QKl9JL1hXWY`, `Rhapsody Of Fire`, `(Re-Recorded)` | `aHolTqDXipc`, `Rhapsody` |
+  | `Dargor, Shadowlord of the Black Mountain` | `9Kv6x2wzshg`, `(Re-Recorded)` | `AeiDiM7GF8s`, `Rhapsody` |
+  | `Holy Thunderforce` | `JIk1HN6ehko`, `(Re-Recorded)` | `E20BIb6ULQg`, `Rhapsody` |
+
+  All three are explained by REQ-17 and REQ-15 together: the old pick is a re-recording, and the
+  replacement is the original on the channel of the credited artist (`Rhapsody`, the album artist
+  being `Rhapsody of Fire`). This corrects the 2026-12-11 remark above that no re-recording had been
+  chosen. The three files already in the library are untouched: nothing re-matches a `COMPLETED`
+  track.
 
 ### 0.5.0 (2026-12-10, candidates that never reach the list)
 

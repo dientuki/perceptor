@@ -9,6 +9,7 @@ import {
   scoreCandidate,
   scoreCandidates,
   shortAlbumName,
+  trackArtists,
 } from './score';
 
 type Person = { name: string; channel_id?: string };
@@ -76,8 +77,13 @@ function asciiPunctuation(value: string): string {
     .replace(/\u2026/g, '...');
 }
 
-export function searchQuery(track: TrackQuery): string {
-  return asciiPunctuation(`${track.artistName} ${track.trackTitle}`);
+// Spec 139, REQ-16
+export function askedArtist(track: TrackQuery): string {
+  return trackArtists(track).length === 2 ? (track.trackArtistName as string) : track.artistName;
+}
+
+export function searchQuery(track: TrackQuery, artist: string = askedArtist(track)): string {
+  return asciiPunctuation(`${artist} ${track.trackTitle}`);
 }
 
 export const ALBUM_CACHE_TTL_MS = 30 * 60_000;
@@ -212,7 +218,7 @@ async function searchWithAlbum(
   pacer: Pacer,
 ): Promise<SearchCandidate[]> {
   if (!track.albumTitle || normalizeTitle(track.albumTitle).full === normalizeTitle(track.trackTitle).full) return [];
-  const query = asciiPunctuation(`${track.artistName} ${track.trackTitle} ${shortAlbumName(track.albumTitle)}`);
+  const query = asciiPunctuation(`${askedArtist(track)} ${track.trackTitle} ${shortAlbumName(track.albumTitle)}`);
   const found = await searchSongsAndVideos(yt, query, artistChannels, signal, pacer);
   return found.filter((candidate) => scoreCandidate(track, candidate).passed);
 }
@@ -247,8 +253,20 @@ export async function searchYoutubeMusic(
   const searched = await searchSongsAndVideos(yt, searchQuery(track), artistChannels, signal, pacer);
   if (scoreCandidates(track, searched).chosen) return searched;
 
+  // Spec 139, REQ-16 NFR-9
+  const withAlbumArtist =
+    trackArtists(track).length === 2
+      ? await withFallback(
+          searched,
+          'album-artist search',
+          () => searchSongsAndVideos(yt, searchQuery(track, track.artistName), artistChannels, signal, pacer),
+          signal,
+        )
+      : searched;
+  if (withAlbumArtist !== searched && scoreCandidates(track, withAlbumArtist).chosen) return withAlbumArtist;
+
   const withAlbumTracks = await withFallback(
-    searched,
+    withAlbumArtist,
     'album lookup',
     () => searchAlbumTracks(yt, track, signal, pacer),
     signal,

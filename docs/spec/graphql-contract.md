@@ -4012,6 +4012,9 @@ Either error writes no entry of the `updateSettings` call.
 type MusicTrackDownloadDetails {
   """MusicBrainz recording disambiguation, e.g. "live, 1995-01-31: …". Null when MusicBrainz has none or it was never read."""
   recordingDisambiguation: String
+
+  """The track's own artist when it differs from the album artist; null for a compilation, an equal name or a MusicBrainz placeholder."""
+  trackArtistName: String
 }
 ```
 
@@ -4020,6 +4023,11 @@ Cross-service rules not in the SDL:
 - `recordingDisambiguation` is MusicBrainz's raw string, `null` when absent, never `""` from `api`.
   `music` treats `null` and `""` the same: no disambiguation. Its words are allowed as version
   markers when scoring (a `live, …` disambiguation lets a `(Live at …)` candidate pass).
+- `trackArtistName` (since 0.6.0) is `matchingArtist` (first credited artist, else `artistCredit`),
+  `null` for a compilation, for a name equal to `artistName` ignoring case and for a placeholder
+  (`[…]`, *Various Artists*), never `""` from `api`. `music` accepts either artist, asks with the
+  track artist first and, only when nothing passes, once with `artistName`. The album lookup keeps
+  `artistName`. An older `music` that does not request it is unaffected (additive).
 - Read only by `music`, through the service-only `musicTrackDownloadDetails(id)`. An older `music`
   that does not request the field is unaffected (additive).
 - `music` reports an age-gated video with the existing `musicTrackDownloadFailed(id,

@@ -411,3 +411,87 @@ describe('searchYoutubeMusic: album-qualified search', () => {
     expect(await ids()).toEqual(['unrelated00', 'kalinka0000']);
   });
 });
+
+// Spec 139, REQ-16 NFR-9
+describe('searchYoutubeMusic: track artist first', () => {
+  const starship: TrackQuery = {
+    artistName: 'Starship',
+    trackArtistName: 'Jefferson Starship',
+    trackTitle: 'Find Your Way Back',
+    albumTitle: 'Nuclear Furniture',
+    durationMs: 255_000,
+  };
+  const jefferson = {
+    id: 'Ax0lwua4bqw',
+    item_type: 'song',
+    title: 'Find Your Way Back',
+    duration: { seconds: 256 },
+    artists: [{ name: 'Jefferson Starship', channel_id: 'js' }],
+  };
+  const search = (track: TrackQuery = starship) => searchYoutubeMusic(track, undefined, unpaced);
+  const searches = () => youtube.requests.filter((r) => r.startsWith('song:') || r.startsWith('video:'));
+  const OWN = 'Jefferson Starship Find Your Way Back';
+  const ALBUM = 'Starship Find Your Way Back';
+
+  beforeEach(() => {
+    clearAlbumCache();
+    youtube.songs = [];
+    youtube.releases = [];
+    youtube.requests = [];
+    youtube.albumError = null;
+    youtube.override = null;
+  });
+
+  afterEach(() => {
+    youtube.override = null;
+    vi.restoreAllMocks();
+  });
+
+  it('asks with the track artist first and stops when it matches', async () => {
+    youtube.override = (request) => (request === `song:${OWN}` ? [jefferson] : undefined);
+    expect((await search()).map((c) => c.videoId)).toEqual(['Ax0lwua4bqw']);
+    expect(searches()).toEqual([`song:${OWN}`, `video:${OWN}`]);
+  });
+
+  it('asks the album artist pair once, only when nothing passed', async () => {
+    await search();
+    expect(searches().slice(0, 4)).toEqual([`song:${OWN}`, `video:${OWN}`, `song:${ALBUM}`, `video:${ALBUM}`]);
+    expect(searches().filter((r) => r === `song:${ALBUM}`)).toHaveLength(1);
+  });
+
+  it('adds no request when the artists are equal or the track artist is absent', async () => {
+    for (const track of [
+      { ...starship, artistName: 'The Black Eyed Peas', trackArtistName: 'Black Eyed Peas' },
+      { ...starship, trackArtistName: null },
+      { ...starship, trackArtistName: '' },
+    ]) {
+      youtube.requests = [];
+      await search(track);
+      expect(searches().slice(0, 2)).toHaveLength(2);
+      expect(searches().filter((r) => r.startsWith('song:') && !r.includes('Nuclear'))).toHaveLength(1);
+    }
+  });
+
+  it('still looks the album up under the album artist', async () => {
+    await search();
+    expect(youtube.requests).toContain('album:Starship Nuclear Furniture');
+  });
+
+  it('lets a bot check in the second pair reach the caller', async () => {
+    youtube.override = (request) => {
+      if (request === `song:${ALBUM}`) throw new Error('Request failed with status code 429');
+      return undefined;
+    };
+    await expect(search()).rejects.toThrow('429');
+  });
+
+  it('keeps the first pair candidates on any other error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    youtube.override = (request) => {
+      if (request === `song:${OWN}`) return [{ ...jefferson, id: 'wrongsong00', title: 'Another Theme' }];
+      if (request === `song:${ALBUM}`) throw new Error('parser exploded');
+      return undefined;
+    };
+    expect((await search()).map((c) => c.videoId)).toEqual(['wrongsong00']);
+  });
+});

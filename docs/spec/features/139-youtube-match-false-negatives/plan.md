@@ -1,12 +1,14 @@
 ---
 title: YouTube Music Matching False Negatives — Implementation Plan
-spec_version: 0.5.0
-last_updated: 2026-12-10
+spec_version: 0.6.0
+last_updated: 2026-12-11
 status: Implemented
 ---
 
 > Sections up to "Verification" are the 0.1.0 plan, implemented. The 0.5.0 amendment (REQ-10 to
-> REQ-14, NFR-6, NFR-7) is planned in "Amendments 0.5.0" at the end and touches `music` only.
+> REQ-14, NFR-6, NFR-7) is planned in "Amendments 0.5.0" and touches `music` only. The 0.6.0
+> amendment (REQ-15 to REQ-18, NFR-8, NFR-9) is planned in "Amendments 0.6.0" at the end and touches
+> `api` and `music`.
 
 # PLAN: YouTube Music Matching False Negatives (`plan.md`)
 
@@ -237,3 +239,101 @@ Manual pass (dev stack, music enabled, Settings → Música allows YouTube):
 2. Check each chosen `youtubeVideoId` against AC-13 to AC-16.
 3. AC-17 is covered by the unit tests in `search.spec.ts` with a stubbed search, not by provoking a
    real bot check.
+
+## Amendments 0.6.0
+
+### Approach
+
+`api` already knows the track artist. `MusicReportsService.details()` computes it for a compilation
+with `matchingArtist` (`154` REQ-4c): first separated artist, else the credit, else the album
+artist. 0.6.0 sends the same value for every other album as a second field, `trackArtistName`.
+`artistName` keeps its meaning, so the album fallback, the `filedUnder` check and every older
+`music` are unaffected.
+
+`music` does the rest:
+
+- **Scorer (REQ-15).** `score.ts` judges the artist against a list of one or two names instead of
+  one name. That covers the channel, the `feat.` clause, the artist named in the title, and the
+  removal of an artist segment from the title.
+- **Search (REQ-16).** `search.ts` asks the first song and video pair with the track artist. If
+  nothing passes, it asks the same pair with the album artist, then runs the album fallback and
+  REQ-11 as today.
+- **Version marker (REQ-17).** `versionMismatch` canonicalizes the re-recording spellings on both
+  sides before it looks for the marker.
+
+**Why `api` sends a second field rather than replacing `artistName`.** Replacing it for
+non-compilations would move the album fallback to the track artist. YouTube files Starship's
+compilation under Starship, so that lookup would stop finding the album at all. It would also need
+`music` to learn the album artist some other way, which is the same field under another name.
+
+**Who decides "the two artists differ".** `api` sends `trackArtistName` whenever the two names
+differ, ignoring case. `music` decides whether that counts, using its own artist comparison
+(articles, punctuation, the 0.85 threshold). In `ptor` (2026-12-11), 946 of 19 461 non-compilation
+tracks have a first credited artist that is not the album artist. The largest group is `The Black
+Eyed Peas` on `Black Eyed Peas` albums (299), which the scorer already treats as one artist. Doing
+the normalization in `api` would copy `score.ts`'s normalizer a second time (Article X). Leaving
+it to `music` keeps NFR-9 true for that group: no extra search.
+
+### Order of Work
+
+| Step | Who | Why here |
+| :-- | :-- | :-- |
+| 1 | `api` | Adds `trackArtistName` to `MusicTrackDownloadDetails`. `music` requests it, and an older `api` would answer "unknown field" |
+| 1 | `music` | REQ-15 and REQ-17 in `score.ts`. They need only a `TrackQuery` field, not the API |
+| 2 | `music` | REQ-16 in `search.ts`, the details query and the job wiring. Needs step 1's field |
+| 3 | `orch` | REQ-18: build the Starship `albums.json` from a read-only `ptor` export, record it with the step 2 code, mark `acceptable` by hand, run `measure-matching` (AC-24) |
+| 4 | `orch` | NFR-8 / AC-25 production check, Amendments, `graphql-contract.md`, `music/CLAUDE.md`, root `CLAUDE.md` |
+
+The two step-1 tasks are independent. The `music` scorer change does not touch the GraphQL query.
+The fixture comes after step 2: `record-matching.ts` records what `searchYoutubeMusic` returns, and
+REQ-16's second pair exists only from step 2 on.
+
+### Contract Freeze
+
+- `artistName` does not change meaning: the album artist, or the track artist for a compilation.
+  Do not repoint it to the track artist.
+- `trackArtistName` is `null` for a compilation and when the two names are equal ignoring case.
+  `api` never sends a MusicBrainz placeholder (`[no artist]`, `[unknown]`, `Various Artists`) as a
+  track artist: in `ptor`, 11 Daft Punk tracks credit `[no artist]`.
+- The threshold, every duration window and `MAX_KEPT_CANDIDATES` stay where they are.
+- `musicTrackMatched`'s candidate fields do not change. The queue payload does not change.
+- `no_match` stays not retryable, and nothing re-matches on its own (NFR-8).
+
+### Migrations
+
+None. `creditedArtists` and `artistCredit` already exist on every track (`154`).
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| A credit naming another performer opens the gate to every recording of that performer, not only the one on this album: `Queensrÿche` on the Dream Theater live bootleg *A Pleasant Shade of Dreams*, `Majesty` (Dream Theater's early name) on its demos, `Gary Moore` on ZZ Top's | Silent wrong pick: the performer's studio recording chosen for a live or demo track, when the title carries no `live` and the duration falls inside the window | Title, duration and version gates still apply, as they already do for the album artist's own live albums. NFR-8 lists every changed production pick (none of these tracks is acquired in `ptor` today). NFR-1 requires 100 % precision over the corpus |
+| `api` sends a joint credit (`Aretha Franklin & Whitney Houston`) as one name when `creditedArtists` is empty | Neither artist reaches the 0.85 threshold, the track scores as today, and it costs the extra searches | The album artist still passes. Rare: 21 production tracks have an empty `creditedArtists` |
+| The second search pair runs for a track whose artists only look different | NFR-9 broken in silence: two extra YouTube requests per missed track | `music` compares with `channelSimilarity`, not string equality. A unit test covers `The Black Eyed Peas` against `Black Eyed Peas` |
+| REQ-17 turns a correct automatic pick into a miss | A track that matched before reads `no_match` | NFR-8 lists them. The user decides whether each is a regression or a corrected pick; the implementer does not |
+| REQ-17's canonicalization swallows a real word (`record`, `recorder`) | A title containing `record` is refused | The pattern requires `re` + `record`/`recorded`/`recording` as whole words. A unit test with `Record Collection` and `Recorder` |
+| An older `music` with a newer `api` | None: the field is additive | Article VIII. A newer `music` against an older `api` fails every details query: roll both together, as one `PERCEPTOR_TAG` does |
+
+### Verification
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/cli music npx --no -- tsc --noEmit
+bin/npm music test
+bin/npm music run measure-matching
+bin/comments
+```
+
+REQ-18's recording hits YouTube from a throwaway Node container built from `services/music`, as on
+2026-12-11, without the dev stack. Its `albums.json` comes from read-only `SELECT`s against
+`ptor-db-1`. NFR-8 scores `ptor`'s stored candidates with the repo's `score.ts`, in the same
+throwaway container, giving each track the `trackArtistName` `api` would send.
+
+Manual pass (needs the dev stack and the user's go-ahead to start it; music enabled):
+
+1. Register Starship, *Greatest Hits (Ten Years and Change 1979-1991)* from Spotify and acquire it
+   with `matchOnly` (fallback setting on) or stop after `musicTrackMatched`, so nothing is filed.
+2. Check the chosen `youtubeVideoId` of the five Jefferson Starship tracks against AC-20, and of the
+   Starship tracks against AC-21.
+3. AC-22 and AC-23 are covered by unit tests with recorded data.

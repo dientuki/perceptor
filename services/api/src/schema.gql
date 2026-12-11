@@ -576,6 +576,11 @@ Read by the music service when it starts a job (REQ-12). Service principal only.
 type MusicTrackDownloadDetails {
   id: Int!
   artistName: String!
+
+  """
+  The track's own artist when it differs from the album artist; null for a compilation, an equal name or a MusicBrainz placeholder.
+  """
+  trackArtistName: String
   albumTitle: String!
 
   """
