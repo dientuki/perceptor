@@ -1287,10 +1287,10 @@ The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAct
 
 ## Music new releases (`155-music-new-release-watch`)
 
-- `components/music/NewReleasesCarousel.tsx` sits on the home page; it renders `api`'s order as
+- `components/music/NewReleasesCarousel.tsx` sits on the home page below the popular series; it renders `api`'s order as
   received and nothing for an empty list. It also shows beside the TMDB key onboarding.
-- `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (card and
-  album page). Ticking goes through the YouTube notice, unticking does not.
+- `components/music/AlbumAutoAcquireCheck.tsx` is the one "Descargar automáticamente" check (album
+  page only; the home cards carry none). Ticking goes through the YouTube notice, unticking does not.
 
 ## Music phone sync (`156-music-phone-sync`)
 

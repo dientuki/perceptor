@@ -107,6 +107,7 @@ export default function DownloadsPanel({
       key={download.mediaSourceId}
       download={download}
       onDeleteRequest={handleDeleteRequest}
+      linkTitle={grouped}
     />
   );
 

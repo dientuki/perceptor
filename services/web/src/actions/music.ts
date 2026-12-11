@@ -291,7 +291,6 @@ const NEW_MUSIC_RELEASES_QUERY = `
     newMusicReleases {
       ${ALBUM_SUMMARY_FIELDS}
       firstReleaseDate
-      autoAcquire
       isNewRelease
     }
   }
