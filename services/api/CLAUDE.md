@@ -1387,7 +1387,7 @@ The filing state lives on `MusicTrackDownload` (`fileStartedAt`, `fileOrphanCoun
   a failed source). `MusicSearchService.enrich` `mget`s the first 10 unregistered rows and queues
   a lookup for each absent key without awaiting it; the 10-minute `music:search` cache never
   holds images.
-- **Boot passes.** `MusicFilingService.backfill` enqueues every converted, unfiled live row (NFR-9); worker boot (`reconcileOrphanedEncodes`) requeues a started filing once, then `file_interrupted`. `music/music-metadata-backfill.service.ts` fills artist credits and genre votes for albums with no `metadataBackfilledAt`, one MusicBrainz request at a time through the shared gate, stopping after 5 consecutive failures.
+- **Boot passes.** `MusicFilingService.backfill` enqueues every converted, unfiled live row (NFR-9; since `157` through the hold, so an unsettled Apple or Spotify album's rows are marked held instead); worker boot (`reconcileOrphanedEncodes`) requeues a started filing once, then `file_interrupted`. `music/music-metadata-backfill.service.ts` fills artist credits and genre votes for albums with no `metadataBackfilledAt`, one MusicBrainz request at a time through the shared gate, stopping after 5 consecutive failures.
 - **Settings.** `path_music` (path on the `library` root), `music_library_layout` (`MUSIC_LIBRARY_LAYOUTS`), `music_compilations_folder` (new `folder_name` kind, `settings/folder-name.ts`, `error.setting.expected_folder_name`).
 - **Migrations.** `music_library_filing` plus `music_track_artist_mbids_backfill`: MariaDB gave existing rows `''` for the new JSON column (Prisma's `@default("[]")` is client-side), which Prisma cannot read, so the second migration sets them to `[]`.
 
@@ -1589,3 +1589,29 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   Perceptor did not create.
 - `path_devices` never overlaps a library folder (`settings/devices-path.ts`) and cannot change
   while any device row exists.
+
+## Music filing awaits enrichment (`157-music-filing-awaits-enrichment`)
+
+- `music-acquisition/filing-hold.ts` is the pure rule: `awaitsEnrichment` (`ITUNES`/`SPOTIFY`,
+  `editionSource` not `MUSICBRAINZ`, `enrichmentCheckedAt` null), `holdDeadline`, `isHolding` (a
+  fixed 10 minutes, exclusive edge; a null `filingHoldSince` counts as holding). `PENDING_FILING`
+  lives there too, a leaf both filing services import, so no import cycle.
+- Download and conversion never wait; only the `music-file` enqueue does. The four fresh-row
+  call sites (`MusicConversionService.converted`, `MusicAcquisitionService.retryFiling`,
+  `MusicFilingService.backfill` and `enqueuePendingForAlbum`) go through
+  `MusicFilingHoldService.enqueueOrHold`, each keeping its own `hasOpenClean` check ahead of it.
+  `reconcileOrphans` stays direct: a started filing is never held. A new enqueue site must use
+  `enqueueOrHold` or its tracks file untagged.
+- A held row is `MusicTrackDownload.filingHeldAt`; the album's deadline is
+  `MusicAlbum.filingHoldSince` (first writer wins, survives a restart) plus 10 minutes. A track
+  stays `DOWNLOADED` while held. The one-minute `release()` sweep (and boot) clears each row
+  with a guarded `updateMany` and queues it only when the clear counted 1, skipping a holding or
+  cleaning album. A passed deadline stays passed until `enrichmentCheckedAt` is reset: the
+  edition switch (`MusicLibraryService`) writes `filingHoldSince: null` with it.
+- `MusicEnrichmentService` is a two-lane serial queue (front lane, then normal) keyed by album,
+  with no persistence; a repeat `enrich` for a queued album shares its entry. `prioritize(albumId)`
+  never throws and is reached through the `MUSIC_ENRICHMENT_PRIORITY` token (`useExisting`),
+  resolved lazily by `MusicAcquisitionService.prioritizeEnrichment` after commit from `acquire`,
+  `acquireFromStoredMatches`, `MusicTorrentService.attachAll` and `MusicUploadService.start`.
+- `MusicTrackDownload.filingHeldUntil` is `holdDeadline` for a held row of a still-holding album
+  (`toMusicTrackDownload`), null otherwise.

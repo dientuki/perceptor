@@ -58,6 +58,12 @@ export function formatDateTime(iso: string, monthFirst: boolean): string {
   return `${date} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
+// Spec 157, REQ-8
+export function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
 // Spec 131, REQ-2 REQ-6
 export function formatBytes(bytes: number | null): string {
   if (bytes === null) return "N/A";

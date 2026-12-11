@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **102** de 160 |
-| ACs pendientes | **841** |
+| ACs pendientes | **839** |
 | ACs totales del proyecto | 2016 |
-| ACs verificados | 1175 (58%) |
+| ACs verificados | 1177 (58%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -31,7 +31,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 160 | spotify-library-acquire | Draft | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 159 | spotify-library-import | Draft | 19/19 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 158 | spotify-account-link | Draft | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **[OBS PENDIENTE DE ESCRIBIR]** |
-| 157 | music-filing-awaits-enrichment | Approved | 9/9 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 157 | music-filing-awaits-enrichment | Implemented | 7/9 | 1, 2, 5, 6, 7, 8, 9 | **Un token de usuario logueado.** Pase en vivo parcial el 2026-12-11 en el stack dev, con sesion de usuario: AC-3 y AC-4 vistos (2 singles de Apple bajados con `musicbrainz.org` bloqueado en `api`; retenido 21:59:01, archivado 22:10:02 sin IDs de MusicBrainz y sin `ERROR`; la espera se vio en pantalla). Falta: AC-1 (ninguno de los 2 albumes tuvo release de MusicBrainz que coincidiera, asi que no hay IDs que verificar: pide un album con match, p. ej. el de Vomitron), AC-2 (cola de descubrografia grande), AC-5 y AC-6 (pide un album de 2+ pistas; el reinicio de AC-6 llego 21 s despues del inicio de la espera y no distingue el limite original de 10 min tras el reinicio, aunque `filingHoldSince` sobrevivio), AC-7, AC-8 (un Limpiar durante la espera) y AC-9 (magnet y subida). Ya probado por debajo: 220 suites / 4047 tests de `api`, el borde exclusivo de los 10 min, el barrido que no re-encola, los 4 sitios que encolan, la cola de dos carriles y `filingHeldUntil` en la proyeccion. |
 | 156 | music-phone-sync | Implemented | 14/18 | 1, 1b, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 17 | **Un celular Android.** Primera sincronización real hecha (2026-12-10): Motorola con Syncthing-Fork, 23 archivos al 100 %, sin servidores de terceros (AC-2 cerrado). Faltan con el celular: quitar una regla (AC-6), playlist en VLC (AC-7), limpiar y retag (AC-8, 9), pausa (AC-1b) y checksums (AC-4). Sin celular: pantallas de error y rechazos (AC-3, 11, 14, 15). |
 | 154 | music-compilations-album-artist | Implemented | 9/13 | 1, 2, 3, 3b, 4, 4b, 5b, 5c, 6 | **Una corrida de pipeline.** Corrida parcial hecha (2026-12-10): *50 First Dates* con 5 de 13 temas archivados, etiquetas Opus leidas, retag por setting con reinicio de `api`. Falta: albumes de Apple (AC-1, AC-2, AC-3b), *Smash* y los 8 temas `no_match` (AC-3), un archivo adoptado (AC-4), un tema que se archive despues del guardado (AC-4b), un segundo usuario (AC-5b), MP3 en vivo (AC-5c) y un album *Various Artists* previo a la migracion (AC-6). Todo eso esta cubierto por tests unitarios. |
 | 153 | music-cover-quality-rework | Implemented | 1/13 | 13 | **Una corrida de pipeline.** Falta bajar un segundo album mientras corre el rework y ver que espera en `ENCODING` y despues se archiva. La pasada del 2026-12-10 bajo un solo album a pedido; AC-1 a AC-12 observados ahi. |
@@ -135,12 +135,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 841 ACs pendientes no son 841 problemas distintos. Se reducen a 41 destrabes, y los dos primeros se llevan el 45%:
+Los 839 ACs pendientes no son 839 problemas distintos. Se reducen a 41 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 135 | 094, 095, 096, 097, 100, 121, 157, 158, 159, 160 |
+| Sin clasificar | 126 | 094, 095, 096, 097, 100, 121, 158, 159, 160 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -148,11 +148,11 @@ Los 841 ACs pendientes no son 841 problemas distintos. Se reducen a 41 destrabes
 | Stack vivo con servidor de medios | 31 | 107, 108 |
 | Un stack corriendo este checkout | 23 | 116, 122, 124 |
 | Un segundo usuario | 20 | 042, 071, 126, 129, 137 |
+| Un token de usuario logueado | 19 | 037, 039, 093, 157 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |
 | Un album descartable con archivos y subir archivos desde el browser | 14 | 147 |
 | Un celular Android | 14 | 156 |
-| Un token de usuario logueado | 12 | 037, 039, 093 |
 | Plex (descartado) | 12 | 072 |
 | Un album de la biblioteca de produccion | 11 | 148 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |

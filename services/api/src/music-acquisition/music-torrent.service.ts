@@ -1151,6 +1151,9 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     }
     for (const albumId of albumIds)
       await this.titleStatus.recomputeMusicAlbum(albumId);
+    // Spec 157, REQ-3
+    for (const albumId of albumIds)
+      this.acquisition.prioritizeEnrichment(albumId);
     return written.sourceIds;
   }
 

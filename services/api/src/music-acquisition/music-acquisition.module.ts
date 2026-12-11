@@ -16,6 +16,7 @@ import { MusicFilesService } from './music-files.service';
 import { MusicCoverService } from './music-cover.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { MusicFilingService } from './music-filing.service';
+import { MusicFilingHoldService } from './music-filing-hold.service';
 import { MusicRetagService } from './music-retag.service';
 import { MusicRetagResolver } from './music-retag.resolver';
 import { MusicOwedRetagService } from './music-owed-retag.service';
@@ -59,6 +60,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicCoverService,
     MusicLibraryPathsService,
     MusicFilingService,
+    // Spec 157, T004
+    MusicFilingHoldService,
     // Spec 144, T008
     MusicRetagService,
     MusicRetagResolver,
@@ -86,6 +89,7 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicConversionService,
     MusicLibraryPathsService,
     MusicFilingService,
+    MusicFilingHoldService,
     MusicRetagService,
     MusicTorrentCleanupService,
     MusicReplaceService,

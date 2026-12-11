@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { retryMusicTrackDownloadAction } from "@/actions/downloads";
 import StatusBadge from "@/components/status/StatusBadge";
 import Button from "@/components/ui/button/Button";
+import { formatTime } from "@/lib/format";
 import type { MusicTrackDownload } from "@/types/downloads";
 import DiscardMusicTrackModal from "./DiscardMusicTrackModal";
 import DownloadErrorLine from "./DownloadErrorLine";
@@ -23,7 +24,7 @@ interface MusicTrackDownloadRowProps {
   torrentProgress: number | null;
 }
 
-// Spec 126, REQ-7 REQ-8; Spec 127, REQ-7; Spec 131, REQ-11
+// Spec 126, REQ-7 REQ-8; Spec 127, REQ-7; Spec 131, REQ-11; Spec 157, REQ-8
 export default function MusicTrackDownloadRow({
   track,
   canAct,
@@ -65,6 +66,11 @@ export default function MusicTrackDownloadRow({
     <tr className="bg-gray-50/50 dark:bg-white/[0.02]">
       <td className="py-2 pr-4 pl-10 text-gray-700 dark:text-gray-300">
         <span>{trackLabel}</span>
+        {track.filingHeldUntil && (
+          <div className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
+            {t("filingHeld", { time: formatTime(track.filingHeldUntil) })}
+          </div>
+        )}
         {track.lastError && <DownloadErrorLine error={track.lastError} />}
         {rowError && (
           <div className="mt-1 text-base text-error-500">{rowError}</div>

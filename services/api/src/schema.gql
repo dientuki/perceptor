@@ -276,6 +276,11 @@ type MusicTrackDownload {
   progress: Float!
   lastError: DownloadError
   retryable: Boolean!
+
+  """
+  While this track is converted but its filing waits for the album's MusicBrainz enrichment (157), the moment the wait ends at the latest. Null otherwise.
+  """
+  filingHeldUntil: DateTime
 }
 
 type Download {

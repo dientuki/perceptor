@@ -896,6 +896,7 @@
       "expand": "Ver temas",
       "collapse": "Ocultar temas",
       "trackLabel": "{disc}-{position}. {title}",
+      "filingHeld": "Esperando datos del álbum para etiquetar (hasta las {time})",
       "retryTitle": "Reintentar",
       "discardTitle": "Descartar",
       "retryErrorDefault": "No se pudo reintentar el tema.",

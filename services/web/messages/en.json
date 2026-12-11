@@ -896,6 +896,7 @@
       "expand": "Show tracks",
       "collapse": "Hide tracks",
       "trackLabel": "{disc}-{position}. {title}",
+      "filingHeld": "Waiting for the album's data to tag it (until {time})",
       "retryTitle": "Retry",
       "discardTitle": "Discard",
       "retryErrorDefault": "Could not retry the track.",

@@ -5185,3 +5185,24 @@ What each consumer does with them:
   `syncthing_unavailable` on `addMusicDevice` leaves nothing created.
 - `worker`: `device_gone` abandons the rebuild and reports nothing; any other refusal of a report is
   logged and the rebuild stops, as in `146`.
+
+## 157 — Music filing awaits enrichment
+
+One read-only field on an existing type. No mutation, query, argument, error or error key is added
+or changed.
+
+```graphql
+type MusicTrackDownload {
+  """
+  While this track is converted but its filing waits for the album's MusicBrainz enrichment (157),
+  the moment the wait ends at the latest. Null otherwise.
+  """
+  filingHeldUntil: DateTime
+}
+```
+
+- The field is non-null only while the row is held and its album still holds; it is valued at the
+  album's deadline (the first held filing plus 10 minutes).
+- It is null once the track is filed, discarded or failed, or once the album's hold has ended.
+- A held track's `status` stays `DOWNLOADED`; the field is the only signal.
+- `web` shows a translated line when it is non-null. `worker` and `music` read nothing new.

@@ -11,6 +11,8 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { MusicFileDetails } from './entities/music-file-details.entity';
 import { hasOpenClean } from './clean-run';
+import { PENDING_FILING } from './filing-hold';
+import { MusicFilingHoldService } from './music-filing-hold.service';
 import { MusicFilesService } from './music-files.service';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicCoverService } from './music-cover.service';
@@ -24,12 +26,6 @@ import {
 } from './music-file-tags';
 
 const LIBRARY = 'library';
-const PENDING_FILING = {
-  status: 'READY',
-  convertedAt: { not: null },
-  filedAt: null,
-  discardedAt: null,
-} as const;
 const ORPHAN_ALLOWANCE = 1;
 const IN_FLIGHT = ['QUEUED', 'DOWNLOADING', 'ENCODING', 'DOWNLOADED'];
 
@@ -86,6 +82,7 @@ export class MusicFilingService implements OnApplicationBootstrap {
     private readonly mediaServer: MediaServerService,
     private readonly torrentCleanup: MusicTorrentCleanupService,
     private readonly settings: SettingsService,
+    private readonly filingHold: MusicFilingHoldService,
   ) {}
 
   // Spec 128, NFR-9
@@ -108,9 +105,17 @@ export class MusicFilingService implements OnApplicationBootstrap {
         orderBy: { id: 'asc' },
       }),
     );
+    const sources = await this.prisma.mediaSource.findMany({
+      where: { id: { in: [...new Set(rows.map((r) => r.mediaSourceId))] } },
+      select: { id: true, musicAlbumId: true },
+    });
+    const albumOfSource = new Map(sources.map((s) => [s.id, s.musicAlbumId]));
     let enqueued = 0;
     for (const row of rows) {
-      if (await this.convertQueue.enqueueFiling(row.id)) enqueued += 1;
+      // Spec 157, REQ-2
+      const albumId = albumOfSource.get(row.mediaSourceId);
+      if (albumId == null) continue;
+      if (await this.filingHold.enqueueOrHold(row.id, albumId)) enqueued += 1;
     }
     if (rows.length > 0)
       this.logger.log(
@@ -134,7 +139,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
     });
     let enqueued = 0;
     for (const row of rows) {
-      if (await this.convertQueue.enqueueFiling(row.id)) enqueued += 1;
+      // Spec 157, REQ-2
+      if (await this.filingHold.enqueueOrHold(row.id, albumId)) enqueued += 1;
     }
     return enqueued;
   }

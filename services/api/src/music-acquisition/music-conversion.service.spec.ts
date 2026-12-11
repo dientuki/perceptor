@@ -201,6 +201,24 @@ describe('MusicConversionService', () => {
       expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
     });
 
+    // Spec 157, REQ-2
+    it('holds the filing of an album whose enrichment is unsettled instead of enqueueing it', async () => {
+      const id = await download(0, '1-1.webm');
+      await writeFinal('1-1.opus');
+      Object.assign(h.album, {
+        source: 'ITUNES',
+        editionSource: null,
+        enrichmentCheckedAt: null,
+        filingHoldSince: null,
+      });
+
+      await h.conversion.converted(id, '1-1.opus', 'REMUXED', 'ogg', 'opus', 160, 200_000);
+
+      expect(row().convertedAt).toBeInstanceOf(Date);
+      expect(row().filingHeldAt).toBeInstanceOf(Date);
+      expect(h.convertQueue.enqueueFiling).not.toHaveBeenCalled();
+    });
+
     it('enqueues the filing once the final file is recorded, and not again on the repeat', async () => {
       const id = await download(0, '1-1.webm');
       await writeFinal('1-1.opus');

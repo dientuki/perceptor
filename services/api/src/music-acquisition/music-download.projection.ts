@@ -4,6 +4,7 @@ import { musicDownloadRowStatus } from '@/pipeline-status/music-status';
 import { Download } from '@/downloads/entities/download.entity';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { ERROR_KEYS } from '@/i18n/error-keys';
+import { holdDeadline, isHolding, FilingHoldAlbum } from './filing-hold';
 import { MusicTrackDownload } from './entities/music-track-download.entity';
 import { unclaimedFiles } from './music-torrent-cleanup.service';
 import { assignFiles, FolderChoice } from './torrent-assign';
@@ -18,6 +19,7 @@ export type MusicDownloadRow = {
   discardedAt: Date | null;
   convertedAt: Date | null;
   filedAt: Date | null;
+  filingHeldAt?: Date | null;
 };
 
 export type MusicTrackRow = {
@@ -68,7 +70,7 @@ export type MusicSourceView = {
     errorKey: string | null;
   } & Partial<MusicTorrentSourceFields>;
   live?: MusicTorrentLive;
-  album: { id: number; title: string; status: string };
+  album: { id: number; title: string; status: string } & Partial<FilingHoldAlbum>;
   artistName: string;
   tracks: MusicTrackRow[];
   rows: MusicDownloadRow[];
@@ -92,6 +94,8 @@ export function musicLastError(key: string | null): DownloadError | null {
 export function toMusicTrackDownload(
   row: MusicDownloadRow,
   track: MusicTrackRow,
+  album?: { id: number; title: string; status: string } & Partial<FilingHoldAlbum>,
+  now: Date = new Date(),
 ): MusicTrackDownload {
   const status = musicDownloadRowStatus(row);
   return {
@@ -108,6 +112,16 @@ export function toMusicTrackDownload(
         ? musicLastError(row.errorKey)
         : null,
     retryable: status === 'ERROR' && row.retryable,
+    // Spec 157, REQ-4
+    filingHeldUntil:
+      row.filingHeldAt != null &&
+      album?.source !== undefined &&
+      album.editionSource !== undefined &&
+      album.enrichmentCheckedAt !== undefined &&
+      album.filingHoldSince !== undefined &&
+      isHolding(album as FilingHoldAlbum, now)
+        ? holdDeadline(album as FilingHoldAlbum)
+        : null,
   };
 }
 
@@ -199,7 +213,11 @@ export function toMusicDownload(view: MusicSourceView): Download {
   const children = view.rows
     .filter((row) => row.discardedAt === null && tracks.has(row.trackId))
     .map((row) => {
-      const child = toMusicTrackDownload(row, tracks.get(row.trackId)!);
+      const child = toMusicTrackDownload(
+        row,
+        tracks.get(row.trackId)!,
+        view.album,
+      );
       return torrentLive !== undefined && PRE_SCAN.includes(row.status)
         ? { ...child, progress: torrentLive.progress }
         : child;

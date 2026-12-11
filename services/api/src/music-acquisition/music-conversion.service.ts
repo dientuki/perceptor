@@ -11,6 +11,7 @@ import { MusicFilesService, segmentNumber } from './music-files.service';
 import { normalizeBitrateMode } from './source-quality';
 import { dropSupersededFiles } from './music-superseded-files';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
+import { MusicFilingHoldService } from './music-filing-hold.service';
 import { hasOpenClean } from './clean-run';
 
 // Spec 136, REQ-7
@@ -73,6 +74,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
     private readonly files: MusicFilesService,
     private readonly convertQueue: MusicConvertQueueService,
     private readonly torrentCleanup: MusicTorrentCleanupService,
+    private readonly filingHold: MusicFilingHoldService,
   ) {}
 
   // Spec 127, NFR-1
@@ -298,11 +300,12 @@ export class MusicConversionService implements OnApplicationBootstrap {
       where: { id: row.trackId },
       select: { albumId: true },
     });
-    if (track && (await hasOpenClean(this.prisma, track.albumId))) return true;
-    // Spec 128, REQ-2 NFR-9
-    if (!(await this.convertQueue.enqueueFiling(id))) {
+    if (!track) return true;
+    if (await hasOpenClean(this.prisma, track.albumId)) return true;
+    // Spec 128, REQ-2 NFR-9; Spec 157, REQ-2
+    if (!(await this.filingHold.enqueueOrHold(id, track.albumId))) {
       this.logger.warn(
-        `music track download ${id}: filing not enqueued, the next api boot retries it`,
+        `music track download ${id}: filing not enqueued now (held for enrichment or queue unavailable), the hold sweep or the next api boot retries it`,
       );
     }
     return true;
