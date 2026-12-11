@@ -94,10 +94,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc10`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc11`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and fifty-six feature specs (`001` through `156`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and fifty-seven feature specs (`001` through `157`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -227,7 +227,7 @@ Off by default; an administrator turns it on in **Settings → Música**.
 - ▶️ **From YouTube Music, matched carefully.** The `music` container searches songs and videos,
   scores each candidate on title, artist, duration and version markers, and keeps up to five. It
   forgives how catalogs write things differently — concept-album subtitles, `Part I` against
-  `Pt. 1`, a `feat.` credit, a live recording that only the catalog notes says is live. Any owner
+  `Pt. 1`, a `feat.` credit, a track credited to a different artist than its album, a live recording that only the catalog notes says is live. Any owner
   can pick another candidate or paste a YouTube link. A bot check or a block holds the queue and
   retries by itself, pausing for you only if it keeps happening. An admin can upload a
   `cookies.txt`, stored encrypted and used only for age-restricted videos.
@@ -243,7 +243,8 @@ Off by default; an administrator turns it on in **Settings → Música**.
 - 🏷️ **Filed and fully tagged.** Every track is filed under your music folder in one of three
   layouts, with compilations in their own folder, tagged from the catalog (credits, track and disc
   totals, genres, ISRC and, when the album has them, MusicBrainz ids) and given a square cover at
-  the size you choose. Each file also records where it came from and its source quality in
+  the size you choose. An album from Apple Music or Spotify waits, briefly, for its MusicBrainz
+  match before its first track is filed, so the whole album carries the same ids and genres. Each file also records where it came from and its source quality in
   `PERCEPTOR_*` tags. A track already in the library is adopted, never overwritten, and your media
   server is told once per album.
 - ✏️ **Fix it afterwards.** Replace an album's genres by hand, rewrite the tags and cover of what is
