@@ -14,10 +14,12 @@ import {
   deriveMusicAlbumStatus,
   deriveMusicTrackStatus,
 } from '@/pipeline-status/music-status';
+import { ModuleRef } from '@nestjs/core';
 import { MusicAcquisitionService } from '../music-acquisition.service';
 import { MusicReportsService } from '../music-reports.service';
 import { MusicHoldReleaseService } from '../music-hold-release.service';
 import { MusicConversionService } from '../music-conversion.service';
+import { MusicFilingHoldService } from '../music-filing-hold.service';
 import { MusicFilesService } from '../music-files.service';
 import { MusicLibraryPathsService } from '../music-library-paths.service';
 import { YoutubeCookiesService } from '../youtube-cookies.service';
@@ -130,6 +132,13 @@ export function createMusicServices(
     torrent as unknown as QbittorrentClient,
     files,
   );
+  const filingHold = new MusicFilingHoldService(
+    asPrisma,
+    convertQueue as unknown as MusicConvertQueueService,
+  );
+  // Spec 157, T007
+  const priority = { prioritize: jest.fn() };
+  const moduleRef = { get: jest.fn(() => priority) };
   const acquisition = new MusicAcquisitionService(
     asPrisma,
     capabilities,
@@ -142,6 +151,8 @@ export function createMusicServices(
     torrent as unknown as QbittorrentClient,
     torrentCleanup,
     hold,
+    filingHold,
+    moduleRef as unknown as ModuleRef,
   );
   const reports = new MusicReportsService(
     asPrisma,
@@ -162,6 +173,7 @@ export function createMusicServices(
     files,
     convertQueue as unknown as MusicConvertQueueService,
     torrentCleanup,
+    filingHold,
   );
   const replacer = new MusicReplaceService(
     asPrisma,
@@ -205,6 +217,9 @@ export function createMusicServices(
     libraryPaths,
     cookies,
     acquisition,
+    priority,
+    moduleRef,
+    filingHold,
     reports,
     conversion,
     torrent,

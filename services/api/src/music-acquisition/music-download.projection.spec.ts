@@ -6,6 +6,7 @@ import {
   SharingSource,
   sharedTorrentFacts,
   toMusicDownload,
+  toMusicTrackDownload,
 } from './music-download.projection';
 
 const track = (id: number) => ({
@@ -296,5 +297,46 @@ describe('sharedTorrentFacts', () => {
     expect(musicTrackFileFacts([file('YOUTUBE_MUSIC', 'dQw4w9WgXcQ')]).source).toBe(
       'YOUTUBE',
     );
+  });
+});
+
+// This suite exists because the hold deadline is silent: a row projected with a deadline after its
+// album's wait ended (or for a row that is not held) makes `web` show "waiting for MusicBrainz" on a
+// track that is already filing, with no error anywhere (Spec 157, REQ-4).
+describe('toMusicDownload filingHeldUntil', () => {
+  const now = new Date('2026-12-11T12:00:00Z');
+  const since = new Date('2026-12-11T11:55:00Z');
+  const holdingAlbum = {
+    id: 7,
+    title: 'Album',
+    status: 'DOWNLOADING',
+    source: 'ITUNES' as const,
+    editionSource: null as 'MUSICBRAINZ' | null,
+    enrichmentCheckedAt: null as Date | null,
+    filingHoldSince: since,
+  };
+  const project = (
+    held: boolean,
+    album: Partial<typeof holdingAlbum>,
+    at: Date = now,
+  ) =>
+    toMusicTrackDownload(
+      { ...row(1, 'READY', 1), filingHeldAt: held ? since : null },
+      track(1),
+      { ...holdingAlbum, ...album },
+      at,
+    ).filingHeldUntil;
+
+  it('reports the album deadline for a held row of a holding album', () => {
+    expect(project(true, {})).toEqual(new Date('2026-12-11T12:05:00Z'));
+  });
+
+  it('is null for a row that is not held', () => {
+    expect(project(false, {})).toBeNull();
+  });
+
+  it('is null once the album was enriched or the deadline passed', () => {
+    expect(project(true, { enrichmentCheckedAt: now })).toBeNull();
+    expect(project(true, {}, new Date('2026-12-11T12:06:00Z'))).toBeNull();
   });
 });

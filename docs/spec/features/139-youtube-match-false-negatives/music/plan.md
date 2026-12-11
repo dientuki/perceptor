@@ -1,12 +1,12 @@
 ---
 title: YouTube Music Matching False Negatives — music slice
 service: music
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 status: Implemented
 ---
 
-> Sections up to "Done when" are the 0.1.0 slice, implemented. The work to do now is
-> "Amendments 0.5.0" at the end.
+> Sections up to "Done when" are the 0.1.0 slice, and "Amendments 0.5.0" its 0.5.0 work, both
+> implemented. The work to do now is "Amendments 0.6.0" at the end.
 
 # PLAN: YouTube Music Matching False Negatives — `music` (`music/plan.md`)
 
@@ -235,3 +235,110 @@ bin/comments music
 All pass. `measure-matching` over the 13 existing fixtures still shows 100 % precision in both
 scenarios with no track lost (the 0.3.0 numbers or better). The three new fixtures are the
 orchestrator's.
+
+## Amendments 0.6.0
+
+### Scope
+
+This slice implements spec REQ-15, REQ-16 and REQ-17, and reads the new `trackArtistName` field.
+It does not:
+
+- record the Starship fixture (REQ-18) or run the production check (NFR-8); both are orchestrator
+  steps;
+- change the threshold, a duration window, `MAX_KEPT_CANDIDATES`, `musicTrackMatched` or the queue
+  payload.
+
+Writes are confined to `services/music/` and this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/match/candidate.ts` | Modified | `TrackQuery.trackArtistName?: string \| null` |
+| `src/match/score.ts` | Modified | REQ-15 artist list, REQ-17 marker |
+| `src/match/search.ts` | Modified | REQ-16 search order |
+| `src/api/music-reports.ts` | Modified | `MusicTrackDownloadDetails.trackArtistName: string \| null`, requested in the query |
+| `src/jobs/music-track.job.ts` | Modified | Passes it into the `TrackQuery` |
+| `scripts/record-matching.ts` | Modified only if needed | Its `AlbumInput.tracks` is `TrackQuery[]`, so the field flows through. Check that the recorded fixture keeps it |
+| `src/match/score.spec.ts`, `src/match/search.spec.ts` | Modified | Cases below |
+| `CLAUDE.md` | Modified | "Matching and its measurement" gains the 0.6.0 rules and the search order |
+
+### Existing code to reuse
+
+- `normalizeArtist` and `channelSimilarity` decide whether two artists are the same. REQ-16's test
+  for "the two artists differ" is `channelSimilarity(normalizeArtist(album), trackArtist) <
+  MATCH_THRESHOLD`, so `The Black Eyed Peas` and `Black Eyed Peas` count as one artist. Export one
+  helper from `score.ts` (for example `trackArtists(track): string[]`, returning one or two
+  normalized names) and use it in both files. Do not write a second comparison.
+- `scoreCandidate` already takes the max of the channel, the `feat.` names (REQ-10) and
+  artist-in-title. REQ-15 takes that max over each name in the list. `titleSimilarity`'s
+  `withoutArtist` filter drops a segment matching either name.
+- `VERSION_MARKERS`, `hasMarker` and `versionMismatch` hold the marker rule. REQ-17 adds one
+  canonical marker (`rerecorded`). `versionMismatch` rewrites `re record`, `re recorded`,
+  `re recording`, `rerecord` and `rerecording` to it on both the observed and the allowed text,
+  after `words()` and before the check. Whole words only.
+- `searchSongsAndVideos`, `withFallback`, `searchQuery` and `asciiPunctuation` already exist.
+  REQ-16 is a second `searchSongsAndVideos` call with another query, sharing `artistChannels`. It
+  goes through `withFallback` like REQ-11, so a bot check or abort propagates and any other error
+  keeps the first pair's candidates (NFR-9).
+- `filedUnder`, `sameArtist` and `searchAlbumTracks` keep using `track.artistName`, the album
+  artist. The spec requires this: the album is found under the album artist.
+
+### Steps
+
+1. `candidate.ts`: the optional field. `null`, `undefined` and `''` all mean "only `artistName`".
+2. **REQ-15** in `score.ts`. For a compilation `artistName` already is the track artist and
+   `trackArtistName` is `null`, so no special case is needed. Add a defensive test anyway.
+3. **REQ-17** in `score.ts`. `Remastered` stays a noise word.
+4. **REQ-16** in `search.ts`. The order becomes:
+   1. songs and videos asked with the track artist, or with `artistName` when there is only one
+      artist;
+   2. only when the artists differ and nothing passed: songs and videos asked with `artistName`;
+   3. the album fallback, unchanged;
+   4. REQ-11, asked with the track artist.
+
+   `searchQuery` takes the artist to ask with. Return as soon as something passes, as today.
+5. `src/api/music-reports.ts` and `music-track.job.ts`: request the field and pass it through.
+6. `CLAUDE.md`.
+
+### Contract obligations
+
+- `musicTrackDownloadDetails` now requests `trackArtistName`. Retype it by hand as
+  `string | null`, per the spec's delta. It is nullable, so `music` must treat `''` like `null`.
+- Nothing else in the contract moves. `musicTrackMatched` receives the same candidate fields.
+
+### Tests
+
+- `src/match/score.spec.ts`: owed (Article IX: a wrong pick downloads and reads done with no error).
+  - REQ-15, from the recorded `ptor` data. For `Find Your Way Back` (255 s, album artist
+    `Starship`, track artist `Jefferson Starship`), the Jefferson Starship `SONG` `Ax0lwua4bqw`
+    (256 s) passes. With no `trackArtistName` it fails, as on 2026-12-11. A Starship `SONG` still
+    passes for the same track. A candidate by a third artist fails (AC-23).
+  - REQ-15 for a compilation: a candidate whose channel is `Various Artists` never passes.
+  - REQ-17: `Sara (Re-Recorded)` and `Jane (Rerecorded)` are refused for tracks that do not name
+    it. A track titled `… (Re-Recorded)` accepts `… (Rerecorded)`. `Remastered` still passes.
+    `Record Collection` and `Recorder` are not markers (AC-22).
+  - The existing fixture-driven assertions keep passing.
+- `src/match/search.spec.ts`: owed. A wrong search order fails in silence as `no_match` or as extra
+  YouTube requests. Use a stubbed search, as the existing cases do.
+  - With differing artists, the first query names the track artist.
+  - The `artistName` pair runs only when nothing passed, and only once.
+  - With equal artists (`The Black Eyed Peas` against `Black Eyed Peas`), or no `trackArtistName`,
+    the request count is the same as before (NFR-9).
+  - The album lookup still queries with `artistName`.
+  - A bot check in the second pair propagates. Any other error keeps the first pair's candidates.
+- `src/jobs/music-track.job.spec.ts` (if it builds the `TrackQuery`): the field reaches the query.
+  Otherwise not tested: it is a one-line pass-through, and the search tests cover its use.
+
+### Done when
+
+```bash
+bin/cli music npx --no -- tsc --noEmit
+bin/npm music test
+bin/npm music run measure-matching
+bin/comments music
+```
+
+All pass. `measure-matching` over the 16 existing fixtures shows 100 % precision in both scenarios,
+and no track that matched in 0.5.0's measurement misses. Any loss caused by REQ-17 is reported,
+not accepted by the agent. The Starship fixture is the orchestrator's.

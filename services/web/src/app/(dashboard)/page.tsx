@@ -23,13 +23,8 @@ export default async function BillboardPage() {
   const t = await getTranslations("pages.billboard");
   const b = await getTranslations("billboard");
 
-  const {
-    moviesEnabled,
-    showsEnabled,
-    catalogKeyConfigured,
-    musicEnabled,
-    musicAutoAcquireEnabled,
-  } = await getMediaCapabilities();
+  const { moviesEnabled, showsEnabled, catalogKeyConfigured, musicEnabled } =
+    await getMediaCapabilities();
 
   // Spec 071, REQ-3
   const needsCatalogKey =
@@ -77,11 +72,7 @@ export default async function BillboardPage() {
   }
   const showNewReleases = newReleases.length > 0 || newReleasesError !== null;
   const newReleasesCarousel = showNewReleases && (
-    <NewReleasesCarousel
-      items={newReleases}
-      taskEnabled={musicAutoAcquireEnabled}
-      initialError={newReleasesError}
-    />
+    <NewReleasesCarousel items={newReleases} initialError={newReleasesError} />
   );
 
   if (needsCatalogKey) {
@@ -90,8 +81,8 @@ export default async function BillboardPage() {
       <div>
         <PageBreadcrumb pageTitle={t("title")} />
         <div className="space-y-8">
-          {newReleasesCarousel}
           <TmdbKeyOnboarding isAdmin={isAdmin} keyRejected={false} />
+          {newReleasesCarousel}
         </div>
       </div>
     );
@@ -140,8 +131,8 @@ export default async function BillboardPage() {
       <div>
         <PageBreadcrumb pageTitle={t("title")} />
         <div className="space-y-8">
-          {newReleasesCarousel}
           <TmdbKeyOnboarding isAdmin={isAdmin} keyRejected />
+          {newReleasesCarousel}
         </div>
       </div>
     );
@@ -152,7 +143,6 @@ export default async function BillboardPage() {
       <PageBreadcrumb pageTitle={t("title")} />
       {moviesEnabled || showsEnabled || showNewReleases ? (
         <div className="space-y-8">
-          {newReleasesCarousel}
           {moviesEnabled && (
             <PopularCarousel
               items={movies}
@@ -167,6 +157,7 @@ export default async function BillboardPage() {
               initialError={showsError}
             />
           )}
+          {newReleasesCarousel}
         </div>
       ) : (
         <p className="text-gray-500 dark:text-gray-400">{b("unavailable")}</p>

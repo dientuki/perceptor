@@ -87,6 +87,8 @@ export class MusicUploadService {
         throw err;
       }
     }
+    // Spec 157, REQ-3
+    if (opened.created) this.acquisition.prioritizeEnrichment(albumId);
     return { mediaSourceId: opened.id, albumId };
   }
 

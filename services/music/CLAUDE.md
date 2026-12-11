@@ -38,7 +38,7 @@ music-track-<id>`, one attempt, removed on complete/fail.
    never built from env (Article V). `api` does not create it; the job `mkdir -p`s it.
 2. `musicTrackDownloadStarted(id)`.
 3. With no `youtubeVideoId`: `src/match/search.ts` (youtubei.js, a song search plus a video search,
-   then the two fallbacks of "Matching and its measurement"), `src/match/score.ts`, then `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice is
+   then the fallbacks of "Matching and its measurement"), `src/match/score.ts`, then `musicTrackMatched(id, candidates, chosenVideoId)`. A `null` choice is
    the no-match outcome; `api` writes `error.music.no_match` itself.
    With `matchOnly` (`131` REQ-10, the match-first pass before a torrent fallback) the job ends
    once `musicTrackMatched` is acknowledged: no yt-dlp, no further report, nothing written; a
@@ -158,20 +158,29 @@ result kind, penalises version markers (live, cover, karaoke…) absent from the
   disambiguation (`live, 2006-04-01: …`), from `musicTrackDownloadDetails`. Its folded words join
   the track and album titles as allowed text in `versionMismatch`, so a marker it names (`live`) is
   never a mismatch; a marker it does not name still is. `null`, `""` and absent mean none.
+- **Either artist (REQ-15).** `trackArtists()` accepts the track's own artist (`trackArtistName`) or
+  the album artist as the artist to compare; the better score counts. Never for a compilation.
+  `MusicTrackDownloadDetails.trackArtistName` is nullable: `null` for a compilation or when it
+  equals the album artist, and then only the album artist is compared and searched.
+- **Re-recording marker (REQ-17).** `re-recorded`, `rerecorded` and `re-record` are one version
+  marker (`rerecorded`): a result naming it matches only a track that names it too.
 
-`searchYoutubeMusic` runs up to three steps and stops at the first with a passing candidate. Each
+`searchYoutubeMusic` runs up to four steps and stops at the first with a passing candidate. Each
 fallback adds only passing results, so a `no_match` reports what the first searches found.
 
-1. A song search and a video search for artist and title.
-2. **Album fallback.** An album search for artist and `shortAlbumName(album)`, then at most three
+1. A song search and a video search for the track's artist and title (`trackArtistName`, else the
+   album artist).
+2. **Album-artist search (REQ-16).** Only when the track artist and the album artist differ and
+   step 1 found nothing passing: one more song and video search with the album artist.
+3. **Album fallback.** An album search for artist and `shortAlbumName(album)`, then at most three
    plausible albums by the same artist are read. Only their `song` rows are candidates: a `video`
    row carries the album's audio duration, not the file's. "Other versions" is not followed. Album
    searches and reads are cached in memory for 30 minutes.
-3. **Album-qualified search (REQ-11).** One more song and video search for artist, title and
+4. **Album-qualified search (REQ-11).** One more song and video search for the track's artist, title and
    `shortAlbumName(album)`, skipped with no album or when the album normalizes to the track title.
 
 `shortAlbumName` drops a soundtrack suffix and a trailing year range (`: 1980-2000`, REQ-12); a
-single year, and a title that is only a range, are kept. In steps 2 and 3 an abort, a bot check or a
+single year, and a title that is only a range, are kept. In steps 2 to 4 an abort, a bot check or a
 429 reaches the caller, and any other error keeps the candidates already found. Every request goes
 through the pacer.
 

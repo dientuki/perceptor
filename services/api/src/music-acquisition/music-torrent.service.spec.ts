@@ -377,6 +377,26 @@ describe('MusicTorrentService', () => {
   // and a rollback that deletes a torrent row another album joined in the meantime orphans that
   // album's source. The rows live in the in-memory Prisma fake and the torrent client is a
   // recording double, because what is under test is which rows exist and which client calls ran.
+  // Spec 157, T007
+  describe('enrichment priority', () => {
+    it('prioritizes the album a release was added for', async () => {
+      await h.torrents.addMagnet(h.album.id, MAGNET, true, OWNER);
+
+      expect(h.priority.prioritize).toHaveBeenCalledWith(h.album.id);
+    });
+
+    it('never fails the add when the token throws', async () => {
+      h.priority.prioritize.mockImplementation(() => {
+        throw new Error('boom');
+      });
+
+      await expect(
+        h.torrents.addMagnet(h.album.id, MAGNET, true, OWNER),
+      ).resolves.toBeDefined();
+      expect(torrentSource()).toBeDefined();
+    });
+  });
+
   describe('shared torrents and several albums', () => {
     const addInput = (force = false) => ({
       kind: 'TORRENT_SEARCH' as const,

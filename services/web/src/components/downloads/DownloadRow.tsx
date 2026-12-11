@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight, Play, Square, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -39,11 +40,22 @@ const REFRESH_ON_KEYS = [
 interface DownloadRowProps {
   download: Download;
   onDeleteRequest: (download: Download) => void;
+  linkTitle?: boolean;
+}
+
+function titleHref(download: Download): string | null {
+  if (download.musicAlbumId != null) {
+    return `/music/albums/${download.musicAlbumId}`;
+  }
+  if (download.showId != null) return `/shows/${download.showId}`;
+  if (download.movieId != null) return `/movies/${download.movieId}`;
+  return null;
 }
 
 export default function DownloadRow({
   download,
   onDeleteRequest,
+  linkTitle = false,
 }: DownloadRowProps) {
   const t = useTranslations("downloads.panel");
   const tSeason = useTranslations("shows.seasonAccordion");
@@ -57,8 +69,9 @@ export default function DownloadRow({
 
   // Spec 126, REQ-7
   const isMusic = download.musicAlbumId != null;
+  // Spec 128, REQ-2
   const musicDone = download.musicTracks.filter(
-    (track) => track.status === "DOWNLOADED",
+    (track) => track.status === "DOWNLOADED" || track.status === "COMPLETED",
   ).length;
   const musicTotal = download.musicTracks.length;
   // Spec 131, REQ-11; Spec 132, REQ-8
@@ -186,6 +199,8 @@ export default function DownloadRow({
       ? `${download.showTitle} ${tSeason("seasonLabel", { number: download.seasonNumber })}`
       : download.label;
 
+  const href = linkTitle && download.owned ? titleHref(download) : null;
+
   const expandLabel = isMusic
     ? expanded
       ? tMusic("collapse")
@@ -215,7 +230,16 @@ export default function DownloadRow({
                 )}
               </button>
             )}
-            <span className="font-medium">{displayName}</span>
+            {href ? (
+              <Link
+                href={href}
+                className="font-medium hover:text-brand-500 hover:underline dark:hover:text-brand-400"
+              >
+                {displayName}
+              </Link>
+            ) : (
+              <span className="font-medium">{displayName}</span>
+            )}
             {isRetired && (
               <Badge variant="light" color="light" size="sm">
                 {t("replaced")}

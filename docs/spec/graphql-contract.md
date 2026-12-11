@@ -4012,6 +4012,9 @@ Either error writes no entry of the `updateSettings` call.
 type MusicTrackDownloadDetails {
   """MusicBrainz recording disambiguation, e.g. "live, 1995-01-31: …". Null when MusicBrainz has none or it was never read."""
   recordingDisambiguation: String
+
+  """The track's own artist when it differs from the album artist; null for a compilation, an equal name or a MusicBrainz placeholder."""
+  trackArtistName: String
 }
 ```
 
@@ -4020,6 +4023,11 @@ Cross-service rules not in the SDL:
 - `recordingDisambiguation` is MusicBrainz's raw string, `null` when absent, never `""` from `api`.
   `music` treats `null` and `""` the same: no disambiguation. Its words are allowed as version
   markers when scoring (a `live, …` disambiguation lets a `(Live at …)` candidate pass).
+- `trackArtistName` (since 0.6.0) is `matchingArtist` (first credited artist, else `artistCredit`),
+  `null` for a compilation, for a name equal to `artistName` ignoring case and for a placeholder
+  (`[…]`, *Various Artists*), never `""` from `api`. `music` accepts either artist, asks with the
+  track artist first and, only when nothing passes, once with `artistName`. The album lookup keeps
+  `artistName`. An older `music` that does not request it is unaffected (additive).
 - Read only by `music`, through the service-only `musicTrackDownloadDetails(id)`. An older `music`
   that does not request the field is unaffected (additive).
 - `music` reports an age-gated video with the existing `musicTrackDownloadFailed(id,
@@ -5177,3 +5185,24 @@ What each consumer does with them:
   `syncthing_unavailable` on `addMusicDevice` leaves nothing created.
 - `worker`: `device_gone` abandons the rebuild and reports nothing; any other refusal of a report is
   logged and the rebuild stops, as in `146`.
+
+## 157 — Music filing awaits enrichment
+
+One read-only field on an existing type. No mutation, query, argument, error or error key is added
+or changed.
+
+```graphql
+type MusicTrackDownload {
+  """
+  While this track is converted but its filing waits for the album's MusicBrainz enrichment (157),
+  the moment the wait ends at the latest. Null otherwise.
+  """
+  filingHeldUntil: DateTime
+}
+```
+
+- The field is non-null only while the row is held and its album still holds; it is valued at the
+  album's deadline (the first held filing plus 10 minutes).
+- It is null once the track is filed, discarded or failed, or once the album's hold has ended.
+- A held track's `status` stays `DOWNLOADED`; the field is the only signal.
+- `web` shows a translated line when it is non-null. `worker` and `music` read nothing new.

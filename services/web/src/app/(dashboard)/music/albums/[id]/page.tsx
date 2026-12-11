@@ -113,12 +113,21 @@ export default async function MusicAlbumPage({ params }: PageProps) {
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="space-y-8">
           <div className="grid gap-6 md:grid-cols-[minmax(0,16rem)_1fr_auto]">
-            <div className="group relative aspect-square w-full max-w-64 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
-              <MusicCover
-                src={musicCoverUrl(album.coverUrl, 500)}
-                alt={album.title}
-                sizes="(max-width: 768px) 100vw, 16rem"
-              />
+            <div className="w-full max-w-64 space-y-4">
+              <div className="group relative aspect-square w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
+                <MusicCover
+                  src={musicCoverUrl(album.coverUrl, 500)}
+                  alt={album.title}
+                  sizes="(max-width: 768px) 100vw, 16rem"
+                />
+              </div>
+              {album.inLibrary && (
+                <CompilationToggle
+                  albumId={album.id}
+                  compilation={album.compilation}
+                  hasLibraryFile={album.libraryFileCount > 0}
+                />
+              )}
             </div>
             <div className="space-y-3">
               <h1 className="text-lg font-semibold text-gray-800 dark:text-white/90">
@@ -163,13 +172,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     })}
                   </span>
                 </div>
-              )}
-              {album.inLibrary && (
-                <CompilationToggle
-                  albumId={album.id}
-                  compilation={album.compilation}
-                  hasLibraryFile={album.libraryFileCount > 0}
-                />
               )}
               {!album.inLibrary && album.isNewRelease && (
                 <AlbumAutoAcquireCheck

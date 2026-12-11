@@ -97,6 +97,25 @@ describe('MusicUploadService', () => {
     });
   });
 
+  // Spec 157, T007
+  describe('enrichment priority', () => {
+    it('prioritizes the album when the session is created, not when one is reused', async () => {
+      await open();
+      await open();
+
+      expect(h.priority.prioritize).toHaveBeenCalledTimes(1);
+      expect(h.priority.prioritize).toHaveBeenCalledWith(h.album.id);
+    });
+
+    it('never fails the session when the token throws', async () => {
+      h.moduleRef.get.mockImplementation(() => {
+        throw new Error('no provider');
+      });
+
+      await expect(open()).resolves.toMatchObject({ albumId: h.album.id });
+    });
+  });
+
   describe('finish', () => {
     it('refuses an empty folder with session_empty and leaves the session PENDING', async () => {
       const session = await open();

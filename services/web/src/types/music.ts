@@ -342,7 +342,7 @@ export type MusicAlbumCleanResult = { success: true } | MusicActionError;
 
 // Spec 155, REQ-2
 export type MusicNewRelease = MusicAlbumSummary &
-  Pick<MusicAlbum, "firstReleaseDate" | "autoAcquire" | "isNewRelease">;
+  Pick<MusicAlbum, "firstReleaseDate" | "isNewRelease">;
 
 // Spec 155, REQ-2
 export type MusicNewReleasesResult =

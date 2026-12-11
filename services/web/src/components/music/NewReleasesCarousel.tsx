@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { MediaCarousel } from "@/components/media/MediaCarousel";
-import AlbumAutoAcquireCheck from "@/components/music/AlbumAutoAcquireCheck";
 import AlbumCard from "@/components/music/AlbumCard";
 import StatusBadge from "@/components/status/StatusBadge";
 import { useDateMonthFirst } from "@/context/DateFormatContext";
@@ -14,7 +13,6 @@ import type { MusicNewRelease } from "@/types/music";
 
 type Props = {
   items: MusicNewRelease[];
-  taskEnabled: boolean;
   initialError?: string | null;
 };
 
@@ -32,10 +30,9 @@ function isReleased(date: string, today: string): boolean {
     : date < today.slice(0, date.length);
 }
 
-// Spec 155, REQ-2 REQ-3
+// Spec 155, REQ-2
 export default function NewReleasesCarousel({
   items,
-  taskEnabled,
   initialError = null,
 }: Props) {
   const t = useTranslations("music");
@@ -100,15 +97,6 @@ export default function NewReleasesCarousel({
                     <StatusBadge status={album.status} />
                   </span>
                 )}
-              </div>
-            }
-            action={
-              <div className="mt-2 px-1">
-                <AlbumAutoAcquireCheck
-                  albumId={album.id}
-                  initial={album.autoAcquire}
-                  taskEnabled={taskEnabled}
-                />
               </div>
             }
           />

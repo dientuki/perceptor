@@ -1226,6 +1226,7 @@ describe('MusicLibraryService', () => {
         mbid: null,
         editionMbid: null,
         enrichmentCheckedAt: null,
+        filingHoldSince: null,
         enrichedFrom: ['DISCOGS'],
       });
       expect(enrichment.enrich).toHaveBeenCalledWith(10);
@@ -1540,6 +1541,7 @@ describe('MusicLibraryService', () => {
         mbid: null,
         editionMbid: null,
         enrichmentCheckedAt: null,
+        filingHoldSince: null,
       });
       expect(enrichment.enrich).toHaveBeenCalledWith(10);
     });

@@ -23,6 +23,31 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-11: `157-music-filing-awaits-enrichment` (implemented; 2 of 9 ACs ticked, live pass partial)
+
+`api`, `web`: an Apple or Spotify album's tracks are filed only once MusicBrainz enrichment has
+settled or 10 minutes after the first one was ready; an acquired album jumps the enrichment queue.
+Download and conversion never wait. `worker` and `music` unchanged.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 220 suites, 4047 tests passed / 0 errors |
+| `web` typecheck / catalogs | 0 errors / 1617 keys match; `next build` not run (dev stack up) |
+| `web` lint | fails as before (133 errors, 65 warnings), repo-wide, none in the changed files |
+| `bin/comments api` / `web` | PASS (4406 locators) / PASS (814 locators) |
+| Migrations | 93, up to date (`music_filing_awaits_enrichment` added: two nullable columns, no backfill) |
+| Contract | `schema.gql` differs from the previous one by `MusicTrackDownload.filingHeldUntil: DateTime` only, as in the spec delta |
+| Boot | dev `api` starts with no DI error after `prisma generate` and a restart; the sweep logs only on failure |
+| Live, dev stack | two Apple singles added and acquired with `musicbrainz.org` blocked in the `api` container's `/etc/hosts` (restored after): AC-3 seen (row read `DOWNLOADED`, line "Waiting for the album's data to tag it (until 19:09)", `688.opus` still in downloads, nothing in `Music-dev`); AC-4 seen (held 21:59:01, filed 22:10:02 by the 22:10:00 sweep, log "hold of album 990006 ended at its deadline without settled enrichment", no MusicBrainz album/track ids or ISRC, no `ERROR`). A second album was filed 18 s after `reenrichMusicAlbum` settled it (22:14:43 to 22:15:01). The prioritize call showed as a second enrichment attempt right after Descargar |
+| Not run | AC-1 (no matching MusicBrainz release for either album), AC-2, AC-5, AC-6 (the restart came 21 s into the hold, so it cannot tell the original deadline from 10 min after the restart; `filingHoldSince` was unchanged by it), AC-7, AC-8, AC-9 |
+
+Found along the way:
+
+- After a migration the dev `api` container kept the old Prisma client until `prisma generate` and
+  a restart: the new sweep logged `Unknown argument filingHeldAt` every minute until then.
+- Fault injection on the sweep: the guard on the clearing `updateMany` is only exercised by the
+  stale-read case, not by two consecutive sweeps (the first one already clears the row).
+
 ## 2026-12-10: `156-music-phone-sync` (implemented; 4 of 18 ACs ticked, first phone sync done)
 
 `api`, `worker`, `web`, `infra`: send music to Android phones through a new `syncthing` container,
@@ -93,6 +118,23 @@ Follow-up the same day (Amendments 0.1.2): `139`'s album lookup now answers for 
 passed, both typechecks 0, `bin/comments` PASS. Against real YouTube Music the lookup alone finds the
 three listed tracks tried; it recovers none of the failed ones, which that album lists as
 unavailable. `True` downloaded and filed on a retry (6 of 13), found by the ordinary search.
+
+## 2026-12-11: `139-youtube-match-false-negatives` 0.6.0 (implemented; AC-20 to AC-25 as listed in the spec)
+
+`api` and `music`: a track credited to another artist than its album (`Jefferson Starship` on a
+`Starship` album) now matches either name, searched track artist first, and `re-recorded` is a
+version marker. Contract delta: one nullable field, `MusicTrackDownloadDetails.trackArtistName`
+(`schema.gql` +5 lines, as in the spec). No migration.
+
+| Check | Result |
+| :-- | :-- |
+| `api` tests / typecheck | 218 suites, 4013 tests passed (dev stack) / 0 errors |
+| `music` tests / typecheck | 11 files, 199 tests passed (dev stack) / 0 errors |
+| `bin/comments` | PASS, all services (6146 locators) |
+| `measure-matching` | 17 albums, 238 tracks, 100 % precision in both scenarios; recall 97.0 % as searched, 92.0 % songs removed |
+| Production check (NFR-8) | 1,911 of 1,914 automatically chosen tracks of `ptor` unchanged; the 3 that change (`Rhapsody of Fire`, *Dawn of Victory*) were re-recordings and now pick the original, see the spec's Amendments 0.6.0 |
+| `web` / `worker` | untouched, not re-measured |
+| Live pass | the five Starship tracks resolve to the video ids in AC-20 over live YouTube Music results; no acquisition |
 
 ## 2026-12-10: `139-youtube-match-false-negatives` 0.5.0 (implemented; AC-15, AC-16 open)
 

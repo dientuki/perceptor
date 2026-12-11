@@ -12,6 +12,14 @@ export class MusicTrackDownloadDetails {
   @Field()
   artistName: string;
 
+  // Spec 139, REQ-16
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The track's own artist when it differs from the album artist; null for a compilation, an equal name or a MusicBrainz placeholder.",
+  })
+  trackArtistName: string | null;
+
   @Field()
   albumTitle: string;
 

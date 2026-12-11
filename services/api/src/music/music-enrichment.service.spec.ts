@@ -1031,4 +1031,74 @@ describe('MusicEnrichmentService', () => {
       });
     });
   });
+
+  // Spec 157, REQ-3: enrichment is a serial queue, and a filing waits on it. If a
+  // prioritized album does not jump the queue, or a repeat request runs an album
+  // twice, the hold ends at its deadline with the tags unenriched and no error.
+  describe('queue', () => {
+    let order: number[];
+    let release: () => void;
+    let runSpy: jest.SpyInstance;
+
+    const gateFirst = () => {
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      runSpy.mockImplementation(async (id: number) => {
+        order.push(id);
+        if (order.length === 1) await gate;
+        return true;
+      });
+    };
+
+    beforeEach(() => {
+      order = [];
+      runSpy = jest.spyOn(service as unknown as { run: () => Promise<boolean> }, 'run');
+      gateFirst();
+      Object.assign(row, { source: ITUNES, enrichmentCheckedAt: null });
+      prisma.musicAlbum.findUnique.mockImplementation(async (args: { where: { id: number } }) => ({
+        ...row,
+        id: args.where.id,
+        _count: { genres: 0 },
+      }));
+    });
+
+    it('runs a prioritized album before the albums queued earlier', async () => {
+      const first = service.enrich(1);
+      const second = service.enrich(2);
+      const third = service.enrich(3);
+      await service.prioritize(3);
+      release();
+      await Promise.all([first, second, third]);
+
+      expect(order).toEqual([1, 3, 2]);
+    });
+
+    it('does not run an album twice when it is prioritized while running', async () => {
+      const first = service.enrich(1);
+      await service.prioritize(1);
+      release();
+      await first;
+
+      expect(order).toEqual([1]);
+    });
+
+    it('shares the queued run when the same album is enriched again', async () => {
+      const first = service.enrich(1);
+      const queued = service.enrich(2);
+      const again = service.enrich(2);
+      release();
+      await Promise.all([first, queued, again]);
+
+      expect(order).toEqual([1, 2]);
+    });
+
+    it('adds nothing when a settled album is prioritized', async () => {
+      const first = service.enrich(1);
+      Object.assign(row, { enrichmentCheckedAt: new Date() });
+      await service.prioritize(2);
+      release();
+      await first;
+
+      expect(order).toEqual([1]);
+    });
+  });
 });

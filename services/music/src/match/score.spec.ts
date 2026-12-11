@@ -500,3 +500,60 @@ describe('shortAlbumName and plausibleRecord: a compilation year range never hid
     expect(plausibleRecord(track, 'The Very Best Of UB40 (Live)')).toBe(false);
   });
 });
+
+// Spec 139, REQ-15 REQ-17
+describe('scoreCandidates: either the album artist or the track artist passes, re-recordings are another version (spec 139 0.6.0)', () => {
+  const find: TrackQuery = {
+    artistName: 'Starship',
+    trackArtistName: 'Jefferson Starship',
+    trackTitle: 'Find Your Way Back',
+    albumTitle: 'Greatest Hits (Ten Years and Change 1979-1991)',
+    durationMs: 255_000,
+  };
+  const song = (title: string, channel: string, durationMs = 256_000) =>
+    candidate({ videoId: 'x', title, channel, durationMs, kind: 'SONG' });
+
+  it('passes the track artist and the album artist', () => {
+    expect(scoreCandidates(find, [song('Find Your Way Back', 'Jefferson Starship')]).chosen).not.toBeNull();
+    expect(scoreCandidates(find, [song('Find Your Way Back', 'Starship')]).chosen).not.toBeNull();
+  });
+
+  it('fails the track artist without trackArtistName, as before', () => {
+    const { trackArtistName: _unused, ...plain } = find;
+    expect(scoreCandidates(plain, [song('Find Your Way Back', 'Jefferson Starship')]).chosen).toBeNull();
+    expect(scoreCandidates({ ...plain, trackArtistName: '' }, [song('Find Your Way Back', 'Jefferson Starship')]).chosen).toBeNull();
+  });
+
+  it('refuses a third artist', () => {
+    expect(scoreCandidates(find, [song('Find Your Way Back', 'Journey')]).chosen).toBeNull();
+  });
+
+  it('never matches a compilation track under Various Artists', () => {
+    const track: TrackQuery = { ...find, artistName: 'Jefferson Starship', trackArtistName: null, compilation: true };
+    expect(scoreCandidates(track, [song('Find Your Way Back', 'Various Artists')]).chosen).toBeNull();
+    const defensive = { ...track, trackArtistName: 'Various Artists' };
+    expect(scoreCandidates(defensive, [song('Find Your Way Back', 'Various Artists')]).chosen).toBeNull();
+  });
+
+  it('refuses a re-recording for a track that does not name one, however spelled', () => {
+    const sara: TrackQuery = { artistName: 'Starship', trackTitle: 'Sara', albumTitle: 'Greatest Hits', durationMs: 300_000 };
+    for (const title of ['Sara (Re-Recorded)', 'Sara (Rerecorded)', 'Sara (Re Recorded)', 'Sara (Re-Record)']) {
+      expect(scoreCandidates(sara, [song(title, 'Starship', 300_000)]).chosen, title).toBeNull();
+    }
+    expect(scoreCandidates(sara, [song('Sara (Remastered)', 'Starship', 300_000)]).chosen).not.toBeNull();
+  });
+
+  it('accepts a re-recording spelled another way when the track names it', () => {
+    const jane: TrackQuery = { artistName: 'Starship', trackTitle: 'Jane (Re-Recorded)', albumTitle: 'X', durationMs: 200_000 };
+    expect(scoreCandidates(jane, [song('Jane (Rerecorded)', 'Starship', 200_000)]).chosen).not.toBeNull();
+  });
+
+  it('does not read Record Collection or Recorder as a marker', () => {
+    const track: TrackQuery = { artistName: 'Starship', trackTitle: 'Song', albumTitle: 'X', durationMs: 200_000 };
+    for (const title of ['Song (Record Collection)', 'Song (Recorder)']) {
+      expect(scoreCandidates(track, [song(title, 'Starship', 200_000)]).candidates[0].score, title).toBeGreaterThan(0.4);
+    }
+    const album: TrackQuery = { ...track, albumTitle: 'Record Collection' };
+    expect(scoreCandidates(album, [song('Song', 'Starship', 200_000)]).chosen).not.toBeNull();
+  });
+});
