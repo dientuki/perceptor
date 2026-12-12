@@ -1,6 +1,6 @@
 ---
 title: Music catalog and registration — Tasks
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 status: Done
 ---
 
@@ -289,6 +289,74 @@ no SDL change, so `T019` and `T020` are independent from the start; only the liv
 
       *Done when:* `bin/pending-acs --check` exits 0.
 
+### 0.6.0 — artist page order, genres, grid or list
+
+The tasks above are done and stay ticked. These implement `spec.md` 0.6.0 (REQ-13's four new
+bullets, AC-26 to AC-30) as planned in `plan.md` § 0.6.0 and `web/plan.md` § 0.6.0. There is no
+`api` task: `MusicArtist.albums` and `appearsOn` already return `genres` and `firstReleaseDate`, and
+`git diff services/api` must stay empty. `T024` and `T025` both edit the artist page, so they run in
+order. Do not run them alongside `130-music-artist-images` 0.3.0's `web` task, which edits the same
+page.
+
+- [x] **T024** `[web]` Order and card content (`web/plan.md` § 0.6.0 steps 1 and 3, the card half):
+      - `genres` and `firstReleaseDate` on the artist query's `albums` and `appearsOn { album }`
+        only, never in `ALBUM_SUMMARY_FIELDS`; the `MusicArtistAlbum` type;
+      - `compareNewestFirst` in `src/lib/music-artist-groups.ts` (partial date padded to
+        `YYYY-MM-DD`, else year, else last; then title by `localeCompare` base; then `id`), used by
+        `groupAlbums` and applied to `appearsOn` in the page;
+      - `MusicGenreChips` `size="sm"` (`px-2 py-0.5 text-xs`, `gap-1`);
+      - `AlbumCard`: nullable `artistName`, optional `genres` rendered after `action` only when
+        non-empty; own-album cards pass `artistName={null}`, `Aparece en` cards keep the name; both
+        pass `genres`.
+
+      *Done when:* `bin/cli web npx --no tsc --noEmit` reports 0 errors, `bin/cli web npx --no
+      biome check` on every touched file reports no new errors, `bin/comments web` reports PASS,
+      `git diff services/web/src/actions/music.ts` shows `ALBUM_SUMMARY_FIELDS` unchanged, and an
+      artist page in the dev stack shows albums newest first with genre chips and no artist name on
+      own-album cards.
+- [x] **T025** `[web]` Grid or list (`web/plan.md` § 0.6.0 steps 2, 3 (`AlbumRow`), 4–7):
+      - `src/lib/music-artist-view.ts` (`perceptor_music_artist_view`, `parseArtistView` → `grid`
+        for anything but `grid`/`list`, `writeArtistViewCookie` through `document.cookie` with
+        `search-filter.ts`'s `biome-ignore` justification);
+      - `AlbumRow` (small cover, title, artist name and tracks only for `Aparece en`, genres, year,
+        then the action; no type label);
+      - `ArtistAlbumView` client provider and icon switch, initialised from the cookie the page
+        reads with `cookies()`, never reading `document.cookie` itself;
+      - `ArtistAlbumGroup` items gain `row` and render rows or cards by the provider's view, with
+        open/filter state untouched;
+      - the page wraps the groups (not the empty notice) and builds a `row` per item;
+      - `music.artist.view.{label,grid,list}` in both catalogs; `services/web/CLAUDE.md`'s music
+        section (order rule, card genres, the switch and its cookie).
+
+      → T024
+
+      *Done when:* `bin/cli web npx --no tsc --noEmit` reports 0 errors,
+      `bin/cli web node scripts/check-messages.mjs` reports OK, `bin/cli web npx --no biome check`
+      on every touched file reports no new errors, `bin/comments web` reports PASS, and in the dev
+      stack switching to list on one artist and opening another opens in list.
+- [x] **T026** `[docs]` Live pass over `plan.md` § 0.6.0 § Verification steps 1–5, covering AC-26
+      to AC-30. Each failure is reported against its task, not patched here.
+
+      → T025
+
+      *Done when:* each of those ACs has an observed result, ticked in T028 or written in § Blocked.
+- [x] **T027** `[docs]` Update the docs: the root `CLAUDE.md` row that describes the artist page
+      (after `since 125 0.2.0 each type group is an accordion with a Bajado/Todo filter`, add that
+      since `125` 0.6.0 every group is newest first by `firstReleaseDate`, cards show genres and the
+      page has a grid/list switch remembered in its own cookie); `docs/spec/history.md`, a new
+      entry, re-measured. `docs/spec/graphql-contract.md` needs nothing (no shape changed).
+
+      → T026
+
+      *Done when:* both files name `125` 0.6.0 and `bin/comments web` still reports PASS.
+- [x] **T028** `[docs]` Tick every acceptance criterion T026 observed, set `status: Implemented`
+      on `spec.md`, `plan.md` and `web/plan.md` (`api/plan.md` already is), set this file to
+      `Done`, and run `/pending-acs`.
+
+      → T027
+
+      *Done when:* `bin/pending-acs --check` exits 0.
+
 ## Acceptance criteria coverage
 
 | AC | Produced by | Observed in |
@@ -316,6 +384,11 @@ no SDL change, so `T019` and `T020` are independent from the start; only the liv
 | AC-21 | T019, T020 (empty copy) | T021 step 3 |
 | AC-22 | T020 | T021 step 4 |
 | AC-23 | T020 | T021 step 5 |
+| AC-26 | T024 | T026 step 1 |
+| AC-27 | T024 | T026 step 2 |
+| AC-28 | T025 | T026 step 3 |
+| AC-29 | T025 | T026 step 4 |
+| AC-30 | T025 | T026 step 5 |
 
 ## Blocked
 

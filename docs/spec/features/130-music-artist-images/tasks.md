@@ -1,6 +1,6 @@
 ---
 title: Music artist images — Tasks
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 status: Done
 ---
 
@@ -255,3 +255,26 @@ Everything here consumes the contract that T008 and T009 produce.
 - [x] **T020** `[docs]` Live pass of AC-15 to AC-17, tick AC-15 to AC-18 proved, update the root
       and service `CLAUDE.md` sentences (search result images), `history.md`, `/pending-acs`, and
       flip `status` back to `Implemented`/`Done`. → T018, T019
+
+## Amendment 0.3.0 — the artist's name is always visible
+
+`web` only; no `api`, `infra`, contract or migration task (`plan.md` § Amendment 0.3.0).
+`api/plan.md` and `infra/plan.md` stay `Implemented`.
+
+- [x] **T021** `[web]` Per `web/plan.md` § Amendment 0.3.0: in `ArtistHeader.tsx`'s logo branch,
+      replace the `sr-only` `h2` with a visible `h2` (`HEADING_CLASS`) below the logo, keep
+      `alt={name}`, update the locator. *Done when:* `bin/cli web npx --no tsc --noEmit` 0 errors,
+      `bin/npm web run lint` clean, `bin/comments web` PASS, and `grep -n "sr-only"
+      services/web/src/components/music/ArtistHeader.tsx` prints nothing.
+- [x] **T022** `[docs]` `services/web/CLAUDE.md` line ~817: the `ArtistHeader` sentence no longer
+      says `sr-only`; it reads "logo with the name as a visible heading below it → thumb beside the
+      name → name only". The root `CLAUDE.md` needs no change (no stage or contract moved).
+      *Done when:* `grep -n "sr-only heading" services/web/CLAUDE.md` prints nothing. → T021
+- [x] **T023** `[docs]` Live pass and close: AC-19 (LukHash, Dance With the Dead, a thumb-only
+      artist; accessibility tree shows one heading with the name) and AC-20 (set one artist's
+      `logoUrl` to a 404 URL on `assets.fanart.tv` with `bin/mysql`, reload, then restore it). Ask
+      the user about the logo's `alt` (name vs `""`, `plan.md` § Amendment 0.3.0 risk) at this
+      pass. Tick AC-19/AC-20, append a `docs/spec/history.md` entry, run `/pending-acs`, flip
+      `spec.md`, `plan.md`, `web/plan.md` to `Implemented` and this file to `Done`. *Done when:*
+      `grep -rn "^status:" docs/spec/features/130-music-artist-images/` shows `Implemented` on the
+      spec and every plan, `Done` here, and `bin/pending-acs --check` exits 0. → T021, T022

@@ -342,6 +342,12 @@ type MusicAlbum {
   """Catalogs that filled fields its own source left empty."""
   enrichedFrom: [MusicCatalogSource!]!
   title: String!
+
+  """The catalog's title, whatever the hand title says."""
+  catalogTitle: String!
+
+  """True while the album has a hand title (REQ-16)."""
+  titleEdited: Boolean!
   primaryType: String
   secondaryTypes: [String!]!
 
@@ -760,6 +766,21 @@ type MusicAlbumRetagFailure {
   reasonKey: String!
 }
 
+type MusicAlbumRename {
+  fromTitle: String!
+  toTitle: String!
+
+  """Null while the rename has not run."""
+  outcome: MusicAlbumRenameOutcome
+  reasonKey: String
+}
+
+enum MusicAlbumRenameOutcome {
+  RENAMED
+  UNCHANGED
+  FAILED
+}
+
 type MusicAlbumRetag {
   id: Int!
   status: MusicAlbumRetagStatus!
@@ -780,12 +801,29 @@ type MusicAlbumRetag {
 
   """Files left untouched because no picture source existed (REQ-7)."""
   noCover: Int!
+
+  """
+  Set when this retag is a title change (REQ-21); null for a plain retag.
+  """
+  rename: MusicAlbumRename
 }
 
 enum MusicAlbumRetagStatus {
   QUEUED
   RUNNING
   COMPLETED
+}
+
+"""Worker only (service token)."""
+type MusicAlbumRenameDetails {
+  retagId: Int!
+  outputRoot: String!
+
+  """The current libraryFolder."""
+  fromRelative: String!
+
+  """Same parent, recomputed last segment."""
+  toRelative: String!
 }
 
 """
@@ -2076,6 +2114,7 @@ type Query {
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
   musicRetagItem(id: Int!): MusicRetagItemDetails!
+  musicAlbumRename(retagId: Int!): MusicAlbumRenameDetails!
 
   """Administrator only. The latest rework, null when none ever ran."""
   musicCoverRework: MusicCoverRework
@@ -2439,6 +2478,13 @@ type Mutation {
   stageMusicRetagCover(id: Int!): String
   musicRetagItemStarted(id: Int!): Boolean!
   musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
+  musicAlbumRenamed(retagId: Int!, outcome: MusicAlbumRenameOutcome!, reasonKey: String): Boolean!
+
+  """
+  Null restores the catalog title (REQ-20). Returns the album; when it has a library folder
+  the title changes only once the rename succeeds, so read `lastRetag`.
+  """
+  setMusicAlbumTitle(albumId: Int!, title: String): MusicAlbum!
 
   """Administrator only."""
   startMusicCoverRework: MusicCoverRework!

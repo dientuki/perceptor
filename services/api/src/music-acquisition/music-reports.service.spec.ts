@@ -99,6 +99,19 @@ describe('MusicReportsService', () => {
       });
     });
 
+    // This block exists because of the YouTube match (Spec 144, REQ-17 NFR-9): it scores
+    // candidates on the album title, so a hand title sent to `music` would make every candidate
+    // score low and the track read no_match with no error anywhere.
+    describe('hand album title', () => {
+      it('sends the catalog album title even while the album has a hand title', async () => {
+        Object.assign(h.album, { titleOverride: 'Mi nombre' });
+
+        const details = await h.reports.details(row().id);
+
+        expect(details.albumTitle).toBe('Canción animal');
+      });
+    });
+
     // Spec 154, REQ-10
     it.each<[string, unknown, string | null, string]>([
       [

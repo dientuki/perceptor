@@ -29,6 +29,13 @@ export class MusicAlbum {
   @Field()
   title: string;
 
+  // Spec 144, REQ-16
+  @Field({ description: "The catalog's title, whatever the hand title says." })
+  catalogTitle: string;
+
+  @Field(() => Boolean, { description: 'True while the album has a hand title (REQ-16).' })
+  titleEdited: boolean;
+
   artistId: number;
 
   @Field(() => String, { nullable: true })

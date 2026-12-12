@@ -19,7 +19,7 @@ const CARD_CLASS =
   "rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6";
 const HEADING_CLASS = "text-xl font-semibold text-gray-800 dark:text-white/90";
 
-// Spec 130, REQ-7 REQ-8 AC-2; Spec 154, REQ-14
+// Spec 130, REQ-7 REQ-8 AC-2 AC-19 AC-20; Spec 154, REQ-14
 export default function ArtistHeader({
   name,
   logoUrl,
@@ -50,8 +50,7 @@ export default function ArtistHeader({
 
   if (logo && !logoFailed) {
     return layout(
-      <div>
-        <h2 className="sr-only">{name}</h2>
+      <div className="space-y-2">
         <div className="relative h-20 w-72 max-w-full">
           <MusicCover
             sources={[logo]}
@@ -62,6 +61,7 @@ export default function ArtistHeader({
             onExhausted={() => setLogoFailed(true)}
           />
         </div>
+        <h2 className={HEADING_CLASS}>{name}</h2>
       </div>,
     );
   }

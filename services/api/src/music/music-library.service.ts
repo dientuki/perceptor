@@ -56,6 +56,7 @@ import {
   TRACK_ARTISTS_INCLUDE,
   trackData,
 } from './rows';
+import { effectiveAlbumTitle } from './album-title';
 import { MusicLibraryView } from './entities/music-library-view.enum';
 import { MusicAlbumSort } from './entities/music-album-sort.enum';
 import { MusicLibraryPage } from './entities/music-library-page.entity';
@@ -197,6 +198,8 @@ function albumSearchWhere(term: string): Prisma.MusicAlbumWhereInput {
   return {
     OR: [
       { title: { contains: term } },
+      // Spec 144, REQ-17
+      { titleOverride: { contains: term } },
       { artist: { name: { contains: term } } },
       genreNameLikeWhere(term),
     ],
@@ -221,6 +224,7 @@ function genreSearchWhere(
   const match: Prisma.MusicAlbumWhereInput = {
     OR: [
       { title: { contains: term } },
+      { titleOverride: { contains: term } },
       { artist: { name: { contains: term } } },
     ],
   };
@@ -1298,14 +1302,17 @@ export class MusicLibraryService {
       select: {
         id: true,
         title: true,
+        titleOverride: true,
         firstReleaseDate: true,
         status: true,
         artist: { select: { id: true, name: true } },
         users: { where: { userId }, select: { userId: true } },
       },
     });
-    return albums.map(({ artist, users, ...album }) => ({
+    // Spec 144, REQ-17
+    return albums.map(({ artist, users, titleOverride, ...album }) => ({
       ...album,
+      title: effectiveAlbumTitle({ title: album.title, titleOverride }),
       artistId: artist.id,
       artistName: artist.name,
       inLibrary: users.length > 0,

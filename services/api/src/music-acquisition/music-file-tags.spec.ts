@@ -171,6 +171,14 @@ describe('music file tags', () => {
     });
   });
 
+  // Spec 144, REQ-17
+  it('writes the hand title as ALBUM and the catalog title when there is none', async () => {
+    const build = (row: TaggedAlbum) =>
+      buildMusicFileTags(prisma, track, row, musicTagSettings({}), null);
+    expect((await build(album)).album).toBe('Caller on the Line');
+    expect((await build({ ...album, titleOverride: 'Mine' })).album).toBe('Mine');
+  });
+
   it('writes no provenance when none is given', async () => {
     expect(
       await buildMusicFileTags(prisma, track, album, musicTagSettings({}), null),

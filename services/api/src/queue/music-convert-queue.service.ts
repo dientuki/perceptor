@@ -12,6 +12,8 @@ import {
   MusicTorrentScanJob,
   MUSIC_RETAG_JOB,
   MusicRetagJob,
+  MUSIC_ALBUM_RENAME_JOB,
+  MusicAlbumRenameJob,
   MUSIC_CLEAN_JOB,
   MusicCleanJob,
   MUSIC_DEVICE_REBUILD_JOB,
@@ -35,6 +37,10 @@ export const musicTorrentScanJobId = (mediaSourceId: number) =>
 export const musicRetagJobId = (retagItemId: number) =>
   `music-retag-${retagItemId}`;
 
+// Spec 144, REQ-19
+export const musicAlbumRenameJobId = (retagId: number) =>
+  `music-album-rename-${retagId}`;
+
 // Spec 146, NFR-1
 export const musicCleanJobId = (cleanItemId: number) =>
   `music-clean-${cleanItemId}`;
@@ -52,6 +58,7 @@ export class MusicConvertQueueService implements OnModuleDestroy {
     | MusicFileJob
     | MusicTorrentScanJob
     | MusicRetagJob
+    | MusicAlbumRenameJob
     | MusicCleanJob
     | MusicDeviceRebuildJob
   >(MUSIC_CONVERT_QUEUE, {
@@ -112,6 +119,18 @@ export class MusicConvertQueueService implements OnModuleDestroy {
     return this.remove(musicRetagJobId(retagItemId));
   }
 
+  // Spec 144, REQ-19
+  enqueueAlbumRename(retagId: number): Promise<boolean> {
+    return this.add(MUSIC_ALBUM_RENAME_JOB, musicAlbumRenameJobId(retagId), {
+      retagId,
+    });
+  }
+
+  // Spec 144, REQ-13
+  withdrawAlbumRename(retagId: number): Promise<boolean> {
+    return this.remove(musicAlbumRenameJobId(retagId));
+  }
+
   // Spec 146, NFR-1 NFR-2
   enqueueClean(cleanItemId: number): Promise<boolean> {
     return this.add(MUSIC_CLEAN_JOB, musicCleanJobId(cleanItemId), {
@@ -143,6 +162,7 @@ export class MusicConvertQueueService implements OnModuleDestroy {
       | number
       | MusicTorrentScanJob
       | MusicRetagJob
+    | MusicAlbumRenameJob
       | MusicCleanJob
       | MusicDeviceRebuildJob,
   ): Promise<boolean> {

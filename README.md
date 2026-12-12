@@ -94,7 +94,7 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc11`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc12`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
 One hundred and fifty-seven feature specs (`001` through `157`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
@@ -247,7 +247,7 @@ Off by default; an administrator turns it on in **Settings → Música**.
   match before its first track is filed, so the whole album carries the same ids and genres. Each file also records where it came from and its source quality in
   `PERCEPTOR_*` tags. A track already in the library is adopted, never overwritten, and your media
   server is told once per album.
-- ✏️ **Fix it afterwards.** Replace an album's genres by hand, rewrite the tags and cover of what is
+- ✏️ **Fix it afterwards.** Replace an album's genres or title by hand (a new title renames the album's folder once), rewrite the tags and cover of what is
   already filed (**Actualizar etiquetas**), rework every cover in the library at a new size and
   JPEG quality, or **Limpiar** an album to delete the files Perceptor filed and download them again.
 - 🎼 **Mi música** (`/music`) shows your albums by artist, album or genre, with a search box, each

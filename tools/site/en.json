@@ -52,7 +52,7 @@
   "features.securityTitle": "Audited, and fixed in the open",
   "features.subtitlesBody": "Opt in and a file that arrives without a language you want gets one from OpenSubtitles or Subdivx, with your own accounts. Each candidate's timing is checked against the film before it goes in, and one that's there but wrong can be swapped for a better one — only when you ask.",
   "features.subtitlesTitle": "Missing subtitles, found for you",
-  "features.tidyBody": "Switch to another edition, correct the genres, rewrite tags and covers, or clean the files and download them again. Duplicate catalogue entries are merged into one.",
+  "features.tidyBody": "Switch to another edition, correct the genres or the title, rewrite tags and covers, or clean the files and download them again. Duplicate catalogue entries are merged into one.",
   "features.tidyTitle": "Fix an album afterwards",
   "features.title": "Set it up once. Stop thinking about it.",
   "features.untaggedBody": "A track that doesn't say what language it's in isn't thrown away. Perceptor listens to a few stretches, offline, and labels it — so an original-language track with no tag still makes it into your file.",

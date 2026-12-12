@@ -16,6 +16,7 @@ import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
 import { toMusicTrack } from '@/music/rows';
+import { effectiveAlbumTitle } from '@/music/album-title';
 import { MusicTrack } from '@/music/entities/music-track.entity';
 import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
 import { parseYoutubeVideoId, youtubeWatchUrl } from './youtube-link';
@@ -579,9 +580,20 @@ export class MusicAcquisitionService {
   private async withdrawRetags(albumIds: number[]): Promise<void> {
     const runs = await this.prisma.musicAlbumRetag.findMany({
       where: { albumId: { in: albumIds }, status: { in: ['QUEUED', 'RUNNING'] } },
-      select: { id: true },
+      select: { id: true, renameFromFolder: true, renameOutcome: true },
     });
     if (runs.length === 0) return;
+    // Spec 144, REQ-19
+    for (const run of runs) {
+      if (run.renameFromFolder === null || run.renameOutcome !== null) continue;
+      try {
+        await this.convertQueue.withdrawAlbumRename(run.id);
+      } catch (err) {
+        this.logger.warn(
+          `music album rename ${run.id} not withdrawn: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
     const items = await this.prisma.musicAlbumRetagItem.findMany({
       where: { retagId: { in: runs.map((run) => run.id) }, outcome: null },
       select: { id: true },
@@ -1341,6 +1353,7 @@ export class MusicAcquisitionService {
         select: {
           id: true,
           title: true,
+          titleOverride: true,
           status: true,
           artistId: true,
           source: true,
@@ -1392,7 +1405,13 @@ export class MusicAcquisitionService {
       select: { id: true, name: true },
     });
 
-    const albumById = new Map(albums.map((album) => [album.id, album]));
+    // Spec 144, REQ-17
+    const albumById = new Map(
+      albums.map((album) => [
+        album.id,
+        { ...album, title: effectiveAlbumTitle(album) },
+      ]),
+    );
     const artistName = new Map(
       artists.map((artist) => [artist.id, artist.name]),
     );
@@ -1459,7 +1478,9 @@ export class MusicAcquisitionService {
         status: true,
         errorKey: true,
         unmatchedFiles: true,
-        musicAlbum: { select: { id: true, title: true } },
+        musicAlbum: {
+          select: { id: true, title: true, titleOverride: true },
+        },
       },
     });
     const torrents = await this.prisma.musicTorrent.findMany({
@@ -1480,7 +1501,7 @@ export class MusicAcquisitionService {
       entry.sources.push({
         id: row.id,
         albumId: row.musicAlbum.id,
-        albumTitle: row.musicAlbum.title,
+        albumTitle: effectiveAlbumTitle(row.musicAlbum),
         status: row.status,
         errorKey: row.errorKey,
         unmatchedFiles: row.unmatchedFiles,

@@ -448,19 +448,17 @@ export class MusicFilingService implements OnApplicationBootstrap {
       select: { libraryFolder: true },
     });
     if (!album?.libraryFolder) return;
+    await this.notifyFolder(album.libraryFolder, `album ${albumId}`);
+  }
+
+  // Spec 144, REQ-22
+  async notifyFolder(relative: string, label = relative): Promise<void> {
     try {
-      const folder = await this.roots.resolveFromRoot(
-        LIBRARY,
-        album.libraryFolder,
-      );
-      this.logger.log(
-        `album ${albumId}: notifying the media server about ${album.libraryFolder}`,
-      );
+      const folder = await this.roots.resolveFromRoot(LIBRARY, relative);
+      this.logger.log(`${label}: notifying the media server about ${relative}`);
       await this.mediaServer.notifyCreated(folder);
     } catch (err) {
-      this.logger.error(
-        `album ${albumId}: media server not notified: ${reason(err)}`,
-      );
+      this.logger.error(`${label}: media server not notified: ${reason(err)}`);
     }
   }
 

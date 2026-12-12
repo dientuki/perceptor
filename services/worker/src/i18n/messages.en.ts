@@ -46,6 +46,8 @@ import {
   ERROR_MUSIC_RETAG_UNWRITABLE,
   ERROR_MUSIC_RETAG_AUDIO_CHANGED,
   ERROR_MUSIC_RETAG_FAILED,
+  ERROR_MUSIC_RENAME_REFUSED,
+  ERROR_MUSIC_RENAME_FAILED,
   ERROR_MUSIC_CLEAN_REFUSED,
   ERROR_MUSIC_CLEAN_FAILED,
   ERROR_MUSIC_SYNC_LINK_FAILED,
@@ -112,6 +114,8 @@ export const messagesEn: Record<string, string> = {
   [ERROR_MUSIC_RETAG_AUDIO_CHANGED]:
     'The audio of the file changed while writing the tags; check it by hand.',
   [ERROR_MUSIC_RETAG_FAILED]: 'The tags could not be written.',
+  [ERROR_MUSIC_RENAME_REFUSED]: 'The album folder could not be renamed; nothing was changed.',
+  [ERROR_MUSIC_RENAME_FAILED]: 'The album folder could not be renamed.',
   [ERROR_MUSIC_CLEAN_REFUSED]: 'The file is not where Perceptor left it; it was not deleted.',
   [ERROR_MUSIC_CLEAN_FAILED]: 'The file could not be deleted.',
   [ERROR_MUSIC_SYNC_LINK_FAILED]: 'The files could not be linked for this phone.',

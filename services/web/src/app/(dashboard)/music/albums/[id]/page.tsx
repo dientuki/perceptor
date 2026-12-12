@@ -204,7 +204,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 )}
                 <AlbumAcquisitionButtons
                   albumId={album.id}
-                  albumTitle={album.title}
+                  albumTitle={album.catalogTitle}
                   artistName={album.artist.name}
                   libraryFileCount={album.libraryFileCount}
                   acquisitionInFlight={album.acquisitionInFlight}
@@ -231,6 +231,9 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 <RetagAlbumButton
                   albumId={album.id}
                   artistId={album.artist.id}
+                  title={album.title}
+                  catalogTitle={album.catalogTitle}
+                  titleEdited={album.titleEdited}
                   genres={album.genres}
                   genresEdited={album.genresEdited}
                   retagStatus={album.lastRetag?.status ?? null}

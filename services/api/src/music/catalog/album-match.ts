@@ -14,8 +14,9 @@ export interface AlbumMatchOptions {
 }
 
 const RELEASE_SUFFIX = /\s+[-–—]\s+(single|ep)\s*$/i;
+// Spec 140, REQ-5
 const SOUNDTRACK_SUFFIX =
-  /(\s*:|\s+[-–—])\s+(original\s+((game|video game|motion picture)\s+)?)?soundtrack\s*$/i;
+  /(?:(?:\s*:|\s+[-–—])\s+(?:original\s+(?:(?:game|video game|motion picture)\s+)?)?|\s+original\s+(?:(?:game|video game|motion picture)\s+)?)soundtrack\s*$/i;
 const DASH_SUFFIX = /^(.*\S)\s+[-–—]\s+([^-–—]+)$/;
 // Spec 140, REQ-5
 const MEANINGFUL_NON_LATIN =

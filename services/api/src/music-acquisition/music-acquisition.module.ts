@@ -19,6 +19,8 @@ import { MusicFilingService } from './music-filing.service';
 import { MusicFilingHoldService } from './music-filing-hold.service';
 import { MusicRetagService } from './music-retag.service';
 import { MusicRetagResolver } from './music-retag.resolver';
+import { MusicAlbumTitleService } from './music-album-title.service';
+import { MusicAlbumTitleResolver } from './music-album-title.resolver';
 import { MusicOwedRetagService } from './music-owed-retag.service';
 import { MusicCoverReworkService } from './music-cover-rework.service';
 import { MusicCoverReworkResolver } from './music-cover-rework.resolver';
@@ -65,6 +67,9 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     // Spec 144, T008
     MusicRetagService,
     MusicRetagResolver,
+    // Spec 144, T024
+    MusicAlbumTitleService,
+    MusicAlbumTitleResolver,
     // Spec 154, T009
     MusicOwedRetagService,
     // Spec 153, T007

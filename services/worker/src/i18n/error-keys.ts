@@ -99,6 +99,10 @@ export const ERROR_MUSIC_RETAG_UNWRITABLE = 'error.music.retag_unwritable';
 export const ERROR_MUSIC_RETAG_AUDIO_CHANGED = 'error.music.retag_audio_changed';
 export const ERROR_MUSIC_RETAG_FAILED = 'error.music.retag_failed';
 
+// Spec 144, REQ-19 NFR-8
+export const ERROR_MUSIC_RENAME_REFUSED = 'error.music.rename_refused';
+export const ERROR_MUSIC_RENAME_FAILED = 'error.music.rename_failed';
+
 // Spec 146, REQ-3 REQ-9
 export const ERROR_MUSIC_CLEAN_REFUSED = 'error.music.clean_refused';
 export const ERROR_MUSIC_CLEAN_FAILED = 'error.music.clean_failed';

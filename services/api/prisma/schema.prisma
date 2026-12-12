@@ -939,6 +939,8 @@ model MusicAlbum {
   artistId                    Int
   artist                      MusicArtist         @relation(fields: [artistId], references: [id], onDelete: Cascade)
   title                       String              @db.VarChar(512)
+  // Spec 144, REQ-16
+  titleOverride               String?             @db.VarChar(512)
   primaryType                 String?             @db.VarChar(50)
   secondaryTypes              Json
   firstReleaseDate            String?             @db.VarChar(10)
@@ -1138,6 +1140,13 @@ enum MusicAlbumRetagStatus {
   COMPLETED
 }
 
+// Spec 144, REQ-19
+enum MusicAlbumRenameOutcome {
+  RENAMED
+  UNCHANGED
+  FAILED
+}
+
 // Spec 144, REQ-9 REQ-10
 enum MusicRetagOutcome {
   RETAGGED
@@ -1189,6 +1198,13 @@ model MusicAlbumRetag {
   noCover        Int                   @default(0)
   coverReworkId  Int?
   coverRework    MusicCoverRework?     @relation(fields: [coverReworkId], references: [id], onDelete: SetNull)
+  // Spec 144, REQ-19 REQ-21
+  renameFromTitle  String?                   @db.VarChar(512)
+  renameToTitle    String?                   @db.VarChar(512)
+  renameFromFolder String?                   @db.VarChar(1000)
+  renameToFolder   String?                   @db.VarChar(1000)
+  renameOutcome    MusicAlbumRenameOutcome?
+  renameReasonKey  String?                   @db.VarChar(100)
 
   items MusicAlbumRetagItem[]
 

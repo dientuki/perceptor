@@ -3,8 +3,14 @@
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
+import { useArtistAlbumView } from "@/components/music/ArtistAlbumView";
 
-type Item = { key: string; downloaded: boolean; card: ReactNode };
+type Item = {
+  key: string;
+  downloaded: boolean;
+  card: ReactNode;
+  row: ReactNode;
+};
 
 type Props = {
   title: string;
@@ -36,6 +42,7 @@ export default function ArtistAlbumGroup({
   defaultOpen = false,
 }: Props) {
   const t = useTranslations("music.artist");
+  const view = useArtistAlbumView();
   const [isOpen, setIsOpen] = useState(defaultOpen || downloadedCount > 0);
   const [filter, setFilter] = useState<Filter>(
     downloadedCount > 0 ? "downloaded" : "all",
@@ -94,13 +101,21 @@ export default function ArtistAlbumGroup({
       </div>
       {isOpen && (
         <div className="border-t border-gray-200 p-5 dark:border-gray-800">
-          <div className={GRID_CLASS}>
-            {visible.map((item) => (
-              <div key={item.key} className="contents">
-                {item.card}
-              </div>
-            ))}
-          </div>
+          {view === "list" ? (
+            <div className="divide-y divide-gray-200 dark:divide-gray-800">
+              {visible.map((item) => (
+                <div key={item.key}>{item.row}</div>
+              ))}
+            </div>
+          ) : (
+            <div className={GRID_CLASS}>
+              {visible.map((item) => (
+                <div key={item.key} className="contents">
+                  {item.card}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

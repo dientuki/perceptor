@@ -150,9 +150,15 @@ export interface MusicArtistSummary {
   thumbUrl: string | null;
 }
 
+// Spec 125, REQ-13
+export type MusicArtistAlbum = MusicAlbumSummary & {
+  genres: string[];
+  firstReleaseDate: string | null;
+};
+
 // Spec 154, REQ-14
 export interface MusicArtistAppearance {
-  album: MusicAlbumSummary;
+  album: MusicArtistAlbum;
   tracks: Pick<MusicTrack, "id" | "title">[];
 }
 
@@ -162,7 +168,7 @@ export interface MusicArtist extends MusicArtistSummary {
   genres: string[];
   followed: boolean;
   discographyPending: boolean;
-  albums: MusicAlbumSummary[];
+  albums: MusicArtistAlbum[];
   // Spec 154, REQ-14
   appearsOn: MusicArtistAppearance[];
   // Spec 156, REQ-5
@@ -183,6 +189,16 @@ export interface MusicAlbumRetagFailure {
 // Spec 153, REQ-7
 export type MusicRetagOutcome = "RETAGGED" | "MISSING" | "FAILED" | "NO_COVER";
 
+// Spec 144, REQ-21
+export type MusicAlbumRenameOutcome = "RENAMED" | "UNCHANGED" | "FAILED";
+
+export interface MusicAlbumRename {
+  fromTitle: string;
+  toTitle: string;
+  outcome: MusicAlbumRenameOutcome | null;
+  reasonKey: string | null;
+}
+
 export interface MusicAlbumRetag {
   id: number;
   status: MusicAlbumRetagStatus;
@@ -198,6 +214,7 @@ export interface MusicAlbumRetag {
   failures: MusicAlbumRetagFailure[];
   startedAt: string;
   finishedAt: string | null;
+  rename: MusicAlbumRename | null;
 }
 
 // Spec 153, REQ-10
@@ -268,6 +285,9 @@ export interface MusicAlbum extends MusicAlbumSummary {
   downloadedTrackCount: number;
   // Spec 144, REQ-1 REQ-9
   genresEdited: boolean;
+  // Spec 144, REQ-16 REQ-17
+  catalogTitle: string;
+  titleEdited: boolean;
   lastRetag: MusicAlbumRetag | null;
   // Spec 146, REQ-1 REQ-9
   cleanableTrackCount: number;
@@ -336,6 +356,9 @@ export type MusicAlbumCompilationResult = { success: true } | MusicActionError;
 
 // Spec 144, REQ-5
 export type MusicAlbumRetagResult = { success: true } | MusicActionError;
+
+// Spec 144, REQ-16
+export type MusicAlbumTitleResult = { success: true } | MusicActionError;
 
 // Spec 146, REQ-1 REQ-2 REQ-11
 export type MusicAlbumCleanResult = { success: true } | MusicActionError;
