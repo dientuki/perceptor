@@ -52,7 +52,7 @@
   "features.securityTitle": "Auditado, y arreglado a la vista",
   "features.subtitlesBody": "Activalo y un archivo que llega sin un idioma que querés lo consigue en OpenSubtitles o en Subdivx, con tus propias cuentas. Antes de incrustarlo se verifica que esté sincronizado con la película, y uno que está pero no sirve se puede cambiar por otro mejor — solo si lo pedís.",
   "features.subtitlesTitle": "Los subtítulos que faltan, los busca él",
-  "features.tidyBody": "Cambiá de edición, arreglá los géneros, reescribí tags y tapas, o limpiá los archivos y bajalos de nuevo. Las entradas duplicadas del catálogo se unen en una.",
+  "features.tidyBody": "Cambiá de edición, arreglá los géneros o el título, reescribí tags y tapas, o limpiá los archivos y bajalos de nuevo. Las entradas duplicadas del catálogo se unen en una.",
   "features.tidyTitle": "Corregí un álbum después",
   "features.title": "Configuralo una vez. Dejá de pensarlo.",
   "features.untaggedBody": "Una pista que no dice en qué idioma está no se descarta. Perceptor escucha algunos fragmentos, sin conexión, y la etiqueta — así una pista en el idioma original sin tag igual llega a tu archivo.",
