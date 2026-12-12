@@ -17,6 +17,7 @@ interface SelectProps {
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   className?: string;
   disabled?: boolean;
+  dropUp?: boolean;
 }
 
 const Select: FC<SelectProps> = ({
@@ -28,6 +29,7 @@ const Select: FC<SelectProps> = ({
   onChange,
   className = "",
   disabled = false,
+  dropUp = false,
 }) => {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -146,7 +148,7 @@ const Select: FC<SelectProps> = ({
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-theme-lg dark:border-gray-700 dark:bg-gray-900"
+          className={`absolute z-50 max-h-60 w-full ${dropUp ? "bottom-full mb-1" : "mt-1"} overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-theme-lg dark:border-gray-700 dark:bg-gray-900`}
         >
           {options.map((option, index) => (
             <li

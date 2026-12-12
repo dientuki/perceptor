@@ -90,6 +90,22 @@ describe('sameAlbum', () => {
     expect(sameAlbum(itunes(right, 2020), musicBrainz(left, 2020), within)).toBe(false);
   });
 
+  // MusicBrainz and Spotify, Nobuo Uematsu, 2026-12-11.
+  it.each([
+    ['Final Fantasy VII: Original Soundtrack', 'FINAL FANTASY VII Original Soundtrack'],
+    ['Top Run - Original Game Soundtrack', 'Top Run Original Game Soundtrack'],
+  ])('matches %s with %s, which has no separator before the soundtrack suffix', (left, right) => {
+    expect(sameAlbum(musicBrainz(left, 1997), itunes(right, 1997), within)).toBe(true);
+    expect(sameAlbum(itunes(right, 1997), musicBrainz(left, 1997), within)).toBe(true);
+  });
+
+  it.each([
+    ['Top Run Vol. 1 Original Soundtrack', 'Top Run Vol. 2 Original Soundtrack'],
+    ['Top Run', 'Top Run Soundtrack Remixes'],
+  ])('keeps %s apart from %s', (left, right) => {
+    expect(sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within)).toBe(false);
+  });
+
   it('matches a later Mix/Master reissue inside one artist', () => {
     expect(
       sameAlbum(musicBrainz('Blue Lines', 1991), itunes('Blue Lines (2012 Mix/Master)', 2012), within),

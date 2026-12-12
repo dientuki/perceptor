@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getMusicGenreSuggestionsAction,
   retagMusicAlbumAction,
@@ -23,6 +23,7 @@ type Props = {
 
 const MAX_GENRES = 10;
 const MAX_GENRE_LENGTH = 191;
+const MAX_MATCHES = 6;
 
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
@@ -66,7 +67,6 @@ export default function RetagAlbumModal({
     artist: string[];
     all: string[];
   }>({ artist: [], all: [] });
-  const suggestionsId = useId();
 
   useEffect(() => {
     getMusicGenreSuggestionsAction(artistId)
@@ -81,6 +81,15 @@ export default function RetagAlbumModal({
   const known = suggestions.all.find((name) => name.toLowerCase() === typed);
   const pending = withGenre(list, known ?? draft);
   const artistGenres = unused(suggestions.artist);
+  const matches = typed
+    ? unused(suggestions.all)
+        .filter(
+          (name) =>
+            name.toLowerCase() !== typed &&
+            musicGenreLabel(name).toLowerCase().includes(typed),
+        )
+        .slice(0, MAX_MATCHES)
+    : [];
   const changed =
     pending.length !== saved.length ||
     pending.some((genre, index) => genre !== saved[index]);
@@ -228,7 +237,6 @@ export default function RetagAlbumModal({
               <input
                 type="text"
                 value={draft}
-                list={suggestionsId}
                 autoComplete="off"
                 maxLength={MAX_GENRE_LENGTH}
                 aria-label={t("inputLabel")}
@@ -241,11 +249,6 @@ export default function RetagAlbumModal({
                 }}
                 className="h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-base text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
               />
-              <datalist id={suggestionsId}>
-                {unused(suggestions.all).map((name) => (
-                  <option key={name} value={musicGenreLabel(name)} />
-                ))}
-              </datalist>
               <Button
                 size="sm"
                 variant="outline"
@@ -257,6 +260,25 @@ export default function RetagAlbumModal({
                 {t("add")}
               </Button>
             </div>
+            {matches.length > 0 && list.length < MAX_GENRES && (
+              <ul className="overflow-hidden rounded-lg border border-gray-200 py-1 dark:border-gray-700">
+                {matches.map((name) => (
+                  <li key={name}>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => {
+                        setList(withGenre(list, name));
+                        setDraft("");
+                      }}
+                      className="block w-full px-4 py-2 text-left text-gray-800 hover:bg-gray-100 max-md:min-h-11 dark:text-gray-100 dark:hover:bg-white/10"
+                    >
+                      {musicGenreLabel(name)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="text-theme-sm text-gray-500 dark:text-gray-400">
               {t("hint")}
             </p>
