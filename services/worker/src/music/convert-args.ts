@@ -1,25 +1,34 @@
-import type { MusicSegment } from '../api/music-convert-reports';
+import type { MusicConvertSegment } from '../api/music-convert-reports';
 import type { ConversionDecision } from './decide-conversion';
 
 // Spec 127, plan.md Contract Freeze
 export const CONVERT_TEMP_SUFFIX = '.convert.part';
 
 // Spec 141, NFR-2
-export function segmentSuffix(segment: MusicSegment): string {
+export function segmentSuffix(segment: MusicConvertSegment): string {
   return `.track-${String(segment.trackNumber).padStart(2, '0')}`;
 }
 
-export function convertTempPath(inputPath: string, segment: MusicSegment | null = null): string {
+export function convertTempPath(inputPath: string, segment: MusicConvertSegment | null = null): string {
   return `${inputPath}${segment === null ? '' : segmentSuffix(segment)}${CONVERT_TEMP_SUFFIX}`;
 }
 
 const CD_FRAMES_PER_SECOND = 75;
 
+// Spec 162, REQ-6
+export function isMsSegment(segment: MusicConvertSegment): boolean {
+  return segment.startMs != null;
+}
+
+function seconds(ms: number): string {
+  return (ms / 1000).toFixed(3);
+}
+
 // Spec 141, REQ-3 NFR-1
-function trimFilter(segment: MusicSegment, sampleRate: number): string {
+function trimFilter(segment: MusicConvertSegment, sampleRate: number): string {
   const sample = (frame: number) => Math.round((frame * sampleRate) / CD_FRAMES_PER_SECOND);
-  const end = segment.endFrame === null ? '' : `:end_sample=${sample(segment.endFrame)}`;
-  return `atrim=start_sample=${sample(segment.startFrame)}${end},asetpts=PTS-STARTPTS`;
+  const end = segment.endFrame == null ? '' : `:end_sample=${sample(segment.endFrame)}`;
+  return `atrim=start_sample=${sample(segment.startFrame ?? 0)}${end},asetpts=PTS-STARTPTS`;
 }
 
 const MP3_MAX_SAMPLE_RATE = 48000;
@@ -31,21 +40,43 @@ export function buildMusicConvertArgs(
   inputPath: string,
   decision: WritingDecision,
   sourceSampleRate: number | string | null | undefined,
-  segment: MusicSegment | null = null,
+  segment: MusicConvertSegment | null = null,
   sourceBitDepth: number | null = null,
 ): string[] {
+  const msSegment = segment !== null && isMsSegment(segment);
   const args = [
     '-hide_banner',
     '-nostdin',
     '-y',
+  ];
+
+  // Spec 162, REQ-6
+  const cutArgs: string[] = [];
+  if (msSegment) {
+    cutArgs.push('-ss', seconds(segment.startMs as number));
+    if (segment.endMs != null) {
+      cutArgs.push('-to', seconds(segment.endMs));
+    }
+  }
+  const copying = decision.outcome === 'REMUXED';
+  if (!copying) {
+    args.push(...cutArgs);
+  }
+
+  args.push(
     '-i', inputPath,
     '-map', '0:a:0',
     '-vn', '-sn', '-dn',
     '-map_metadata', '-1',
     '-threads', '1',
-  ];
+  );
 
-  if (segment !== null) {
+  // Spec 162, REQ-6
+  if (copying) {
+    args.push(...cutArgs);
+  }
+
+  if (segment !== null && !msSegment) {
     const rate = Number(sourceSampleRate);
     if (decision.outcome === 'REMUXED' || !Number.isInteger(rate) || rate <= 0) {
       throw new Error('a segment needs an encode and a known source sample rate');
@@ -57,7 +88,7 @@ export function buildMusicConvertArgs(
     args.push('-c:a', 'copy', '-f', decision.ffmpegFormat);
   } else if (decision.target === 'flac') {
     args.push('-c:a', 'flac', '-compression_level', '8');
-    if (segment !== null && sourceBitDepth !== null && sourceBitDepth > 24) {
+    if (segment !== null && !msSegment && sourceBitDepth !== null && sourceBitDepth > 24) {
       args.push('-strict', 'experimental');
     }
     args.push('-f', 'flac');

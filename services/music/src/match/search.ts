@@ -28,7 +28,8 @@ type ListItem = {
 
 let client: Promise<Innertube> | null = null;
 
-function innertube(): Promise<Innertube> {
+// Spec 161, NFR-1
+export function innertube(): Promise<Innertube> {
   client ??= Innertube.create({ retrieve_player: false }).catch((error: unknown) => {
     client = null;
     throw error;

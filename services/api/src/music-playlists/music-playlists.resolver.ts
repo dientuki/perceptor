@@ -10,6 +10,8 @@ import { MusicPlaylistEntry } from './entities/music-playlist-entry.entity';
 import { MusicPlaylistsService } from './music-playlists.service';
 import { SpotifyLinkService } from './spotify-link.service';
 import { SpotifyLinkImport } from './entities/spotify-link-import.entity';
+import { YoutubeLinkService } from './youtube-link.service';
+import { YoutubeLinkImport } from './entities/youtube-link-import.entity';
 
 // Spec 129, GraphQL Contract Delta
 @Resolver(() => MusicPlaylist)
@@ -17,6 +19,7 @@ export class MusicPlaylistsResolver {
   constructor(
     private readonly playlists: MusicPlaylistsService,
     private readonly links: SpotifyLinkService,
+    private readonly youtubeLinks: YoutubeLinkService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
@@ -67,6 +70,18 @@ export class MusicPlaylistsResolver {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Mutation(() => YoutubeLinkImport, {
+    description:
+      'A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink.',
+  })
+  async importYoutubeLink(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('url') url: string,
+  ): Promise<YoutubeLinkImport> {
+    return this.youtubeLinks.import(url, this.userId(principal));
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Mutation(() => MusicPlaylist)
   async syncMusicPlaylist(
     @CurrentUser() principal: AuthPrincipal,
@@ -93,13 +108,16 @@ export class MusicPlaylistsResolver {
     @CurrentUser() principal: AuthPrincipal,
     @Args('playlistId', { type: () => Int }) playlistId: number,
     @Args('position', { type: () => Int }) position: number,
-    @Args('spotifyTrackId') spotifyTrackId: string,
+    @Args('spotifyTrackId', { type: () => String, nullable: true })
+    spotifyTrackId: string | null,
+    @Args('youtubeVideoId', { type: () => String, nullable: true })
+    youtubeVideoId: string | null,
     @Args('trackId', { type: () => Int }) trackId: number,
   ): Promise<MusicPlaylistEntry> {
     return this.playlists.setEntryTrack(
       playlistId,
       position,
-      spotifyTrackId,
+      { spotifyTrackId, youtubeVideoId },
       trackId,
       this.userId(principal),
     );
@@ -114,12 +132,15 @@ export class MusicPlaylistsResolver {
     @CurrentUser() principal: AuthPrincipal,
     @Args('playlistId', { type: () => Int }) playlistId: number,
     @Args('position', { type: () => Int }) position: number,
-    @Args('spotifyTrackId') spotifyTrackId: string,
+    @Args('spotifyTrackId', { type: () => String, nullable: true })
+    spotifyTrackId: string | null,
+    @Args('youtubeVideoId', { type: () => String, nullable: true })
+    youtubeVideoId: string | null,
   ): Promise<MusicPlaylistEntry> {
     return this.playlists.restoreEntry(
       playlistId,
       position,
-      spotifyTrackId,
+      { spotifyTrackId, youtubeVideoId },
       this.userId(principal),
     );
   }

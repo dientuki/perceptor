@@ -94,10 +94,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc12`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc13`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and fifty-seven feature specs (`001` through `157`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and fifty-nine feature specs (`001` through `157`, plus `161` and `162`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -224,6 +224,11 @@ Off by default; an administrator turns it on in **Settings → Música**.
   the album and opens it, so you can check the edition before downloading. No Spotify account, no
   OAuth. A match anyone corrects by hand is shared across the installation, and an album you remove
   is never brought back by a later sync.
+- 🔗 **Paste a YouTube link.** The same bar takes a YouTube playlist: an official album playlist
+  registers the album and opens it, any other public playlist becomes a playlist like a Spotify one,
+  and each matched track keeps the playlist's own video as its source. On an album page, paste a
+  playlist under a disc to replace that disc, or a single full-album video: Perceptor reads its
+  chapters or description, cuts one track per segment and files them like any other.
 - ▶️ **From YouTube Music, matched carefully.** The `music` container searches songs and videos,
   scores each candidate on title, artist, duration and version markers, and keeps up to five. It
   forgives how catalogs write things differently — concept-album subtitles, `Part I` against

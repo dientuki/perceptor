@@ -695,6 +695,7 @@ describe('MusicReportsService', () => {
         reports,
         reports as never,
         reports as never,
+        reports as never,
       );
 
       const calls: (() => Promise<unknown>)[] = [

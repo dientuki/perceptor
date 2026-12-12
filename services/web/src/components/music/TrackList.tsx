@@ -2,16 +2,19 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import AcquireTrackButton from "@/components/music/AcquireTrackButton";
+import DiscYoutubePlaylistInput from "@/components/music/DiscYoutubePlaylistInput";
 import TrackCorrectionButton from "@/components/music/TrackCorrectionButton";
 import TrackSourceIcon from "@/components/music/TrackSourceIcon";
 import StatusBadge from "@/components/status/StatusBadge";
 import { formatTrackDuration } from "@/lib/music-duration";
-import type { MusicTrack } from "@/types/music";
+import type { MusicAlbumDiscYoutubePlaylist, MusicTrack } from "@/types/music";
 
 type Props = {
   tracks: MusicTrack[];
   owned: boolean;
   albumArtist: string;
+  albumId: string;
+  discPlaylists: MusicAlbumDiscYoutubePlaylist[];
 };
 
 const TH_CLASS =
@@ -50,8 +53,14 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11
-export default function TrackList({ tracks, owned, albumArtist }: Props) {
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16
+export default function TrackList({
+  tracks,
+  owned,
+  albumArtist,
+  albumId,
+  discPlaylists,
+}: Props) {
   const t = useTranslations("music.album");
   const tAcquisition = useTranslations("music.acquisition");
 
@@ -74,6 +83,15 @@ export default function TrackList({ tracks, owned, albumArtist }: Props) {
             <h3 className="font-semibold text-gray-800 dark:text-white/90">
               {t("disc", { number: disc })}
             </h3>
+          )}
+          {owned && (
+            <DiscYoutubePlaylistInput
+              albumId={albumId}
+              discNumber={disc}
+              playlist={
+                discPlaylists.find((item) => item.discNumber === disc) ?? null
+              }
+            />
           )}
           <div className="overflow-x-auto">
             <table className="w-full">

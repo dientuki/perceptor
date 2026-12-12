@@ -13,6 +13,7 @@ import { dropSupersededFiles } from './music-superseded-files';
 import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicFilingHoldService } from './music-filing-hold.service';
 import { hasOpenClean } from './clean-run';
+import { MusicDiscVideoService } from './music-disc-video.service';
 
 // Spec 136, REQ-7
 export type MusicSourceFacts = {
@@ -51,11 +52,21 @@ type Row = {
   cueTrackNumber: number | null;
   cueStartFrame: number | null;
   cueEndFrame: number | null;
+  // Spec 162, NFR-2
+  discVideoDownloadId: number | null;
+  segmentStartMs: number | null;
+  segmentEndMs: number | null;
 };
 
 function gone() {
   return i18nError.gone(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
 }
+
+// Spec 141, NFR-2; Spec 162, NFR-2
+const isSegment = (row: {
+  cueStartFrame: number | null;
+  segmentStartMs: number | null;
+}) => row.cueStartFrame != null || row.segmentStartMs != null;
 
 const awaitingConversion = (row: Row) =>
   row.status === 'READY' &&
@@ -75,6 +86,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
     private readonly convertQueue: MusicConvertQueueService,
     private readonly torrentCleanup: MusicTorrentCleanupService,
     private readonly filingHold: MusicFilingHoldService,
+    private readonly discVideos: MusicDiscVideoService,
   ) {}
 
   // Spec 127, NFR-1
@@ -122,6 +134,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
         convertOrphanCount: true,
         cueTrackNumber: true,
         cueStartFrame: true,
+        segmentStartMs: true,
       },
     });
     for (const row of orphaned) {
@@ -189,7 +202,16 @@ export class MusicConversionService implements OnApplicationBootstrap {
               trackNumber: row.cueTrackNumber!,
             },
           }
-        : {}),
+        : // Spec 162, NFR-2
+          row.segmentStartMs != null
+          ? {
+              segment: {
+                startMs: row.segmentStartMs,
+                endMs: row.segmentEndMs,
+                trackNumber: row.cueTrackNumber!,
+              },
+            }
+          : {}),
     };
   }
 
@@ -236,7 +258,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
         relativePath,
       );
       // Spec 141, NFR-2
-      if (row.cueStartFrame != null && finalPath === row.relativePath) {
+      if (isSegment(row) && finalPath === row.relativePath) {
         throw i18nError.badRequest(ERROR_KEYS.MUSIC_CONVERT_FAILED);
       }
     } catch (err) {
@@ -256,6 +278,8 @@ export class MusicConversionService implements OnApplicationBootstrap {
         relativePath: finalPath,
         cueStartFrame: null,
         cueEndFrame: null,
+        segmentStartMs: null,
+        segmentEndMs: null,
         conversion,
         audioContainer: container.slice(0, 16),
         audioCodec: codec.slice(0, 64),
@@ -284,7 +308,7 @@ export class MusicConversionService implements OnApplicationBootstrap {
     }
 
     // Spec 141, NFR-2
-    if (row.cueStartFrame == null && finalPath !== row.relativePath)
+    if (!isSegment(row) && finalPath !== row.relativePath)
       await this.deleteInput(id, row.relativePath);
     await dropSupersededFiles(
       this.prisma,
@@ -295,6 +319,9 @@ export class MusicConversionService implements OnApplicationBootstrap {
       finalPath,
     );
     await this.titleStatus.recomputeMusicTrack(row.trackId);
+    // Spec 162, REQ-11
+    if (row.discVideoDownloadId != null)
+      await this.discVideos.releaseIfUnneeded(row.discVideoDownloadId);
     // Spec 147, REQ-8
     const track = await this.prisma.musicTrack.findUnique({
       where: { id: row.trackId },
@@ -343,6 +370,9 @@ export class MusicConversionService implements OnApplicationBootstrap {
       await this.titleStatus.recomputeMusicTrack(row.trackId);
       // Spec 131, REQ-8 NFR-2
       await this.torrentCleanup.finishIfDone(row.mediaSourceId);
+      // Spec 162, REQ-11
+      if (!retryable && row.discVideoDownloadId != null)
+        await this.discVideos.releaseIfUnneeded(row.discVideoDownloadId);
     }
     return count > 0;
   }

@@ -281,9 +281,9 @@
       "file_failed": "No se pudo guardar el tema en la biblioteca. Probá de nuevo.",
       "file_input_missing": "No se encontró el archivo descargado. Reintentá para descargarlo de nuevo.",
       "file_interrupted": "El guardado en la biblioteca se interrumpió dos veces seguidas.",
-      "playlist_url_invalid": "Pegá un link de Spotify de una playlist, un álbum o un tema (open.spotify.com/…).",
-      "playlist_not_found": "Spotify no muestra ese link. Tiene que ser público.",
-      "playlist_unavailable": "No se pudo leer el link desde Spotify. Probá de nuevo más tarde.",
+      "playlist_url_invalid": "Pegá un link de Spotify o de YouTube de una playlist, un álbum o un tema (open.spotify.com/…, youtube.com/playlist?list=…).",
+      "playlist_not_found": "No se encuentra ese link. Tiene que ser público.",
+      "playlist_unavailable": "No se pudo leer el link. Probá de nuevo más tarde.",
       "spotify_album_no_match": "No se encontró este álbum en MusicBrainz.",
       "playlist_entry_not_found": "Ese tema ya no está en la playlist. Sincronizá y probá de nuevo.",
       "playlist_no_match": "No se encontró este tema en MusicBrainz.",
@@ -333,7 +333,17 @@
       "album_replace_required": "Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.",
       "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
       "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca.",
-      "not_new_release": "Este álbum ya no es un lanzamiento nuevo."
+      "not_new_release": "Este álbum ya no es un lanzamiento nuevo.",
+      "youtube_album_no_match": "No encontramos «{name}» de {artist} en los catálogos. Probá buscarlo a mano.",
+      "album_disc_not_found": "Este álbum no tiene ese disco.",
+      "youtube_disc_replace_clean_failed": "No se pudieron borrar todos los archivos del disco; no se reemplazó nada. Revisá la limpieza del álbum.",
+      "youtube_disc_track_count_mismatch": "La playlist tiene {entries} temas y este disco tiene {tracks}. No se cambió ningún video.",
+      "youtube_disc_video_not_vod": "Ese video es un directo o todavía no se estrenó; no se puede cortar.",
+      "youtube_disc_segment_count_mismatch": "El video marca {segments} temas y este disco tiene {tracks}. No se cambió nada.",
+      "youtube_disc_segment_duration_mismatch": "El corte {position} («{title}») dura {segment} y el tema dura {track}. No se cambió nada.",
+      "youtube_disc_track_duration_unknown": "El video no trae los tiempos de los temas y no conocemos la duración de todos; no se puede cortar.",
+      "youtube_disc_video_duration_mismatch": "El video dura {video} y los temas del disco suman {tracks}; cortar por duración no daría bien.",
+      "youtube_disc_nothing_to_confirm": "No hay nada para confirmar en este disco; actualizá la página."
     },
     "settings": {
       "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
@@ -1713,11 +1723,11 @@
       "metadataDescription": "Tus playlists de Spotify importadas",
       "empty": "Todavía no importaste ninguna playlist. Pegá el link de una playlist de Spotify en Música.",
       "import": {
-        "label": "Importar una playlist, un álbum o un tema de Spotify",
-        "placeholder": "https://open.spotify.com/…",
+        "label": "Importar una playlist, un álbum o un tema de Spotify o YouTube",
+        "placeholder": "https://open.spotify.com/… o https://music.youtube.com/…",
         "submit": "Importar",
         "submitting": "Importando…",
-        "hint": "Pegá el link de una playlist, un álbum o un tema públicos. Perceptor lo lee desde la página pública de inserción (embed) de Spotify; de una playlist solo se ven los primeros 100 temas. Un álbum se agrega a tu biblioteca sin descargar nada: lo bajás desde su página.",
+        "hint": "Pegá el link de una playlist, un álbum o un tema públicos de Spotify, o de una playlist de YouTube. Spotify se lee desde su página pública de inserción (embed), y de una playlist solo se ven los primeros 100 temas. Un álbum se agrega a tu biblioteca sin descargar nada: lo bajás desde su página.",
         "errorDefault": "No se pudo importar el link.",
         "searchByHand": "Buscarlo a mano"
       },
@@ -1783,6 +1793,10 @@
         "submitting": "Guardando…",
         "cancel": "Cancelar",
         "errorDefault": "No se pudo cambiar el tema."
+      },
+      "source": {
+        "YOUTUBE": "YouTube",
+        "SPOTIFY": "Spotify"
       }
     },
     "torrent": {
@@ -1963,7 +1977,9 @@
       "inFlight": "Lo que se esté descargando o procesando de este álbum se va a cancelar.",
       "otherOwners": "{count, plural, one {Otro usuario también tiene este álbum} other {Otros # usuarios también tienen este álbum}}: los archivos también se borran para ellos.",
       "confirm": "Reemplazar álbum",
-      "title": "¿Reemplazar el álbum?"
+      "title": "¿Reemplazar el álbum?",
+      "discWarning": "El disco <b>{target}</b> tiene {files, plural, one {# archivo} other {# archivos}} en la biblioteca. Si seguís, se borran de forma permanente y cada tema se vuelve a bajar desde la playlist. No se puede deshacer.",
+      "discWarningNoFiles": "Al reemplazar el disco <b>{target}</b> cada tema se vuelve a bajar desde la playlist."
     },
     "upload": {
       "title": "Importar archivos del álbum",
@@ -2087,6 +2103,44 @@
       "noDevices": "Vinculá un celu en Mis dispositivos",
       "allHint": "{name} ya recibe toda tu música.",
       "errorDefault": "No se pudo guardar el cambio."
+    },
+    "youtubeAlbumImport": {
+      "reading": "Leyendo el álbum de YouTube…",
+      "refresh": "Actualizar",
+      "refreshing": "Actualizando…",
+      "dismiss": "Descartar",
+      "dismissing": "Descartando…",
+      "searchByHand": "Buscarlo a mano",
+      "errorDefault": "No se pudo importar el álbum de YouTube.",
+      "openAlbum": "Abrir álbum"
+    },
+    "discPlaylist": {
+      "label": "Playlist o video de YouTube del disco",
+      "placeholder": "Pegá la playlist o el video del disco de YouTube",
+      "submit": "Reemplazar disco",
+      "submitting": "Enviando…",
+      "reading": "Leyendo la playlist de YouTube…",
+      "replacing": "Reemplazando el disco…",
+      "done": "{replaced, plural, one {# tema reemplazado} other {# temas reemplazados}} con la playlist",
+      "readingVideo": "Leyendo el video de YouTube…",
+      "doneVideo": "{replaced, plural, one {# tema cortado} other {# temas cortados}} del video",
+      "segmentChapters": " (por capítulos)",
+      "segmentDescription": " (por la descripción)",
+      "segmentTrackDurations": " (por duración del catálogo)",
+      "awaitingTitle": "Este video no trae los tiempos de cada tema.",
+      "awaitingMessage": "Podemos cortarlo con las duraciones del catálogo ({tracks} en total, el video dura {video}), pero los cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lado.",
+      "cutAnyway": "Cortar igual",
+      "cutting": "Cortando…",
+      "discard": "Descartar",
+      "discarding": "Descartando…",
+      "refresh": "Actualizar",
+      "refreshing": "Actualizando…",
+      "errorDefault": "No se pudo reemplazar el disco.",
+      "confirmTitle": "Reemplazar el disco {number}",
+      "confirmMessage": "Se borran los archivos de este disco que ya están en la biblioteca, se cancela lo que esté en curso y se vuelve a bajar cada tema desde la playlist.",
+      "confirm": "Reemplazar",
+      "confirming": "Reemplazando…",
+      "cancel": "Cancelar"
     }
   }
 }

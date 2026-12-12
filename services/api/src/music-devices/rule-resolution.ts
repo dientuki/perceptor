@@ -19,7 +19,7 @@ export interface DevicePlaylistRow {
   id: number;
   userId: string;
   name: string;
-  entries: { position: number; spotifyTrackId: string }[];
+  entries: { position: number; spotifyTrackId: string | null }[];
 }
 
 export interface DeviceResolutionInput {
@@ -93,7 +93,11 @@ export async function resolveDeviceTargets(
   );
   const listed = new Set(
     playlists.flatMap((playlist) =>
-      playlist.entries.map((entry) => matched.get(entry.spotifyTrackId)),
+      playlist.entries.map((entry) =>
+        entry.spotifyTrackId === null
+          ? undefined
+          : matched.get(entry.spotifyTrackId),
+      ),
     ),
   );
 
@@ -138,7 +142,10 @@ export async function resolveDeviceTargets(
       entries: [...playlist.entries]
         .sort((a, b) => a.position - b.position)
         .flatMap((entry) => {
-          const trackId = matched.get(entry.spotifyTrackId);
+          const trackId =
+            entry.spotifyTrackId === null
+              ? undefined
+              : matched.get(entry.spotifyTrackId);
           const path =
             trackId === undefined ? undefined : pathByTrack.get(trackId);
           return path === undefined ? [] : [path];

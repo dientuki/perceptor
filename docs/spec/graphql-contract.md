@@ -5275,3 +5275,20 @@ type MusicTrackDownload {
 - It is null once the track is filed, discarded or failed, or once the album's hold has ended.
 - A held track's `status` stays `DOWNLOADED`; the field is the only signal.
 - `web` shows a translated line when it is non-null. `worker` and `music` read nothing new.
+
+## 161 — YouTube playlist import
+
+Full SDL and error table: `docs/spec/features/161-youtube-playlist-import/spec.md` § GraphQL Contract Delta.
+
+- Enums `MusicPlaylistSource`, `YoutubeLinkKind`, `YoutubePlaylistReadKind`, `YoutubeAlbumImportState`.
+- `MusicPlaylist` gains `source`, `youtubePlaylistId`, `sourceUrl`; `MusicPlaylistEntry` gains
+  `youtubeVideoId` (the Spotify fields read `""` for the other source).
+- `importYoutubeLink(url)` returns `YoutubeLinkImport`; `youtubeAlbumImports`, `youtubeAlbumImport(id)`,
+  `dismissYoutubeAlbumImport(id)` serve album links.
+- `setMusicAlbumDiscYoutubePlaylist(albumId, discNumber, url, force)` and `MusicAlbum.discYoutubePlaylists`.
+- `setMusicPlaylistEntryTrack` and `restoreMusicPlaylistEntry` take `spotifyTrackId` or `youtubeVideoId`.
+- Service only (`music`): `youtubePlaylistReadDetails`, `youtubePlaylistRead`, `youtubePlaylistReadFailed`
+  on the queue job `music-youtube-playlist` (`{ youtubePlaylistReadId }`). An unavailable item travels
+  as an entry with `videoId ""`.
+- New keys: `youtube_album_no_match`, `youtube_disc_track_count_mismatch`,
+  `youtube_disc_replace_clean_failed`, `album_disc_not_found`.

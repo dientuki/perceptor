@@ -4,6 +4,7 @@ import { Replace, Search } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import type { MusicPlaylistEntryKey } from "@/actions/music-playlists";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import MusicCover from "@/components/music/MusicCover";
 import PlaylistEntryCorrectionModal from "@/components/music/PlaylistEntryCorrectionModal";
@@ -15,10 +16,12 @@ import { playlistEntrySearchHref } from "@/lib/music-playlist";
 import {
   MUSIC_PLAYLIST_ERROR_KEYS,
   type MusicPlaylistEntry,
+  type MusicPlaylistSource,
 } from "@/types/music";
 
 type Props = {
   playlistId: string;
+  source: MusicPlaylistSource;
   entry: MusicPlaylistEntry;
 };
 
@@ -29,9 +32,15 @@ const CHIP_CLASS =
   "inline-flex items-center rounded-full bg-brand-500/10 px-2 py-0.5 text-theme-sm text-brand-500";
 
 // Spec 129, REQ-7 REQ-8b REQ-10b REQ-11 AC-9 AC-10b
-export default function PlaylistEntryRow({ playlistId, entry }: Props) {
+export default function PlaylistEntryRow({ playlistId, source, entry }: Props) {
   const t = useTranslations("music.playlists.entry");
   const correction = useModal();
+  const entryKey: MusicPlaylistEntryKey | null =
+    source === "YOUTUBE"
+      ? entry.youtubeVideoId
+        ? { youtubeVideoId: entry.youtubeVideoId }
+        : null
+      : { spotifyTrackId: entry.spotifyTrackId };
 
   const { album, track } = entry;
   const matched = entry.match === "MATCHED" && track !== null && album !== null;
@@ -58,7 +67,7 @@ export default function PlaylistEntryRow({ playlistId, entry }: Props) {
   );
 
   let matchCell: ReactNode;
-  if (entry.removedFromLibrary) {
+  if (entry.removedFromLibrary && entryKey) {
     matchCell = (
       <div className="space-y-2">
         {albumThumb}
@@ -68,7 +77,7 @@ export default function PlaylistEntryRow({ playlistId, entry }: Props) {
         <PlaylistEntryRestoreButton
           playlistId={playlistId}
           position={entry.position}
-          spotifyTrackId={entry.spotifyTrackId}
+          entryKey={entryKey}
         />
       </div>
     );
@@ -130,19 +139,21 @@ export default function PlaylistEntryRow({ playlistId, entry }: Props) {
       </div>
       <div className="min-w-0">{matchCell}</div>
       <div>
-        <button
-          type="button"
-          onClick={correction.openModal}
-          className={BUTTON_CLASS}
-        >
-          <Replace size={16} />
-          {matched ? t("notThisOne") : t("pick")}
-        </button>
-        {correction.isOpen && (
+        {entryKey && (
+          <button
+            type="button"
+            onClick={correction.openModal}
+            className={BUTTON_CLASS}
+          >
+            <Replace size={16} />
+            {matched ? t("notThisOne") : t("pick")}
+          </button>
+        )}
+        {entryKey && correction.isOpen && (
           <PlaylistEntryCorrectionModal
             playlistId={playlistId}
             position={entry.position}
-            spotifyTrackId={entry.spotifyTrackId}
+            entryKey={entryKey}
             title={entry.title}
             artistLine={entry.artistLine}
             onClose={correction.closeModal}

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import MusicCover from "@/components/music/MusicCover";
 import PlaylistSyncStateBadge from "@/components/music/PlaylistSyncStateBadge";
-import type { MusicPlaylistSyncState } from "@/types/music";
+import type {
+  MusicPlaylistSource,
+  MusicPlaylistSyncState,
+} from "@/types/music";
 
 type Props = {
   id: string;
@@ -15,6 +18,8 @@ type Props = {
   matchedCount: number;
   completedCount: number;
   syncState: MusicPlaylistSyncState;
+  source: MusicPlaylistSource;
+  sourceUrl: string;
 };
 
 const COVER_SIZES = "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw";
@@ -29,8 +34,11 @@ export default function PlaylistCard({
   matchedCount,
   completedCount,
   syncState,
+  source,
+  sourceUrl,
 }: Props) {
   const t = useTranslations("music.playlists.card");
+  const tSource = useTranslations("music.playlists.source");
   const href = `/music/playlists/${id}`;
 
   return (
@@ -69,6 +77,14 @@ export default function PlaylistCard({
             t("completed", { count: completedCount }),
           ].join(" · ")}
         </p>
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block text-theme-sm text-brand-500 hover:text-brand-600"
+        >
+          {tSource(source)}
+        </a>
         <PlaylistSyncStateBadge state={syncState} />
       </div>
     </div>

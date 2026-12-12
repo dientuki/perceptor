@@ -324,7 +324,9 @@ export class MusicDeviceRebuildService implements OnApplicationBootstrap {
       where: {
         spotifyTrackId: {
           in: playlists.flatMap((playlist) =>
-            playlist.entries.map((entry) => entry.spotifyTrackId),
+            playlist.entries.flatMap((entry) =>
+              entry.spotifyTrackId === null ? [] : [entry.spotifyTrackId],
+            ),
           ),
         },
       },

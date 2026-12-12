@@ -11,7 +11,13 @@ import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MusicRegistrationService } from '@/music/music-registration.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { SpotifyTrackResolver } from './spotify-track-resolver';
+import { PlaylistTrackResolver } from './playlist-track-resolver';
+import {
+  clearRemovalMark,
+  entryKeyOf,
+  entryWhere,
+  hasRemovalMark,
+} from './playlist-entry-key';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 export const PLAYLIST_CLAIM_TTL_SECONDS = 60 * 10;
@@ -24,7 +30,8 @@ export function playlistClaimKey(playlistId: number): string {
 export type PlaylistEntryRef = {
   playlistId: number;
   position: number;
-  spotifyTrackId: string;
+  spotifyTrackId: string | null;
+  youtubeVideoId: string | null;
   title: string;
   artistLine: string;
   durationMs: number | null;
@@ -46,7 +53,7 @@ class MusicDisabledError extends Error {}
 @Injectable()
 export class PlaylistRunService implements OnApplicationBootstrap {
   private readonly logger = new Logger(PlaylistRunService.name);
-  private readonly resolver: SpotifyTrackResolver;
+  private readonly resolver: PlaylistTrackResolver;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -54,11 +61,11 @@ export class PlaylistRunService implements OnApplicationBootstrap {
     musicBrainz: MusicBrainzClient,
     registration: MusicRegistrationService,
     acquisition: MusicAcquisitionService,
-    @Optional() resolver?: SpotifyTrackResolver,
+    @Optional() resolver?: PlaylistTrackResolver,
   ) {
     this.resolver =
       resolver ??
-      new SpotifyTrackResolver(prisma, musicBrainz, registration, acquisition);
+      new PlaylistTrackResolver(prisma, musicBrainz, registration, acquisition);
   }
 
   // Spec 129, NFR-4 AC-13
@@ -146,14 +153,18 @@ export class PlaylistRunService implements OnApplicationBootstrap {
     let attempted = 0;
     let catalogFailures = 0;
     for (const entry of entries) {
-      const current = await this.prisma.userMusicPlaylistEntry.findFirst({
-        where: {
-          playlistId,
-          position: entry.position,
-          spotifyTrackId: entry.spotifyTrackId,
-        },
-      });
-      if (current) {
+      const entryKey = entryKeyOf(entry);
+      const currentRow =
+        entryKey &&
+        (await this.prisma.userMusicPlaylistEntry.findFirst({
+          where: {
+            playlistId,
+            position: entry.position,
+            ...entryWhere(entryKey),
+          },
+        }));
+      if (currentRow) {
+        const current = currentRow;
         let outcome: EntryOutcome;
         try {
           outcome = await this.processEntry(playlist.userId, current, true);
@@ -253,34 +264,26 @@ export class PlaylistRunService implements OnApplicationBootstrap {
     entry: PlaylistEntryRef,
     honourMark: boolean,
   ): Promise<EntryOutcome> {
-    const shared = await this.resolver.sharedMatch(entry.spotifyTrackId);
+    const key = entryKeyOf(entry);
+    if (key === null) return 'skipped';
+    const shared = await this.resolver.sharedMatch(key);
 
     // Spec 129, REQ-10b
     if (honourMark) {
-      const mark = await this.prisma.userMusicPlaylistRemoval.findUnique({
-        where: {
-          userId_spotifyTrackId: {
-            userId,
-            spotifyTrackId: entry.spotifyTrackId,
-          },
-        },
-      });
-      if (mark) {
+      if (await hasRemovalMark(this.prisma, userId, key)) {
         const ownedAgain =
           shared !== null &&
           (await this.prisma.userMusicAlbum.findFirst({
             where: { userId, albumId: shared.albumId },
           })) !== null;
         if (!ownedAgain) return 'skipped';
-        await this.prisma.userMusicPlaylistRemoval.deleteMany({
-          where: { userId, spotifyTrackId: entry.spotifyTrackId },
-        });
+        await clearRemovalMark(this.prisma, userId, key);
       }
     }
 
     try {
       await this.resolver.resolve(userId, {
-        spotifyTrackId: entry.spotifyTrackId,
+        key,
         title: entry.title,
         artistLine: entry.artistLine,
         durationMs: entry.durationMs,
@@ -304,11 +307,13 @@ export class PlaylistRunService implements OnApplicationBootstrap {
     entry: PlaylistEntryRef,
     errorKey: string | null,
   ): Promise<void> {
+    const key = entryKeyOf(entry);
+    if (key === null) return;
     await this.prisma.userMusicPlaylistEntry.updateMany({
       where: {
         playlistId: entry.playlistId,
         position: entry.position,
-        spotifyTrackId: entry.spotifyTrackId,
+        ...entryWhere(key),
       },
       data: { errorKey },
     });

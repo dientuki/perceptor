@@ -413,6 +413,11 @@ type MusicAlbum {
   cleanableTrackCount: Int!
   artist: MusicArtist!
 
+  """
+  The latest disc playlist per disc, ascending by disc; [] when none (REQ-18). Any owner.
+  """
+  discYoutubePlaylists: [MusicAlbumDiscYoutubePlaylist!]!
+
   """Ids of the caller's devices holding an ALBUM rule for it (REQ-5)."""
   deviceIds: [Int!]!
 }
@@ -520,6 +525,12 @@ type MusicTrack {
   """True when the current video was picked or pasted by a user (REQ-6)."""
   youtubeChosenByUser: Boolean!
 
+  """
+  Set when the track's source is a segment of a full-album video (REQ-10); null otherwise.
+  """
+  youtubeSegmentStartMs: Int
+  youtubeSegmentEndMs: Int
+
   """Filled while the track has a file in the downloads root."""
   audioContainer: String
   audioCodec: String
@@ -626,9 +637,16 @@ type MusicTrackDownloadDetails {
   recordingDisambiguation: String
 }
 
-type MusicSegment {
-  startFrame: Int!
+type MusicConvertSegment {
+  """141: FLAC image, CD frames."""
+  startFrame: Int
   endFrame: Int
+
+  """
+  162: lossy video audio, milliseconds; endMs null means to the end of the input.
+  """
+  startMs: Int
+  endMs: Int
 
   """The cue's TRACK number, for the output's name."""
   trackNumber: Int!
@@ -653,7 +671,7 @@ type MusicConvertDetails {
   conversionEnabled: Boolean!
 
   """Set when `inputPath` is a disc image and only this range is the track."""
-  segment: MusicSegment
+  segment: MusicConvertSegment
 }
 
 """
@@ -751,6 +769,20 @@ type MusicFileDetails {
   JPEG quality, 1–100, of the cover to embed (music_cover_quality at resolution time).
   """
   coverQuality: Int!
+}
+
+"""
+Read by the music service when it starts a disc video download. Service principal only.
+"""
+type MusicDiscVideoDownloadDetails {
+  id: Int!
+  youtubeVideoId: String!
+
+  """
+  Resolved container directory inside the downloads root, as MusicTrackDownloadDetails.outputDir.
+  """
+  outputDir: String!
+  youtubeCookies: String
 }
 
 type YoutubeCookiesStatus {
@@ -1581,6 +1613,211 @@ type MusicEdition {
   selected: Boolean!
 }
 
+type MusicPlaylistEntry {
+  """1-based, Spotify's order at the last successful read."""
+  position: Int!
+  spotifyTrackId: String!
+
+  """The entry's video, null for a Spotify entry (161 REQ-9)."""
+  youtubeVideoId: String
+  title: String!
+
+  """Spotify's comma-joined artist line, verbatim."""
+  artistLine: String!
+  durationMs: Int
+  match: MusicPlaylistEntryMatch!
+
+  """Filled when match is MATCHED."""
+  track: MusicTrack
+
+  """Filled when match is MATCHED."""
+  album: MusicAlbum
+
+  """
+  Filled when match is UNMATCHED, or PENDING after a catalog failure (NFR-5).
+  """
+  lastError: DownloadError
+  matchChosenByUser: Boolean!
+  removedFromLibrary: Boolean!
+}
+
+enum MusicPlaylistEntryMatch {
+  PENDING
+  MATCHED
+  UNMATCHED
+}
+
+type MusicPlaylist {
+  id: Int!
+  spotifyId: String!
+  spotifyUrl: String!
+
+  """Which service the playlist was read from (161 REQ-13)."""
+  source: MusicPlaylistSource!
+
+  """The YouTube playlist id, null for a SPOTIFY playlist."""
+  youtubePlaylistId: String
+
+  """The playlist's page on its own service, Spotify or YouTube."""
+  sourceUrl: String!
+  name: String!
+  ownerName: String
+  coverUrl: String
+  syncState: MusicPlaylistSyncState!
+
+  """True when the embed page listed exactly 100 entries (REQ-3)."""
+  possiblyTruncated: Boolean!
+  entryCount: Int!
+  matchedCount: Int!
+
+  """Matched entries whose track reads COMPLETED."""
+  completedCount: Int!
+  lastSyncedAt: DateTime
+  lastError: DownloadError
+  entries: [MusicPlaylistEntry!]!
+
+  """Ids of the caller's devices holding a PLAYLIST rule for it (REQ-5)."""
+  deviceIds: [Int!]!
+}
+
+enum MusicPlaylistSource {
+  SPOTIFY
+  YOUTUBE
+}
+
+enum MusicPlaylistSyncState {
+  """
+  Matching or acquiring is still running, or entries are pending after a restart.
+  """
+  SYNCING
+
+  """The last sync finished; individual entries may still be unmatched."""
+  READY
+
+  """
+  The last sync failed as a whole; lastError says why. Stored entries are unchanged.
+  """
+  FAILED
+}
+
+type SpotifyLinkImport {
+  kind: SpotifyLinkKind!
+
+  """
+  Filled when kind is PLAYLIST: exactly what importMusicPlaylist returns.
+  """
+  playlist: MusicPlaylist
+
+  """
+  Filled when kind is ALBUM or TRACK: the album now in the caller's library. Since 152, an ALBUM link requests no acquisition; a TRACK link still acquires its track.
+  """
+  album: MusicAlbum
+
+  """Filled when kind is TRACK: the matched track, acquisition requested."""
+  track: MusicTrack
+}
+
+enum SpotifyLinkKind {
+  PLAYLIST
+  ALBUM
+  TRACK
+}
+
+type YoutubeAlbumImport {
+  id: Int!
+  youtubePlaylistId: String!
+  youtubeUrl: String!
+  state: YoutubeAlbumImportState!
+
+  """Set once DONE."""
+  album: MusicAlbum
+
+  """Set when FAILED."""
+  lastError: DownloadError
+  createdAt: DateTime!
+}
+
+enum YoutubeAlbumImportState {
+  READING
+  DONE
+  FAILED
+  AWAITING_CONFIRMATION
+}
+
+type YoutubeLinkImport {
+  kind: YoutubeLinkKind!
+
+  """Filled for PLAYLIST, reading SYNCING."""
+  playlist: MusicPlaylist
+
+  """Filled for ALBUM, reading READING."""
+  albumImport: YoutubeAlbumImport
+}
+
+enum YoutubeLinkKind {
+  PLAYLIST
+  ALBUM
+}
+
+type YoutubePlaylistReadDetails {
+  id: Int!
+
+  """
+  The id as pasted: a playlist id, or an MPREb_ album browse id music resolves itself.
+  """
+  youtubeReference: String!
+  kind: YoutubePlaylistReadKind!
+  maxEntries: Int!
+}
+
+enum YoutubePlaylistReadKind {
+  PLAYLIST
+  ALBUM
+  DISC
+  DISC_VIDEO
+}
+
+"""
+The latest disc playlist of one disc of an album (161 REQ-16 to REQ-18).
+"""
+type MusicAlbumDiscYoutubePlaylist {
+  discNumber: Int!
+
+  """PLAYLIST for 161's disc playlist, DISC_VIDEO for a full-album video."""
+  kind: YoutubePlaylistReadKind!
+
+  """DISC_VIDEO only, once paired or confirmed."""
+  segmentSource: YoutubeDiscSegmentSource
+
+  """DISC_VIDEO only: the video's length, for the warning."""
+  videoDurationMs: Int
+
+  """
+  DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations.
+  """
+  tracksDurationMs: Int
+  youtubePlaylistId: String!
+  youtubeUrl: String!
+
+  """Same three states as an album import."""
+  state: YoutubeAlbumImportState!
+
+  """
+  Set once DONE: the disc's tracks that took a playlist video and were queued (REQ-17).
+  """
+  replacedCount: Int
+
+  """Set when FAILED."""
+  lastError: DownloadError
+  createdAt: DateTime!
+}
+
+enum YoutubeDiscSegmentSource {
+  CHAPTERS
+  DESCRIPTION
+  TRACK_DURATIONS
+}
+
 type MusicAlbumCleanFailure {
   trackId: Int!
   discNumber: Int!
@@ -1633,99 +1870,6 @@ type MusicCleanItemDetails {
   outputRoot: String!
   relativePath: String!
   albumFolder: String!
-}
-
-type MusicPlaylistEntry {
-  """1-based, Spotify's order at the last successful read."""
-  position: Int!
-  spotifyTrackId: String!
-  title: String!
-
-  """Spotify's comma-joined artist line, verbatim."""
-  artistLine: String!
-  durationMs: Int
-  match: MusicPlaylistEntryMatch!
-
-  """Filled when match is MATCHED."""
-  track: MusicTrack
-
-  """Filled when match is MATCHED."""
-  album: MusicAlbum
-
-  """
-  Filled when match is UNMATCHED, or PENDING after a catalog failure (NFR-5).
-  """
-  lastError: DownloadError
-  matchChosenByUser: Boolean!
-  removedFromLibrary: Boolean!
-}
-
-enum MusicPlaylistEntryMatch {
-  PENDING
-  MATCHED
-  UNMATCHED
-}
-
-type MusicPlaylist {
-  id: Int!
-  spotifyId: String!
-  spotifyUrl: String!
-  name: String!
-  ownerName: String
-  coverUrl: String
-  syncState: MusicPlaylistSyncState!
-
-  """True when the embed page listed exactly 100 entries (REQ-3)."""
-  possiblyTruncated: Boolean!
-  entryCount: Int!
-  matchedCount: Int!
-
-  """Matched entries whose track reads COMPLETED."""
-  completedCount: Int!
-  lastSyncedAt: DateTime
-  lastError: DownloadError
-  entries: [MusicPlaylistEntry!]!
-
-  """Ids of the caller's devices holding a PLAYLIST rule for it (REQ-5)."""
-  deviceIds: [Int!]!
-}
-
-enum MusicPlaylistSyncState {
-  """
-  Matching or acquiring is still running, or entries are pending after a restart.
-  """
-  SYNCING
-
-  """The last sync finished; individual entries may still be unmatched."""
-  READY
-
-  """
-  The last sync failed as a whole; lastError says why. Stored entries are unchanged.
-  """
-  FAILED
-}
-
-type SpotifyLinkImport {
-  kind: SpotifyLinkKind!
-
-  """
-  Filled when kind is PLAYLIST: exactly what importMusicPlaylist returns.
-  """
-  playlist: MusicPlaylist
-
-  """
-  Filled when kind is ALBUM or TRACK: the album now in the caller's library. Since 152, an ALBUM link requests no acquisition; a TRACK link still acquires its track.
-  """
-  album: MusicAlbum
-
-  """Filled when kind is TRACK: the matched track, acquisition requested."""
-  track: MusicTrack
-}
-
-enum SpotifyLinkKind {
-  PLAYLIST
-  ALBUM
-  TRACK
 }
 
 """From Syncthing. Null fields when Syncthing did not answer (REQ-10)."""
@@ -2111,6 +2255,9 @@ type Query {
   """Service-only."""
   musicFileDetails(id: Int!): MusicFileDetails!
 
+  """Service only."""
+  musicDiscVideoDownloadDetails(id: Int!): MusicDiscVideoDownloadDetails!
+
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
   musicRetagItem(id: Int!): MusicRetagItemDetails!
@@ -2181,9 +2328,6 @@ type Query {
   musicArtist(id: Int!): MusicArtist
   musicAlbum(id: Int!): MusicAlbum
   musicAlbumEditions(albumId: Int!): [MusicEdition!]!
-  musicDevices: [MusicDevice!]!
-  musicSyncServer: MusicSyncServer!
-  musicDeviceRebuild(rebuildId: Int!): MusicDeviceRebuildDetails!
 
   """
   The caller's playlists, newest first. Entries are not resolved by the list view.
@@ -2192,6 +2336,22 @@ type Query {
 
   """Null for an id the caller does not hold."""
   musicPlaylist(id: Int!): MusicPlaylist
+
+  """Service only."""
+  youtubePlaylistReadDetails(id: Int!): YoutubePlaylistReadDetails!
+
+  """
+  The caller's album imports still READING or FAILED, newest first (REQ-7).
+  """
+  youtubeAlbumImports: [YoutubeAlbumImport!]!
+
+  """
+  One of the caller's album imports; null for another user's or an unknown id.
+  """
+  youtubeAlbumImport(id: Int!): YoutubeAlbumImport
+  musicDevices: [MusicDevice!]!
+  musicSyncServer: MusicSyncServer!
+  musicDeviceRebuild(rebuildId: Int!): MusicDeviceRebuildDetails!
   mediaCapabilities: MediaCapabilities!
   searchMedia(query: String!, type: String!): [MediaSearchResult!]!
   searchAllMedia(query: String!): [MediaSearchResult!]!
@@ -2463,6 +2623,14 @@ type Mutation {
   """
   musicFileFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
 
+  """
+  Service only, all idempotent and answered error.music.download_gone once cancelled or deleted.
+  """
+  musicDiscVideoDownloadStarted(id: Int!): Boolean!
+  musicDiscVideoDownloadProgress(id: Int!, progress: Float!): Boolean!
+  musicDiscVideoDownloaded(id: Int!, relativePath: String!, container: String!, codec: String!, bitrateKbps: Int, durationMs: Int): Boolean!
+  musicDiscVideoDownloadFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
   """Admin only. `content` is the whole cookies.txt."""
   setYoutubeCookies(content: String!): YoutubeCookiesStatus!
 
@@ -2717,6 +2885,66 @@ type Mutation {
   Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album holds a filed file (REQ-7). Returns the album.
   """
   setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
+
+  """
+  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
+  """
+  importMusicPlaylist(url: String!): MusicPlaylist!
+
+  """
+  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17). Since 152, an album link registers and owns the album without acquiring it.
+  """
+  importSpotifyLink(url: String!): SpotifyLinkImport!
+
+  """
+  A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink.
+  """
+  importYoutubeLink(url: String!): YoutubeLinkImport!
+  syncMusicPlaylist(id: Int!): MusicPlaylist!
+  removeMusicPlaylist(id: Int!): Boolean!
+
+  """
+  REQ-8b. trackId is a MusicTrack of an album the caller holds. Replaces the shared match for every user.
+  """
+  setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String, youtubeVideoId: String, trackId: Int!): MusicPlaylistEntry!
+
+  """
+  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
+  """
+  restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String, youtubeVideoId: String): MusicPlaylistEntry!
+
+  """
+  Service only. Idempotent; answered error.music.download_gone once the read was cancelled.
+  """
+  youtubePlaylistRead(id: Int!, playlist: YoutubePlaylistReadInput!): Boolean!
+
+  """Service only. Same idempotency and download_gone answer."""
+  youtubePlaylistReadFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
+  """
+  Service only. Idempotent; download_gone once the read was cancelled. Failures use youtubePlaylistReadFailed (161).
+  """
+  youtubeVideoRead(id: Int!, video: YoutubeVideoReadInput!): Boolean!
+
+  """
+  Removes a READING or FAILED album import; a READING one is cancelled (REQ-7, REQ-15).
+  """
+  dismissYoutubeAlbumImport(id: Int!): Boolean!
+
+  """
+  A YouTube playlist link that replaces one disc of an album (REQ-16, REQ-17). Any owner. Queues the read and returns at once, READING. force: the user accepted the replacement warning (087); without it a disc holding files or work in flight is refused with error.music.album_replace_required.
+  """
+  setMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!, url: String!, force: Boolean = false): MusicAlbumDiscYoutubePlaylist!
+
+  """
+  REQ-6: accept cutting by catalog durations. Any owner. Re-runs REQ-2's checks.
+  """
+  confirmMusicAlbumDiscVideoDurations(albumId: Int!, discNumber: Int!): MusicAlbumDiscYoutubePlaylist!
+
+  """
+  REQ-6 / REQ-13: drop a FAILED or AWAITING_CONFIRMATION disc read. Any owner. Changes no track.
+  """
+  dismissMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!): Boolean!
   addMusicDevice(name: String!, syncthingDeviceId: String!): MusicDevice!
   renameMusicDevice(id: Int!, name: String!): MusicDevice!
   removeMusicDevice(id: Int!): Boolean!
@@ -2729,28 +2957,6 @@ type Mutation {
   rebuildMusicDevice(id: Int!): MusicDevice!
   musicDeviceRebuildStarted(rebuildId: Int!): Boolean!
   musicDeviceRebuildFinished(rebuildId: Int!, linked: Int!, removed: Int!, errorKey: String): Boolean!
-
-  """
-  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
-  """
-  importMusicPlaylist(url: String!): MusicPlaylist!
-
-  """
-  REQ-1, REQ-15, REQ-16. A playlist returns at once (REQ-2); an album or track answers once resolved (REQ-17). Since 152, an album link registers and owns the album without acquiring it.
-  """
-  importSpotifyLink(url: String!): SpotifyLinkImport!
-  syncMusicPlaylist(id: Int!): MusicPlaylist!
-  removeMusicPlaylist(id: Int!): Boolean!
-
-  """
-  REQ-8b. trackId is a MusicTrack of an album the caller holds. Replaces the shared match for every user.
-  """
-  setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
-
-  """
-  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
-  """
-  restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
   addMedia(tmdbId: Int!, type: String!): MediaRef!
 
   """The worker reports one raw ffprobe payload before an encode starts"""
@@ -3030,6 +3236,47 @@ enum MusicCleanOutcome {
   MISSING
   REFUSED
   FAILED
+}
+
+input YoutubePlaylistReadInput {
+  youtubePlaylistId: String!
+  title: String!
+  ownerName: String
+  coverUrl: String
+
+  """Album links only (REQ-3)."""
+  albumTitle: String
+  albumArtist: String
+  entries: [YoutubePlaylistEntryInput!]!
+  truncated: Boolean!
+}
+
+input YoutubePlaylistEntryInput {
+  position: Int!
+  videoId: String!
+  title: String!
+  artistLine: String!
+
+  """
+  True when artistLine is a YouTube Music artist, false when it is the uploading channel (REQ-10).
+  """
+  artistIsMusicArtist: Boolean!
+  durationMs: Int
+}
+
+input YoutubeVideoReadInput {
+  youtubeVideoId: String!
+  title: String!
+  channelName: String
+  durationMs: Int!
+  isLive: Boolean!
+  chapters: [YoutubeVideoChapterInput!]!
+  description: String!
+}
+
+input YoutubeVideoChapterInput {
+  title: String!
+  startMs: Int!
 }
 
 input SubtitleProviderInput {

@@ -706,6 +706,7 @@ describe('MusicFilingService', () => {
         unreachable as MusicReportsService,
         unreachable as MusicConversionService,
         unreachable as MusicFilingService,
+        unreachable as never,
       );
 
       const calls: (() => Promise<unknown>)[] = [
