@@ -1,9 +1,12 @@
 import { deliverReport } from './deliver-report';
 import { fetchGraphQL } from './graphql-client';
 
-export interface MusicSegment {
-  startFrame: number;
-  endFrame: number | null;
+// Spec 162, REQ-6
+export interface MusicConvertSegment {
+  startFrame?: number | null;
+  endFrame?: number | null;
+  startMs?: number | null;
+  endMs?: number | null;
   trackNumber: number;
 }
 
@@ -12,7 +15,7 @@ export interface MusicConvertDetails {
   inputPath: string;
   targetFormat: string;
   conversionEnabled: boolean;
-  segment: MusicSegment | null;
+  segment: MusicConvertSegment | null;
 }
 
 export type MusicConversion = 'CONVERTED' | 'REMUXED' | 'KEPT';
@@ -44,6 +47,8 @@ export function musicConvertDetails(id: number): Promise<MusicConvertDetails> {
           segment {
             startFrame
             endFrame
+            startMs
+            endMs
             trackNumber
           }
         }

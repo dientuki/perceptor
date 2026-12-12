@@ -36,6 +36,7 @@ import type {
   MusicCandidatesResult,
   MusicCatalogReference,
   MusicDiscPlaylistResult,
+  MusicDiscVideoActionResult,
   MusicEdition,
   MusicEditionSwitchResult,
   MusicEditionsResult,
@@ -81,6 +82,8 @@ const TRACK_FIELDS = `
   status
   youtubeVideoId
   youtubeChosenByUser
+  youtubeSegmentStartMs
+  youtubeSegmentEndMs
   audioContainer
   audioCodec
   audioBitrateKbps
@@ -296,6 +299,10 @@ const MUSIC_ALBUM_QUERY = `
       }
       discYoutubePlaylists {
         discNumber
+        kind
+        segmentSource
+        videoDurationMs
+        tracksDurationMs
         youtubePlaylistId
         youtubeUrl
         state
@@ -415,6 +422,10 @@ const SET_MUSIC_ALBUM_DISC_YOUTUBE_PLAYLIST_MUTATION = `
       force: $force
     ) {
       discNumber
+      kind
+      segmentSource
+      videoDurationMs
+      tracksDurationMs
       youtubePlaylistId
       youtubeUrl
       state
@@ -427,6 +438,23 @@ const SET_MUSIC_ALBUM_DISC_YOUTUBE_PLAYLIST_MUTATION = `
       }
       createdAt
     }
+  }
+`;
+
+// Spec 162, REQ-6
+const CONFIRM_MUSIC_ALBUM_DISC_VIDEO_DURATIONS_MUTATION = `
+  mutation ConfirmMusicAlbumDiscVideoDurations($albumId: Int!, $discNumber: Int!) {
+    confirmMusicAlbumDiscVideoDurations(albumId: $albumId, discNumber: $discNumber) {
+      discNumber
+      state
+    }
+  }
+`;
+
+// Spec 162, REQ-6 REQ-13
+const DISMISS_MUSIC_ALBUM_DISC_YOUTUBE_PLAYLIST_MUTATION = `
+  mutation DismissMusicAlbumDiscYoutubePlaylist($albumId: Int!, $discNumber: Int!) {
+    dismissMusicAlbumDiscYoutubePlaylist(albumId: $albumId, discNumber: $discNumber)
   }
 `;
 
@@ -849,6 +877,48 @@ export async function setMusicAlbumDiscYoutubePlaylistAction(
   }
   revalidatePath(`/music/albums/${albumId}`);
   return { success: true, disc: data.setMusicAlbumDiscYoutubePlaylist };
+}
+
+// Spec 162, REQ-6
+export async function confirmMusicAlbumDiscVideoDurationsAction(
+  albumId: string,
+  discNumber: number,
+): Promise<MusicDiscVideoActionResult> {
+  const result = await runMutation<{
+    confirmMusicAlbumDiscVideoDurations: { state: string } | null;
+  }>(CONFIRM_MUSIC_ALBUM_DISC_VIDEO_DURATIONS_MUTATION, {
+    albumId: Number(albumId),
+    discNumber,
+  });
+  if ("error" in result) {
+    return { error: result.error, errorKey: result.errorKey ?? null };
+  }
+  if (!result.data.confirmMusicAlbumDiscVideoDurations) {
+    return { ...(await connectionFailed()), errorKey: null };
+  }
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
+}
+
+// Spec 162, REQ-6 REQ-13
+export async function dismissMusicAlbumDiscYoutubePlaylistAction(
+  albumId: string,
+  discNumber: number,
+): Promise<MusicDiscVideoActionResult> {
+  const result = await runMutation<{
+    dismissMusicAlbumDiscYoutubePlaylist: boolean;
+  }>(DISMISS_MUSIC_ALBUM_DISC_YOUTUBE_PLAYLIST_MUTATION, {
+    albumId: Number(albumId),
+    discNumber,
+  });
+  if ("error" in result) {
+    return { error: result.error, errorKey: result.errorKey ?? null };
+  }
+  if (result.data.dismissMusicAlbumDiscYoutubePlaylist !== true) {
+    return { ...(await connectionFailed()), errorKey: null };
+  }
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
 }
 
 // Spec 144, REQ-1 REQ-4

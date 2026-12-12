@@ -28,6 +28,17 @@ const DEFAULTS: Record<string, Row> = {
     discNumber: null,
     replacedCount: null,
   },
+  musicDiscVideoDownload: {
+    status: 'QUEUED',
+    progress: 0,
+    relativePath: null,
+    container: null,
+    codec: null,
+    bitrateKbps: null,
+    durationMs: null,
+    errorKey: null,
+    retryable: false,
+  },
   musicTorrent: {
     infoHash: null,
     downloadUrl: null,
@@ -59,6 +70,10 @@ const DEFAULTS: Record<string, Row> = {
     cueTrackNumber: null,
     cueStartFrame: null,
     cueEndFrame: null,
+    // Spec 162, T006
+    discVideoDownloadId: null,
+    segmentStartMs: null,
+    segmentEndMs: null,
     // Spec 136, REQ-7
     downloadedAt: null,
     sourcePath: null,
@@ -74,6 +89,8 @@ const DEFAULTS: Record<string, Row> = {
     youtubeVideoId: null,
     youtubeChosenByUser: false,
     youtubeFromPlaylist: false,
+    youtubeSegmentStartMs: null,
+    youtubeSegmentEndMs: null,
     durationMs: null,
     isrcs: [],
     // Spec 154, T008
@@ -229,6 +246,8 @@ const MODELS = [
   'musicDeviceRebuild',
   // Spec 161, T003
   'youtubePlaylistRead',
+  // Spec 162, T006
+  'musicDiscVideoDownload',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>

@@ -11,6 +11,8 @@ import { MusicConversionService } from './music-conversion.service';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
 import { MusicFilingService } from './music-filing.service';
 import { MusicFileDetails } from './entities/music-file-details.entity';
+import { MusicDiscVideoService } from './music-disc-video.service';
+import { MusicDiscVideoDownloadDetails } from './entities/music-disc-video-download-details.entity';
 
 function assertService(principal: AuthPrincipal): void {
   if (principal.type !== 'service') {
@@ -25,6 +27,7 @@ export class MusicServiceResolver {
     private readonly reports: MusicReportsService,
     private readonly conversion: MusicConversionService,
     private readonly filing: MusicFilingService,
+    private readonly discVideos: MusicDiscVideoService,
   ) {}
 
   @AllowService()
@@ -311,5 +314,78 @@ export class MusicServiceResolver {
   ): Promise<boolean> {
     assertService(principal);
     return this.filing.failed(id, errorKey, retryable);
+  }
+
+  // Spec 162, REQ-8 NFR-4
+  @AllowService()
+  @Query(() => MusicDiscVideoDownloadDetails, {
+    name: 'musicDiscVideoDownloadDetails',
+    description: 'Service only.',
+  })
+  musicDiscVideoDownloadDetails(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<MusicDiscVideoDownloadDetails> {
+    assertService(principal);
+    return this.discVideos.details(id);
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'musicDiscVideoDownloadStarted',
+    description:
+      'Service only, all idempotent and answered error.music.download_gone once cancelled or deleted.',
+  })
+  musicDiscVideoDownloadStarted(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.discVideos.started(id);
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, { name: 'musicDiscVideoDownloadProgress' })
+  musicDiscVideoDownloadProgress(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('progress', { type: () => Float }) progress: number,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.discVideos.progress(id, progress);
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, { name: 'musicDiscVideoDownloaded' })
+  musicDiscVideoDownloaded(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('relativePath', { type: () => String }) relativePath: string,
+    @Args('container', { type: () => String }) container: string,
+    @Args('codec', { type: () => String }) codec: string,
+    @Args('bitrateKbps', { type: () => Int, nullable: true }) bitrateKbps: number | null,
+    @Args('durationMs', { type: () => Int, nullable: true }) durationMs: number | null,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.discVideos.downloaded(
+      id,
+      relativePath,
+      container,
+      codec,
+      bitrateKbps ?? null,
+      durationMs ?? null,
+    );
+  }
+
+  @AllowService()
+  @Mutation(() => Boolean, { name: 'musicDiscVideoDownloadFailed' })
+  musicDiscVideoDownloadFailed(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('errorKey', { type: () => String }) errorKey: string,
+    @Args('retryable', { type: () => Boolean }) retryable: boolean,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.discVideos.failed(id, errorKey, retryable);
   }
 }

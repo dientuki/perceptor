@@ -77,12 +77,26 @@ export type MusicTrackJob = { trackDownloadId: number };
 export const MUSIC_YOUTUBE_PLAYLIST_JOB = 'music-youtube-playlist';
 export type MusicYoutubePlaylistJob = { youtubePlaylistReadId: number };
 export const MUSIC_CANCEL_CHANNEL = 'music:cancel';
-export type MusicCancelMessage = { trackDownloadId: number };
+// Spec 162, NFR-4
+export const MUSIC_DISC_VIDEO_JOB = 'music-disc-video';
+export type MusicDiscVideoJob = { discVideoDownloadId: number };
+export type MusicCancelMessage = {
+  trackDownloadId?: number;
+  discVideoDownloadId?: number;
+};
 
 // Spec 127, REQ-7 NFR-2
 export const MUSIC_CONVERT_QUEUE = 'music-convert';
 export const MUSIC_CONVERT_JOB = 'music-convert';
 export type MusicConvertJob = { trackDownloadId: number };
+// Spec 162, NFR-4
+export type MusicConvertSegment = {
+  startFrame?: number | null;
+  endFrame?: number | null;
+  startMs?: number | null;
+  endMs?: number | null;
+  trackNumber: number;
+};
 export const MUSIC_CONVERT_CANCEL_CHANNEL = 'music-convert:cancel';
 export type MusicConvertCancelMessage = { trackDownloadId: number };
 

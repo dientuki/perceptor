@@ -8,15 +8,15 @@ import {
   musicConvertStarted,
   musicTrackConverted,
 } from '../api/music-convert-reports';
-import type { MusicConversion, MusicConvertedFacts, MusicSegment } from '../api/music-convert-reports';
+import type { MusicConversion, MusicConvertedFacts, MusicConvertSegment } from '../api/music-convert-reports';
 import { getMetadata } from '../ffmpeg/metadata';
 import { runFfmpegCapture } from '../ffmpeg/capture';
 import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
-import { decideConversion } from '../music/decide-conversion';
+import { decideConversion, standardContainerFor } from '../music/decide-conversion';
 import type { ConversionDecision, MusicProbe } from '../music/decide-conversion';
 import { sourceFacts } from '../music/source-facts';
 import { readMp3BitrateMode } from '../music/mp3-bitrate-mode';
-import { buildMusicConvertArgs, convertTempPath, segmentSuffix } from '../music/convert-args';
+import { buildMusicConvertArgs, convertTempPath, isMsSegment, segmentSuffix } from '../music/convert-args';
 import { KeyedError } from '../i18n/keyed-error';
 import {
   ERROR_MUSIC_CONVERT_FAILED,
@@ -80,6 +80,18 @@ async function measureSource(metadata: MusicProbe, inputPath: string): Promise<S
   }
 }
 
+// Spec 162, REQ-6
+function msSegmentDecision(decision: ConversionDecision): ConversionDecision {
+  if (decision.outcome !== 'KEPT') {
+    return decision;
+  }
+  const container = standardContainerFor(decision.sourceCodec);
+  if (!container) {
+    return { outcome: 'UNREADABLE' };
+  }
+  return { outcome: 'REMUXED', sourceCodec: decision.sourceCodec, ...container };
+}
+
 // Spec 141, REQ-6
 function segmentDecision(decision: ConversionDecision): ConversionDecision {
   if (decision.outcome !== 'KEPT' && decision.outcome !== 'REMUXED') {
@@ -138,7 +150,7 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
   let inputPath: string;
   let targetFormat: string;
   let conversionEnabled: boolean;
-  let segment: MusicSegment | null;
+  let segment: MusicConvertSegment | null;
   try {
     const details = await reportOrGone(id, () => musicConvertDetails(id));
     ({ inputPath, targetFormat, conversionEnabled } = details);
@@ -165,9 +177,17 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
     return;
   }
 
+  // Spec 162, REQ-6
+  if (segment !== null && (segment.startMs != null) === (segment.startFrame != null)) {
+    console.error(`${LOG} ${id}: segment must carry a frame range or a millisecond range: ${JSON.stringify(segment)}`);
+    await reportFailure(id, ERROR_MUSIC_CONVERT_FAILED);
+    return;
+  }
+
   const source = await measureSource(metadata, inputPath);
   const whole = decideConversion({ metadata, inputPath, targetFormat, conversionEnabled });
-  const decision = segment === null ? whole : segmentDecision(whole);
+  const decision =
+    segment === null ? whole : isMsSegment(segment) ? msSegmentDecision(whole) : segmentDecision(whole);
   console.log(
     `${LOG} ${id}: ${inputPath} target=${targetFormat} enabled=${conversionEnabled} -> ${decision.outcome}`,
   );
@@ -188,7 +208,7 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
   }
 
   const audio = (metadata.streams ?? []).find((s) => s.codec_type === 'audio');
-  if (segment !== null && source.sourceSampleRateHz === null) {
+  if (segment !== null && !isMsSegment(segment) && source.sourceSampleRateHz === null) {
     await reportFailure(id, ERROR_MUSIC_CONVERT_UNREADABLE);
     return;
   }
@@ -252,7 +272,7 @@ export async function handleMusicConvert(job: Job<MusicConvertJob>): Promise<voi
     }
 
     const conversion: MusicConversion =
-      segment !== null && decision.outcome === 'CONVERTED' && decision.target === 'flac'
+      segment !== null && !isMsSegment(segment) && decision.outcome === 'CONVERTED' && decision.target === 'flac'
         ? 'REMUXED'
         : decision.outcome;
     await deliver(id, { relativePath: basename(finalPath), conversion, ...facts, ...source }, written, inputPath);

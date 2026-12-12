@@ -525,6 +525,12 @@ type MusicTrack {
   """True when the current video was picked or pasted by a user (REQ-6)."""
   youtubeChosenByUser: Boolean!
 
+  """
+  Set when the track's source is a segment of a full-album video (REQ-10); null otherwise.
+  """
+  youtubeSegmentStartMs: Int
+  youtubeSegmentEndMs: Int
+
   """Filled while the track has a file in the downloads root."""
   audioContainer: String
   audioCodec: String
@@ -631,9 +637,16 @@ type MusicTrackDownloadDetails {
   recordingDisambiguation: String
 }
 
-type MusicSegment {
-  startFrame: Int!
+type MusicConvertSegment {
+  """141: FLAC image, CD frames."""
+  startFrame: Int
   endFrame: Int
+
+  """
+  162: lossy video audio, milliseconds; endMs null means to the end of the input.
+  """
+  startMs: Int
+  endMs: Int
 
   """The cue's TRACK number, for the output's name."""
   trackNumber: Int!
@@ -658,7 +671,7 @@ type MusicConvertDetails {
   conversionEnabled: Boolean!
 
   """Set when `inputPath` is a disc image and only this range is the track."""
-  segment: MusicSegment
+  segment: MusicConvertSegment
 }
 
 """
@@ -756,6 +769,20 @@ type MusicFileDetails {
   JPEG quality, 1–100, of the cover to embed (music_cover_quality at resolution time).
   """
   coverQuality: Int!
+}
+
+"""
+Read by the music service when it starts a disc video download. Service principal only.
+"""
+type MusicDiscVideoDownloadDetails {
+  id: Int!
+  youtubeVideoId: String!
+
+  """
+  Resolved container directory inside the downloads root, as MusicTrackDownloadDetails.outputDir.
+  """
+  outputDir: String!
+  youtubeCookies: String
 }
 
 type YoutubeCookiesStatus {
@@ -1714,6 +1741,7 @@ enum YoutubeAlbumImportState {
   READING
   DONE
   FAILED
+  AWAITING_CONFIRMATION
 }
 
 type YoutubeLinkImport {
@@ -1731,11 +1759,43 @@ enum YoutubeLinkKind {
   ALBUM
 }
 
+type YoutubePlaylistReadDetails {
+  id: Int!
+
+  """
+  The id as pasted: a playlist id, or an MPREb_ album browse id music resolves itself.
+  """
+  youtubeReference: String!
+  kind: YoutubePlaylistReadKind!
+  maxEntries: Int!
+}
+
+enum YoutubePlaylistReadKind {
+  PLAYLIST
+  ALBUM
+  DISC
+  DISC_VIDEO
+}
+
 """
 The latest disc playlist of one disc of an album (161 REQ-16 to REQ-18).
 """
 type MusicAlbumDiscYoutubePlaylist {
   discNumber: Int!
+
+  """PLAYLIST for 161's disc playlist, DISC_VIDEO for a full-album video."""
+  kind: YoutubePlaylistReadKind!
+
+  """DISC_VIDEO only, once paired or confirmed."""
+  segmentSource: YoutubeDiscSegmentSource
+
+  """DISC_VIDEO only: the video's length, for the warning."""
+  videoDurationMs: Int
+
+  """
+  DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations.
+  """
+  tracksDurationMs: Int
   youtubePlaylistId: String!
   youtubeUrl: String!
 
@@ -1752,21 +1812,10 @@ type MusicAlbumDiscYoutubePlaylist {
   createdAt: DateTime!
 }
 
-type YoutubePlaylistReadDetails {
-  id: Int!
-
-  """
-  The id as pasted: a playlist id, or an MPREb_ album browse id music resolves itself.
-  """
-  youtubeReference: String!
-  kind: YoutubePlaylistReadKind!
-  maxEntries: Int!
-}
-
-enum YoutubePlaylistReadKind {
-  PLAYLIST
-  ALBUM
-  DISC
+enum YoutubeDiscSegmentSource {
+  CHAPTERS
+  DESCRIPTION
+  TRACK_DURATIONS
 }
 
 type MusicAlbumCleanFailure {
@@ -2206,6 +2255,9 @@ type Query {
   """Service-only."""
   musicFileDetails(id: Int!): MusicFileDetails!
 
+  """Service only."""
+  musicDiscVideoDownloadDetails(id: Int!): MusicDiscVideoDownloadDetails!
+
   """Admin only."""
   youtubeCookiesStatus: YoutubeCookiesStatus!
   musicRetagItem(id: Int!): MusicRetagItemDetails!
@@ -2571,6 +2623,14 @@ type Mutation {
   """
   musicFileFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
 
+  """
+  Service only, all idempotent and answered error.music.download_gone once cancelled or deleted.
+  """
+  musicDiscVideoDownloadStarted(id: Int!): Boolean!
+  musicDiscVideoDownloadProgress(id: Int!, progress: Float!): Boolean!
+  musicDiscVideoDownloaded(id: Int!, relativePath: String!, container: String!, codec: String!, bitrateKbps: Int, durationMs: Int): Boolean!
+  musicDiscVideoDownloadFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
+
   """Admin only. `content` is the whole cookies.txt."""
   setYoutubeCookies(content: String!): YoutubeCookiesStatus!
 
@@ -2862,6 +2922,11 @@ type Mutation {
   youtubePlaylistReadFailed(id: Int!, errorKey: String!, retryable: Boolean!): Boolean!
 
   """
+  Service only. Idempotent; download_gone once the read was cancelled. Failures use youtubePlaylistReadFailed (161).
+  """
+  youtubeVideoRead(id: Int!, video: YoutubeVideoReadInput!): Boolean!
+
+  """
   Removes a READING or FAILED album import; a READING one is cancelled (REQ-7, REQ-15).
   """
   dismissYoutubeAlbumImport(id: Int!): Boolean!
@@ -2870,6 +2935,16 @@ type Mutation {
   A YouTube playlist link that replaces one disc of an album (REQ-16, REQ-17). Any owner. Queues the read and returns at once, READING. force: the user accepted the replacement warning (087); without it a disc holding files or work in flight is refused with error.music.album_replace_required.
   """
   setMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!, url: String!, force: Boolean = false): MusicAlbumDiscYoutubePlaylist!
+
+  """
+  REQ-6: accept cutting by catalog durations. Any owner. Re-runs REQ-2's checks.
+  """
+  confirmMusicAlbumDiscVideoDurations(albumId: Int!, discNumber: Int!): MusicAlbumDiscYoutubePlaylist!
+
+  """
+  REQ-6 / REQ-13: drop a FAILED or AWAITING_CONFIRMATION disc read. Any owner. Changes no track.
+  """
+  dismissMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!): Boolean!
   addMusicDevice(name: String!, syncthingDeviceId: String!): MusicDevice!
   renameMusicDevice(id: Int!, name: String!): MusicDevice!
   removeMusicDevice(id: Int!): Boolean!
@@ -3187,6 +3262,21 @@ input YoutubePlaylistEntryInput {
   """
   artistIsMusicArtist: Boolean!
   durationMs: Int
+}
+
+input YoutubeVideoReadInput {
+  youtubeVideoId: String!
+  title: String!
+  channelName: String
+  durationMs: Int!
+  isLive: Boolean!
+  chapters: [YoutubeVideoChapterInput!]!
+  description: String!
+}
+
+input YoutubeVideoChapterInput {
+  title: String!
+  startMs: Int!
 }
 
 input SubtitleProviderInput {

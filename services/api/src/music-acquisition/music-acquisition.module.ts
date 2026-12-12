@@ -36,6 +36,7 @@ import { MusicTorrentCleanupService } from './music-torrent-cleanup.service';
 import { MusicReplaceService } from './music-replace.service';
 import { MusicUploadService } from './music-upload.service';
 import { MusicUploadResolver } from './music-upload.resolver';
+import { MusicDiscVideoService } from './music-disc-video.service';
 import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
 
 // Spec 126, T005 T006 T007 T009; Spec 127, T005; Spec 128, T005 T007 T008; Spec 131, T007 T008 T010
@@ -86,6 +87,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicReplaceService,
     MusicUploadService,
     MusicUploadResolver,
+    // Spec 162, T002
+    MusicDiscVideoService,
   ],
   exports: [
     MusicReportsService,

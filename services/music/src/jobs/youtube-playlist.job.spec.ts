@@ -23,20 +23,49 @@ const RESULT: PlaylistReadResult = {
   hasMore: false,
 };
 
+const VIDEO = {
+  youtubeVideoId: 'v1',
+  title: 'T',
+  channelName: null,
+  durationSeconds: 60,
+  isLive: false,
+  isUpcoming: false,
+  chapters: [],
+  description: 'd',
+};
+
 function deps(overrides: Partial<YoutubePlaylistDeps['reports']> = {}, read?: YoutubePlaylistDeps['read']) {
   const reports = {
     details: vi.fn(async () => ({ id: 7, youtubeReference: 'PL1', kind: 'PLAYLIST' as const, maxEntries: 100 })),
     read: vi.fn(async () => true),
+    videoRead: vi.fn(async () => true),
     failed: vi.fn(async () => true),
     ...overrides,
   };
   const value: YoutubePlaylistDeps = {
     reports,
     read: read ?? vi.fn(async () => RESULT),
+    readVideo: vi.fn(async () => VIDEO),
     pacer: createPacer(0),
   };
   return { value, reports };
 }
+
+describe('runYoutubePlaylist DISC_VIDEO', () => {
+  it('reads the video and reports it with youtubeVideoRead', async () => {
+    const { value, reports } = deps({ details: vi.fn(async () => ({ id: 7, youtubeReference: 'v1', kind: 'DISC_VIDEO' as const, maxEntries: 100 })) });
+    expect(await runYoutubePlaylist(7, value)).toBe('read');
+    expect(reports.videoRead).toHaveBeenCalledOnce();
+    expect(reports.read).not.toHaveBeenCalled();
+  });
+
+  it('reports a private video as video_unavailable, not retryable', async () => {
+    const { value, reports } = deps({ details: vi.fn(async () => ({ id: 7, youtubeReference: 'v1', kind: 'DISC_VIDEO' as const, maxEntries: 100 })) });
+    value.readVideo = vi.fn(async () => { throw new Error('This video is private'); });
+    expect(await runYoutubePlaylist(7, value)).toBe('failed');
+    expect(reports.failed).toHaveBeenCalledWith(7, 'error.music.video_unavailable', false);
+  });
+});
 
 describe('runYoutubePlaylist', () => {
   it('reports the read playlist', async () => {

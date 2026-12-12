@@ -8,6 +8,7 @@ import { YoutubePlaylistReadService } from './youtube-playlist-read.service';
 import {
   YoutubePlaylistReadDetails,
   YoutubePlaylistReadInput,
+  YoutubeVideoReadInput,
 } from './entities/youtube-playlist-read.entity';
 
 function assertService(principal: AuthPrincipal): void {
@@ -63,5 +64,22 @@ export class YoutubePlaylistServiceResolver {
   ): Promise<boolean> {
     assertService(principal);
     return this.reads.reportFailed(id, errorKey);
+  }
+
+  // Spec 162, REQ-3
+  @AllowService()
+  @Mutation(() => Boolean, {
+    name: 'youtubeVideoRead',
+    description:
+      'Service only. Idempotent; download_gone once the read was cancelled. Failures use youtubePlaylistReadFailed (161).',
+  })
+  youtubeVideoRead(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+    @Args('video', { type: () => YoutubeVideoReadInput })
+    video: YoutubeVideoReadInput,
+  ): Promise<boolean> {
+    assertService(principal);
+    return this.reads.reportVideo(id, video);
   }
 }

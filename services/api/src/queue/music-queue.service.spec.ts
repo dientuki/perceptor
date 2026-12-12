@@ -177,3 +177,87 @@ describe('MusicQueueService.enqueueRead', () => {
     ]);
   });
 });
+
+// A disc video download is one yt-dlp run feeding a whole disc (Spec 162, REQ-8). It must honour the
+// YouTube block wait like a track download, or a job added during the wait goes to YouTube while the
+// queue is held; and its jobId must be re-addable, or a Retry after a failure is a silent no-op and
+// the disc's tracks sit QUEUED forever. A cancel carrying both ids or neither would be ignored by
+// `music` (Spec 162, NFR-4), so the producer must send exactly one.
+describe('MusicQueueService.enqueueDiscVideo', () => {
+  let stored: string | null;
+  const published: Array<[string, string]> = [];
+  const redis = {
+    get: () => Promise.resolve(stored),
+    publish: (channel: string, message: string) => {
+      published.push([channel, message]);
+      return Promise.resolve(1);
+    },
+  } as unknown as RedisService;
+  const service = () =>
+    new MusicQueueService(redis, new MusicYoutubeHoldService(redis));
+
+  beforeEach(() => {
+    calls.length = 0;
+    addCalls.length = 0;
+    published.length = 0;
+    existingJob = undefined;
+    stored = null;
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it('adds a music-disc-video-<id> job with the id-only payload and no attempts', async () => {
+    await expect(service().enqueueDiscVideo(9)).resolves.toBe(true);
+
+    expect(addCalls).toHaveLength(1);
+    const { name, data, opts } = addCalls[0];
+    expect(name).toBe('music-disc-video');
+    expect(data).toEqual({ discVideoDownloadId: 9 });
+    expect(opts.jobId).toBe('music-disc-video-9');
+    expect(opts).not.toHaveProperty('attempts');
+    expect(() => validate(name, data, opts)).not.toThrow();
+  });
+
+  it('removes an existing job before adding it again', async () => {
+    existingJob = {
+      remove: jest.fn(() => {
+        calls.push('remove');
+        return Promise.resolve();
+      }),
+    };
+
+    await service().enqueueDiscVideo(9);
+
+    expect(calls).toEqual([
+      'getJob:music-disc-video-9',
+      'remove',
+      'add:music-disc-video-9',
+    ]);
+  });
+
+  it('adds no job while a block wait is active, and adds one once it has passed', async () => {
+    jest.useFakeTimers({ now: 1_000_000 });
+    stored = JSON.stringify({ until: 1_060_000, count: 1 });
+    const queue = service();
+
+    await expect(queue.enqueueDiscVideo(9)).resolves.toBe(true);
+    expect(calls).toEqual([]);
+
+    jest.setSystemTime(1_060_000);
+    await queue.enqueueDiscVideo(9);
+    expect(calls).toEqual([
+      'getJob:music-disc-video-9',
+      'add:music-disc-video-9',
+    ]);
+  });
+
+  it('publishes a cancel with exactly one id', async () => {
+    await service().publishCancel(5);
+    await service().publishCancel({ discVideoDownloadId: 9 });
+
+    expect(published.map(([, m]) => JSON.parse(m))).toEqual([
+      { trackDownloadId: 5 },
+      { discVideoDownloadId: 9 },
+    ]);
+  });
+});

@@ -19,11 +19,23 @@ import {
   YoutubePlaylistReadService,
   YoutubeReadHandler,
 } from './youtube-playlist-read.service';
-import { YoutubePlaylistReadInput } from './entities/youtube-playlist-read.entity';
+import {
+  YoutubePlaylistReadInput,
+  YoutubeVideoReadInput,
+} from './entities/youtube-playlist-read.entity';
 import { MusicAlbumDiscYoutubePlaylist } from './entities/music-album-disc-youtube-playlist.entity';
+import {
+  extractDiscVideoSegments,
+} from './disc-video-segments';
+import {
+  buildCatalogDurationSegments,
+  pairSegmentsWithTracks,
+} from './disc-video-pairing';
 import { requireYoutubePlaylistReference } from './youtube-playlist-reference';
 
-type Pair = { trackId: number; videoId: string };
+type Segment = { startMs: number; endMs: number };
+
+type Pair = { trackId: number; videoId: string; segment: Segment | null };
 
 type DiscReplaceTarget = {
   discReplace: { discNumber: number; pairs: Pair[] };
@@ -40,15 +52,43 @@ function parseTarget(value: unknown): Pair[] | null {
   if (!Array.isArray(pairs)) return null;
   const valid = pairs.every(
     (pair) =>
-      typeof pair?.trackId === 'number' && typeof pair?.videoId === 'string',
+      typeof pair?.trackId === 'number' &&
+      typeof pair?.videoId === 'string' &&
+      (pair.segment === undefined ||
+        pair.segment === null ||
+        (typeof pair.segment.startMs === 'number' &&
+          typeof pair.segment.endMs === 'number')),
   );
-  return valid ? pairs : null;
+  return valid
+    ? pairs.map((pair) => ({ ...pair, segment: pair.segment ?? null }))
+    : null;
 }
 
-function youtubeUrlOf(reference: string): string {
+function toJson(segments: Segment[]): Prisma.InputJsonValue {
+  return segments.map(({ startMs, endMs }) => ({ startMs, endMs }));
+}
+
+function parseSegments(value: unknown): Segment[] | null {
+  if (!Array.isArray(value)) return null;
+  const valid = value.every(
+    (item) =>
+      typeof (item as Segment)?.startMs === 'number' &&
+      typeof (item as Segment)?.endMs === 'number',
+  );
+  return valid ? (value as Segment[]) : null;
+}
+
+function youtubeUrlOf(reference: string, kind: string): string {
+  if (kind === 'DISC_VIDEO') return `https://www.youtube.com/watch?v=${reference}`;
   return reference.startsWith('MPREb_')
     ? `https://music.youtube.com/browse/${reference}`
     : `https://www.youtube.com/playlist?list=${reference}`;
+}
+
+function tracksDurationOf(row: YoutubePlaylistRead): number | null {
+  if (row.state !== 'AWAITING_CONFIRMATION' || !Array.isArray(row.segments)) return null;
+  const last = row.segments[row.segments.length - 1] as { endMs?: number } | undefined;
+  return typeof last?.endMs === 'number' ? last.endMs : null;
 }
 
 function render(key: string, params: Record<string, unknown> | null): string {
@@ -75,6 +115,7 @@ export class MusicAlbumDiscPlaylistService
     private readonly titleStatus: TitleStatusService,
   ) {
     this.reads.registerHandler('DISC', this);
+    this.reads.registerHandler('DISC_VIDEO', this);
   }
 
   // Spec 161, REQ-17
@@ -91,7 +132,7 @@ export class MusicAlbumDiscPlaylistService
   // Spec 161, REQ-18
   async list(albumId: number): Promise<MusicAlbumDiscYoutubePlaylist[]> {
     const rows = await this.prisma.youtubePlaylistRead.findMany({
-      where: { albumId, kind: 'DISC' },
+      where: { albumId, kind: { in: ['DISC', 'DISC_VIDEO'] } },
       orderBy: { id: 'asc' },
     });
     const latest = new Map<number, YoutubePlaylistRead>();
@@ -113,7 +154,7 @@ export class MusicAlbumDiscPlaylistService
   ): Promise<MusicAlbumDiscYoutubePlaylist> {
     await this.capabilities.assertMusicEnabled();
     await this.acquisition.assertOwnedAlbum(albumId, userId);
-    const parsed = requireYoutubePlaylistReference(url);
+    const parsed = requireYoutubePlaylistReference(url, { allowVideo: true });
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId, discNumber },
       select: { id: true },
@@ -129,14 +170,17 @@ export class MusicAlbumDiscPlaylistService
     );
 
     const earlier = await this.prisma.youtubePlaylistRead.findMany({
-      where: { albumId, discNumber, kind: 'DISC' },
+      where: { albumId, discNumber, kind: { in: ['DISC', 'DISC_VIDEO'] } },
       select: { id: true },
     });
     for (const old of earlier) await this.reads.cancel(old.id);
-    const read = await this.reads.create(userId, parsed.reference, 'DISC', {
-      albumId,
-      discNumber,
-    });
+    // Spec 162, REQ-1
+    const read = await this.reads.create(
+      userId,
+      parsed.reference,
+      parsed.kind === 'VIDEO' ? 'DISC_VIDEO' : 'DISC',
+      { albumId, discNumber, forceAccepted: force },
+    );
     return this.view(read);
   }
 
@@ -146,7 +190,7 @@ export class MusicAlbumDiscPlaylistService
     report: YoutubePlaylistReadInput,
   ): Promise<void> {
     const { albumId, discNumber } = read;
-    if (albumId === null || discNumber === null) {
+    if (albumId === null || discNumber === null || read.kind !== 'DISC') {
       await this.reads.fail(read.id, ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE);
       return;
     }
@@ -188,8 +232,18 @@ export class MusicAlbumDiscPlaylistService
     const pairs: Pair[] = tracks.map((track, index) => ({
       trackId: track.id,
       videoId: entries[index].videoId,
+      segment: null,
     }));
+    await this.replaceDisc(read, albumId, discNumber, pairs);
+  }
 
+  // Spec 162, REQ-7
+  private async replaceDisc(
+    read: YoutubePlaylistRead,
+    albumId: number,
+    discNumber: number,
+    pairs: Pair[],
+  ): Promise<void> {
     let outcome: {
       superseded: Awaited<ReturnType<MusicAcquisitionService['discardLiveRows']>>;
       cleanItems: number[];
@@ -324,6 +378,8 @@ export class MusicAlbumDiscPlaylistService
           youtubeVideoId: pair.videoId,
           youtubeChosenByUser: true,
           youtubeFromPlaylist: false,
+          youtubeSegmentStartMs: pair.segment?.startMs ?? null,
+          youtubeSegmentEndMs: pair.segment?.endMs ?? null,
         },
       });
     }
@@ -379,12 +435,219 @@ export class MusicAlbumDiscPlaylistService
     await this.reads.fail(readId, key);
   }
 
+  // Spec 162, REQ-3 REQ-4 REQ-5 REQ-6 REQ-7
+  async applyVideo(
+    read: YoutubePlaylistRead,
+    video: YoutubeVideoReadInput,
+  ): Promise<void> {
+    const { albumId, discNumber } = read;
+    if (albumId === null || discNumber === null || read.kind !== 'DISC_VIDEO') {
+      await this.reads.fail(read.id, ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE);
+      return;
+    }
+    const open = await this.prisma.musicAlbumClean.count({
+      where: { discReplaceReadId: read.id },
+    });
+    if (open > 0) return;
+
+    await this.prisma.youtubePlaylistRead.updateMany({
+      where: { id: read.id, state: 'READING' },
+      data: {
+        videoTitle: video.title.slice(0, 500),
+        videoDurationMs: video.durationMs,
+        description: video.description,
+      },
+    });
+    if (video.isLive) {
+      await this.reads.fail(read.id, ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_NOT_VOD);
+      return;
+    }
+
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId, discNumber },
+      select: { id: true, title: true, durationMs: true },
+      orderBy: { position: 'asc' },
+    });
+    if (tracks.length === 0) {
+      await this.reads.fail(read.id, ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND);
+      return;
+    }
+    try {
+      await this.assertGates(this.prisma, read, albumId);
+      await this.assertAcceptedAtPaste(read, albumId, tracks);
+    } catch (error) {
+      await this.failWith(read.id, error);
+      return;
+    }
+
+    const extracted = extractDiscVideoSegments({
+      chapters: video.chapters,
+      description: video.description,
+      durationMs: video.durationMs,
+      channelName: video.channelName ?? null,
+    });
+    if (extracted) {
+      const pairing = pairSegmentsWithTracks(extracted.segments, tracks);
+      if (!pairing.ok) {
+        await this.reads.fail(read.id, pairing.key, pairing.params);
+        return;
+      }
+      const stored = await this.prisma.youtubePlaylistRead.updateMany({
+        where: { id: read.id, state: 'READING' },
+        data: { segmentSource: extracted.source, segments: toJson(pairing.segments) },
+      });
+      if (stored.count === 0) return;
+      await this.replaceDisc(
+        read,
+        albumId,
+        discNumber,
+        this.pairsOf(read, tracks, pairing.segments),
+      );
+      return;
+    }
+
+    const built = buildCatalogDurationSegments(tracks, video.durationMs);
+    if (!built.ok) {
+      await this.reads.fail(read.id, built.key, built.params);
+      return;
+    }
+    await this.prisma.youtubePlaylistRead.updateMany({
+      where: { id: read.id, state: 'READING' },
+      data: {
+        state: 'AWAITING_CONFIRMATION',
+        segmentSource: 'TRACK_DURATIONS',
+        segments: toJson(built.segments),
+      },
+    });
+  }
+
+  // Spec 162, REQ-6 REQ-7
+  async confirmDurations(
+    albumId: number,
+    discNumber: number,
+    userId: string,
+  ): Promise<MusicAlbumDiscYoutubePlaylist> {
+    await this.capabilities.assertMusicEnabled();
+    await this.acquisition.assertOwnedAlbum(albumId, userId);
+    const latest = await this.latestRead(albumId, discNumber);
+    if (!latest || latest.state !== 'AWAITING_CONFIRMATION') {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM);
+    }
+    const claimed = await this.prisma.youtubePlaylistRead.updateMany({
+      where: { id: latest.id, state: 'AWAITING_CONFIRMATION' },
+      data: { state: 'READING' },
+    });
+    if (claimed.count === 0) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM);
+    }
+    const read = { ...latest, state: 'READING' as const };
+
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId, discNumber },
+      select: { id: true, title: true, durationMs: true },
+      orderBy: { position: 'asc' },
+    });
+    const segments = parseSegments(latest.segments);
+    try {
+      await this.assertGates(this.prisma, read, albumId);
+      if (tracks.length === 0) {
+        throw i18nError.badRequest(ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND);
+      }
+      await this.assertAcceptedAtPaste(read, albumId, tracks);
+    } catch (error) {
+      await this.failWith(read.id, error);
+      return this.view(await this.reload(read.id));
+    }
+    if (segments === null || segments.length !== tracks.length) {
+      await this.reads.fail(
+        read.id,
+        ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENT_COUNT_MISMATCH,
+        {
+          segments: segments?.length ?? 0,
+          tracks: tracks.length,
+          source: 'TRACK_DURATIONS',
+        },
+      );
+      return this.view(await this.reload(read.id));
+    }
+    await this.replaceDisc(
+      read,
+      albumId,
+      discNumber,
+      this.pairsOf(read, tracks, segments),
+    );
+    return this.view(await this.reload(read.id));
+  }
+
+  // Spec 162, REQ-6 REQ-13
+  async dismiss(
+    albumId: number,
+    discNumber: number,
+    userId: string,
+  ): Promise<boolean> {
+    await this.capabilities.assertMusicEnabled();
+    await this.acquisition.assertOwnedAlbum(albumId, userId);
+    const latest = await this.latestRead(albumId, discNumber);
+    if (!latest) return false;
+    const { count } = await this.prisma.youtubePlaylistRead.deleteMany({
+      where: {
+        id: latest.id,
+        state: { in: ['FAILED', 'AWAITING_CONFIRMATION'] },
+      },
+    });
+    return count > 0;
+  }
+
+  private async latestRead(
+    albumId: number,
+    discNumber: number,
+  ): Promise<YoutubePlaylistRead | null> {
+    return this.prisma.youtubePlaylistRead.findFirst({
+      where: { albumId, discNumber, kind: { in: ['DISC', 'DISC_VIDEO'] } },
+      orderBy: { id: 'desc' },
+    });
+  }
+
+  private async reload(id: number): Promise<YoutubePlaylistRead> {
+    return this.prisma.youtubePlaylistRead.findUniqueOrThrow({ where: { id } });
+  }
+
+  private pairsOf(
+    read: YoutubePlaylistRead,
+    tracks: { id: number }[],
+    segments: Segment[],
+  ): Pair[] {
+    return tracks.map((track, index) => ({
+      trackId: track.id,
+      videoId: read.youtubeReference,
+      segment: { startMs: segments[index].startMs, endMs: segments[index].endMs },
+    }));
+  }
+
+  // Spec 162, REQ-2
+  private async assertAcceptedAtPaste(
+    read: YoutubePlaylistRead,
+    albumId: number,
+    tracks: { id: number }[],
+  ): Promise<void> {
+    if (read.forceAccepted) return;
+    await this.replacer.assertAccepted(
+      albumId,
+      false,
+      tracks.map((track) => track.id),
+    );
+  }
+
   private view(row: YoutubePlaylistRead): MusicAlbumDiscYoutubePlaylist {
     const params = (row.errorParams ?? null) as Record<string, unknown> | null;
     return {
       discNumber: row.discNumber ?? 0,
       youtubePlaylistId: row.youtubeReference,
-      youtubeUrl: youtubeUrlOf(row.youtubeReference),
+      youtubeUrl: youtubeUrlOf(row.youtubeReference, row.kind),
+      kind: row.kind,
+      segmentSource: row.segmentSource,
+      videoDurationMs: row.videoDurationMs,
+      tracksDurationMs: tracksDurationOf(row),
       state: row.state,
       replacedCount: row.replacedCount,
       lastError:

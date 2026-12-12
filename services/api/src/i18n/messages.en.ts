@@ -200,6 +200,19 @@ export const MESSAGES_EN: Record<string, string> = {
     'The playlist has {entries} tracks and this disc has {tracks}. No video was changed.',
   [ERROR_KEYS.MUSIC_YOUTUBE_DISC_REPLACE_CLEAN_FAILED]:
     'Not every file of the disc could be deleted; nothing was replaced. Check the album clean.',
+  // Spec 162, REQ-5 REQ-6 REQ-15
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_NOT_VOD]:
+    'That video is a live stream or has not premiered yet; it cannot be cut.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENT_COUNT_MISMATCH]:
+    'The video marks {segments} tracks and this disc has {tracks}. Nothing was changed.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENT_DURATION_MISMATCH]:
+    'Cut {position} ("{title}") lasts {segment} and the track lasts {track}. Nothing was changed.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_TRACK_DURATION_UNKNOWN]:
+    'The video carries no track times and the length of some tracks is unknown; it cannot be cut.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_DURATION_MISMATCH]:
+    'The video lasts {video} and the disc tracks add up to {tracks}; cutting by duration would not fit.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM]:
+    'There is nothing to confirm on this disc; refresh the page.',
   [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]: 'This album does not have that disc.',
   [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',

@@ -3,7 +3,8 @@ import Redis from 'ioredis';
 import { musicServiceStarted } from './api/music-reports';
 import { clearCookiesDir, COOKIES_DIR } from './download/cookies-file';
 import { activeYoutubeStub, YTDLP_PATH } from './download/run-ytdlp';
-import { cancelAllTrackDownloads, cancelTrackDownload } from './jobs/cancellation';
+import { cancelAllDownloads, cancelDownload, parseCancelTarget } from './jobs/cancellation';
+import { handleMusicDiscVideo } from './jobs/music-disc-video.job';
 import { handleMusicTrack } from './jobs/music-track.job';
 import { handleYoutubePlaylist } from './jobs/youtube-playlist.job';
 import {
@@ -16,10 +17,12 @@ import {
 import { YOUTUBE_REQUEST_GAP_MS } from './pacing';
 import {
   MUSIC_CANCEL_CHANNEL,
+  MUSIC_DISC_VIDEO_JOB,
   MUSIC_QUEUE,
   MUSIC_TRACK_JOB,
   MUSIC_YOUTUBE_PLAYLIST_JOB,
   type MusicCancelMessage,
+  type MusicDiscVideoJob,
   type MusicTrackJob,
   type MusicYoutubePlaylistJob,
 } from './queue/types';
@@ -72,12 +75,17 @@ async function main() {
   const stub = activeYoutubeStub();
   if (stub !== null) console.warn(`[music] MUSIC_YOUTUBE_STUB=${stub}: yt-dlp is not spawned, every download answers a bot check`);
 
-  const worker = new Worker<MusicTrackJob | MusicYoutubePlaylistJob>(
+  const worker = new Worker<MusicTrackJob | MusicYoutubePlaylistJob | MusicDiscVideoJob>(
     MUSIC_QUEUE,
     async (job) => {
       // Spec 161, NFR-4
       if (job.name === MUSIC_YOUTUBE_PLAYLIST_JOB) {
         await handleYoutubePlaylist(job as Job<MusicYoutubePlaylistJob>);
+        return;
+      }
+      // Spec 162, NFR-4
+      if (job.name === MUSIC_DISC_VIDEO_JOB) {
+        await handleMusicDiscVideo(job as Job<MusicDiscVideoJob>);
         return;
       }
       if (job.name !== MUSIC_TRACK_JOB) {
@@ -101,15 +109,19 @@ async function main() {
     let parsed: MusicCancelMessage;
     try {
       parsed = JSON.parse(message) as MusicCancelMessage;
-      if (typeof parsed.trackDownloadId !== 'number') throw new Error('trackDownloadId is not a number');
     } catch (err) {
       console.error(`[music] malformed cancellation message, discarding: ${message}`, err);
       return;
     }
-    if (cancelTrackDownload(parsed.trackDownloadId)) {
-      console.log(`[music] cancellation applied to track download ${parsed.trackDownloadId}`);
+    const target = parseCancelTarget(parsed);
+    if (target === null) {
+      console.error(`[music] cancellation message must carry exactly one id, ignoring: ${message}`);
+      return;
+    }
+    if (cancelDownload(target.kind, target.id)) {
+      console.log(`[music] cancellation applied to ${target.kind} download ${target.id}`);
     } else {
-      console.log(`[music] cancellation received for ${parsed.trackDownloadId}, not running here`);
+      console.log(`[music] cancellation received for ${target.kind} ${target.id}, not running here`);
     }
   });
   console.log(`[music] listening on channel ${MUSIC_CANCEL_CHANNEL}`);
@@ -117,8 +129,8 @@ async function main() {
   const shutdown = (signal: NodeJS.Signals) => {
     console.log(`[music] ${signal} received, closing`);
     void (async () => {
-      const cancelled = cancelAllTrackDownloads();
-      if (cancelled > 0) console.log(`[music] cancelled ${cancelled} running track download(s), api requeues them at the next boot`);
+      const cancelled = cancelAllDownloads();
+      if (cancelled > 0) console.log(`[music] cancelled ${cancelled} running download(s), api requeues them at the next boot`);
       await worker.close().catch((err) => console.error('[music] worker close failed:', err));
       await cancelSubscriber.quit().catch(() => cancelSubscriber.disconnect());
       clearInterval(leaseRenewal);

@@ -133,13 +133,13 @@ model User {
   musicAlbums  UserMusicAlbum[]
 
   // Spec 129, Data Model Changes
-  musicPlaylists        UserMusicPlaylist[]
-  musicPlaylistRemovals UserMusicPlaylistRemoval[]
+  musicPlaylists               UserMusicPlaylist[]
+  musicPlaylistRemovals        UserMusicPlaylistRemoval[]
   // Spec 161, Data Model Changes
   musicPlaylistYoutubeRemovals UserMusicPlaylistYoutubeRemoval[]
   youtubePlaylistReads         YoutubePlaylistRead[]
   // Spec 156, Data Model Changes
-  musicDevices MusicDevice[]
+  musicDevices                 MusicDevice[]
 
   @@map("users")
 }
@@ -312,10 +312,12 @@ model MediaSource {
   musicAlbumId Int?
   musicAlbum   MusicAlbum? @relation(fields: [musicAlbumId], references: [id], onDelete: Cascade)
 
-  sourceFiles         SourceFile[]
-  musicTrackDownloads MusicTrackDownload[]
+  sourceFiles             SourceFile[]
+  musicTrackDownloads     MusicTrackDownload[]
+  // Spec 162, REQ-8
+  musicDiscVideoDownloads MusicDiscVideoDownload[]
   // Spec 147, REQ-8
-  musicCleanReplaces  MusicAlbumClean[]    @relation("MusicCleanReplaceSource")
+  musicCleanReplaces      MusicAlbumClean[]        @relation("MusicCleanReplaceSource")
 
   errorMessage String?  @db.Text
   // Translation key for the failure, e.g. "error.source.scan_no_video". Null on rows written before 018.
@@ -921,7 +923,7 @@ model MusicArtist {
   // Spec 154, REQ-11
   trackArtists MusicTrackArtist[]
   // Spec 156, Data Model Changes
-  deviceRules MusicDeviceRule[]
+  deviceRules  MusicDeviceRule[]
 
   @@map("music_artists")
 }
@@ -974,22 +976,24 @@ model MusicAlbum {
   createdAt                   DateTime            @default(now())
   updatedAt                   DateTime            @updatedAt
 
-  tracks         MusicTrack[]
-  genres         MusicAlbumGenre[]
-  users          UserMusicAlbum[]
-  mediaSources   MediaSource[]
-  editions       MusicAlbumEdition[]
+  tracks               MusicTrack[]
+  genres               MusicAlbumGenre[]
+  users                UserMusicAlbum[]
+  mediaSources         MediaSource[]
+  editions             MusicAlbumEdition[]
   // Spec 144, REQ-1 REQ-5
-  genreOverrides MusicAlbumGenreOverride[]
-  retags         MusicAlbumRetag[]
+  genreOverrides       MusicAlbumGenreOverride[]
+  retags               MusicAlbumRetag[]
   // Spec 146, REQ-1
-  cleans         MusicAlbumClean[]
+  cleans               MusicAlbumClean[]
   // Spec 161, REQ-3
   youtubePlaylistReads YoutubePlaylistRead[]
+  // Spec 162, REQ-8
+  discVideoDownloads   MusicDiscVideoDownload[]
   // Spec 150, REQ-4 REQ-9
-  aliases        MusicAlbumAlias[]
+  aliases              MusicAlbumAlias[]
   // Spec 156, Data Model Changes
-  deviceRules MusicDeviceRule[]
+  deviceRules          MusicDeviceRule[]
 
   @@unique([source, sourceId])
   @@index([artistId])
@@ -1043,6 +1047,9 @@ model MusicTrack {
   youtubeChosenByUser     Boolean     @default(false)
   // Spec 161, REQ-11
   youtubeFromPlaylist     Boolean     @default(false)
+  // Spec 162, REQ-10
+  youtubeSegmentStartMs   Int?
+  youtubeSegmentEndMs     Int?
   // Spec 128, REQ-2 REQ-12
   artistCredit            String?     @db.VarChar(1024)
   artistMbids             Json        @default("[]")
@@ -1189,31 +1196,31 @@ model MusicCoverRework {
 
 // Spec 144, REQ-5 REQ-9
 model MusicAlbumRetag {
-  id             Int                   @id @default(autoincrement())
-  albumId        Int
-  album          MusicAlbum            @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  status         MusicAlbumRetagStatus @default(QUEUED)
-  total          Int                   @default(0)
-  processed      Int                   @default(0)
-  retagged       Int                   @default(0)
-  skippedAdopted Int                   @default(0)
-  missing        Int                   @default(0)
-  failed         Int                   @default(0)
-  requestedById  String
-  startedAt      DateTime              @default(now())
-  finishedAt     DateTime?
+  id               Int                      @id @default(autoincrement())
+  albumId          Int
+  album            MusicAlbum               @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  status           MusicAlbumRetagStatus    @default(QUEUED)
+  total            Int                      @default(0)
+  processed        Int                      @default(0)
+  retagged         Int                      @default(0)
+  skippedAdopted   Int                      @default(0)
+  missing          Int                      @default(0)
+  failed           Int                      @default(0)
+  requestedById    String
+  startedAt        DateTime                 @default(now())
+  finishedAt       DateTime?
   // Spec 153, REQ-8
-  coverOnly      Boolean               @default(false)
-  noCover        Int                   @default(0)
-  coverReworkId  Int?
-  coverRework    MusicCoverRework?     @relation(fields: [coverReworkId], references: [id], onDelete: SetNull)
+  coverOnly        Boolean                  @default(false)
+  noCover          Int                      @default(0)
+  coverReworkId    Int?
+  coverRework      MusicCoverRework?        @relation(fields: [coverReworkId], references: [id], onDelete: SetNull)
   // Spec 144, REQ-19 REQ-21
-  renameFromTitle  String?                   @db.VarChar(512)
-  renameToTitle    String?                   @db.VarChar(512)
-  renameFromFolder String?                   @db.VarChar(1000)
-  renameToFolder   String?                   @db.VarChar(1000)
+  renameFromTitle  String?                  @db.VarChar(512)
+  renameToTitle    String?                  @db.VarChar(512)
+  renameFromFolder String?                  @db.VarChar(1000)
+  renameToFolder   String?                  @db.VarChar(1000)
   renameOutcome    MusicAlbumRenameOutcome?
-  renameReasonKey  String?                   @db.VarChar(100)
+  renameReasonKey  String?                  @db.VarChar(100)
 
   items MusicAlbumRetagItem[]
 
@@ -1256,31 +1263,31 @@ enum MusicCleanOutcome {
 
 // Spec 146, REQ-1 REQ-9 REQ-11
 model MusicAlbumClean {
-  id              Int                   @id @default(autoincrement())
-  albumId         Int
-  album           MusicAlbum            @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  status          MusicAlbumCleanStatus @default(QUEUED)
-  total           Int                   @default(0)
-  processed       Int                   @default(0)
-  deleted         Int                   @default(0)
-  skippedAdopted  Int                   @default(0)
-  missing         Int                   @default(0)
-  failed          Int                   @default(0)
-  removeAfter     Boolean               @default(false)
-  removed         Boolean               @default(false)
-  requestedById   String
-  startedAt       DateTime              @default(now())
-  finishedAt      DateTime?
+  id                Int                   @id @default(autoincrement())
+  albumId           Int
+  album             MusicAlbum            @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  status            MusicAlbumCleanStatus @default(QUEUED)
+  total             Int                   @default(0)
+  processed         Int                   @default(0)
+  deleted           Int                   @default(0)
+  skippedAdopted    Int                   @default(0)
+  missing           Int                   @default(0)
+  failed            Int                   @default(0)
+  removeAfter       Boolean               @default(false)
+  removed           Boolean               @default(false)
+  requestedById     String
+  startedAt         DateTime              @default(now())
+  finishedAt        DateTime?
   // Spec 147, REQ-8
-  replaceSourceId Int?
-  replaceSource   MediaSource?          @relation("MusicCleanReplaceSource", fields: [replaceSourceId], references: [id], onDelete: SetNull)
+  replaceSourceId   Int?
+  replaceSource     MediaSource?          @relation("MusicCleanReplaceSource", fields: [replaceSourceId], references: [id], onDelete: SetNull)
   // Spec 151, REQ-3 NFR-2
-  switchAfter     Boolean               @default(false)
-  switched        Boolean               @default(false)
-  switchTarget    Json?
+  switchAfter       Boolean               @default(false)
+  switched          Boolean               @default(false)
+  switchTarget      Json?
   // Spec 161, REQ-17
   discReplaceReadId Int?
-  discReplaceRead   YoutubePlaylistRead? @relation(fields: [discReplaceReadId], references: [id], onDelete: SetNull)
+  discReplaceRead   YoutubePlaylistRead?  @relation(fields: [discReplaceReadId], references: [id], onDelete: SetNull)
 
   items MusicAlbumCleanItem[]
 
@@ -1348,55 +1355,92 @@ enum MusicCandidateKind {
 
 // Spec 126, REQ-5 REQ-7 NFR-3 NFR-4
 model MusicTrackDownload {
-  id                 Int          @id @default(autoincrement())
-  mediaSourceId      Int
-  mediaSource        MediaSource  @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
-  trackId            Int
-  track              MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  status             SourceStatus @default(QUEUED)
-  progress           Float        @default(0)
-  relativePath       String?      @db.VarChar(1000)
-  audioContainer     String?      @db.VarChar(16)
-  audioCodec         String?      @db.VarChar(64)
-  audioBitrateKbps   Int?
-  durationMs         Int?
-  videoId            String?      @db.VarChar(16)
-  errorKey           String?      @db.VarChar(100)
-  retryable          Boolean      @default(false)
-  orphanCount        Int          @default(0)
+  id                  Int                     @id @default(autoincrement())
+  mediaSourceId       Int
+  mediaSource         MediaSource             @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
+  trackId             Int
+  track               MusicTrack              @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  status              SourceStatus            @default(QUEUED)
+  progress            Float                   @default(0)
+  relativePath        String?                 @db.VarChar(1000)
+  audioContainer      String?                 @db.VarChar(16)
+  audioCodec          String?                 @db.VarChar(64)
+  audioBitrateKbps    Int?
+  durationMs          Int?
+  videoId             String?                 @db.VarChar(16)
+  errorKey            String?                 @db.VarChar(100)
+  retryable           Boolean                 @default(false)
+  orphanCount         Int                     @default(0)
   // Spec 127, REQ-3 REQ-7 NFR-2
-  conversion         String?      @db.VarChar(16)
-  convertedAt        DateTime?
-  convertStartedAt   DateTime?
-  convertOrphanCount Int          @default(0)
+  conversion          String?                 @db.VarChar(16)
+  convertedAt         DateTime?
+  convertStartedAt    DateTime?
+  convertOrphanCount  Int                     @default(0)
   // Spec 128, REQ-2 NFR-4
-  fileStartedAt      DateTime?
+  fileStartedAt       DateTime?
   // Spec 157
-  filingHeldAt       DateTime?
-  fileOrphanCount    Int          @default(0)
-  filedAt            DateTime?
+  filingHeldAt        DateTime?
+  fileOrphanCount     Int                     @default(0)
+  filedAt             DateTime?
   // Spec 131, REQ-10
-  matchOnly          Boolean      @default(false)
+  matchOnly           Boolean                 @default(false)
   // Spec 141, REQ-3 NFR-2
-  cueTrackNumber     Int?
-  cueStartFrame      Int?
-  cueEndFrame        Int?
+  cueTrackNumber      Int?
+  cueStartFrame       Int?
+  cueEndFrame         Int?
+  // Spec 162, REQ-8 REQ-9, Amendments 0.2.0
+  discVideoDownloadId Int?
+  discVideoDownload   MusicDiscVideoDownload? @relation(fields: [discVideoDownloadId], references: [id], onDelete: SetNull)
+  segmentStartMs      Int?
+  segmentEndMs        Int?
   // Spec 136, REQ-7
-  downloadedAt       DateTime?
-  sourcePath         String?      @db.VarChar(1000)
-  sourceCodec        String?      @db.VarChar(64)
-  sourceBitrateKbps  Int?
-  sourceBitrateMode  String?      @db.VarChar(8)
-  sourceBitDepth     Int?
-  sourceSampleRateHz Int?
-  discardedAt        DateTime?
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  downloadedAt        DateTime?
+  sourcePath          String?                 @db.VarChar(1000)
+  sourceCodec         String?                 @db.VarChar(64)
+  sourceBitrateKbps   Int?
+  sourceBitrateMode   String?                 @db.VarChar(8)
+  sourceBitDepth      Int?
+  sourceSampleRateHz  Int?
+  discardedAt         DateTime?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
 
   @@index([mediaSourceId, trackId])
   @@index([trackId])
   @@index([status])
+  @@index([discVideoDownloadId])
   @@map("music_track_downloads")
+}
+
+// Spec 162, REQ-8
+model MusicDiscVideoDownload {
+  id             Int                  @id @default(autoincrement())
+  albumId        Int
+  album          MusicAlbum           @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  discNumber     Int
+  readId         Int?
+  read           YoutubePlaylistRead? @relation(fields: [readId], references: [id], onDelete: SetNull)
+  mediaSourceId  Int
+  mediaSource    MediaSource          @relation(fields: [mediaSourceId], references: [id], onDelete: Cascade)
+  youtubeVideoId String               @db.VarChar(16)
+  status         SourceStatus         @default(QUEUED)
+  progress       Float                @default(0)
+  relativePath   String?              @db.VarChar(1000)
+  container      String?              @db.VarChar(16)
+  codec          String?              @db.VarChar(64)
+  bitrateKbps    Int?
+  durationMs     Int?
+  errorKey       String?              @db.VarChar(100)
+  retryable      Boolean              @default(false)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  fedTracks MusicTrackDownload[]
+
+  @@index([albumId, discNumber])
+  @@index([mediaSourceId])
+  @@index([status])
+  @@map("music_disc_video_downloads")
 }
 
 // Spec 126, REQ-3 REQ-6
@@ -1443,7 +1487,7 @@ model UserMusicPlaylist {
   lastErrorKey      String?                @db.VarChar(100)
   createdAt         DateTime               @default(now())
 
-  entries UserMusicPlaylistEntry[]
+  entries     UserMusicPlaylistEntry[]
   // Spec 156, Data Model Changes
   deviceRules MusicDeviceRule[]
 
@@ -1508,6 +1552,8 @@ enum YoutubePlaylistReadKind {
   PLAYLIST
   ALBUM
   DISC
+  // Spec 162, REQ-1
+  DISC_VIDEO
 }
 
 // Spec 161, Data Model Changes
@@ -1515,6 +1561,15 @@ enum YoutubeAlbumImportState {
   READING
   DONE
   FAILED
+  // Spec 162, REQ-6
+  AWAITING_CONFIRMATION
+}
+
+// Spec 162, REQ-4 REQ-6
+enum YoutubeDiscSegmentSource {
+  CHAPTERS
+  DESCRIPTION
+  TRACK_DURATIONS
 }
 
 // Spec 161, REQ-9
@@ -1543,23 +1598,31 @@ model UserMusicPlaylistYoutubeRemoval {
 
 // Spec 161, REQ-3 REQ-7 REQ-17
 model YoutubePlaylistRead {
-  id               Int                     @id @default(autoincrement())
+  id               Int                       @id @default(autoincrement())
   userId           String
-  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  youtubeReference String                  @db.VarChar(64)
+  user             User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  youtubeReference String                    @db.VarChar(64)
   kind             YoutubePlaylistReadKind
   playlistId       Int?
-  playlist         UserMusicPlaylist?      @relation(fields: [playlistId], references: [id], onDelete: Cascade)
-  state            YoutubeAlbumImportState @default(READING)
-  errorKey         String?                 @db.VarChar(100)
+  playlist         UserMusicPlaylist?        @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  state            YoutubeAlbumImportState   @default(READING)
+  errorKey         String?                   @db.VarChar(100)
   errorParams      Json?
   albumId          Int?
-  album            MusicAlbum?             @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  album            MusicAlbum?               @relation(fields: [albumId], references: [id], onDelete: Cascade)
   discNumber       Int?
   replacedCount    Int?
-  createdAt        DateTime                @default(now())
+  // Spec 162, REQ-3 REQ-4 REQ-6, Amendments 0.2.0
+  segmentSource    YoutubeDiscSegmentSource?
+  segments         Json?
+  videoDurationMs  Int?
+  videoTitle       String?                   @db.VarChar(500)
+  description      String?                   @db.Text
+  forceAccepted    Boolean                   @default(false)
+  createdAt        DateTime                  @default(now())
 
-  cleans MusicAlbumClean[]
+  cleans             MusicAlbumClean[]
+  discVideoDownloads MusicDiscVideoDownload[]
 
   @@index([userId])
   @@index([playlistId])

@@ -2,7 +2,7 @@
 // YouTube until the IP is blocked; a private list read as unavailable invites retries that can
 // never succeed.
 import { describe, expect, it } from 'vitest';
-import { classifyReadFailure, PlaylistNotFoundError } from './classify-read-failure';
+import { classifyReadFailure, classifyVideoReadFailure, PlaylistNotFoundError } from './classify-read-failure';
 
 describe('classifyReadFailure', () => {
   it('reads a bot check, a 429 and an IP block as blocked and retryable', () => {
@@ -33,5 +33,29 @@ describe('classifyReadFailure', () => {
 
   it('checks the block first', () => {
     expect(classifyReadFailure(new Error('Too many requests, playlist not found')).kind).toBe('blocked');
+  });
+});
+
+describe('classifyVideoReadFailure', () => {
+  it('reads a private, removed or unavailable video as video_unavailable, not retryable', () => {
+    for (const message of ['This video is unavailable', 'This video is private', 'Private video', 'This video has been removed by the uploader']) {
+      expect(classifyVideoReadFailure(new Error(message))).toEqual({
+        kind: 'video_unavailable',
+        errorKey: 'error.music.video_unavailable',
+        retryable: false,
+      });
+    }
+  });
+
+  it('still reads a bot check as blocked before looking at the video', () => {
+    expect(classifyVideoReadFailure(new Error("Sign in to confirm you're not a bot, video unavailable")).kind).toBe('blocked');
+  });
+
+  it('reads anything else as playlist_unavailable, retryable', () => {
+    expect(classifyVideoReadFailure(new Error('socket hang up'))).toEqual({
+      kind: 'unavailable',
+      errorKey: 'error.music.playlist_unavailable',
+      retryable: true,
+    });
   });
 });

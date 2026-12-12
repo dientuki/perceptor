@@ -124,3 +124,23 @@ describe('musicProvenance', () => {
     ).toBeNull();
   });
 });
+
+// Spec 162, REQ-12: a cut from a full-album video shares its watch URL with every other track of the
+// disc, so only the range tells them apart; without it every file claims the whole video.
+describe('musicProvenance of a video segment', () => {
+  it('appends the range after the watch URL', () => {
+    expect(
+      musicProvenance(
+        row({ segmentStartMs: 252_000, segmentEndMs: 520_000 }),
+      ).provenanceSource,
+    ).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ [0:04:12-0:08:40]');
+  });
+
+  it('counts hours without padding them', () => {
+    expect(
+      musicProvenance(
+        row({ segmentStartMs: 3_725_000, segmentEndMs: 7_199_999 }),
+      ).provenanceSource,
+    ).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ [1:02:05-1:59:59]');
+  });
+});

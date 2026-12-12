@@ -1558,4 +1558,161 @@ describe('MusicAcquisitionService', () => {
       });
     });
   });
+  // Spec 162, T006: a disc held in one YouTube video is one download, not one per track. Without
+  // the grouping every track downloads the same hour-long video, and a Stop that cancels per row
+  // leaves the video running while every row reads PAUSED, with no error anywhere.
+  describe('full-album video', () => {
+    const SLICE = 30_000;
+    const segmentDisc = async () => {
+      const extra = [4, 5, 6, 7, 8, 9, 10].map((position) =>
+        h.prisma.seed('musicTrack', {
+          albumId: h.album.id,
+          discNumber: 1,
+          position,
+          title: `Track ${position}`,
+          durationMs: SLICE,
+        }),
+      );
+      const all = [...h.tracks, ...extra];
+      for (const track of all) {
+        Object.assign(h.track(track.id), {
+          youtubeVideoId: VIDEO,
+          youtubeChosenByUser: true,
+          youtubeSegmentStartMs: (track.position - 1) * SLICE,
+          youtubeSegmentEndMs: track.position * SLICE,
+        });
+      }
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+      return all;
+    };
+    const videos = () => h.prisma.rows('musicDiscVideoDownload');
+    const source = () => sources()[0];
+
+    it('queues one video download, ten fed rows and no per-track job', async () => {
+      const all = await segmentDisc();
+
+      expect(videos()).toHaveLength(1);
+      expect(h.queue.enqueueDiscVideo).toHaveBeenCalledTimes(1);
+      expect(h.queue.enqueueDiscVideo).toHaveBeenCalledWith(videos()[0].id);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+      const rows = all.map((track) => h.liveOf(track.id));
+      expect(rows).toHaveLength(10);
+      expect(rows[3]).toMatchObject({
+        discVideoDownloadId: videos()[0].id,
+        segmentStartMs: 3 * SLICE,
+        segmentEndMs: 4 * SLICE,
+        cueTrackNumber: 4,
+        status: 'QUEUED',
+      });
+    });
+
+    it('Stop publishes one cancel for the video and none per row', async () => {
+      await segmentDisc();
+      videos()[0].status = 'DOWNLOADING';
+      for (const row of h.prisma.rows('musicTrackDownload'))
+        row.status = 'DOWNLOADING';
+
+      await h.acquisition.stop(source().id, OWNER);
+
+      expect(h.queue.publishCancel).toHaveBeenCalledTimes(1);
+      expect(h.queue.publishCancel).toHaveBeenCalledWith({
+        discVideoDownloadId: videos()[0].id,
+      });
+      expect(videos()[0].status).toBe('PAUSED');
+      expect(
+        h.prisma.rows('musicTrackDownload').every((r) => r.status === 'PAUSED'),
+      ).toBe(true);
+    });
+
+    it('Play re-enqueues the video once and no track job', async () => {
+      await segmentDisc();
+      await h.acquisition.stop(source().id, OWNER);
+      h.queue.enqueueDiscVideo.mockClear();
+
+      await h.acquisition.start(source().id, OWNER);
+
+      expect(h.queue.enqueueDiscVideo).toHaveBeenCalledTimes(1);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+      expect(videos()[0].status).toBe('QUEUED');
+    });
+
+    it('Delete withdraws a queued video once', async () => {
+      await segmentDisc();
+
+      await h.acquisition.delete(source().id, OWNER);
+
+      expect(h.queue.withdrawDiscVideo).toHaveBeenCalledTimes(1);
+      expect(h.queue.withdraw).not.toHaveBeenCalled();
+    });
+
+    it('Retry with the video file present enqueues a conversion and no download', async () => {
+      const all = await segmentDisc();
+      Object.assign(videos()[0], {
+        status: 'READY',
+        relativePath: join('music', String(h.album.id), 'video.webm'),
+      });
+      const failed = h.liveOf(all[2].id);
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED,
+        retryable: true,
+      });
+      h.queue.enqueueDiscVideo.mockClear();
+
+      await h.acquisition.retry(failed.id, OWNER);
+
+      const fresh = h.liveOf(all[2].id);
+      expect(fresh.id).not.toBe(failed.id);
+      expect(fresh).toMatchObject({
+        status: 'READY',
+        relativePath: videos()[0].relativePath,
+        segmentStartMs: 2 * SLICE,
+        cueTrackNumber: 3,
+      });
+      expect(h.convertQueue.enqueue).toHaveBeenCalledWith(fresh.id);
+      expect(h.queue.enqueueDiscVideo).not.toHaveBeenCalled();
+      expect(videos()).toHaveLength(1);
+    });
+
+    it('Retry without the file downloads the video again', async () => {
+      const all = await segmentDisc();
+      const failed = h.liveOf(all[0].id);
+      Object.assign(videos()[0], { status: 'ERROR' });
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED,
+        retryable: true,
+      });
+      h.queue.enqueueDiscVideo.mockClear();
+
+      await h.acquisition.retry(failed.id, OWNER);
+
+      expect(videos()).toHaveLength(2);
+      expect(h.queue.enqueueDiscVideo).toHaveBeenCalledWith(videos()[1].id);
+      expect(h.liveOf(all[0].id).discVideoDownloadId).toBe(videos()[1].id);
+    });
+
+    it('Discard releases the video through releaseIfUnneeded without deleting it', async () => {
+      const all = await segmentDisc();
+      const release = jest.spyOn(h.discVideos, 'releaseIfUnneeded');
+      const row = h.liveOf(all[0].id);
+
+      await h.acquisition.discard(row.id, OWNER);
+
+      expect(release).toHaveBeenCalledWith(videos()[0].id);
+    });
+
+    it('a hand-picked video clears both segment fields', async () => {
+      const all = await segmentDisc();
+
+      await h.acquisition.setYoutube(all[0].id, OTHER_VIDEO, OWNER);
+
+      expect(h.track(all[0].id)).toMatchObject({
+        youtubeVideoId: OTHER_VIDEO,
+        youtubeSegmentStartMs: null,
+        youtubeSegmentEndMs: null,
+      });
+      expect(h.liveOf(all[0].id).discVideoDownloadId ?? null).toBeNull();
+    });
+  });
 });

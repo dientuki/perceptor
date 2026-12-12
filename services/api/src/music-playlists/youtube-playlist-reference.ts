@@ -1,8 +1,8 @@
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
-import { WATCH_HOSTS } from '@/music-acquisition/youtube-link';
+import { WATCH_HOSTS, parseYoutubeVideoId } from '@/music-acquisition/youtube-link';
 
-export type YoutubeReferenceKind = 'PLAYLIST' | 'ALBUM';
+export type YoutubeReferenceKind = 'PLAYLIST' | 'ALBUM' | 'VIDEO';
 
 export interface YoutubePlaylistReference {
   reference: string;
@@ -34,10 +34,25 @@ export function isYoutubeHost(input: string): boolean {
   return host !== null && (host === 'youtu.be' || WATCH_HOSTS.has(host));
 }
 
+const BARE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+// Spec 162, REQ-1
+function videoReference(url: URL, host: string): YoutubePlaylistReference | null {
+  if (url.searchParams.has('list')) return null;
+  const id = host === 'youtu.be' ? url.pathname.split('/')[1] : url.searchParams.get('v');
+  if (host !== 'youtu.be' && url.pathname !== '/watch') return null;
+  if (!id || !BARE_VIDEO_ID.test(id) || parseYoutubeVideoId(id) !== id) return null;
+  return { reference: id, kind: 'VIDEO' };
+}
+
 // Spec 161, REQ-1 REQ-2
 export function parseYoutubePlaylistReference(input: string): YoutubePlaylistReference | null {
   const url = parseUrl(input);
   const host = url ? hostOf(url) : null;
+  if (url && host !== null && (host === 'youtu.be' || WATCH_HOSTS.has(host))) {
+    const video = videoReference(url, host);
+    if (video) return video;
+  }
   if (!url || host === null || !WATCH_HOSTS.has(host)) return null;
 
   if (host === 'music.youtube.com') {
@@ -53,9 +68,12 @@ export function parseYoutubePlaylistReference(input: string): YoutubePlaylistRef
   return { reference: list, kind: list.startsWith(ALBUM_LIST_PREFIX) ? 'ALBUM' : 'PLAYLIST' };
 }
 
-// Spec 161, REQ-2
-export function requireYoutubePlaylistReference(input: string): YoutubePlaylistReference {
+// Spec 161, REQ-2; Spec 162, REQ-1
+export function requireYoutubePlaylistReference(
+  input: string,
+  options: { allowVideo?: boolean } = {},
+): YoutubePlaylistReference {
   const reference = parseYoutubePlaylistReference(input);
-  if (reference) return reference;
+  if (reference && (reference.kind !== 'VIDEO' || options.allowVideo)) return reference;
   throw i18nError.badRequest(ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID);
 }

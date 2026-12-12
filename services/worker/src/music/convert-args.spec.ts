@@ -144,3 +144,50 @@ describe('buildMusicConvertArgs with a segment of a disc image', () => {
     expect(() => buildMusicConvertArgs(IMAGE, flac, undefined, segment)).toThrow();
   });
 });
+
+// Spec 162, REQ-6
+describe('buildMusicConvertArgs with a millisecond segment', () => {
+  const segment = { startMs: 61000, endMs: 245500, trackNumber: 4 };
+  const remux = { outcome: 'REMUXED', sourceCodec: 'opus', extension: '.opus', ffmpegFormat: 'ogg' } as const;
+  const mp3 = { outcome: 'CONVERTED', sourceCodec: 'aac', target: 'mp3', extension: '.mp3', ffmpegFormat: 'mp3' } as const;
+  const TEMP = `${INPUT}.track-04.convert.part`;
+
+  it('seeks on the output side when stream copying (input-side repeats the seam packet), never filters', () => {
+    expect(buildMusicConvertArgs(INPUT, remux, '48000', segment)).toEqual([
+      '-hide_banner',
+      '-nostdin',
+      '-y',
+      '-i', INPUT,
+      '-map', '0:a:0',
+      '-vn', '-sn', '-dn',
+      '-map_metadata', '-1',
+      '-threads', '1',
+      '-ss', '61.000',
+      '-to', '245.500',
+      '-c:a', 'copy', '-f', 'ogg',
+      TEMP,
+    ]);
+  });
+
+  it('leaves the last track without -to', () => {
+    const args = buildMusicConvertArgs(INPUT, remux, '48000', { ...segment, endMs: null });
+    expect(args).not.toContain('-to');
+    expect(args.slice(args.indexOf('-threads') + 2, args.indexOf('-threads') + 4)).toEqual(['-ss', '61.000']);
+    expect(args).not.toContain('-af');
+  });
+
+  it('uses the encoder arm with an input-side seek for a converted cut', () => {
+    const args = buildMusicConvertArgs(INPUT, mp3, undefined, segment);
+    expect(args.indexOf('-ss')).toBeLessThan(args.indexOf('-i'));
+    expect(args).toEqual(expect.arrayContaining(['-c:a', 'libmp3lame', '-q:a', '0', '-f', 'mp3']));
+    expect(args).not.toContain('-af');
+    expect(args).not.toContain('copy');
+  });
+
+  it('keeps a frame segment on atrim with no input-side seek', () => {
+    const flac = { outcome: 'CONVERTED', sourceCodec: 'flac', target: 'flac', extension: '.flac', ffmpegFormat: 'flac' } as const;
+    const args = buildMusicConvertArgs(INPUT, flac, '44100', { startFrame: 33, endFrame: 18074, trackNumber: 2 });
+    expect(args).not.toContain('-ss');
+    expect(args[args.indexOf('-af') + 1]).toBe('atrim=start_sample=19404:end_sample=10627512,asetpts=PTS-STARTPTS');
+  });
+});

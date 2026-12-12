@@ -108,6 +108,9 @@ export interface MusicTrack {
   // Spec 126, REQ-6
   youtubeVideoId: string | null;
   youtubeChosenByUser: boolean;
+  // Spec 162, REQ-10
+  youtubeSegmentStartMs: number | null;
+  youtubeSegmentEndMs: number | null;
   // Spec 126, REQ-5
   audioContainer: string | null;
   audioCodec: string | null;
@@ -590,7 +593,24 @@ export type MusicAcquireAlbumsResult =
 // Spec 161, GraphQL Contract Delta
 export type YoutubeLinkKind = "PLAYLIST" | "ALBUM";
 
-export type YoutubeAlbumImportState = "READING" | "DONE" | "FAILED";
+// Spec 162, GraphQL Contract Delta: AWAITING_CONFIRMATION is a disc video only
+export type YoutubeAlbumImportState =
+  | "READING"
+  | "DONE"
+  | "FAILED"
+  | "AWAITING_CONFIRMATION";
+
+// Spec 162, GraphQL Contract Delta
+export type YoutubePlaylistReadKind =
+  | "PLAYLIST"
+  | "ALBUM"
+  | "DISC"
+  | "DISC_VIDEO";
+
+export type YoutubeDiscSegmentSource =
+  | "CHAPTERS"
+  | "DESCRIPTION"
+  | "TRACK_DURATIONS";
 
 export interface YoutubeAlbumImport {
   id: string;
@@ -604,6 +624,10 @@ export interface YoutubeAlbumImport {
 
 export interface MusicAlbumDiscYoutubePlaylist {
   discNumber: number;
+  kind: YoutubePlaylistReadKind;
+  segmentSource: YoutubeDiscSegmentSource | null;
+  videoDurationMs: number | null;
+  tracksDurationMs: number | null;
   youtubePlaylistId: string;
   youtubeUrl: string;
   state: YoutubeAlbumImportState;
@@ -640,7 +664,20 @@ export const MUSIC_DISC_ERROR_KEYS = {
   replaceRequired: "error.music.album_replace_required",
   trackCountMismatch: "error.music.youtube_disc_track_count_mismatch",
   cleanFailed: "error.music.youtube_disc_replace_clean_failed",
+  // Spec 162, GraphQL Contract Delta
+  videoUnavailable: "error.music.video_unavailable",
+  videoNotVod: "error.music.youtube_disc_video_not_vod",
+  segmentCountMismatch: "error.music.youtube_disc_segment_count_mismatch",
+  segmentDurationMismatch: "error.music.youtube_disc_segment_duration_mismatch",
+  trackDurationUnknown: "error.music.youtube_disc_track_duration_unknown",
+  videoDurationMismatch: "error.music.youtube_disc_video_duration_mismatch",
+  nothingToConfirm: "error.music.youtube_disc_nothing_to_confirm",
 } as const;
+
+// Spec 162, REQ-6
+export type MusicDiscVideoActionResult =
+  | { success: true }
+  | { error: string; errorKey: string | null };
 
 export type MusicDiscPlaylistResult =
   | { success: true; disc: MusicAlbumDiscYoutubePlaylist }

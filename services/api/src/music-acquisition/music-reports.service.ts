@@ -229,7 +229,13 @@ export class MusicReportsService {
       if (chosenVideoId !== null) {
         await tx.musicTrack.updateMany({
           where: { id: row.trackId, youtubeChosenByUser: false },
-          data: { youtubeVideoId: chosenVideoId, youtubeFromPlaylist: false },
+          data: {
+            youtubeVideoId: chosenVideoId,
+            youtubeFromPlaylist: false,
+            // Spec 162, REQ-10
+            youtubeSegmentStartMs: null,
+            youtubeSegmentEndMs: null,
+          },
         });
       }
     });
@@ -382,6 +388,8 @@ export class MusicReportsService {
       where: {
         status: { in: WAITING_STATUSES },
         discardedAt: null,
+        // Spec 162, REQ-8
+        discVideoDownloadId: null,
         ...YOUTUBE_ROW,
       },
       select: { id: true, trackId: true, mediaSourceId: true },
@@ -529,10 +537,61 @@ export class MusicReportsService {
       waiting.forEach((row) => touched.add(row.trackId));
     }
 
+    // Spec 162, REQ-8 NFR-3
+    requeued += await this.requeueDiscVideos(musicEnabled, touched);
+
     for (const trackId of touched) {
       await this.titleStatus.recomputeMusicTrack(trackId);
     }
     for (const sourceId of matchPhases) await this.resolveMatchPhase(sourceId);
+    return requeued;
+  }
+
+  // Spec 162, REQ-8 NFR-3
+  private async requeueDiscVideos(
+    musicEnabled: boolean,
+    touched: Set<number>,
+  ): Promise<number> {
+    const videos = await this.prisma.musicDiscVideoDownload.findMany({
+      where: { status: { in: ['PENDING', 'QUEUED', 'DOWNLOADING'] } },
+      select: { id: true, status: true, mediaSourceId: true },
+      orderBy: { id: 'asc' },
+    });
+    const sources = await this.prisma.mediaSource.findMany({
+      where: { id: { in: [...new Set(videos.map((v) => v.mediaSourceId))] } },
+      select: { downloadPath: true },
+    });
+    for (const source of sources) {
+      if (source.downloadPath)
+        await this.files.clearScratch(source.downloadPath);
+    }
+    let requeued = 0;
+    for (const video of videos) {
+      const fed = await this.prisma.musicTrackDownload.findMany({
+        where: {
+          discVideoDownloadId: video.id,
+          discardedAt: null,
+          status: { in: ['PENDING', 'QUEUED', 'DOWNLOADING'] },
+        },
+        select: { id: true, trackId: true },
+      });
+      const status = musicEnabled ? 'QUEUED' : 'PAUSED';
+      await this.prisma.musicDiscVideoDownload.updateMany({
+        where: { id: video.id, status: video.status },
+        data: { status, progress: 0 },
+      });
+      if (fed.length > 0) {
+        await this.prisma.musicTrackDownload.updateMany({
+          where: { id: { in: fed.map((row) => row.id) } },
+          data: { status, progress: 0 },
+        });
+      }
+      fed.forEach((row) => touched.add(row.trackId));
+      if (musicEnabled) {
+        await this.queue.enqueueDiscVideo(video.id);
+        requeued += 1;
+      }
+    }
     return requeued;
   }
 

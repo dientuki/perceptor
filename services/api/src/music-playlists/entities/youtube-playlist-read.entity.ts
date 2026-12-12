@@ -1,5 +1,5 @@
 import { Field, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { YoutubePlaylistReadKind } from '@prisma/client';
+import { YoutubeDiscSegmentSource, YoutubePlaylistReadKind } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -13,7 +13,10 @@ import {
 // Spec 161, GraphQL Contract Delta
 registerEnumType(YoutubePlaylistReadKind, { name: 'YoutubePlaylistReadKind' });
 
-export { YoutubePlaylistReadKind };
+// Spec 162, GraphQL Contract Delta
+registerEnumType(YoutubeDiscSegmentSource, { name: 'YoutubeDiscSegmentSource' });
+
+export { YoutubePlaylistReadKind, YoutubeDiscSegmentSource };
 
 // Spec 161, GraphQL Contract Delta
 @ObjectType()
@@ -106,4 +109,51 @@ export class YoutubePlaylistReadInput {
   @Field(() => Boolean)
   @IsBoolean()
   truncated: boolean;
+}
+
+// Spec 162, GraphQL Contract Delta
+@InputType()
+export class YoutubeVideoChapterInput {
+  @Field(() => String)
+  @IsString()
+  title: string;
+
+  @Field(() => Int)
+  @IsInt()
+  startMs: number;
+}
+
+// Spec 162, GraphQL Contract Delta
+@InputType()
+export class YoutubeVideoReadInput {
+  @Field(() => String)
+  @IsString()
+  youtubeVideoId: string;
+
+  @Field(() => String)
+  @IsString()
+  title: string;
+
+  @Field(() => String, { nullable: true })
+  @IsOptional()
+  @IsString()
+  channelName?: string | null;
+
+  @Field(() => Int)
+  @IsInt()
+  durationMs: number;
+
+  @Field(() => Boolean)
+  @IsBoolean()
+  isLive: boolean;
+
+  @Field(() => [YoutubeVideoChapterInput])
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => YoutubeVideoChapterInput)
+  chapters: YoutubeVideoChapterInput[];
+
+  @Field(() => String)
+  @IsString()
+  description: string;
 }

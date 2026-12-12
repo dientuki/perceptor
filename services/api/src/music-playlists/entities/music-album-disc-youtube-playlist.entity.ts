@@ -1,6 +1,10 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { YoutubeAlbumImportState } from './youtube-link-import.entity';
+import {
+  YoutubeDiscSegmentSource,
+  YoutubePlaylistReadKind,
+} from './youtube-playlist-read.entity';
 
 // Spec 161, GraphQL Contract Delta
 @ObjectType({
@@ -10,6 +14,31 @@ import { YoutubeAlbumImportState } from './youtube-link-import.entity';
 export class MusicAlbumDiscYoutubePlaylist {
   @Field(() => Int)
   discNumber: number;
+
+  // Spec 162, GraphQL Contract Delta
+  @Field(() => YoutubePlaylistReadKind, {
+    description: 'PLAYLIST for 161\'s disc playlist, DISC_VIDEO for a full-album video.',
+  })
+  kind: YoutubePlaylistReadKind;
+
+  @Field(() => YoutubeDiscSegmentSource, {
+    nullable: true,
+    description: 'DISC_VIDEO only, once paired or confirmed.',
+  })
+  segmentSource: YoutubeDiscSegmentSource | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: "DISC_VIDEO only: the video's length, for the warning.",
+  })
+  videoDurationMs: number | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      "DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations.",
+  })
+  tracksDurationMs: number | null;
 
   @Field(() => String)
   youtubePlaylistId: string;

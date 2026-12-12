@@ -113,6 +113,18 @@ export const ERROR_KEYS = {
   MUSIC_PLAYLIST_UNAVAILABLE: 'error.music.playlist_unavailable',
   MUSIC_PLAYLIST_ENTRY_NOT_FOUND: 'error.music.playlist_entry_not_found',
   MUSIC_PLAYLIST_NO_MATCH: 'error.music.playlist_no_match',
+  // Spec 162, REQ-5 REQ-6 REQ-15
+  MUSIC_YOUTUBE_DISC_VIDEO_NOT_VOD: 'error.music.youtube_disc_video_not_vod',
+  MUSIC_YOUTUBE_DISC_SEGMENT_COUNT_MISMATCH:
+    'error.music.youtube_disc_segment_count_mismatch',
+  MUSIC_YOUTUBE_DISC_SEGMENT_DURATION_MISMATCH:
+    'error.music.youtube_disc_segment_duration_mismatch',
+  MUSIC_YOUTUBE_DISC_TRACK_DURATION_UNKNOWN:
+    'error.music.youtube_disc_track_duration_unknown',
+  MUSIC_YOUTUBE_DISC_VIDEO_DURATION_MISMATCH:
+    'error.music.youtube_disc_video_duration_mismatch',
+  MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM:
+    'error.music.youtube_disc_nothing_to_confirm',
   MUSIC_PLAYLIST_TRACK_NOT_IN_ALBUM: 'error.music.playlist_track_not_in_album',
   // Spec 129, REQ-15
   MUSIC_SPOTIFY_ALBUM_NO_MATCH: 'error.music.spotify_album_no_match',

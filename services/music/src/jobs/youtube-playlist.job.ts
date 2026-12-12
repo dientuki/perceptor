@@ -1,22 +1,26 @@
 import { UnrecoverableError, type Job } from 'bullmq';
 import * as musicReports from '../api/music-reports';
-import type { YoutubePlaylistReadDetails, YoutubePlaylistReadInput } from '../api/music-reports';
+import type { YoutubePlaylistReadDetails, YoutubePlaylistReadInput, YoutubeVideoReadInput } from '../api/music-reports';
 import { youtubePacer, type Pacer } from '../pacing';
 import type { MusicYoutubePlaylistJob } from '../queue/types';
-import { classifyReadFailure } from '../read/classify-read-failure';
+import { classifyReadFailure, classifyVideoReadFailure } from '../read/classify-read-failure';
 import { readYoutubePlaylist } from '../read/playlist';
 import { toReport, type PlaylistReadResult } from '../read/to-report';
+import { readYoutubeVideo } from '../read/video';
+import { toVideoReport, type VideoReadResult } from '../read/video-to-report';
 import { isDownloadGone } from './music-track.job';
 
 export type YoutubePlaylistReports = {
   details(id: number): Promise<YoutubePlaylistReadDetails>;
   read(id: number, playlist: YoutubePlaylistReadInput): Promise<boolean>;
+  videoRead(id: number, video: YoutubeVideoReadInput): Promise<boolean>;
   failed(id: number, errorKey: string, retryable: boolean): Promise<boolean>;
 };
 
 export type YoutubePlaylistDeps = {
   reports: YoutubePlaylistReports;
   read(reference: string, maxEntries: number): Promise<PlaylistReadResult>;
+  readVideo(videoId: string): Promise<VideoReadResult>;
   pacer: Pacer;
 };
 
@@ -27,9 +31,11 @@ export function defaultYoutubePlaylistDeps(): YoutubePlaylistDeps {
     reports: {
       details: musicReports.youtubePlaylistReadDetails,
       read: musicReports.youtubePlaylistRead,
+      videoRead: musicReports.youtubeVideoRead,
       failed: musicReports.youtubePlaylistReadFailed,
     },
     read: (reference, maxEntries) => readYoutubePlaylist(reference, maxEntries, youtubePacer),
+    readVideo: (videoId) => readYoutubeVideo(videoId, youtubePacer),
     pacer: youtubePacer,
   };
 }
@@ -42,6 +48,24 @@ function describe(error: unknown): string {
 export async function runYoutubePlaylist(id: number, deps: YoutubePlaylistDeps): Promise<YoutubePlaylistOutcome> {
   try {
     const details = await deps.reports.details(id);
+    // Spec 162, REQ-2 REQ-3
+    if (details.kind === 'DISC_VIDEO') {
+      let video: VideoReadResult;
+      try {
+        video = await deps.readVideo(details.youtubeReference);
+      } catch (error) {
+        const failure = classifyVideoReadFailure(error);
+        console.error(`[music] youtube playlist read ${id}: DISC_VIDEO read failed (${failure.errorKey}): ${describe(error)}`);
+        await deps.reports.failed(id, failure.errorKey, failure.retryable);
+        return 'failed';
+      }
+      const videoReport = toVideoReport(video);
+      console.log(
+        `[music] youtube playlist read ${id}: DISC_VIDEO, ${videoReport.chapters.length} chapters${videoReport.isLive ? ' (live)' : ''}`,
+      );
+      await deps.reports.videoRead(id, videoReport);
+      return 'read';
+    }
     let result: PlaylistReadResult;
     try {
       result = await deps.read(details.youtubeReference, details.maxEntries);

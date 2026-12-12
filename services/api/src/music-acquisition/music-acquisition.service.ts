@@ -50,6 +50,7 @@ import {
 
 import { hasOpenClean } from './clean-run';
 import { MusicFilingHoldService } from './music-filing-hold.service';
+import { MusicDiscVideoService } from './music-disc-video.service';
 import {
   EnrichmentPriority,
   MUSIC_ENRICHMENT_PRIORITY,
@@ -70,6 +71,8 @@ export const WAITING_STATUSES: SourceStatus[] = ['PENDING', 'QUEUED'];
 // Spec 131, REQ-10
 export const NOT_MATCHED_ONLY = {
   OR: [{ matchOnly: false }, { videoId: null }],
+  // Spec 162, REQ-8
+  discVideoDownloadId: null,
 };
 
 const ACQUIRABLE: MediaStatus[] = ['MISSING', 'ERROR'];
@@ -131,6 +134,9 @@ type ConversionRow = {
   filedAt: Date | null;
   cueTrackNumber: number | null;
   cueStartFrame: number | null;
+  // Spec 162, T006
+  discVideoDownloadId?: number | null;
+  segmentStartMs?: number | null;
 };
 
 const CONVERSION_SELECT = {
@@ -143,6 +149,8 @@ const CONVERSION_SELECT = {
   filedAt: true,
   cueTrackNumber: true,
   cueStartFrame: true,
+  discVideoDownloadId: true,
+  segmentStartMs: true,
 } as const;
 
 export type SupersededRows = ConversionRow[];
@@ -179,7 +187,12 @@ export type MusicSource = {
   downloadPath: string | null;
 };
 
-type Acquisition = { sourceId: number | null; created: number[] };
+// Spec 162, T006
+type Acquisition = {
+  sourceId: number | null;
+  created: number[];
+  videos?: number[];
+};
 
 // Spec 131, REQ-10
 export const TORRENT_FALLBACK_SETTING = 'music_torrent_fallback_enabled';
@@ -203,6 +216,7 @@ export class MusicAcquisitionService {
     private readonly hold: MusicYoutubeHoldService,
     private readonly filingHold: MusicFilingHoldService,
     private readonly moduleRef: ModuleRef,
+    private readonly discVideos: MusicDiscVideoService,
   ) {}
 
   // Spec 157, REQ-3
@@ -386,10 +400,12 @@ export class MusicAcquisitionService {
   // Spec 161, REQ-17
   async stopSuperseded(rows: SupersededRows): Promise<void> {
     for (const old of rows) {
-      await this.stopRow(old.id, old.status);
+      await this.stopRow(old.id, old.status, old.discVideoDownloadId != null);
       await this.stopConversion(old);
       await this.stopFiling(old);
     }
+    // Spec 162, REQ-11
+    await this.settleDiscVideos(rows);
   }
 
   // Spec 126, REQ-6
@@ -435,6 +451,9 @@ export class MusicAcquisitionService {
           youtubeVideoId: videoId,
           youtubeChosenByUser: true,
           youtubeFromPlaylist: false,
+          // Spec 162, REQ-9
+          youtubeSegmentStartMs: null,
+          youtubeSegmentEndMs: null,
         },
       });
       const row = await tx.musicTrackDownload.create({
@@ -445,10 +464,11 @@ export class MusicAcquisitionService {
     });
 
     for (const old of superseded) {
-      await this.stopRow(old.id, old.status);
+      await this.stopRow(old.id, old.status, old.discVideoDownloadId != null);
       await this.stopConversion(old);
       await this.stopFiling(old);
     }
+    await this.settleDiscVideos(superseded);
     await this.queue.enqueue(rowId);
     await this.titleStatus.recomputeMusicTrack(trackId);
 
@@ -550,7 +570,7 @@ export class MusicAcquisitionService {
           discardedAt: null,
           status: { in: STOPPABLE },
         },
-        select: { id: true, status: true },
+        select: { id: true, status: true, discVideoDownloadId: true },
       });
       if (rows.length > 0) {
         await tx.musicTrackDownload.updateMany({
@@ -562,11 +582,30 @@ export class MusicAcquisitionService {
           data: { status: 'PAUSED', progress: 0 },
         });
       }
-      return rows;
+      // Spec 162, REQ-10
+      const videoIds = [
+        ...new Set(rows.flatMap((row) => row.discVideoDownloadId ?? [])),
+      ];
+      const videos =
+        videoIds.length === 0
+          ? []
+          : await tx.musicDiscVideoDownload.findMany({
+              where: { id: { in: videoIds }, status: { in: STOPPABLE } },
+              select: { id: true, status: true },
+            });
+      if (videos.length > 0) {
+        await tx.musicDiscVideoDownload.updateMany({
+          where: { id: { in: videos.map((video) => video.id) } },
+          data: { status: 'PAUSED', progress: 0 },
+        });
+      }
+      return { rows, videos };
     });
-    for (const row of stopped) {
-      await this.stopRow(row.id, row.status);
+    for (const row of stopped.rows) {
+      if (row.discVideoDownloadId == null)
+        await this.stopRow(row.id, row.status);
     }
+    for (const video of stopped.videos) await this.stopDiscVideo(video);
     return [];
   }
 
@@ -604,7 +643,12 @@ export class MusicAcquisitionService {
           // Spec 143, REQ-5
           relativePath: null,
         },
-        select: { id: true, matchOnly: true, videoId: true },
+        select: {
+          id: true,
+          matchOnly: true,
+          videoId: true,
+          discVideoDownloadId: true,
+        },
         orderBy: { id: 'asc' },
       });
       // Spec 131, REQ-10
@@ -632,15 +676,37 @@ export class MusicAcquisitionService {
           data: { status: 'QUEUED', errorKey: null, progress: 0 },
         });
       }
+      // Spec 162, REQ-10
+      const videoIds = [
+        ...new Set(rows.flatMap((row) => row.discVideoDownloadId ?? [])),
+      ];
+      const videos =
+        videoIds.length === 0
+          ? []
+          : await tx.musicDiscVideoDownload.findMany({
+              where: { id: { in: videoIds }, status: 'PAUSED' },
+              select: { id: true },
+            });
+      if (videos.length > 0) {
+        await tx.musicDiscVideoDownload.updateMany({
+          where: {
+            id: { in: videos.map((video) => video.id) },
+            status: 'PAUSED',
+          },
+          data: { status: 'QUEUED', errorKey: null, progress: 0 },
+        });
+      }
       await tx.mediaSource.updateMany({
         where: { id: source.id },
         data: { errorKey: null },
       });
-      return rows;
+      return { rows, videos };
     });
-    for (const row of resumed) {
-      await this.queue.enqueue(row.id);
+    for (const row of resumed.rows) {
+      if (row.discVideoDownloadId == null) await this.queue.enqueue(row.id);
     }
+    for (const video of resumed.videos)
+      await this.queue.enqueueDiscVideo(video.id);
     return [];
   }
 
@@ -701,6 +767,9 @@ export class MusicAcquisitionService {
     if (await this.retryFiling(id, source))
       return this.download(source.id, userId);
     if (await this.retryConversion(id, source))
+      return this.download(source.id, userId);
+    // Spec 162, REQ-10
+    if (await this.retryDiscVideoRow(id, source))
       return this.download(source.id, userId);
     // Spec 131, REQ-12
     const torrent = await this.torrentOf(source.id);
@@ -770,10 +839,16 @@ export class MusicAcquisitionService {
 
     // Spec 131, REQ-12
     if (!(await this.torrentOf(source.id)))
-      await this.stopRow(discarded.id, discarded.status);
+      await this.stopRow(
+        discarded.id,
+        discarded.status,
+        discarded.discVideoDownloadId != null,
+      );
     await this.stopConversion(discarded);
     await this.stopFiling(discarded);
     await this.deleteTrackFiles(discarded.trackId);
+    // Spec 162, REQ-11
+    await this.settleDiscVideos([discarded]);
     await this.titleStatus.recomputeMusicTrack(discarded.trackId);
     // Spec 131, REQ-8 NFR-2
     await this.torrentCleanup.finishIfDone(source.id);
@@ -946,6 +1021,8 @@ export class MusicAcquisitionService {
       select: { ...CONVERSION_SELECT, mediaSourceId: true },
     });
     const scratch: ConversionRow[] = [];
+    // Spec 162, REQ-10
+    const discVideoIds = new Set<number>();
     for (const row of rows) {
       if (pendingFiling(row)) await this.cancelFiling(row);
       else if (row.status === 'READY') {
@@ -954,9 +1031,19 @@ export class MusicAcquisitionService {
         if (keptTorrentSources.has(row.mediaSourceId) && pendingConversion(row))
           scratch.push(row);
       } else if (torrentIds.has(row.mediaSourceId)) continue;
+      else if (row.discVideoDownloadId != null)
+        discVideoIds.add(row.discVideoDownloadId);
       else if (row.status === 'DOWNLOADING')
         await this.queue.publishCancel(row.id);
       else await this.queue.withdraw(row.id);
+    }
+
+    if (discVideoIds.size > 0) {
+      const videos = await this.prisma.musicDiscVideoDownload.findMany({
+        where: { id: { in: [...discVideoIds] }, status: { in: STOPPABLE } },
+        select: { id: true, status: true },
+      });
+      for (const video of videos) await this.stopDiscVideo(video);
     }
 
     for (const row of scratch)
@@ -1365,14 +1452,20 @@ export class MusicAcquisitionService {
         discardedAt: { not: null },
         relativePath: { not: null },
       },
-      select: { id: true, relativePath: true, cueStartFrame: true },
+      select: {
+        id: true,
+        relativePath: true,
+        cueStartFrame: true,
+        discVideoDownloadId: true,
+      },
     });
     const cleared: number[] = [];
     for (const row of rows) {
       try {
-        // Spec 141, NFR-2
+        // Spec 141, NFR-2; Spec 162, NFR-2
         if (
           row.cueStartFrame != null ||
+          row.discVideoDownloadId != null ||
           (await this.files.deleteFile(row.relativePath!))
         )
           cleared.push(row.id);
@@ -1394,6 +1487,8 @@ export class MusicAcquisitionService {
           cueTrackNumber: null,
           cueStartFrame: null,
           cueEndFrame: null,
+          segmentStartMs: null,
+          segmentEndMs: null,
         },
       });
     }
@@ -1658,6 +1753,10 @@ export class MusicAcquisitionService {
             youtubeFromPlaylist: true,
             youtubeVideoId: true,
             filePath: true,
+            discNumber: true,
+            position: true,
+            youtubeSegmentStartMs: true,
+            youtubeSegmentEndMs: true,
           },
           orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
         });
@@ -1729,8 +1828,48 @@ export class MusicAcquisitionService {
         }
 
         const created: number[] = [];
+        // Spec 162, REQ-8
+        const videos: number[] = [];
+        const videoByKey = new Map<string, number>();
         for (const track of wanted) {
           const videoId = keepsVideo(track) ? track.youtubeVideoId : null;
+          if (
+            videoId !== null &&
+            track.youtubeSegmentStartMs !== null &&
+            track.youtubeSegmentEndMs !== null
+          ) {
+            const key = `${track.discNumber}:${videoId}`;
+            let videoDownloadId = videoByKey.get(key);
+            if (videoDownloadId === undefined) {
+              const video = await tx.musicDiscVideoDownload.create({
+                data: {
+                  albumId,
+                  discNumber: track.discNumber,
+                  mediaSourceId: sourceId,
+                  youtubeVideoId: videoId,
+                  status: 'QUEUED',
+                },
+                select: { id: true },
+              });
+              videoDownloadId = video.id;
+              videoByKey.set(key, videoDownloadId);
+              videos.push(videoDownloadId);
+            }
+            await tx.musicTrackDownload.create({
+              data: {
+                mediaSourceId: sourceId,
+                trackId: track.id,
+                status: 'QUEUED',
+                videoId,
+                discVideoDownloadId: videoDownloadId,
+                segmentStartMs: track.youtubeSegmentStartMs,
+                segmentEndMs: track.youtubeSegmentEndMs,
+                cueTrackNumber: track.position,
+              },
+              select: { id: true },
+            });
+            continue;
+          }
           const alreadyMatched = matchOnly && videoId !== null;
           const row = await tx.musicTrackDownload.create({
             data: {
@@ -1744,7 +1883,7 @@ export class MusicAcquisitionService {
           });
           if (!alreadyMatched) created.push(row.id);
         }
-        return { sourceId, created };
+        return { sourceId, created, videos };
       },
     );
 
@@ -1752,8 +1891,12 @@ export class MusicAcquisitionService {
     for (const id of outcome.created) {
       await this.queue.enqueue(id);
     }
+    for (const id of outcome.videos ?? []) {
+      await this.queue.enqueueDiscVideo(id);
+    }
     // Spec 157, REQ-3
-    if (outcome.created.length > 0) this.prioritizeEnrichment(albumId);
+    if (outcome.created.length > 0 || (outcome.videos ?? []).length > 0)
+      this.prioritizeEnrichment(albumId);
     if (outcome.sourceId !== null) {
       await this.titleStatus.recomputeMusicAlbum(albumId);
     }
@@ -1776,7 +1919,12 @@ export class MusicAcquisitionService {
           return { sourceId: null, created: [] };
         const tracks = await tx.musicTrack.findMany({
           where: { albumId },
-          select: { id: true, youtubeVideoId: true, filePath: true },
+          select: {
+            id: true,
+            youtubeVideoId: true,
+            filePath: true,
+            youtubeSegmentStartMs: true,
+          },
           orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
         });
         const rows = await tx.musicTrackDownload.findMany({
@@ -1791,13 +1939,16 @@ export class MusicAcquisitionService {
             filedAt: true,
           },
         });
-        const wanted = tracks.filter((track) =>
-          ACQUIRABLE.includes(
-            deriveMusicTrackStatus({
-              filePath: track.filePath,
-              downloads: rows.filter((row) => row.trackId === track.id),
-            }),
-          ),
+        // Spec 162, REQ-8 REQ-10
+        const wanted = tracks.filter(
+          (track) =>
+            track.youtubeSegmentStartMs === null &&
+            ACQUIRABLE.includes(
+              deriveMusicTrackStatus({
+                filePath: track.filePath,
+                downloads: rows.filter((row) => row.trackId === track.id),
+              }),
+            ),
         );
         if (wanted.length === 0) return { sourceId: null, created: [] };
 
@@ -1875,7 +2026,13 @@ export class MusicAcquisitionService {
     await tx.$queryRaw`SELECT id FROM music_albums WHERE id = ${albumId} FOR UPDATE`;
   }
 
-  private async stopRow(id: number, status: SourceStatus): Promise<void> {
+  // Spec 162, REQ-10
+  private async stopRow(
+    id: number,
+    status: SourceStatus,
+    fedByDiscVideo = false,
+  ): Promise<void> {
+    if (fedByDiscVideo) return;
     try {
       if (status === 'DOWNLOADING') await this.queue.publishCancel(id);
       else if (WAITING_STATUSES.includes(status)) await this.queue.withdraw(id);
@@ -1884,6 +2041,154 @@ export class MusicAcquisitionService {
         `could not stop music track download ${id}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+  }
+
+  // Spec 162, REQ-10
+  private async stopDiscVideo(video: {
+    id: number;
+    status: SourceStatus;
+  }): Promise<void> {
+    try {
+      if (video.status === 'DOWNLOADING')
+        await this.queue.publishCancel({ discVideoDownloadId: video.id });
+      else if (WAITING_STATUSES.includes(video.status))
+        await this.queue.withdrawDiscVideo(video.id);
+    } catch (err) {
+      this.logger.warn(
+        `could not stop disc video download ${video.id}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
+  // Spec 162, REQ-11
+  private async settleDiscVideos(
+    rows: { discVideoDownloadId?: number | null }[],
+  ): Promise<void> {
+    const ids = new Set(rows.flatMap((row) => row.discVideoDownloadId ?? []));
+    for (const id of ids) {
+      const waiting = await this.prisma.musicTrackDownload.count({
+        where: {
+          discVideoDownloadId: id,
+          discardedAt: null,
+          status: { in: STOPPABLE },
+        },
+      });
+      if (waiting === 0) {
+        const video = await this.prisma.musicDiscVideoDownload.findUnique({
+          where: { id },
+          select: { id: true, status: true },
+        });
+        if (video && STOPPABLE.includes(video.status)) {
+          await this.prisma.musicDiscVideoDownload.updateMany({
+            where: { id, status: video.status },
+            data: { status: 'PAUSED', progress: 0 },
+          });
+          await this.stopDiscVideo(video);
+        }
+      }
+      await this.discVideos.releaseIfUnneeded(id);
+    }
+  }
+
+  // Spec 162, REQ-10
+  private async retryDiscVideoRow(
+    id: number,
+    source: MusicSource,
+  ): Promise<boolean> {
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, source.musicAlbumId);
+      await this.assertNotRetagging(tx, source.musicAlbumId);
+      await this.assertNotCleaning(tx, source.musicAlbumId);
+      const row = await tx.musicTrackDownload.findUnique({ where: { id } });
+      if (!row || row.discardedAt !== null) throw sourceNotFound(id);
+      if (
+        row.discVideoDownloadId === null ||
+        row.status !== 'ERROR' ||
+        !row.retryable
+      )
+        return null;
+      const video = await tx.musicDiscVideoDownload.findUnique({
+        where: { id: row.discVideoDownloadId },
+      });
+      if (!video) return null;
+
+      await tx.musicTrackDownload.updateMany({
+        where: { id, discardedAt: null },
+        data: { discardedAt: new Date() },
+      });
+      const segment = {
+        mediaSourceId: source.id,
+        trackId: row.trackId,
+        videoId: video.youtubeVideoId,
+        segmentStartMs: row.segmentStartMs,
+        segmentEndMs: row.segmentEndMs,
+        cueTrackNumber: row.cueTrackNumber,
+      };
+      if (video.relativePath !== null) {
+        const fresh = await tx.musicTrackDownload.create({
+          data: {
+            ...segment,
+            discVideoDownloadId: video.id,
+            status: 'READY',
+            relativePath: video.relativePath,
+            audioContainer: video.container,
+            audioCodec: video.codec,
+            audioBitrateKbps: video.bitrateKbps,
+            durationMs: video.durationMs,
+            downloadedAt: new Date(),
+          },
+          select: { id: true },
+        });
+        return {
+          trackId: row.trackId,
+          rowId: fresh.id,
+          convert: true,
+          video: null,
+        };
+      }
+      const shared = await tx.musicDiscVideoDownload.findFirst({
+        where: {
+          mediaSourceId: source.id,
+          discNumber: video.discNumber,
+          youtubeVideoId: video.youtubeVideoId,
+          relativePath: null,
+          status: { in: ['QUEUED', 'DOWNLOADING'] },
+          id: { not: video.id },
+        },
+        select: { id: true },
+      });
+      const target =
+        shared ??
+        (await tx.musicDiscVideoDownload.create({
+          data: {
+            albumId: video.albumId,
+            discNumber: video.discNumber,
+            mediaSourceId: source.id,
+            youtubeVideoId: video.youtubeVideoId,
+            status: 'QUEUED',
+          },
+          select: { id: true },
+        }));
+      const fresh = await tx.musicTrackDownload.create({
+        data: { ...segment, discVideoDownloadId: target.id, status: 'QUEUED' },
+        select: { id: true },
+      });
+      return {
+        trackId: row.trackId,
+        rowId: fresh.id,
+        convert: false,
+        video: shared ? null : target.id,
+      };
+    });
+    if (outcome === null) return false;
+
+    if (outcome.convert) await this.enqueueConversion(outcome.rowId);
+    else if (outcome.video !== null) {
+      await this.releaseHold();
+      await this.queue.enqueueDiscVideo(outcome.video);
+    }
+    await this.titleStatus.recomputeMusicTrack(outcome.trackId);
+    return true;
   }
 
   // Spec 127, REQ-11

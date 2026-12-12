@@ -41,6 +41,42 @@ export class MusicAlbumDiscPlaylistResolver {
     );
   }
 
+  // Spec 162, REQ-6
+  @UseGuards(JwtAuthGuard)
+  @Mutation(() => MusicAlbumDiscYoutubePlaylist, {
+    description:
+      'REQ-6: accept cutting by catalog durations. Any owner. Re-runs REQ-2\'s checks.',
+  })
+  confirmMusicAlbumDiscVideoDurations(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @Args('discNumber', { type: () => Int }) discNumber: number,
+  ): Promise<MusicAlbumDiscYoutubePlaylist> {
+    return this.discs.confirmDurations(
+      albumId,
+      discNumber,
+      principal.type === 'user' ? principal.id : '',
+    );
+  }
+
+  // Spec 162, REQ-6 REQ-13
+  @UseGuards(JwtAuthGuard)
+  @Mutation(() => Boolean, {
+    description:
+      'REQ-6 / REQ-13: drop a FAILED or AWAITING_CONFIRMATION disc read. Any owner. Changes no track.',
+  })
+  dismissMusicAlbumDiscYoutubePlaylist(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @Args('discNumber', { type: () => Int }) discNumber: number,
+  ): Promise<boolean> {
+    return this.discs.dismiss(
+      albumId,
+      discNumber,
+      principal.type === 'user' ? principal.id : '',
+    );
+  }
+
   @ResolveField(() => [MusicAlbumDiscYoutubePlaylist], {
     description:
       'The latest disc playlist per disc, ascending by disc; [] when none (REQ-18). Any owner.',

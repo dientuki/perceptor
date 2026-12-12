@@ -158,7 +158,7 @@ export async function musicServiceBlocked(id: number, errorKey: string): Promise
 export type YoutubePlaylistReadDetails = {
   id: number;
   youtubeReference: string;
-  kind: 'PLAYLIST' | 'ALBUM' | 'DISC';
+  kind: 'PLAYLIST' | 'ALBUM' | 'DISC' | 'DISC_VIDEO';
   maxEntries: number;
 };
 
@@ -216,5 +216,104 @@ export async function youtubePlaylistReadFailed(id: number, errorKey: string, re
       { id, errorKey, retryable },
     );
     return data.youtubePlaylistReadFailed;
+  });
+}
+
+export type MusicDiscVideoDownloadDetails = {
+  id: number;
+  youtubeVideoId: string;
+  outputDir: string;
+  youtubeCookies: string | null;
+};
+
+export type MusicDiscVideoDownloadedInput = {
+  relativePath: string;
+  container: string;
+  codec: string;
+  bitrateKbps: number | null;
+  durationMs: number | null;
+};
+
+// Spec 162, REQ-9
+export async function musicDiscVideoDownloadDetails(id: number): Promise<MusicDiscVideoDownloadDetails> {
+  return deliverReport(`musicDiscVideoDownloadDetails(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicDiscVideoDownloadDetails: MusicDiscVideoDownloadDetails }>(
+      `query ($id: Int!) {
+        musicDiscVideoDownloadDetails(id: $id) { id youtubeVideoId outputDir youtubeCookies }
+      }`,
+      { id },
+    );
+    return data.musicDiscVideoDownloadDetails;
+  });
+}
+
+// Spec 162, REQ-9
+export async function musicDiscVideoDownloadStarted(id: number): Promise<boolean> {
+  return deliverReport(`musicDiscVideoDownloadStarted(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicDiscVideoDownloadStarted: boolean }>(
+      `mutation ($id: Int!) { musicDiscVideoDownloadStarted(id: $id) }`,
+      { id },
+    );
+    return data.musicDiscVideoDownloadStarted;
+  });
+}
+
+// Spec 162, REQ-9
+export async function musicDiscVideoDownloadProgress(id: number, progress: number): Promise<boolean> {
+  return deliverReport(`musicDiscVideoDownloadProgress(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicDiscVideoDownloadProgress: boolean }>(
+      `mutation ($id: Int!, $progress: Float!) { musicDiscVideoDownloadProgress(id: $id, progress: $progress) }`,
+      { id, progress },
+    );
+    return data.musicDiscVideoDownloadProgress;
+  });
+}
+
+// Spec 162, REQ-9
+export async function musicDiscVideoDownloaded(id: number, input: MusicDiscVideoDownloadedInput): Promise<boolean> {
+  return deliverReport(`musicDiscVideoDownloaded(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicDiscVideoDownloaded: boolean }>(
+      `mutation ($id: Int!, $relativePath: String!, $container: String!, $codec: String!, $bitrateKbps: Int, $durationMs: Int) {
+        musicDiscVideoDownloaded(id: $id, relativePath: $relativePath, container: $container, codec: $codec, bitrateKbps: $bitrateKbps, durationMs: $durationMs)
+      }`,
+      { id, ...input },
+    );
+    return data.musicDiscVideoDownloaded;
+  });
+}
+
+// Spec 162, REQ-9
+export async function musicDiscVideoDownloadFailed(id: number, errorKey: string, retryable: boolean): Promise<boolean> {
+  return deliverReport(`musicDiscVideoDownloadFailed(${id})`, async () => {
+    const data = await fetchGraphQL<{ musicDiscVideoDownloadFailed: boolean }>(
+      `mutation ($id: Int!, $errorKey: String!, $retryable: Boolean!) {
+        musicDiscVideoDownloadFailed(id: $id, errorKey: $errorKey, retryable: $retryable)
+      }`,
+      { id, errorKey, retryable },
+    );
+    return data.musicDiscVideoDownloadFailed;
+  });
+}
+
+export type YoutubeVideoChapterInput = { title: string; startMs: number };
+
+export type YoutubeVideoReadInput = {
+  youtubeVideoId: string;
+  title: string;
+  channelName: string | null;
+  durationMs: number;
+  isLive: boolean;
+  chapters: YoutubeVideoChapterInput[];
+  description: string;
+};
+
+// Spec 162, REQ-2
+export async function youtubeVideoRead(id: number, video: YoutubeVideoReadInput): Promise<boolean> {
+  return deliverReport(`youtubeVideoRead(${id})`, async () => {
+    const data = await fetchGraphQL<{ youtubeVideoRead: boolean }>(
+      `mutation ($id: Int!, $video: YoutubeVideoReadInput!) { youtubeVideoRead(id: $id, video: $video) }`,
+      { id, video },
+    );
+    return data.youtubeVideoRead;
   });
 }

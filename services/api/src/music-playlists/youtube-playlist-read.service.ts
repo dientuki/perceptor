@@ -8,6 +8,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import {
   YoutubePlaylistReadDetails,
   YoutubePlaylistReadInput,
+  YoutubeVideoReadInput,
   YoutubePlaylistReadKind,
 } from './entities/youtube-playlist-read.entity';
 
@@ -23,6 +24,7 @@ export interface YoutubeReadHandler {
     read: YoutubePlaylistRead,
     report: YoutubePlaylistReadInput,
   ): Promise<void>;
+  applyVideo?(read: YoutubePlaylistRead, video: YoutubeVideoReadInput): Promise<void>;
   failed?(read: YoutubePlaylistRead, errorKey: string): Promise<void>;
 }
 
@@ -30,6 +32,7 @@ export interface YoutubeReadScope {
   playlistId?: number;
   albumId?: number;
   discNumber?: number;
+  forceAccepted?: boolean;
 }
 
 // Spec 161, REQ-3 REQ-14 REQ-15
@@ -65,6 +68,7 @@ export class YoutubePlaylistReadService {
         playlistId: scope.playlistId ?? null,
         albumId: scope.albumId ?? null,
         discNumber: scope.discNumber ?? null,
+        forceAccepted: scope.forceAccepted ?? false,
       },
     });
     await this.queue.enqueueRead(row.id);
@@ -98,6 +102,21 @@ export class YoutubePlaylistReadService {
       return true;
     }
     await handler.apply(row, playlist);
+    return true;
+  }
+
+  // Spec 162, REQ-3
+  async reportVideo(id: number, video: YoutubeVideoReadInput): Promise<boolean> {
+    const row = await this.prisma.youtubePlaylistRead.findUnique({ where: { id } });
+    if (!row) throw gone();
+    if (row.state !== 'READING') return true;
+    const handler = this.handlers.get(row.kind);
+    if (!handler?.applyVideo) {
+      this.logger.warn(`read ${id}: no video handler for kind ${row.kind}`);
+      await this.fail(id, ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE);
+      return true;
+    }
+    await handler.applyVideo(row, video);
     return true;
   }
 
