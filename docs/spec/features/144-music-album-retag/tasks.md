@@ -1,7 +1,7 @@
 ---
 title: Music Album Genre Edit and Retag — Tasks
-last_updated: 2026-12-08
-status: Done            # Draft | In Progress | Done
+last_updated: 2026-12-12
+status: Done                # T001..T030 Done
 ---
 
 # TASKS: Music Album Genre Edit and Retag (`tasks.md`)
@@ -163,6 +163,134 @@ Both depend on the contract produced in Group 1.
 | AC-11 | T009 | T009 tests, T015 |
 | AC-12 | T008, T011 | T015 |
 | AC-13 | T001, T012 | T015 |
+
+---
+
+# 0.2.0 — hand album title and folder rename
+
+Still no `[music]` or `[infra]` task: the rename runs on the worker's existing `music-convert`
+queue with nothing new in the image. The `api` tasks share `music-retag.service.ts`,
+`music-library-paths.service.ts` and `rows.ts` and are chained. `worker` and `web` start only
+after the `api` operation each one calls exists.
+
+### Group 4 — constitution and contract docs
+
+- [x] **T018** `[docs]` Article XII exception 7 and the fifth case of exception 4, through
+      `/constitution` (NFR-7).
+      *Done when:* `docs/constitution.md` reads `version: 1.19.0` and holds "A seventh, the only
+      rename of a library folder" and its three checks. **Done 2026-12-12.**
+- [x] **T019** `[docs]` Add a `### 0.2.0 — hand album title` subsection to
+      `docs/spec/graphql-contract.md` § 144: the 0.2.0 SDL from `spec.md`, the cross-service rules
+      (null resets; the title changes only in `musicAlbumRenamed`'s transaction; items exist only
+      after the rename; `api` settles `UNCHANGED` itself; the job `music-album-rename` with payload
+      `{ retagId: number }` on `music-convert`; `musicAlbumRenamed` idempotent), and the five new
+      error rows.
+      *Done when:* `grep -n "setMusicAlbumTitle\|music-album-rename" docs/spec/graphql-contract.md`
+      hits that subsection.
+
+### Group 5 — schema and contract (`api`)
+
+- [x] **T020** `[api]` Migration `<ts>_music_album_title_override` (`titleOverride`, the six
+      rename columns on `music_album_retags`, enum `MusicAlbumRenameOutcome`); new
+      `src/music/album-title.ts` (`effectiveAlbumTitle`, `validHandTitle`); `toMusicAlbum` returns
+      the effective `title`, `catalogTitle`, `titleEdited`; entity fields. Tests: `album-title.spec.ts`,
+      `rows.spec.ts`. → T019
+      *Done when:* `bin/cli api npx prisma migrate status` is up to date, both specs pass, and
+      `schema.gql` shows `catalogTitle: String!` and `titleEdited: Boolean!` on `MusicAlbum`.
+- [x] **T021** `[api]` Switch every display reader and the library writer to
+      `effectiveAlbumTitle`: `calendar.service.ts`, `music-download.projection.ts` (and the select
+      at `music-acquisition.service.ts:1483`), `music-library.service.ts` (row title; `search`
+      also matches `titleOverride`), `music-new-releases.service.ts` if it does not map through
+      `toMusicAlbum`, and `music-file-tags.ts`'s `album`. Leave every catalog reader alone and prove
+      it: `music-enrichment.service.spec.ts` (with a hand title, `findMusicBrainz` gets the catalog
+      title and enrichment never writes `titleOverride`) and `music-reports.service.spec.ts`
+      (`MusicTrackDownloadDetails.albumTitle` is the catalog title). → T020
+      *Done when:* `bin/npm api run test` passes, and
+      `grep -rln "titleOverride\|effectiveAlbumTitle" services/api/src --include=*.ts` lists no file
+      under `music/catalog/` nor `music-enrichment`, `music-album-dedup`, `music-catalog-link`,
+      `torrent-assign`, `music-reports`, `music-fallback`.
+- [x] **T022** `[api]` `MusicLibraryPathsService`: `folderFor` uses the effective title;
+      `renamedFolder(albumId, title)` (parent = `dirname(libraryFolder)`, last segment of
+      `albumFolder()`, `null` when unchanged); `targetTaken(to, from)` (same `dev`+`ino` is free).
+      Tests per `api/plan.md` § Tests (three layouts, year suffix, compilation parent, unchanged,
+      unfiled album, same inode). → T021
+      *Done when:* `music-library-paths.service.spec.ts` passes with those cases.
+- [x] **T023** `[api]` The rename step of the retag in `MusicRetagService`: extract
+      `createItems`; `startRename`; `claimRename` (moves the run to `RUNNING`); `renamed`
+      (one transaction: `libraryFolder`, `filePath` prefix with trailing `/` and escaped `LIKE`,
+      `titleOverride`, rename columns; then items); `FAILED` completes with nothing changed;
+      `afterRun` notifies the parent via the new `MusicFilingService.notifyFolder` when renamed;
+      `reconcileOrphans` re-enqueues a pending rename; `latest()` maps `rename`. Queue:
+      `MUSIC_ALBUM_RENAME_JOB`, `musicAlbumRenameJobId`, `enqueueAlbumRename`. Resolver:
+      `musicAlbumRename`, `musicAlbumRenamed` (service only). Error keys `MUSIC_RENAME_REFUSED`,
+      `MUSIC_RENAME_FAILED`. Tests per `api/plan.md` § Tests (`music-retag.service.spec.ts`).
+      → T022
+      *Done when:* `music-retag.service.spec.ts` passes the rename cases (sibling `Album 2` not
+      rewritten; adopted and `Disc 2/` paths rewritten; duplicate report; notify once with 0
+      retagged; removed album → `download_gone`) and `schema.gql` holds both service operations and
+      `MusicAlbumRetag.rename`.
+- [x] **T024** `[api]` `setMusicAlbumTitle`: new `MusicAlbumTitleService` and its resolver, every
+      branch of `api/plan.md` § Steps 5 (reset, equal, unfiled, same segment, target taken, busy,
+      rename), error keys `MUSIC_TITLE_INVALID`, `MUSIC_RENAME_TARGET_EXISTS`. Tests:
+      `music-album-title.service.spec.ts`. → T023
+      *Done when:* the spec passes, `bin/cli api npx tsc --noEmit` and `bin/comments api` are clean,
+      and the `schema.gql` diff since T019 equals the spec's 0.2.0 delta and nothing else.
+
+### Group 6 — consumers
+
+- [x] **T025** `[worker] [P]` `music-album-rename` job per `worker/plan.md`:
+      `src/queue/types.ts`, `src/api/music-album-rename-reports.ts`, `src/music/rename-target.ts`,
+      `src/jobs/music-album-rename.job.ts`, the `index.ts` branch, the two error keys. Tests against
+      a real `mkdtemp` tree: `rename-target.spec.ts`, `music-album-rename.job.spec.ts`. → T023
+      *Done when:* `bin/cli worker npx tsc --noEmit`, `bin/npm worker run test` and
+      `bin/comments worker` pass, and `grep -rn "rename(" services/worker/src --include=*.ts`
+      shows a directory rename only in `music-album-rename.job.ts`.
+- [x] **T026** `[web] [P]` Types and actions: `MUSIC_ALBUM` query adds `catalogTitle`,
+      `titleEdited`, `lastRetag.rename`; `setMusicAlbumTitleAction`; the four new `errors.music.*`
+      keys in `messages/en.json` and `messages/es.json` (es verbatim from the spec). → T024
+      *Done when:* `bin/cli web npx tsc --noEmit` passes and the album page still renders.
+- [x] **T027** `[web]` Title input with "Restaurar" in `RetagAlbumModal`, props through
+      `RetagAlbumButton` and the album page, the rename line in `AlbumRetagStatus` (no counters
+      while `total` is 0), and `AlbumAcquisitionButtons`' `albumTitle` set to `catalogTitle`.
+      → T026
+      *Done when:* `bin/npm web run lint` and `bin/comments web` pass, and on the dev stack the
+      dialog saves a title, shows `title_invalid` inline for a blank title, and the page shows the
+      retag status line "Renombrando la carpeta…" then the counters.
+
+### Group 7 — verification and docs
+
+- [x] **T028** `[docs]` Manual pass AC-14…AC-22 per `plan.md` § Verification (0.2.0), with
+      `path_music` on a throwaway folder first. Anything unreachable goes to
+      `docs/spec/pending-acs.md` with its blocker. → T025, T027
+      *Done when:* each of AC-14…AC-22 is ticked or listed with a named blocker.
+- [x] **T029** `[docs]` Root `CLAUDE.md`: Register title in DB (hand album title, catalog title
+      kept for matching), Transcode (the `music-album-rename` job; "an album's folder never moves"
+      gains its exception), Notify media server (parent folder after a rename);
+      `services/api/CLAUDE.md` (`titleOverride`/`effectiveAlbumTitle`, `folderFor`/`renamedFolder`,
+      the rename step of the retag); `services/worker/CLAUDE.md` (the job, exception 7);
+      `services/web/CLAUDE.md` (title in the retag dialog); a measurement entry in
+      `docs/spec/history.md`. → T028
+      *Done when:* `grep -n "music-album-rename\|titleOverride" CLAUDE.md services/*/CLAUDE.md
+      docs/spec/history.md` hits each of those files.
+- [x] **T030** `[docs]` Tick REQ-16…REQ-22, NFR-8, NFR-9 and AC-14…AC-22 in `spec.md`; set
+      `status: Implemented` on `spec.md`, `plan.md` and each `<svc>/plan.md` (dropping the "0.2.0
+      not yet" notes), `status: Done` here; run `/pending-acs`. → T029
+      *Done when:* `grep -n "^status" docs/spec/features/144-*/*.md docs/spec/features/144-*/*/plan.md`
+      shows `Implemented`/`Done`, and `bin/pending-acs --check` exits 0.
+
+## AC coverage (0.2.0)
+
+| AC | Built by | Proven in |
+| :-- | :-- | :-- |
+| AC-14 | T020, T021, T023, T024, T025, T027 | T028 |
+| AC-15 | T021 | T021 tests, T028 |
+| AC-16 | T022, T024, T027 | T028 |
+| AC-17 | T022, T024 | T024 tests, T028 |
+| AC-18 | T024 (reuses `busyReason`/`isRetagging`) | T024 tests, T028 |
+| AC-19 | T023, T025 | T025 tests, T028 |
+| AC-20 | T022, T024 | T022 tests, T028 |
+| AC-21 | T023 | T023 tests, T028 |
+| AC-22 | T018, T025 | T025, T028 |
 
 ## Blocked
 

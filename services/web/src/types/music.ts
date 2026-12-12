@@ -189,6 +189,16 @@ export interface MusicAlbumRetagFailure {
 // Spec 153, REQ-7
 export type MusicRetagOutcome = "RETAGGED" | "MISSING" | "FAILED" | "NO_COVER";
 
+// Spec 144, REQ-21
+export type MusicAlbumRenameOutcome = "RENAMED" | "UNCHANGED" | "FAILED";
+
+export interface MusicAlbumRename {
+  fromTitle: string;
+  toTitle: string;
+  outcome: MusicAlbumRenameOutcome | null;
+  reasonKey: string | null;
+}
+
 export interface MusicAlbumRetag {
   id: number;
   status: MusicAlbumRetagStatus;
@@ -204,6 +214,7 @@ export interface MusicAlbumRetag {
   failures: MusicAlbumRetagFailure[];
   startedAt: string;
   finishedAt: string | null;
+  rename: MusicAlbumRename | null;
 }
 
 // Spec 153, REQ-10
@@ -274,6 +285,9 @@ export interface MusicAlbum extends MusicAlbumSummary {
   downloadedTrackCount: number;
   // Spec 144, REQ-1 REQ-9
   genresEdited: boolean;
+  // Spec 144, REQ-16 REQ-17
+  catalogTitle: string;
+  titleEdited: boolean;
   lastRetag: MusicAlbumRetag | null;
   // Spec 146, REQ-1 REQ-9
   cleanableTrackCount: number;
@@ -342,6 +356,9 @@ export type MusicAlbumCompilationResult = { success: true } | MusicActionError;
 
 // Spec 144, REQ-5
 export type MusicAlbumRetagResult = { success: true } | MusicActionError;
+
+// Spec 144, REQ-16
+export type MusicAlbumTitleResult = { success: true } | MusicActionError;
 
 // Spec 146, REQ-1 REQ-2 REQ-11
 export type MusicAlbumCleanResult = { success: true } | MusicActionError;

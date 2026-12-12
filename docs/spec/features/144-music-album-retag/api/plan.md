@@ -1,8 +1,8 @@
 ---
 title: Music Album Genre Edit and Retag — api slice
 service: api
-last_updated: 2026-12-08
-status: Implemented
+last_updated: 2026-12-12
+status: Implemented         # 0.1.1 and 0.2.0 Implemented 2026-12-12
 ---
 
 # PLAN: Music Album Genre Edit and Retag — `api` (`api/plan.md`)
@@ -143,3 +143,130 @@ bin/comments api
 ```
 
 All pass, `schema.gql` regenerated and its diff matches the spec delta, no other SDL changed.
+
+---
+
+# 0.2.0 — hand album title and folder rename (REQ-16..REQ-22, NFR-8, NFR-9)
+
+## Scope
+
+The hand title column and its one reader, `setMusicAlbumTitle`, the rename step of the retag
+(claim, report, path rewrite), the parent-folder notify, and the migration. Not in scope: the
+filesystem rename itself (worker) and the dialog (web). Read `../spec.md` § 0.2.0 delta and
+`../plan.md` § 0.2.0 first; the contract is frozen there.
+
+## Files
+
+- `prisma/schema.prisma` + `prisma/migrations/<ts>_music_album_title_override/` — `../plan.md`
+  § Migrations (0.2.0).
+- `src/music/album-title.ts` (new) — `effectiveAlbumTitle({ title, titleOverride })` and
+  `validHandTitle(raw)` (trim, 1–512 code points, else `error.music.title_invalid`).
+- `src/music/rows.ts` — `toMusicAlbum`: `title` = effective, new `catalogTitle`, `titleEdited`.
+- `src/music/entities/music-album.entity.ts` — `catalogTitle: String!`, `titleEdited: Boolean!`.
+- `src/calendar/calendar.service.ts`, `src/music-acquisition/music-download.projection.ts`
+  (and the select that feeds its `albumTitle`, `music-acquisition.service.ts:1483`),
+  `src/music/music-library.service.ts` (`:484` row title; the `search` term also matches
+  `titleOverride`), `src/music/music-new-releases.service.ts` (only if it does not already map
+  through `toMusicAlbum`) — read the effective title.
+- `src/music-acquisition/music-file-tags.ts` — `album: effectiveAlbumTitle(album)` (`:221`).
+- `src/music-acquisition/music-library-paths.service.ts` — `folderFor` computes a first folder
+  from the effective title; new `renamedFolder(albumId, title)` returns `{ from, to }` or `null`
+  when unchanged; new `targetTaken(to, from)` (`lstat` through `MediaRootsService`, same `dev`+`ino`
+  as the source counts as free).
+- `src/music-acquisition/music-album-title.service.ts` (new) + `music-album-title.resolver.ts`
+  (new, or the mutation added to `music-retag.resolver.ts`) — `setMusicAlbumTitle`.
+- `src/music-acquisition/music-retag.service.ts` — rename columns on the run, `claimRename`,
+  `renamed`, extracted `createItems`, `afterRun` notify, `reconcileOrphans` for a pending rename,
+  `latest()` maps `rename`.
+- `src/music-acquisition/entities/music-album-retag.entity.ts` — `MusicAlbumRename`,
+  `MusicAlbumRenameOutcome`, `MusicAlbumRenameDetails`.
+- `src/music-acquisition/music-filing.service.ts` — `notifyFolder(relative)` extracted from
+  `notifyAlbum`, which calls it.
+- `src/queue/types.ts`, `src/queue/music-convert-queue.service.ts` — `MUSIC_ALBUM_RENAME_JOB =
+  'music-album-rename'`, payload `{ retagId: number }`, `musicAlbumRenameJobId(retagId)`,
+  `enqueueAlbumRename`/`withdrawAlbumRename`.
+- `src/i18n/error-keys.ts` — `MUSIC_TITLE_INVALID`, `MUSIC_RENAME_TARGET_EXISTS`,
+  `MUSIC_RENAME_REFUSED`, `MUSIC_RENAME_FAILED`.
+
+## Existing code to reuse
+
+- `ownedAlbumWhere`, `assertMusicEnabled` and the `FOR UPDATE` lock pattern of
+  `MusicAlbumGenresService.set` — the title service is its twin.
+- `MusicRetagService.createRetag` / `busyReason` / `isRetagging` — the refusals of REQ-21 are
+  these, unchanged. Split `createRetag` into the run creation and `createItems(tx, runId, albumId)`
+  (the filed / adopted / `skippedAdopted` / zero-item-completes logic as it is); a plain retag calls
+  both in one transaction exactly as today.
+- `albumFolder` / `safeSegment` (`library-path.ts`) — take the last segment of
+  `albumFolder({...})`; never re-derive the parent from the artist name (the parent is
+  `posix.dirname(libraryFolder)`, which also covers `reuseExisting`'s case-folded folders and
+  compilations).
+- `MediaRootsService.resolveFromRoot('library', …)` for every path `api` stats.
+- `settle`/`complete`/`afterRun` and `oweDeviceRebuilds` — a rename run completes through them.
+- `sendOrStop`-style idempotence of `musicRetagItemFinished` for `musicAlbumRenamed`.
+
+## Steps
+
+1. Migration and Prisma client.
+2. `album-title.ts`, then switch every display reader and the tag builder (Files list) to it.
+   Leave every catalog reader alone (`../plan.md` Risks row 1 lists them).
+3. `MusicLibraryPathsService.renamedFolder` / `targetTaken`.
+4. `MusicRetagService`:
+   - `startRename(tx, albumId, origin, rename)` — run with rename columns, `status: QUEUED`,
+     `total: 0`, no items.
+   - `claimRename(retagId)` — open run with `renameOutcome: null` and the album still existing,
+     else `download_gone`; moves the run `QUEUED` → `RUNNING` (there is no separate
+     "started" report for the rename); returns `{ retagId, outputRoot, fromRelative, toRelative }`.
+   - `renamed(retagId, outcome, reasonKey)` — idempotent (outcome already set → `true`).
+     `RENAMED`: one transaction updating `libraryFolder`, the `filePath` prefix (raw SQL, trailing
+     `/` in the `LIKE`, `LIKE` metacharacters escaped), `titleOverride` (null for a reset) and the
+     run's rename columns, then `createItems`; enqueue the items after commit. `FAILED`: rename
+     columns + `COMPLETED`/`finishedAt`, no items, no `afterRun`.
+   - `afterRun`: when the run's `renameOutcome` is `RENAMED`, `notifyFolder(dirname(to))` instead
+     of `notifyAlbum` (REQ-22); otherwise as today.
+   - `reconcileOrphans`: an open run with rename columns and no outcome is re-enqueued
+     (`enqueueAlbumRename`), never failed (the worker's job is idempotent).
+5. `MusicAlbumTitleService.set(albumId, title | null, userId)`:
+   ownership → validate → resolve the target title (`null` or equal to the catalog title means
+   reset) → equal to the current effective title: return the album unchanged → no
+   `libraryFolder`: write `titleOverride`, return → `renamedFolder` is `null` (same segment): one
+   transaction storing the title and creating a plain retag (`createRetag`), then enqueue items →
+   else `targetTaken` → `rename_target_exists`; transaction: lock, `busyReason`
+   (`retag_running`/`clean_running`/`retag_busy`), `startRename`; after commit
+   `enqueueAlbumRename(runId)`; return the album (old title).
+6. Resolver: `setMusicAlbumTitle` (user only), `musicAlbumRename` (service, `@AllowService` +
+   `requireService` like `musicRetagItem`), `musicAlbumRenamed` (service).
+7. `schema.gql` regenerated; diff equals the 0.2.0 delta.
+
+## Contract obligations
+
+Exactly `../spec.md` § 0.2.0 delta and its error table. The queue payload `{ retagId: number }`
+under `music-album-rename` on `MUSIC_CONVERT_QUEUE` is the worker's contract; record it in
+`src/queue/types.ts` next to `MusicRetagJob`. `MusicAlbumRetag.rename` is null for every run without
+rename columns (0.1.x runs, cover reworks, compilation retags).
+
+## Tests
+
+Owed under Article IX (each failure is silent):
+
+- `src/music/album-title.spec.ts` — effective title, validation (blank, 513 code points, trim).
+- `src/music/rows.spec.ts` — `title`/`catalogTitle`/`titleEdited`.
+- `src/music-acquisition/music-file-tags.spec.ts` — `ALBUM` is the hand title.
+- `src/music-acquisition/music-library-paths.service.spec.ts` — `renamedFolder` for the three
+  layouts, year suffix, a compilation parent, an unchanged segment → `null`; `folderFor` of an
+  unfiled album uses the hand title (AC-20); `targetTaken` with the same inode → free.
+- `src/music-acquisition/music-retag.service.spec.ts` — rename run has no items until `renamed`;
+  `RENAMED` rewrites adopted, `Disc 2/` and top-level paths and not a sibling `Album 2`; duplicate
+  `renamed`; `FAILED` completes with nothing changed and no notify; `afterRun` notifies the parent
+  once on a rename with 0 retagged; orphan re-enqueue of a pending rename; removal → claim
+  `download_gone`.
+- `src/music-acquisition/music-album-title.service.spec.ts` — every branch of step 5, refusals.
+- `src/music/music-enrichment.service.spec.ts` — with a hand title set, `findMusicBrainz` receives
+  the catalog title and enrichment leaves `titleOverride` untouched; `music-reports.service.spec.ts`
+  — `MusicTrackDownloadDetails.albumTitle` is the catalog title (REQ-17, REQ-18).
+
+Not owed: the resolver wiring (covered by the services and the manual pass).
+
+## Done when (0.2.0)
+
+Same commands as above, plus `grep -rn "titleOverride\|effectiveAlbumTitle" src --include=*.ts`
+shows no catalog matcher (`../plan.md` Risks row 1).

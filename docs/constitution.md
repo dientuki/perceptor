@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.18.0
+version: 1.19.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-10
+last_amended: 2026-12-12
 ---
 
 # Perceptor Constitution
@@ -281,9 +281,11 @@ A third, also narrow, and the only write that changes a library file without rep
 A fourth, with the same risk as the third and on music files:
 
 4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
-   (`144-music-album-retag`), in four cases only:
+   (`144-music-album-retag`), in five cases only:
 
    - the album retag one of the album's owners asks for, which rewrites its tags and cover;
+   - one of the album's owners changing or resetting the album's title (`144` v0.2.0), which runs
+     that same album retag once the seventh exception's folder rename has succeeded;
    - one of the album's owners switching whether the album is a compilation
      (`154-music-compilations-album-artist`), which runs that same album retag;
    - an administrator changing the compilation album artist in Settings → Música (also `154`),
@@ -293,8 +295,9 @@ A fourth, with the same risk as the third and on music files:
      (`153-music-cover-quality-rework`), which rewrites **only the embedded front cover**. Every
      other tag is kept as it was read.
 
-   In both, the audio is never touched. Nothing is copied, renamed or deleted. A file Perceptor
-   adopted rather than filed is never touched.
+   In every case, the audio is never touched. The retag itself copies, renames and deletes
+   nothing; the one rename a title change makes is the seventh exception's, before the retag
+   starts. A file Perceptor adopted rather than filed is never touched.
 
    As in the third exception, the write is **not atomic** and there is no copy to fall back to.
    Before writing, the worker checks that the file is a regular, readable and writable file that
@@ -336,6 +339,23 @@ A sixth, which writes no library file at all:
    device's folder, never follows or deletes a symbolic link, and never copies a library file
    there. Removing a hardlink never removes the library file it shares an inode with. A library
    file is never written, renamed or deleted by this exception.
+
+A seventh, the only rename of a library folder:
+
+7. **A music album's library folder may be renamed** (`144-music-album-retag` v0.2.0), only by
+   the title change one of the album's owners asks for, or its reset to the catalog title. It is
+   one `rename` of the directory recorded as the album's library folder, to a new name **inside
+   the same parent**. It never replaces an existing path, never crosses filesystems (an `EXDEV` is
+   a failure, never a copy), and no file inside is copied, opened, written or deleted: every file
+   keeps its bytes and its inode. Everything in the folder goes with it, adopted files included,
+   because they change only the name of the folder that holds them. Track file names never change,
+   and an album never moves to another parent folder.
+
+   Unlike the third and fourth exceptions, this write is atomic: the folder exists under exactly
+   one of its two names at every instant. Before renaming, the worker checks that the source is a
+   directory and not a symbolic link, that source and target resolve inside the music folder under
+   the library root with the same parent, and that the target does not exist. A failed check
+   renames nothing, and a failed rename is reported and never retried with a further write.
 
 Everything else in the library stays write-only: no other file, folder or sidecar is ever removed.
 
@@ -419,6 +439,18 @@ The sixth exception has three checks:
   a path outside the device folder, follows or deletes a symbolic link, or removes the library side
   of a link.
 
+The seventh exception has three checks:
+
+- rename work is created only by `setMusicAlbumTitle`, which refuses a caller who does not own
+  the album;
+- `grep -rn "rename(" services/worker/src --include=*.ts` finds a rename of a directory under the
+  library root only in `music-album-rename.job.ts`; every other `rename` there moves a file, never
+  a directory (a delivery into the library, a scratch file renamed into place, or the first
+  exception's remux);
+- that job's tests run against a real `mkdtemp` tree and fail when it replaces an existing target,
+  follows or renames a symbolic link, renames a path outside the music folder, or changes the
+  parent folder.
+
 ## Article XIII — No credential in an image
 
 No API key, token, password or other credential is written into an image Perceptor builds, local
@@ -481,3 +513,4 @@ reads directly.
 | 1.16.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `153-music-cover-quality-rework` (NFR-1): besides an owner's album retag, an administrator may start a library cover rework from Settings → Música that rewrites only the embedded front cover of each music file Perceptor filed, in place, at the current cover size and quality. Same risk and same bounds as the retag: not atomic, checks before and after, never a second write on a mismatch, adopted files never touched. The Check names `startMusicCoverRework`, behind `AdminGuard`, as the second creator of retag items; `music-retag.job.ts` stays the one in-place writer. MINOR: a new case of in-place library write under an existing exception. |
 | 1.17.0 | 2026-12-10 | Article XII's fourth exception widened, ratified alongside `154-music-compilations-album-artist` (REQ-6, REQ-7): the album retag also runs when an owner switches whether an album is a compilation, and when an administrator changes the compilation album artist, for every compilation, started by `api` once the album is idle. Same bounds as the owner's retag: audio never touched, adopted files never touched, not atomic, checks before and after. The Check names `setMusicAlbumCompilation` and the owed-retag sweep as the two new creators of retag items. MINOR: new cases of in-place library write under an existing exception. |
 | 1.18.0 | 2026-12-10 | Article XII gains a sixth exception, ratified alongside `156-music-phone-sync`: the device folders under the new `path_devices` folder of the destinations root are not the library. Inside one device's folder the worker may create directories, hardlinks to library music files and `.m3u8` playlists, and remove those same links, playlists and emptied directories when the device's rules no longer cover them. Nothing is removed outside that folder, a symbolic link is never followed or deleted, and no library file is written, renamed or deleted. `path_devices` may never overlap a library folder, so a media server never indexes the device copies. The removal Check names the rebuild job, the fifth exception's "only worker code that removes a path under the destinations root" becomes "only worker code that removes a library file", and the article gains three checks for the sixth. MINOR: a new exception under an existing article. |
+| 1.19.0 | 2026-12-12 | Article XII gains a seventh exception, ratified alongside `144-music-album-retag` v0.2.0 (NFR-7): an owner's change or reset of a music album's title may rename the album's library folder, with one directory `rename` inside the same parent, never replacing an existing path, never across filesystems, with no file inside copied, written or deleted, adopted files moving with their folder untouched. It is atomic, unlike the third and fourth. The fourth exception gains the title change as a fifth case of the album retag, its "In both" (stale since `153`) becomes "In every case", and its "nothing is renamed" now points at the seventh. The article gains three checks for it. This reverses, for this one case, `128`/`154`'s "an album's folder never moves". MINOR: a new exception under an existing article. |

@@ -5,11 +5,16 @@ import {
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
-import { MusicAlbumRetagStatus, MusicRetagOutcome } from '@prisma/client';
+import {
+  MusicAlbumRenameOutcome,
+  MusicAlbumRetagStatus,
+  MusicRetagOutcome,
+} from '@prisma/client';
 import { MusicFileTags } from './music-file-tags.entity';
 
 registerEnumType(MusicAlbumRetagStatus, { name: 'MusicAlbumRetagStatus' });
 registerEnumType(MusicRetagOutcome, { name: 'MusicRetagOutcome' });
+registerEnumType(MusicAlbumRenameOutcome, { name: 'MusicAlbumRenameOutcome' });
 
 // Spec 144, REQ-9
 @ObjectType()
@@ -28,6 +33,25 @@ export class MusicAlbumRetagFailure {
 
   @Field()
   reasonKey: string;
+}
+
+// Spec 144, REQ-21
+@ObjectType()
+export class MusicAlbumRename {
+  @Field()
+  fromTitle: string;
+
+  @Field()
+  toTitle: string;
+
+  @Field(() => MusicAlbumRenameOutcome, {
+    nullable: true,
+    description: 'Null while the rename has not run.',
+  })
+  outcome: MusicAlbumRenameOutcome | null;
+
+  @Field(() => String, { nullable: true })
+  reasonKey: string | null;
 }
 
 // Spec 144, REQ-9
@@ -79,6 +103,29 @@ export class MusicAlbumRetag {
       'Files left untouched because no picture source existed (REQ-7).',
   })
   noCover: number;
+
+  // Spec 144, REQ-21
+  @Field(() => MusicAlbumRename, {
+    nullable: true,
+    description: 'Set when this retag is a title change (REQ-21); null for a plain retag.',
+  })
+  rename: MusicAlbumRename | null;
+}
+
+// Spec 144, REQ-19 NFR-8
+@ObjectType({ description: 'Worker only (service token).' })
+export class MusicAlbumRenameDetails {
+  @Field(() => Int)
+  retagId: number;
+
+  @Field()
+  outputRoot: string;
+
+  @Field({ description: 'The current libraryFolder.' })
+  fromRelative: string;
+
+  @Field({ description: 'Same parent, recomputed last segment.' })
+  toRelative: string;
 }
 
 // Spec 144, REQ-6 REQ-7

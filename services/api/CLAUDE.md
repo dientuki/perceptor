@@ -1453,6 +1453,20 @@ Two pure files build the tag values:
   and Play also take. A whole-artist download skips an album being retagged without an error.
 - `music-retag.service.ts` owns the run and its items; orphans are reconciled on the worker's boot.
 
+### 0.2.0 hand album title
+
+- `MusicAlbum.titleOverride` is the hand title; `src/music/album-title.ts`'s `effectiveAlbumTitle` is the
+  one reader for display and library writes (`toMusicAlbum`, library view, calendar, `/downloads`, the tag
+  builder, `MusicLibraryPathsService.folderFor`). Every catalog reader keeps `MusicAlbum.title`; the
+  specs of enrichment and `music-reports` prove it.
+- `MusicLibraryPathsService.renamedFolder` recomputes only the last segment with the current layout;
+  `targetTaken` treats the same `dev`+`ino` as free (case-only change).
+- `MusicAlbumTitleService.set` decides: reset, equal, unfiled (stored at once, no retag), same segment
+  (retag settled `UNCHANGED`, no worker job), target taken, busy, rename. A rename is a
+  `MusicAlbumRetag` with the `rename*` columns; `MusicRetagService.renamed` rewrites `libraryFolder`, the
+  `filePath` prefixes and `titleOverride` in one transaction (prefix rewrite in JS with an exact
+  `"<from>/"` match, never LIKE), then creates the items. A failed rename completes the run with no item.
+
 ## Music library cover rework (`153-music-cover-quality-rework`)
 
 - `startMusicCoverRework`/`musicCoverRework` (`AdminGuard`, `music-cover-rework.service.ts`) create one

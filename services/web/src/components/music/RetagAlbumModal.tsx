@@ -8,6 +8,7 @@ import {
   getMusicGenreSuggestionsAction,
   retagMusicAlbumAction,
   setMusicAlbumGenresAction,
+  setMusicAlbumTitleAction,
 } from "@/actions/music";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
@@ -16,11 +17,15 @@ import { musicGenreLabel } from "@/lib/music-params";
 type Props = {
   albumId: string;
   artistId: string;
+  title: string;
+  catalogTitle: string;
+  titleEdited: boolean;
   genres: string[];
   genresEdited: boolean;
   onClose: () => void;
 };
 
+const MAX_TITLE_LENGTH = 512;
 const MAX_GENRES = 10;
 const MAX_GENRE_LENGTH = 191;
 const MAX_MATCHES = 6;
@@ -48,6 +53,9 @@ function withGenre(list: string[], name: string): string[] {
 export default function RetagAlbumModal({
   albumId,
   artistId,
+  title,
+  catalogTitle,
+  titleEdited,
   genres,
   genresEdited,
   onClose,
@@ -57,6 +65,7 @@ export default function RetagAlbumModal({
   const router = useRouter();
   const [saved, setSaved] = useState(genres);
   const [list, setList] = useState(genres);
+  const [titleDraft, setTitleDraft] = useState(title);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<{ text: string; key?: string } | null>(
     null,
@@ -94,6 +103,8 @@ export default function RetagAlbumModal({
     pending.length !== saved.length ||
     pending.some((genre, index) => genre !== saved[index]);
 
+  const titleChanged = titleDraft.trim() !== title;
+
   const addDraft = () => {
     setList(pending);
     setDraft("");
@@ -108,7 +119,13 @@ export default function RetagAlbumModal({
 
   const fail = (result: { error: string; errorKey?: string }) => {
     setError({ text: result.error, key: result.errorKey });
-    if (result.errorKey !== "error.music.genres_invalid") router.refresh();
+    const keepOpen = [
+      "error.music.genres_invalid",
+      "error.music.title_invalid",
+      "error.music.rename_target_exists",
+    ];
+    if (!result.errorKey || !keepOpen.includes(result.errorKey))
+      router.refresh();
   };
 
   const run = async (task: () => Promise<void>) => {
@@ -151,9 +168,27 @@ export default function RetagAlbumModal({
       if (await save(null)) finish();
     });
 
+  const saveTitle = async (value: string | null): Promise<boolean> => {
+    const result = await setMusicAlbumTitleAction(albumId, value);
+    if ("error" in result) {
+      fail(result);
+      return false;
+    }
+    return true;
+  };
+
+  const handleRestoreTitle = () =>
+    run(async () => {
+      if (await saveTitle(null)) finish();
+    });
+
   const handleRetag = () =>
     run(async () => {
       if (changed && !(await save(pending))) return;
+      if (titleChanged) {
+        if (await saveTitle(titleDraft.trim())) finish();
+        return;
+      }
       const result = await retagMusicAlbumAction(albumId);
       if ("error" in result) {
         fail(result);
@@ -184,6 +219,42 @@ export default function RetagAlbumModal({
             </p>
           )}
           <p className="text-gray-600 dark:text-gray-300">{t("body")}</p>
+          <div className="space-y-2">
+            <label
+              htmlFor="retag-album-title"
+              className="font-medium text-gray-800 dark:text-white/90"
+            >
+              {t("albumTitle")}
+            </label>
+            <input
+              id="retag-album-title"
+              type="text"
+              value={titleDraft}
+              autoComplete="off"
+              maxLength={MAX_TITLE_LENGTH}
+              disabled={isPending}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              className="h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-base text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+            />
+            <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+              {t("titleHint")}
+            </p>
+            {titleEdited && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="min-w-0 break-words text-theme-sm text-gray-500 dark:text-gray-400">
+                  {t("catalogTitle", { title: catalogTitle })}
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={handleRestoreTitle}
+                >
+                  {t("restoreTitle")}
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="space-y-2">
             <p className="font-medium text-gray-800 dark:text-white/90">
               {t("genres")}

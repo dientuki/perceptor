@@ -1,10 +1,10 @@
 ---
 title: Music Album Genre Edit and Retag
-spec_version: 0.1.1
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-08
-last_updated: 2026-12-08
-status: Implemented         # Draft | Approved | Implemented | Superseded
+last_updated: 2026-12-12
+status: Implemented         # Draft | Approved | Implemented | Superseded — 0.1.1 and 0.2.0 Implemented 2026-12-12 (AC-14, 15, 18..21 not yet observed live, see pending-acs)
 services: [api, web, worker]
 ---
 
@@ -105,6 +105,51 @@ per retag).
 - [ ] **REQ-15 (Capitalized genre names, added 2026-12-08)**: A genre is stored with its first letter
       in upper case, whether a catalog or a user supplied it; a migration fixes the stored ones.
 
+#### Hand album title (0.2.0)
+
+- [ ] **REQ-16 (Hand album title)**: Any owner of an album must be able to replace its title with
+      one they choose, from the album page's "Actualizar etiquetas" dialog, beside the genres. The
+      title is trimmed and holds 1 to 512 characters. Saving a title equal to the current effective
+      one changes nothing; saving one equal to the catalog title is a reset (REQ-20).
+- [ ] **REQ-17 (Hand title wins)**: While an album has a hand title, its effective title is that
+      title, for every user: the album page, "Mi música", the artist page, the calendar, the new
+      releases carousel, `/downloads` and any filing or retag (`ALBUM` tag) use it. The catalog title
+      stays stored underneath (`MusicAlbum.title`) and is what every catalog matching uses:
+      enrichment, the MusicBrainz match (`142`, `148`), de-duplication and aliases (`150`), a
+      discography re-read (`145`) and the YouTube and torrent searches (`126`, `131`). A hand title
+      never makes a match fail or succeed.
+- [ ] **REQ-18 (Catalog never overwrites the title)**: Enrichment, the metadata backfill, a
+      discography re-read, an edition switch (`148`, `151`) and any later catalog read must never
+      change or remove a hand title, as REQ-3 already says for genres.
+- [ ] **REQ-19 (The album folder is renamed)**: When the album has a library folder
+      (`MusicAlbum.libraryFolder`, fixed at its first filing by `128`), saving a hand title renames
+      that folder with **one `rename` of the directory**: no file is copied, moved one by one,
+      opened or written, and every file keeps its inode. Everything inside goes with it (files
+      Perceptor filed, adopted files, `Disc N/` subfolders, covers, a media server's sidecars);
+      that adopted files change folder this way is accepted (decided 2026-12-12), since their bytes
+      are never touched. The parent (the artist folder or `music_compilations_folder`) never
+      changes; only the last segment is recomputed with `128`'s rule (`albumFolder`, `safeSegment`)
+      from the new title, the year and the library layout in force. When that segment equals the
+      current one, nothing is renamed. Once the rename succeeded, `libraryFolder` and every track's
+      `filePath` under it are updated in one transaction, and only then is the hand title stored.
+      An album with no library folder stores the hand title at once and its first filing uses it.
+      Track file names (`NN Title`) never change.
+- [ ] **REQ-20 (Reset the title)**: Any owner must be able to drop the hand title. The effective
+      title becomes the catalog title with no catalog call, and the folder is renamed by REQ-19's
+      rule to what the catalog title gives.
+- [ ] **REQ-21 (Rename, then retag)**: A title change on an album with a library folder is one
+      retag of the album (REQ-5..REQ-13, same record, same progress and outcome on the album page)
+      whose first step is the folder rename; its tag items, which write the new `ALBUM` tag, are
+      enqueued only after the rename succeeded. Adopted files are renamed with their folder but never
+      retagged (REQ-8), so they keep their old `ALBUM` tag. A rename that fails finishes the retag
+      with no item run, nothing renamed and the title unchanged, and shows the reason. Everything
+      REQ-12 refuses while a retag runs is refused while this one is queued or running, and a title
+      change is refused when REQ-12 would refuse a retag.
+- [ ] **REQ-22 (After a rename)**: After a successful rename, the media server is notified once with
+      the parent folder (so it sees the old folder gone and the new one), whether or not any tag item
+      retagged a file, and every linked phone whose rules cover the album gets its folder rebuilt
+      (`156`), so its links and `.m3u8` playlists follow the new path.
+
 ## Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (Article XII amendment)**: Before any implementation, `docs/constitution.md` Article XII
@@ -132,6 +177,27 @@ per retag).
       (hand list, album, artist, cut, MP3 first), the validation of a hand list, provenance tags
       kept across a rewrite in all four containers (MP3, Ogg/Opus, FLAC, M4A), the cover fallback,
       the post-check mismatch path and that enrichment leaves a hand list unchanged (Article IX).
+- [x] **NFR-7 (Article XII amendment, 0.2.0)**: Before any implementation of REQ-19, Article XII
+      must gain a seventh narrow exception: a music album's library folder may be renamed, only by
+      the title change one of the album's owners asks for (or its reset). One `rename` of the
+      directory inside the same parent, never replacing an existing path, never across filesystems,
+      with no file inside copied, written or deleted. Exception 4's list must also gain the title
+      change as a case of the album retag. The amendment names `setMusicAlbumTitle` as the one `api`
+      operation that creates rename work and the worker's rename job as the one place that renames a
+      library folder. Unlike exceptions 3 and 4, this write is atomic.
+- [ ] **NFR-8 (Rename checks)**: Before renaming, the worker must check that the source is a
+      directory, not a symbolic link, at the recorded `libraryFolder`; that source and target
+      resolve inside the music folder under the library root with the same parent; and that the
+      target does not exist. Any failed check renames nothing. A rename on the same filesystem is
+      atomic, so there is no post-check to fail; an `EXDEV` is a failure, never a copy. The rename
+      runs on the `music-convert` queue (concurrency 1, NFR-3), so no filing, conversion or retag of
+      Perceptor's own runs beside it.
+- [ ] **NFR-9 (Tests where failure is silent, 0.2.0)**: Unit tests must cover the effective-title
+      rule, that every catalog matching path reads the catalog title and not the hand one, that
+      enrichment and an edition switch leave a hand title unchanged, the recomputed folder segment
+      (layouts, year suffix, compilation parent, unchanged segment means no rename), and the worker's
+      refusal of an existing target, a symbolic link, a source outside the music folder and a
+      different parent, against a real `mkdtemp` tree (Article IX).
 
 ## GraphQL Contract Delta
 
@@ -223,6 +289,77 @@ Cross-service rules not in the SDL:
 
 What each consumer does with them:
 
+#### 0.2.0 delta (REQ-16..REQ-22)
+
+```graphql
+type MusicAlbumRetag {
+  # every 0.1.x field unchanged
+  """Set when this retag is a title change (REQ-21); null for a plain retag."""
+  rename: MusicAlbumRename
+}
+
+enum MusicAlbumRenameOutcome { RENAMED UNCHANGED FAILED }
+
+type MusicAlbumRename {
+  fromTitle: String!
+  toTitle: String!
+  """Null while the rename has not run."""
+  outcome: MusicAlbumRenameOutcome
+  reasonKey: String
+}
+
+type MusicAlbum {
+  # `title` now returns the effective title (REQ-17)
+  """The catalog's title, whatever the hand title says."""
+  catalogTitle: String!
+  """True while the album has a hand title (REQ-16)."""
+  titleEdited: Boolean!
+}
+
+"""Worker only (service token)."""
+type MusicAlbumRenameDetails {
+  retagId: Int!
+  outputRoot: String!
+  fromRelative: String!     # the current libraryFolder
+  toRelative: String!       # same parent, recomputed last segment
+}
+
+type Query {
+  musicAlbumRename(retagId: Int!): MusicAlbumRenameDetails!       # service only
+}
+
+type Mutation {
+  """Null restores the catalog title (REQ-20). Returns the album; when it has a library folder
+  the title changes only once the rename succeeds, so read `lastRetag`."""
+  setMusicAlbumTitle(albumId: Int!, title: String): MusicAlbum!
+  musicAlbumRenamed(retagId: Int!, outcome: MusicAlbumRenameOutcome!, reasonKey: String): Boolean!   # service only
+}
+```
+
+- `setMusicAlbumTitle` is user principal only, calls `assertMusicEnabled` and checks ownership,
+  like `setMusicAlbumGenres`. With no library folder it stores (or drops) the hand title and
+  creates no retag. With one, it creates a retag with `rename` set, enqueues one
+  `music-album-rename` job on `music-convert` and returns; the retag's tag items are created and
+  enqueued when `musicAlbumRenamed` reports `RENAMED` or `UNCHANGED`.
+- `api` checks the target does not exist before creating the retag (the library root is mounted
+  read-only in `api`, a `stat` is enough); the worker checks again (NFR-8).
+- `musicAlbumRenamed` is idempotent. With `RENAMED` it updates `libraryFolder`, every track
+  `filePath` under it and the hand title in one transaction; with `FAILED` it finishes the retag
+  with no item and changes nothing. `reasonKey` is required for `FAILED`.
+- `musicAlbumRename` answers `error.music.download_gone` for a removed album; the worker abandons
+  silently.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `setMusicAlbumTitle` with a title empty after trim or longer than 512 characters | `BadRequestException`, new `error.music.title_invalid` | `El título tiene que tener entre 1 y 512 caracteres.` |
+| `setMusicAlbumTitle` whose recomputed folder already exists | `ConflictException`, new `error.music.rename_target_exists` | `Ya existe una carpeta con ese nombre en la biblioteca.` |
+| `setMusicAlbumTitle` while a retag is queued or running, or a track is in flight | `retag_running` / `retag_busy` (existing) | as above |
+| Rename outcome: target appeared, source missing or a symbolic link, outside the music folder | `reasonKey` `error.music.rename_refused` | `No se pudo renombrar la carpeta del álbum; no se cambió nada.` |
+| Rename outcome: the `rename` itself failed (`EXDEV`, `EACCES`, …) | `reasonKey` `error.music.rename_failed` | `No se pudo renombrar la carpeta del álbum.` |
+
+- `web`: the title field sits in the "Actualizar etiquetas" dialog with a "Restaurar" action
+  while `titleEdited`; `title_invalid` and `rename_target_exists` are shown inline and nothing is
+  saved; the outcome of `lastRetag.rename` is shown with the retag's.
 - `web`: `genres_invalid` is shown inline in the genre editor and nothing is saved;
   `retag_running`/`retag_busy` are shown as a notice beside the button, which stays disabled while
   `lastRetag.status` is `QUEUED`/`RUNNING`; failure `reasonKey`s are translated in the outcome list.
@@ -238,6 +375,8 @@ What each consumer does with them:
 | `MusicTrack` | `fileAdopted Boolean` — the file at `filePath` was adopted, not written (REQ-8) | default `false` | Yes, REQ-8's rule: `true` only for a track with a file and no filed download row |
 | `MusicAlbumRetag` (new) | `id`, `albumId` (cascade), `status`, counters, `startedAt`, `finishedAt`, `requestedById` | `finishedAt` nullable | No |
 | `MusicAlbumRetagItem` (new) | `id`, `retagId` (cascade), `trackId` (cascade), `outcome` (nullable), `reasonKey`, `startedAt`, `orphanCount` | `outcome`, `reasonKey`, `startedAt` nullable; `orphanCount` 0 | No |
+| `MusicAlbum` (0.2.0) | `titleOverride String? @db.VarChar(512)` — the hand title (REQ-16) | nullable | No: no album has one yet |
+| `MusicAlbumRetag` (0.2.0) | `renameFromTitle`, `renameToTitle` (VarChar 512, nullable; `renameToTitle` null on a reset means the catalog title), `renameFromFolder`, `renameToFolder` (VarChar 1000), `renameOutcome`, `renameReasonKey` | all nullable; null on a plain retag | No |
 
 ## Acceptance Criteria
 
@@ -287,12 +426,70 @@ redirected to a throwaway folder and `music`/`torrent` off. AC-2, AC-3 and AC-5 
 FLAC/MP3 files at an album's track paths. A name that already exists as a genre keeps its stored
 casing (REQ-1), so typing `Indie Rock` over the catalog's `indie rock` shows `Indie rock`.
 
+### 0.2.0 (hand album title)
+
+- [ ] **AC-14**: Given an album filed under `Music/Beckett/Caller on the Line` with three FLAC
+      tracks filed by Perceptor and one adopted, when an owner sets the title `Caller On The Line
+      (Remaster)` and saves, then `ls -i` shows the folder at `Music/Beckett/Caller On The Line
+      (Remaster)` with every file's inode unchanged and no `Caller on the Line` folder left; the album
+      page shows the new title for a second owner; the outcome reads renamed and 3 retagged, 1
+      skipped; `metaflac --list` on a filed track shows `ALBUM=Caller On The Line (Remaster)` and the
+      adopted file's `sha256sum` is unchanged.
+- [ ] **AC-15**: Given that album, when enrichment, "Volver a buscar en MusicBrainz" or an edition
+      switch runs, then the album page still shows the hand title and the MusicBrainz match still
+      uses `Caller on the Line`.
+- [x] **AC-16**: Given that album, when the owner presses "Restaurar", then the folder is back at
+      `Music/Beckett/Caller on the Line`, the album page shows the catalog title and every filed
+      track's `ALBUM` tag reads it again.
+- [x] **AC-17** (failure): Given a folder `Music/Beckett/Other` already present, when an owner sets
+      the title `Other`, then it is refused with "Ya existe una carpeta con ese nombre en la
+      biblioteca.", no retag is created and nothing on disk changes.
+- [ ] **AC-18** (failure): Given an album with a track `DOWNLOADING`, when an owner changes its
+      title, then it is refused with "Hay pistas de este álbum en proceso…"; given a title change
+      queued, a torrent add for the album is refused with "Ya se están actualizando las etiquetas de
+      este álbum.".
+- [ ] **AC-19** (failure): Given a title change queued, when the target folder is created by hand
+      before the worker reaches it, then the retag finishes with "No se pudo renombrar la carpeta del
+      álbum; no se cambió nada.", no tag item runs and both folders are as they were.
+- [ ] **AC-20**: Given an album registered but never filed, when an owner sets a hand title, then no
+      retag is created, and its first filed track lands under the folder the hand title gives.
+- [ ] **AC-21**: Given a phone whose rules cover the album, when its title changes, then the
+      device folder holds the tracks under the new album folder and its `.m3u8` lists the new paths;
+      the media server received one notification with `Music/Beckett`.
+- [x] **AC-22**: The Article XII check of NFR-7: a `grep` over `services/*/src` shows a directory
+      `rename` under the library root only in the worker's `music-album-rename` job, and
+      `setMusicAlbumTitle` the only `api` operation that creates rename work.
+
+## Amendments
+
+### 0.2.0 — a hand album title, which renames the album folder (2026-12-12)
+
+Asked by the author: an album's title is sometimes not the one the user wants in the library, and
+0.1.x only let genres be edited. REQ-16..REQ-22, NFR-7..NFR-9 and AC-14..AC-22 are new; the
+"Editing any other tag by hand" and "Moving or renaming files" items of Out of Scope narrowed to
+match. Decided with the author on 2026-12-12:
+
+- the folder is renamed with one `rename` of the directory, never file by file, and everything in
+  it goes along, adopted files included (their bytes are never touched, but they are not retagged
+  either);
+- a hand title wins over every catalog read, as the hand genres do, and catalog matching keeps
+  using the catalog title;
+- only the album title: year, track titles and album artist stay catalog-only.
+
+Choices made while writing, open to the author's review: the new segment is recomputed with the
+layout in force at rename time (an album filed before a layout change gains or loses the year
+suffix on rename); a reset renames back to what the catalog title gives now, not to the folder the
+album first had.
+
+This needs a constitution amendment (NFR-7, Article XII, seventh exception) before
+implementation, and reverses `128`/`154`'s "an album's folder never moves" for this one case.
+
 ## Out of Scope
 
 - **Library-wide or per-artist retag.** Only the album button, as decided on 2026-12-08. A
   Settings → Música "retag everything" in the shape of `123` would be its own spec.
-- **Editing any other tag by hand** (title, year, artist names). Only genres get a hand list; every
-  other tag comes from the catalog data as today.
+- **Editing any other tag by hand** (year, track titles, artist names). Only genres (0.1.0) and
+  the album title (0.2.0) get a hand value; every other tag comes from the catalog data as today.
 - **Hand genres for an artist.** The artist's genres are only the fallback for an album without its
   own; editing the album covers the case that prompted this.
 - **Refreshing genres from MusicBrainz.** No new catalog read: the retag uses what is stored.
@@ -300,6 +497,9 @@ casing (REQ-1), so typing `Indie Rock` over the catalog's `indie rock` shows `In
 - **Copy-and-rename writing.** The write is in place by decision (2026-12-08), accepting the
   non-atomic risk exception 3 already accepts; a crash-safe copy would need room for a second copy
   of every file.
-- **Moving or renaming files.** A retag never changes a path, even if a corrected title would now
-  produce a different file name under `128`'s layout.
+- **Moving or renaming files.** A retag never changes a file's name, even if a corrected title
+  would now produce a different file name under `128`'s layout. The one path that changes is the
+  album folder itself, by a title change (REQ-19), with one directory `rename`.
+- **Changing the artist folder.** A title change never moves the album to another parent; a
+  corrected artist name or compilation flag still never moves a folder (`154`).
 - **Video files.** `123`'s migration already covers Perceptor's Matroska tags.

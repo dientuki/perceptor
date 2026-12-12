@@ -4389,6 +4389,75 @@ Also: `genres: null` resets to the catalog (an empty list is `genres_invalid`); 
 points; `total` counts adopted tracks. Job: `music-retag`, `{ retagItemId }`, on `music-convert`.
 Detail: `features/144-music-album-retag/spec.md`.
 
+### 0.2.0 — hand album title
+
+```graphql
+type MusicAlbumRetag {
+  # every 0.1.x field unchanged
+  """Set when this retag is a title change (REQ-21); null for a plain retag."""
+  rename: MusicAlbumRename
+}
+
+enum MusicAlbumRenameOutcome { RENAMED UNCHANGED FAILED }
+
+type MusicAlbumRename {
+  fromTitle: String!
+  toTitle: String!
+  """Null while the rename has not run."""
+  outcome: MusicAlbumRenameOutcome
+  reasonKey: String
+}
+
+type MusicAlbum {
+  # `title` now returns the effective title (REQ-17)
+  """The catalog's title, whatever the hand title says."""
+  catalogTitle: String!
+  """True while the album has a hand title (REQ-16)."""
+  titleEdited: Boolean!
+}
+
+"""Worker only (service token)."""
+type MusicAlbumRenameDetails {
+  retagId: Int!
+  outputRoot: String!
+  fromRelative: String!     # the current libraryFolder
+  toRelative: String!       # same parent, recomputed last segment
+}
+
+type Query {
+  musicAlbumRename(retagId: Int!): MusicAlbumRenameDetails!       # service only
+}
+
+type Mutation {
+  """Null restores the catalog title (REQ-20). Returns the album; when it has a library folder
+  the title changes only once the rename succeeds, so read `lastRetag`."""
+  setMusicAlbumTitle(albumId: Int!, title: String): MusicAlbum!
+  musicAlbumRenamed(retagId: Int!, outcome: MusicAlbumRenameOutcome!, reasonKey: String): Boolean!   # service only
+}
+```
+
+- `title: null` resets to the catalog title. The title changes only inside `musicAlbumRenamed`'s
+  transaction (`libraryFolder`, every track `filePath` under it and the hand title together); an
+  album with no library folder stores or drops it at once and creates no retag.
+- A retag with `rename` set has no items until `musicAlbumRenamed` reports `RENAMED` or `UNCHANGED`;
+  `api` settles `UNCHANGED` itself (same last segment) with no worker job. `FAILED` finishes the
+  retag with no item and changes nothing; `reasonKey` is required for it.
+- Job: `music-album-rename`, `{ retagId: number }`, on `music-convert`. `musicAlbumRenamed` is
+  idempotent. `musicAlbumRename` answers `error.music.download_gone` for a removed album; the worker
+  abandons silently.
+- `api` checks the target does not exist before creating the retag (a `stat`; the root is read-only
+  there); the worker checks again (NFR-8).
+
+| Condition | Error | Message the user sees |
+| :-- | :-- | :-- |
+| `setMusicAlbumTitle` with a title empty after trim or longer than 512 characters | `BadRequestException`, `error.music.title_invalid` | `El título tiene que tener entre 1 y 512 caracteres.` |
+| `setMusicAlbumTitle` whose recomputed folder already exists | `ConflictException`, `error.music.rename_target_exists` | `Ya existe una carpeta con ese nombre en la biblioteca.` |
+| `setMusicAlbumTitle` while a retag is queued or running, or a track is in flight | `retag_running` / `retag_busy` (existing) | as above |
+| Rename outcome: target appeared, source missing or a symbolic link, outside the music folder | `reasonKey` `error.music.rename_refused` | `No se pudo renombrar la carpeta del álbum; no se cambió nada.` |
+| Rename outcome: the `rename` itself failed (`EXDEV`, `EACCES`, …) | `reasonKey` `error.music.rename_failed` | `No se pudo renombrar la carpeta del álbum.` |
+
+Detail: `features/144-music-album-retag/spec.md` § 0.2.0 delta.
+
 ## 145 — Music discography refresh
 
 ```graphql

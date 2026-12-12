@@ -28,6 +28,7 @@ import type {
   MusicAlbumGenresResult,
   MusicAlbumRetagResult,
   MusicAlbumSort,
+  MusicAlbumTitleResult,
   MusicArtist,
   MusicArtistRefreshResult,
   MusicAutoAcquireResult,
@@ -116,6 +117,12 @@ const RETAG_FIELDS = `
   }
   startedAt
   finishedAt
+  rename {
+    fromTitle
+    toTitle
+    outcome
+    reasonKey
+  }
 `;
 
 // Spec 146, REQ-9
@@ -271,6 +278,8 @@ const MUSIC_ALBUM_QUERY = `
       downloadedTrackCount
       otherOwners
       genresEdited
+      catalogTitle
+      titleEdited
       compilation
       deviceIds
       lastRetag {
@@ -380,6 +389,16 @@ const SET_MUSIC_ALBUM_GENRES_MUTATION = `
     setMusicAlbumGenres(albumId: $albumId, genres: $genres) {
       id
       genres
+    }
+  }
+`;
+
+// Spec 144, REQ-16 REQ-20
+const SET_MUSIC_ALBUM_TITLE_MUTATION = `
+  mutation SetMusicAlbumTitle($albumId: Int!, $title: String) {
+    setMusicAlbumTitle(albumId: $albumId, title: $title) {
+      id
+      title
     }
   }
 `;
@@ -747,6 +766,20 @@ export async function setMusicAlbumGenresAction(
   if (!album) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true, genres: album.genres };
+}
+
+// Spec 144, REQ-16 REQ-20 REQ-21
+export async function setMusicAlbumTitleAction(
+  albumId: string,
+  title: string | null,
+): Promise<MusicAlbumTitleResult> {
+  const result = await runMutation<{
+    setMusicAlbumTitle: { id: number; title: string } | null;
+  }>(SET_MUSIC_ALBUM_TITLE_MUTATION, { albumId: Number(albumId), title });
+  if ("error" in result) return result;
+  if (!result.data.setMusicAlbumTitle) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
 }
 
 // Spec 154, REQ-4 REQ-7

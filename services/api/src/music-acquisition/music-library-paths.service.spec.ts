@@ -20,6 +20,7 @@ type Album = {
   id: number;
   libraryFolder: string | null;
   title: string;
+  titleOverride?: string | null;
   firstReleaseDate: string | null;
   compilation?: boolean;
   artist: { name: string; mbid: string };
@@ -159,8 +160,78 @@ describe('MusicLibraryPathsService', () => {
       await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/Discovery');
     });
 
+    // Spec 144, REQ-17 AC-20
+    it('files an unfiled album under its hand title, not the catalog one', async () => {
+      albums[0].titleOverride = 'Nueva';
+
+      await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/Nueva');
+    });
+
     it('refuses a folder that would go through a symlink pointing outside the root', async () => {
       await expect(service.folderFor(2)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  // These tests exist because the rename target is the one folder name the worker is told to
+  // create: a parent re-derived from the artist name instead of the stored folder, a year suffix
+  // lost, or an unchanged segment reported as a change would rename into the wrong place or make
+  // a pointless rename, with no error anywhere (Spec 144, REQ-19).
+  describe('renamedFolder', () => {
+    it.each([
+      ['perceptor', 'Music/Daft Punk/Homework'],
+      ['album_year', 'Music/Daft Punk/Homework (2001)'],
+      ['disc_folders', 'Music/Daft Punk/Homework (2001)'],
+    ])('recomputes only the last segment under the %s layout', async (layout, to) => {
+      albums[0].libraryFolder = 'Music/Daft Punk/Discovery';
+      settings.music_library_layout = layout;
+
+      await expect(service.renamedFolder(1, 'Homework')).resolves.toEqual({
+        from: 'Music/Daft Punk/Discovery',
+        to,
+      });
+    });
+
+    it('keeps the stored parent, including a case-folded artist folder', async () => {
+      albums[0].libraryFolder = 'Music/daft punk/Discovery';
+
+      await expect(service.renamedFolder(1, 'Homework')).resolves.toEqual({
+        from: 'Music/daft punk/Discovery',
+        to: 'Music/daft punk/Homework',
+      });
+    });
+
+    it('keeps a compilation under its folder', async () => {
+      albums[0].libraryFolder = 'Music/Recopilaciones/Hits';
+      albums[0].compilation = true;
+
+      await expect(service.renamedFolder(1, 'Greatest')).resolves.toEqual({
+        from: 'Music/Recopilaciones/Hits',
+        to: 'Music/Recopilaciones/Greatest',
+      });
+    });
+
+    it('answers null when the segment does not change', async () => {
+      albums[0].libraryFolder = 'Music/Daft Punk/Discovery';
+
+      await expect(service.renamedFolder(1, 'Discovery')).resolves.toBeNull();
+    });
+
+    it('answers null for an album with no library folder', async () => {
+      await expect(service.renamedFolder(1, 'Homework')).resolves.toBeNull();
+    });
+  });
+
+  describe('targetTaken', () => {
+    it('reads an existing folder as taken', async () => {
+      await expect(service.targetTaken('Music/Daft Punk/Discovery', 'Music/Metallica/SM')).resolves.toBe(true);
+    });
+
+    it('reads a missing folder as free', async () => {
+      await expect(service.targetTaken('Music/Daft Punk/Homework', 'Music/Daft Punk/Discovery')).resolves.toBe(false);
+    });
+
+    it('reads the source itself (same device and inode) as free, for a case-only rename', async () => {
+      await expect(service.targetTaken('Music/Daft Punk/Discovery', 'Music/Daft Punk/Discovery')).resolves.toBe(false);
     });
   });
 

@@ -127,6 +127,12 @@ export const MESSAGES_EN: Record<string, string> = {
     "The file's audio changed while writing the tags; check it by hand.",
   [ERROR_KEYS.MUSIC_RETAG_FAILED]: 'The tags could not be written.',
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
+  [ERROR_KEYS.MUSIC_TITLE_INVALID]: 'The title must be between 1 and 512 characters.',
+  [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
+    'A folder with that name already exists in the library.',
+  [ERROR_KEYS.MUSIC_RENAME_REFUSED]:
+    'The album folder could not be renamed; nothing was changed.',
+  [ERROR_KEYS.MUSIC_RENAME_FAILED]: 'The album folder could not be renamed.',
   [ERROR_KEYS.MUSIC_COVER_REWORK_RUNNING]:
     "The library's covers are already being redone.",
   [ERROR_KEYS.MUSIC_CLEAN_RUNNING]:

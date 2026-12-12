@@ -108,6 +108,13 @@ const DEFAULTS: Record<string, Row> = {
     coverOnly: false,
     noCover: 0,
     coverReworkId: null,
+    // Spec 144, REQ-21
+    renameFromTitle: null,
+    renameToTitle: null,
+    renameFromFolder: null,
+    renameToFolder: null,
+    renameOutcome: null,
+    renameReasonKey: null,
   },
   musicAlbumRetagItem: {
     outcome: null,

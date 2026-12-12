@@ -719,8 +719,9 @@ describe('MusicLibraryService', () => {
 
       const { where } = prisma.musicAlbum.count.mock.calls[0][0];
       expect(where).toMatchObject(owned);
-      expect(where.AND[0].OR.slice(0, 2)).toEqual([
+      expect(where.AND[0].OR.slice(0, 3)).toEqual([
         { title: { contains: 'beck' } },
+        { titleOverride: { contains: 'beck' } },
         { artist: { name: { contains: 'beck' } } },
       ]);
     });

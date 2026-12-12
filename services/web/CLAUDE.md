@@ -1256,6 +1256,7 @@ The `subtitles` tab of `SettingsForm.tsx` renders `components/subtitle-providers
 The album page's owner column has `RetagAlbumButton` (modal: ordered genre editor, reset, retag) and
 `AlbumRetagStatus`, which calls `router.refresh()` every 4 s only while a run is queued or running.
 `album.genres` is already the effective list; `web` computes nothing.
+`album.title` is the effective title; `catalogTitle` feeds the torrent search prefill (`AlbumAcquisitionButtons`). The retag dialog has a title input with "Restaurar" while `titleEdited`; saving a changed title starts the retag itself (the dialog does not also call `retagMusicAlbum`), and `title_invalid`/`rename_target_exists` show inline. `AlbumRetagStatus` shows the rename line and no counters while `total` is 0 (`144` 0.2.0).
 The modal autocompletes from a native `<datalist>` (the artist's and the library's genres) and offers
 the artist's genres, its own plus its albums', as one-click chips.
 

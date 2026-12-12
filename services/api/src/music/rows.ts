@@ -5,6 +5,7 @@ import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
 import { MusicTrackArtist } from './entities/music-track-artist.entity';
 import { parseCreditedArtists } from './track-artists';
+import { effectiveAlbumTitle } from './album-title';
 
 export const GENRE_INCLUDE = {
   genres: { select: { votes: true, genre: { select: { name: true } } } },
@@ -64,7 +65,10 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     sourceId: row.sourceId,
     sourceUrl: row.sourceUrl,
     enrichedFrom: catalogSources(row.enrichedFrom),
-    title: row.title,
+    // Spec 144, REQ-17
+    title: effectiveAlbumTitle(row),
+    catalogTitle: row.title,
+    titleEdited: row.titleOverride != null,
     artistId: row.artistId,
     primaryType: row.primaryType,
     secondaryTypes: jsonStrings(row.secondaryTypes),

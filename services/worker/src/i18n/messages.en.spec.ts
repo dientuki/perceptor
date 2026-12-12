@@ -76,6 +76,8 @@ const KNOWN_PARAMS: Record<string, Record<string, string | number>> = {
   [errorKeys.ERROR_MUSIC_RETAG_UNWRITABLE]: {},
   [errorKeys.ERROR_MUSIC_RETAG_AUDIO_CHANGED]: {},
   [errorKeys.ERROR_MUSIC_RETAG_FAILED]: {},
+  [errorKeys.ERROR_MUSIC_RENAME_REFUSED]: {},
+  [errorKeys.ERROR_MUSIC_RENAME_FAILED]: {},
   [errorKeys.ERROR_MUSIC_CLEAN_REFUSED]: {},
   [errorKeys.ERROR_MUSIC_CLEAN_FAILED]: {},
   [errorKeys.ERROR_MUSIC_SYNC_LINK_FAILED]: {},

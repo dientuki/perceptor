@@ -23,6 +23,7 @@ import {
   MUSIC_FILE_JOB,
   MUSIC_TORRENT_SCAN_JOB,
   MUSIC_RETAG_JOB,
+  MUSIC_ALBUM_RENAME_JOB,
   MUSIC_CLEAN_JOB,
   MUSIC_DEVICE_REBUILD_JOB,
 } from './queue/types';
@@ -41,6 +42,7 @@ import type {
   MusicFileJob,
   MusicTorrentScanJob,
   MusicRetagJob,
+  MusicAlbumRenameJob,
   MusicCleanJob,
   MusicDeviceRebuildJob,
 } from './queue/types';
@@ -56,6 +58,7 @@ import { handleMusicConvert } from './jobs/music-convert.job';
 import { handleMusicFile } from './jobs/music-file.job';
 import { handleMusicTorrentScan } from './jobs/music-torrent-scan.job';
 import { handleMusicRetag } from './jobs/music-retag.job';
+import { handleMusicAlbumRename } from './jobs/music-album-rename.job';
 import { handleMusicClean } from './jobs/music-clean.job';
 import { handleMusicDeviceRebuild } from './jobs/music-device-rebuild.job';
 import { cancelEncode, musicConvertCancellation } from './encode/cancellation';
@@ -292,12 +295,13 @@ async function main() {
     },
   );
 
-  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012; Spec 144, REQ-5 NFR-3; Spec 146, NFR-1; Spec 156, REQ-7
+  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012; Spec 144, REQ-5 REQ-19 NFR-3; Spec 146, NFR-1; Spec 156, REQ-7
   const musicConvertWorker = new Worker<
     | MusicConvertJob
     | MusicFileJob
     | MusicTorrentScanJob
     | MusicRetagJob
+    | MusicAlbumRenameJob
     | MusicCleanJob
     | MusicDeviceRebuildJob
   >(
@@ -317,6 +321,10 @@ async function main() {
       }
       if (job.name === MUSIC_RETAG_JOB) {
         await handleMusicRetag(job as Job<MusicRetagJob>);
+        return;
+      }
+      if (job.name === MUSIC_ALBUM_RENAME_JOB) {
+        await handleMusicAlbumRename(job as Job<MusicAlbumRenameJob>);
         return;
       }
       if (job.name === MUSIC_CLEAN_JOB) {

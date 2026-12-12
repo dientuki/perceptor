@@ -7,7 +7,7 @@ import {
   ResolveField,
   Resolver,
 } from '@nestjs/graphql';
-import { MusicRetagOutcome } from '@prisma/client';
+import { MusicAlbumRenameOutcome, MusicRetagOutcome } from '@prisma/client';
 import { AllowService } from '@/auth/decorators/allow-service.decorator';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
@@ -16,6 +16,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicAlbum } from '@/music/entities/music-album.entity';
 import { MusicRetagService } from './music-retag.service';
 import {
+  MusicAlbumRenameDetails,
   MusicAlbumRetag,
   MusicRetagItemDetails,
 } from './entities/music-album-retag.entity';
@@ -99,5 +100,31 @@ export class MusicRetagResolver {
   ): Promise<boolean> {
     requireService(principal);
     return this.retags.finished(id, outcome, reasonKey ?? null);
+  }
+
+  // Spec 144, REQ-19 NFR-8
+  @AllowService()
+  @Query(() => MusicAlbumRenameDetails, { name: 'musicAlbumRename' })
+  musicAlbumRename(
+    @Args('retagId', { type: () => Int }) retagId: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<MusicAlbumRenameDetails> {
+    requireService(principal);
+    return this.retags.claimRename(retagId);
+  }
+
+  // Spec 144, REQ-19 REQ-21
+  @AllowService()
+  @Mutation(() => Boolean, { name: 'musicAlbumRenamed' })
+  musicAlbumRenamed(
+    @Args('retagId', { type: () => Int }) retagId: number,
+    @Args('outcome', { type: () => MusicAlbumRenameOutcome })
+    outcome: MusicAlbumRenameOutcome,
+    @Args('reasonKey', { type: () => String, nullable: true })
+    reasonKey: string | null | undefined,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<boolean> {
+    requireService(principal);
+    return this.retags.renamed(retagId, outcome, reasonKey ?? null);
   }
 }

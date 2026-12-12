@@ -93,6 +93,10 @@ export const ERROR_KEYS = {
   MUSIC_RETAG_AUDIO_CHANGED: 'error.music.retag_audio_changed',
   MUSIC_RETAG_FAILED: 'error.music.retag_failed',
   MUSIC_RETAG_INTERRUPTED: 'error.music.retag_interrupted',
+  MUSIC_TITLE_INVALID: 'error.music.title_invalid',
+  MUSIC_RENAME_TARGET_EXISTS: 'error.music.rename_target_exists',
+  MUSIC_RENAME_REFUSED: 'error.music.rename_refused',
+  MUSIC_RENAME_FAILED: 'error.music.rename_failed',
   // Spec 153, REQ-11
   MUSIC_COVER_REWORK_RUNNING: 'error.music.cover_rework_running',
   // Spec 146, REQ-7 REQ-9

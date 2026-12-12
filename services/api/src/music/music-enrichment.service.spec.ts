@@ -501,6 +501,40 @@ describe('MusicEnrichmentService', () => {
       expect((links as any).linkMatchedRelease).toHaveBeenCalledWith(1, 'artist-9');
     });
 
+    // This block exists because of the hand title (Spec 144, REQ-17 REQ-18 NFR-9): a matcher
+    // reading it would search MusicBrainz for what the owner typed and silently fail or pick
+    // another release, and enrichment writing it back would erase the owner's choice.
+    describe('hand album title', () => {
+      it('searches MusicBrainz with the catalog title and never writes the hand title', async () => {
+        Object.assign(row, {
+          source: MusicCatalogSource.SPOTIFY,
+          editionSourceId: null,
+          title: 'Roots',
+          titleOverride: 'My own name for it',
+          artist: { name: 'Beckett', source: MusicCatalogSource.SPOTIFY, catalogLinks: [] },
+        });
+        catalog.enabledSources.mockResolvedValue([MUSICBRAINZ]);
+        Object.assign(prisma, {
+          musicArtistCatalogLink: { findMany: jest.fn().mockResolvedValue([]) },
+        });
+        Object.assign(links, { linkMatchedRelease: jest.fn() });
+        const search = jest.fn().mockResolvedValue([
+          { mbid: MBID, title: 'Roots', artistName: 'Beckett', artistMbid: 'artist-9' },
+        ]);
+        musicBrainz.searchAlbumReleaseGroups = search;
+
+        await service.enrich(5);
+
+        expect(search).toHaveBeenCalled();
+        expect(search.mock.calls.map(([title]) => title)).toEqual(['Roots']);
+        expect(writes()).toContainEqual(expect.objectContaining({ editionMbid: 'release-1' }));
+        for (const data of writes()) {
+          expect(data).not.toHaveProperty('titleOverride');
+          expect(data).not.toHaveProperty('title');
+        }
+      });
+    });
+
     // Spec 142, REQ-23
     it('searches and matches a title that starts with the artist name MusicBrainz leaves out', async () => {
       Object.assign(row, {

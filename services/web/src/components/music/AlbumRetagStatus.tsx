@@ -46,11 +46,34 @@ export default function AlbumRetagStatus({ retag }: Props) {
     ["failed", retag.failed, "error"],
   ] as const;
 
+  const { rename } = retag;
+  const showCounters = !(rename && retag.total === 0);
+
   return (
     <section className="space-y-2 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800">
       <h2 className="font-medium text-gray-800 dark:text-white/90">
         {t(coverOnly ? "coverTitle" : "title")}
       </h2>
+      {rename && (
+        <div className="space-y-1">
+          <p className="break-words text-gray-700 dark:text-gray-300">
+            {t("renameArrow", { from: rename.fromTitle, to: rename.toTitle })}
+          </p>
+          {rename.outcome === null && (
+            <p className="text-gray-700 dark:text-gray-300">{t("renaming")}</p>
+          )}
+          {rename.outcome === "FAILED" && (
+            <p role="alert" className="text-error-500">
+              {translateErrorKey(
+                tErrors,
+                rename.reasonKey ?? undefined,
+                undefined,
+                t("failureGeneric"),
+              )}
+            </p>
+          )}
+        </div>
+      )}
       {inFlight ? (
         <div role="status" className="flex flex-wrap items-center gap-3">
           <Badge color="info">
@@ -62,12 +85,14 @@ export default function AlbumRetagStatus({ retag }: Props) {
                   : "running",
             )}
           </Badge>
-          <span className="text-gray-700 tabular-nums dark:text-gray-300">
-            {t("progress", {
-              processed: retag.processed,
-              total: retag.total,
-            })}
-          </span>
+          {showCounters && (
+            <span className="text-gray-700 tabular-nums dark:text-gray-300">
+              {t("progress", {
+                processed: retag.processed,
+                total: retag.total,
+              })}
+            </span>
+          )}
         </div>
       ) : (
         <>
@@ -78,13 +103,15 @@ export default function AlbumRetagStatus({ retag }: Props) {
               })}
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            {counts.map(([key, value, color]) => (
-              <Badge key={key} color={color}>
-                {t(`counts.${key}`, { count: value })}
-              </Badge>
-            ))}
-          </div>
+          {showCounters && (
+            <div className="flex flex-wrap items-center gap-2">
+              {counts.map(([key, value, color]) => (
+                <Badge key={key} color={color}>
+                  {t(`counts.${key}`, { count: value })}
+                </Badge>
+              ))}
+            </div>
+          )}
           {coverOnly && retag.noCover > 0 && (
             <p className="text-gray-700 dark:text-gray-300">
               {t("noCoverNote")}
