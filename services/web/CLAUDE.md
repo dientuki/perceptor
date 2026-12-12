@@ -804,6 +804,8 @@ The removals still work while music is off, but only through the API, since the 
 
 Since `125` 0.2.0, `/music` lists downloaded albums only (`api` filters; `web` changes just the empty-state copy). The artist page's groups are `ArtistAlbumGroup` client accordions (`src/lib/music-artist-groups.ts` holds `isDownloadedAlbum`, `groupOf`, `groupAlbums`): the header shows `N de M bajados` and a Bajado/Todo filter, open on Bajado when the group has a downloaded album, closed on Todo with Bajado disabled otherwise; the first group is always open.
 
+Since `125` 0.6.0, the artist page orders each group newest first with `compareNewestFirst` (`src/lib/music-artist-groups.ts`: `firstReleaseDate` padded to a day, else `year-01-01`, undated last, then title A to Z, then id; `Aparece en` too). An own-album card shows its genres as small `MusicGenreChips` under the status badge and no artist name; an `Aparece en` card keeps the name. A grid/list switch (`ArtistAlbumView`, a client provider above the groups) is remembered in the `perceptor_music_artist_view` cookie (`src/lib/music-artist-view.ts`): the page reads it with `cookies()` and passes `initialView`, the browser writes it through `document.cookie`, and anything but `list` reads as `grid`. Each `ArtistAlbumGroup` item carries a `card` and a `row` (`AlbumRow`) and renders by the provider's view; open and filter state are untouched.
+
 **No `MediaCard`/`MediaList`/`MediaResultAction` for music.** They route by `mediaType`, and music
 has none. Music has its own components in `src/components/music/`:
 
@@ -814,7 +816,7 @@ has none. Music has its own components in `src/components/music/`:
   images (`MusicArtist.logoUrl`/`thumbUrl`) go through `src/lib/artist-image.ts`'s
   `allowedArtistImage` (https on `assets.fanart.tv`/`r2.theaudiodb.com`, both in `next.config.ts`
   `remotePatterns`): `ArtistCard` tries thumb → logo → microphone, and the artist page's
-  `ArtistHeader` tries logo (name kept as the `sr-only` heading) → thumb beside the name → today's
+  `ArtistHeader` tries logo with the name as a visible heading below it → thumb beside the name → name only, today's
   `PageBreadcrumb`. Since `130` 0.2.0 the `/search` artist cards pass the same pair from
   `searchMusic` (`null` until `api`'s background lookup lands; no polling). Settings → Música's `MusicArtworkPanel` edits `fanart_client_key`
   (since `133` the one fanart.tv key the installation uses, no project key behind it) and

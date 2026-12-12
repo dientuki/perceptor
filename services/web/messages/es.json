@@ -1600,7 +1600,12 @@
         "DISCOGRAPHY_OVERLAP": "coincide la discografía"
       },
       "refreshDiscography": "Actualizar discografía",
-      "appearsOn": "Aparece en"
+      "appearsOn": "Aparece en",
+      "view": {
+        "label": "Vista",
+        "grid": "Vista de grilla",
+        "list": "Vista de lista"
+      }
     },
     "album": {
       "reenrich": "Volver a buscar en MusicBrainz",

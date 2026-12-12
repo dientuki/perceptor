@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import MusicCover from "@/components/music/MusicCover";
+import MusicGenreChips from "@/components/music/MusicGenreChips";
 
 type Props = {
   title: string;
-  artistName: string;
+  artistName: string | null;
   year: number | null;
   typeLabel: string | null;
   coverUrl: string | null;
@@ -12,6 +13,7 @@ type Props = {
   action?: ReactNode;
   badge?: ReactNode;
   catalog?: ReactNode;
+  genres?: string[];
 };
 
 const COVER_SIZES = "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw";
@@ -27,6 +29,7 @@ export default function AlbumCard({
   action,
   badge,
   catalog,
+  genres = [],
 }: Props) {
   const cover = <MusicCover src={coverUrl} alt={title} sizes={COVER_SIZES} />;
   const meta = [year, typeLabel].filter((part) => part !== null).join(" · ");
@@ -44,6 +47,11 @@ export default function AlbumCard({
         {badge && <div className="absolute left-2 top-2">{badge}</div>}
       </div>
       {action}
+      {genres.length > 0 && (
+        <div className="mt-2 px-1">
+          <MusicGenreChips genres={genres} size="sm" />
+        </div>
+      )}
       <div className="mt-3 px-1">
         <h3
           className="line-clamp-2 font-semibold text-black dark:text-white"
@@ -51,12 +59,14 @@ export default function AlbumCard({
         >
           {title}
         </h3>
-        <p
-          className="line-clamp-1 text-base text-gray-500 dark:text-gray-400"
-          title={artistName}
-        >
-          {artistName}
-        </p>
+        {artistName !== null && (
+          <p
+            className="line-clamp-1 text-base text-gray-500 dark:text-gray-400"
+            title={artistName}
+          >
+            {artistName}
+          </p>
+        )}
         {meta && (
           <p className="text-theme-sm text-gray-500 dark:text-gray-400">
             {meta}

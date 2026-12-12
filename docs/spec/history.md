@@ -23,6 +23,40 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-12: `130-music-artist-images` 0.3.0 (implemented; AC-20 ticked, AC-19 only partly observed)
+
+`web` only: `ArtistHeader`'s logo branch renders the artist's name as a visible `h2` below the logo
+instead of an `sr-only` one; `alt={name}` is kept. One file, no test owed (markup only).
+
+- `bin/cli web npx --no -- tsc --noEmit`: 0 errors. `bin/comments web`: PASS (821 locators resolved).
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1620 keys. No migration, no contract change.
+- `bin/npm web run lint` is the repo-wide script (133 errors, 65 warnings before this change, none in this file); biome on `ArtistHeader.tsx` alone: no findings.
+- Live pass on the dev stack: UB40 (logo) shows one visible `h2`; with its `logoUrl` set to a 404 the page fell back to the thumb with one `h2` and no broken image (restored afterwards); Dance With the Dead (no images in dev) shows its name once.
+- Not observed: LukHash is not registered in dev; the logo `alt` stays the name, decided by the user on 2026-12-12.
+
+## 2026-12-12: `125-music-catalog` 0.6.0 (implemented; AC-29 ticked, AC-26 to AC-28 and AC-30 only partly observed)
+
+`web` only: the artist page orders every group newest first (`compareNewestFirst`: `firstReleaseDate`
+padded to a day, else the year, undated last, then title, then id), cards show genres and drop the
+artist name on own albums, and a grid/list switch is kept in the `perceptor_music_artist_view`
+cookie. `api`, `worker` and `music` unchanged; `git diff services/api` is empty, no migration, no
+contract change.
+
+- `tsc --noEmit` (web): 0 errors. `check-messages`: OK, 1620 keys. `bin/comments web`: PASS (819 locators).
+  Run from a throwaway `node:24-alpine` container as uid 1000, since no stack was up then.
+- Live pass in the dev stack (`localhost:3000`): the switch writes the cookie, another artist opens in
+  list, the cookie survives sign-out and sign-in, a hand-set `bogus` value renders the grid, an
+  `Aparece en` row keeps the artist name, its track list and genres. The comparator was run on a
+  mixed list (full date, month, year only, year column only, undated, equal dates): order as specified.
+- Dance With the Dead (Apple Music id 1023072870, 9 albums) registered afterwards: Albums opens with
+  *Driven to Madness* and ends with *Out of Body*, the three 2014 albums follow `firstReleaseDate`,
+  own cards show genres and no artist name, and a view switch keeps the same 8 cards and open group.
+- *Blackout* (3 tracks, Apple Music) downloaded to `Music-dev` and filed `COMPLETED`: the page then shows
+  `1 of 10 downloaded` with Bajado active on that group and Todo on the others, and switching to list
+  and back leaves every count, filter and open group unchanged (AC-30 ticked).
+- Not observed: an album with no date and no year, an `Aparece en` group with several albums, hand-set
+  genres, and the add button from a row.
+
 ## 2026-12-11: `157-music-filing-awaits-enrichment` (implemented; 2 of 9 ACs ticked, live pass partial)
 
 `api`, `web`: an Apple or Spotify album's tracks are filed only once MusicBrainz enrichment has

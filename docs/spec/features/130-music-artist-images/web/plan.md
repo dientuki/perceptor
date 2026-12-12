@@ -1,7 +1,7 @@
 ---
 title: Music artist images — web slice
 service: web
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 status: Implemented
 ---
 
@@ -119,3 +119,37 @@ and an artist with nothing shows the microphone with no broken image. Never run
 - No polling and no refetch: a search with no image yet shows the placeholder (REQ-14).
 - Done when: web typecheck 0 errors, `bin/comments web` PASS, `check-messages` unchanged, and a
   live search shows the placeholder first and the image on the second search.
+
+## Amendment 0.3.0 — the artist's name is always visible
+
+Scope: spec REQ-7 as amended, AC-19, AC-20. One file:
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/components/music/ArtistHeader.tsx` | Modified | logo branch: drop the `sr-only` `h2`; render the logo box, then `<h2 className={HEADING_CLASS}>{name}</h2>` below it (a small top gap, e.g. a `space-y-2` wrapper). Keep `alt={name}` on the logo. Update the locator to `// Spec 130, REQ-7 REQ-8 AC-2 AC-19 AC-20; Spec 154, REQ-14` |
+
+Reuse, do not duplicate:
+
+- `HEADING_CLASS` in the same file: the visible heading of the logo branch must look exactly like
+  the thumb branch's (spec: "same style as the heading shown beside the thumb").
+- `MusicCover`'s `onExhausted` and the existing `logoFailed` state: they already move a broken
+  logo to the thumb branch, which already shows the name. Do not add a second fallback.
+
+Steps:
+
+1. Edit the logo branch as above. Leave the thumb and no-image branches, `layout()`, `actions`,
+   `footer` and `empty` untouched.
+2. Confirm every branch renders exactly one element carrying the name as a heading (the `h2`, or
+   `PageBreadcrumb`'s `h2` in the no-image branch).
+
+Not in scope: `app/(dashboard)/music/artists/[id]/page.tsx` (no change needed; `125` 0.6.0 edits
+the album list on that page), `ArtistCard`, search results, any copy in `messages/*.json` (the
+name is data, not copy).
+
+Tests: no component test runner exists in `web` (see § Tests above); the units owed coverage under
+Article IX are none, the change is markup only. Covered by AC-19/AC-20 in the manual pass of
+`../plan.md` § Amendment 0.3.0.
+
+Done when: web typecheck 0 errors, `bin/npm web run lint` clean, `bin/comments web` PASS, and the
+manual pass shows the name under the logo on LukHash's page with one heading in the accessibility
+tree, and a 404 logo falls back with the name shown once and no empty box.

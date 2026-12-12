@@ -1,7 +1,7 @@
 ---
 title: Music catalog and registration — web slice
 service: web
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 status: Implemented
 ---
 
@@ -203,4 +203,80 @@ bin/comments web
 ```
 
 pass and the manual pass in `../plan.md` § 0.2.0 reaches steps 4 and 5. Never run
+`bin/npm web run build` while the dev stack is up.
+
+## 0.6.0 — Artist page order, genres, grid or list
+
+The slices above are implemented and stay as they are. This section is `web`'s whole brief for the
+amendment. Read `../plan.md` § 0.6.0 and `../spec.md` REQ-13 (the four bullets marked Amendments
+0.6.0) and AC-26 to AC-30 first. `api` changes nothing: `MusicArtist.albums` and
+`appearsOn { album }` already return `genres` (`144`'s effective list) and `firstReleaseDate`.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/actions/music.ts` | Modified | The artist query only (`albums { … }` and `appearsOn { album { … } }`) adds `genres` and `firstReleaseDate` after `${ALBUM_SUMMARY_FIELDS}`. `ALBUM_SUMMARY_FIELDS` itself is untouched. |
+| `src/types/music.ts` | Modified | `MusicArtistAlbum = MusicAlbumSummary & { genres: string[]; firstReleaseDate: string \| null }`; `MusicArtist.albums` and `MusicArtistAppearance.album` use it. `MusicAlbum` keeps its own fields. |
+| `src/lib/music-artist-groups.ts` | Modified | `compareNewestFirst(a, b)` (locator `// Spec 125, REQ-13`): key = `firstReleaseDate` padded to `YYYY-MM-DD` (`YYYY` → `-01-01`, `YYYY-MM` → `-01`), else `${year}-01-01`, else none; keyed albums before unkeyed, keys descending, then `title.localeCompare(other, undefined, { sensitivity: "base" })`, then `id` so the order is total. `groupAlbums` sorts with it instead of `year`. Typed over `{ firstReleaseDate, year, title, id }` so it takes both list shapes. |
+| `src/lib/music-artist-view.ts` | New | Pure, `search-filter.ts`'s shape: `MUSIC_ARTIST_VIEW_COOKIE = "perceptor_music_artist_view"`, `ARTIST_VIEWS = ["grid", "list"]`, `parseArtistView(raw)` (anything else → `"grid"`), `writeArtistViewCookie(view)` (`document.cookie`, `path=/; max-age=` one year`; samesite=lax`, with the same `biome-ignore lint/suspicious/noDocumentCookie` justification `search-filter.ts` carries). Locator `// Spec 125, REQ-13`. |
+| `src/components/music/ArtistAlbumView.tsx` | New | `"use client"`. Context provider plus switch. Props: `initialView`, `children`. `useState(initialView)`; renders a right-aligned `fieldset` of two icon buttons (`LayoutGrid`/`List`, `aria-pressed`, `aria-label`/`title`) above `children`; a click sets state and calls `writeArtistViewCookie`. Exports `useArtistAlbumView()`. Never reads `document.cookie`. |
+| `src/components/music/ArtistAlbumGroup.tsx` | Modified | `Item` gains `row: ReactNode`. Reads the view from `useArtistAlbumView()`; when open, renders `GRID_CLASS` of `card`s (today) or a `divide-y` list of `row`s. Open/filter state and the header are unchanged. |
+| `src/components/music/AlbumRow.tsx` | New | Server-compatible. Props: `title`, `artistName: string \| null`, `year`, `genres`, `coverUrl`, `href`, `action`, `catalog`. Left to right: a 48 px `MusicCover` (linked when `href`), a block with the title (linked when `href`), the artist name when given and `catalog` (the appearance tracks), the genres, then the year, then `action` at the end. No type label. Stacks on mobile so the action keeps its 44 px target. |
+| `src/components/music/AlbumCard.tsx` | Modified | `artistName` becomes `string \| null` (null renders no line); new optional `genres?: string[]` rendered with `MusicGenreChips` directly after `action`, inside a `mt-2` wrapper only when non-empty (AC-27: no blank row). Every other caller passes its name as today. |
+| `src/components/music/MusicGenreChips.tsx` | Modified | Optional `size?: "md" \| "sm"` (default `"md"`, today's look); `"sm"` uses `px-2 py-0.5 text-xs` (Tailwind's own size: `text-theme-xs` is not defined in `globals.css`) and a `gap-1` list, for cards and rows. |
+| `src/app/(dashboard)/music/artists/[id]/page.tsx` | Modified | Reads `MUSIC_ARTIST_VIEW_COOKIE` with `cookies()` and wraps the groups block (not the empty notice) in `<ArtistAlbumView initialView={parseArtistView(raw)}>`. Sorts `appearsOn` with `compareNewestFirst`. Own-album cards pass `artistName={null}` and `genres`; `Aparece en` cards keep the name and pass `genres`. Each item also gets a `row` built from `AlbumRow` with the same `href`/`action` (and, for `Aparece en`, the name and track list). The page locator already names `Spec 125, REQ-13`; no new locator. |
+| `messages/en.json`, `messages/es.json` | Modified | `music.artist.view.label` (sr-only legend, es `Vista`), `music.artist.view.grid` (`Vista de grilla`), `music.artist.view.list` (`Vista de lista`). Copy the `es` strings from `media.library.view.*` so the two switches read the same. |
+| `CLAUDE.md` | Modified | Music section: artist page order rule, genres on cards, the grid/list switch and its cookie. |
+
+### Existing code to reuse
+
+- `src/lib/search-filter.ts` — the client cookie write and its `biome-ignore` justification. Copy
+  the shape; do not add a Server Action.
+- `src/components/media/LibraryToolbar.tsx` — the icon switch markup and `viewButtonClass` look
+  (`h-11 w-11`, brand fill when pressed). Copy the markup; the toolbar is wired to `117`'s URL
+  state and must not be imported.
+- `MusicGenreChips` for every chip (unlinked here: the card already links to the album).
+- `MusicCover`, `StatusBadge`, `ArtistAlbumAction`, `isDownloadedAlbum`, `groupAlbums` unchanged
+  in behaviour.
+
+### Steps
+
+1. Types, artist query fields, `compareNewestFirst` and `groupAlbums`.
+2. `music-artist-view.ts`.
+3. `MusicGenreChips` size, `AlbumCard` (nullable name, genres), `AlbumRow`.
+4. `ArtistAlbumView`, then `ArtistAlbumGroup` reading it.
+5. The artist page.
+6. Copy in both catalogs, key parity.
+7. `CLAUDE.md`.
+
+### Decisions made while planning (not in the spec)
+
+- **Title order** uses `localeCompare` with base sensitivity (`Ñ`, accents and case compare as the
+  reader expects), and `id` breaks a final tie so two renders never disagree.
+- **A month-only and a day date on the same first day** (`2014-03` and `2014-03-01`) count as
+  equal and fall to title order, as the spec's "first day" rule implies.
+- **The switch sits above the groups, right-aligned**, and is not rendered when the artist has no
+  albums at all (the empty notice has nothing to switch).
+- **The cookie is not `httpOnly`**, unlike `117`'s, because the browser writes it. It holds no
+  secret.
+- **Card chips are compact** (`size="sm"`); the artist header keeps today's size.
+- **No type label in a row**, per the spec; the card keeps `year · type`.
+
+### Tests
+
+None: `web` has no test runner. The one rule that could fail silently, `compareNewestFirst`, is
+checked by AC-26 in the manual pass (three equal-year albums plus a dateless one), and
+`parseArtistView` by AC-29.
+
+### Done when
+
+```bash
+bin/cli web npx --no tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/cli web npx --no biome check src/actions/music.ts src/types/music.ts src/components/music src/lib/music-artist-groups.ts src/lib/music-artist-view.ts "src/app/(dashboard)/music"
+bin/comments web
+```
+
+pass and the manual pass in `../plan.md` § 0.6.0 reaches every step. Never run
 `bin/npm web run build` while the dev stack is up.

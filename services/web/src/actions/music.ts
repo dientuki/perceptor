@@ -236,10 +236,14 @@ const MUSIC_ARTIST_QUERY = `
       }
       albums {
         ${ALBUM_SUMMARY_FIELDS}
+        genres
+        firstReleaseDate
       }
       appearsOn {
         album {
           ${ALBUM_SUMMARY_FIELDS}
+          genres
+          firstReleaseDate
         }
         tracks {
           id

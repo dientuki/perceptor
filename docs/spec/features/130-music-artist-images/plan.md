@@ -1,7 +1,7 @@
 ---
 title: Music artist images — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-12-02
+spec_version: 0.3.0
+last_updated: 2026-12-12
 status: Implemented
 ---
 
@@ -155,3 +155,36 @@ Risk (silent): a key with no TTL fills the shared `noeviction` Redis, which also
 queues; every write must set an expiry.
 Verification: `bin/npm api run test`, typechecks, `bin/comments`, then a live search of an
 unregistered artist twice.
+
+## Amendment 0.3.0 — the artist's name is always visible
+
+`web` only. No contract change, no migration, no `api`/`infra` work: `api/plan.md` and
+`infra/plan.md` stay `Implemented` and get no task.
+
+Approach: the change is confined to `services/web/src/components/music/ArtistHeader.tsx`'s logo
+branch. Today it renders an `sr-only` `h2` plus the logo; it becomes the logo followed by a visible
+`h2` in the same `HEADING_CLASS` the thumb branch already uses. The thumb branch and the
+no-image branch already show the name, and a logo that fails to load already drops to the thumb
+branch through `MusicCover`'s `onExhausted` → `logoFailed`, so REQ-8/AC-20 need no new mechanism,
+only a check that nothing of the logo branch is left behind.
+
+Order: one `web` task. It can run beside `125-music-catalog` 0.6.0, which changes the album list on
+the same page (`ArtistAlbumGroup`), as long as neither touches the other's component;
+`app/(dashboard)/music/artists/[id]/page.tsx` needs no change for this amendment.
+
+Contract Freeze: nothing new. `MusicArtist.logoUrl`/`thumbUrl` are read exactly as in 0.1.0.
+
+Risks (silent):
+
+- **Two headings.** Leaving the `sr-only` `h2` and adding a visible one makes a screen reader
+  announce the name as a heading twice, with no visual sign. Exactly one `h2` per branch.
+- **Decision taken here, not in the spec:** the logo's `alt` stays the name, as REQ-7 says. A
+  screen reader therefore reads the name once as an image and once as the heading; "once" in REQ-7
+  and AC-19 is read as *once as a heading*. If the user wants a single announcement, the logo's
+  `alt` becomes `""` (decorative) — a one-line change, to be decided at the manual pass.
+
+Verification: `bin/cli web npx --no tsc --noEmit`, `bin/npm web run lint`, `bin/comments web`, then
+in the dev stack AC-19 (LukHash, Dance With the Dead, a thumb-only artist; the accessibility tree
+shows one heading) and AC-20 (rewrite one artist's `logoUrl` to a 404 URL on an allowed host with
+`bin/mysql`, reload: thumb or placeholder, name once, no empty 80 px logo box). Restore the URL
+afterwards.

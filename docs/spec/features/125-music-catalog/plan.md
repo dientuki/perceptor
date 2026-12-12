@@ -1,7 +1,7 @@
 ---
 title: Music catalog and registration — Implementation Plan
-spec_version: 0.2.0
-last_updated: 2026-12-02
+spec_version: 0.6.0
+last_updated: 2026-12-12
 status: Implemented
 ---
 
@@ -242,3 +242,98 @@ Manual pass (music on, dev stack up):
    with **Bajado** disabled; toggle, open, reload (AC-22).
 5. As the second user, open an artist whose album the first user completed but the second does not
    own: hidden under **Bajado**, add button under **Todo** (AC-23).
+
+## 0.6.0 — Artist page order, genres, grid or list
+
+Everything above is implemented and unchanged. This section is the whole plan for the amendment
+(REQ-13's four new bullets, AC-26 to AC-30). It is `web` only; `api` has no task.
+
+### Approach
+
+- **Read what `api` already serves.** `MusicArtist.albums` (`MusicLibraryService.albumsOf`) and
+  `appearsOn` (`appearancesOf`) already load every album with `ALBUM_GENRE_INCLUDE` and map it
+  through `toMusicAlbum`, so `genres` is already `144`'s effective list (owner override, else
+  catalog) and `firstReleaseDate` is the stored partial date (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`).
+  `web` adds those two fields to the artist query only. Adding them to the shared
+  `ALBUM_SUMMARY_FIELDS` would also ask for them on the search, library and playlist queries that
+  never show them.
+- **The order is decided in `web`, explicitly.** `api` already orders both lists by
+  `firstReleaseDate desc, title asc`, but `web`'s `groupAlbums` re-sorts by year alone and
+  `appearsOn` is not sorted in `web` at all. Relying on `api`'s order plus a stable sort would make
+  REQ-13's rule an accident of two files. One comparator in `src/lib/music-artist-groups.ts`
+  implements the spec's key (partial date padded to the period's first day, else year, else last;
+  then title A to Z) and is applied to every group and to `Aparece en`.
+- **The view lives in the browser, not in a server round trip.** A small client provider holds the
+  view, initialised from the cookie the server page reads with `cookies()` (so the first paint is
+  already the remembered view, AC-28/AC-29), and a switch writes the cookie with `document.cookie`,
+  as `search-filter.ts` already does. The alternative, a Server Action like `117`'s
+  `setLibraryDisplay`, would re-render the whole artist page on every switch for no benefit: the
+  page already has both renderings in hand. Because the switch is pure client state, it cannot
+  touch any group's open/filter state (AC-30).
+- **Both renderings are built on the server.** Each item handed to `ArtistAlbumGroup` carries a
+  `card` and a `row` node; the group renders one of them by the provider's view. Only the visible
+  one mounts, so the add button (`ArtistAlbumAction`) exists once per album at any time.
+
+### Order of Work
+
+| Step | Service | Why |
+| :-- | :-- | :-- |
+| 1 | `web` | The whole change. No contract change, nothing to wait for. |
+| 2 | `[docs]` | `services/web/CLAUDE.md` (music section), the root `CLAUDE.md` row that describes the artist page (`since 125 0.2.0 …`), `docs/spec/history.md`. `graphql-contract.md` needs nothing: no shape changed. |
+| 3 | `[verify]` | AC-26 to AC-30 live. |
+
+`130-music-artist-images` 0.3.0 (the artist's name beside the logo) edits the same page file
+through `ArtistHeader`. Do not dispatch its `web` task in parallel with this one.
+
+### Contract Freeze (0.6.0)
+
+- **No SDL change, no `api` change.** `git diff services/api` must be empty for this amendment. Do
+  not add an `orderBy` argument to `MusicArtist.albums` or a sorted field "to help `web`".
+- **`genres` is the effective list.** Do not compute it in `web` from anything else, and do not ask
+  for `genresEdited` to decide between lists: `api` has already decided (AC-27).
+- **The cookie is new and separate.** Not `perceptor_library_display` (`117`), not
+  `perceptor_music_display` (`/music`), not a URL parameter. Values `grid` and `list` only.
+
+### Migrations
+
+None.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| `genres`/`firstReleaseDate` added to `ALBUM_SUMMARY_FIELDS` instead of the artist query | **Silent.** Every music query asks for genres it never shows; the library page's 24 albums each load genre links for nothing. | `web/plan.md` names the artist query as the only place; review the diff of `src/actions/music.ts`. |
+| The comparator compares raw strings | **Silent.** `"2014"` and `"2014-03"` sort by string length, not by the spec's first-day rule, and a null date sorts first or last depending on the code path. | The comparator pads to `YYYY-MM-DD` before comparing and handles null explicitly; AC-26 checks the three 2014 albums and a dateless one. |
+| `Aparece en` left unsorted | **Silent.** It reads in `api`'s order today, which happens to be right, until someone changes the query. | The same comparator is applied to `appearsOn` in the page. |
+| View read only on the client | A flash of the grid before the list on every visit (AC-28 forbids it), or a hydration mismatch. | The server page reads the cookie and passes the parsed view to the provider; the provider never reads `document.cookie` on mount. |
+| A malformed cookie | An exception, or a third "view" rendered as neither. | One `parseArtistView` returning `grid` for anything but the two values (AC-29). |
+| Card genres pushing the title out of a narrow card | Not silent: visible in the manual pass. | Compact chips (`MusicGenreChips` gains a size option) that wrap; no truncation, the spec wants every genre. |
+
+### Verification
+
+```bash
+bin/cli web npx --no tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/cli web npx --no biome check src/actions/music.ts src/components/music src/lib "src/app/(dashboard)/music"
+bin/comments web
+git diff --stat services/api   # empty
+```
+
+Never run `bin/npm web run build` while the dev stack is up.
+
+Manual pass (music on, dev stack up):
+
+1. Dance With the Dead's page: Albums starts with *Driven to Madness*, ends with *Out of Body*, the
+   2014 albums in date order, under **Bajado** and **Todo** (AC-26). Give one album no date in the
+   database: it moves after every dated one. A followed artist with a compilation: `Aparece en` is
+   ordered the same way.
+2. Own-album cards show no artist name and their genres as chips under the badge or the add
+   button; set an album's genres by hand (`144`) and reload: the card shows the hand-set list; an
+   album with no genres has no empty row; an `Aparece en` card still names its artist (AC-27).
+3. Switch to list: every group shows rows; add an album from a row (AC-28). Open another artist,
+   reload, sign out and in: still list. Switch back to grid: remembered. `/movies` and `/shows`
+   keep their own view.
+4. Delete the cookie, then set it to `foo` in the browser: grid, no error; switch once and check the
+   cookie reads `list` (AC-29).
+5. Open Singles, set Albums to **Todo**, then switch the view twice: nothing opens, closes or
+   refilters, and the `N de M` counts do not change (AC-30).

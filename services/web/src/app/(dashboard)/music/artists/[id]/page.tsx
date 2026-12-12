@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
@@ -7,8 +8,10 @@ import { getMusicArtist } from "@/actions/music";
 import { getMusicDeviceChoices } from "@/actions/music-devices";
 import AcquireArtistButton from "@/components/music/AcquireArtistButton";
 import AlbumCard from "@/components/music/AlbumCard";
+import AlbumRow from "@/components/music/AlbumRow";
 import ArtistAlbumAction from "@/components/music/ArtistAlbumAction";
 import ArtistAlbumGroup from "@/components/music/ArtistAlbumGroup";
+import ArtistAlbumView from "@/components/music/ArtistAlbumView";
 import ArtistHeader from "@/components/music/ArtistHeader";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import DiscographyPendingNotice from "@/components/music/DiscographyPendingNotice";
@@ -19,7 +22,15 @@ import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import SearchArtistTorrentButton from "@/components/music/SearchArtistTorrentButton";
 import SendToPhoneButton from "@/components/music/SendToPhoneButton";
 import StatusBadge from "@/components/status/StatusBadge";
-import { groupAlbums, isDownloadedAlbum } from "@/lib/music-artist-groups";
+import {
+  compareNewestFirst,
+  groupAlbums,
+  isDownloadedAlbum,
+} from "@/lib/music-artist-groups";
+import {
+  MUSIC_ARTIST_VIEW_COOKIE,
+  parseArtistView,
+} from "@/lib/music-artist-view";
 import { referenceOf } from "@/lib/music-catalog";
 import { musicTypeLabel } from "@/lib/music-type";
 
@@ -73,11 +84,16 @@ export default async function MusicArtistPage({ params }: PageProps) {
   if (!capabilities.musicEnabled || !artist) notFound();
 
   const t = await getTranslations("music");
+  const view = parseArtistView(
+    (await cookies()).get(MUSIC_ARTIST_VIEW_COOKIE)?.value,
+  );
   const meta = [artist.artistType, artist.country]
     .filter((part) => part !== null && part !== "")
     .join(" · ");
   const groups = groupAlbums(artist.albums);
-  const appearances = artist.appearsOn;
+  const appearances = [...artist.appearsOn].sort((a, b) =>
+    compareNewestFirst(a.album, b.album),
+  );
   const removable =
     artist.followed || artist.albums.some((album) => album.inLibrary);
   // Spec 156, REQ-1 REQ-5 REQ-12
@@ -179,87 +195,131 @@ export default async function MusicArtistPage({ params }: PageProps) {
             <p className="text-gray-500">{t("artist.empty")}</p>
           </div>
         ) : (
-          groups.map(([group, albums], index) => (
-            <ArtistAlbumGroup
-              key={group}
-              defaultOpen={index === 0}
-              title={t(`artist.groups.${group}`)}
-              downloadedCount={albums.filter(isDownloadedAlbum).length}
-              total={albums.length}
-              items={albums.map((album) => ({
-                key: album.id,
-                downloaded: isDownloadedAlbum(album),
-                card: (
-                  <AlbumCard
-                    title={album.title}
-                    artistName={album.artist.name}
-                    year={album.year}
-                    typeLabel={musicTypeLabel(
-                      t,
-                      album.primaryType,
-                      album.secondaryTypes,
-                    )}
-                    coverUrl={album.coverUrl}
-                    href={album.inLibrary ? `/music/albums/${album.id}` : null}
-                    action={
-                      album.inLibrary ? (
-                        <div className="mt-2">
-                          <StatusBadge status={album.status} />
-                        </div>
-                      ) : (
-                        <ArtistAlbumAction
-                          source={album.source}
-                          sourceId={album.sourceId}
-                        />
-                      )
-                    }
-                  />
-                ),
-              }))}
-            />
-          ))
-        )}
-        {appearances.length > 0 && (
-          <ArtistAlbumGroup
-            defaultOpen={groups.length === 0}
-            title={t("artist.appearsOn")}
-            downloadedCount={
-              appearances.filter(({ album }) => isDownloadedAlbum(album)).length
-            }
-            total={appearances.length}
-            items={appearances.map(({ album, tracks }) => ({
-              key: album.id,
-              downloaded: isDownloadedAlbum(album),
-              card: (
-                <AlbumCard
-                  title={album.title}
-                  artistName={album.artist.name}
-                  year={album.year}
-                  typeLabel={musicTypeLabel(
-                    t,
-                    album.primaryType,
-                    album.secondaryTypes,
-                  )}
-                  coverUrl={album.coverUrl}
-                  href={`/music/albums/${album.id}`}
-                  action={
-                    <div className="mt-2">
-                      <StatusBadge status={album.status} />
-                    </div>
-                  }
-                  catalog={
-                    <ul className="text-theme-sm text-gray-700 dark:text-gray-300">
+          <ArtistAlbumView initialView={view}>
+            {groups.map(([group, albums], index) => (
+              <ArtistAlbumGroup
+                key={group}
+                defaultOpen={index === 0}
+                title={t(`artist.groups.${group}`)}
+                downloadedCount={albums.filter(isDownloadedAlbum).length}
+                total={albums.length}
+                items={albums.map((album) => {
+                  const href = album.inLibrary
+                    ? `/music/albums/${album.id}`
+                    : null;
+                  const badge = album.inLibrary ? (
+                    <StatusBadge key={album.id} status={album.status} />
+                  ) : null;
+                  const addAction = (
+                    <ArtistAlbumAction
+                      key={album.id}
+                      source={album.source}
+                      sourceId={album.sourceId}
+                    />
+                  );
+                  return {
+                    key: album.id,
+                    downloaded: isDownloadedAlbum(album),
+                    card: (
+                      <AlbumCard
+                        title={album.title}
+                        artistName={null}
+                        genres={album.genres}
+                        year={album.year}
+                        typeLabel={musicTypeLabel(
+                          t,
+                          album.primaryType,
+                          album.secondaryTypes,
+                        )}
+                        coverUrl={album.coverUrl}
+                        href={href}
+                        action={
+                          badge ? (
+                            <div className="mt-2">{badge}</div>
+                          ) : (
+                            addAction
+                          )
+                        }
+                      />
+                    ),
+                    row: (
+                      <AlbumRow
+                        title={album.title}
+                        artistName={null}
+                        genres={album.genres}
+                        year={album.year}
+                        coverUrl={album.coverUrl}
+                        href={href}
+                        action={badge ?? addAction}
+                      />
+                    ),
+                  };
+                })}
+              />
+            ))}
+            {appearances.length > 0 && (
+              <ArtistAlbumGroup
+                defaultOpen={groups.length === 0}
+                title={t("artist.appearsOn")}
+                downloadedCount={
+                  appearances.filter(({ album }) => isDownloadedAlbum(album))
+                    .length
+                }
+                total={appearances.length}
+                items={appearances.map(({ album, tracks }) => {
+                  const catalog = (
+                    <ul
+                      key={album.id}
+                      className="text-theme-sm text-gray-700 dark:text-gray-300"
+                    >
                       {tracks.map((track) => (
                         <li key={track.id} className="break-words">
                           {track.title}
                         </li>
                       ))}
                     </ul>
-                  }
-                />
-              ),
-            }))}
-          />
+                  );
+                  return {
+                    key: album.id,
+                    downloaded: isDownloadedAlbum(album),
+                    card: (
+                      <AlbumCard
+                        title={album.title}
+                        artistName={album.artist.name}
+                        genres={album.genres}
+                        year={album.year}
+                        typeLabel={musicTypeLabel(
+                          t,
+                          album.primaryType,
+                          album.secondaryTypes,
+                        )}
+                        coverUrl={album.coverUrl}
+                        href={`/music/albums/${album.id}`}
+                        action={
+                          <div className="mt-2">
+                            <StatusBadge status={album.status} />
+                          </div>
+                        }
+                        catalog={catalog}
+                      />
+                    ),
+                    row: (
+                      <AlbumRow
+                        title={album.title}
+                        artistName={album.artist.name}
+                        genres={album.genres}
+                        year={album.year}
+                        coverUrl={album.coverUrl}
+                        href={`/music/albums/${album.id}`}
+                        action={<StatusBadge status={album.status} />}
+                        catalog={catalog}
+                      />
+                    ),
+                  };
+                })}
+              />
+            )}
+          </ArtistAlbumView>
         )}
       </div>
     </div>

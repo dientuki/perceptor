@@ -150,9 +150,15 @@ export interface MusicArtistSummary {
   thumbUrl: string | null;
 }
 
+// Spec 125, REQ-13
+export type MusicArtistAlbum = MusicAlbumSummary & {
+  genres: string[];
+  firstReleaseDate: string | null;
+};
+
 // Spec 154, REQ-14
 export interface MusicArtistAppearance {
-  album: MusicAlbumSummary;
+  album: MusicArtistAlbum;
   tracks: Pick<MusicTrack, "id" | "title">[];
 }
 
@@ -162,7 +168,7 @@ export interface MusicArtist extends MusicArtistSummary {
   genres: string[];
   followed: boolean;
   discographyPending: boolean;
-  albums: MusicAlbumSummary[];
+  albums: MusicArtistAlbum[];
   // Spec 154, REQ-14
   appearsOn: MusicArtistAppearance[];
   // Spec 156, REQ-5

@@ -1,9 +1,9 @@
 ---
 title: Music artist images
-spec_version: 0.2.0
+spec_version: 0.3.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-01
-last_updated: 2026-12-02
+last_updated: 2026-12-12
 status: Implemented
 services: [api, web, infra]
 ---
@@ -61,6 +61,11 @@ artist card and artist page.
 - [ ] **REQ-7 (Artist page)**: The artist page must show the logo in its header, with the
       artist's name kept as the page heading's accessible text. With no logo, it must show the
       thumb beside the name. With neither, it must show the name as text only, as today.
+      - Since Amendments 0.3.0 the name is visible text in every case: with a logo, the header
+        shows the logo and, below it, the artist's name as the visible page heading (same style as
+        the heading shown beside the thumb). The logo's alternative text stays the name; a screen
+        reader reads the heading once, not twice. A logo that fails to load falls back as REQ-8
+        says, and the name stays.
 - [ ] **REQ-8 (Broken image)**: When a stored URL fails to load in the browser (the source deleted
       the image), `web` must fall back to the next option of REQ-6/REQ-7 instead of showing a broken
       image.
@@ -194,6 +199,7 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
       `imagesCheckedAt` set, and its card in `/music` shows the photo.
 - [x] **AC-2**: The artist page of AC-1's artist shows the band logo in the header, and a screen
       reader still reads the artist's name as the heading. *(Verified 2026-12-01: LukHash's page shows TheAudioDB's logo; the name is the `sr-only` `h2` heading. The page never had an `h1`.)*
+      *(Superseded in part by AC-19, Amendments 0.3.0: the heading is no longer screen-reader only.)*
 - [ ] **AC-3**: Given an artist fanart.tv has `musiclogo` but no `hdmusiclogo` for, then `logoUrl`
       is the `musiclogo` with the most likes.
 - [ ] **AC-4**: Given an artist fanart.tv has no entry for (404) but TheAudioDB has a logo for,
@@ -243,6 +249,13 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
 - [x] **AC-18** (amendment 0.2.0): `bin/npm api run test` covers the TTL choice (90 days with an
       image, 7 days with none, 10 minutes on failure), the de-duplication and the at-most-10 cap,
       each with a failing case. *(Verified 2026-12-02: `artist-images.service.spec.ts` and `music-search.service.spec.ts`, 2627 tests green.)*
+- [ ] **AC-19** (Amendments 0.3.0): LukHash's artist page shows its logo and, below it, "LukHash" as
+      visible heading text; a screen reader announces the name as the heading once. Dance With the
+      Dead's page (logo) and an artist with only a thumb both show the name as text.
+      *(Partly observed 2026-12-12: UB40 with a logo shows one visible `h2` below it; Dance With the Dead, with no images in the dev database, and the thumb fallback show the name once. Not ticked: LukHash is not registered here, and the logo's `alt` stays the name, as the user decided on 2026-12-12.)*
+- [x] **AC-20** (failure, Amendments 0.3.0): With the artist's stored `logoUrl` answering 404, the
+      page falls back to the thumb (or the placeholder) as AC-8 says, the name is still shown once,
+      and no broken-image icon or empty logo box remains. *(Verified 2026-12-12 on UB40, dev stack: `logoUrl` set to a 404 on `assets.fanart.tv`, the page showed the thumb with `alt=""`, a single `h2` "UB40", no broken image; `logoUrl` restored.)*
 
 ## Out of Scope
 
@@ -262,6 +275,15 @@ nullable strings and treats `null` and a failed load the same way (REQ-6 to REQ-
   tracks, and artist links are refused.
 
 ## Amendments
+
+### 0.3.0 (2026-12-12, user request)
+
+- **The artist's name is always visible.** With a logo, REQ-7 kept the name only as screen-reader
+  text, so the page showed no readable name when the logo is a stylised wordmark or an emblem. The
+  user asked for the name back as text, logo or not. Part of the same request as
+  `125-music-catalog` 0.6.0 (artist page album list). Changed: REQ-7, AC-2 (annotated). New:
+  AC-19, AC-20. No contract change, no data model change, `web` only. The status goes back to
+  Draft so the change goes through `/plan-feature`.
 
 ### 0.2.0 (2026-12-02, user decision)
 
