@@ -1,0 +1,101 @@
+---
+title: YouTube full-album video split — web slice
+service: web
+last_updated: 2026-12-12
+status: Approved
+---
+
+# PLAN: YouTube full-album video split — `web` (`web/plan.md`)
+
+## Scope
+
+`web` lets `161`'s disc input on the album page take a single-video link, and shows a disc video's
+states. It adds:
+- reading;
+- the REQ-6 warning with `Cortar igual` and `Descartar`;
+- done, with how many tracks were cut and where the segments came from;
+- failed, with each new error and its params.
+
+It never classifies a link beyond `161`'s host check (`api` decides video versus playlist), never
+parses anything and never polls. Every state is refreshed by the user (`router.refresh()` on
+Actualizar), as in `161`. Track rows and `/downloads` need no change: they already show each
+track's status, progress and error from `api`.
+
+**Prerequisite:** `161`'s `web` slice is merged (`DiscYoutubePlaylistInput.tsx`, the actions, the
+`disc` variant of `AlbumReplaceWarning`).
+
+Writes are confined to `services/web/` and this directory.
+
+## Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/types/music.ts` | Modified | `YoutubePlaylistReadKind.DISC_VIDEO`, `YoutubeAlbumImportState.AWAITING_CONFIRMATION`, `YoutubeDiscSegmentSource`, the widened `MusicAlbumDiscYoutubePlaylist`, `MusicTrack.youtubeSegmentStartMs/EndMs` (typed, not displayed), the six new error keys |
+| `src/actions/music.ts` | Modified | `getMusicAlbum` reads `kind`, `segmentSource`, `videoDurationMs`, `tracksDurationMs`; `confirmMusicAlbumDiscVideoDurationsAction(albumId, disc)`, `dismissMusicAlbumDiscYoutubePlaylistAction(albumId, disc)` with the existing `{ error, errorKey, params }` result shape |
+| `src/components/music/DiscYoutubePlaylistInput.tsx` (`161`) | Modified | placeholder; state line per `kind`; the `AWAITING_CONFIRMATION` block; `Descartar` on `FAILED`; the new error copies with params |
+| `src/components/music/YoutubeAlbumImportList.tsx` (`161`) | Modified | an `AWAITING_CONFIRMATION` row is never expected; render it as reading rather than crash |
+| `messages/es.json`, `messages/en.json` | Modified | every string of `../spec.md` § Strings and the six error copies |
+
+## Existing code to reuse
+
+- `DiscYoutubePlaylistInput.tsx` (`161`): the form, the `album_replace_required` confirmation and
+  `force` retry, the reading line and Actualizar. Extend it; do not add a second input.
+- `YoutubeNoticeModal` + `hasAcceptedYoutubeNotice`: a disc video downloads, so the notice gates it
+  as it gates a disc playlist.
+- The existing duration formatter used by the track list (`M:SS`) for the warning's two durations
+  and the mismatch params. Do not write another.
+- `fetchGraphQL` and the action result shape of `setMusicAlbumDiscYoutubePlaylistAction`.
+
+## Steps
+
+1. Types and keys; the new fields in `getMusicAlbum`'s query.
+2. The two actions.
+3. `DiscYoutubePlaylistInput.tsx`:
+   - the placeholder `Pegá la playlist o el video del disco de YouTube`;
+   - `READING` with `kind: DISC_VIDEO` → `Leyendo el video de YouTube…`;
+   - `AWAITING_CONFIRMATION` → the warning with both durations, `Cortar igual` (confirm, then
+     `router.refresh()`) and `Descartar` (dismiss, then refresh);
+   - `DONE` → `{replaced} temas cortados del video` plus the `segmentSource` suffix;
+   - `FAILED` → the copy for its key with params, and `Descartar`.
+
+   A confirm answered with `album_replace_required` (the disc gained files since an unforced paste)
+   shows the error and invites pasting again.
+4. Messages in both catalogs; `check-messages.mjs`.
+
+## Contract obligations
+
+Consumes the SDL of `../spec.md` (0.2.0). Errors and what `web` does:
+
+| Key | Where | Does |
+| :-- | :-- | :-- |
+| every `161` disc-input key | disc mutation | unchanged from `161` |
+| `error.music.video_unavailable` | stored on the disc | its existing copy, `Descartar` |
+| `error.music.youtube_disc_video_not_vod` | stored | copy, `Descartar` |
+| `error.music.playlist_unavailable` | stored | existing copy; paste again |
+| `error.music.youtube_disc_segment_count_mismatch` | stored | copy with `{ segments, tracks }` |
+| `error.music.youtube_disc_segment_duration_mismatch` | stored | copy with `{ position, title }` and `segment`/`track` formatted `M:SS` from ms |
+| `error.music.youtube_disc_track_duration_unknown` | stored | copy |
+| `error.music.youtube_disc_video_duration_mismatch` | stored | copy with `video`/`tracks` formatted from ms |
+| `error.music.youtube_disc_replace_clean_failed` | stored | `161`'s copy |
+| `error.music.youtube_disc_nothing_to_confirm` | confirm action | inline, with a refresh |
+| `error.music.not_available` | confirm/dismiss | inline |
+| `error.music.album_replace_required` | confirm action (rare) | inline, invite pasting again with the confirmation |
+
+The delta is read-only; if it is wrong, stop and report.
+
+## Tests
+
+`web` has no unit suite for these components, and nothing here fails silently. A missing state, a
+wrong copy or a wrong duration format is visible on the disc, and every server outcome arrives as a
+keyed error. No tests owed.
+
+## Done when
+
+```bash
+bin/cli web npx tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments web
+```
+
+Never `bin/npm web run build` with the dev stack up. The manual pass in `../plan.md` §
+Verification covers the screens.

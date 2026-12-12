@@ -1,13 +1,23 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 
-// Spec 141, REQ-3
+// Spec 141, REQ-3; Spec 162, T002
 @ObjectType()
-export class MusicSegment {
-  @Field(() => Int)
-  startFrame: number;
+export class MusicConvertSegment {
+  @Field(() => Int, { nullable: true, description: '141: FLAC image, CD frames.' })
+  startFrame?: number | null;
 
   @Field(() => Int, { nullable: true })
-  endFrame: number | null;
+  endFrame?: number | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      '162: lossy video audio, milliseconds; endMs null means to the end of the input.',
+  })
+  startMs?: number | null;
+
+  @Field(() => Int, { nullable: true })
+  endMs?: number | null;
 
   @Field(() => Int, {
     description: "The cue's TRACK number, for the output's name.",
@@ -32,10 +42,10 @@ export class MusicConvertDetails {
   @Field({ description: '`music_conversion_enabled`.' })
   conversionEnabled: boolean;
 
-  @Field(() => MusicSegment, {
+  @Field(() => MusicConvertSegment, {
     nullable: true,
     description:
       'Set when `inputPath` is a disc image and only this range is the track.',
   })
-  segment?: MusicSegment | null;
+  segment?: MusicConvertSegment | null;
 }

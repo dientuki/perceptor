@@ -3,7 +3,6 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MusicRegistrationService } from '@/music/music-registration.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
-import { isUniqueViolation } from '@/music/rows';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import {
@@ -15,19 +14,20 @@ import {
   qualifies,
 } from './recording-match';
 import { AppleTrackStep } from './apple-track-step';
+import {
+  EntryKey,
+  findSharedMatch,
+  recordSharedMatch,
+  SharedMatch,
+} from './playlist-entry-key';
 
-export type SpotifyTrackQuery = PlaylistEntryQuery & {
-  spotifyTrackId: string;
+export type PlaylistTrackQuery = PlaylistEntryQuery & {
+  key: EntryKey;
 };
 
-export type SharedMatch = {
-  trackId: number;
-  albumId: number;
-};
-
-// Spec 129, REQ-4 REQ-5 REQ-6 REQ-8 REQ-16
+// Spec 129, REQ-4 REQ-5 REQ-6 REQ-8 REQ-16; Spec 161, REQ-9
 @Injectable()
-export class SpotifyTrackResolver {
+export class PlaylistTrackResolver {
   constructor(
     private readonly prisma: PrismaService,
     private readonly musicBrainz: MusicBrainzClient,
@@ -38,9 +38,9 @@ export class SpotifyTrackResolver {
 
   async resolve(
     userId: string,
-    track: SpotifyTrackQuery,
+    track: PlaylistTrackQuery,
   ): Promise<{ trackId: number; albumId: number }> {
-    const shared = await this.sharedMatch(track.spotifyTrackId);
+    const shared = await this.sharedMatch(track.key);
 
     let trackId: number;
     let albumId: number;
@@ -59,10 +59,10 @@ export class SpotifyTrackResolver {
       const found =
         (await this.apple?.find(query, userId)) ??
         (await this.findOnMusicBrainz(query, userId));
-      trackId = await this.recordMatch(track.spotifyTrackId, found.trackId);
+      trackId = await recordSharedMatch(this.prisma, track.key, found.trackId);
       albumId = found.albumId;
       if (trackId !== found.trackId) {
-        const winner = await this.sharedMatch(track.spotifyTrackId);
+        const winner = await this.sharedMatch(track.key);
         if (winner) {
           await this.own(winner, userId);
           albumId = winner.albumId;
@@ -70,6 +70,15 @@ export class SpotifyTrackResolver {
       }
     }
 
+    // Spec 161, REQ-11
+    if (track.key.kind === 'youtube') {
+      await this.acquisition.pinPlaylistVideo(
+        trackId,
+        track.key.id,
+        track.durationMs,
+        'playlist',
+      );
+    }
     await this.acquisition.acquireTrack(trackId, userId);
     return { trackId, albumId };
   }
@@ -102,36 +111,7 @@ export class SpotifyTrackResolver {
     await this.registration.linkOwners(match.albumId, [userId]);
   }
 
-  async sharedMatch(spotifyTrackId: string): Promise<SharedMatch | null> {
-    const match = await this.prisma.spotifyTrackMatch.findUnique({
-      where: { spotifyTrackId },
-    });
-    if (!match) return null;
-    const track = await this.prisma.musicTrack.findUnique({
-      where: { id: match.trackId },
-      select: { albumId: true },
-    });
-    if (!track) return null;
-    return { trackId: match.trackId, albumId: track.albumId };
-  }
-
-  // Spec 129, REQ-8 REQ-8b
-  private async recordMatch(
-    spotifyTrackId: string,
-    trackId: number,
-  ): Promise<number> {
-    try {
-      await this.prisma.spotifyTrackMatch.create({
-        data: { spotifyTrackId, trackId },
-      });
-      return trackId;
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      const winner = await this.prisma.spotifyTrackMatch.findUnique({
-        where: { spotifyTrackId },
-      });
-      if (!winner) throw error;
-      return winner.trackId;
-    }
+  sharedMatch(key: EntryKey): Promise<SharedMatch | null> {
+    return findSharedMatch(this.prisma, key);
   }
 }

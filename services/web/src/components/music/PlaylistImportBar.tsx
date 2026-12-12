@@ -5,13 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
-import { importSpotifyLinkAction } from "@/actions/music-playlists";
+import {
+  importSpotifyLinkAction,
+  importYoutubeLinkAction,
+} from "@/actions/music-playlists";
 import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
 import { useModal } from "@/hooks/useModal";
 import { playlistEntrySearchHref } from "@/lib/music-playlist";
 import { isSpotifyAlbumLink } from "@/lib/spotify-link";
 import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
+import { isYoutubeAlbumLink, isYoutubeLink } from "@/lib/youtube-playlist-link";
 import { MUSIC_PLAYLIST_ERROR_KEYS } from "@/types/music";
 
 const INPUT_CLASS =
@@ -37,6 +41,20 @@ export default function PlaylistImportBar() {
     setError(null);
     setSearchHref(null);
     try {
+      if (isYoutubeLink(value)) {
+        const youtube = await importYoutubeLinkAction(value);
+        if ("error" in youtube) {
+          setError(youtube.error || t("errorDefault"));
+          return;
+        }
+        if (youtube.kind === "ALBUM") {
+          setUrl("");
+          router.refresh();
+          return;
+        }
+        router.push(youtube.href);
+        return;
+      }
       const result = await importSpotifyLinkAction(value);
       if ("error" in result) {
         setError(result.error || t("errorDefault"));
@@ -61,7 +79,11 @@ export default function PlaylistImportBar() {
     event.preventDefault();
     const value = url.trim();
     if (!value) return;
-    if (isSpotifyAlbumLink(value) || hasAcceptedYoutubeNotice()) {
+    if (
+      isSpotifyAlbumLink(value) ||
+      isYoutubeAlbumLink(value) ||
+      hasAcceptedYoutubeNotice()
+    ) {
       void runImport();
       return;
     }

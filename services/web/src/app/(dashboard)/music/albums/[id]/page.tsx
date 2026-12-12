@@ -289,6 +289,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               tracks={album.tracks}
               owned={album.inLibrary}
               albumArtist={album.artist.name}
+              albumId={album.id}
+              discPlaylists={album.discYoutubePlaylists}
             />
           </section>
         </div>

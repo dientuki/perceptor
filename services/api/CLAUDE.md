@@ -1063,6 +1063,21 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     `cue_image_unsupported`, `cue_invalid`, `torrent_no_match`, `scan_failed`, `scan_interrupted`, `not_in_torrent`
     (all `error.music.*`).
 
+- **`music-playlists/` and YouTube** (`161-youtube-playlist-import`). The same module takes a YouTube
+  link: `youtube-playlist-reference.ts` classifies it (`PLAYLIST`, `ALBUM`, or `playlist_url_invalid`),
+  `youtube-playlist-read.service.ts` owns `YoutubePlaylistRead` rows and the `music-youtube-playlist`
+  job (hold gate, `lifo`, idempotent reports, `download_gone` once cancelled; a hold release and
+  `musicServiceStarted` re-enqueue a `READING` read with no job), and handlers register per kind:
+  `PLAYLIST` (`music-playlists.service.ts` `applyEntries`, sharing the Spotify sync transaction),
+  `ALBUM` (`youtube-album-registrar.ts`: Apple, then MusicBrainz, register or reuse and own, pin the
+  videos, acquire nothing; `album-link-match.ts` is shared with the Spotify registrar) and `DISC`
+  (`music-album-disc-playlist.service.ts`: a disc replacement through `146`'s clean, applied after the
+  clean by `MusicCleanService.afterRun`; the pairs wait in `MusicAlbumClean.switchTarget`). The run is
+  keyed by `playlist-entry-key.ts` (`spotify` or `youtube`) and records into `SpotifyTrackMatch` or
+  `YoutubeVideoMatch`. `youtube-entry-cleanup.ts` (REQ-10, provisional) and `playlist-video-fit.ts`
+  (`max(8 s, 8 %)` album, `max(3 s, 2 %)` playlist) feed `MusicAcquisitionService.pinPlaylistVideo`,
+  which sets `MusicTrack.youtubeFromPlaylist`: `acquire` keeps such a video like a hand choice, Retry
+  and `setMusicTrackYoutubeVideo` clear the flag.
 - **`music-playlists/`** (`129-spotify-playlist-import`). A user pastes a public Spotify playlist
   link; `api` reads Spotify's public embed page once (no OAuth, no Web API, at most 100 entries)
   and stores the list as `UserMusicPlaylist` + `UserMusicPlaylistEntry` (keyed by `playlistId` +

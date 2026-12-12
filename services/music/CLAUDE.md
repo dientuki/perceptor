@@ -22,8 +22,17 @@ if one sneaks in.
 | Queue | Job | Payload | Handler |
 | :-- | :-- | :-- | :-- |
 | `music` | `music-track` | `{ trackDownloadId: number }` | `src/jobs/music-track.job.ts` |
+| `music` | `music-youtube-playlist` | `{ youtubePlaylistReadId: number }` | `src/jobs/youtube-playlist.job.ts` |
+| `music` | `music-disc-video` | `{ discVideoDownloadId: number }` | `src/jobs/music-disc-video.job.ts` |
 
-Plus the Redis channel `music:cancel` (`{ trackDownloadId }`), published by `api` on Stop/Delete/
+`music-youtube-playlist` (`161`) reads one YouTube playlist, album or disc list anonymously through
+`src/read/playlist.ts` (every request, continuation pages included, goes through the 5 s pacer),
+maps it with `read/to-report.ts` (an unavailable item stays an entry with `videoId ""`) and reports it
+with `youtubePlaylistRead`; `read/classify-read-failure.ts` turns a failure into
+`youtube_blocked`, `playlist_not_found` or `playlist_unavailable`. `download_gone` ends the job quietly.
+`api` adds it `lifo`, so a read runs ahead of queued downloads.
+
+Plus the Redis channel `music:cancel` (exactly one of `{ trackDownloadId }` / `{ discVideoDownloadId }`; a message with both or neither is ignored and logged), published by `api` on Stop/Delete/
 Discard. `src/queue/types.ts` is a hand copy of the `MUSIC_*` block of
 `services/api/src/queue/types.ts` (the build context is `./services/music` alone). Change both or
 neither, and only through a spec (Article VIII). `api` adds each job with `jobId
@@ -75,6 +84,22 @@ How `api`'s answers are handled:
 Scratch cleanup (`src/download/scratch.ts`) removes only `<trackDownloadId>.*` inside `outputDir`,
 on every path that did not end in an acknowledged `musicTrackDownloaded`. Cookies are never logged,
 never put in a payload or an error, and never leave `/tmp`.
+
+## The disc video job (`162`)
+
+`music-disc-video.job.ts` (`runMusicDiscVideo`) downloads one YouTube video's best audio stream once,
+for an album disc `api` will cut into tracks (cutting is `worker`'s; `music` never parses, pairs or
+cuts). Steps: `musicDiscVideoDownloadDetails(id)` (`youtubeVideoId`, `outputDir`, `youtubeCookies`),
+`musicDiscVideoDownloadStarted`, yt-dlp writing `<outputDir>/disc-video-<id>.<ext>` with the same
+`buildYtDlpArgs` flags, `musicDiscVideoDownloadProgress` (2 s throttle), then
+`musicDiscVideoDownloaded(id, relativePath, container, codec, bitrateKbps, durationMs)` or
+`musicDiscVideoDownloadFailed(id, key, retryable)`. The anonymous-then-cookies run, the progress
+throttle and the failure helpers are shared with `music-track.job.ts` through
+`src/jobs/download-shared.ts`. `download_gone` or a `music:cancel` with `discVideoDownloadId` aborts,
+removes `disc-video-<id>.*` and reports nothing. `src/jobs/cancellation.ts` keys its registry by kind
+(`track:<id>`, `disc-video:<id>`). The contract has no disc-video twin of `musicServiceBlocked`
+(whose id is a track download), so a blocked run is reported as `musicDiscVideoDownloadFailed(
+youtube_blocked, true)` and holds nothing.
 
 ## Boot order is the contract (`054`'s pattern)
 
@@ -208,7 +233,7 @@ src/i18n/                error-keys.ts (the keys this service sends) · keyed-er
 src/lease/               music-lease.ts (copy of worker's lease)
 src/match/               candidate.ts · search.ts (youtubei.js) · score.ts (pure)
 src/download/            ytdlp-args.ts · run-ytdlp.ts (spawn, progress, AbortSignal, stub) · format-facts.ts · classify-failure.ts · cookies-file.ts · scratch.ts
-src/jobs/                music-track.job.ts · cancellation.ts (trackDownloadId → AbortController)
+src/jobs/                music-track.job.ts · music-disc-video.job.ts · download-shared.ts · cancellation.ts (kind + id → AbortController)
 fixtures/matching/       recorded search results plus the expected pick per track
 scripts/                 measure-matching.ts · record-matching.ts · search-track.ts
 ```
@@ -218,5 +243,5 @@ scripts/                 measure-matching.ts · record-matching.ts · search-tra
 `bin/npm music test`. Article IX specs: `score.spec.ts` (over the fixtures), `search.spec.ts` (over
 a stubbed youtubei.js), `ytdlp-args.spec.ts`,
 `classify-failure.spec.ts`, `format-facts.spec.ts`, `run-ytdlp.spec.ts`, `cookies-file.spec.ts`,
-`music-lease.spec.ts`, the two copied `api/` specs and `music-track.job.spec.ts`. Not tested on
+`music-lease.spec.ts`, the two copied `api/` specs, `music-track.job.spec.ts` and `music-disc-video.job.spec.ts`. Not tested on
 purpose: `pacing.ts`, `version.ts`.

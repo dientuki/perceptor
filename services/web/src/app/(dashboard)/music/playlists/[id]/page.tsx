@@ -107,13 +107,13 @@ export default async function MusicPlaylistPage({ params }: PageProps) {
                 <DownloadErrorLine error={playlist.lastError} hideStage />
               )}
               <a
-                href={playlist.spotifyUrl}
+                href={playlist.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 text-brand-500 hover:text-brand-600 max-md:min-h-11"
               >
                 <ExternalLink size={16} />
-                {t("detail.openOnSpotify")}
+                {t(`source.${playlist.source}`)}
               </a>
             </div>
             <div className="flex flex-col items-start gap-3 md:items-end">
@@ -155,8 +155,9 @@ export default async function MusicPlaylistPage({ params }: PageProps) {
             <ol className="divide-y divide-gray-100 dark:divide-gray-800">
               {entries.map((entry) => (
                 <PlaylistEntryRow
-                  key={`${entry.position}:${entry.spotifyTrackId}`}
+                  key={`${entry.position}:${entry.youtubeVideoId ?? entry.spotifyTrackId}`}
                   playlistId={playlistKey}
+                  source={playlist.source}
                   entry={entry}
                 />
               ))}

@@ -1,6 +1,6 @@
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-const WATCH_HOSTS = new Set(['youtube.com', 'm.youtube.com', 'music.youtube.com']);
+export const WATCH_HOSTS = new Set(['youtube.com', 'm.youtube.com', 'music.youtube.com']);
 const PATH_ID = /^\/(?:shorts|embed|live|v)\/([^/]+)/;
 
 // Spec 126, REQ-6

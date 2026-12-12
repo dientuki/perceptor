@@ -25,9 +25,13 @@ export function convertScratchPath(
 // Spec 141, NFR-2
 export function segmentNumber(row: {
   cueStartFrame?: number | null;
+  // Spec 162, NFR-2
+  segmentStartMs?: number | null;
   cueTrackNumber?: number | null;
 }): number | null {
-  return row.cueStartFrame == null ? null : (row.cueTrackNumber ?? null);
+  return row.cueStartFrame == null && row.segmentStartMs == null
+    ? null
+    : (row.cueTrackNumber ?? null);
 }
 
 // Spec 126, NFR-6

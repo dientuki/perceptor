@@ -108,6 +108,9 @@ export interface MusicTrack {
   // Spec 126, REQ-6
   youtubeVideoId: string | null;
   youtubeChosenByUser: boolean;
+  // Spec 162, REQ-10
+  youtubeSegmentStartMs: number | null;
+  youtubeSegmentEndMs: number | null;
   // Spec 126, REQ-5
   audioContainer: string | null;
   audioCodec: string | null;
@@ -297,6 +300,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   lastClean: MusicAlbumClean | null;
   // Spec 156, REQ-5
   deviceIds: number[];
+  // Spec 161, REQ-18
+  discYoutubePlaylists: MusicAlbumDiscYoutubePlaylist[];
 }
 
 export interface MusicEdition {
@@ -419,9 +424,13 @@ export type MusicPlaylistSyncState = "SYNCING" | "READY" | "FAILED";
 
 export type MusicPlaylistEntryMatch = "PENDING" | "MATCHED" | "UNMATCHED";
 
+export type MusicPlaylistSource = "SPOTIFY" | "YOUTUBE";
+
 export interface MusicPlaylistEntry {
   position: number;
   spotifyTrackId: string;
+  // Spec 161, REQ-9
+  youtubeVideoId: string | null;
   title: string;
   artistLine: string;
   durationMs: number | null;
@@ -440,6 +449,10 @@ export interface MusicPlaylistSummary {
   id: string;
   spotifyId: string;
   spotifyUrl: string;
+  // Spec 161, REQ-13
+  source: MusicPlaylistSource;
+  youtubePlaylistId: string | null;
+  sourceUrl: string;
   name: string;
   ownerName: string | null;
   coverUrl: string | null;
@@ -466,6 +479,7 @@ export const MUSIC_PLAYLIST_ERROR_KEYS = {
   unavailable: "error.music.playlist_unavailable",
   notAvailable: "error.music.not_available",
   entryNotFound: "error.music.playlist_entry_not_found",
+  youtubeAlbumNoMatch: "error.music.youtube_album_no_match",
   noMatch: "error.music.playlist_no_match",
   trackNotInAlbum: "error.music.playlist_track_not_in_album",
   catalogUnavailable: "error.music.catalog_unavailable",
@@ -575,3 +589,99 @@ export type MusicAlbumChecklistResult =
 export type MusicAcquireAlbumsResult =
   | { success: true; downloads: Download[] }
   | (MusicActionError & { busyAlbums?: string });
+
+// Spec 161, GraphQL Contract Delta
+export type YoutubeLinkKind = "PLAYLIST" | "ALBUM";
+
+// Spec 162, GraphQL Contract Delta: AWAITING_CONFIRMATION is a disc video only
+export type YoutubeAlbumImportState =
+  | "READING"
+  | "DONE"
+  | "FAILED"
+  | "AWAITING_CONFIRMATION";
+
+// Spec 162, GraphQL Contract Delta
+export type YoutubePlaylistReadKind =
+  | "PLAYLIST"
+  | "ALBUM"
+  | "DISC"
+  | "DISC_VIDEO";
+
+export type YoutubeDiscSegmentSource =
+  | "CHAPTERS"
+  | "DESCRIPTION"
+  | "TRACK_DURATIONS";
+
+export interface YoutubeAlbumImport {
+  id: string;
+  youtubePlaylistId: string;
+  youtubeUrl: string;
+  state: YoutubeAlbumImportState;
+  album: { id: string } | null;
+  lastError: DownloadError | null;
+  createdAt: string;
+}
+
+export interface MusicAlbumDiscYoutubePlaylist {
+  discNumber: number;
+  kind: YoutubePlaylistReadKind;
+  segmentSource: YoutubeDiscSegmentSource | null;
+  videoDurationMs: number | null;
+  tracksDurationMs: number | null;
+  youtubePlaylistId: string;
+  youtubeUrl: string;
+  state: YoutubeAlbumImportState;
+  replacedCount: number | null;
+  lastError: DownloadError | null;
+  createdAt: string;
+}
+
+export interface YoutubeLinkImport {
+  kind: YoutubeLinkKind;
+  playlist: { id: number } | null;
+  albumImport: { id: number } | null;
+}
+
+// Spec 161, REQ-1 REQ-2 REQ-3
+export type YoutubeLinkImportErrorKey =
+  | PlaylistKeys["typeDisabled"]
+  | PlaylistKeys["urlInvalid"]
+  | PlaylistKeys["notFound"]
+  | PlaylistKeys["unavailable"];
+
+export type YoutubeLinkImportResult =
+  | { success: true; kind: "PLAYLIST"; href: string }
+  | { success: true; kind: "ALBUM" }
+  | MusicPlaylistActionError<YoutubeLinkImportErrorKey>;
+
+export type YoutubeAlbumImportDismissResult =
+  | { success: true }
+  | MusicPlaylistActionError<PlaylistKeys["notAvailable"]>;
+
+// Spec 161, REQ-16 REQ-17
+export const MUSIC_DISC_ERROR_KEYS = {
+  discNotFound: "error.music.album_disc_not_found",
+  replaceRequired: "error.music.album_replace_required",
+  trackCountMismatch: "error.music.youtube_disc_track_count_mismatch",
+  cleanFailed: "error.music.youtube_disc_replace_clean_failed",
+  // Spec 162, GraphQL Contract Delta
+  videoUnavailable: "error.music.video_unavailable",
+  videoNotVod: "error.music.youtube_disc_video_not_vod",
+  segmentCountMismatch: "error.music.youtube_disc_segment_count_mismatch",
+  segmentDurationMismatch: "error.music.youtube_disc_segment_duration_mismatch",
+  trackDurationUnknown: "error.music.youtube_disc_track_duration_unknown",
+  videoDurationMismatch: "error.music.youtube_disc_video_duration_mismatch",
+  nothingToConfirm: "error.music.youtube_disc_nothing_to_confirm",
+} as const;
+
+// Spec 162, REQ-6
+export type MusicDiscVideoActionResult =
+  | { success: true }
+  | { error: string; errorKey: string | null };
+
+export type MusicDiscPlaylistResult =
+  | { success: true; disc: MusicAlbumDiscYoutubePlaylist }
+  | {
+      replaceRequired: { files: number; inFlight: boolean };
+    }
+  | { error: string; errorKey: string | null };

@@ -11,6 +11,8 @@ export const CLEARED_FILE_FACTS = {
   conversion: null,
   cueStartFrame: null,
   cueEndFrame: null,
+  segmentStartMs: null,
+  segmentEndMs: null,
 };
 
 // Spec 126, REQ-6; Spec 127, REQ-12
@@ -24,14 +26,20 @@ export async function dropSupersededFiles(
 ): Promise<void> {
   const superseded = await prisma.musicTrackDownload.findMany({
     where: { trackId, id: { not: keepId }, discardedAt: { not: null }, relativePath: { not: null } },
-    select: { id: true, relativePath: true, cueStartFrame: true },
+    select: {
+      id: true,
+      relativePath: true,
+      cueStartFrame: true,
+      discVideoDownloadId: true,
+    },
   });
   const cleared: number[] = [];
   for (const old of superseded) {
     try {
-      // Spec 141, NFR-2
+      // Spec 141, NFR-2; Spec 162, NFR-2
       if (
         old.cueStartFrame != null ||
+        old.discVideoDownloadId != null ||
         old.relativePath === keptPath ||
         (await files.deleteFile(old.relativePath!))
       ) {

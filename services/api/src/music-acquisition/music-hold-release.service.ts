@@ -13,6 +13,7 @@ import {
   WAITING_STATUSES,
   YOUTUBE_ROW,
 } from './music-acquisition.service';
+import { requeueReadingReads } from './youtube-read-requeue';
 
 const TIMER_MARGIN_MS = 100;
 
@@ -69,6 +70,18 @@ export class MusicHoldReleaseService
           await this.queue.enqueue(row.id);
         }
       }
+      // Spec 162, REQ-8
+      const videos = await this.prisma.musicDiscVideoDownload.findMany({
+        where: { status: { in: WAITING_STATUSES } },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      });
+      for (const video of videos) {
+        if (!(await this.queue.hasDiscVideoJob(video.id))) {
+          await this.queue.enqueueDiscVideo(video.id);
+        }
+      }
+      await requeueReadingReads(this.prisma, this.queue);
     } finally {
       this.ticking = false;
     }

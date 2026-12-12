@@ -1,27 +1,32 @@
-import { mkdir } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { UnrecoverableError, type Job } from 'bullmq';
 import * as musicReports from '../api/music-reports';
 import type { MusicCandidateInput, MusicDownloadedInput, MusicTrackDownloadDetails } from '../api/music-reports';
 import { classifyFailure, isBlockedRequestError, type ClassifiedFailure } from '../download/classify-failure';
-import { COOKIES_DIR, withCookiesFile } from '../download/cookies-file';
+import { COOKIES_DIR } from '../download/cookies-file';
 import { isDownloadedFileInPlace, parseFormatFacts } from '../download/format-facts';
 import { DownloadCancelledError, runYtDlp, type RunYtDlpOptions, type YtDlpOutcome } from '../download/run-ytdlp';
 import { removeTrackFiles } from '../download/scratch';
-import { buildYtDlpArgs } from '../download/ytdlp-args';
 import {
-  ERROR_MUSIC_DOWNLOAD_FAILED,
-  ERROR_MUSIC_DOWNLOAD_GONE,
   ERROR_MUSIC_YOUTUBE_BLOCKED,
   ERROR_MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES,
 } from '../i18n/error-keys';
-import { KeyedError } from '../i18n/keyed-error';
 import type { SearchCandidate, TrackQuery } from '../match/candidate';
 import { scoreCandidates, type ScoredCandidate } from '../match/score';
 import { searchYoutubeMusic } from '../match/search';
 import { youtubePacer, type Pacer } from '../pacing';
 import type { MusicTrackJob } from '../queue/types';
 import { registerTrackDownload, releaseTrackDownload } from './cancellation';
+import {
+  AbandonedError,
+  DOWNLOAD_FAILED,
+  createProgressThrottle,
+  describe,
+  isDownloadGone,
+  lastLine,
+  runYtDlpAnonymousThenCookies,
+  type ProgressThrottle,
+} from './download-shared';
 
 export const PROGRESS_INTERVAL_MS = 2_000;
 
@@ -67,31 +72,7 @@ export function defaultMusicTrackDeps(): MusicTrackDeps {
   };
 }
 
-const DOWNLOAD_FAILED: ClassifiedFailure = {
-  kind: 'download_failed',
-  errorKey: ERROR_MUSIC_DOWNLOAD_FAILED,
-  retryable: true,
-};
-
-class AbandonedError extends Error {
-  constructor(readonly outcome: 'gone' | 'cancelled') {
-    super(`track download ${outcome}`);
-    this.name = 'AbandonedError';
-  }
-}
-
-export function isDownloadGone(error: unknown): boolean {
-  return error instanceof KeyedError && error.key === ERROR_MUSIC_DOWNLOAD_GONE;
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function lastLine(text: string): string {
-  const lines = text.trim().split('\n');
-  return lines[lines.length - 1]?.trim() ?? '';
-}
+export { isDownloadGone };
 
 // Spec 126, REQ-13
 export function classifySearchFailure(error: unknown): ClassifiedFailure {
@@ -145,7 +126,7 @@ export async function runMusicTrack(
 
   let outputDir: string | null = null;
   let delivered = false;
-  let progressInFlight: Promise<void> | null = null;
+  let progress: ProgressThrottle | null = null;
 
   const checkpoint = () => {
     if (abandoned !== null) throw new AbandonedError(abandoned);
@@ -199,63 +180,40 @@ export async function runMusicTrack(
       videoId = chosen.videoId;
     }
 
-    let lastProgressAt = Number.NEGATIVE_INFINITY;
-    const onProgress = (fraction: number) => {
-      const now = deps.now();
-      if (progressInFlight !== null || now - lastProgressAt < deps.progressIntervalMs) return;
-      lastProgressAt = now;
-      progressInFlight = deps.reports
-        .progress(id, fraction)
-        .then(
-          () => undefined,
-          (error: unknown) => {
-            if (isDownloadGone(error)) {
-              abandon('gone');
-              return;
-            }
-            console.error(`[music] track download ${id}: progress report failed: ${describe(error)}`);
-          },
-        )
-        .finally(() => {
-          progressInFlight = null;
-        });
-    };
+    const throttle = createProgressThrottle({
+      label: `track download ${id}`,
+      intervalMs: deps.progressIntervalMs,
+      now: deps.now,
+      report: (fraction) => deps.reports.progress(id, fraction),
+      onGone: () => abandon('gone'),
+    });
+    progress = throttle;
 
-    const chosenVideoId = videoId;
     const dir = outputDir;
-    const attempt = (cookiesPath: string | null) =>
-      deps.pacer.run(() => {
-        console.log(`[music] track download ${id}: yt-dlp attempt ${cookiesPath === null ? 'anonymous' : 'with --cookies'}`);
-        return deps.runYtDlp(
-          buildYtDlpArgs({ videoId: chosenVideoId, outputDir: dir, fileStem: String(id), cookiesPath }),
-          { signal: download.signal, onProgress },
-        );
-      }, download.signal);
-
     let outcome: YtDlpOutcome;
     let withCookies = false;
     try {
-      await mkdir(dir, { recursive: true });
-      // Spec 149, REQ-1 REQ-2 NFR-2
-      outcome = await attempt(null);
-      await progressInFlight;
-      checkpoint();
-      if (
-        outcome.exitCode !== 0 &&
-        details.youtubeCookies?.trim() &&
-        classifyFailure(outcome.stderr).kind === 'age_restricted'
-      ) {
-        console.log(`[music] track download ${id}: anonymous attempt was age-restricted, retrying with cookies`);
-        withCookies = true;
-        outcome = await withCookiesFile(details.youtubeCookies, attempt, deps.cookiesDir);
-      }
+      ({ outcome, withCookies } = await runYtDlpAnonymousThenCookies({
+        label: `track download ${id}`,
+        videoId,
+        outputDir: dir,
+        fileStem: String(id),
+        cookies: details.youtubeCookies,
+        signal: download.signal,
+        onProgress: throttle.onProgress,
+        afterAnonymous: async () => {
+          await throttle.settled();
+          checkpoint();
+        },
+        deps,
+      }));
     } catch (error) {
       checkpoint();
       if (error instanceof DownloadCancelledError) throw error;
       console.error(`[music] track download ${id}: could not run yt-dlp: ${describe(error)}`);
       return await reportFailure(id, DOWNLOAD_FAILED, deps);
     }
-    await progressInFlight;
+    await throttle.settled();
     checkpoint();
 
     if (outcome.exitCode !== 0) {
@@ -297,7 +255,7 @@ export async function runMusicTrack(
   } finally {
     signal.removeEventListener('abort', onCancel);
     if (!delivered && outputDir !== null) {
-      await progressInFlight;
+      await progress?.settled();
       const removed = await removeTrackFiles(outputDir, String(id));
       if (removed.length > 0) console.log(`[music] track download ${id}: removed ${removed.join(', ')}`);
     }

@@ -18,7 +18,7 @@ import {
 import { MusicPlaylistsService } from './music-playlists.service';
 import { SpotifyLinkKind } from './entities/spotify-link-import.entity';
 import { SpotifyLinkService } from './spotify-link.service';
-import { SpotifyTrackResolver } from './spotify-track-resolver';
+import { PlaylistTrackResolver } from './playlist-track-resolver';
 import { SpotifyAlbumRegistrar } from './spotify-album-registrar';
 import { AppleTrackStep } from './apple-track-step';
 import { CatalogSourcesService } from '@/music/catalog/catalog-sources.service';
@@ -32,7 +32,7 @@ import { itunesError } from '@/clients/itunes/errors';
 // for its search link, a track link that registers and never acquires, clears another user's removal
 // mark or searches MusicBrainz again for a Spotify track already matched, and the old playlist
 // mutation quietly widening to take album links. It runs the real MusicAcquisitionService and
-// SpotifyTrackResolver over the in-memory music fake, so "acquired" means a MusicTrackDownload row
+// PlaylistTrackResolver over the in-memory music fake, so "acquired" means a MusicTrackDownload row
 // exists.
 
 // Spec 142, REQ-11 REQ-12 NFR-3
@@ -256,7 +256,7 @@ describe('SpotifyLinkService', () => {
     const asCatalog = catalog as unknown as CatalogSourcesService;
     const asRegistration = registration as unknown as MusicRegistrationService;
     const asMusicBrainz = musicBrainz as unknown as MusicBrainzClient;
-    const resolver = new SpotifyTrackResolver(
+    const resolver = new PlaylistTrackResolver(
       asPrisma,
       asMusicBrainz,
       asRegistration,

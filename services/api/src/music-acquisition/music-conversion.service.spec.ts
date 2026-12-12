@@ -336,6 +336,70 @@ describe('MusicConversionService', () => {
     });
   });
 
+  // Spec 162, NFR-2: a millisecond segment shares one lossy video between every track of the disc;
+  // deleting or overwriting it after the first cut leaves the other tracks with nothing to cut.
+  describe('video segments', () => {
+    const VIDEO_FILE = 'video.webm';
+    const asVideoSegments = async () => {
+      await writeFinal(VIDEO_FILE);
+      return h.tracks.slice(0, 2).map((_track, index) =>
+        Object.assign(row(index), {
+          status: 'READY',
+          relativePath: join(folder, VIDEO_FILE),
+          cueTrackNumber: index + 1,
+          segmentStartMs: index * 60_000,
+          segmentEndMs: (index + 1) * 60_000,
+        }),
+      );
+    };
+
+    it('hands the millisecond range to the worker', async () => {
+      const rows = await asVideoSegments();
+      await expect(h.conversion.details(rows[1].id)).resolves.toMatchObject({
+        inputPath: file(VIDEO_FILE),
+        segment: { startMs: 60_000, endMs: 120_000, trackNumber: 2 },
+      });
+    });
+
+    it('never deletes the shared input and clears the segment once the cut is recorded', async () => {
+      const rows = await asVideoSegments();
+      for (const [index, segment] of rows.entries()) {
+        const name = `video.track-0${index + 1}.opus`;
+        await writeFinal(name);
+        await h.conversion.converted(segment.id, name, 'CONVERTED', 'opus', 'opus', 128, 60_000);
+        expect(existsSync(file(VIDEO_FILE))).toBe(true);
+        expect(row(index)).toMatchObject({
+          relativePath: join(folder, name),
+          segmentStartMs: null,
+          segmentEndMs: null,
+          cueTrackNumber: index + 1,
+        });
+      }
+    });
+
+    it('refuses a report naming the shared input as the cut', async () => {
+      const [first] = await asVideoSegments();
+
+      await rejectionKey(h.conversion.converted(first.id, VIDEO_FILE, 'REMUXED', 'opus', 'opus', null, 1000));
+
+      expect(existsSync(file(VIDEO_FILE))).toBe(true);
+      expect(row()).toMatchObject({ status: 'ERROR', segmentStartMs: 0 });
+    });
+
+    it('deletes only the per-track scratch of an orphaned segment', async () => {
+      const [first] = await asVideoSegments();
+      first.convertStartedAt = new Date();
+      await writeFinal(`${VIDEO_FILE}.track-01.convert.part`);
+      await writeFinal(`${VIDEO_FILE}.track-02.convert.part`);
+
+      await h.conversion.reconcileOrphans();
+
+      expect(existsSync(file(`${VIDEO_FILE}.track-01.convert.part`))).toBe(false);
+      expect(existsSync(file(`${VIDEO_FILE}.track-02.convert.part`))).toBe(true);
+      expect(existsSync(file(VIDEO_FILE))).toBe(true);
+    });
+  });
+
   describe('failed', () => {
     it('writes ERROR with the key, keeps the downloaded file and its path, and accepts the repeat', async () => {
       const id = await download(0, '1-1.webm');
@@ -547,7 +611,7 @@ describe('MusicConversionService', () => {
   describe('MusicServiceResolver', () => {
     const user: AuthPrincipal = { type: 'user', id: OWNER, username: 'owner', jti: 'j' };
 
-    it('rejects a signed-in user on the four conversion operations before touching anything', async () => {
+    it('rejects a signed-in user on the conversion and disc video operations before touching anything', async () => {
       const unreachable = new Proxy({}, {
         get: () => () => {
           throw new Error('reached the service');
@@ -557,6 +621,7 @@ describe('MusicConversionService', () => {
         unreachable as MusicReportsService,
         unreachable as MusicConversionService,
         unreachable as MusicFilingService,
+        unreachable as never,
       );
 
       const calls: (() => Promise<unknown>)[] = [
@@ -564,6 +629,12 @@ describe('MusicConversionService', () => {
         () => resolver.musicConvertStarted(user, 1),
         () => resolver.musicTrackConverted(user, 1, 'a.opus', 'REMUXED', 'ogg', 'opus', 160, 1, null, null, null, null, null),
         () => resolver.musicConvertFailed(user, 1, ERROR_KEYS.MUSIC_CONVERT_FAILED, true),
+        // Spec 162, GraphQL Contract Delta: the disc video operations share the principal check
+        () => resolver.musicDiscVideoDownloadDetails(user, 1),
+        () => resolver.musicDiscVideoDownloadStarted(user, 1),
+        () => resolver.musicDiscVideoDownloadProgress(user, 1, 0.5),
+        () => resolver.musicDiscVideoDownloaded(user, 1, 'a.webm', 'webm', 'opus', null, null),
+        () => resolver.musicDiscVideoDownloadFailed(user, 1, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true),
       ];
       for (const call of calls) {
         let key: string | undefined;

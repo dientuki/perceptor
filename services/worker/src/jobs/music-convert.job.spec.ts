@@ -522,7 +522,86 @@ describe('handleMusicConvert — segment of a disc image', () => {
     await actual.musicConvertDetails(ID);
 
     expect(String(h.graphql.mock.calls[0][0]).replace(/\s+/g, ' ')).toContain(
-      'segment { startFrame endFrame trackNumber }',
+      'segment { startFrame endFrame startMs endMs trackNumber }',
     );
+  });
+});
+
+// Spec 162, REQ-6
+describe('handleMusicConvert — millisecond segment of a full-album video', () => {
+  const segment = { startMs: 61000, endMs: 245500, trackNumber: 4 };
+  const CUT_OPUS = { streams: WEBM_OPUS.streams, format: { format_name: 'ogg', duration: '184.5', bit_rate: '139000' } };
+
+  function withSegment(over: Record<string, unknown>, seg: Record<string, unknown> = segment) {
+    h.details.mockResolvedValue({ ...details(over), segment: seg });
+  }
+
+  it('stream copies an Opus input with conversion off into .opus, never FLAC', async () => {
+    withSegment({ targetFormat: 'opus', conversionEnabled: false });
+    probeBy({ [input]: WEBM_OPUS, [join(dir, '01 Track.track-04.opus')]: CUT_OPUS });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    const args = h.capture.mock.calls[0][0] as string[];
+    expect(args).toEqual(expect.arrayContaining(['-c:a', 'copy', '-f', 'ogg']));
+    expect(args.indexOf('-ss')).toBeGreaterThan(args.indexOf('-i'));
+    expect(args).not.toContain('flac');
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      relativePath: '01 Track.track-04.opus',
+      conversion: 'REMUXED',
+      durationMs: 184500,
+    }));
+    expect(await files()).toEqual(['01 Track.track-04.opus', '01 Track.webm']);
+    await inputUntouched();
+  });
+
+  it('turns KEPT into REMUXED for an input already in its standard container', async () => {
+    const opusInput = join(dir, '01 Track.opus');
+    await writeFile(opusInput, INPUT_BYTES);
+    input = opusInput;
+    withSegment({ inputPath: opusInput, targetFormat: 'opus', conversionEnabled: true });
+    probeBy({ [opusInput]: OGG_OPUS, [join(dir, '01 Track.track-04.opus')]: CUT_OPUS });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.capture).toHaveBeenCalledTimes(1);
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      relativePath: '01 Track.track-04.opus',
+      conversion: 'REMUXED',
+    }));
+    await inputUntouched();
+  });
+
+  it('cuts and encodes in one step with an MP3 target and reports CONVERTED', async () => {
+    withSegment({ targetFormat: 'mp3', conversionEnabled: true });
+    probeBy({ [input]: M4A_AAC, [join(dir, '01 Track.track-04.mp3')]: MP3 });
+    ffmpegWrites();
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    const args = h.capture.mock.calls[0][0] as string[];
+    expect(args.indexOf('-ss')).toBeLessThan(args.indexOf('-i'));
+    expect(args).toContain('libmp3lame');
+    expect(h.converted).toHaveBeenCalledWith(ID, expect.objectContaining({
+      relativePath: '01 Track.track-04.mp3',
+      conversion: 'CONVERTED',
+    }));
+    await inputUntouched();
+  });
+
+  it.each([
+    ['both ranges', { ...segment, startFrame: 0, endFrame: 10 }],
+    ['neither range', { trackNumber: 4 }],
+  ])('fails with convert_failed for a segment with %s, running nothing', async (_name, seg) => {
+    withSegment({}, seg);
+    probeBy({ [input]: WEBM_OPUS });
+
+    await handleMusicConvert(asJob({ trackDownloadId: ID }));
+
+    expect(h.failed).toHaveBeenCalledWith(ID, 'error.music.convert_failed', true);
+    expect(h.capture).not.toHaveBeenCalled();
+    await inputUntouched();
   });
 });

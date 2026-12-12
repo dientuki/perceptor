@@ -83,6 +83,12 @@ const STANDARD_CONTAINERS: Record<string, StandardContainer> = {
   flac: { extension: '.flac', ffmpegFormat: 'flac', formatName: 'flac' },
 };
 
+// Spec 162, REQ-6
+export function standardContainerFor(codec: string): { extension: string; ffmpegFormat: string } | null {
+  const standard = STANDARD_CONTAINERS[codec];
+  return standard ? { extension: standard.extension, ffmpegFormat: standard.ffmpegFormat } : null;
+}
+
 const TARGET_CONTAINERS: Record<MusicTargetFormat, StandardContainer> = {
   flac: STANDARD_CONTAINERS.flac,
   opus: STANDARD_CONTAINERS.opus,

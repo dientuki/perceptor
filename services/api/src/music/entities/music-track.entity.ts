@@ -39,6 +39,17 @@ export class MusicTrack {
   @Field({ description: 'True when the current video was picked or pasted by a user (REQ-6).' })
   youtubeChosenByUser: boolean;
 
+  // Spec 162, REQ-10
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      "Set when the track's source is a segment of a full-album video (REQ-10); null otherwise.",
+  })
+  youtubeSegmentStartMs?: number | null;
+
+  @Field(() => Int, { nullable: true })
+  youtubeSegmentEndMs?: number | null;
+
   @Field(() => String, {
     nullable: true,
     description: 'Filled while the track has a file in the downloads root.',

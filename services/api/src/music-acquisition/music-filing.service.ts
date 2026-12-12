@@ -34,6 +34,7 @@ type Row = {
   mediaSourceId: number;
   trackId: number;
   cueTrackNumber?: number | null;
+  discVideoDownloadId?: number | null;
   status: string;
   errorKey: string | null;
   relativePath: string | null;
@@ -468,10 +469,20 @@ export class MusicFilingService implements OnApplicationBootstrap {
       where: { id: row.mediaSourceId },
       select: { kind: true, releaseTitle: true },
     });
+    // Spec 162, REQ-12
+    const track =
+      row.discVideoDownloadId != null
+        ? await this.prisma.musicTrack.findUnique({
+            where: { id: row.trackId },
+            select: { youtubeSegmentStartMs: true, youtubeSegmentEndMs: true },
+          })
+        : null;
     return musicProvenance({
       ...row,
       kind: source?.kind ?? '',
       releaseTitle: source?.releaseTitle ?? null,
+      segmentStartMs: track?.youtubeSegmentStartMs ?? null,
+      segmentEndMs: track?.youtubeSegmentEndMs ?? null,
     });
   }
 

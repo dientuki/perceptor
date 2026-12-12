@@ -15,6 +15,12 @@ export class MusicPlaylistEntry {
   @Field()
   spotifyTrackId: string;
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'The entry\'s video, null for a Spotify entry (161 REQ-9).',
+  })
+  youtubeVideoId: string | null;
+
   @Field()
   title: string;
 

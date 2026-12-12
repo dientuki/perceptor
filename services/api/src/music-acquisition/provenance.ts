@@ -8,6 +8,9 @@ export type ProvenanceRow = {
   sourcePath: string | null;
   releaseTitle?: string | null;
   cueTrackNumber?: number | null;
+  // Spec 162, REQ-12
+  segmentStartMs?: number | null;
+  segmentEndMs?: number | null;
   conversion: string | null;
   convertedAt: Date | null;
   downloadedAt: Date | null;
@@ -25,6 +28,15 @@ export type MusicProvenance = {
   provenanceSourceQuality: string | null;
 };
 
+// Spec 162, REQ-12
+export function formatSegmentTime(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const seconds = String(total % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
+}
+
 // Spec 136, REQ-1 REQ-1a REQ-2 REQ-6 NFR-4
 export function musicProvenance(row: ProvenanceRow): MusicProvenance {
   const youtube = row.kind === 'YOUTUBE_MUSIC';
@@ -38,6 +50,14 @@ export function musicProvenance(row: ProvenanceRow): MusicProvenance {
       row.videoId !== null && VIDEO_ID.test(row.videoId)
         ? `https://www.youtube.com/watch?v=${row.videoId}`
         : null;
+    // Spec 162, REQ-12
+    if (
+      source !== null &&
+      row.segmentStartMs != null &&
+      row.segmentEndMs != null
+    ) {
+      source += ` [${formatSegmentTime(row.segmentStartMs)}-${formatSegmentTime(row.segmentEndMs)}]`;
+    }
   } else if (torrent || upload) {
     const path = row.sourcePath;
     const title = upload ? '' : (row.releaseTitle?.trim() ?? '');

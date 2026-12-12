@@ -43,25 +43,34 @@ export class MusicReplaceService {
   ) {}
 
   // Spec 147, REQ-7
-  async counts(albumId: number): Promise<ReplaceCounts> {
+  async counts(albumId: number, trackIds?: number[]): Promise<ReplaceCounts> {
+    const subset = trackIds === undefined ? {} : { id: { in: trackIds } };
     const files = await this.prisma.musicTrack.count({
-      where: { albumId, filePath: { not: null } },
+      where: { albumId, filePath: { not: null }, ...subset },
     });
     const live = await this.prisma.musicTrackDownload.count({
-      where: { ...ACTIVE_ROW_WHERE, mediaSource: { musicAlbumId: albumId } },
+      where: {
+        ...ACTIVE_ROW_WHERE,
+        mediaSource: { musicAlbumId: albumId },
+        ...(trackIds === undefined ? {} : { trackId: { in: trackIds } }),
+      },
     });
     const busy = await this.prisma.musicTrack.count({
-      where: { albumId, status: { in: BUSY_TRACK } },
+      where: { albumId, status: { in: BUSY_TRACK }, ...subset },
     });
     return { files, inFlight: live > 0 || busy > 0 };
   }
 
   // Spec 147, REQ-7 REQ-10
-  async assertAccepted(albumId: number, force: boolean): Promise<void> {
+  async assertAccepted(
+    albumId: number,
+    force: boolean,
+    trackIds?: number[],
+  ): Promise<void> {
     await this.acquisition.assertNotRetagging(this.prisma, albumId);
     await this.acquisition.assertNotCleaning(this.prisma, albumId);
     if (force) return;
-    const { files, inFlight } = await this.counts(albumId);
+    const { files, inFlight } = await this.counts(albumId, trackIds);
     if (files > 0 || inFlight) {
       throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED, {
         files,

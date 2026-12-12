@@ -19,6 +19,7 @@ import { MusicAcquisitionService } from '../music-acquisition.service';
 import { MusicReportsService } from '../music-reports.service';
 import { MusicHoldReleaseService } from '../music-hold-release.service';
 import { MusicConversionService } from '../music-conversion.service';
+import { MusicDiscVideoService } from '../music-disc-video.service';
 import { MusicFilingHoldService } from '../music-filing-hold.service';
 import { MusicFilesService } from '../music-files.service';
 import { MusicLibraryPathsService } from '../music-library-paths.service';
@@ -52,6 +53,14 @@ export function createMusicServices(
     publishCancel: jest.fn().mockResolvedValue(undefined),
     // Spec 149, T003
     hasJob: jest.fn().mockResolvedValue(false),
+    // Spec 161, T003
+    enqueueRead: jest.fn().mockResolvedValue(true),
+    hasReadJob: jest.fn().mockResolvedValue(false),
+    withdrawRead: jest.fn().mockResolvedValue(true),
+    // Spec 162, T006
+    enqueueDiscVideo: jest.fn().mockResolvedValue(true),
+    hasDiscVideoJob: jest.fn().mockResolvedValue(false),
+    withdrawDiscVideo: jest.fn().mockResolvedValue(true),
   };
   // Spec 149, T002
   const stored = new Map<string, string>();
@@ -139,6 +148,17 @@ export function createMusicServices(
     asPrisma,
     convertQueue as unknown as MusicConvertQueueService,
   );
+  // Spec 162, T006
+  const discVideos = new MusicDiscVideoService(
+    asPrisma,
+    files,
+    cookies,
+    queue as unknown as MusicQueueService,
+    convertQueue as unknown as MusicConvertQueueService,
+    titleStatus as unknown as TitleStatusService,
+    hold,
+    release as unknown as MusicHoldReleaseService,
+  );
   // Spec 157, T007
   const priority = { prioritize: jest.fn() };
   const moduleRef = { get: jest.fn(() => priority) };
@@ -156,6 +176,7 @@ export function createMusicServices(
     hold,
     filingHold,
     moduleRef as unknown as ModuleRef,
+    discVideos,
   );
   const reports = new MusicReportsService(
     asPrisma,
@@ -177,6 +198,7 @@ export function createMusicServices(
     convertQueue as unknown as MusicConvertQueueService,
     torrentCleanup,
     filingHold,
+    discVideos,
   );
   const replacer = new MusicReplaceService(
     asPrisma,
@@ -219,6 +241,7 @@ export function createMusicServices(
     files,
     libraryPaths,
     cookies,
+    discVideos,
     acquisition,
     priority,
     moduleRef,
