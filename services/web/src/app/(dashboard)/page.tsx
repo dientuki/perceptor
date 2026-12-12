@@ -5,7 +5,6 @@ import { getCurrentUser } from "@/actions/auth";
 import { getMediaCapabilities, getPopularMedia } from "@/actions/media";
 import { getNewMusicReleases } from "@/actions/music";
 import { PopularCarousel } from "@/components/billboard/PopularCarousel";
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import NewReleasesCarousel from "@/components/music/NewReleasesCarousel";
 import TmdbKeyOnboarding from "@/components/onboarding/TmdbKeyOnboarding";
 import type { MediaSearchResult } from "@/types/search";
@@ -20,7 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BillboardPage() {
-  const t = await getTranslations("pages.billboard");
   const b = await getTranslations("billboard");
 
   const { moviesEnabled, showsEnabled, catalogKeyConfigured, musicEnabled } =
@@ -79,7 +77,6 @@ export default async function BillboardPage() {
     const { isAdmin } = await getCurrentUser();
     return (
       <div>
-        <PageBreadcrumb pageTitle={t("title")} />
         <div className="space-y-8">
           <TmdbKeyOnboarding isAdmin={isAdmin} keyRejected={false} />
           {newReleasesCarousel}
@@ -129,7 +126,6 @@ export default async function BillboardPage() {
     const { isAdmin } = await getCurrentUser();
     return (
       <div>
-        <PageBreadcrumb pageTitle={t("title")} />
         <div className="space-y-8">
           <TmdbKeyOnboarding isAdmin={isAdmin} keyRejected />
           {newReleasesCarousel}
@@ -140,7 +136,6 @@ export default async function BillboardPage() {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={t("title")} />
       {moviesEnabled || showsEnabled || showNewReleases ? (
         <div className="space-y-8">
           {moviesEnabled && (

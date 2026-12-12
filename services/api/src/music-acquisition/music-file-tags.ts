@@ -11,6 +11,7 @@ import {
   DEFAULT_COMPILATIONS_ALBUM_ARTIST,
 } from '@/settings/compilations-album-artist';
 import { parseCreditedArtists } from '@/music/track-artists';
+import { effectiveAlbumTitle } from '@/music/album-title';
 import { MusicFileTags } from './entities/music-file-tags.entity';
 import { musicProvenance } from './provenance';
 
@@ -36,6 +37,7 @@ export type TaggedAlbum = {
   mbid: string | null;
   editionMbid: string | null;
   title: string;
+  titleOverride?: string | null;
   firstReleaseDate: string | null;
   compilation: boolean;
 };
@@ -218,7 +220,8 @@ export async function buildMusicFileTags(
     albumArtist: album.compilation
       ? settings.compilationsAlbumArtist
       : artist.name,
-    album: album.title,
+    // Spec 144, REQ-17
+    album: effectiveAlbumTitle(album),
     trackNumber: track.position,
     trackTotal,
     discNumber: track.discNumber,

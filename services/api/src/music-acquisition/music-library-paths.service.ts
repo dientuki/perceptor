@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { readdir } from 'node:fs/promises';
+import { lstat, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
+import { effectiveAlbumTitle } from '@/music/album-title';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SettingsService } from '@/settings/settings.service';
 import { MUSIC_LIBRARY_LAYOUTS } from '@/settings/settings.catalog';
@@ -66,6 +67,7 @@ export class MusicLibraryPathsService {
       select: {
         libraryFolder: true,
         title: true,
+        titleOverride: true,
         firstReleaseDate: true,
         compilation: true,
         artist: { select: { name: true } },
@@ -78,7 +80,8 @@ export class MusicLibraryPathsService {
       layout: this.layoutFrom(map),
       artistName: album.artist.name,
       compilation: album.compilation,
-      albumTitle: album.title,
+      // Spec 144, REQ-17 AC-20
+      albumTitle: effectiveAlbumTitle(album),
       year: yearOf(album.firstReleaseDate),
       compilationsFolder: map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
     });
@@ -86,6 +89,44 @@ export class MusicLibraryPathsService {
     const folder = await this.reuseExisting(base, segmentsOf(computed));
     await this.roots.resolveFromRoot(LIBRARY, folder);
     return folder;
+  }
+
+  // Spec 144, REQ-19
+  async renamedFolder(
+    albumId: number,
+    title: string,
+  ): Promise<{ from: string; to: string } | null> {
+    const album = await this.prisma.musicAlbum.findUniqueOrThrow({
+      where: { id: albumId },
+      select: {
+        libraryFolder: true,
+        firstReleaseDate: true,
+        compilation: true,
+        artist: { select: { name: true } },
+      },
+    });
+    if (album.libraryFolder === null) return null;
+
+    const from = posix.normalize(album.libraryFolder);
+    const map = await this.settings.getMap();
+    const computed = albumFolder({
+      layout: this.layoutFrom(map),
+      artistName: album.artist.name,
+      compilation: album.compilation,
+      albumTitle: title,
+      year: yearOf(album.firstReleaseDate),
+      compilationsFolder: map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
+    });
+    const to = posix.join(posix.dirname(from), posix.basename(computed));
+    return to === from ? null : { from, to };
+  }
+
+  // Spec 144, REQ-19 NFR-8
+  async targetTaken(to: string, from: string): Promise<boolean> {
+    const target = await this.statOrNull(await this.roots.resolveFromRoot(LIBRARY, to));
+    if (target === null) return false;
+    const source = await this.statOrNull(await this.roots.resolveFromRoot(LIBRARY, from));
+    return !(source !== null && source.dev === target.dev && source.ino === target.ino);
   }
 
   // Spec 128, REQ-6
@@ -190,6 +231,16 @@ export class MusicLibraryPathsService {
       resolved.push(chosen);
     }
     return posix.join(base || '.', ...resolved);
+  }
+
+  private async statOrNull(absolute: string) {
+    try {
+      return await lstat(absolute);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT' || code === 'ENOTDIR') return null;
+      throw err;
+    }
   }
 
   private async listOrNull(absolute: string) {

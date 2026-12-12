@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { posix } from 'node:path';
 import {
   MediaStatus,
+  MusicAlbumRenameOutcome,
   MusicAlbumRetagStatus,
   MusicRetagOutcome,
   Prisma,
@@ -19,6 +21,7 @@ import { MusicFilingService } from './music-filing.service';
 import { ACTIVE_ROW_WHERE } from './music-source-activity';
 import { buildMusicFileTags, musicTagSettings } from './music-file-tags';
 import {
+  MusicAlbumRenameDetails,
   MusicAlbumRetag,
   MusicRetagItemDetails,
 } from './entities/music-album-retag.entity';
@@ -48,7 +51,31 @@ type RetagOrigin = {
   requestedById: string;
   coverOnly: boolean;
   coverReworkId: number | null;
+  // Spec 144, REQ-21
+  rename?: RenameFacts & { outcome: 'UNCHANGED' };
 };
+
+// Spec 144, REQ-19 REQ-21
+export type RenameFacts = {
+  fromTitle: string;
+  toTitle: string | null;
+  fromFolder: string;
+  toFolder: string;
+};
+
+export type RenameStart = { busy: ErrorKey } | { retagId: number };
+
+const RENAME_COLUMNS = (rename: RenameFacts) => ({
+  renameFromTitle: rename.fromTitle,
+  renameToTitle: rename.toTitle,
+  renameFromFolder: rename.fromFolder,
+  renameToFolder: rename.toFolder,
+});
+
+// Spec 144, REQ-19 AC-14
+function folderPrefix(folder: string): string {
+  return `${folder.replace(/\/+$/, '')}/`;
+}
 
 function gone() {
   return i18nError.gone(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
@@ -93,6 +120,14 @@ export class MusicRetagService {
     const reasonOf = new Map(
       failedItems.map((item) => [item.trackId, item.reasonKey]),
     );
+    // Spec 144, REQ-21
+    const catalog =
+      run.renameFromTitle === null
+        ? null
+        : await this.prisma.musicAlbum.findUnique({
+            where: { id: albumId },
+            select: { title: true },
+          });
     return {
       id: run.id,
       status: run.status,
@@ -113,6 +148,15 @@ export class MusicRetagService {
       })),
       startedAt: run.startedAt,
       finishedAt: run.finishedAt,
+      rename:
+        run.renameFromTitle === null
+          ? null
+          : {
+              fromTitle: run.renameFromTitle,
+              toTitle: run.renameToTitle ?? catalog?.title ?? '',
+              outcome: run.renameOutcome,
+              reasonKey: run.renameReasonKey,
+            },
     };
   }
 
@@ -147,6 +191,28 @@ export class MusicRetagService {
     await this.acquisition.lockAlbum(tx, albumId);
     const busy = await this.busyReason(tx, albumId);
     if (busy !== null) return { busy };
+    const { rename, ...rest } = origin;
+    const run = await tx.musicAlbumRetag.create({
+      data: {
+        albumId,
+        ...rest,
+        startedAt: new Date(),
+        ...(rename
+          ? { ...RENAME_COLUMNS(rename), renameOutcome: rename.outcome }
+          : {}),
+      },
+      select: { id: true },
+    });
+    return { itemIds: await this.createItems(tx, run.id, albumId, origin) };
+  }
+
+  // Spec 144, REQ-5 REQ-19
+  async createItems(
+    tx: Prisma.TransactionClient,
+    retagId: number,
+    albumId: number,
+    origin: Pick<RetagOrigin, 'coverOnly'>,
+  ): Promise<number[]> {
     // Spec 154, REQ-6
     if (!origin.coverOnly) {
       await tx.musicAlbum.updateMany({
@@ -167,30 +233,154 @@ export class MusicRetagService {
     const filed = tracks.filter((track) => track.filePath !== null);
     const wanted = filed.filter((track) => !track.fileAdopted);
     const skipped = filed.length - wanted.length;
-    const run = await tx.musicAlbumRetag.create({
+    await tx.musicAlbumRetag.update({
+      where: { id: retagId },
       data: {
-        albumId,
-        ...origin,
         total: filed.length,
         skippedAdopted: skipped,
         processed: skipped,
-        startedAt: new Date(),
         ...(wanted.length === 0
           ? { status: 'COMPLETED' as const, finishedAt: new Date() }
           : {}),
       },
-      select: { id: true },
     });
-    if (wanted.length === 0) return { itemIds: [] };
+    if (wanted.length === 0) return [];
     await tx.musicAlbumRetagItem.createMany({
-      data: wanted.map((track) => ({ retagId: run.id, trackId: track.id })),
+      data: wanted.map((track) => ({ retagId, trackId: track.id })),
     });
     const items = await tx.musicAlbumRetagItem.findMany({
-      where: { retagId: run.id },
+      where: { retagId },
       select: { id: true },
       orderBy: { id: 'asc' },
     });
-    return { itemIds: items.map((item) => item.id) };
+    return items.map((item) => item.id);
+  }
+
+  // Spec 144, REQ-19 REQ-21
+  async startRename(
+    tx: Prisma.TransactionClient,
+    albumId: number,
+    requestedById: string,
+    rename: RenameFacts,
+  ): Promise<RenameStart> {
+    await this.acquisition.lockAlbum(tx, albumId);
+    const busy = await this.busyReason(tx, albumId);
+    if (busy !== null) return { busy };
+    const run = await tx.musicAlbumRetag.create({
+      data: {
+        albumId,
+        requestedById,
+        coverOnly: false,
+        coverReworkId: null,
+        startedAt: new Date(),
+        ...RENAME_COLUMNS(rename),
+      },
+      select: { id: true },
+    });
+    return { retagId: run.id };
+  }
+
+  // Spec 144, REQ-19 NFR-8
+  async claimRename(retagId: number): Promise<MusicAlbumRenameDetails> {
+    const run = await this.prisma.musicAlbumRetag.findUnique({
+      where: { id: retagId },
+    });
+    if (
+      !run ||
+      run.renameFromFolder === null ||
+      run.renameToFolder === null ||
+      run.renameOutcome !== null ||
+      !OPEN.includes(run.status)
+    ) {
+      throw gone();
+    }
+    await this.prisma.musicAlbumRetag.updateMany({
+      where: { id: retagId, status: 'QUEUED' },
+      data: { status: 'RUNNING' },
+    });
+    return {
+      retagId,
+      outputRoot: await this.roots.resolveFromRoot(LIBRARY, '.'),
+      fromRelative: run.renameFromFolder,
+      toRelative: run.renameToFolder,
+    };
+  }
+
+  // Spec 144, REQ-19 REQ-20 REQ-21 NFR-8
+  async renamed(
+    retagId: number,
+    outcome: MusicAlbumRenameOutcome,
+    reasonKey: string | null,
+  ): Promise<boolean> {
+    const run = await this.prisma.musicAlbumRetag.findUnique({
+      where: { id: retagId },
+    });
+    if (!run || run.renameFromFolder === null) throw gone();
+    if (run.renameOutcome !== null) return true;
+
+    if (outcome === 'FAILED') {
+      await this.prisma.musicAlbumRetag.updateMany({
+        where: { id: retagId, renameOutcome: null },
+        data: {
+          renameOutcome: 'FAILED',
+          renameReasonKey:
+            reasonKey?.slice(0, 100) || ERROR_KEYS.MUSIC_RENAME_FAILED,
+          status: 'COMPLETED',
+          finishedAt: new Date(),
+        },
+      });
+      return true;
+    }
+
+    const itemIds = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.musicAlbumRetag.updateMany({
+        where: { id: retagId, renameOutcome: null },
+        data: { renameOutcome: outcome, renameReasonKey: null },
+      });
+      if (count === 0) return null;
+      if (outcome === 'RENAMED') {
+        await this.moveStoredPaths(
+          tx,
+          run.albumId,
+          run.renameFromFolder!,
+          run.renameToFolder!,
+        );
+      }
+      await tx.musicAlbum.update({
+        where: { id: run.albumId },
+        data: { titleOverride: run.renameToTitle },
+      });
+      return this.createItems(tx, retagId, run.albumId, run);
+    });
+    if (itemIds === null) return true;
+    for (const id of itemIds) await this.enqueue(id);
+    if (itemIds.length === 0) await this.afterRun(retagId);
+    return true;
+  }
+
+  // Spec 144, REQ-19 AC-14
+  private async moveStoredPaths(
+    tx: Prisma.TransactionClient,
+    albumId: number,
+    from: string,
+    to: string,
+  ): Promise<void> {
+    await tx.musicAlbum.update({
+      where: { id: albumId },
+      data: { libraryFolder: to },
+    });
+    const prefix = folderPrefix(from);
+    const tracks = await tx.musicTrack.findMany({
+      where: { albumId, filePath: { not: null } },
+      select: { id: true, filePath: true },
+    });
+    for (const track of tracks) {
+      if (!track.filePath?.startsWith(prefix)) continue;
+      await tx.musicTrack.update({
+        where: { id: track.id },
+        data: { filePath: `${folderPrefix(to)}${track.filePath.slice(prefix.length)}` },
+      });
+    }
   }
 
   // Spec 144, REQ-12; Spec 154, REQ-7
@@ -358,9 +548,24 @@ export class MusicRetagService {
   async reconcileOrphans(): Promise<number> {
     const runs = await this.prisma.musicAlbumRetag.findMany({
       where: { status: { in: OPEN } },
-      select: { id: true, albumId: true },
+      select: {
+        id: true,
+        albumId: true,
+        renameFromFolder: true,
+        renameOutcome: true,
+      },
     });
     if (runs.length === 0) return 0;
+    // Spec 144, REQ-19 NFR-4
+    for (const run of runs) {
+      if (run.renameFromFolder !== null && run.renameOutcome === null) {
+        if (!(await this.convertQueue.enqueueAlbumRename(run.id))) {
+          this.logger.warn(
+            `music album rename ${run.id}: not enqueued, the next worker boot retries it`,
+          );
+        }
+      }
+    }
     const items = await this.prisma.musicAlbumRetagItem.findMany({
       where: { retagId: { in: runs.map((run) => run.id) }, outcome: null },
       select: { id: true, startedAt: true, orphanCount: true },
@@ -463,6 +668,13 @@ export class MusicRetagService {
     client: Pick<PrismaService, 'musicAlbumRetag' | 'musicAlbumRetagItem'>,
     retagId: number,
   ): Promise<boolean> {
+    // Spec 144, REQ-19
+    const run = await client.musicAlbumRetag.findUnique({
+      where: { id: retagId },
+      select: { renameFromFolder: true, renameOutcome: true },
+    });
+    if (!run) return false;
+    if (run.renameFromFolder !== null && run.renameOutcome === null) return false;
     const left = await client.musicAlbumRetagItem.count({
       where: { retagId, outcome: null },
     });
@@ -478,14 +690,28 @@ export class MusicRetagService {
   private async afterRun(retagId: number): Promise<void> {
     const run = await this.prisma.musicAlbumRetag.findUnique({
       where: { id: retagId },
-      select: { albumId: true, retagged: true, coverReworkId: true },
+      select: {
+        albumId: true,
+        retagged: true,
+        coverReworkId: true,
+        renameOutcome: true,
+        renameToFolder: true,
+      },
     });
     if (!run) return;
     if (run.coverReworkId !== null) {
       await this.completeReworkIfDone(run.coverReworkId);
     }
     await this.filing.dropCoverIfIdle(run.albumId);
-    if (run.retagged > 0) await this.filing.notifyAlbum(run.albumId);
+    // Spec 144, REQ-22
+    if (run.renameOutcome === 'RENAMED' && run.renameToFolder !== null) {
+      await this.filing.notifyFolder(
+        posix.dirname(run.renameToFolder),
+        `album ${run.albumId}`,
+      );
+    } else if (run.retagged > 0) {
+      await this.filing.notifyAlbum(run.albumId);
+    }
     // Spec 156, REQ-7
     await oweDeviceRebuilds(this.prisma, { albumIds: [run.albumId] });
   }

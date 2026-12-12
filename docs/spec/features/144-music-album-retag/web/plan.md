@@ -1,8 +1,8 @@
 ---
 title: Music Album Genre Edit and Retag — web slice
 service: web
-last_updated: 2026-12-08
-status: Implemented
+last_updated: 2026-12-12
+status: Implemented         # 0.1.1 and 0.2.0 Implemented 2026-12-12
 ---
 
 # PLAN: Music Album Genre Edit and Retag — `web` (`web/plan.md`)
@@ -89,6 +89,76 @@ other than `QUEUED`/`RUNNING` and by unmount; check it in the manual pass (netwo
 the run finishes).
 
 ## Done when
+
+```bash
+bin/cli web npx tsc --noEmit
+bin/npm web run lint
+bin/comments web
+```
+
+---
+
+# 0.2.0 — hand album title (REQ-16, REQ-20, REQ-21)
+
+## Scope
+
+A title field in the existing "Actualizar etiquetas" dialog, its save and reset, the rename's
+outcome in the existing retag status, and the torrent search prefill moving to the catalog title.
+Every other place that shows an album title needs **no change**: `MusicAlbum.title` already
+arrives as the effective title from `api`.
+
+## Files
+
+- `src/actions/music.ts` — `MUSIC_ALBUM` query (`:254`) adds `catalogTitle`, `titleEdited` and
+  `lastRetag { rename { fromTitle toTitle outcome reasonKey } }`; new
+  `setMusicAlbumTitleAction(albumId, title | null)` beside `setMusicAlbumGenresAction` (`:738`),
+  same error envelope handling.
+- `src/types/music.ts` — the album type gains `catalogTitle`, `titleEdited`; the retag type gains
+  `rename`.
+- `src/components/music/RetagAlbumModal.tsx` — title input above the genres.
+- `src/components/music/RetagAlbumButton.tsx` — passes `title`, `catalogTitle`, `titleEdited`.
+- `src/components/music/AlbumRetagStatus.tsx` — the rename line.
+- `src/app/(dashboard)/music/albums/[id]/page.tsx` — props for the button (`:231`); `albumTitle`
+  of `AlbumAcquisitionButtons` (`:207`) becomes `album.catalogTitle` so the torrent search is
+  prefilled with the catalog title (REQ-17). `CleanAlbumButton`'s `albumTitle` (dialog copy) stays
+  the effective title.
+- `messages/en.json`, `messages/es.json` — `music.retag.title*` labels and the four new
+  `errors.music.*` keys of the spec table (es copy verbatim from the spec).
+
+## Existing code to reuse
+
+- `RetagAlbumModal`'s genre editor patterns: inline `ERROR_CLASS` for a validation error, the
+  `NOTICE_KEYS` notice for `retag_running`/`retag_busy` (add nothing for those), its submit flow.
+- `AlbumRetagStatus`'s counters and failures list; the rename is one more line above them.
+- `router.refresh()` after a save, as the genre save does.
+
+## Steps
+
+1. Types and the action.
+2. Dialog: an input (`maxLength` 512) prefilled with `title`; under it, while `titleEdited`, the
+   catalog title as a hint and a "Restaurar" button that calls the action with `null`. Saving
+   sends the title only when it changed (trimmed); genres keep their own save as today. On
+   `title_invalid` or `rename_target_exists` show the translated error inline and keep the dialog
+   open with the typed value. On success close and refresh.
+3. Status: when `lastRetag.rename` is set, show `fromTitle → toTitle` and, by `outcome`: pending
+   (null) "Renombrando la carpeta…", `RENAMED`/`UNCHANGED` nothing extra (the counters follow),
+   `FAILED` the translated `reasonKey`. While the rename is pending `total` is 0: show no counters
+   rather than `0 de 0`.
+4. Page props, prefill change.
+
+## Contract obligations
+
+Read only what `../spec.md` § 0.2.0 delta defines. Do not send the title to `retagMusicAlbum`;
+the title save itself starts the retag. Treat the returned album's `title` as possibly still the
+old one (`../plan.md` Contract Freeze): refresh and read `lastRetag`.
+
+## Tests
+
+`web` has no unit test runner for components; nothing owed under Article IX. Covered by
+`bin/cli web npx tsc --noEmit`, `bin/npm web run lint` and the manual pass (AC-14, AC-16, AC-17,
+AC-18, AC-19).
+
+## Done when (0.2.0)
 
 ```bash
 bin/cli web npx tsc --noEmit

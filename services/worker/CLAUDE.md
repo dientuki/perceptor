@@ -780,6 +780,12 @@ XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before 
 writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and
 `keepCoverWhenNone` are for this job only; the filing leaves both off.
 
+`jobs/music-album-rename.job.ts` is the only directory renamer (constitution Article XII, exception 7;
+`144` 0.2.0). It runs on `music-convert`, checks with `music/rename-target.ts` (real paths inside the
+music root, same parent, source a real directory and not a link, target absent or the same `dev`+`ino`;
+source gone with the target present is already done), then does one `rename`. An `EXDEV` or any other
+failure reports `FAILED` and copies nothing; it never retries and opens, writes and deletes no file.
+
 Since `153`, a `coverOnly` item writes only the front cover (`music_tag.py`'s `coverOnly` mode keeps
 every other frame, comment, atom and non-front picture). The picture is chosen by `chooseCover`: the
 embedded front cover (`music_cover.py extract`) when its shorter side reaches `coverSize`, else the

@@ -1,9 +1,9 @@
 ---
 title: Music catalog and registration
-spec_version: 0.5.0
+spec_version: 0.6.0
 author: Juan "Dientuki" Farias
 created_at: 2026-11-25
-last_updated: 2026-12-09
+last_updated: 2026-12-12
 status: Implemented
 services: [api, web]
 ---
@@ -130,6 +130,28 @@ root `CLAUDE.md` gain music. No other pipeline stage changes.
       Singles, Other), newest first within a group. Each card says whether it is in the caller's
       library, and a card that is not has an add button. While the background discography fetch is
       still running, the page says so and shows what has arrived.
+      - **Order** (Amendments 0.6.0): every group, `Aparece en` (`154`) included, lists its albums
+        newest first, in both views and under both filters. The key is the album's
+        `firstReleaseDate`; a date known only to the month or year counts as that period's first
+        day, and an album with no date falls back to its year. Albums with neither come last.
+        Equal keys order by title, A to Z.
+      - **Card content** (Amendments 0.6.0): a card of the artist's own albums no longer repeats
+        the artist's name, which the header already shows. An `Aparece en` card keeps it, since
+        that album belongs to another artist. Under the status badge (or the add button), the card
+        shows the album's effective genres (`144`: the owner's hand-set list when there is one,
+        else the catalog genres) as chips, every one of them, wrapping. An album with no genres
+        shows none and leaves no empty row.
+      - **Grid or list** (Amendments 0.6.0): a two-way switch in the page shows the albums as
+        today's cover grid or as a list. It applies to every group on the page at once. A list row
+        shows, left to right, a small cover, the title, the genres and the year, then the status
+        badge or the add button; an `Aparece en` row also keeps the artist's name and the tracks
+        the artist appears on. The type is not repeated in a row (the group already names it).
+      - The chosen view is remembered in a cookie of its own, not in the URL and not in
+        `perceptor_library_display` (`117`), so choosing list here never changes `/movies` or
+        `/shows`. It is persistent like `117`'s cookie and is the default for every artist page,
+        on every visit, until the user switches again. With no cookie, or a value that is neither
+        view, the page shows the grid. The page renders in the remembered view on first paint, with
+        no flash of the other one.
       - Each group with at least one album is an accordion, like a series' season accordion
         (Amendments 0.2.0). Its header shows the group name, how many of its albums are downloaded
         out of how many it lists (`1 de 12`), and a two-way filter: **Bajado** or **Todo**.
@@ -472,6 +494,26 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - [ ] **AC-23**: An album another user downloaded (`COMPLETED`) that is not in the caller's library
       counts as not downloaded on the caller's artist page: it is hidden under **Bajado** and shows
       its add button under **Todo**.
+- [ ] **AC-26** (Amendments 0.6.0): On Dance With the Dead's artist page, Albums lists *Driven to
+      Madness* (2022) first and *Out of Body* (2013) last, and the three 2014 albums appear in
+      `firstReleaseDate` order (title A to Z where the dates are equal), under **Bajado** and
+      **Todo** and in both views. An album with no date and no year is listed after every dated one.
+      An `Aparece en` group is ordered the same way.
+- [ ] **AC-27** (Amendments 0.6.0): The cards of an artist's own albums show the title, year and
+      type with no artist name, and the album's genres as chips under the status badge; an album
+      whose owner set genres by hand (`144`) shows that list, not the catalog's. An album with no
+      genres shows no chips and no blank row. An `Aparece en` card still shows its artist's name.
+- [ ] **AC-28** (Amendments 0.6.0): Switching the page to list shows every group as rows of small
+      cover, title, genres and year, followed by the status badge or the add button, and the add
+      button still works from a row. Opening another artist's page, reloading, and signing out and
+      in again all open in list; switching back to grid is remembered the same way. `/movies` and
+      `/shows` keep their own view.
+- [x] **AC-29** (failure, Amendments 0.6.0): With the artist-page view cookie deleted, or set by hand
+      to a value that is neither view, the artist page renders the grid with no error, and the next
+      switch writes a valid value.
+- [x] **AC-30** (Amendments 0.6.0): The **Bajado**/**Todo** filter, the `N de M` count and the
+      accordions behave exactly as AC-22 says in both views; the view switch neither opens, closes
+      nor refilters a group.
 
 ## Out of Scope
 
@@ -492,6 +534,23 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - **Phone sync (M7).**
 
 ## Amendments
+
+### 0.6.0 (2026-12-12, user request)
+
+- **Artist page album list.** The user asked for five changes to the artist page's album groups;
+  four belong to REQ-13 here, the fifth (the artist's name shown beside the logo) to
+  `130-music-artist-images` 0.3.0.
+  - Newest first, always: the year-only sort left albums of the same year in no defined order and
+    `Aparece en` unsorted. The key is now `firstReleaseDate`, then year, then title.
+  - Each card shows the album's genres under its status.
+  - A card of the artist's own albums drops the artist's name, redundant on that artist's page.
+    `Aparece en` keeps it.
+  - A grid/list switch for the whole page, remembered in a persistent cookie of its own (the user
+    chose persistent, like `117`'s library view, over a per-tab or per-login memory).
+- Changed: REQ-13. New: AC-26 to AC-30. **Contract.** No shape change: `MusicAlbum.genres` (`144`'s
+  effective list) and `MusicAlbum.firstReleaseDate` already exist; `web` starts asking for them on
+  `musicArtist { albums, appearsOn { album } }`. No data model change, no migration, `web` only. The
+  status goes back to Draft so the change goes through `/plan-feature`.
 
 ### 0.5.0 (2026-12-09, user decision)
 

@@ -1,8 +1,8 @@
 ---
 title: Music Album Genre Edit and Retag — Implementation Plan
-spec_version: 0.1.1
-last_updated: 2026-12-08
-status: Implemented
+spec_version: 0.2.0
+last_updated: 2026-12-12
+status: Implemented         # 0.1.1 and 0.2.0 Implemented 2026-12-12
 ---
 
 # PLAN: Music Album Genre Edit and Retag (`plan.md`)
@@ -137,3 +137,128 @@ production library at `/mnt/perceptor`, so point `path_music` at a throwaway fol
 8. AC-11: `docker compose kill worker` mid-retag twice.
 9. AC-12: block `coverartarchive.org` (no network on `api`) and retag.
 10. AC-13: `grep -rn "keepProvenance\|music-retag" services/*/src --include=*.ts`.
+
+---
+
+# 0.2.0 — hand album title and folder rename (REQ-16..REQ-22)
+
+## Approach (0.2.0)
+
+**The hand title is a column beside the catalog one, never a write to it.** `MusicAlbum.title`
+stays the catalog title and every existing reader of it keeps reading it. That is what makes REQ-17
+and REQ-18 hold without touching any matcher: enrichment, `findMusicBrainz`, `reenrich`, the
+dedup pass, the catalog links, the discography re-read, `torrent-assign.ts`'s folder match,
+`MusicTrackDownloadDetails.albumTitle` (sent to `music` for the YouTube match) and the fallback's
+`names` all read `album.title` straight from Prisma today and must keep doing so. The new nullable
+`titleOverride` is read through **one** helper, `effectiveAlbumTitle(row)`, and only by display and
+by what is written into the library: `toMusicAlbum` (`rows.ts`, so GraphQL `MusicAlbum.title`),
+the calendar, the new releases carousel, `/downloads` (`music-download.projection.ts`), the tag
+builder's `ALBUM` (`music-file-tags.ts`) and the folder rule (`MusicLibraryPathsService`). The
+alternative, overwriting `title` and keeping the catalog one aside, would have needed every catalog
+writer and every matcher to switch columns, and a missed one fails silently by matching on the
+user's title.
+
+**The rename is a retag with a first step.** A title change on a filed album creates one
+`MusicAlbumRetag` with the rename columns set and **no items**; `api` enqueues one
+`music-album-rename` job on `music-convert` (keyed by the retag id). The worker claims it
+(`musicAlbumRename`), checks, renames, and reports `musicAlbumRenamed`. Only that report creates
+and enqueues the tag items, through the item-creation half of today's `createRetag`, extracted so
+both paths share it. This reuses every existing guarantee for free: `isRetagging` already refuses
+every acquisition entry point and `busyReason` already refuses the title change itself (REQ-21);
+the album page already shows `lastRetag`; removal already makes the next claim answer
+`download_gone`; `afterRun` already owes the device rebuild. The alternative, a separate
+`MusicAlbumRename` run with its own busy checks and status, would have duplicated all of that and
+needed a second guard in each of the eight acquisition entry points.
+
+**The worker gets two relative paths and knows no layout**, as in `128`. `api` computes the
+target: parent of `libraryFolder` + the last segment of `albumFolder()` for the new effective
+title, the year and the layout in force. The worker's checks (NFR-8) follow `146`'s
+`checkCleanTarget` shape (`realpath`, `lstat`, `isInsideRoot`) in a new `music/rename-target.ts`;
+the rename is `fs.rename`, never a copy fallback, unlike `passthrough.ts`.
+
+**One transaction makes the rename visible.** `musicAlbumRenamed(RENAMED)` updates
+`libraryFolder`, every `MusicTrack.filePath` that starts with `<from>/` (prefix replaced, adopted
+tracks included), `titleOverride` and the run's rename columns together, then creates the items.
+`MusicTrack.filePath` and `MusicAlbum.libraryFolder` are the only stored library paths of an album
+(checked against the schema: `MusicTrackDownload.relativePath`/`sourcePath` are downloads-side;
+`MusicAlbumCleanItem.relativePath` belongs to a finished clean, and a clean in flight refuses the
+title change).
+
+## Order of Work (0.2.0)
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 0 | `[docs]` | Article XII exception 7 — **done**, constitution 1.19.0 (2026-12-12). Add the `144` 0.2.0 delta to `docs/spec/graphql-contract.md` § 144. |
+| 1 | `api` | Migration, `effectiveAlbumTitle`, the title service, the rename claim/report, the extracted item creation, the notify change. |
+| 2a | `worker` | Consumes `musicAlbumRename`/`musicAlbumRenamed` and the `music-album-rename` job name/payload. |
+| 2b | `web` | Consumes `setMusicAlbumTitle`, `MusicAlbum.catalogTitle`/`titleEdited`, `MusicAlbumRetag.rename`. |
+| 3 | `[docs]` | Root `CLAUDE.md` (Register and Transcode rows: "an album's folder never moves" now has this exception), `services/api/CLAUDE.md` (`folderFor`), `services/worker/CLAUDE.md` (new job). |
+| 4 | `[verify]` | Manual pass, AC-14…AC-22. |
+
+2a and 2b run in parallel once step 1's schema is generated.
+
+## Contract Freeze (0.2.0)
+
+- **`MusicAlbum.title` is the effective title.** Do not add an `effectiveTitle` field: every
+  existing `web` reader (page heading, breadcrumb, carousel, calendar, downloads) is meant to show
+  the hand title with no change. Only the torrent search prefill moves to `catalogTitle`.
+- **`setMusicAlbumTitle` on a filed album returns the album with the old title.** The title only
+  changes in `musicAlbumRenamed`'s transaction; `web` refreshes from `lastRetag`. Do not store the
+  title first "optimistically": a failed rename would leave a title whose folder does not exist.
+- **The tag items do not exist until the rename settled.** `total` is written when they are
+  created; until then `lastRetag.total` reads 0 and `processed` 0.
+- **No retry of a failed rename.** `FAILED` finishes the retag; the user saves again.
+- **Same-name renames are `UNCHANGED`, decided by `api` before enqueueing**: when the recomputed
+  segment equals the current one, `api` settles the rename as `UNCHANGED` itself and enqueues the
+  tag items directly; no worker job is created.
+- **`null` title means reset**, as for genres; an empty string is `title_invalid`.
+
+## Migrations (0.2.0)
+
+1. `<timestamp>_music_album_title_override` (api):
+   - `music_albums.titleOverride VARCHAR(512) NULL`;
+   - `music_album_retags`: `renameFromTitle`, `renameToTitle` (`VARCHAR(512) NULL`),
+     `renameFromFolder`, `renameToFolder` (`VARCHAR(1000) NULL`), `renameOutcome` (new enum
+     `MusicAlbumRenameOutcome`, `NULL`), `renameReasonKey` (`VARCHAR(100) NULL`).
+2. No backfill: every existing row reads null, which is "no hand title" and "a plain retag".
+
+Reversible by dropping the columns; a rollback after a rename leaves the folder renamed and
+`libraryFolder` pointing at it, which stays correct, but loses the hand title, so the next filing
+or retag would write the catalog title into `ALBUM` while the folder keeps the hand name.
+
+## Risks (0.2.0)
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| A matcher reads the hand title | Silent: MusicBrainz enrichment, dedup or the YouTube match fails or picks another release because the user's title differs | Hand title lives only in `titleOverride`, read only via `effectiveAlbumTitle`; `grep -rn "titleOverride\|effectiveAlbumTitle" services/api/src` must show no file under `music/catalog/`, `music-enrichment`, `music-album-dedup`, `music-catalog-link`, `torrent-assign`, `music-reports`, `music-fallback`. A test asserts `findMusicBrainz` and `MusicTrackDownloadDetails.albumTitle` get the catalog title with a hand one set (NFR-9). |
+| A display reader keeps the catalog title | Silent: the page shows the new title but `/downloads` or the calendar the old | The readers list in the Approach is exhaustive (grep of `album.title` on 2026-12-12); each switches to the helper, each with a test. |
+| `filePath` not rewritten for every track | Silent: a track keeps the old path, then reads missing at the next retag, clean or device rebuild, and `146`'s clean refuses it as outside the album folder | One `UPDATE … SET filePath = CONCAT(:to, SUBSTRING(filePath, :len+1)) WHERE albumId = :id AND filePath LIKE :from/%` inside the transaction, with `:from` escaped for `LIKE`; test asserts adopted and multi-disc (`Disc 2/`) paths move too and a sibling album sharing the prefix (`Album` vs `Album 2`) does not, which is why the match includes the trailing `/`. |
+| The worker renamed but the report is lost | DB says the old folder, disk has the new: every later file operation reads missing | `sendOrStop` retries the report like every music job; on worker boot `reconcileOrphans` re-enqueues an open retag whose rename has no outcome, and the worker job is **idempotent**: source missing **and** target present as a directory reports `RENAMED` instead of `rename_refused`. |
+| Case-only rename on a case-insensitive filesystem (SMB/NTFS library) | `lstat(target)` finds the source itself, so the change is refused as "target exists" | Both `api` and worker treat a target with the same `dev`+`ino` as the source as absent, and let `rename` change the case. |
+| A media server keeps the old folder | Jellyfin/Plex lists the album twice or shows missing files | `afterRun` notifies the **parent** folder when the run renamed (REQ-22), whether or not any item retagged; a new `notifyFolder(relative)` beside `notifyAlbum`. |
+| Device copies keep the old paths | Phone `.m3u8` points at nothing | `afterRun` already calls `oweDeviceRebuilds({ albumIds })`; the rebuild reads current `filePath`s. A `FAILED` rename skips it (nothing moved). |
+| The layout changed since first filing | Renaming also adds or drops ` (YYYY)` | Accepted and documented in spec Amendments 0.2.0. |
+
+## Verification (0.2.0)
+
+Same commands as 0.1.x, plus:
+
+```bash
+grep -rn "titleOverride\|effectiveAlbumTitle" services/api/src --include=*.ts
+grep -rn "rename(" services/worker/src --include=*.ts
+```
+
+Manual pass (dev stack, `path_music` pointed at a throwaway folder — dev shares the production
+library):
+
+1. AC-14: file an album of 3 tracks and adopt one; `ls -i` the folder; set a hand title; `ls -i`
+   again, `metaflac --list`, `sha256sum` of the adopted file.
+2. AC-15: "Volver a buscar en MusicBrainz" and an edition switch, then check the page and the
+   `api` log of the match (catalog title).
+3. AC-16: Restaurar.
+4. AC-17/AC-19: `mkdir` the target before saving, then between saving and the worker run (stop
+   the worker, save, `mkdir`, start it).
+5. AC-18: start a download, try the title; during a queued rename, add a magnet.
+6. AC-20: hand title on an unfiled album, then download one track.
+7. AC-21: a linked device covering the album; `api` log shows one notify of the artist folder.
+8. AC-22: the two greps above.

@@ -83,3 +83,34 @@ describe('ensureGenres', () => {
     });
   });
 });
+
+// This suite exists because every existing web reader shows `title` and must show the hand title
+// with no change, while the torrent search prefill reads `catalogTitle`: if `title` returned the
+// catalog title, or `catalogTitle` the hand one, the page would silently show the wrong name
+// (Spec 144, REQ-16 REQ-17).
+describe('toMusicAlbum title', () => {
+  const album = (titleOverride: string | null) =>
+    toMusicAlbum({
+      title: 'Catalog',
+      titleOverride,
+      secondaryTypes: [],
+      enrichedFrom: [],
+      firstReleaseDate: null,
+      genres: [],
+      genreOverrides: [],
+    } as unknown as MusicAlbumRow);
+
+  it('returns the hand title as title and keeps the catalog one apart', () => {
+    const row = album('Mine');
+    expect(row.title).toBe('Mine');
+    expect(row.catalogTitle).toBe('Catalog');
+    expect(row.titleEdited).toBe(true);
+  });
+
+  it('returns the catalog title for both when there is no hand title', () => {
+    const row = album(null);
+    expect(row.title).toBe('Catalog');
+    expect(row.catalogTitle).toBe('Catalog');
+    expect(row.titleEdited).toBe(false);
+  });
+});

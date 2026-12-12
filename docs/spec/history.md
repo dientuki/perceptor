@@ -23,6 +23,48 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-12: `144-music-album-retag` 0.2.0 (hand album title and folder rename; implemented, manual pass: AC-16, AC-17, AC-22 observed, AC-21 partly)
+
+- `api`: migration `20261212124645_music_album_title_override` (`titleOverride`, six rename columns, enum); `music-album-rename`/`titleOverride` live in `album-title.ts`, `music-library-paths.service.ts`, `music-retag.service.ts`, `music-album-title.service.ts`. `tsc --noEmit` 0 errors; `npm test` 222 suites, 4100 tests passed (baseline 221/4062); `bin/comments api` PASS (4488 locators). `migrate status`: up to date, 94 migrations.
+- `worker`: `music-album-rename.job.ts`, `rename-target.ts`. `tsc` 0 errors; vitest 92 files, 1674 passed, 1 skipped; `bin/comments worker` PASS (889). `grep "rename("` finds a directory rename only in `music-album-rename.job.ts`.
+- `web`: `tsc` 0 errors; `bin/comments web` PASS (830); biome clean on the touched files; whole-service lint still 135 errors / 65 warnings, none in them. The dialog was not rendered in a browser.
+- Live pass (dev stack, album 990006 under `Music-dev`): a taken target shows `rename_target_exists` and creates no retag; a blank title showed no error at first and ran a plain retag (fixed in `RetagAlbumModal`: `titleChanged` no longer excludes blank, then `title_invalid` shows inline and no retag is created); a real title change renamed the folder, rewrote `filePath`, set the stream `ALBUM` tag, notified the media server once with the parent folder and, after the owed rebuild ran, moved the device folder; "Restaurar" renamed it back with `titleOverride` NULL and the catalog `ALBUM` tag. Second live pass (album 990016, three Opus files): a title change renamed the folder with the three inodes unchanged, the old folder gone, 3 of 3 `RETAGGED`, the stream `ALBUM` tag updated and one media-server notification; "Volver a buscar en MusicBrainz" with the hand title set kept the hand title and the MusicBrainz edition (the match was found, which it would not be with the hand title as query); "Restaurar" renamed it back. On a never-filed album (990008) a hand title was stored with `libraryFolder` NULL and no retag was created, and "Restaurar" cleared it; the device folder followed each rename after its owed rebuild. All three albums are back to their catalog titles. Still not observed live: an adopted file's checksum, a second owner, an edition switch with a hand title, an acquisition refused during a title change, a rename refused by the worker after the retag was queued (the worker would have had to be stopped), the first filing under the hand title's folder, an `.m3u8` playlist rule.
+- GraphQL: `git diff services/api/src/schema.gql` is 46 added lines, equal to the 0.2.0 delta (`catalogTitle`, `titleEdited`, `MusicAlbumRename*`, `MusicAlbumRetag.rename`, `musicAlbumRename`, `musicAlbumRenamed`, `setMusicAlbumTitle`).
+
+## 2026-12-12: `130-music-artist-images` 0.3.0 (implemented; AC-20 ticked, AC-19 only partly observed)
+
+`web` only: `ArtistHeader`'s logo branch renders the artist's name as a visible `h2` below the logo
+instead of an `sr-only` one; `alt={name}` is kept. One file, no test owed (markup only).
+
+- `bin/cli web npx --no -- tsc --noEmit`: 0 errors. `bin/comments web`: PASS (821 locators resolved).
+- `bin/cli web node scripts/check-messages.mjs`: OK, 1620 keys. No migration, no contract change.
+- `bin/npm web run lint` is the repo-wide script (133 errors, 65 warnings before this change, none in this file); biome on `ArtistHeader.tsx` alone: no findings.
+- Live pass on the dev stack: UB40 (logo) shows one visible `h2`; with its `logoUrl` set to a 404 the page fell back to the thumb with one `h2` and no broken image (restored afterwards); Dance With the Dead (no images in dev) shows its name once.
+- Not observed: LukHash is not registered in dev; the logo `alt` stays the name, decided by the user on 2026-12-12.
+
+## 2026-12-12: `125-music-catalog` 0.6.0 (implemented; AC-29 ticked, AC-26 to AC-28 and AC-30 only partly observed)
+
+`web` only: the artist page orders every group newest first (`compareNewestFirst`: `firstReleaseDate`
+padded to a day, else the year, undated last, then title, then id), cards show genres and drop the
+artist name on own albums, and a grid/list switch is kept in the `perceptor_music_artist_view`
+cookie. `api`, `worker` and `music` unchanged; `git diff services/api` is empty, no migration, no
+contract change.
+
+- `tsc --noEmit` (web): 0 errors. `check-messages`: OK, 1620 keys. `bin/comments web`: PASS (819 locators).
+  Run from a throwaway `node:24-alpine` container as uid 1000, since no stack was up then.
+- Live pass in the dev stack (`localhost:3000`): the switch writes the cookie, another artist opens in
+  list, the cookie survives sign-out and sign-in, a hand-set `bogus` value renders the grid, an
+  `Aparece en` row keeps the artist name, its track list and genres. The comparator was run on a
+  mixed list (full date, month, year only, year column only, undated, equal dates): order as specified.
+- Dance With the Dead (Apple Music id 1023072870, 9 albums) registered afterwards: Albums opens with
+  *Driven to Madness* and ends with *Out of Body*, the three 2014 albums follow `firstReleaseDate`,
+  own cards show genres and no artist name, and a view switch keeps the same 8 cards and open group.
+- *Blackout* (3 tracks, Apple Music) downloaded to `Music-dev` and filed `COMPLETED`: the page then shows
+  `1 of 10 downloaded` with Bajado active on that group and Todo on the others, and switching to list
+  and back leaves every count, filter and open group unchanged (AC-30 ticked).
+- Not observed: an album with no date and no year, an `Aparece en` group with several albums, hand-set
+  genres, and the add button from a row.
+
 ## 2026-12-11: `157-music-filing-awaits-enrichment` (implemented; 2 of 9 ACs ticked, live pass partial)
 
 `api`, `web`: an Apple or Spotify album's tracks are filed only once MusicBrainz enrichment has

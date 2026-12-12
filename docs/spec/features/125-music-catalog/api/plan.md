@@ -259,3 +259,9 @@ bin/npm api test -- music-library        # green
 bin/comments api                         # PASS
 git diff services/api/src/schema.gql     # empty
 ```
+
+## 0.6.0 — No `api` work
+
+The 0.6.0 amendment (artist page order, genres, grid or list) is `web` only. `MusicArtist.albums`
+and `appearsOn` already return `genres` and `firstReleaseDate`; nothing here changes, and this
+slice stays `Implemented`. See `../plan.md` § 0.6.0, Contract Freeze.

@@ -24,7 +24,11 @@ describe('MusicRetagService', () => {
   let h: MusicHarness;
   let retags: MusicRetagService;
   let cover: { stage: jest.Mock };
-  let filing: { dropCoverIfIdle: jest.Mock; notifyAlbum: jest.Mock };
+  let filing: {
+    dropCoverIfIdle: jest.Mock;
+    notifyAlbum: jest.Mock;
+    notifyFolder: jest.Mock;
+  };
 
   beforeEach(async () => {
     h = await createMusicHarness();
@@ -41,6 +45,7 @@ describe('MusicRetagService', () => {
     filing = {
       dropCoverIfIdle: jest.fn().mockResolvedValue(true),
       notifyAlbum: jest.fn().mockResolvedValue(undefined),
+      notifyFolder: jest.fn().mockResolvedValue(undefined),
     };
     retags = new MusicRetagService(
       h.prisma as unknown as PrismaService,
@@ -382,6 +387,216 @@ describe('MusicRetagService', () => {
       await retags.reconcileOrphans();
 
       expect((await retags.latest(h.album.id))!.status).toBe('COMPLETED');
+    });
+  });
+
+  // These tests exist because a title change renames the album folder and rewrites every stored
+  // path in one step (Spec 144, REQ-19 REQ-22): a path left on the old prefix reads missing at the
+  // next retag, clean or device rebuild; a sibling `Album 2` rewritten by a prefix without its
+  // trailing slash points at nothing; a duplicate report that creates the items twice retags the
+  // files twice; a failed rename that still changes the title leaves a name whose folder does
+  // not exist; and a media server never told of the parent keeps listing the old folder. None of
+  // those raises an error anywhere.
+  describe('album rename', () => {
+    const FROM = 'Music/A/Album';
+    const TO = 'Music/A/Renamed';
+
+    const startRename = (toTitle: string | null = 'Renamed') =>
+      h.prisma
+        .$transaction((tx: never) =>
+          retags.startRename(tx, h.album.id, OWNER, {
+            fromTitle: 'Old',
+            toTitle,
+            fromFolder: FROM,
+            toFolder: TO,
+          }),
+        )
+        .then((result) => (result as { retagId: number }).retagId);
+
+    beforeEach(() => {
+      Object.assign(h.album, { libraryFolder: FROM });
+      Object.assign(h.tracks[0], { filePath: `${FROM}/01.flac` });
+      Object.assign(h.tracks[1], { filePath: `${FROM}/02.mp3`, fileAdopted: true });
+      Object.assign(h.tracks[2], { filePath: `${FROM}/Disc 2/03.flac` });
+    });
+
+    const albumRow = () => h.prisma.rows('musicAlbum', { id: h.album.id })[0];
+    const run = (id: number) => h.prisma.rows('musicAlbumRetag', { id })[0];
+
+    it('creates a run with no items until the rename is reported', async () => {
+      const id = await startRename();
+
+      expect(items()).toHaveLength(0);
+      expect(await retags.latest(h.album.id)).toMatchObject({
+        status: 'QUEUED',
+        total: 0,
+        processed: 0,
+        rename: { fromTitle: 'Old', toTitle: 'Renamed', outcome: null, reasonKey: null },
+      });
+      expect(albumRow().titleOverride ?? null).toBeNull();
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+
+      await retags.reconcileOrphans();
+      expect(run(id).status).toBe('QUEUED');
+    });
+
+    it('claims the run as running and answers the two paths', async () => {
+      const id = await startRename();
+
+      expect(await retags.claimRename(id)).toEqual({
+        retagId: id,
+        outputRoot: h.libraryRoot,
+        fromRelative: FROM,
+        toRelative: TO,
+      });
+      expect(run(id).status).toBe('RUNNING');
+    });
+
+    it('rewrites adopted, Disc 2 and top-level paths, never a sibling that shares the prefix', async () => {
+      const sibling = h.prisma.seed('musicTrack', {
+        albumId: h.album.id,
+        discNumber: 1,
+        position: 4,
+        title: 'Four',
+        status: 'COMPLETED',
+        filePath: 'Music/A/Album 2/04.flac',
+        fileAdopted: false,
+        artistCredit: null,
+        artistMbids: [],
+        recordingMbid: null,
+      });
+      const other = h.prisma.seed('musicAlbum', {
+        artistId: h.artist.id,
+        title: 'Other',
+        libraryFolder: 'Music/A/Album 2',
+      });
+      const otherTrack = h.prisma.seed('musicTrack', {
+        albumId: other.id,
+        discNumber: 1,
+        position: 1,
+        title: 'Elsewhere',
+        status: 'COMPLETED',
+        filePath: 'Music/A/Album 2/01.flac',
+        fileAdopted: false,
+      });
+      const id = await startRename();
+
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(albumRow()).toMatchObject({ libraryFolder: TO, titleOverride: 'Renamed' });
+      expect(h.track(h.tracks[0].id).filePath).toBe(`${TO}/01.flac`);
+      expect(h.track(h.tracks[1].id).filePath).toBe(`${TO}/02.mp3`);
+      expect(h.track(h.tracks[2].id).filePath).toBe(`${TO}/Disc 2/03.flac`);
+      expect(h.track(sibling.id).filePath).toBe('Music/A/Album 2/04.flac');
+      expect(h.track(otherTrack.id).filePath).toBe('Music/A/Album 2/01.flac');
+      expect(h.prisma.rows('musicAlbum', { id: other.id })[0].libraryFolder).toBe('Music/A/Album 2');
+    });
+
+    it('creates the tag items only now, for the tracks Perceptor filed', async () => {
+      const id = await startRename();
+
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(run(id)).toMatchObject({
+        renameOutcome: 'RENAMED',
+        total: 3,
+        skippedAdopted: 1,
+        processed: 1,
+        status: 'QUEUED',
+      });
+      expect(items().map((item) => item.trackId)).toEqual([h.tracks[0].id, h.tracks[2].id]);
+      expect(h.convertQueue.enqueueRetag).toHaveBeenCalledTimes(2);
+    });
+
+    it('stores a reset as no hand title', async () => {
+      Object.assign(h.album, { titleOverride: 'Old' });
+      const id = await startRename(null);
+
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(albumRow().titleOverride).toBeNull();
+      expect((await retags.latest(h.album.id))!.rename!.toTitle).toBe(h.album.title);
+    });
+
+    it('counts a duplicate report once: no second rewrite, no second set of items', async () => {
+      const id = await startRename();
+
+      await retags.renamed(id, 'RENAMED', null);
+      Object.assign(h.tracks[0], { filePath: `${TO}/changed-afterwards.flac` });
+      await expect(retags.renamed(id, 'RENAMED', null)).resolves.toBe(true);
+      await expect(retags.renamed(id, 'FAILED', 'error.music.rename_failed')).resolves.toBe(true);
+
+      expect(items()).toHaveLength(2);
+      expect(h.track(h.tracks[0].id).filePath).toBe(`${TO}/changed-afterwards.flac`);
+      expect(run(id).renameOutcome).toBe('RENAMED');
+    });
+
+    it('finishes a failed rename with nothing changed and nothing notified', async () => {
+      const id = await startRename();
+
+      await retags.renamed(id, 'FAILED', ERROR_KEYS.MUSIC_RENAME_REFUSED);
+
+      expect(await retags.latest(h.album.id)).toMatchObject({
+        status: 'COMPLETED',
+        total: 0,
+        rename: { outcome: 'FAILED', reasonKey: ERROR_KEYS.MUSIC_RENAME_REFUSED },
+      });
+      expect(albumRow().libraryFolder).toBe(FROM);
+      expect(albumRow().titleOverride ?? null).toBeNull();
+      expect(h.track(h.tracks[0].id).filePath).toBe(`${FROM}/01.flac`);
+      expect(items()).toHaveLength(0);
+      expect(filing.notifyFolder).not.toHaveBeenCalled();
+      expect(filing.notifyAlbum).not.toHaveBeenCalled();
+      expect(await rejectionKey(retags.claimRename(id))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+    });
+
+    it('notifies the parent folder once, even when no file was retagged', async () => {
+      const id = await startRename();
+      await retags.renamed(id, 'RENAMED', null);
+
+      for (const item of items()) await retags.finished(item.id, 'MISSING', null);
+      await retags.finished(items()[0].id, 'MISSING', null);
+
+      expect(await retags.latest(h.album.id)).toMatchObject({ status: 'COMPLETED', retagged: 0 });
+      expect(filing.notifyFolder.mock.calls).toEqual([['Music/A', `album ${h.album.id}`]]);
+      expect(filing.notifyAlbum).not.toHaveBeenCalled();
+    });
+
+    it('notifies the parent at once when the renamed album has no file left to retag', async () => {
+      h.tracks.forEach((track) => (track.fileAdopted = true));
+      const id = await startRename();
+
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(run(id).status).toBe('COMPLETED');
+      expect(filing.notifyFolder).toHaveBeenCalledTimes(1);
+      expect(filing.notifyFolder.mock.calls[0][0]).toBe('Music/A');
+    });
+
+    it('re-enqueues a rename nobody reported, keeping the run open', async () => {
+      const id = await startRename();
+      await retags.claimRename(id);
+
+      await retags.reconcileOrphans();
+
+      expect(h.convertQueue.enqueueAlbumRename.mock.calls).toEqual([[id]]);
+      expect(run(id).status).toBe('RUNNING');
+    });
+
+    it('answers download_gone once the album and its run are removed', async () => {
+      const id = await startRename();
+      h.prisma.tables.musicAlbumRetag = [];
+
+      expect(await rejectionKey(retags.claimRename(id))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+      expect(await rejectionKey(retags.renamed(id, 'RENAMED', null))).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
+    });
+
+    it('withdraws the queued rename job when the album is unwound for removal', async () => {
+      const id = await startRename();
+
+      await h.acquisition.unwindForAlbums([h.album.id]);
+
+      expect(h.convertQueue.withdrawAlbumRename).toHaveBeenCalledWith(id);
     });
   });
 });

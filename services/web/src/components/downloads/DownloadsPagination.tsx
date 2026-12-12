@@ -41,6 +41,7 @@ export default function DownloadsPagination({
           </span>
           <div className="w-24">
             <Select
+              dropUp
               value={String(pageSize)}
               options={PAGE_SIZES.map((size) => ({ value: size, label: size }))}
               onChange={(e) => onPageSize(Number(e.target.value))}
