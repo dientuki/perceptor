@@ -8,7 +8,8 @@ import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { errorKeyOf } from './playlist-run.service';
 import { MusicPlaylistsService } from './music-playlists.service';
-import { SpotifyTrackResolver } from './spotify-track-resolver';
+import { spotifyKey } from './playlist-entry-key';
+import { PlaylistTrackResolver } from './playlist-track-resolver';
 import { SpotifyAlbumRegistrar } from './spotify-album-registrar';
 import {
   SpotifyLinkImport,
@@ -24,7 +25,7 @@ export class SpotifyLinkService {
     private readonly embed: SpotifyEmbedClient,
     private readonly albums: SpotifyAlbumRegistrar,
     private readonly playlists: MusicPlaylistsService,
-    private readonly resolver: SpotifyTrackResolver,
+    private readonly resolver: PlaylistTrackResolver,
   ) {}
 
   async import(url: string, userId: string): Promise<SpotifyLinkImport> {
@@ -71,7 +72,10 @@ export class SpotifyLinkService {
     const page = await this.embed.track(spotifyId);
     let resolved: { trackId: number; albumId: number };
     try {
-      resolved = await this.resolver.resolve(userId, page);
+      resolved = await this.resolver.resolve(userId, {
+        ...page,
+        key: spotifyKey(page.spotifyTrackId),
+      });
     } catch (error) {
       if (errorKeyOf(error) === ERROR_KEYS.MUSIC_PLAYLIST_NO_MATCH)
         throw i18nError.notFound(ERROR_KEYS.MUSIC_PLAYLIST_NO_MATCH, {

@@ -25,6 +25,7 @@ import {
   MusicAlbumCleanFailure,
   MusicCleanItemDetails,
 } from './entities/music-album-clean.entity';
+import { MusicAlbumDiscPlaylistService } from '@/music-playlists/music-album-disc-playlist.service';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 const LIBRARY = 'library';
@@ -63,6 +64,7 @@ export class MusicCleanService implements OnApplicationBootstrap {
     private readonly filing: MusicFilingService,
     private readonly library: MusicLibraryService,
     private readonly torrentCleanup: MusicTorrentCleanupService,
+    private readonly discPlaylists: MusicAlbumDiscPlaylistService,
   ) {}
 
   // Spec 151, NFR-2 AC-9
@@ -469,6 +471,8 @@ export class MusicCleanService implements OnApplicationBootstrap {
     if (!run) return;
     // Spec 151, REQ-1 REQ-3
     if (run.switchAfter) await this.settleSwitch(cleanId, run);
+    // Spec 161, REQ-17
+    await this.discPlaylists.applyCompletedClean(cleanId);
     // Spec 147, REQ-8
     await this.filing.enqueuePendingForAlbum(run.albumId);
     await this.filing.dropCoverIfIdle(run.albumId);

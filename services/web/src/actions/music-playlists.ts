@@ -26,12 +26,20 @@ import {
   type SpotifyLinkImport,
   type SpotifyLinkImportErrorKey,
   type SpotifyLinkImportResult,
+  type YoutubeAlbumImport,
+  type YoutubeAlbumImportDismissResult,
+  type YoutubeLinkImport,
+  type YoutubeLinkImportErrorKey,
+  type YoutubeLinkImportResult,
 } from "@/types/music";
 
 const PLAYLIST_SUMMARY_FIELDS = `
   id
   spotifyId
   spotifyUrl
+  source
+  youtubePlaylistId
+  sourceUrl
   name
   ownerName
   coverUrl
@@ -65,6 +73,7 @@ const MUSIC_PLAYLIST_QUERY = `
       entries {
         position
         spotifyTrackId
+        youtubeVideoId
         title
         artistLine
         durationMs
@@ -120,6 +129,59 @@ const IMPORT_SPOTIFY_LINK_MUTATION = `
   }
 `;
 
+const IMPORT_YOUTUBE_LINK_MUTATION = `
+  mutation ImportYoutubeLink($url: String!) {
+    importYoutubeLink(url: $url) {
+      kind
+      playlist {
+        id
+      }
+      albumImport {
+        id
+      }
+    }
+  }
+`;
+
+const YOUTUBE_ALBUM_IMPORT_FIELDS = `
+  id
+  youtubePlaylistId
+  youtubeUrl
+  state
+  album {
+    id
+  }
+  lastError {
+    stage
+    key
+    params
+    message
+  }
+  createdAt
+`;
+
+const YOUTUBE_ALBUM_IMPORTS_QUERY = `
+  query YoutubeAlbumImports {
+    youtubeAlbumImports {
+      ${YOUTUBE_ALBUM_IMPORT_FIELDS}
+    }
+  }
+`;
+
+const YOUTUBE_ALBUM_IMPORT_QUERY = `
+  query YoutubeAlbumImport($id: Int!) {
+    youtubeAlbumImport(id: $id) {
+      ${YOUTUBE_ALBUM_IMPORT_FIELDS}
+    }
+  }
+`;
+
+const DISMISS_YOUTUBE_ALBUM_IMPORT_MUTATION = `
+  mutation DismissYoutubeAlbumImport($id: Int!) {
+    dismissYoutubeAlbumImport(id: $id)
+  }
+`;
+
 const SYNC_MUSIC_PLAYLIST_MUTATION = `
   mutation SyncMusicPlaylist($id: Int!) {
     syncMusicPlaylist(id: $id) {
@@ -136,8 +198,8 @@ const REMOVE_MUSIC_PLAYLIST_MUTATION = `
 `;
 
 const SET_MUSIC_PLAYLIST_ENTRY_TRACK_MUTATION = `
-  mutation SetMusicPlaylistEntryTrack($playlistId: Int!, $position: Int!, $spotifyTrackId: String!, $trackId: Int!) {
-    setMusicPlaylistEntryTrack(playlistId: $playlistId, position: $position, spotifyTrackId: $spotifyTrackId, trackId: $trackId) {
+  mutation SetMusicPlaylistEntryTrack($playlistId: Int!, $position: Int!, $spotifyTrackId: String, $youtubeVideoId: String, $trackId: Int!) {
+    setMusicPlaylistEntryTrack(playlistId: $playlistId, position: $position, spotifyTrackId: $spotifyTrackId, youtubeVideoId: $youtubeVideoId, trackId: $trackId) {
       position
       match
     }
@@ -145,8 +207,8 @@ const SET_MUSIC_PLAYLIST_ENTRY_TRACK_MUTATION = `
 `;
 
 const RESTORE_MUSIC_PLAYLIST_ENTRY_MUTATION = `
-  mutation RestoreMusicPlaylistEntry($playlistId: Int!, $position: Int!, $spotifyTrackId: String!) {
-    restoreMusicPlaylistEntry(playlistId: $playlistId, position: $position, spotifyTrackId: $spotifyTrackId) {
+  mutation RestoreMusicPlaylistEntry($playlistId: Int!, $position: Int!, $spotifyTrackId: String, $youtubeVideoId: String) {
+    restoreMusicPlaylistEntry(playlistId: $playlistId, position: $position, spotifyTrackId: $spotifyTrackId, youtubeVideoId: $youtubeVideoId) {
       position
       match
     }
@@ -171,6 +233,13 @@ const LINK_ERROR_KEYS: readonly SpotifyLinkImportErrorKey[] = [
   MUSIC_PLAYLIST_ERROR_KEYS.trackNotInAlbum,
 ];
 
+const YOUTUBE_LINK_ERROR_KEYS: readonly YoutubeLinkImportErrorKey[] = [
+  MUSIC_PLAYLIST_ERROR_KEYS.typeDisabled,
+  MUSIC_PLAYLIST_ERROR_KEYS.urlInvalid,
+  MUSIC_PLAYLIST_ERROR_KEYS.notFound,
+  MUSIC_PLAYLIST_ERROR_KEYS.unavailable,
+];
+
 const SYNC_ERROR_KEYS: readonly MusicPlaylistSyncErrorKey[] = [
   MUSIC_PLAYLIST_ERROR_KEYS.typeDisabled,
   MUSIC_PLAYLIST_ERROR_KEYS.notFound,
@@ -187,6 +256,10 @@ const ENTRY_ERROR_KEYS: readonly MusicPlaylistEntryErrorKey[] = [
   MUSIC_PLAYLIST_ERROR_KEYS.notAvailable,
   MUSIC_PLAYLIST_ERROR_KEYS.entryNotFound,
 ];
+
+export type MusicPlaylistEntryKey =
+  | { spotifyTrackId: string }
+  | { youtubeVideoId: string };
 
 type RawActionError = { error: string; errorKey?: string };
 
@@ -344,6 +417,91 @@ export async function importSpotifyLinkAction(
   return { success: true, href };
 }
 
+// Spec 161, REQ-1 REQ-2 REQ-3
+export async function importYoutubeLinkAction(
+  url: string,
+): Promise<YoutubeLinkImportResult> {
+  const result = await runMutation<{ importYoutubeLink: YoutubeLinkImport }>(
+    IMPORT_YOUTUBE_LINK_MUTATION,
+    { url },
+  );
+  if ("error" in result) return narrow(result, YOUTUBE_LINK_ERROR_KEYS);
+  const link = result.data.importYoutubeLink;
+  revalidatePath("/music", "layout");
+  if (link.kind === "PLAYLIST" && link.playlist) {
+    return {
+      success: true,
+      kind: "PLAYLIST",
+      href: `/music/playlists/${link.playlist.id}`,
+    };
+  }
+  if (link.kind === "ALBUM" && link.albumImport) {
+    return { success: true, kind: "ALBUM" };
+  }
+  return narrow(await connectionFailed(), YOUTUBE_LINK_ERROR_KEYS);
+}
+
+// Spec 161, REQ-7
+export async function getYoutubeAlbumImports(): Promise<YoutubeAlbumImport[]> {
+  const { data, errors } = await fetchGraphQL<{
+    youtubeAlbumImports: YoutubeAlbumImport[];
+  }>(YOUTUBE_ALBUM_IMPORTS_QUERY);
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    const key = errors[0]?.extensions?.i18n?.key;
+    if (key === MUSIC_PLAYLIST_ERROR_KEYS.typeDisabled) return [];
+    throw new Error(
+      (await translateGraphQLError(errors[0])) ||
+        "Error al obtener las importaciones de YouTube",
+    );
+  }
+
+  return data?.youtubeAlbumImports ?? [];
+}
+
+// Spec 161, REQ-7
+export async function getYoutubeAlbumImport(
+  id: string,
+): Promise<YoutubeAlbumImport | null> {
+  const { data, errors } = await fetchGraphQL<{
+    youtubeAlbumImport: YoutubeAlbumImport | null;
+  }>(YOUTUBE_ALBUM_IMPORT_QUERY, { id: Number(id) });
+
+  if (errors && errors.length > 0) {
+    redirectToClearSession(errors);
+    const key = errors[0]?.extensions?.i18n?.key;
+    if (
+      key === MUSIC_PLAYLIST_ERROR_KEYS.notAvailable ||
+      key === MUSIC_PLAYLIST_ERROR_KEYS.typeDisabled
+    ) {
+      return null;
+    }
+    throw new Error(
+      (await translateGraphQLError(errors[0])) ||
+        "Error al obtener la importación de YouTube",
+    );
+  }
+
+  return data?.youtubeAlbumImport ?? null;
+}
+
+// Spec 161, REQ-7 REQ-15
+export async function dismissYoutubeAlbumImportAction(
+  id: string,
+): Promise<YoutubeAlbumImportDismissResult> {
+  const result = await runMutation<{ dismissYoutubeAlbumImport: boolean }>(
+    DISMISS_YOUTUBE_ALBUM_IMPORT_MUTATION,
+    { id: Number(id) },
+  );
+  if ("error" in result) return narrow(result, REMOVE_ERROR_KEYS);
+  if (result.data.dismissYoutubeAlbumImport !== true) {
+    return narrow(await connectionFailed(), REMOVE_ERROR_KEYS);
+  }
+  revalidatePath("/music", "layout");
+  return { success: true };
+}
+
 // Spec 129, REQ-9 REQ-12 REQ-13
 export async function syncMusicPlaylistAction(
   id: string,
@@ -378,7 +536,7 @@ export async function removeMusicPlaylistAction(
 export async function setMusicPlaylistEntryTrackAction(
   playlistId: string,
   position: number,
-  spotifyTrackId: string,
+  key: MusicPlaylistEntryKey,
   trackId: string,
 ): Promise<MusicPlaylistEntryResult> {
   const result = await runMutation<{
@@ -389,7 +547,8 @@ export async function setMusicPlaylistEntryTrackAction(
   }>(SET_MUSIC_PLAYLIST_ENTRY_TRACK_MUTATION, {
     playlistId: Number(playlistId),
     position,
-    spotifyTrackId,
+    spotifyTrackId: "spotifyTrackId" in key ? key.spotifyTrackId : null,
+    youtubeVideoId: "youtubeVideoId" in key ? key.youtubeVideoId : null,
     trackId: Number(trackId),
   });
   if ("error" in result) return narrow(result, ENTRY_ERROR_KEYS);
@@ -403,7 +562,7 @@ export async function setMusicPlaylistEntryTrackAction(
 export async function restoreMusicPlaylistEntryAction(
   playlistId: string,
   position: number,
-  spotifyTrackId: string,
+  key: MusicPlaylistEntryKey,
 ): Promise<MusicPlaylistEntryResult> {
   const result = await runMutation<{
     restoreMusicPlaylistEntry: {
@@ -413,7 +572,8 @@ export async function restoreMusicPlaylistEntryAction(
   }>(RESTORE_MUSIC_PLAYLIST_ENTRY_MUTATION, {
     playlistId: Number(playlistId),
     position,
-    spotifyTrackId,
+    spotifyTrackId: "spotifyTrackId" in key ? key.spotifyTrackId : null,
+    youtubeVideoId: "youtubeVideoId" in key ? key.youtubeVideoId : null,
   });
   if ("error" in result) return narrow(result, ENTRY_ERROR_KEYS);
   const entry = result.data.restoreMusicPlaylistEntry;

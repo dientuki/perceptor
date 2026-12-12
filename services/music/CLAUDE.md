@@ -22,6 +22,14 @@ if one sneaks in.
 | Queue | Job | Payload | Handler |
 | :-- | :-- | :-- | :-- |
 | `music` | `music-track` | `{ trackDownloadId: number }` | `src/jobs/music-track.job.ts` |
+| `music` | `music-youtube-playlist` | `{ youtubePlaylistReadId: number }` | `src/jobs/youtube-playlist.job.ts` |
+
+`music-youtube-playlist` (`161`) reads one YouTube playlist, album or disc list anonymously through
+`src/read/playlist.ts` (every request, continuation pages included, goes through the 5 s pacer),
+maps it with `read/to-report.ts` (an unavailable item stays an entry with `videoId ""`) and reports it
+with `youtubePlaylistRead`; `read/classify-read-failure.ts` turns a failure into
+`youtube_blocked`, `playlist_not_found` or `playlist_unavailable`. `download_gone` ends the job quietly.
+`api` adds it `lifo`, so a read runs ahead of queued downloads.
 
 Plus the Redis channel `music:cancel` (`{ trackDownloadId }`), published by `api` on Stop/Delete/
 Discard. `src/queue/types.ts` is a hand copy of the `MUSIC_*` block of

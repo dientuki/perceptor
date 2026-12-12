@@ -19,6 +19,10 @@ import { toMusicTrack } from '@/music/rows';
 import { effectiveAlbumTitle } from '@/music/album-title';
 import { MusicTrack } from '@/music/entities/music-track.entity';
 import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
+import {
+  PlaylistVideoKind,
+  videoFits,
+} from '@/music-playlists/playlist-video-fit';
 import { parseYoutubeVideoId, youtubeWatchUrl } from './youtube-link';
 import { FolderChoice, folderChoicesOf } from './torrent-assign';
 import {
@@ -141,6 +145,8 @@ const CONVERSION_SELECT = {
   cueStartFrame: true,
 } as const;
 
+export type SupersededRows = ConversionRow[];
+
 const pendingConversion = (row: ConversionRow) =>
   row.status === 'READY' &&
   row.convertedAt === null &&
@@ -246,6 +252,58 @@ export class MusicAcquisitionService {
     return this.download(sourceId!, userId);
   }
 
+  // Spec 161, REQ-11 REQ-17
+  async acquireTracks(
+    albumId: number,
+    trackIds: number[],
+    userId: string,
+  ): Promise<Download> {
+    await this.capabilities.assertMusicEnabled();
+    await this.assertOwnedAlbum(albumId, userId);
+    await this.assertNoActiveTorrent(this.prisma, albumId);
+    await this.assertNotRetagging(this.prisma, albumId);
+    await this.assertNotCleaning(this.prisma, albumId);
+    const { sourceId } = await this.acquire(albumId, trackIds, true);
+    return this.download(sourceId!, userId);
+  }
+
+  // Spec 161, REQ-11
+  async pinPlaylistVideo(
+    trackId: number,
+    videoId: string,
+    videoDurationMs: number | null,
+    kind: PlaylistVideoKind,
+  ): Promise<boolean> {
+    const found = await this.prisma.musicTrack.findUnique({
+      where: { id: trackId },
+      select: { albumId: true },
+    });
+    if (!found) return false;
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockAlbum(tx, found.albumId);
+      const track = await tx.musicTrack.findUnique({
+        where: { id: trackId },
+        select: {
+          durationMs: true,
+          youtubeChosenByUser: true,
+          filePath: true,
+        },
+      });
+      if (!track || track.youtubeChosenByUser || track.filePath !== null)
+        return false;
+      if (!videoFits(videoDurationMs, track.durationMs, kind)) return false;
+      const live = await tx.musicTrackDownload.count({
+        where: { trackId, discardedAt: null, status: { not: 'ERROR' } },
+      });
+      if (live > 0) return false;
+      await tx.musicTrack.update({
+        where: { id: trackId },
+        data: { youtubeVideoId: videoId, youtubeFromPlaylist: true },
+      });
+      return true;
+    });
+  }
+
   // Spec 126, REQ-2; Spec 131, REQ-10
   async acquireArtist(
     artistId: number,
@@ -310,6 +368,30 @@ export class MusicAcquisitionService {
     }));
   }
 
+  // Spec 161, REQ-17
+  async discardLiveRows(tx: Tx, trackIds: number[]): Promise<SupersededRows> {
+    const live = await tx.musicTrackDownload.findMany({
+      where: { trackId: { in: trackIds }, discardedAt: null },
+      select: CONVERSION_SELECT,
+    });
+    if (live.length > 0) {
+      await tx.musicTrackDownload.updateMany({
+        where: { id: { in: live.map((row) => row.id) } },
+        data: { discardedAt: new Date() },
+      });
+    }
+    return live;
+  }
+
+  // Spec 161, REQ-17
+  async stopSuperseded(rows: SupersededRows): Promise<void> {
+    for (const old of rows) {
+      await this.stopRow(old.id, old.status);
+      await this.stopConversion(old);
+      await this.stopFiling(old);
+    }
+  }
+
   // Spec 126, REQ-6
   async setYoutube(
     trackId: number,
@@ -349,7 +431,11 @@ export class MusicAcquisitionService {
       }
       await tx.musicTrack.update({
         where: { id: trackId },
-        data: { youtubeVideoId: videoId, youtubeChosenByUser: true },
+        data: {
+          youtubeVideoId: videoId,
+          youtubeChosenByUser: true,
+          youtubeFromPlaylist: false,
+        },
       });
       const row = await tx.musicTrackDownload.create({
         data: { mediaSourceId: sourceId, trackId, status: 'QUEUED', videoId },
@@ -638,9 +724,10 @@ export class MusicAcquisitionService {
         data: { discardedAt: new Date() },
       });
       if (!track.youtubeChosenByUser) {
+        // Spec 161, REQ-11
         await tx.musicTrack.update({
           where: { id: track.id },
-          data: { youtubeVideoId: null },
+          data: { youtubeVideoId: null, youtubeFromPlaylist: false },
         });
       }
       const fresh = await tx.musicTrackDownload.create({
@@ -773,7 +860,7 @@ export class MusicAcquisitionService {
   }
 
   // Spec 131, REQ-5
-  private async assertNoActiveTorrent(
+  async assertNoActiveTorrent(
     client: Tx | PrismaService,
     albumId: number,
   ): Promise<void> {
@@ -1568,6 +1655,7 @@ export class MusicAcquisitionService {
           select: {
             id: true,
             youtubeChosenByUser: true,
+            youtubeFromPlaylist: true,
             youtubeVideoId: true,
             filePath: true,
           },
@@ -1618,8 +1706,13 @@ export class MusicAcquisitionService {
             data: { discardedAt: new Date() },
           });
         }
+        // Spec 161, REQ-11
+        const keepsVideo = (track: {
+          youtubeChosenByUser: boolean;
+          youtubeFromPlaylist: boolean;
+        }) => track.youtubeChosenByUser || track.youtubeFromPlaylist;
         const autoMatched = wanted
-          .filter((track) => !track.youtubeChosenByUser)
+          .filter((track) => !keepsVideo(track))
           .map((track) => track.id);
         const matchOnly =
           matchFirst &&
@@ -1637,9 +1730,7 @@ export class MusicAcquisitionService {
 
         const created: number[] = [];
         for (const track of wanted) {
-          const videoId = track.youtubeChosenByUser
-            ? track.youtubeVideoId
-            : null;
+          const videoId = keepsVideo(track) ? track.youtubeVideoId : null;
           const alreadyMatched = matchOnly && videoId !== null;
           const row = await tx.musicTrackDownload.create({
             data: {
@@ -2105,7 +2196,7 @@ export class MusicAcquisitionService {
     return { source: await this.ownedSource(row.mediaSourceId, userId, id) };
   }
 
-  private async assertOwnedAlbum(
+  async assertOwnedAlbum(
     albumId: number,
     userId: string,
   ): Promise<void> {

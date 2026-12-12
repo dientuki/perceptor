@@ -1,6 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { MusicPlaylistSyncState } from './music-playlist-sync-state.enum';
+import { MusicPlaylistSource } from './music-playlist-source.enum';
 import { MusicPlaylistEntry } from './music-playlist-entry.entity';
 
 // Spec 129, GraphQL Contract Delta
@@ -14,6 +15,22 @@ export class MusicPlaylist {
 
   @Field()
   spotifyUrl: string;
+
+  @Field(() => MusicPlaylistSource, {
+    description: 'Which service the playlist was read from (161 REQ-13).',
+  })
+  source: MusicPlaylistSource;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'The YouTube playlist id, null for a SPOTIFY playlist.',
+  })
+  youtubePlaylistId: string | null;
+
+  @Field({
+    description: "The playlist's page on its own service, Spotify or YouTube.",
+  })
+  sourceUrl: string;
 
   @Field()
   name: string;

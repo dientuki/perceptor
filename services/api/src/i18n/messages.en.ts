@@ -194,6 +194,13 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_SCAN_INTERRUPTED]:
     'Reading the files was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_NOT_IN_TORRENT]: 'This track is not in the torrent.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_ALBUM_NO_MATCH]:
+    'We could not find "{name}" by {artist} in the catalogs. Try searching for it by hand.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_TRACK_COUNT_MISMATCH]:
+    'The playlist has {entries} tracks and this disc has {tracks}. No video was changed.',
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_REPLACE_CLEAN_FAILED]:
+    'Not every file of the disc could be deleted; nothing was replaced. Check the album clean.',
+  [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]: 'This album does not have that disc.',
   [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:

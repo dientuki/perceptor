@@ -4,8 +4,10 @@ import {
   MUSIC_CANCEL_CHANNEL,
   MUSIC_QUEUE,
   MUSIC_TRACK_JOB,
+  MUSIC_YOUTUBE_PLAYLIST_JOB,
   MusicCancelMessage,
   MusicTrackJob,
+  MusicYoutubePlaylistJob,
 } from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
 import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
@@ -14,11 +16,14 @@ import { RedisService } from '@/redis/redis.service';
 export const musicTrackJobId = (trackDownloadId: number) =>
   `music-track-${trackDownloadId}`;
 
+export const musicYoutubePlaylistJobId = (youtubePlaylistReadId: number) =>
+  `music-youtube-playlist-${youtubePlaylistReadId}`;
+
 // Spec 126, REQ-12 NFR-3
 @Injectable()
 export class MusicQueueService implements OnModuleDestroy {
   private readonly logger = new Logger(MusicQueueService.name);
-  private readonly queue = new Queue<MusicTrackJob>(MUSIC_QUEUE, {
+  private readonly queue = new Queue<MusicTrackJob | MusicYoutubePlaylistJob>(MUSIC_QUEUE, {
     connection: redisConnection(),
   });
 
@@ -48,6 +53,42 @@ export class MusicQueueService implements OnModuleDestroy {
       );
       return false;
     }
+  }
+
+  // Spec 161, REQ-3 REQ-4
+  async enqueueRead(youtubePlaylistReadId: number): Promise<boolean> {
+    if (await this.hold.active(new Date())) return true;
+    const jobId = musicYoutubePlaylistJobId(youtubePlaylistReadId);
+    try {
+      const existing = await this.queue.getJob(jobId);
+      if (existing) await existing.remove().catch(() => undefined);
+      await this.queue.add(
+        MUSIC_YOUTUBE_PLAYLIST_JOB,
+        { youtubePlaylistReadId },
+        { jobId, lifo: true, removeOnComplete: true, removeOnFail: true },
+      );
+      return true;
+    } catch (err) {
+      this.logger.warn(
+        `music read enqueue failed for ${jobId}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return false;
+    }
+  }
+
+  async hasReadJob(youtubePlaylistReadId: number): Promise<boolean> {
+    const job = await this.queue.getJob(
+      musicYoutubePlaylistJobId(youtubePlaylistReadId),
+    );
+    return job != null;
+  }
+
+  async withdrawRead(youtubePlaylistReadId: number): Promise<boolean> {
+    const jobId = musicYoutubePlaylistJobId(youtubePlaylistReadId);
+    await this.queue.remove(jobId);
+    return (await this.queue.getJob(jobId)) == null;
   }
 
   async hasJob(trackDownloadId: number): Promise<boolean> {

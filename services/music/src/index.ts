@@ -1,10 +1,11 @@
-import { Worker } from 'bullmq';
+import { Worker, type Job } from 'bullmq';
 import Redis from 'ioredis';
 import { musicServiceStarted } from './api/music-reports';
 import { clearCookiesDir, COOKIES_DIR } from './download/cookies-file';
 import { activeYoutubeStub, YTDLP_PATH } from './download/run-ytdlp';
 import { cancelAllTrackDownloads, cancelTrackDownload } from './jobs/cancellation';
 import { handleMusicTrack } from './jobs/music-track.job';
+import { handleYoutubePlaylist } from './jobs/youtube-playlist.job';
 import {
   LEASE_RENEW_INTERVAL_MS,
   acquireMusicLease,
@@ -13,7 +14,15 @@ import {
   renewMusicLease,
 } from './lease/music-lease';
 import { YOUTUBE_REQUEST_GAP_MS } from './pacing';
-import { MUSIC_CANCEL_CHANNEL, MUSIC_QUEUE, MUSIC_TRACK_JOB, type MusicCancelMessage, type MusicTrackJob } from './queue/types';
+import {
+  MUSIC_CANCEL_CHANNEL,
+  MUSIC_QUEUE,
+  MUSIC_TRACK_JOB,
+  MUSIC_YOUTUBE_PLAYLIST_JOB,
+  type MusicCancelMessage,
+  type MusicTrackJob,
+  type MusicYoutubePlaylistJob,
+} from './queue/types';
 import { readYtDlpVersion } from './version';
 
 process.umask(0o002);
@@ -63,14 +72,19 @@ async function main() {
   const stub = activeYoutubeStub();
   if (stub !== null) console.warn(`[music] MUSIC_YOUTUBE_STUB=${stub}: yt-dlp is not spawned, every download answers a bot check`);
 
-  const worker = new Worker<MusicTrackJob>(
+  const worker = new Worker<MusicTrackJob | MusicYoutubePlaylistJob>(
     MUSIC_QUEUE,
     async (job) => {
+      // Spec 161, NFR-4
+      if (job.name === MUSIC_YOUTUBE_PLAYLIST_JOB) {
+        await handleYoutubePlaylist(job as Job<MusicYoutubePlaylistJob>);
+        return;
+      }
       if (job.name !== MUSIC_TRACK_JOB) {
         console.log(`[music] unknown job ${job.name}, ignoring`);
         return;
       }
-      await handleMusicTrack(job);
+      await handleMusicTrack(job as Job<MusicTrackJob>);
     },
     { connection, concurrency: 1 },
   );

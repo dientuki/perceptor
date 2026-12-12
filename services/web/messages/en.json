@@ -281,9 +281,9 @@
       "file_failed": "The track could not be saved to the library. Try again.",
       "file_input_missing": "The downloaded file was not found. Retry to download it again.",
       "file_interrupted": "Saving to the library was interrupted twice in a row.",
-      "playlist_url_invalid": "Paste a Spotify link to a playlist, album or track (open.spotify.com/…).",
-      "playlist_not_found": "Spotify does not show that link. It has to be public.",
-      "playlist_unavailable": "The link could not be read from Spotify. Try again later.",
+      "playlist_url_invalid": "Paste a Spotify or YouTube link to a playlist, album or track (open.spotify.com/…, youtube.com/playlist?list=…).",
+      "playlist_not_found": "That link cannot be found. It has to be public.",
+      "playlist_unavailable": "The link could not be read. Try again later.",
       "spotify_album_no_match": "This album was not found on MusicBrainz.",
       "playlist_entry_not_found": "That track is no longer in the playlist. Sync and try again.",
       "playlist_no_match": "This track was not found on MusicBrainz.",
@@ -333,7 +333,11 @@
       "album_replace_required": "This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.",
       "upload_not_audio": "Only audio and .cue files are accepted.",
       "cover_rework_running": "The library covers are already being redone.",
-      "not_new_release": "This album is no longer a new release."
+      "not_new_release": "This album is no longer a new release.",
+      "youtube_album_no_match": "We could not find “{name}” by {artist} in the catalogs. Try searching for it by hand.",
+      "album_disc_not_found": "This album has no such disc.",
+      "youtube_disc_replace_clean_failed": "Not all of the disc's files could be deleted; nothing was replaced. Check the album's clean.",
+      "youtube_disc_track_count_mismatch": "The playlist has {entries} tracks and this disc has {tracks}. No video was changed."
     },
     "settings": {
       "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
@@ -1713,11 +1717,11 @@
       "metadataDescription": "Your imported Spotify playlists",
       "empty": "You have not imported any playlist yet. Paste a Spotify playlist link on Music.",
       "import": {
-        "label": "Import a Spotify playlist, album or track",
-        "placeholder": "https://open.spotify.com/…",
+        "label": "Import a Spotify or YouTube playlist, album or track",
+        "placeholder": "https://open.spotify.com/… or https://music.youtube.com/…",
         "submit": "Import",
         "submitting": "Importing…",
-        "hint": "Paste the link of a public playlist, album or track. Perceptor reads it from Spotify's public embed page; a playlist shows only its first 100 tracks. An album is added to your library without downloading anything: you download it from its page.",
+        "hint": "Paste the link of a public Spotify playlist, album or track, or of a YouTube playlist. Spotify is read from its public embed page, and only the first 100 tracks of a playlist are visible. An album is added to your library without downloading anything: you download it from its page.",
         "errorDefault": "The link could not be imported.",
         "searchByHand": "Search by hand"
       },
@@ -1783,6 +1787,10 @@
         "submitting": "Saving…",
         "cancel": "Cancel",
         "errorDefault": "The track could not be changed."
+      },
+      "source": {
+        "YOUTUBE": "YouTube",
+        "SPOTIFY": "Spotify"
       }
     },
     "torrent": {
@@ -1963,7 +1971,9 @@
       "inFlight": "Whatever is downloading or being processed for this album will be cancelled.",
       "otherOwners": "{count, plural, one {Another user also owns this album} other {# other users also own this album}}: the files are deleted for them too.",
       "confirm": "Replace album",
-      "title": "Replace the album?"
+      "title": "Replace the album?",
+      "discWarning": "Disc <b>{target}</b> has {files, plural, one {# file} other {# files}} in the library. If you continue, they are deleted permanently and each track is downloaded again from the playlist. This cannot be undone.",
+      "discWarningNoFiles": "Replacing disc <b>{target}</b> downloads each track again from the playlist."
     },
     "upload": {
       "title": "Import album files",
@@ -2087,6 +2097,33 @@
       "noDevices": "Link a phone in My devices",
       "allHint": "{name} already receives all your music.",
       "errorDefault": "The change could not be saved."
+    },
+    "youtubeAlbumImport": {
+      "reading": "Reading the YouTube album…",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "dismiss": "Dismiss",
+      "dismissing": "Dismissing…",
+      "searchByHand": "Search for it by hand",
+      "errorDefault": "The YouTube album could not be imported.",
+      "openAlbum": "Open album"
+    },
+    "discPlaylist": {
+      "label": "Disc's YouTube playlist",
+      "placeholder": "Paste this disc's YouTube playlist",
+      "submit": "Replace disc",
+      "submitting": "Sending…",
+      "reading": "Reading the YouTube playlist…",
+      "replacing": "Replacing the disc…",
+      "done": "{replaced, plural, one {# track} other {# tracks}} replaced with the playlist",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "errorDefault": "The disc could not be replaced.",
+      "confirmTitle": "Replace disc {number}",
+      "confirmMessage": "This disc's files already in the library are deleted, whatever is in progress is cancelled and each track is downloaded again from the playlist.",
+      "confirm": "Replace",
+      "confirming": "Replacing…",
+      "cancel": "Cancel"
     }
   }
 }

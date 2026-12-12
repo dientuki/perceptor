@@ -12,6 +12,8 @@ export type CleanRunInput = {
   includeAdopted: boolean;
   switchAfter: boolean;
   switchTarget: Prisma.InputJsonValue | null;
+  // Spec 161, REQ-17
+  discReplaceReadId?: number | null;
 };
 
 // Spec 147, REQ-8
@@ -51,6 +53,7 @@ export async function createCleanRun(
       startedAt: new Date(),
       replaceSourceId,
       switchAfter,
+      discReplaceReadId: input.discReplaceReadId ?? null,
       ...(switchTarget === null ? {} : { switchTarget }),
     },
   });

@@ -13,6 +13,7 @@ import {
   WAITING_STATUSES,
   YOUTUBE_ROW,
 } from './music-acquisition.service';
+import { requeueReadingReads } from './youtube-read-requeue';
 
 const TIMER_MARGIN_MS = 100;
 
@@ -69,6 +70,7 @@ export class MusicHoldReleaseService
           await this.queue.enqueue(row.id);
         }
       }
+      await requeueReadingReads(this.prisma, this.queue);
     } finally {
       this.ticking = false;
     }

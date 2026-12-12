@@ -17,6 +17,8 @@ import {
   rejectionKey,
   STRANGER,
 } from '@/music-acquisition/testing/music-harness';
+import { MusicQueueService } from '@/queue/music-queue.service';
+import { YoutubePlaylistReadService } from './youtube-playlist-read.service';
 import { MusicPlaylistsService } from './music-playlists.service';
 import { playlistClaimKey, PlaylistRunService } from './playlist-run.service';
 
@@ -25,7 +27,8 @@ import { playlistClaimKey, PlaylistRunService } from './playlist-run.service';
 // playlist at once, a hand-picked match silently replaced for every user by an automatic one, a
 // correction applied to whatever entry a Sync moved into that position, an album the user removed
 // brought back by the next Sync, an entry searched with its " - Remaster" suffix (which MusicBrainz
-// answers with nothing), and one MusicBrainz failure or music being turned off handled as
+// answers with nothing), a YouTube playlist whose read is applied over the wrong entries, loses its
+// stored entries on a failed read or accepts a correction naming the other service's key, and one MusicBrainz failure or music being turned off handled as
 // anything other than a per-entry error or a stopped run. It runs the real MusicAcquisitionService
 // over the in-memory music fake, so "acquired" means a MusicTrackDownload row exists, not that a
 // mock was called.
@@ -136,6 +139,7 @@ describe('MusicPlaylistsService', () => {
   let registration: { addAlbum: jest.Mock; linkOwners: jest.Mock };
   let runner: PlaylistRunService;
   let service: MusicPlaylistsService;
+  let reads: YoutubePlaylistReadService;
   let runs: jest.SpyInstance;
 
   const settle = async () => {
@@ -271,12 +275,18 @@ describe('MusicPlaylistsService', () => {
     const capabilities = new MediaCapabilitiesService({
       getMap: async () => ({ ...h.settings }),
     } as unknown as SettingsService);
+    reads = new YoutubePlaylistReadService(
+      asPrisma,
+      h.queue as unknown as MusicQueueService,
+      h.reports,
+    );
     service = new MusicPlaylistsService(
       asPrisma,
       capabilities,
       embed as unknown as SpotifyEmbedClient,
       runner,
       h.acquisition,
+      reads,
     );
   });
 
@@ -433,7 +443,13 @@ describe('MusicPlaylistsService', () => {
 
       expect(
         await rejectionKey(
-          service.setEntryTrack(imported.id, 1, TRACK_Y, handTrack.id, OWNER),
+          service.setEntryTrack(
+            imported.id,
+            1,
+            { spotifyTrackId: TRACK_Y },
+            handTrack.id,
+            OWNER,
+          ),
         ),
       ).toBe(ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND);
       expect(h.prisma.rows('spotifyTrackMatch')).toHaveLength(0);
@@ -452,7 +468,13 @@ describe('MusicPlaylistsService', () => {
 
       expect(
         await rejectionKey(
-          service.setEntryTrack(imported.id, 1, TRACK_X, otherTrack.id, OWNER),
+          service.setEntryTrack(
+            imported.id,
+            1,
+            { spotifyTrackId: TRACK_X },
+            otherTrack.id,
+            OWNER,
+          ),
         ),
       ).toBe(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
       expect(match(TRACK_X)).toEqual(before);
@@ -494,7 +516,7 @@ describe('MusicPlaylistsService', () => {
       const restored = await service.restoreEntry(
         imported.id,
         1,
-        TRACK_X,
+        { spotifyTrackId: TRACK_X },
         OWNER,
       );
 
@@ -599,6 +621,143 @@ describe('MusicPlaylistsService', () => {
         syncState: 'FAILED',
         lastErrorKey: ERROR_KEYS.MUSIC_CATALOG_UNAVAILABLE,
       });
+    });
+  });
+
+  describe('YouTube playlists', () => {
+    const LIST = 'PLabcdefghij';
+    const VIDEO_X = 'vidXxxxxxx1';
+    const VIDEO_Y = 'vidYyyyyyy2';
+    const read = (entries: Parameters<typeof reads.report>[1]['entries']) => ({
+      youtubePlaylistId: LIST,
+      title: 'Mi lista',
+      ownerName: null,
+      coverUrl: null,
+      entries,
+      truncated: false,
+    });
+    const item = (position: number, videoId: string, entry: EmbedEntry) => ({
+      position,
+      videoId,
+      title: entry.title,
+      artistLine: entry.artistLine,
+      artistIsMusicArtist: true,
+      durationMs: entry.durationMs,
+    });
+    const openReads = () => h.prisma.rows('youtubePlaylistRead');
+
+    it('creates a SYNCING row with no entries and one READING read', async () => {
+      const view = await service.importYoutube(LIST, OWNER);
+
+      expect(view).toMatchObject({
+        source: 'YOUTUBE',
+        youtubePlaylistId: LIST,
+        syncState: 'SYNCING',
+        spotifyId: '',
+        spotifyUrl: '',
+        sourceUrl: `https://www.youtube.com/playlist?list=${LIST}`,
+      });
+      expect(entries(view.id)).toHaveLength(0);
+      expect(openReads()).toEqual([
+        expect.objectContaining({ playlistId: view.id, state: 'READING' }),
+      ]);
+
+      await service.importYoutube(LIST, OWNER);
+      expect(openReads()).toHaveLength(1);
+    });
+
+    it('fills the entries in order and lets the run match them', async () => {
+      const view = await service.importYoutube(LIST, OWNER);
+      await reads.report(
+        openReads()[0].id,
+        read([
+          item(2, VIDEO_Y, ENTRY_Y),
+          item(1, VIDEO_X, ENTRY_X),
+          { ...item(3, '', ENTRY_X), title: '', artistLine: '', durationMs: null },
+        ]),
+      );
+      await settle();
+
+      expect(entries(view.id).map((e) => e.youtubeVideoId)).toEqual([
+        VIDEO_X,
+        VIDEO_Y,
+        null,
+      ]);
+      const after = await service.get(view.id, OWNER);
+      expect(after!.entries.map((e) => e.match)).toEqual([
+        'MATCHED',
+        'MATCHED',
+        'UNMATCHED',
+      ]);
+      expect(after!.syncState).toBe('READY');
+      expect(h.prisma.rows('youtubeVideoMatch')).toHaveLength(2);
+      expect(openReads()[0].state).toBe('DONE');
+    });
+
+    it('stores lastError and keeps the stored entries when a read fails', async () => {
+      const view = await service.importYoutube(LIST, OWNER);
+      await reads.report(openReads()[0].id, read([item(1, VIDEO_X, ENTRY_X)]));
+      await settle();
+      const before = entries(view.id).map((e) => ({ ...e }));
+
+      await service.sync(view.id, OWNER);
+      const second = openReads().find((r) => r.state === 'READING')!;
+      await reads.reportFailed(second.id, ERROR_KEYS.MUSIC_PLAYLIST_NOT_FOUND);
+
+      expect(playlists()[0]).toMatchObject({
+        syncState: 'FAILED',
+        lastErrorKey: ERROR_KEYS.MUSIC_PLAYLIST_NOT_FOUND,
+      });
+      expect(entries(view.id)).toEqual(before);
+    });
+
+    it('refuses an entry mutation naming the wrong key, both or neither', async () => {
+      const view = await service.importYoutube(LIST, OWNER);
+      await reads.report(openReads()[0].id, read([item(1, VIDEO_X, ENTRY_X)]));
+      await settle();
+      const hand = registerAlbum(RG_HAND);
+      h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: hand.id });
+      const handTrack = h.prisma.rows('musicTrack', { albumId: hand.id })[0];
+      const attempt = (ref: {
+        spotifyTrackId?: string;
+        youtubeVideoId?: string;
+      }) =>
+        rejectionKey(
+          service.setEntryTrack(view.id, 1, ref, handTrack.id, OWNER),
+        );
+
+      for (const ref of [
+        { spotifyTrackId: TRACK_X },
+        { youtubeVideoId: VIDEO_Y },
+        { spotifyTrackId: TRACK_X, youtubeVideoId: VIDEO_X },
+        {},
+      ])
+        expect(await attempt(ref)).toBe(
+          ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND,
+        );
+      expect(h.prisma.rows('youtubeVideoMatch', { chosenByUser: true })).toHaveLength(0);
+
+      await service.setEntryTrack(
+        view.id,
+        1,
+        { youtubeVideoId: VIDEO_X },
+        handTrack.id,
+        OWNER,
+      );
+      expect(h.prisma.rows('youtubeVideoMatch', { chosenByUser: true })).toHaveLength(1);
+    });
+
+    it('reads a Spotify playlist as source SPOTIFY with its own link', async () => {
+      const view = await service.import(URL, OWNER);
+      await settle();
+
+      expect(view).toMatchObject({
+        source: 'SPOTIFY',
+        youtubePlaylistId: null,
+        sourceUrl: `https://open.spotify.com/playlist/${SPOTIFY_PLAYLIST}`,
+      });
+      const full = await service.get(view.id, OWNER);
+      expect(full!.entries[0].youtubeVideoId).toBeNull();
     });
   });
 });

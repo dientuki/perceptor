@@ -135,6 +135,9 @@ model User {
   // Spec 129, Data Model Changes
   musicPlaylists        UserMusicPlaylist[]
   musicPlaylistRemovals UserMusicPlaylistRemoval[]
+  // Spec 161, Data Model Changes
+  musicPlaylistYoutubeRemovals UserMusicPlaylistYoutubeRemoval[]
+  youtubePlaylistReads         YoutubePlaylistRead[]
   // Spec 156, Data Model Changes
   musicDevices MusicDevice[]
 
@@ -981,6 +984,8 @@ model MusicAlbum {
   retags         MusicAlbumRetag[]
   // Spec 146, REQ-1
   cleans         MusicAlbumClean[]
+  // Spec 161, REQ-3
+  youtubePlaylistReads YoutubePlaylistRead[]
   // Spec 150, REQ-4 REQ-9
   aliases        MusicAlbumAlias[]
   // Spec 156, Data Model Changes
@@ -1036,6 +1041,8 @@ model MusicTrack {
   status                  MediaStatus @default(MISSING)
   youtubeVideoId          String?     @db.VarChar(16)
   youtubeChosenByUser     Boolean     @default(false)
+  // Spec 161, REQ-11
+  youtubeFromPlaylist     Boolean     @default(false)
   // Spec 128, REQ-2 REQ-12
   artistCredit            String?     @db.VarChar(1024)
   artistMbids             Json        @default("[]")
@@ -1056,6 +1063,8 @@ model MusicTrack {
   candidates     MusicTrackCandidate[]
   // Spec 129, REQ-8
   spotifyMatches SpotifyTrackMatch[]
+  // Spec 161, REQ-9
+  youtubeMatches YoutubeVideoMatch[]
   // Spec 154, REQ-11
   trackArtists   MusicTrackArtist[]
 
@@ -1269,11 +1278,15 @@ model MusicAlbumClean {
   switchAfter     Boolean               @default(false)
   switched        Boolean               @default(false)
   switchTarget    Json?
+  // Spec 161, REQ-17
+  discReplaceReadId Int?
+  discReplaceRead   YoutubePlaylistRead? @relation(fields: [discReplaceReadId], references: [id], onDelete: SetNull)
 
   items MusicAlbumCleanItem[]
 
   @@index([albumId])
   @@index([replaceSourceId])
+  @@index([discReplaceReadId])
   @@map("music_album_cleans")
 }
 
@@ -1417,7 +1430,10 @@ model UserMusicPlaylist {
   id                Int                    @id @default(autoincrement())
   userId            String
   user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  spotifyId         String                 @db.VarChar(22)
+  // Spec 161, Data Model Changes
+  source            MusicPlaylistSource    @default(SPOTIFY)
+  spotifyId         String?                @db.VarChar(22)
+  youtubePlaylistId String?                @db.VarChar(64)
   name              String                 @db.VarChar(512)
   ownerName         String?                @db.VarChar(512)
   coverUrl          String?                @db.VarChar(1000)
@@ -1431,7 +1447,10 @@ model UserMusicPlaylist {
   // Spec 156, Data Model Changes
   deviceRules MusicDeviceRule[]
 
+  youtubeReads YoutubePlaylistRead[]
+
   @@unique([userId, spotifyId])
+  @@unique([userId, youtubePlaylistId])
   @@map("user_music_playlists")
 }
 
@@ -1440,7 +1459,9 @@ model UserMusicPlaylistEntry {
   playlistId     Int
   playlist       UserMusicPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
   position       Int
-  spotifyTrackId String            @db.VarChar(22)
+  spotifyTrackId String?           @db.VarChar(22)
+  // Spec 161, Data Model Changes
+  youtubeVideoId String?           @db.VarChar(16)
   title          String            @db.VarChar(1024)
   artistLine     String            @db.VarChar(1024)
   durationMs     Int?
@@ -1448,6 +1469,7 @@ model UserMusicPlaylistEntry {
 
   @@id([playlistId, position])
   @@index([spotifyTrackId])
+  @@index([youtubeVideoId])
   @@map("user_music_playlist_entries")
 }
 
@@ -1473,6 +1495,76 @@ model UserMusicPlaylistRemoval {
 
   @@id([userId, spotifyTrackId])
   @@map("user_music_playlist_removals")
+}
+
+// Spec 161, Data Model Changes
+enum MusicPlaylistSource {
+  SPOTIFY
+  YOUTUBE
+}
+
+// Spec 161, Data Model Changes
+enum YoutubePlaylistReadKind {
+  PLAYLIST
+  ALBUM
+  DISC
+}
+
+// Spec 161, Data Model Changes
+enum YoutubeAlbumImportState {
+  READING
+  DONE
+  FAILED
+}
+
+// Spec 161, REQ-9
+model YoutubeVideoMatch {
+  id             Int        @id @default(autoincrement())
+  youtubeVideoId String     @unique @db.VarChar(16)
+  trackId        Int
+  track          MusicTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  chosenByUser   Boolean    @default(false)
+  matchedAt      DateTime   @default(now())
+
+  @@index([trackId])
+  @@map("youtube_video_matches")
+}
+
+// Spec 161, REQ-8 REQ-9
+model UserMusicPlaylistYoutubeRemoval {
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  youtubeVideoId String   @db.VarChar(16)
+  createdAt      DateTime @default(now())
+
+  @@id([userId, youtubeVideoId])
+  @@map("user_music_playlist_youtube_removals")
+}
+
+// Spec 161, REQ-3 REQ-7 REQ-17
+model YoutubePlaylistRead {
+  id               Int                     @id @default(autoincrement())
+  userId           String
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  youtubeReference String                  @db.VarChar(64)
+  kind             YoutubePlaylistReadKind
+  playlistId       Int?
+  playlist         UserMusicPlaylist?      @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  state            YoutubeAlbumImportState @default(READING)
+  errorKey         String?                 @db.VarChar(100)
+  errorParams      Json?
+  albumId          Int?
+  album            MusicAlbum?             @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  discNumber       Int?
+  replacedCount    Int?
+  createdAt        DateTime                @default(now())
+
+  cleans MusicAlbumClean[]
+
+  @@index([userId])
+  @@index([playlistId])
+  @@index([albumId, discNumber])
+  @@map("youtube_playlist_reads")
 }
 
 // Spec 156, REQ-4

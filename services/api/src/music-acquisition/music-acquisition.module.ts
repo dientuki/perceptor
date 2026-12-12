@@ -88,6 +88,7 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicUploadResolver,
   ],
   exports: [
+    MusicReportsService,
     MusicTorrentService,
     MusicAcquisitionService,
     MusicFilesService,

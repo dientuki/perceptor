@@ -126,3 +126,54 @@ describe('MusicQueueService.enqueue', () => {
     await expect(service().hasJob(42)).resolves.toBe(true);
   });
 });
+
+// A playlist read is queued ahead of the track downloads (Spec 161, REQ-4) so a user does not wait
+// behind a whole album, and it must honour the same YouTube block wait as a download: a read added
+// during the wait goes to YouTube while the queue is meant to be held. Dropping `lifo` fails with no
+// error anywhere, only a read that sits behind ten tracks.
+describe('MusicQueueService.enqueueRead', () => {
+  let stored: string | null;
+  const redis = {
+    get: () => Promise.resolve(stored),
+  } as unknown as RedisService;
+  const service = () =>
+    new MusicQueueService(redis, new MusicYoutubeHoldService(redis));
+
+  beforeEach(() => {
+    calls.length = 0;
+    addCalls.length = 0;
+    existingJob = undefined;
+    stored = null;
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  it('adds a LIFO music-youtube-playlist-<id> job with the id-only payload', async () => {
+    await expect(service().enqueueRead(7)).resolves.toBe(true);
+
+    expect(addCalls).toHaveLength(1);
+    const { name, data, opts } = addCalls[0];
+    expect(name).toBe('music-youtube-playlist');
+    expect(data).toEqual({ youtubePlaylistReadId: 7 });
+    expect(opts.jobId).toBe('music-youtube-playlist-7');
+    expect(opts.lifo).toBe(true);
+    expect(opts).not.toHaveProperty('attempts');
+    expect(() => validate(name, data, opts)).not.toThrow();
+  });
+
+  it('adds no job while a block wait is active, and adds one once it has passed', async () => {
+    jest.useFakeTimers({ now: 1_000_000 });
+    stored = JSON.stringify({ until: 1_060_000, count: 1 });
+    const queue = service();
+
+    await expect(queue.enqueueRead(7)).resolves.toBe(true);
+    expect(calls).toEqual([]);
+
+    jest.setSystemTime(1_060_000);
+    await queue.enqueueRead(7);
+    expect(calls).toEqual([
+      'getJob:music-youtube-playlist-7',
+      'add:music-youtube-playlist-7',
+    ]);
+  });
+});

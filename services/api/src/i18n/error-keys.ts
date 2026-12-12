@@ -139,6 +139,13 @@ export const ERROR_KEYS = {
   // Spec 147, REQ-4 REQ-7
   MUSIC_ALBUM_REPLACE_REQUIRED: 'error.music.album_replace_required',
   MUSIC_UPLOAD_NOT_AUDIO: 'error.music.upload_not_audio',
+  // Spec 161
+  MUSIC_YOUTUBE_ALBUM_NO_MATCH: 'error.music.youtube_album_no_match',
+  MUSIC_YOUTUBE_DISC_TRACK_COUNT_MISMATCH:
+    'error.music.youtube_disc_track_count_mismatch',
+  MUSIC_YOUTUBE_DISC_REPLACE_CLEAN_FAILED:
+    'error.music.youtube_disc_replace_clean_failed',
+  MUSIC_ALBUM_DISC_NOT_FOUND: 'error.music.album_disc_not_found',
   // Spec 155, REQ-3
   MUSIC_NOT_NEW_RELEASE: 'error.music.not_new_release',
 

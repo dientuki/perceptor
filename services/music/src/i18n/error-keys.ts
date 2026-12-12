@@ -9,3 +9,7 @@ export const ERROR_MUSIC_YOUTUBE_BLOCKED_WITH_COOKIES = 'error.music.youtube_blo
 
 // Spec 139, REQ-7
 export const ERROR_MUSIC_AGE_RESTRICTED = 'error.music.age_restricted';
+
+// Spec 161, REQ-14
+export const ERROR_MUSIC_PLAYLIST_NOT_FOUND = 'error.music.playlist_not_found';
+export const ERROR_MUSIC_PLAYLIST_UNAVAILABLE = 'error.music.playlist_unavailable';

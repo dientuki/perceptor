@@ -67,6 +67,7 @@ describe('MusicCleanService', () => {
       filing as unknown as MusicFilingService,
       library as unknown as MusicLibraryService,
       h.torrentCleanup,
+      { applyCompletedClean: jest.fn().mockResolvedValue(undefined) } as never,
     );
   });
 

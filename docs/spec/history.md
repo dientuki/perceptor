@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-12: `161-youtube-playlist-import` (code complete; manual pass not run: no signed-in session)
+
+- `api`: migration `20261212150000_youtube_playlist_import` applied (`migrate status`: 95 migrations, up to date); `tsc` 0 errors; jest 229 suites, 4171 tests passed; `bin/comments api` PASS (4585). The `schema.gql` diff only adds the delta's types, plus the two intended widenings (`setMusicPlaylistEntryTrack`, `restoreMusicPlaylistEntry`); the other removed lines are moves.
+- `music`: `tsc` 0 errors; vitest 14 files, 217 tests passed; `bin/comments music` PASS (115). The restarted container logged lease, `musicServiceStarted acknowledged` and `Worker started`. `youtubei.js` measured on one list of each kind (spec Amendments 0.5.0).
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1661 keys); `bin/comments web` PASS (863); biome clean on the 18 touched files. Nothing was rendered in a browser.
+- Not verified: AC-1 to AC-21 against a live stack, REQ-10's cleanup rules on real playlists.
+
 ## 2026-12-12: `144-music-album-retag` 0.2.0 (hand album title and folder rename; implemented, manual pass: AC-16, AC-17, AC-22 observed, AC-21 partly)
 
 - `api`: migration `20261212124645_music_album_title_override` (`titleOverride`, six rename columns, enum); `music-album-rename`/`titleOverride` live in `album-title.ts`, `music-library-paths.service.ts`, `music-retag.service.ts`, `music-album-title.service.ts`. `tsc --noEmit` 0 errors; `npm test` 222 suites, 4100 tests passed (baseline 221/4062); `bin/comments api` PASS (4488 locators). `migrate status`: up to date, 94 migrations.

@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MusicPlaylistSyncState } from '@prisma/client';
+import {
+  MusicPlaylistSource,
+  MusicPlaylistSyncState,
+  YoutubePlaylistRead,
+} from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SpotifyEmbedClient } from '@/clients/spotify-embed/client';
@@ -26,6 +30,21 @@ import {
   PlaylistEntryRef,
   PlaylistRunService,
 } from './playlist-run.service';
+import {
+  clearRemovalMark,
+  EntryKey,
+  entryKeyOf,
+  entryKeyString,
+  entryWhere,
+  spotifyKey,
+  youtubeKey,
+} from './playlist-entry-key';
+import { cleanChannelEntry } from './youtube-entry-cleanup';
+import {
+  MAX_YOUTUBE_PLAYLIST_ENTRIES,
+  YoutubePlaylistReadService,
+} from './youtube-playlist-read.service';
+import { YoutubePlaylistReadInput } from './entities/youtube-playlist-read.entity';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 export type MusicPlaylistEntryMatch = 'PENDING' | 'MATCHED' | 'UNMATCHED';
@@ -33,6 +52,7 @@ export type MusicPlaylistEntryMatch = 'PENDING' | 'MATCHED' | 'UNMATCHED';
 export interface MusicPlaylistEntryView {
   position: number;
   spotifyTrackId: string;
+  youtubeVideoId: string | null;
   title: string;
   artistLine: string;
   durationMs: number | null;
@@ -48,6 +68,9 @@ export interface MusicPlaylistView {
   id: number;
   spotifyId: string;
   spotifyUrl: string;
+  source: MusicPlaylistSource;
+  youtubePlaylistId: string | null;
+  sourceUrl: string;
   name: string;
   ownerName: string | null;
   coverUrl: string | null;
@@ -64,7 +87,9 @@ export interface MusicPlaylistView {
 type PlaylistRow = {
   id: number;
   userId: string;
-  spotifyId: string;
+  source: MusicPlaylistSource;
+  spotifyId: string | null;
+  youtubePlaylistId: string | null;
   name: string;
   ownerName: string | null;
   coverUrl: string | null;
@@ -76,8 +101,14 @@ type PlaylistRow = {
 
 type EntryRow = PlaylistEntryRef & { errorKey: string | null };
 
+export type EntryRef = {
+  spotifyTrackId?: string | null;
+  youtubeVideoId?: string | null;
+};
+
+const MAX_VIDEO_ID = 16;
+
 type MatchRow = {
-  spotifyTrackId: string;
   trackId: number;
   chosenByUser: boolean;
 };
@@ -103,6 +134,24 @@ export function spotifyPlaylistUrl(spotifyId: string): string {
   return `https://open.spotify.com/playlist/${spotifyId}`;
 }
 
+export function youtubePlaylistUrl(youtubePlaylistId: string): string {
+  return `https://www.youtube.com/playlist?list=${youtubePlaylistId}`;
+}
+
+type EntryDraft = {
+  key: EntryKey | null;
+  title: string;
+  artistLine: string;
+  durationMs: number | null;
+};
+
+type HeaderDraft = {
+  name: string;
+  ownerName: string | null;
+  coverUrl: string | null;
+  possiblyTruncated: boolean;
+};
+
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
 }
@@ -112,7 +161,9 @@ export function projectEntry(
   entry: EntryRow,
   context: EntryContext,
 ): MusicPlaylistEntryView {
-  const match = context.matches.get(entry.spotifyTrackId) ?? null;
+  const key = entryKeyOf(entry);
+  const keyString = key ? entryKeyString(key) : null;
+  const match = keyString ? (context.matches.get(keyString) ?? null) : null;
   const trackRow = match ? (context.tracks.get(match.trackId) ?? null) : null;
   const albumRow = trackRow
     ? (context.albums.get(trackRow.albumId) ?? null)
@@ -129,7 +180,8 @@ export function projectEntry(
       : entry.errorKey;
   return {
     position: entry.position,
-    spotifyTrackId: entry.spotifyTrackId,
+    spotifyTrackId: entry.spotifyTrackId ?? '',
+    youtubeVideoId: entry.youtubeVideoId,
     title: entry.title,
     artistLine: entry.artistLine,
     durationMs: entry.durationMs,
@@ -140,7 +192,8 @@ export function projectEntry(
     matchChosenByUser: match?.chosenByUser ?? false,
     // Spec 129, REQ-10b
     removedFromLibrary:
-      context.marks.has(entry.spotifyTrackId) &&
+      keyString !== null &&
+      context.marks.has(keyString) &&
       !(albumRow !== null && context.ownedAlbumIds.has(albumRow.id)),
   };
 }
@@ -156,7 +209,13 @@ export class MusicPlaylistsService {
     private readonly embed: SpotifyEmbedClient,
     private readonly runner: PlaylistRunService,
     private readonly acquisition: MusicAcquisitionService,
-  ) {}
+    private readonly reads: YoutubePlaylistReadService,
+  ) {
+    this.reads.registerHandler('PLAYLIST', {
+      apply: (read, report) => this.applyEntries(read, report),
+      failed: (read, errorKey) => this.markReadFailed(read, errorKey),
+    });
+  }
 
   // Spec 129, REQ-1 REQ-2 REQ-12 NFR-1 AC-5 AC-6 AC-7
   async import(url: string, userId: string): Promise<MusicPlaylistView> {
@@ -178,7 +237,16 @@ export class MusicPlaylistsService {
           },
         });
         await tx.userMusicPlaylistEntry.createMany({
-          data: this.entriesOf(row.id, page, new Map()),
+          data: this.rowsOf(
+            row.id,
+            page.entries.map((entry) => ({
+              key: spotifyKey(entry.spotifyTrackId),
+              title: entry.title,
+              artistLine: entry.artistLine,
+              durationMs: entry.durationMs,
+            })),
+            new Map(),
+          ),
         });
         return row;
       });
@@ -192,6 +260,44 @@ export class MusicPlaylistsService {
     return this.view(created, false);
   }
 
+  // Spec 161, REQ-8 REQ-12
+  async importYoutube(
+    reference: string,
+    userId: string,
+  ): Promise<MusicPlaylistView> {
+    await this.capabilities.assertMusicEnabled();
+    const existing = await this.findPlaylist({
+      userId,
+      youtubePlaylistId: reference,
+    });
+    if (existing) return this.syncOwned(existing);
+
+    let created: PlaylistRow;
+    try {
+      created = await this.prisma.userMusicPlaylist.create({
+        data: {
+          userId,
+          source: 'YOUTUBE',
+          youtubePlaylistId: reference,
+          name: reference,
+          syncState: 'SYNCING',
+        },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const raced = await this.findPlaylist({
+        userId,
+        youtubePlaylistId: reference,
+      });
+      if (!raced) throw error;
+      return this.view(raced, false);
+    }
+    await this.reads.create(userId, reference, 'PLAYLIST', {
+      playlistId: created.id,
+    });
+    return this.view(created, false);
+  }
+
   // Spec 129, REQ-9 NFR-4 AC-7 AC-12
   async sync(id: number, userId: string): Promise<MusicPlaylistView> {
     await this.capabilities.assertMusicEnabled();
@@ -202,6 +308,10 @@ export class MusicPlaylistsService {
 
   // Spec 129, REQ-10 AC-11
   async remove(id: number, userId: string): Promise<boolean> {
+    const open = await this.prisma.youtubePlaylistRead.findMany({
+      where: { playlistId: id, userId, state: 'READING' },
+      select: { id: true },
+    });
     await this.prisma.$transaction(async (tx) => {
       // Spec 156, REQ-9
       await oweDeviceRebuilds(tx, { playlistIds: [id] });
@@ -210,6 +320,8 @@ export class MusicPlaylistsService {
       });
       if (count === 0) throw notAvailable();
     });
+    // Spec 161, REQ-15
+    for (const read of open) await this.reads.cancel(read.id);
     return true;
   }
 
@@ -243,7 +355,8 @@ export class MusicPlaylistsService {
     if (!playlist) return null;
     if (
       playlist.syncState === 'SYNCING' &&
-      !(await this.runner.isRunning(id))
+      !(await this.runner.isRunning(id)) &&
+      !(await this.hasOpenRead(id))
     ) {
       void this.runner
         .run(id)
@@ -254,19 +367,19 @@ export class MusicPlaylistsService {
     return this.view(playlist, true);
   }
 
-  // Spec 129, REQ-8b AC-4b AC-4c
+  // Spec 129, REQ-8b AC-4b AC-4c; Spec 161, REQ-9
   async setEntryTrack(
     playlistId: number,
     position: number,
-    spotifyTrackId: string,
+    ref: EntryRef,
     trackId: number,
     userId: string,
   ): Promise<MusicPlaylistEntryView> {
     await this.capabilities.assertMusicEnabled();
-    const entry = await this.ownedEntry(
+    const { entry, key } = await this.ownedEntry(
       playlistId,
       position,
-      spotifyTrackId,
+      ref,
       userId,
     );
     const track = await this.prisma.musicTrack.findUnique({
@@ -281,21 +394,26 @@ export class MusicPlaylistsService {
     if (!owned) throw notAvailable();
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.spotifyTrackMatch.upsert({
-        where: { spotifyTrackId },
-        update: { trackId, chosenByUser: true, matchedAt: new Date() },
-        create: { spotifyTrackId, trackId, chosenByUser: true },
-      });
-      await tx.userMusicPlaylistRemoval.deleteMany({
-        where: { userId, spotifyTrackId },
-      });
+      if (key.kind === 'spotify')
+        await tx.spotifyTrackMatch.upsert({
+          where: { spotifyTrackId: key.id },
+          update: { trackId, chosenByUser: true, matchedAt: new Date() },
+          create: { spotifyTrackId: key.id, trackId, chosenByUser: true },
+        });
+      else
+        await tx.youtubeVideoMatch.upsert({
+          where: { youtubeVideoId: key.id },
+          update: { trackId, chosenByUser: true, matchedAt: new Date() },
+          create: { youtubeVideoId: key.id, trackId, chosenByUser: true },
+        });
+      await clearRemovalMark(tx as unknown as PrismaService, userId, key);
       await tx.userMusicPlaylistEntry.updateMany({
-        where: { playlistId, position, spotifyTrackId },
+        where: { playlistId, position, ...entryWhere(key) },
         data: { errorKey: null },
       });
       // Spec 156, REQ-7
       const using = await tx.userMusicPlaylistEntry.findMany({
-        where: { spotifyTrackId },
+        where: entryWhere(key),
         select: { playlistId: true },
       });
       await oweDeviceRebuilds(tx, {
@@ -304,13 +422,21 @@ export class MusicPlaylistsService {
     });
 
     try {
+      // Spec 161, REQ-11
+      if (key.kind === 'youtube')
+        await this.acquisition.pinPlaylistVideo(
+          trackId,
+          key.id,
+          entry.durationMs,
+          'playlist',
+        );
       await this.acquisition.acquireTrack(trackId, userId);
     } catch (error) {
-      const key = errorKeyOf(error);
-      if (key === null) throw error;
+      const errorKey = errorKeyOf(error);
+      if (errorKey === null) throw error;
       await this.prisma.userMusicPlaylistEntry.updateMany({
-        where: { playlistId, position, spotifyTrackId },
-        data: { errorKey: key },
+        where: { playlistId, position, ...entryWhere(key) },
+        data: { errorKey },
       });
     }
     return this.entryView(entry, userId);
@@ -320,29 +446,29 @@ export class MusicPlaylistsService {
   async restoreEntry(
     playlistId: number,
     position: number,
-    spotifyTrackId: string,
+    ref: EntryRef,
     userId: string,
   ): Promise<MusicPlaylistEntryView> {
     await this.capabilities.assertMusicEnabled();
-    const entry = await this.ownedEntry(
+    const { entry, key } = await this.ownedEntry(
       playlistId,
       position,
-      spotifyTrackId,
+      ref,
       userId,
     );
-    await this.prisma.userMusicPlaylistRemoval.deleteMany({
-      where: { userId, spotifyTrackId },
-    });
+    await clearRemovalMark(this.prisma, userId, key);
     await this.runner.matchEntry(userId, entry);
     return this.entryView(entry, userId);
   }
 
   private async syncOwned(playlist: PlaylistRow): Promise<MusicPlaylistView> {
+    if (playlist.source === 'YOUTUBE') return this.syncYoutube(playlist);
     if (!(await this.runner.claim(playlist.id)))
       return this.view(playlist, false);
 
     let page: EmbedPlaylist;
     try {
+      if (playlist.spotifyId === null) throw notAvailable();
       page = await this.embed.playlist(playlist.spotifyId);
     } catch (error) {
       await this.runner.release(playlist.id);
@@ -358,28 +484,16 @@ export class MusicPlaylistsService {
     }
 
     try {
-      await this.prisma.$transaction(async (tx) => {
-        const previous = await tx.userMusicPlaylistEntry.findMany({
-          where: { playlistId: playlist.id },
-        });
-        const carried = new Map(
-          previous.map((entry) => [entry.spotifyTrackId, entry.errorKey]),
-        );
-        await tx.userMusicPlaylist.update({
-          where: { id: playlist.id },
-          data: {
-            ...this.headerOf(page),
-            syncState: 'SYNCING',
-            lastErrorKey: null,
-          },
-        });
-        await tx.userMusicPlaylistEntry.deleteMany({
-          where: { playlistId: playlist.id },
-        });
-        await tx.userMusicPlaylistEntry.createMany({
-          data: this.entriesOf(playlist.id, page, carried),
-        });
-      });
+      await this.replaceEntries(
+        playlist.id,
+        this.headerOf(page),
+        page.entries.map((entry) => ({
+          key: spotifyKey(entry.spotifyTrackId),
+          title: entry.title,
+          artistLine: entry.artistLine,
+          durationMs: entry.durationMs,
+        })),
+      );
     } catch (error) {
       await this.runner.release(playlist.id);
       throw error;
@@ -390,11 +504,155 @@ export class MusicPlaylistsService {
     return this.view(fresh ?? playlist, false);
   }
 
+  // Spec 161, REQ-12
+  private async syncYoutube(playlist: PlaylistRow): Promise<MusicPlaylistView> {
+    if (
+      (await this.runner.isRunning(playlist.id)) ||
+      (await this.hasOpenRead(playlist.id)) ||
+      playlist.youtubePlaylistId === null
+    )
+      return this.view(playlist, false);
+    await this.prisma.youtubePlaylistRead.deleteMany({
+      where: { playlistId: playlist.id, state: { not: 'READING' } },
+    });
+    await this.prisma.userMusicPlaylist.updateMany({
+      where: { id: playlist.id },
+      data: { syncState: 'SYNCING', lastErrorKey: null },
+    });
+    await this.reads.create(
+      playlist.userId,
+      playlist.youtubePlaylistId,
+      'PLAYLIST',
+      { playlistId: playlist.id },
+    );
+    const fresh = await this.findPlaylist({ id: playlist.id });
+    return this.view(fresh ?? playlist, false);
+  }
+
+  private async hasOpenRead(playlistId: number): Promise<boolean> {
+    const open = await this.prisma.youtubePlaylistRead.findFirst({
+      where: { playlistId, state: 'READING' },
+      select: { id: true },
+    });
+    return open !== null;
+  }
+
+  // Spec 161, REQ-3 REQ-5 REQ-8 REQ-10 REQ-12
+  private async applyEntries(
+    read: YoutubePlaylistRead,
+    report: YoutubePlaylistReadInput,
+  ): Promise<void> {
+    const playlist =
+      read.playlistId === null
+        ? null
+        : await this.findPlaylist({ id: read.playlistId });
+    if (!playlist) {
+      await this.reads.cancel(read.id);
+      return;
+    }
+    if (!(await this.runner.claim(playlist.id)))
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE);
+
+    const drafts: EntryDraft[] = [...report.entries]
+      .sort((a, b) => a.position - b.position)
+      .slice(0, MAX_YOUTUBE_PLAYLIST_ENTRIES)
+      .map((entry) => {
+        const cleaned = entry.artistIsMusicArtist
+          ? { title: entry.title, artistLine: entry.artistLine }
+          : cleanChannelEntry({
+              title: entry.title,
+              artistLine: entry.artistLine,
+            });
+        const usable =
+          entry.videoId.length > 0 && entry.videoId.length <= MAX_VIDEO_ID;
+        return {
+          key: usable ? youtubeKey(entry.videoId) : null,
+          ...cleaned,
+          durationMs: entry.durationMs ?? null,
+        };
+      });
+    try {
+      await this.replaceEntries(
+        playlist.id,
+        {
+          name: report.title.slice(0, 512),
+          ownerName: report.ownerName ?? null,
+          coverUrl: report.coverUrl ?? null,
+          possiblyTruncated: report.truncated,
+        },
+        drafts,
+      );
+    } catch (error) {
+      await this.runner.release(playlist.id);
+      throw error;
+    }
+    await this.reads.complete(read.id);
+    this.detach(playlist.id);
+  }
+
+  // Spec 161, REQ-14
+  private async markReadFailed(
+    read: YoutubePlaylistRead,
+    errorKey: string,
+  ): Promise<void> {
+    if (read.playlistId === null) return;
+    await this.prisma.userMusicPlaylist.updateMany({
+      where: { id: read.playlistId },
+      data: { syncState: 'FAILED', lastErrorKey: errorKey },
+    });
+  }
+
+  // Spec 129, REQ-9; Spec 161, REQ-8 REQ-12
+  private async replaceEntries(
+    playlistId: number,
+    header: HeaderDraft,
+    drafts: EntryDraft[],
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const previous = await tx.userMusicPlaylistEntry.findMany({
+        where: { playlistId },
+      });
+      const carried = new Map(
+        previous.flatMap((entry) => {
+          const key = entryKeyOf(entry);
+          return key ? [[entryKeyString(key), entry.errorKey] as const] : [];
+        }),
+      );
+      await tx.userMusicPlaylist.update({
+        where: { id: playlistId },
+        data: { ...header, syncState: 'SYNCING', lastErrorKey: null },
+      });
+      await tx.userMusicPlaylistEntry.deleteMany({ where: { playlistId } });
+      await tx.userMusicPlaylistEntry.createMany({
+        data: this.rowsOf(playlistId, drafts, carried),
+      });
+    });
+  }
+
+  private rowsOf(
+    playlistId: number,
+    drafts: EntryDraft[],
+    carried: Map<string, string | null>,
+  ) {
+    return drafts.map((draft, index) => ({
+      playlistId,
+      position: index + 1,
+      spotifyTrackId: draft.key?.kind === 'spotify' ? draft.key.id : null,
+      youtubeVideoId: draft.key?.kind === 'youtube' ? draft.key.id : null,
+      title: draft.title,
+      artistLine: draft.artistLine,
+      durationMs: draft.durationMs,
+      errorKey: draft.key
+        ? (carried.get(entryKeyString(draft.key)) ?? null)
+        : ERROR_KEYS.MUSIC_PLAYLIST_NO_MATCH,
+    }));
+  }
+
   private detach(playlistId: number): void {
     void this.runner.runClaimed(playlistId);
   }
 
-  private headerOf(page: EmbedPlaylist) {
+  private headerOf(page: EmbedPlaylist): HeaderDraft {
     return {
       name: page.name,
       ownerName: page.ownerName,
@@ -403,60 +661,54 @@ export class MusicPlaylistsService {
     };
   }
 
-  private entriesOf(
-    playlistId: number,
-    page: EmbedPlaylist,
-    carried: Map<string, string | null>,
-  ) {
-    return page.entries.map((entry, index) => ({
-      playlistId,
-      position: index + 1,
-      spotifyTrackId: entry.spotifyTrackId,
-      title: entry.title,
-      artistLine: entry.artistLine,
-      durationMs: entry.durationMs,
-      errorKey: carried.get(entry.spotifyTrackId) ?? null,
-    }));
-  }
-
   private async findPlaylist(where: {
     id?: number;
     userId?: string;
     spotifyId?: string;
+    youtubePlaylistId?: string;
   }): Promise<PlaylistRow | null> {
     return this.prisma.userMusicPlaylist.findFirst({ where });
   }
 
-  // Spec 129, Contract Freeze
+  // Spec 129, REQ-8b; Spec 161, REQ-9
   private async ownedEntry(
     playlistId: number,
     position: number,
-    spotifyTrackId: string,
+    ref: EntryRef,
     userId: string,
-  ): Promise<EntryRow> {
+  ): Promise<{ entry: EntryRow; key: EntryKey }> {
     const playlist = await this.findPlaylist({ id: playlistId, userId });
     if (!playlist) throw notAvailable();
+    const notFound = () =>
+      i18nError.notFound(ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND);
+    const spotifyId = ref.spotifyTrackId || null;
+    const youtubeId = ref.youtubeVideoId || null;
+    if ((spotifyId === null) === (youtubeId === null)) throw notFound();
+    const key = spotifyId ? spotifyKey(spotifyId) : youtubeKey(youtubeId!);
+    if ((key.kind === 'youtube') !== (playlist.source === 'YOUTUBE'))
+      throw notFound();
     const entry = await this.prisma.userMusicPlaylistEntry.findFirst({
-      where: { playlistId, position },
+      where: { playlistId, position, ...entryWhere(key) },
     });
-    if (!entry || entry.spotifyTrackId !== spotifyTrackId) {
-      throw i18nError.notFound(ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND);
-    }
-    return entry;
+    if (!entry) throw notFound();
+    return { entry, key };
   }
 
   private async entryView(
     entry: EntryRow,
     userId: string,
   ): Promise<MusicPlaylistEntryView> {
+    const key = entryKeyOf(entry);
     const fresh =
-      (await this.prisma.userMusicPlaylistEntry.findFirst({
-        where: {
-          playlistId: entry.playlistId,
-          position: entry.position,
-          spotifyTrackId: entry.spotifyTrackId,
-        },
-      })) ?? entry;
+      (key &&
+        (await this.prisma.userMusicPlaylistEntry.findFirst({
+          where: {
+            playlistId: entry.playlistId,
+            position: entry.position,
+            ...entryWhere(key),
+          },
+        }))) ||
+      entry;
     return projectEntry(fresh, await this.context(userId, [fresh]));
   }
 
@@ -488,8 +740,17 @@ export class MusicPlaylistsService {
     const matched = projected.filter((entry) => entry.match === 'MATCHED');
     return {
       id: playlist.id,
-      spotifyId: playlist.spotifyId,
-      spotifyUrl: spotifyPlaylistUrl(playlist.spotifyId),
+      spotifyId: playlist.spotifyId ?? '',
+      spotifyUrl: playlist.spotifyId
+        ? spotifyPlaylistUrl(playlist.spotifyId)
+        : '',
+      source: playlist.source,
+      youtubePlaylistId: playlist.youtubePlaylistId,
+      sourceUrl: playlist.youtubePlaylistId
+        ? youtubePlaylistUrl(playlist.youtubePlaylistId)
+        : playlist.spotifyId
+          ? spotifyPlaylistUrl(playlist.spotifyId)
+          : '',
       name: playlist.name,
       ownerName: playlist.ownerName,
       coverUrl: playlist.coverUrl,
@@ -508,12 +769,19 @@ export class MusicPlaylistsService {
 
   private async context(
     userId: string,
-    entries: { spotifyTrackId: string }[],
+    entries: {
+      spotifyTrackId: string | null;
+      youtubeVideoId?: string | null;
+    }[],
   ): Promise<EntryContext> {
+    const keys = entries.flatMap((entry) => entryKeyOf(entry) ?? []);
     const spotifyTrackIds = [
-      ...new Set(entries.map((entry) => entry.spotifyTrackId)),
+      ...new Set(keys.flatMap((key) => (key.kind === 'spotify' ? [key.id] : []))),
     ];
-    if (spotifyTrackIds.length === 0) {
+    const youtubeVideoIds = [
+      ...new Set(keys.flatMap((key) => (key.kind === 'youtube' ? [key.id] : []))),
+    ];
+    if (keys.length === 0) {
       return {
         matches: new Map(),
         tracks: new Map(),
@@ -522,9 +790,31 @@ export class MusicPlaylistsService {
         marks: new Set(),
       };
     }
-    const matches: MatchRow[] = await this.prisma.spotifyTrackMatch.findMany({
-      where: { spotifyTrackId: { in: spotifyTrackIds } },
-    });
+    const spotifyMatches = spotifyTrackIds.length
+      ? await this.prisma.spotifyTrackMatch.findMany({
+          where: { spotifyTrackId: { in: spotifyTrackIds } },
+        })
+      : [];
+    const youtubeMatches = youtubeVideoIds.length
+      ? await this.prisma.youtubeVideoMatch.findMany({
+          where: { youtubeVideoId: { in: youtubeVideoIds } },
+        })
+      : [];
+    const keyed: [string, MatchRow][] = [
+      ...spotifyMatches.map(
+        (match): [string, MatchRow] => [
+          entryKeyString(spotifyKey(match.spotifyTrackId)),
+          match,
+        ],
+      ),
+      ...youtubeMatches.map(
+        (match): [string, MatchRow] => [
+          entryKeyString(youtubeKey(match.youtubeVideoId)),
+          match,
+        ],
+      ),
+    ];
+    const matches = keyed.map(([, match]) => match);
     const tracks: MusicTrackRow[] = matches.length
       ? await this.prisma.musicTrack.findMany({
           where: { id: { in: matches.map((match) => match.trackId) } },
@@ -542,15 +832,29 @@ export class MusicPlaylistsService {
           where: { userId, albumId: { in: albumIds } },
         })
       : [];
-    const marks = await this.prisma.userMusicPlaylistRemoval.findMany({
-      where: { userId, spotifyTrackId: { in: spotifyTrackIds } },
-    });
+    const spotifyMarks = spotifyTrackIds.length
+      ? await this.prisma.userMusicPlaylistRemoval.findMany({
+          where: { userId, spotifyTrackId: { in: spotifyTrackIds } },
+        })
+      : [];
+    const youtubeMarks = youtubeVideoIds.length
+      ? await this.prisma.userMusicPlaylistYoutubeRemoval.findMany({
+          where: { userId, youtubeVideoId: { in: youtubeVideoIds } },
+        })
+      : [];
     return {
-      matches: new Map(matches.map((match) => [match.spotifyTrackId, match])),
+      matches: new Map(keyed),
       tracks: new Map(tracks.map((track) => [track.id, track])),
       albums: new Map(albums.map((album) => [album.id, album])),
       ownedAlbumIds: new Set(owned.map((row) => row.albumId)),
-      marks: new Set(marks.map((mark) => mark.spotifyTrackId)),
+      marks: new Set([
+        ...spotifyMarks.map((mark) =>
+          entryKeyString(spotifyKey(mark.spotifyTrackId)),
+        ),
+        ...youtubeMarks.map((mark) =>
+          entryKeyString(youtubeKey(mark.youtubeVideoId)),
+        ),
+      ]),
     };
   }
 }

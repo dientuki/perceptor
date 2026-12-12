@@ -52,6 +52,10 @@ export function createMusicServices(
     publishCancel: jest.fn().mockResolvedValue(undefined),
     // Spec 149, T003
     hasJob: jest.fn().mockResolvedValue(false),
+    // Spec 161, T003
+    enqueueRead: jest.fn().mockResolvedValue(true),
+    hasReadJob: jest.fn().mockResolvedValue(false),
+    withdrawRead: jest.fn().mockResolvedValue(true),
   };
   // Spec 149, T002
   const stored = new Map<string, string>();

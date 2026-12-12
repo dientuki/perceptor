@@ -4,7 +4,10 @@ import { Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { restoreMusicPlaylistEntryAction } from "@/actions/music-playlists";
+import {
+  type MusicPlaylistEntryKey,
+  restoreMusicPlaylistEntryAction,
+} from "@/actions/music-playlists";
 import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
 import { useModal } from "@/hooks/useModal";
@@ -13,7 +16,7 @@ import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
 type Props = {
   playlistId: string;
   position: number;
-  spotifyTrackId: string;
+  entryKey: MusicPlaylistEntryKey;
 };
 
 const ERROR_CLASS =
@@ -23,7 +26,7 @@ const ERROR_CLASS =
 export default function PlaylistEntryRestoreButton({
   playlistId,
   position,
-  spotifyTrackId,
+  entryKey,
 }: Props) {
   const t = useTranslations("music.playlists.entry");
   const router = useRouter();
@@ -38,7 +41,7 @@ export default function PlaylistEntryRestoreButton({
       const result = await restoreMusicPlaylistEntryAction(
         playlistId,
         position,
-        spotifyTrackId,
+        entryKey,
       );
       if ("error" in result) {
         setError(result.error || t("errorDefault"));

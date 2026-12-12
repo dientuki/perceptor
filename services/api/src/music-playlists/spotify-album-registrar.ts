@@ -3,28 +3,12 @@ import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SpotifyEmbedClient } from '@/clients/spotify-embed/client';
 import { EmbedAlbum } from '@/clients/spotify-embed/parse';
-import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
-import { MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { MusicRegistrationService } from '@/music/music-registration.service';
 import { CatalogSourcesService } from '@/music/catalog/catalog-sources.service';
 import { catalogArtistFromMusicBrainz } from '@/music/catalog/from-musicbrainz';
-import { normalizeAlbumTitle, normalizeArtistName } from '@/music/catalog/album-match';
+import { LayoutTrack } from '@/music/catalog/musicbrainz-release-match';
 import {
-  inPlayingOrder,
-  LayoutTrack,
-  preferredOfOneGroup,
-  sameDurations,
-  sameReleaseTitle,
-} from '@/music/catalog/musicbrainz-release-match';
-import {
-  editionsWithTrackCount,
-  preferredReleases,
-  ReleaseOfGroup,
-  searchableTitle,
-} from '@/music/musicbrainz-releases';
-import {
-  CATALOG_SOURCE_PRIORITY,
   CatalogAlbum,
   CatalogAlbumDetail,
   CatalogArtist,
@@ -34,32 +18,18 @@ import { splitSpotifyArtistLine } from '@/music/track-artists';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { primaryArtist } from './recording-match';
+import {
+  findOnApple,
+  findOnMusicBrainz,
+  findRegistered,
+  layoutOf,
+  MusicBrainzMatch,
+} from './album-link-match';
 
-const MAX_APPLE_CANDIDATES = 5;
 // https://open.spotify.com
 const SPOTIFY_SITE = 'https://open.spotify.com';
 // Spec 154, REQ-2
 const VARIOUS_ARTISTS = 'Various Artists';
-
-type MusicBrainzMatch = { release: ReleaseOfGroup; group: MbReleaseGroup };
-
-function sameArtist(name: string, artistLine: string): boolean {
-  const theirs = normalizeArtistName(name);
-  return [artistLine, primaryArtist(artistLine)].some(
-    (mine) => normalizeArtistName(mine) === theirs,
-  );
-}
-
-function layoutOf(
-  apple: CatalogAlbumDetail | null,
-  musicBrainz: MusicBrainzMatch | null,
-): LayoutTrack[] | null {
-  return apple
-    ? inPlayingOrder(apple.tracks)
-    : musicBrainz
-      ? inPlayingOrder(musicBrainz.release.tracks)
-      : null;
-}
 
 function tracksOfPage(page: EmbedAlbum, layout: LayoutTrack[] | null): CatalogTrack[] {
   return page.entries.map((entry, index) => ({
@@ -75,6 +45,10 @@ function tracksOfPage(page: EmbedAlbum, layout: LayoutTrack[] | null): CatalogTr
     recordingDisambiguation: null,
     sourceTrackId: entry.spotifyTrackId,
   }));
+}
+
+function queryOf(page: EmbedAlbum, durations: (number | null)[]) {
+  return { name: page.name, artistLine: page.artistLine, durations };
 }
 
 // Spec 142, REQ-11 NFR-3
@@ -158,112 +132,22 @@ export class SpotifyAlbumRegistrar {
     return albumId;
   }
 
-  // Spec 142, REQ-11 AC-8
-  private async findRegistered(
-    page: EmbedAlbum,
-    durations: (number | null)[],
-  ): Promise<number | null> {
-    const title = normalizeAlbumTitle(page.name);
-    const albums = (
-      await this.prisma.musicAlbum.findMany({
-        select: { id: true, title: true, source: true, artistId: true },
-        orderBy: { id: 'asc' },
-      })
-    )
-      .filter((album) => normalizeAlbumTitle(album.title) === title)
-      .sort(
-        (a, b) =>
-          CATALOG_SOURCE_PRIORITY.indexOf(a.source) - CATALOG_SOURCE_PRIORITY.indexOf(b.source),
-      );
-    for (const album of albums) {
-      const artist = await this.prisma.musicArtist.findUnique({
-        where: { id: album.artistId },
-        select: { name: true },
-      });
-      if (!artist || !sameArtist(artist.name, page.artistLine)) continue;
-      const tracks = await this.prisma.musicTrack.findMany({
-        where: { albumId: album.id },
-        select: { discNumber: true, position: true, durationMs: true },
-      });
-      if (sameDurations(durations, tracks)) return album.id;
-    }
-    return null;
+  private findRegistered(page: EmbedAlbum, durations: (number | null)[]): Promise<number | null> {
+    return findRegistered(this.prisma, queryOf(page, durations));
   }
 
-  private async findOnApple(
+  private findOnApple(
     page: EmbedAlbum,
     durations: (number | null)[],
   ): Promise<CatalogAlbumDetail | null> {
-    const source = MusicCatalogSource.ITUNES;
-    if (!(await this.catalog.isEnabled(source))) return null;
-    const title = normalizeAlbumTitle(page.name);
-    try {
-      const found = await this.catalog.searchAlbums(
-        source,
-        `${primaryArtist(page.artistLine)} ${searchableTitle(page.name)}`,
-      );
-      const candidates = found
-        .filter(
-          (album) =>
-            normalizeAlbumTitle(album.title) === title &&
-            sameArtist(album.artistName, page.artistLine) &&
-            (album.trackCount ?? durations.length) === durations.length,
-        )
-        .slice(0, MAX_APPLE_CANDIDATES);
-      for (const candidate of candidates) {
-        const detail = await this.catalog.album(source, candidate.sourceId);
-        if (sameDurations(durations, detail.tracks)) return detail;
-      }
-    } catch (error) {
-      if (!(error instanceof CatalogSourceError)) throw error;
-      this.logger.warn(`Apple Music not consulted for ${page.name}: ${error.reason}`);
-    }
-    return null;
+    return findOnApple(this.catalog, this.logger, queryOf(page, durations));
   }
 
-  private async findOnMusicBrainz(
+  private findOnMusicBrainz(
     page: EmbedAlbum,
     durations: (number | null)[],
   ): Promise<MusicBrainzMatch | null> {
-    const fits = (release: ReleaseOfGroup) =>
-      sameReleaseTitle(page.name, release.title) && sameDurations(durations, release.tracks);
-    try {
-      const groups = (
-        await this.musicBrainz.searchAlbumReleaseGroups(
-          searchableTitle(page.name),
-          primaryArtist(page.artistLine),
-        )
-      ).filter(
-        (group) =>
-          sameReleaseTitle(page.name, group.title) &&
-          sameArtist(group.artistName, page.artistLine),
-      );
-      const editions = await editionsWithTrackCount(
-        this.musicBrainz,
-        groups.map((group) => group.mbid),
-        durations.length,
-      );
-      // Spec 142, REQ-17
-      const artistMbid = groups[0]?.artistMbid;
-      const country =
-        editions.length > 1 && artistMbid
-          ? (await this.musicBrainz.artist(artistMbid)).country
-          : null;
-      const originOf = (releaseGroupMbid: string) => ({
-        year: groups.find((group) => group.mbid === releaseGroupMbid)?.year ?? null,
-        country,
-      });
-      const release = preferredOfOneGroup(
-        await preferredReleases(this.musicBrainz, editions, originOf, fits),
-      );
-      if (!release) return null;
-      return { release, group: groups.find((g) => g.mbid === release.releaseGroupMbid)! };
-    } catch (error) {
-      this.logger.warn(
-        `MusicBrainz not consulted for ${page.name}: ${(error as Error).message}`,
-      );
-      return null;
-    }
+    return findOnMusicBrainz(this.musicBrainz, this.logger, queryOf(page, durations));
   }
 
   private async musicBrainzArtist(

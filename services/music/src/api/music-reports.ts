@@ -154,3 +154,67 @@ export async function musicServiceBlocked(id: number, errorKey: string): Promise
     return data.musicServiceBlocked;
   });
 }
+
+export type YoutubePlaylistReadDetails = {
+  id: number;
+  youtubeReference: string;
+  kind: 'PLAYLIST' | 'ALBUM' | 'DISC';
+  maxEntries: number;
+};
+
+export type YoutubePlaylistEntryInput = {
+  position: number;
+  videoId: string;
+  title: string;
+  artistLine: string;
+  artistIsMusicArtist: boolean;
+  durationMs: number | null;
+};
+
+export type YoutubePlaylistReadInput = {
+  youtubePlaylistId: string;
+  title: string;
+  ownerName: string | null;
+  coverUrl: string | null;
+  albumTitle?: string;
+  albumArtist?: string;
+  entries: YoutubePlaylistEntryInput[];
+  truncated: boolean;
+};
+
+// Spec 161, REQ-3
+export async function youtubePlaylistReadDetails(id: number): Promise<YoutubePlaylistReadDetails> {
+  return deliverReport(`youtubePlaylistReadDetails(${id})`, async () => {
+    const data = await fetchGraphQL<{ youtubePlaylistReadDetails: YoutubePlaylistReadDetails }>(
+      `query ($id: Int!) {
+        youtubePlaylistReadDetails(id: $id) { id youtubeReference kind maxEntries }
+      }`,
+      { id },
+    );
+    return data.youtubePlaylistReadDetails;
+  });
+}
+
+// Spec 161, REQ-3
+export async function youtubePlaylistRead(id: number, playlist: YoutubePlaylistReadInput): Promise<boolean> {
+  return deliverReport(`youtubePlaylistRead(${id})`, async () => {
+    const data = await fetchGraphQL<{ youtubePlaylistRead: boolean }>(
+      `mutation ($id: Int!, $playlist: YoutubePlaylistReadInput!) { youtubePlaylistRead(id: $id, playlist: $playlist) }`,
+      { id, playlist },
+    );
+    return data.youtubePlaylistRead;
+  });
+}
+
+// Spec 161, REQ-14
+export async function youtubePlaylistReadFailed(id: number, errorKey: string, retryable: boolean): Promise<boolean> {
+  return deliverReport(`youtubePlaylistReadFailed(${id})`, async () => {
+    const data = await fetchGraphQL<{ youtubePlaylistReadFailed: boolean }>(
+      `mutation ($id: Int!, $errorKey: String!, $retryable: Boolean!) {
+        youtubePlaylistReadFailed(id: $id, errorKey: $errorKey, retryable: $retryable)
+      }`,
+      { id, errorKey, retryable },
+    );
+    return data.youtubePlaylistReadFailed;
+  });
+}

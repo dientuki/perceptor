@@ -9,7 +9,10 @@ import {
   getMusicAlbum,
   searchMusicForPage,
 } from "@/actions/music";
-import { setMusicPlaylistEntryTrackAction } from "@/actions/music-playlists";
+import {
+  type MusicPlaylistEntryKey,
+  setMusicPlaylistEntryTrackAction,
+} from "@/actions/music-playlists";
 import MusicCover from "@/components/music/MusicCover";
 import PlaylistSyncButton from "@/components/music/PlaylistSyncButton";
 import Button from "@/components/ui/button/Button";
@@ -30,7 +33,7 @@ import {
 type Props = {
   playlistId: string;
   position: number;
-  spotifyTrackId: string;
+  entryKey: MusicPlaylistEntryKey;
   title: string;
   artistLine: string;
   onClose: () => void;
@@ -51,7 +54,7 @@ const PICK_CLASS =
 export default function PlaylistEntryCorrectionModal({
   playlistId,
   position,
-  spotifyTrackId,
+  entryKey,
   title,
   artistLine,
   onClose,
@@ -182,7 +185,7 @@ export default function PlaylistEntryCorrectionModal({
       const result = await setMusicPlaylistEntryTrackAction(
         playlistId,
         position,
-        spotifyTrackId,
+        entryKey,
         trackId,
       );
       if ("error" in result) {

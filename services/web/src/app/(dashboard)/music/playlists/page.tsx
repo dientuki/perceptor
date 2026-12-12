@@ -56,6 +56,8 @@ export default async function MusicPlaylistsPage() {
                 matchedCount={playlist.matchedCount}
                 completedCount={playlist.completedCount}
                 syncState={playlist.syncState}
+                source={playlist.source}
+                sourceUrl={playlist.sourceUrl}
               />
             ))}
           </div>

@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **103** de 160 |
-| ACs pendientes | **852** |
-| ACs totales del proyecto | 2035 |
-| ACs verificados | 1183 (58%) |
+| Specs con ACs pendientes | **105** de 162 |
+| ACs pendientes | **890** |
+| ACs totales del proyecto | 2074 |
+| ACs verificados | 1184 (57%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,7 +28,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 160 | spotify-library-acquire | Draft | 15/15 | 1, 2, 3, 4, 4b, 5, 6, 7, 7b, 8, 9, 10, 11, 12, 13 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 162 | youtube-full-album-video | Approved | 18/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 161 | youtube-playlist-import | Implemented | 20/21 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20, 21, 19 | **Un token de usuario logueado y una lista de YouTube real.** El código está completo y pasa `tsc`, los tests y los gates de comentarios; AC-16 se vio en vivo el 2026-12-12 con la lista de disco 1 de Ghostlights (solo cambió ese disco). AC-15 casi: el reemplazo, los 13 `youtubeChosenByUser` y la ausencia de búsquedas en `music` están, pero el álbum tiene tres discos y no se vieron los textos de la UI. Falta pegar un álbum `OLAK5uy_`, una playlist `PL…` y una lista con otro tamaño, y medir las reglas de limpieza de REQ-10 contra ellas. |
+| 160 | spotify-library-acquire | Approved | 15/15 | 1, 2, 3, 4, 4b, 5, 6, 7, 7b, 8, 9, 10, 11, 12, 13 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 159 | spotify-library-import | Approved | 19/19 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 158 | spotify-account-link | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 157 | music-filing-awaits-enrichment | Implemented | 7/9 | 1, 2, 5, 6, 7, 8, 9 | **Un token de usuario logueado.** Pase en vivo parcial el 2026-12-11 en el stack dev, con sesion de usuario: AC-3 y AC-4 vistos (2 singles de Apple bajados con `musicbrainz.org` bloqueado en `api`; retenido 21:59:01, archivado 22:10:02 sin IDs de MusicBrainz y sin `ERROR`; la espera se vio en pantalla). Falta: AC-1 (ninguno de los 2 albumes tuvo release de MusicBrainz que coincidiera, asi que no hay IDs que verificar: pide un album con match, p. ej. el de Vomitron), AC-2 (cola de descubrografia grande), AC-5 y AC-6 (pide un album de 2+ pistas; el reinicio de AC-6 llego 21 s despues del inicio de la espera y no distingue el limite original de 10 min tras el reinicio, aunque `filingHoldSince` sobrevivio), AC-7, AC-8 (un Limpiar durante la espera) y AC-9 (magnet y subida). Ya probado por debajo: 220 suites / 4047 tests de `api`, el borde exclusivo de los 10 min, el barrido que no re-encola, los 4 sitios que encolan, la cola de dos carriles y `filingHeldUntil` en la proyeccion. |
@@ -136,12 +138,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 852 ACs pendientes no son 852 problemas distintos. Se reducen a 42 destrabes, y los dos primeros se llevan el 44%:
+Los 890 ACs pendientes no son 890 problemas distintos. Se reducen a 43 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 129 | 094, 095, 096, 097, 100, 121, 158, 159, 160 |
+| Sin clasificar | 147 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -149,6 +151,7 @@ Los 852 ACs pendientes no son 852 problemas distintos. Se reducen a 42 destrabes
 | Stack vivo con servidor de medios | 31 | 107, 108 |
 | Un stack corriendo este checkout | 23 | 116, 122, 124 |
 | Un segundo usuario | 20 | 042, 071, 126, 129, 137 |
+| Un token de usuario logueado y una lista de YouTube real | 20 | 161 |
 | Un token de usuario logueado | 19 | 037, 039, 093, 157 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |

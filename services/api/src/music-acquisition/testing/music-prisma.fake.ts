@@ -19,6 +19,15 @@ const DEFAULTS: Record<string, Row> = {
     // Spec 132, T002
     musicTorrentId: null,
   },
+  youtubePlaylistRead: {
+    state: 'READING',
+    errorKey: null,
+    errorParams: null,
+    playlistId: null,
+    albumId: null,
+    discNumber: null,
+    replacedCount: null,
+  },
   musicTorrent: {
     infoHash: null,
     downloadUrl: null,
@@ -64,6 +73,7 @@ const DEFAULTS: Record<string, Row> = {
     status: 'MISSING',
     youtubeVideoId: null,
     youtubeChosenByUser: false,
+    youtubeFromPlaylist: false,
     durationMs: null,
     isrcs: [],
     // Spec 154, T008
@@ -85,6 +95,9 @@ const DEFAULTS: Record<string, Row> = {
   musicArtist: { logoUrl: null, thumbUrl: null, imagesCheckedAt: null },
   musicTrackCandidate: { channel: null, durationMs: null, thumbnailUrl: null },
   userMusicPlaylist: {
+    source: 'SPOTIFY',
+    spotifyId: null,
+    youtubePlaylistId: null,
     ownerName: null,
     coverUrl: null,
     syncState: 'SYNCING',
@@ -92,7 +105,12 @@ const DEFAULTS: Record<string, Row> = {
     lastSyncedAt: null,
     lastErrorKey: null,
   },
-  userMusicPlaylistEntry: { durationMs: null, errorKey: null },
+  userMusicPlaylistEntry: {
+    spotifyTrackId: null,
+    youtubeVideoId: null,
+    durationMs: null,
+    errorKey: null,
+  },
   spotifyTrackMatch: { chosenByUser: false },
   // Spec 144, T008
   musicAlbumRetag: {
@@ -146,6 +164,8 @@ const DEFAULTS: Record<string, Row> = {
     switchAfter: false,
     switched: false,
     switchTarget: null,
+    // Spec 161, T009
+    discReplaceReadId: null,
   },
   // Spec 156, T006
   musicDevice: {
@@ -190,6 +210,9 @@ const MODELS = [
   'userMusicPlaylistEntry',
   'spotifyTrackMatch',
   'userMusicPlaylistRemoval',
+  // Spec 161, T005
+  'youtubeVideoMatch',
+  'userMusicPlaylistYoutubeRemoval',
   // Spec 144, T004 T008
   'musicAlbumGenreOverride',
   'musicAlbumRetag',
@@ -204,6 +227,8 @@ const MODELS = [
   'musicDeviceRule',
   // Spec 156, T006
   'musicDeviceRebuild',
+  // Spec 161, T003
+  'youtubePlaylistRead',
 ];
 
 const isPlainObject = (value: unknown): value is Row =>
@@ -397,6 +422,10 @@ export class MusicPrismaFake {
       this.remove(
         'spotifyTrackMatch',
         this.rows('spotifyTrackMatch', { trackId: { in: ids } }),
+      );
+      this.remove(
+        'youtubeVideoMatch',
+        this.rows('youtubeVideoMatch', { trackId: { in: ids } }),
       );
     }
     if (model === 'userMusicPlaylist' && rows.length > 0) {

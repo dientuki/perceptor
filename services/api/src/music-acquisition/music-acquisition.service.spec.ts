@@ -1489,4 +1489,73 @@ describe('MusicAcquisitionService', () => {
       ).toBe(ERROR_KEYS.MUSIC_EDITION_LOCKED);
     });
   });
+
+  // Spec 161, REQ-11: a pin is a download with no search to catch it, so the guard decides alone
+  // whether a playlist video replaces what the track has; a wrong pin swaps a hand choice or a
+  // library file's source with no error anywhere.
+  describe('playlist video pin', () => {
+    const pin = (trackId: number, durationMs: number | null = 200_000) =>
+      h.acquisition.pinPlaylistVideo(trackId, VIDEO, durationMs, 'playlist');
+
+    it('pins a fitting video and the next acquisition queues the row with it', async () => {
+      expect(await pin(h.tracks[0].id)).toBe(true);
+      await h.acquisition.acquireTracks(h.album.id, [h.tracks[0].id], OWNER);
+
+      expect(h.liveOf(h.tracks[0].id).videoId).toBe(VIDEO);
+      expect(h.track(h.tracks[0].id).youtubeFromPlaylist).toBe(true);
+    });
+
+    it('pins nothing outside the window', async () => {
+      expect(await pin(h.tracks[0].id, 230_000)).toBe(false);
+      expect(h.track(h.tracks[0].id).youtubeVideoId).toBeNull();
+    });
+
+    it('never replaces a hand choice', async () => {
+      Object.assign(h.track(h.tracks[0].id), {
+        youtubeVideoId: OTHER_VIDEO,
+        youtubeChosenByUser: true,
+      });
+      expect(await pin(h.tracks[0].id)).toBe(false);
+      expect(h.track(h.tracks[0].id).youtubeVideoId).toBe(OTHER_VIDEO);
+    });
+
+    it('never pins onto a track that holds a file', async () => {
+      h.track(h.tracks[0].id).filePath = 'Music/a.flac';
+      expect(await pin(h.tracks[0].id)).toBe(false);
+    });
+
+    it('never pins onto a track with a live download row', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      expect(await pin(h.tracks[0].id)).toBe(false);
+      expect(h.track(h.tracks[0].id).youtubeVideoId).toBeNull();
+    });
+
+    it('a Retry drops the pinned video and searches again', async () => {
+      await pin(h.tracks[0].id);
+      await h.acquisition.acquireTracks(h.album.id, [h.tracks[0].id], OWNER);
+      const failed = h.liveOf(h.tracks[0].id);
+      Object.assign(failed, {
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_DOWNLOAD_FAILED,
+        retryable: true,
+      });
+
+      await h.acquisition.retry(failed.id, OWNER);
+
+      expect(h.liveOf(h.tracks[0].id).videoId).toBeNull();
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        youtubeVideoId: null,
+        youtubeFromPlaylist: false,
+      });
+    });
+
+    it('a hand choice clears the flag', async () => {
+      await pin(h.tracks[0].id);
+      await h.acquisition.setYoutube(h.tracks[0].id, OTHER_VIDEO, OWNER);
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        youtubeChosenByUser: true,
+        youtubeFromPlaylist: false,
+      });
+    });
+  });
 });
