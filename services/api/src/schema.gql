@@ -2013,6 +2013,11 @@ type MediaCapabilities {
   REQ-1: music enabled and music_phone_sync_enabled on. Never exposes the Syncthing key.
   """
   phoneSyncAvailable: Boolean!
+
+  """
+  How many genres the library tags keep per track (music_genres_max, 1-10).
+  """
+  musicGenresMax: Int!
 }
 
 type FfprobeLog {

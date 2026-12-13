@@ -107,6 +107,8 @@ const DEFAULTS: Record<string, Row> = {
     compilation: false,
     retagOwedAt: null,
     retagOwedById: null,
+    // Spec 163, T002
+    filedWithoutIdentityAt: null,
   },
   // Spec 130, T003
   musicArtist: { logoUrl: null, thumbUrl: null, imagesCheckedAt: null },
@@ -390,8 +392,11 @@ export class MusicPrismaFake {
     return [...rows].sort((a, b) => {
       for (const key of keys) {
         const [field, direction] = Object.entries(key)[0];
-        if (typeof direction !== 'string' || a[field] === b[field]) continue;
-        const less = a[field] === null || a[field] < b[field];
+        // Spec 163, T002
+        const left = a[field] instanceof Date ? a[field].getTime() : a[field];
+        const right = b[field] instanceof Date ? b[field].getTime() : b[field];
+        if (typeof direction !== 'string' || left === right) continue;
+        const less = left === null || left < right;
         return (less ? -1 : 1) * (direction === 'desc' ? -1 : 1);
       }
       return a.id - b.id;

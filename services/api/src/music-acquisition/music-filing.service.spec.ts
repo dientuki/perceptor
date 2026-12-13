@@ -414,6 +414,57 @@ describe('MusicFilingService', () => {
       expect(later.relativeStem.startsWith(`${ALBUM_FOLDER}/`)).toBe(true);
     });
 
+    // Spec 163, REQ-1
+    describe('filing without identity (spec 163)', () => {
+      const marked = () =>
+        h.prisma.rows('musicAlbum', { id: h.album.id })[0]
+          .filedWithoutIdentityAt;
+
+      it('marks the album when it has no release at tag time', async () => {
+        Object.assign(h.album, { editionMbid: null });
+        const id = await converted(0);
+
+        await filing.details(id);
+
+        expect(marked()).toBeInstanceOf(Date);
+      });
+
+      it('writes nothing when the album already holds its release', async () => {
+        const id = await converted(0);
+
+        await filing.details(id);
+
+        expect(marked() ?? null).toBeNull();
+      });
+
+      it('builds the tags from the fresh row when the release arrives between the read and the write', async () => {
+        Object.assign(h.album, { editionMbid: null });
+        const id = await converted(0);
+        const original = h.prisma.musicAlbum.updateMany.bind(
+          h.prisma.musicAlbum,
+        );
+        jest
+          .spyOn(h.prisma.musicAlbum, 'updateMany')
+          .mockImplementationOnce(async (args: never) => {
+            Object.assign(h.album, { editionMbid: 'late-edition' });
+            return original(args);
+          });
+
+        const details = await filing.details(id);
+
+        expect(details.tags.releaseMbid).toBe('late-edition');
+        expect(marked() ?? null).toBeNull();
+      });
+
+      it('marks nothing when details is refused', async () => {
+        Object.assign(h.album, { editionMbid: null });
+
+        await expect(filing.details(row(2).id)).rejects.toBeDefined();
+
+        expect(marked() ?? null).toBeNull();
+      });
+    });
+
     it('answers download_gone for a row still downloading, already filed or discarded', async () => {
       const downloading = row(2).id;
       const filed = await fileTrack(0);

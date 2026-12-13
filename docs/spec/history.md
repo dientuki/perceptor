@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-13: `163-music-late-enrichment-retag` (code complete; live manual pass not run)
+
+- `api`: migration `20261213040313_music_late_enrichment_retag` applied (`migrate status`: 97 migrations, up to date); `tsc` 0 errors; jest 233 suites, 4254 tests passed (13 new); `bin/comments api` PASS (4724). `schema.gql` shows 5 added lines for `musicGenresMax`, which predate this feature: 163 adds no GraphQL surface.
+- `grep writeMusicTags services/worker/src` finds callers only in `music-file.job.ts` and `music-retag.job.ts`, outside tests (AC-9).
+- Constitution 1.20.0 (Article XII, exception 4, sixth case).
+- Not verified: AC-1, AC-2, AC-5, AC-6 against a live stack.
+
 ## 2026-12-12: `161-youtube-playlist-import` (code complete; manual pass not run: no signed-in session)
 
 - `api`: migration `20261212150000_youtube_playlist_import` applied (`migrate status`: 95 migrations, up to date); `tsc` 0 errors; jest 229 suites, 4171 tests passed; `bin/comments api` PASS (4585). The `schema.gql` diff only adds the delta's types, plus the two intended widenings (`setMusicPlaylistEntryTrack`, `restoreMusicPlaylistEntry`); the other removed lines are moves.

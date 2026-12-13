@@ -219,6 +219,11 @@ export class MusicRetagService {
         where: { id: albumId },
         data: { retagOwedAt: null, retagOwedById: null },
       });
+      // Spec 163, REQ-4
+      await tx.musicAlbum.updateMany({
+        where: { id: albumId, editionMbid: { not: null } },
+        data: { filedWithoutIdentityAt: null },
+      });
     }
     const tracks = await tx.musicTrack.findMany({
       where: { albumId },

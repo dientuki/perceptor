@@ -971,6 +971,8 @@ model MusicAlbum {
   // Spec 154, REQ-6
   retagOwedAt                 DateTime?
   retagOwedById               String?
+  // Spec 163, REQ-1
+  filedWithoutIdentityAt      DateTime?
   // Spec 154, REQ-12
   creditedArtistsBackfilledAt DateTime?
   createdAt                   DateTime            @default(now())

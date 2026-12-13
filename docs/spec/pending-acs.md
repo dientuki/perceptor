@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-12**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-13**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 57 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **105** de 162 |
-| ACs pendientes | **890** |
-| ACs totales del proyecto | 2074 |
-| ACs verificados | 1184 (57%) |
+| Specs con ACs pendientes | **107** de 164 |
+| ACs pendientes | **901** |
+| ACs totales del proyecto | 2090 |
+| ACs verificados | 1189 (57%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 164 | remove-music-isrc | Approved | 7/7 | 1, 2, 3, 4, 5, 6, 7 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 163 | music-late-enrichment-retag | Implemented | 4/9 | 1, 5, 6, 8 | **Un token de usuario logueado.** Falta el pase en vivo en el stack dev: bloquear `musicbrainz.org` en `api`, bajar un album Apple o Spotify, esperar los 10 minutos de la 157 y desbloquear. Ya probado en unit tests (4254 verdes, 13 nuevos): la marca al armar los tags, la promocion en el barrido, el album sin dueño, el sin release y la limpieza por reetiquetado completo (AC-2, 3, 4, 7). AC-1 y AC-5 necesitan archivos y ffprobe reales; AC-6 pide ademas reiniciar `api` con la limpieza en curso; AC-8 no tiene test propio: se apoya en que la 144 ya no crea items para pistas adoptadas. |
 | 162 | youtube-full-album-video | Approved | 18/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 161 | youtube-playlist-import | Implemented | 20/21 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20, 21, 19 | **Un token de usuario logueado y una lista de YouTube real.** El código está completo y pasa `tsc`, los tests y los gates de comentarios; AC-16 se vio en vivo el 2026-12-12 con la lista de disco 1 de Ghostlights (solo cambió ese disco). AC-15 casi: el reemplazo, los 13 `youtubeChosenByUser` y la ausencia de búsquedas en `music` están, pero el álbum tiene tres discos y no se vieron los textos de la UI. Falta pegar un álbum `OLAK5uy_`, una playlist `PL…` y una lista con otro tamaño, y medir las reglas de limpieza de REQ-10 contra ellas. |
 | 160 | spotify-library-acquire | Approved | 15/15 | 1, 2, 3, 4, 4b, 5, 6, 7, 7b, 8, 9, 10, 11, 12, 13 | **[OBS PENDIENTE DE ESCRIBIR]** |
@@ -138,12 +140,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 890 ACs pendientes no son 890 problemas distintos. Se reducen a 43 destrabes, y los dos primeros se llevan el 44%:
+Los 901 ACs pendientes no son 901 problemas distintos. Se reducen a 43 destrabes, y los dos primeros se llevan el 45%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 147 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162 |
+| Sin clasificar | 158 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 163, 164 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
