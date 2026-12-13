@@ -49,6 +49,8 @@ export interface MediaCapabilities {
   musicAutoAcquireEnabled: boolean;
   // Spec 156, REQ-1
   phoneSyncAvailable: boolean;
+  // Spec 138, REQ-6
+  musicGenresMax: number;
 }
 
 // Discriminated union so a target is either a movie or an episode, never

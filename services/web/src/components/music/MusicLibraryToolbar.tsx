@@ -88,7 +88,7 @@ export default function MusicLibraryToolbar({
               type="text"
               defaultValue={state.search ?? ""}
               aria-label={t("searchLabel")}
-              placeholder={t("searchPlaceholder")}
+              placeholder={t(`searchPlaceholder.${state.view}`)}
               className="min-h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-11 text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:text-white/90"
             />
             {state.search !== null && (

@@ -156,6 +156,7 @@ export interface MusicArtistSummary {
 // Spec 125, REQ-13
 export type MusicArtistAlbum = MusicAlbumSummary & {
   genres: string[];
+  compilation: boolean;
   firstReleaseDate: string | null;
 };
 

@@ -38,6 +38,7 @@ describe('MediaCapabilitiesService', () => {
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
       phoneSyncAvailable: false,
+      musicGenresMax: 3,
     });
   });
 
@@ -53,6 +54,7 @@ describe('MediaCapabilitiesService', () => {
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
       phoneSyncAvailable: false,
+      musicGenresMax: 3,
     });
   });
 
@@ -68,6 +70,7 @@ describe('MediaCapabilitiesService', () => {
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
       phoneSyncAvailable: false,
+      musicGenresMax: 3,
     });
   });
 
@@ -83,6 +86,7 @@ describe('MediaCapabilitiesService', () => {
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
       phoneSyncAvailable: false,
+      musicGenresMax: 3,
     });
   });
 
@@ -98,6 +102,7 @@ describe('MediaCapabilitiesService', () => {
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
       phoneSyncAvailable: false,
+      musicGenresMax: 3,
     });
   });
 
@@ -113,6 +118,7 @@ describe('MediaCapabilitiesService', () => {
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
       phoneSyncAvailable: false,
+      musicGenresMax: 3,
     });
   });
 
@@ -130,6 +136,22 @@ describe('MediaCapabilitiesService', () => {
       );
       await expect(service.read()).resolves.toMatchObject({
         listImportEnabled: expected,
+      });
+    });
+  });
+
+  // Spec 138, REQ-6
+  describe('musicGenresMax', () => {
+    it.each([
+      ['5', 5],
+      ['1', 1],
+      ['0', 3],
+      ['abc', 3],
+      [undefined, 3],
+    ])('reads music_genres_max %p as %p', async (raw, expected) => {
+      await build(raw === undefined ? {} : { music_genres_max: raw });
+      await expect(service.read()).resolves.toMatchObject({
+        musicGenresMax: expected,
       });
     });
   });

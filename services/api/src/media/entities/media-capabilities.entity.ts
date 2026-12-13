@@ -1,4 +1,4 @@
-import { ObjectType, Field } from '@nestjs/graphql';
+import { ObjectType, Field, Int } from '@nestjs/graphql';
 
 // The system-wide pair of switches behind `mediaCapabilities` — see
 // 045-media-type-availability/spec.md § GraphQL Contract Delta. Deliberately
@@ -43,4 +43,11 @@ export class MediaCapabilities {
       'REQ-1: music enabled and music_phone_sync_enabled on. Never exposes the Syncthing key.',
   })
   phoneSyncAvailable: boolean;
+
+  // Spec 138, REQ-6
+  @Field(() => Int, {
+    description:
+      'How many genres the library tags keep per track (music_genres_max, 1-10).',
+  })
+  musicGenresMax: number;
 }

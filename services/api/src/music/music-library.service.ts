@@ -183,25 +183,12 @@ function effectiveGenreWhere(name: string): Prisma.MusicAlbumWhereInput {
 }
 
 // Spec 125, REQ-23
-function genreNameLikeWhere(term: string): Prisma.MusicAlbumWhereInput {
-  const genre = { name: { contains: term } };
-  return {
-    OR: [
-      { genreOverrides: { some: { genre } } },
-      { genreOverrides: { none: {} }, genres: { some: { genre } } },
-    ],
-  };
-}
-
-// Spec 125, REQ-23
 function albumSearchWhere(term: string): Prisma.MusicAlbumWhereInput {
   return {
     OR: [
       { title: { contains: term } },
       // Spec 144, REQ-17
       { titleOverride: { contains: term } },
-      { artist: { name: { contains: term } } },
-      genreNameLikeWhere(term),
     ],
   };
 }
@@ -217,24 +204,8 @@ function genreAlbumLinks(userId: string) {
 }
 
 // Spec 125, REQ-23
-function genreSearchWhere(
-  term: string,
-  { catalog, edited }: ReturnType<typeof genreAlbumLinks>,
-): Prisma.MusicGenreWhereInput {
-  const match: Prisma.MusicAlbumWhereInput = {
-    OR: [
-      { title: { contains: term } },
-      { titleOverride: { contains: term } },
-      { artist: { name: { contains: term } } },
-    ],
-  };
-  return {
-    OR: [
-      { name: { contains: term } },
-      { albums: { some: { album: { AND: [catalog.album, match] } } } },
-      { albumOverrides: { some: { album: { AND: [edited.album, match] } } } },
-    ],
-  };
+function genreSearchWhere(term: string): Prisma.MusicGenreWhereInput {
+  return { name: { contains: term } };
 }
 
 function notAvailable() {
@@ -320,16 +291,7 @@ export class MusicLibraryService {
           ...(term
             ? [
                 {
-                  OR: [
-                    { name: { contains: term } },
-                    {
-                      albums: {
-                        some: {
-                          AND: [ownedAlbumWhere(userId), albumSearchWhere(term)],
-                        },
-                      },
-                    },
-                  ],
+                  name: { contains: term },
                 },
               ]
             : []),
@@ -354,7 +316,7 @@ export class MusicLibraryService {
       const { catalog, edited } = genreAlbumLinks(userId);
       const where: Prisma.MusicGenreWhereInput = {
         OR: [{ albums: { some: catalog } }, { albumOverrides: { some: edited } }],
-        ...(term ? { AND: [genreSearchWhere(term, { catalog, edited })] } : {}),
+        ...(term ? { AND: [genreSearchWhere(term)] } : {}),
       };
       const s = slice(
         await this.prisma.musicGenre.count({ where }),
