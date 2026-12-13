@@ -886,6 +886,13 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
 `src/types/music.ts`) and `null` for anything else.
 
 - **YouTube (`161`).** The same bar routes a YouTube host to `importYoutubeLinkAction`: a playlist opens `/music/playlists/<id>` (the notice shows first), an album link (`isYoutubeAlbumLink` in `src/lib/youtube-playlist-link.ts`) registers only and lists under the bar in `YoutubeAlbumImportList` (READING/FAILED, Actualizar, Descartar). The album page shows `DiscYoutubePlaylistInput` under the track list heading or each `Disco N` for owners; a disc with files asks `AlbumReplaceWarning variant="disc"` first and resends with `force`. A playlist card links its source (`music.playlists.source.*`).
+- **Review table (`162` 0.4.0).** `DiscYoutubePlaylistInput` opens `DiscVideoReviewModal` from
+  `AWAITING_REVIEW` and from `AWAITING_CONFIRMATION` (`Revisar cortes`). The rows come from
+  `reviewSegments` (`toleranceMs` only from `api`); parsing, propagation, marks and suggestions
+  are pure in `src/lib/disc-video-review.ts`, which imports only `./music-duration`. The ▶ links
+  open `youtube.com/watch?v=<id>&t=<s>s` in a new tab; the page makes no request to YouTube.
+  `confirmMusicAlbumDiscVideoSegmentsAction` sends every row, with `acceptOutOfWindow` from the
+  checkbox; a refusal keeps the modal open and the edits.
 - **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
   first (the import acquires), except for an album link, which since `152` only registers
   (`isSpotifyAlbumLink` in `src/lib/spotify-link.ts`, the `album` subset of `api`'s link grammar;

@@ -1,6 +1,6 @@
 ---
 title: YouTube full-album video split — Tasks
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: In Progress
 ---
 
@@ -38,6 +38,9 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
 - `music`: T008 owns `src/read/` and `jobs/youtube-playlist.job.ts`. T009 owns `src/queue/`,
   `src/index.ts`, `jobs/cancellation.ts`, `jobs/music-disc-video.job.ts` and `src/api/music-reports.ts`.
   T008 adds its two `music-reports.ts` functions only after T009 is done.
+- 0.4.0 (T017–T019): T017 owns `prisma/`, `src/i18n/` and `disc-video-pairing.ts`(+ spec); T018
+  owns `music-album-disc-playlist.service.ts`, its resolver and entities, and `schema.gql`; T019
+  owns every `web` file of `web/plan.md` § Amendment 0.4.0. They run in order, none `[P]`.
 - `web`: T011 owns everything it touches.
 
 ## Tasks
@@ -236,6 +239,7 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
       multi-disc, chapters and description-only, with ranges, one karaoke disc). Adjust the rules
       and windows only where the data says so, and add the fixtures to `disc-video-segments.spec.ts`.
       → T005, T007, T008
+      Not done 2026-12-13: stopped by the user, who will test on ptor instead.
       *Done when:* the script prints, per video, the segment source, the count against tracks and the
       worst per-track deviation; every adjustment is reflected in the constants and fixtures; and the
       table is in the task report.
@@ -243,26 +247,91 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
       call and fields), T010 (seek side for stream copy) and T012 (parser rules, windows, the
       table). Bump `spec_version` if a rule or window changed. → T008, T010, T012
       *Done when:* the three "pending" items of Amendments 0.2.0 are replaced by their results.
-- [ ] **T014** `[docs]` Manual pass. Walk `plan.md` § Verification steps 1–10 in the dev stack:
-      every `bin/` check command green, then AC-1 to AC-17 by hand, recording the `bin/mysql`/
-      `ffprobe`/log evidence for each. → T005, T007, T008, T009, T010, T011, T013
-      *Done when:* every AC-1–AC-18 has its evidence noted, and any failure is a new task or a
+### Amendment 0.4.0 — review table
+
+- [x] **T017** `[api]` Schema and validation (`api/plan.md` § Amendment 0.4.0, steps 1–2):
+      - migration `youtube_disc_video_review`: `YoutubeAlbumImportState.AWAITING_REVIEW`,
+        `YoutubePlaylistRead.segmentsReviewed Boolean @default(false)`;
+      - `ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID` and its English text in
+        `src/i18n/messages.en.ts`;
+      - in `disc-video-pairing.ts`, `segmentWindowMs` extracted (used by `pairSegmentsWithTracks`)
+        and `validateReviewedSegments`, with `disc-video-pairing.spec.ts` cases for every
+        structural rule, the gap, `acceptOutOfWindow`, a track with no duration and the
+        Subacuático fixture (fails at 7 as proposed, passes after row 8 → 29:03 and rows 20/21
+        trimmed).
+      *Done when:* `bin/cli api npx prisma migrate status` shows the migration applied, and
+      `bin/npm api run test -- disc-video-pairing` is green with the new cases.
+- [x] **T018** `[api]` Review state and confirmation (`api/plan.md` § Amendment 0.4.0, steps 3–7)
+      → T017:
+      - `applyVideo` sends a duration mismatch to `AWAITING_REVIEW` with the proposal stored; a
+        count mismatch still fails;
+      - private `confirmWith` extracted from `confirmDurations`; `confirmSegments` validates
+        before the claim, claims and writes segments plus `segmentsReviewed` in one `updateMany`;
+      - `dismiss` accepts `AWAITING_REVIEW`; `view` fills `reviewSegments` (waiting states only)
+        and `segmentsReviewed`;
+      - `confirmMusicAlbumDiscVideoSegments` resolver, `YoutubeDiscSegmentReviewRow` and
+        `YoutubeDiscSegmentInput`; regenerate `schema.gql`;
+      - `music-album-disc-playlist.service.spec.ts` cases listed in the plan's Tests.
+      *Done when:* `bin/cli api npx tsc --noEmit`, `bin/npm api run test` and `bin/comments api`
+      are green, and `schema.gql` holds exactly the 0.4.0 additions of `spec.md`'s delta (`git
+      diff services/api/src/schema.gql`).
+- [x] **T019** `[web]` Review modal (`web/plan.md` § Amendment 0.4.0) → T018:
+      - types, `getMusicAlbum` fields and `confirmMusicAlbumDiscVideoSegmentsAction`;
+      - `src/lib/disc-video-review.ts` (pure: parse, propagation, marks, suggestions);
+      - `DiscVideoReviewModal.tsx`, opened from `AWAITING_REVIEW` and from `AWAITING_CONFIRMATION`
+        (`Revisar cortes`);
+      - the done suffix `, revisados a mano`; every 0.4.0 string in `es` and `en`.
+      *Done when:* `bin/cli web npx tsc --noEmit`, `bin/cli web node scripts/check-messages.mjs`
+      and `bin/comments web` are green, and with a read forced to `AWAITING_REVIEW` (`bin/mysql`)
+      the album page opens the modal with the rows from `reviewSegments`.
+      (Code gates green. 2026-12-13: modal render checked in dev on a read forced to `AWAITING_REVIEW` and restored to `DONE`; see T014.)
+
+### Closing
+
+- [ ] **T014** `[docs]` Manual pass. Walk `plan.md` § Verification steps 1–10 and § Amendment
+      0.4.0 → Verification steps 1–6 in the dev stack: every `bin/` check command green, then
+      AC-1 to AC-17 and AC-19 to AC-24 by hand (AC-6 in its 0.4.0 form), recording the
+      `bin/mysql`/`ffprobe`/log/network evidence for each. → T005, T007, T008, T009, T010, T011,
+      T013, T018, T019
+      *Done when:* every AC-1–AC-24 has its evidence noted, and any failure is a new task or a
       § Blocked row.
-- [ ] **T015** `[docs]` Update the root `CLAUDE.md`:
+      Progress 2026-12-13 (dev, album 990081 registered from Discogs, read 5 on `FQBbUNPPfJI`):
+      AC-19 held (`AWAITING_REVIEW`, source `DESCRIPTION`, rows 7 and 20 marked, row 7 offers
+      `+26 s`, applying it makes row 8 start at 29:03 and clears 7 and 8; row 21 is marked too);
+      AC-24 held on the web side (no YouTube request from the browser; `music` logged only the
+      one read); AC-21 held for the marked-rows case (`Cortar` disabled without the box). Not
+      done: AC-23 (needs a video with no times) and a plain AC-6 re-run.
+      AC-20 held (same day): after row 7/8 `+26 s` and rows 20/21 trimmed, `Cortar` set the read to
+      `DONE`, `segmentsReviewed=1`, `replacedCount=21`; the 21 tracks reached `COMPLETED` under
+      `Music-dev`; `ffprobe` durations 238.02 s (7), 284.02 s (8), 241.02 s (20), 125.86 s (21)
+      against catalog 238/289/241/126 s; track 20 carries `PERCEPTOR_SOURCE=…FQBbUNPPfJI
+      [1:15:34-1:19:35]`; the disc line reads `21 tracks cut from the video (by the description),
+      reviewed by hand`.
+      AC-22 held on the server (same day, read 6 pasted again after accepting the replacement):
+      an end of 1:30:00 on row 21 (video 1:23:24) with the box ticked was refused with `Check cut
+      21: …` (`youtube_disc_segments_invalid`, position 21), the modal kept its edits, the read
+      stayed `AWAITING_REVIEW` with `segmentsReviewed=0` and the 21 tracks stayed `COMPLETED`.
+      AC-6 (0.4.0 form) held twice: a 26 s mismatch went to review, not to `FAILED`.
+- [x] **T015** `[docs]` Update the root `CLAUDE.md`:
       - **Find release**: a disc's tracks can take segments of one pasted full-album video;
       - **Download**: one `music-disc-video` download feeds the disc's tracks, and the video is
         removed once none needs it;
       - **Scan/Transcode**: `music-convert` cuts a lossy input by milliseconds, stream copy or one
         encode;
-      - add `162` to each row's spec list.
+      - add `162` to each row's spec list;
+      - (0.4.0) a full-album video whose lengths disagree waits for the owner to review the cuts
+        in a table before anything is replaced.
 
       Check that `services/api/CLAUDE.md` names `music-disc-video.service.ts` and the
-      `disc-video-*` units. → T014
+      `disc-video-*` units (0.4.0: `validateReviewedSegments`, `confirmMusicAlbumDiscVideoSegments`),
+      and that `services/web/CLAUDE.md` names `DiscVideoReviewModal`. → T014
       *Done when:* the three rows and the service file describe the shipped behaviour, and
       `bin/comments` is unaffected.
 - [ ] **T016** `[docs]` Walk the acceptance criteria in `spec.md`, tick each box with T014's
       evidence, set `status: Implemented` on `spec.md`, `plan.md` and every `<svc>/plan.md`, set
       this file to `Done`, and run `/pending-acs`. → T014, T015
+      Partial 2026-12-13: AC-19, AC-20 and AC-24 ticked with T014's evidence; the rest wait on
+      T012/T013 (AC-18), T014's remaining steps and AC-23. Status flips and `/pending-acs` not done.
       *Done when:* `bin/pending-acs --check` passes, and every unticked AC (if any) has a named
       blocker in `docs/spec/pending-acs.md`.
 

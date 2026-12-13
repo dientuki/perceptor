@@ -1078,6 +1078,15 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   (`max(8 s, 8 %)` album, `max(3 s, 2 %)` playlist) feed `MusicAcquisitionService.pinPlaylistVideo`,
   which sets `MusicTrack.youtubeFromPlaylist`: `acquire` keeps such a video like a hand choice, Retry
   and `setMusicTrackYoutubeVideo` clear the flag.
+- **Full-album video (`162-youtube-full-album-video`).** A video pasted under a disc is a `DISC_VIDEO`
+  read: `disc-video-segments.ts` parses chapters, description start times and ranges (REQ-4),
+  `disc-video-pairing.ts` pairs segments with tracks (count first, then `segmentWindowMs`,
+  `max(8 s, 8 %)`) and holds `validateReviewedSegments` (0.4.0). A duration mismatch waits in
+  `AWAITING_REVIEW` with the proposal stored; a count mismatch still fails.
+  `confirmMusicAlbumDiscVideoSegments` (also accepted from `AWAITING_CONFIRMATION`) validates
+  before the claim and shares `confirmWith` with `confirmDurations`; it writes the segments and
+  `segmentsReviewed` in one `updateMany`. `music-disc-video.service.ts` owns the one
+  `music-disc-video` download that feeds the disc's tracks and the reports back from `music`.
 - **`music-playlists/`** (`129-spotify-playlist-import`). A user pastes a public Spotify playlist
   link; `api` reads Spotify's public embed page once (no OAuth, no Web API, at most 100 entries)
   and stores the list as `UserMusicPlaylist` + `UserMusicPlaylistEntry` (keyed by `playlistId` +

@@ -379,6 +379,133 @@ describe('MusicAlbumDiscPlaylistService', () => {
       });
     });
 
+    // Spec 162, REQ-16 REQ-19 REQ-20
+    describe('review', () => {
+      const skewed = () =>
+        video({
+          chapters: [
+            { title: 'One', startMs: 0 },
+            { title: 'Two', startMs: 100_000 },
+          ],
+        });
+      const good = [
+        { startMs: 0, endMs: 200_000 },
+        { startMs: 200_000, endMs: 400_000 },
+      ];
+
+      it('waits in AWAITING_REVIEW with the proposal stored, touching nothing, while a count mismatch still fails', async () => {
+        const disc2 = seedDisc2(true);
+        const read = await paste(true);
+        await reads.reportVideo(read.id, skewed());
+        expect(readOf(read.id).state).toBe('AWAITING_REVIEW');
+        expect(readOf(read.id).segmentSource).toBe('CHAPTERS');
+        expect(readOf(read.id).segments).toEqual([
+          { startMs: 0, endMs: 100_000 },
+          { startMs: 100_000, endMs: 400_000 },
+        ]);
+        untouched(disc2);
+        const [view] = await discs.list(h.album.id);
+        expect(view.reviewSegments).toHaveLength(2);
+        expect(view.reviewSegments?.[0]).toMatchObject({
+          position: 1,
+          trackDurationMs: 200_000,
+          toleranceMs: 16_000,
+        });
+
+        const next = await paste(true);
+        await reads.reportVideo(
+          next.id,
+          video({
+            chapters: [
+              { title: 'One', startMs: 0 },
+              { title: 'Two', startMs: 100_000 },
+              { title: 'Three', startMs: 250_000 },
+            ],
+          }),
+        );
+        expect(readOf(next.id).state).toBe('FAILED');
+        expect(readOf(next.id).errorKey).toBe(
+          'error.music.youtube_disc_segment_count_mismatch',
+        );
+      });
+
+      it('leaves the read waiting when a confirmation is refused', async () => {
+        const disc2 = seedDisc2(false);
+        const read = await paste(true);
+        await reads.reportVideo(read.id, skewed());
+        const overlapping = [
+          { startMs: 0, endMs: 250_000 },
+          { startMs: 200_000, endMs: 400_000 },
+        ];
+        expect(
+          await rejectionKey(
+            discs.confirmSegments(h.album.id, 2, overlapping, false, OWNER),
+          ),
+        ).toBe('error.music.youtube_disc_segments_invalid');
+        expect(
+          await rejectionKey(
+            discs.confirmSegments(h.album.id, 2, [
+              { startMs: 0, endMs: 100_000 },
+              { startMs: 100_000, endMs: 400_000 },
+            ], false, OWNER),
+          ),
+        ).toBe('error.music.youtube_disc_segment_duration_mismatch');
+        expect(readOf(read.id).state).toBe('AWAITING_REVIEW');
+        expect(readOf(read.id).segmentsReviewed).toBeFalsy();
+        expect(h.track(disc2[0].id).youtubeVideoId).toMatch(/^old/);
+      });
+
+      it('writes the edited segments and segmentsReviewed once, and a second confirmation finds nothing', async () => {
+        const disc2 = seedDisc2(false);
+        const read = await paste(true);
+        await reads.reportVideo(read.id, skewed());
+        const view = await discs.confirmSegments(h.album.id, 2, good, false, OWNER);
+        expect(view.state).toBe('DONE');
+        expect(view.segmentsReviewed).toBe(true);
+        expect(readOf(read.id).segments).toEqual(good);
+        expect(h.track(disc2[0].id)).toMatchObject({
+          youtubeVideoId: 'dQw4w9WgXcQ',
+          youtubeSegmentStartMs: 0,
+          youtubeSegmentEndMs: 200_000,
+        });
+        expect(h.track(disc2[1].id)).toMatchObject({
+          youtubeSegmentStartMs: 200_000,
+          youtubeSegmentEndMs: 400_000,
+        });
+        expect(
+          await rejectionKey(
+            discs.confirmSegments(h.album.id, 2, good, false, OWNER),
+          ),
+        ).toBe('error.music.youtube_disc_nothing_to_confirm');
+      });
+
+      it('accepts an out-of-window segment only with acceptOutOfWindow and dismisses a review', async () => {
+        seedDisc2(false);
+        const read = await paste(true);
+        await reads.reportVideo(read.id, skewed());
+        const off = [
+          { startMs: 0, endMs: 100_000 },
+          { startMs: 100_000, endMs: 400_000 },
+        ];
+        const view = await discs.confirmSegments(h.album.id, 2, off, true, OWNER);
+        expect(view.state).toBe('DONE');
+
+        const again = await paste(true);
+        await reads.reportVideo(again.id, skewed());
+        expect(await discs.dismiss(h.album.id, 2, OWNER)).toBe(true);
+      });
+
+      it('confirms from AWAITING_CONFIRMATION with edited segments', async () => {
+        seedDisc2(false);
+        const read = await paste(true);
+        await reads.reportVideo(read.id, video({ chapters: [] }));
+        const view = await discs.confirmSegments(h.album.id, 2, good, false, OWNER);
+        expect(view.state).toBe('DONE');
+        expect(view.segmentSource).toBe('TRACK_DURATIONS');
+        expect(view.segmentsReviewed).toBe(true);
+      });
+    });
+
     it('writes no segment when an item of the clean failed', async () => {
       const disc2 = seedDisc2(true);
       const read = await paste(true);

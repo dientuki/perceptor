@@ -213,6 +213,9 @@ export const MESSAGES_EN: Record<string, string> = {
     'The video lasts {video} and the disc tracks add up to {tracks}; cutting by duration would not fit.',
   [ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM]:
     'There is nothing to confirm on this disc; refresh the page.',
+  // Spec 162, REQ-19
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID]:
+    'Check cut {position}: it must start before it ends, after the previous one, and inside the video.',
   [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]: 'This album does not have that disc.',
   [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',

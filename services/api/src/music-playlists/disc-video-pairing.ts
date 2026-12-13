@@ -30,6 +30,11 @@ export function formatClock(ms: number): string {
 }
 
 // Spec 162, REQ-5
+export function segmentWindowMs(trackMs: number): number {
+  return Math.max(SEGMENT_WINDOW_FLOOR_MS, trackMs * SEGMENT_WINDOW_RATIO);
+}
+
+// Spec 162, REQ-5
 export function pairSegmentsWithTracks(
   segments: TimedSegment[],
   tracks: DiscVideoTrack[],
@@ -45,8 +50,7 @@ export function pairSegmentsWithTracks(
     const trackMs = tracks[i].durationMs;
     if (trackMs === null || trackMs <= 0) continue;
     const segmentMs = segments[i].endMs - segments[i].startMs;
-    const window = Math.max(SEGMENT_WINDOW_FLOOR_MS, trackMs * SEGMENT_WINDOW_RATIO);
-    if (Math.abs(segmentMs - trackMs) > window) {
+    if (Math.abs(segmentMs - trackMs) > segmentWindowMs(trackMs)) {
       return {
         ok: false,
         key: ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENT_DURATION_MISMATCH,
@@ -60,6 +64,40 @@ export function pairSegmentsWithTracks(
     }
   }
   return { ok: true, segments: segments.map((s) => ({ startMs: s.startMs, endMs: s.endMs })) };
+}
+
+// Spec 162, REQ-19
+export function validateReviewedSegments(
+  segments: TimedSegment[],
+  tracks: DiscVideoTrack[],
+  videoDurationMs: number,
+  acceptOutOfWindow: boolean,
+): DiscVideoPairing {
+  const invalid = (position: number): DiscVideoPairing => ({
+    ok: false,
+    key: ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID,
+    params: { position },
+  });
+  if (segments.length !== tracks.length) {
+    return invalid(Math.min(segments.length, tracks.length) + 1);
+  }
+  let previousEnd = 0;
+  for (let i = 0; i < segments.length; i += 1) {
+    const { startMs, endMs } = segments[i];
+    if (
+      startMs < 0 ||
+      endMs > videoDurationMs ||
+      startMs >= endMs ||
+      startMs < previousEnd
+    ) {
+      return invalid(i + 1);
+    }
+    previousEnd = endMs;
+  }
+  if (acceptOutOfWindow) {
+    return { ok: true, segments: segments.map((s) => ({ startMs: s.startMs, endMs: s.endMs })) };
+  }
+  return pairSegmentsWithTracks(segments, tracks);
 }
 
 // Spec 162, REQ-6

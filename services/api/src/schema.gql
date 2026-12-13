@@ -1739,6 +1739,7 @@ enum YoutubeAlbumImportState {
   DONE
   FAILED
   AWAITING_CONFIRMATION
+  AWAITING_REVIEW
 }
 
 type YoutubeLinkImport {
@@ -1754,6 +1755,22 @@ type YoutubeLinkImport {
 enum YoutubeLinkKind {
   PLAYLIST
   ALBUM
+}
+
+"""0.4.0, REQ-17."""
+type YoutubeDiscSegmentReviewRow {
+  position: Int!
+  trackTitle: String!
+
+  """null when the track has no catalog duration; its row is never marked."""
+  trackDurationMs: Int
+
+  """
+  REQ-5's window for this track, max(8 s, 8 %); null when trackDurationMs is null.
+  """
+  toleranceMs: Int
+  startMs: Int!
+  endMs: Int!
 }
 
 type YoutubePlaylistReadDetails {
@@ -1793,6 +1810,16 @@ type MusicAlbumDiscYoutubePlaylist {
   DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations.
   """
   tracksDurationMs: Int
+
+  """
+  DISC_VIDEO only (0.4.0): the proposed segments, one per track in order. Filled in AWAITING_REVIEW (as REQ-4 read them) and AWAITING_CONFIRMATION (by catalog durations); null otherwise.
+  """
+  reviewSegments: [YoutubeDiscSegmentReviewRow!]
+
+  """
+  DISC_VIDEO only (0.4.0): true when the segments cut were confirmed from the review table.
+  """
+  segmentsReviewed: Boolean!
   youtubePlaylistId: String!
   youtubeUrl: String!
 
@@ -2944,6 +2971,11 @@ type Mutation {
   confirmMusicAlbumDiscVideoDurations(albumId: Int!, discNumber: Int!): MusicAlbumDiscYoutubePlaylist!
 
   """
+  0.4.0, REQ-19: cut with these segments, one per track in order. Accepted while the disc's latest read is AWAITING_REVIEW or AWAITING_CONFIRMATION. Any owner. Re-runs REQ-2's checks.
+  """
+  confirmMusicAlbumDiscVideoSegments(albumId: Int!, discNumber: Int!, segments: [YoutubeDiscSegmentInput!]!, acceptOutOfWindow: Boolean = false): MusicAlbumDiscYoutubePlaylist!
+
+  """
   REQ-6 / REQ-13: drop a FAILED or AWAITING_CONFIRMATION disc read. Any owner. Changes no track.
   """
   dismissMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!): Boolean!
@@ -3279,6 +3311,12 @@ input YoutubeVideoReadInput {
 input YoutubeVideoChapterInput {
   title: String!
   startMs: Int!
+}
+
+"""0.4.0, REQ-19."""
+input YoutubeDiscSegmentInput {
+  startMs: Int!
+  endMs: Int!
 }
 
 input SubtitleProviderInput {

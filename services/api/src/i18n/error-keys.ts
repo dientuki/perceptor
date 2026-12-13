@@ -125,6 +125,9 @@ export const ERROR_KEYS = {
     'error.music.youtube_disc_video_duration_mismatch',
   MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM:
     'error.music.youtube_disc_nothing_to_confirm',
+  // Spec 162, REQ-19
+  MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID:
+    'error.music.youtube_disc_segments_invalid',
   MUSIC_PLAYLIST_TRACK_NOT_IN_ALBUM: 'error.music.playlist_track_not_in_album',
   // Spec 129, REQ-15
   MUSIC_SPOTIFY_ALBUM_NO_MATCH: 'error.music.spotify_album_no_match',

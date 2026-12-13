@@ -598,7 +598,8 @@ export type YoutubeAlbumImportState =
   | "READING"
   | "DONE"
   | "FAILED"
-  | "AWAITING_CONFIRMATION";
+  | "AWAITING_CONFIRMATION"
+  | "AWAITING_REVIEW";
 
 // Spec 162, GraphQL Contract Delta
 export type YoutubePlaylistReadKind =
@@ -611,6 +612,21 @@ export type YoutubeDiscSegmentSource =
   | "CHAPTERS"
   | "DESCRIPTION"
   | "TRACK_DURATIONS";
+
+// Spec 162, REQ-17
+export interface YoutubeDiscSegmentReviewRow {
+  position: number;
+  trackTitle: string;
+  trackDurationMs: number | null;
+  toleranceMs: number | null;
+  startMs: number;
+  endMs: number;
+}
+
+export interface YoutubeDiscSegmentInput {
+  startMs: number;
+  endMs: number;
+}
 
 export interface YoutubeAlbumImport {
   id: string;
@@ -628,6 +644,8 @@ export interface MusicAlbumDiscYoutubePlaylist {
   segmentSource: YoutubeDiscSegmentSource | null;
   videoDurationMs: number | null;
   tracksDurationMs: number | null;
+  reviewSegments: YoutubeDiscSegmentReviewRow[] | null;
+  segmentsReviewed: boolean;
   youtubePlaylistId: string;
   youtubeUrl: string;
   state: YoutubeAlbumImportState;
@@ -672,6 +690,7 @@ export const MUSIC_DISC_ERROR_KEYS = {
   trackDurationUnknown: "error.music.youtube_disc_track_duration_unknown",
   videoDurationMismatch: "error.music.youtube_disc_video_duration_mismatch",
   nothingToConfirm: "error.music.youtube_disc_nothing_to_confirm",
+  segmentsInvalid: "error.music.youtube_disc_segments_invalid",
 } as const;
 
 // Spec 162, REQ-6

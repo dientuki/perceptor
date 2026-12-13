@@ -1564,6 +1564,8 @@ enum YoutubeAlbumImportState {
   FAILED
   // Spec 162, REQ-6
   AWAITING_CONFIRMATION
+  // Spec 162, REQ-16
+  AWAITING_REVIEW
 }
 
 // Spec 162, REQ-4 REQ-6
@@ -1620,6 +1622,8 @@ model YoutubePlaylistRead {
   videoTitle       String?                   @db.VarChar(500)
   description      String?                   @db.Text
   forceAccepted    Boolean                   @default(false)
+  // Spec 162, REQ-20
+  segmentsReviewed Boolean                   @default(false)
   createdAt        DateTime                  @default(now())
 
   cleans             MusicAlbumClean[]
