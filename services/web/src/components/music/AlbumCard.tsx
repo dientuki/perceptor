@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import MusicCover from "@/components/music/MusicCover";
-import MusicGenreChips from "@/components/music/MusicGenreChips";
+import MusicGenreChips, {
+  type GenreFiling,
+} from "@/components/music/MusicGenreChips";
 
 type Props = {
   title: string;
@@ -14,6 +16,7 @@ type Props = {
   badge?: ReactNode;
   catalog?: ReactNode;
   genres?: string[];
+  genreFiling?: GenreFiling;
 };
 
 const COVER_SIZES = "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw";
@@ -30,6 +33,7 @@ export default function AlbumCard({
   badge,
   catalog,
   genres = [],
+  genreFiling,
 }: Props) {
   const cover = <MusicCover src={coverUrl} alt={title} sizes={COVER_SIZES} />;
   const meta = [year, typeLabel].filter((part) => part !== null).join(" · ");
@@ -47,11 +51,6 @@ export default function AlbumCard({
         {badge && <div className="absolute left-2 top-2">{badge}</div>}
       </div>
       {action}
-      {genres.length > 0 && (
-        <div className="mt-2 px-1">
-          <MusicGenreChips genres={genres} size="sm" />
-        </div>
-      )}
       <div className="mt-3 px-1">
         <h3
           className="line-clamp-2 font-semibold text-black dark:text-white"
@@ -73,6 +72,11 @@ export default function AlbumCard({
           </p>
         )}
         {catalog && <div className="mt-1">{catalog}</div>}
+        {genres.length > 0 && (
+          <div className="mt-2">
+            <MusicGenreChips genres={genres} size="sm" filing={genreFiling} />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -5,6 +5,15 @@ import { MEDIA_TYPE, MediaType } from '@/types/media';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { anyProviderConfigured } from '@/subtitle-providers/registry';
+import { DEFAULT_MUSIC_GENRES_MAX } from '@/settings/settings.catalog';
+
+// Spec 138, REQ-6
+function parseGenresMax(raw: string | undefined): number {
+  const value = Number(raw);
+  return Number.isInteger(value) && value >= 1 && value <= 10
+    ? value
+    : DEFAULT_MUSIC_GENRES_MAX;
+}
 
 // Spec 045, REQ-11; Spec 045, REQ-10
 @Injectable()
@@ -31,6 +40,8 @@ export class MediaCapabilitiesService {
       // Spec 156, REQ-1
       phoneSyncAvailable:
         map['music_enabled'] === 'true' && map['music_phone_sync_enabled'] === 'true',
+      // Spec 138, REQ-6
+      musicGenresMax: parseGenresMax(map['music_genres_max']),
     };
   }
 

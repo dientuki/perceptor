@@ -102,7 +102,6 @@ export interface MusicTrack {
   position: number;
   title: string;
   durationMs: number | null;
-  isrcs: string[];
   // Spec 126, REQ-1
   status: string;
   // Spec 126, REQ-6
@@ -156,6 +155,7 @@ export interface MusicArtistSummary {
 // Spec 125, REQ-13
 export type MusicArtistAlbum = MusicAlbumSummary & {
   genres: string[];
+  compilation: boolean;
   firstReleaseDate: string | null;
 };
 

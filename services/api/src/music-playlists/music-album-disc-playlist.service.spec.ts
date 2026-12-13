@@ -92,7 +92,6 @@ describe('MusicAlbumDiscPlaylistService', () => {
         position,
         title: `Disc2 ${position}`,
         durationMs: 200_000,
-        isrcs: [],
         filePath: files ? `Soda/Album/2-0${position}.opus` : null,
         youtubeVideoId: `old${position}`,
         youtubeChosenByUser: false,

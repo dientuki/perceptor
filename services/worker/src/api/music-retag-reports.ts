@@ -40,7 +40,6 @@ export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
             discTotal
             year
             genres
-            isrc
             compilation
             recordingMbid
             releaseMbid

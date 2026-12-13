@@ -24,7 +24,6 @@ export type TaggedTrack = {
   discNumber: number;
   position: number;
   title: string;
-  isrcs: unknown;
   artistCredit: string | null;
   artistMbids: unknown;
   creditedArtists: Prisma.JsonValue;
@@ -233,7 +232,6 @@ export async function buildMusicFileTags(
       artist.id,
       settings.genresMax,
     ),
-    isrc: strings(track.isrcs)[0] ?? null,
     compilation: album.compilation,
     // Spec 154, REQ-15
     artists: parseCreditedArtists(track.creditedArtists).map(

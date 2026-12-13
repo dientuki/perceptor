@@ -23,6 +23,23 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-13: `164-remove-music-isrc` (code complete; live manual pass not run)
+
+- `api`: migration `20261213120000_remove_music_track_isrcs` applied (`migrate status`: 98 migrations, up to date); `music_tracks` 510 rows before and after, no `isrcs` column (AC-6); `tsc` 0 errors; jest 234 suites, 4257 tests passed (new `music/edition-switch-target.spec.ts`); `bin/comments api` PASS.
+- `worker`: `tsc` clean; 92 files, 1687 tests passed, 1 skipped (new case: a file already carrying an ISRC comes out with none, opus/mp3/flac/m4a); `bin/comments worker` PASS.
+- `music`: `tsc` clean; 16 files, 236 tests passed; `bin/comments music` PASS.
+- `web`: `tsc` 0 errors; `bin/comments web` PASS. `bin/npm web run lint` fails with 135 errors, 65 warnings, 3 infos, identical with the change stashed (pre-existing, not from `164`).
+- `grep -rni isrc` over the four `src` directories and `services/worker/python` finds only tests that assert absence (AC-3). `src/schema.gql` diff removes exactly `MusicTrack.isrcs`, `MusicTrackDownloadDetails.isrcs` and `MusicFileTags.isrc`; `__type(MusicTrack)` lists no `isrcs` and a query selecting it answers `GRAPHQL_VALIDATION_FAILED`.
+- `prisma migrate dev` refused (non-interactive, 510 non-null values); the statement came from `prisma migrate diff` and was applied with `migrate deploy`.
+- Not run: AC-1, AC-2, AC-5 and AC-7 need a live acquisition, retag and re-enrichment. The AC-5 baseline is saved in the session scratchpad (`ac5-before.txt`, albums 923, 924, 990008).
+
+## 2026-12-13: `163-music-late-enrichment-retag` (code complete; live manual pass not run)
+
+- `api`: migration `20261213040313_music_late_enrichment_retag` applied (`migrate status`: 97 migrations, up to date); `tsc` 0 errors; jest 233 suites, 4254 tests passed (13 new); `bin/comments api` PASS (4724). `schema.gql` shows 5 added lines for `musicGenresMax`, which predate this feature: 163 adds no GraphQL surface.
+- `grep writeMusicTags services/worker/src` finds callers only in `music-file.job.ts` and `music-retag.job.ts`, outside tests (AC-9).
+- Constitution 1.20.0 (Article XII, exception 4, sixth case).
+- Not verified: AC-1, AC-2, AC-5, AC-6 against a live stack.
+
 ## 2026-12-12: `161-youtube-playlist-import` (code complete; manual pass not run: no signed-in session)
 
 - `api`: migration `20261212150000_youtube_playlist_import` applied (`migrate status`: 95 migrations, up to date); `tsc` 0 errors; jest 229 suites, 4171 tests passed; `bin/comments api` PASS (4585). The `schema.gql` diff only adds the delta's types, plus the two intended widenings (`setMusicPlaylistEntryTrack`, `restoreMusicPlaylistEntry`); the other removed lines are moves.

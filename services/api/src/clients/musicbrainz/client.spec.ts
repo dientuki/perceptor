@@ -63,7 +63,7 @@ const BURLESQUE_RELEASE = {
               artist: { id: AGUILERA, name: 'Christina Aguilera' },
             },
           ],
-          recording: { id: 'rec-2', title: 'Welcome to Burlesque', isrcs: [] },
+          recording: { id: 'rec-2', title: 'Welcome to Burlesque' },
         },
         {
           position: 3,
@@ -454,11 +454,15 @@ describe('MusicBrainzClient', () => {
       expect(inc.split(' ')).toEqual(
         expect.arrayContaining([
           'recordings',
-          'isrcs',
           'release-groups',
           'artist-credits',
         ]),
       );
+      // Spec 164, REQ-2 AC-4
+      expect(inc.split(' ')).not.toContain('isrcs');
+      for (const track of detail.tracks) {
+        expect(Object.keys(track)).not.toContain('isrcs');
+      }
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(detail.tracks.map((t) => [t.artistCredit, t.artistMbids])).toEqual(
         [

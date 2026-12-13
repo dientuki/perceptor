@@ -17,7 +17,6 @@ from mutagen.id3 import (
     TPE2,
     TPOS,
     TRCK,
-    TSRC,
     TXXX,
     UFID,
 )
@@ -111,7 +110,6 @@ def vorbis_entries(tags, provenance=None):
     put("DATE", tags.get("year"))
     for genre in strings(tags.get("genres") or []):
         entries.append(("GENRE", genre))
-    put("ISRC", tags.get("isrc"))
     if tags.get("compilation") is True:
         entries.append(("COMPILATION", "1"))
     put("MUSICBRAINZ_TRACKID", tags.get("recordingMbid"))
@@ -202,7 +200,6 @@ def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
     genres = strings(tags.get("genres") or [])
     if genres:
         id3.add(TCON(encoding=3, text=[genres[0]]))
-    put(TSRC, tags.get("isrc"))
     if tags.get("compilation") is True:
         id3.add(TCMP(encoding=3, text=["1"]))
     if present(tags.get("recordingMbid")):
@@ -269,7 +266,6 @@ def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
         atoms["cpil"] = True
     # Spec 154, REQ-15
     freeform("ARTISTS", tags.get("artists") or [])
-    freeform("ISRC", [tags.get("isrc")])
     freeform("MusicBrainz Track Id", [tags.get("recordingMbid")])
     freeform("MusicBrainz Album Id", [tags.get("releaseMbid")])
     freeform("MusicBrainz Release Group Id", [tags.get("releaseGroupMbid")])

@@ -57,7 +57,6 @@ const FULL: MusicFileTags = {
   discTotal: 2,
   year: 1999,
   genres: ['heavy metal', 'thrash metal', 'rock'],
-  isrc: 'USEE10001992',
   compilation: true,
   recordingMbid: '0a3ba1d8-5cd5-4c8b-9b33-1b5c0e0fb4f5',
   releaseMbid: '6f3fcd0d-fdbd-4c39-8a2b-8c4f9d5e1a11',
@@ -75,7 +74,6 @@ const MINIMAL: MusicFileTags = {
   artists: [],
   year: null,
   genres: [],
-  isrc: null,
   compilation: false,
   provenanceProvider: null,
   provenanceSource: null,
@@ -223,6 +221,27 @@ else:
     audio.save()
 `;
 
+// A file another tagger left an ISRC in, written with mutagen directly.
+const PLANT_ISRC = `
+import sys
+import mutagen
+from mutagen.id3 import ID3, TSRC
+from mutagen.mp4 import MP4, MP4FreeForm
+path, ext = sys.argv[1], sys.argv[2]
+if ext == "mp3":
+    id3 = ID3(path, translate=False)
+    id3.add(TSRC(encoding=1, text=["USEE10001992"]))
+    id3.save(path, v1=0, v2_version=3, v23_sep=None)
+elif ext == "m4a":
+    audio = MP4(path)
+    audio["----:com.apple.iTunes:ISRC"] = [MP4FreeForm(b"USEE10001992")]
+    audio.save()
+else:
+    audio = mutagen.File(path)
+    audio.tags.append(("ISRC", "USEE10001992"))
+    audio.save()
+`;
+
 function run(binary: string, args: string[]): string {
   const result = spawnSync(binary, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
@@ -351,7 +370,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
         expect(tags.disctotal).toBe('2');
         expect(tags.date).toBe('1999');
         expect(tags.genre).toBe('Heavy metal;Thrash metal;Rock');
-        expect(tags.isrc).toBe(FULL.isrc);
+        expect(tags.isrc).toBeUndefined();
         expect(tags.compilation).toBe('1');
         expect(tags.musicbrainz_trackid).toBe(FULL.recordingMbid);
         expect(tags.musicbrainz_albumid).toBe(FULL.releaseMbid);
@@ -362,13 +381,30 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
 
       if (ext === 'mp3') {
         expect(tags.genre).toBe('Heavy metal');
-        expect(tags.tsrc).toBe(FULL.isrc);
+        expect(tags.tsrc).toBeUndefined();
         expect(tags['musicbrainz artist id']).toBe(FULL.artistMbids.join('/'));
       }
       if (ext === 'm4a') {
-        expect(tags.isrc).toBe(FULL.isrc);
+        expect(tags.isrc).toBeUndefined();
         expect(tags['musicbrainz track id']).toBe(FULL.recordingMbid);
       }
+    });
+
+    // Spec 164, REQ-1 AC-2
+    it('leaves no ISRC in a file that already carried one', async () => {
+      const part = join(dir, `planted 2-09 Enter Sandman.part.${ext}`);
+      await copyFile(sample[ext]!, part);
+      run('python3', ['-I', '-c', PLANT_ISRC, part, ext]);
+      const planted = readback(part, ext);
+      expect(Object.keys(planted).some((key) => /isrc|tsrc/i.test(key))).toBe(true);
+
+      await writeMusicTags({ path: part, tags: FULL, coverPath: cover }, new AbortController().signal);
+
+      const back = readback(part, ext);
+      expect(Object.keys(back).filter((key) => /isrc|tsrc/i.test(key))).toEqual([]);
+      const { tags } = probe(part);
+      expect(tags.isrc).toBeUndefined();
+      expect(tags.tsrc).toBeUndefined();
     });
 
     // Spec 140, REQ-16
@@ -406,7 +442,8 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       }
       if (ext === 'm4a') expect(back['©gen']).toEqual(['Heavy metal', 'Thrash metal', 'Rock']);
       else expect(tags.genre).toBe(ext === 'mp3' ? 'Heavy metal' : 'Heavy metal;Thrash metal;Rock');
-      expect(ext === 'mp3' ? tags.tsrc : tags.isrc).toBe(FULL.isrc);
+      expect(tags.isrc).toBeUndefined();
+      expect(tags.tsrc).toBeUndefined();
       expect(perceptorTags(back, ext)).toEqual({
         PERCEPTOR_SOURCE: 'Metallica S+M/CD2/09 Enter Sandman.flac',
         PERCEPTOR_PROVIDER: 'torrent',

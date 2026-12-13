@@ -513,7 +513,6 @@ describe('MusicCleanService', () => {
                 position: 1,
                 title: 'New',
                 durationMs: null,
-                isrcs: [],
                 artistCredit: null,
                 artistMbids: [],
                 recordingDisambiguation: null,

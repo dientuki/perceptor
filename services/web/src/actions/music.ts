@@ -78,7 +78,6 @@ const TRACK_FIELDS = `
   position
   title
   durationMs
-  isrcs
   status
   youtubeVideoId
   youtubeChosenByUser
@@ -250,12 +249,14 @@ const MUSIC_ARTIST_QUERY = `
       albums {
         ${ALBUM_SUMMARY_FIELDS}
         genres
+        compilation
         firstReleaseDate
       }
       appearsOn {
         album {
           ${ALBUM_SUMMARY_FIELDS}
           genres
+          compilation
           firstReleaseDate
         }
         tracks {

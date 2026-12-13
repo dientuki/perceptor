@@ -69,7 +69,6 @@ describe('YouTube album link', () => {
         position,
         title: `Song ${position}`,
         durationMs: 180_000,
-        isrcs: [],
       }),
     );
     registration = {

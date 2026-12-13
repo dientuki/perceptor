@@ -361,7 +361,7 @@ export class MusicEnrichmentService {
       if (count === 0) throw i18nError.conflict(ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS);
       await tx.musicTrack.updateMany({
         where: { albumId: album.id },
-        data: { recordingMbid: null, isrcs: [], artistMbids: [], recordingDisambiguation: null },
+        data: { recordingMbid: null, artistMbids: [], recordingDisambiguation: null },
       });
       if (release) await this.writeTracks(tx, album, release);
       if (replacement.length) {
@@ -794,7 +794,6 @@ export class MusicEnrichmentService {
         where: { id: mine.id },
         data: {
           recordingMbid: theirs.recordingMbid,
-          isrcs: theirs.isrcs,
           ...(theirs.artistCredit !== null && { artistCredit: theirs.artistCredit }),
           artistMbids: theirs.artistMbids,
           // Spec 154, REQ-10

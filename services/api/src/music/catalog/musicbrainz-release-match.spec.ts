@@ -9,7 +9,7 @@ import {
 } from './musicbrainz-release-match';
 
 // This suite exists because a wrong release choice fails silently and for good:
-// its MBIDs and ISRCs are written into filed tags, and its recording
+// its MBIDs are written into filed tags, and its recording
 // disambiguation makes the YouTube matcher accept a live version.
 const tracks = (...durations: number[]): LayoutTrack[] =>
   durations.map((durationMs, index) => ({ discNumber: 1, position: index + 1, durationMs }));

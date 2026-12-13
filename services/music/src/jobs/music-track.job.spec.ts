@@ -109,7 +109,6 @@ describe('handleMusicTrack', () => {
       albumTitle: 'Canción animal',
       trackTitle: 'De música ligera',
       durationMs: 213_000,
-      isrcs: [],
       youtubeVideoId: VIDEO_ID,
       outputDir,
       youtubeCookies: null,
