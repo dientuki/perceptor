@@ -243,7 +243,6 @@ export function mapDiscogsTrack(
     position: track.position,
     title: track.title,
     durationMs: track.durationMs,
-    isrcs: [],
     artistCredit: (track.artists.length ? creditText(track.artists) : albumCredit) || null,
     artistMbids: [],
     artists: trackArtists(track.artists.length ? track.artists : albumArtists),

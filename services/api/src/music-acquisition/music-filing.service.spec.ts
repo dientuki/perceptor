@@ -178,7 +178,6 @@ describe('MusicFilingService', () => {
       Object.assign(h.tracks[1], {
         artistCredit: 'Gustavo Cerati feat. Zeta',
         artistMbids: ['cerati', 'zeta'],
-        isrcs: ['ARF2', 'ARF9'],
       });
       for (const [name, votes] of [
         ['rock', 3],
@@ -199,7 +198,10 @@ describe('MusicFilingService', () => {
       });
       h.settings.music_enabled = 'false';
 
-      await expect(filing.details(id)).resolves.toEqual({
+      const built = await filing.details(id);
+      // Spec 164, REQ-1
+      expect(Object.keys(built.tags)).not.toContain('isrc');
+      await expect(Promise.resolve(built)).resolves.toEqual({
         id,
         inputPath: file('1-2.opus'),
         outputRoot: join(h.base, 'library'),
@@ -219,7 +221,6 @@ describe('MusicFilingService', () => {
           discTotal: 1,
           year: 1990,
           genres: ['pop', 'alternative', 'rock'],
-          isrc: 'ARF2',
           compilation: false,
           artists: [],
           recordingMbid: 'recording-2',

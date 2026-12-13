@@ -102,7 +102,6 @@ export interface MusicTrack {
   position: number;
   title: string;
   durationMs: number | null;
-  isrcs: string[];
   // Spec 126, REQ-1
   status: string;
   // Spec 126, REQ-6

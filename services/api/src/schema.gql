@@ -514,7 +514,6 @@ type MusicTrack {
 
   """Milliseconds."""
   durationMs: Int
-  isrcs: [String!]!
   status: String!
 
   """
@@ -611,7 +610,6 @@ type MusicTrackDownloadDetails {
   compilation: Boolean!
   trackTitle: String!
   durationMs: Int
-  isrcs: [String!]!
 
   """
   Set when a candidate was chosen by hand or a previous match is reused; the service then skips searching.
@@ -690,7 +688,6 @@ type MusicFileTags {
 
   """Most-voted first, at most three."""
   genres: [String!]!
-  isrc: String
   compilation: Boolean!
   recordingMbid: String
   releaseMbid: String

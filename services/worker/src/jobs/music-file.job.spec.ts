@@ -59,7 +59,6 @@ const TAGS = {
   discTotal: 2,
   year: 1999,
   genres: ['heavy metal'],
-  isrc: null,
   compilation: false,
   recordingMbid: 'r',
   releaseMbid: 'e',

@@ -18,7 +18,6 @@ export interface MusicFileTags {
   discTotal: number;
   year: number | null;
   genres: string[];
-  isrc: string | null;
   compilation: boolean;
   recordingMbid: string | null;
   releaseMbid: string | null;

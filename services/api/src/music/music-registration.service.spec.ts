@@ -83,7 +83,6 @@ function release(mbid: string, groupMbid: string): MbReleaseDetail {
         position: 1,
         title: 'One',
         durationMs: 1000,
-        isrcs: [],
         artistCredit: 'Cher feat. Christina Aguilera',
         artistMbids: ['a1', 'a2'],
         recordingDisambiguation: null,
@@ -539,7 +538,6 @@ describe('MusicRegistrationService', () => {
             position: 1,
             title: 'Express',
             durationMs: 1000,
-            isrcs: [],
             artistCredit: 'Christina Aguilera',
             artistMbids: [],
             artists: [

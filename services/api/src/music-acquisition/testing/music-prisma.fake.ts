@@ -92,7 +92,6 @@ const DEFAULTS: Record<string, Row> = {
     youtubeSegmentStartMs: null,
     youtubeSegmentEndMs: null,
     durationMs: null,
-    isrcs: [],
     // Spec 154, T008
     creditedArtists: [],
     filePath: null,

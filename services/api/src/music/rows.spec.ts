@@ -8,7 +8,6 @@ function track(recordingDisambiguation: string | null): MbTrack {
     position: 1,
     title: 'Perfect Strangers',
     durationMs: 300000,
-    isrcs: [],
     artistCredit: 'Dream Theater',
     artistMbids: [],
     recordingDisambiguation,

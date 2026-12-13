@@ -206,7 +206,6 @@ export function mapReleaseDetail(raw: MbRawRelease): MbReleaseDetail {
         title: track.title,
         durationMs:
           typeof length === 'number' && length > 0 ? Math.round(length) : null,
-        isrcs: track.recording.isrcs ?? [],
         recordingDisambiguation: text(track.recording.disambiguation),
         ...trackCredit(
           track['artist-credit'] ?? track.recording['artist-credit'],

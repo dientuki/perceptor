@@ -36,9 +36,6 @@ export class MusicTrackDownloadDetails {
   @Field(() => Int, { nullable: true })
   durationMs: number | null;
 
-  @Field(() => [String])
-  isrcs: string[];
-
   @Field(() => String, {
     nullable: true,
     description:

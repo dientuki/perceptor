@@ -78,7 +78,6 @@ const TRACK_FIELDS = `
   position
   title
   durationMs
-  isrcs
   status
   youtubeVideoId
   youtubeChosenByUser

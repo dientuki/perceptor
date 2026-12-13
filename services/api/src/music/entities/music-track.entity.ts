@@ -23,9 +23,6 @@ export class MusicTrack {
   @Field(() => Int, { nullable: true, description: 'Milliseconds.' })
   durationMs: number | null;
 
-  @Field(() => [String])
-  isrcs: string[];
-
   // Spec 126, REQ-1 REQ-5 REQ-6
   @Field(() => String)
   status: string;

@@ -123,7 +123,6 @@ export function mapItunesTracks(results: ItunesRawResult[]): CatalogTrack[] {
       position: raw.trackNumber ?? 1,
       title: text(raw.trackName) ?? '',
       durationMs: raw.trackTimeMillis && raw.trackTimeMillis > 0 ? raw.trackTimeMillis : null,
-      isrcs: [],
       artistCredit: text(raw.artistName),
       artistMbids: [],
       // Spec 154, REQ-10

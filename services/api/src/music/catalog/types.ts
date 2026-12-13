@@ -33,7 +33,6 @@ export interface CatalogTrack {
   position: number;
   title: string;
   durationMs: number | null;
-  isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
   // Spec 154, REQ-10

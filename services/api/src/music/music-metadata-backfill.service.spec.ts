@@ -144,7 +144,6 @@ function release(mbid: string): MbReleaseDetail {
         position: 1,
         title: 'One',
         durationMs: 1000,
-        isrcs: [],
         artistCredit: 'Cher feat. Christina Aguilera',
         artistMbids: ['a1', 'a2'],
         recordingDisambiguation: null,

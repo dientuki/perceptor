@@ -92,7 +92,6 @@ describe('MusicReportsService', () => {
         artistName: 'Soda Stereo',
         albumTitle: 'Canción animal',
         trackTitle: 'Track 1',
-        isrcs: ['ARF1'],
         youtubeVideoId: null,
         outputDir: join(h.downloadsRoot, folder),
         youtubeCookies: COOKIES,

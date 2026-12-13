@@ -135,7 +135,6 @@ export class MusicReportsService {
       compilation: album.compilation,
       trackTitle: track.title,
       durationMs: track.durationMs,
-      isrcs: jsonStrings(track.isrcs),
       youtubeVideoId: row.matchOnly
         ? null
         : (row.videoId ?? track.youtubeVideoId),
