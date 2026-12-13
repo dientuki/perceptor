@@ -454,3 +454,7 @@ What each consumer does with them:
   starts with the album's library folder, so an album keeps its folder after `path_music` changes.
 - `musicTrackFiled`'s description states that `api`, not the worker, deletes the converted input,
   as `127` does for its own input.
+
+### Spec 164 (2026-12-13)
+
+- **ISRC removed (2026-12-13, spec `164`).** `164` supersedes every passage of this spec that reads, stores, exposes or writes an ISRC: `MusicTrack.isrcs` and the ISRC tag no longer exist, and the matching acceptance criteria no longer apply.

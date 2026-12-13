@@ -484,6 +484,10 @@ album first had.
 This needs a constitution amendment (NFR-7, Article XII, seventh exception) before
 implementation, and reverses `128`/`154`'s "an album's folder never moves" for this one case.
 
+### Spec 164 (2026-12-13)
+
+- **ISRC removed (2026-12-13, spec `164`).** `164` supersedes every passage of this spec that reads, stores, exposes or writes an ISRC: `MusicTrack.isrcs` and the ISRC tag no longer exist, and the matching acceptance criteria no longer apply.
+
 ## Out of Scope
 
 - **Library-wide or per-artist retag.** Only the album button, as decided on 2026-12-08. A

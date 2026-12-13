@@ -300,3 +300,9 @@ restart api`.
   REQ-10) whatever edition is selected.
 - **Searching every album again in bulk.** No boot pass or scheduled task re-enriches existing
   albums (NFR-4). A search again is per album and on request.
+
+## Amendments
+
+### Spec 164 (2026-12-13)
+
+- **ISRC removed (2026-12-13, spec `164`).** `164` supersedes every passage of this spec that reads, stores, exposes or writes an ISRC: `MusicTrack.isrcs` and the ISRC tag no longer exist, and the matching acceptance criteria no longer apply.
