@@ -254,6 +254,33 @@ describe('matchFiles', () => {
     expect(result.matches).toEqual([]);
   });
 
+  it('matches a file by number and title when the length is off by up to 10 % and nothing else claims either side', () => {
+    const tracks: MatchableTrack[] = [
+      { id: 1, discNumber: 1, position: 13, title: 'Powerslave', durationMs: 432_384 },
+      { id: 2, discNumber: 1, position: 15, title: 'Iron Maiden (Live)', durationMs: 285_898 },
+    ];
+    const result = matchFiles(
+      [
+        file('13. Iron Maiden - Powerslave.flac', 409_427),
+        file('15. Iron Maiden - Iron Maiden (Live).flac', 261_360),
+      ],
+      tracks,
+      { discCount: 1 },
+    );
+    expect(result.matches.map((m) => m.trackId).sort()).toEqual([1, 2]);
+    expect(result.missingTrackIds).toEqual([]);
+    expect(result.unmatchedFiles).toEqual([]);
+  });
+
+  it('still refuses number and title agreeing at more than 10 % off', () => {
+    const result = matchFiles(
+      [file('06 - Karma Police.flac', 299_000)],
+      OK_COMPUTER,
+      { discCount: 1 },
+    );
+    expect(result.matches).toEqual([]);
+  });
+
   it('accepts the duration within 3 s on a short track and within 2 % on a long one', () => {
     const short = matchFiles(
       [file('07 - Fitter Happier.flac', 119_900)],

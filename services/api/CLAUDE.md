@@ -1559,10 +1559,9 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   `reenrich` search inside it with no title comparison (track count and durations still apply).
 - **Discogs feeds no discography**; search, the artist link, enrichment and adding a Discogs result
   are unchanged.
-- **`MusicAlbumDedupService` + `album-dedup-plan.ts` are temporary** (REQ-13): a boot pass that
-  folds existing duplicates and drops unused Discogs rows, recorded in the
-  `music_album_dedup_done_at` setting. Remove both, with their specs, before the final `v0.9.0`.
-  It runs again at every boot while any group is left for work in flight.
+- **The dedup boot pass is gone** (REQ-13, `150` 0.3.0): `MusicAlbumDedupService` and
+  `album-dedup-plan.ts` were removed once it had run. The `music_album_dedup_done_at` setting row, if
+  present, is inert. `catalog/tracklist-match.ts` and the alias logic stay.
 
 ## Music edition switch replaces the album (`151-music-edition-switch-replace`)
 

@@ -282,6 +282,14 @@ REQ-9 applies REQ-4's track-count or barcode limit to the title rule. Running th
 of `ptor` found one fold of that kind: a 3-track `La Grange` single into a 1-track soundtrack
 release of the same name.
 
+### 0.3.0 — the boot pass is removed (2026-12-13)
+
+REQ-13 is carried out: `MusicAlbumDedupService`, `album-dedup-plan.ts` and their specs are deleted, and
+`MusicModule` no longer provides the service. The pass had already normalized `ptor`. Nothing else
+changes: REQ-1 to REQ-7 and REQ-14 (shared tracklist match, aliases, registration paths, Discogs out of
+the discography) stay in force. REQ-8 to REQ-12 and their acceptance criteria no longer apply as
+running code. The `music_album_dedup_done_at` setting row is left in place and inert.
+
 ## Out of Scope
 
 - **Folding two rows of one catalog.** MusicBrainz holds real duplicate release groups (`Club` ×2,
