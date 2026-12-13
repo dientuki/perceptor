@@ -1,6 +1,6 @@
 import type { MusicAlbumSummary, MusicArtistAlbum } from "@/types/music";
 
-export const ALBUM_GROUPS = ["album", "ep", "single", "other"] as const;
+export const ALBUM_GROUPS = ["album", "ep", "single", "compilation", "other"] as const;
 export type AlbumGroup = (typeof ALBUM_GROUPS)[number];
 
 // Spec 125, REQ-12 REQ-13
@@ -8,8 +8,16 @@ export function isDownloadedAlbum(album: MusicAlbumSummary): boolean {
   return album.inLibrary && album.status === "COMPLETED";
 }
 
-export function groupOf(primaryType: string | null): AlbumGroup {
-  switch (primaryType?.toLowerCase()) {
+export function groupOf(
+  album: Pick<MusicArtistAlbum, "primaryType" | "secondaryTypes" | "compilation">,
+): AlbumGroup {
+  if (
+    album.compilation ||
+    album.secondaryTypes.some((type) => type.toLowerCase() === "compilation")
+  ) {
+    return "compilation";
+  }
+  switch (album.primaryType?.toLowerCase()) {
     case "album":
       return "album";
     case "ep":
@@ -51,7 +59,7 @@ export function compareNewestFirst(a: Sortable, b: Sortable): number {
     sensitivity: "base",
   });
   if (byTitle !== 0) return byTitle;
-  return a.id.localeCompare(b.id);
+  return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
 }
 
 export function groupAlbums(
@@ -60,7 +68,7 @@ export function groupAlbums(
   return ALBUM_GROUPS.map((group): [AlbumGroup, MusicArtistAlbum[]] => [
     group,
     albums
-      .filter((album) => groupOf(album.primaryType) === group)
+      .filter((album) => groupOf(album) === group)
       .sort(compareNewestFirst),
   ]).filter(([, list]) => list.length > 0);
 }

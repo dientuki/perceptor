@@ -91,6 +91,10 @@ export default async function MusicArtistPage({ params }: PageProps) {
     .filter((part) => part !== null && part !== "")
     .join(" · ");
   const groups = groupAlbums(artist.albums);
+  const genreFiling = {
+    max: capabilities.musicGenresMax,
+    overflowLabel: t("artist.genreNotFiled"),
+  };
   const appearances = [...artist.appearsOn].sort((a, b) =>
     compareNewestFirst(a.album, b.album),
   );
@@ -225,6 +229,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
                         title={album.title}
                         artistName={null}
                         genres={album.genres}
+                        genreFiling={genreFiling}
                         year={album.year}
                         typeLabel={musicTypeLabel(
                           t,
@@ -247,6 +252,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
                         title={album.title}
                         artistName={null}
                         genres={album.genres}
+                        genreFiling={genreFiling}
                         year={album.year}
                         coverUrl={album.coverUrl}
                         href={href}
@@ -287,6 +293,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
                         title={album.title}
                         artistName={album.artist.name}
                         genres={album.genres}
+                        genreFiling={genreFiling}
                         year={album.year}
                         typeLabel={musicTypeLabel(
                           t,
@@ -308,6 +315,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
                         title={album.title}
                         artistName={album.artist.name}
                         genres={album.genres}
+                        genreFiling={genreFiling}
                         year={album.year}
                         coverUrl={album.coverUrl}
                         href={`/music/albums/${album.id}`}

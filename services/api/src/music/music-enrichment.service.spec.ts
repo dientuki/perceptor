@@ -236,7 +236,6 @@ describe('MusicEnrichmentService', () => {
           position: 1,
           title: 'Mist Ache',
           durationMs: 101_000,
-          isrcs: ['ISRC1'],
           artistCredit: 'Beckett feat. X',
           artistMbids: ['artist-1'],
           recordingDisambiguation: 'remix',
@@ -302,7 +301,7 @@ describe('MusicEnrichmentService', () => {
       expect(trackWrites().mock.calls[0][0].data.creditedArtists).toEqual(artists);
     });
 
-    it('fills ids, ISRCs, credits and genres but never a title, duration, date or cover', async () => {
+    it('fills ids, credits and genres but never a title, duration, date or cover', async () => {
       await service.enrich(5);
 
       expect(writes()).toContainEqual({
@@ -314,7 +313,6 @@ describe('MusicEnrichmentService', () => {
         where: { id: 41 },
         data: {
           recordingMbid: 'rec-1',
-          isrcs: ['ISRC1'],
           artistCredit: 'Beckett feat. X',
           artistMbids: ['artist-1'],
           recordingDisambiguation: 'remix',
@@ -774,7 +772,6 @@ describe('MusicEnrichmentService', () => {
         });
         expect(trackClears()[0][0].data).toEqual({
           recordingMbid: null,
-          isrcs: [],
           artistMbids: [],
           recordingDisambiguation: null,
         });
@@ -936,7 +933,7 @@ describe('MusicEnrichmentService', () => {
     });
 
     // This block exists because a folded album left with no MusicBrainz match reads as a
-    // finished album with no error anywhere: it has no ISRCs, credits or editions (Spec 150,
+    // finished album with no error anywhere: it has no credits or editions (Spec 150,
     // REQ-14). The opposite failure is as quiet: a known release group that lets another
     // tracklist through writes another release's ids into the filed tags.
     describe('known release group', () => {

@@ -94,10 +94,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc13`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc14`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and fifty-nine feature specs (`001` through `157`, plus `161` and `162`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and sixty-one feature specs (`001` through `157`, plus `161` through `164`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -211,7 +211,7 @@ Off by default; an administrator turns it on in **Settings → Música**.
   background, leaving out spoken word, interviews and audiobooks, and one record stays one album
   whatever catalog named it. A followed artist's discography is read again every month, or when you
   press **Actualizar discografía**. Apple Music is the source of truth for an album's titles, order,
-  durations, date and cover, with MusicBrainz adding ids, ISRCs, credits and genres. The edition is
+  durations, date and cover, with MusicBrainz adding ids, credits and genres. The edition is
   chosen automatically (original year, the artist's country, most tracks), and an owner can switch
   it — which replaces the album, after a warning when it already holds files.
 - 🆕 **New releases on the home page.** A carousel lists the upcoming and recent albums of the music
@@ -247,9 +247,9 @@ Off by default; an administrator turns it on in **Settings → Música**.
   its conversions too, and Play redoes them without downloading again.
 - 🏷️ **Filed and fully tagged.** Every track is filed under your music folder in one of three
   layouts, with compilations in their own folder, tagged from the catalog (credits, track and disc
-  totals, genres, ISRC and, when the album has them, MusicBrainz ids) and given a square cover at
+  totals, genres and, when the album has them, MusicBrainz ids) and given a square cover at
   the size you choose. An album from Apple Music or Spotify waits, briefly, for its MusicBrainz
-  match before its first track is filed, so the whole album carries the same ids and genres. Each file also records where it came from and its source quality in
+  match before its first track is filed, so the whole album carries the same ids and genres; a track filed before that match is retagged once, by itself, when it arrives. Each file also records where it came from and its source quality in
   `PERCEPTOR_*` tags. A track already in the library is adopted, never overwritten, and your media
   server is told once per album.
 - ✏️ **Fix it afterwards.** Replace an album's genres or title by hand (a new title renames the album's folder once), rewrite the tags and cover of what is

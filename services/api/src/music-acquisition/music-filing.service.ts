@@ -226,9 +226,21 @@ export class MusicFilingService implements OnApplicationBootstrap {
     const track = await this.trackOf(row.trackId);
     // Spec 147, REQ-8
     if (await hasOpenClean(this.prisma, track.albumId)) throw gone();
-    const album = await this.prisma.musicAlbum.findUniqueOrThrow({
+    let album = await this.prisma.musicAlbum.findUniqueOrThrow({
       where: { id: track.albumId },
     });
+    // Spec 163, REQ-1
+    if (album.editionMbid === null) {
+      const { count } = await this.prisma.musicAlbum.updateMany({
+        where: { id: album.id, editionMbid: null },
+        data: { filedWithoutIdentityAt: new Date() },
+      });
+      if (count === 0) {
+        album = await this.prisma.musicAlbum.findUniqueOrThrow({
+          where: { id: track.albumId },
+        });
+      }
+    }
 
     let placement: Awaited<ReturnType<MusicLibraryPathsService['placement']>>;
     let inputPath: string;

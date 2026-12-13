@@ -273,7 +273,6 @@ export function seedMusicAlbum(prisma: MusicPrismaFake) {
       position,
       title: `Track ${position}`,
       durationMs: 200_000,
-      isrcs: [`ARF${position}`],
     }),
   );
   prisma.seed('userMusicAlbum', { userId: OWNER, albumId: album.id });

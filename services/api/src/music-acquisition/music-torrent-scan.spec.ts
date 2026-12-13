@@ -608,7 +608,6 @@ describe('MusicTorrentService on a torrent shared by two albums', () => {
           position: index + 1,
           title,
           durationMs: 200_000,
-          isrcs: [],
         }),
     );
     const sourceB = h.prisma.seed('mediaSource', {

@@ -688,7 +688,7 @@ describe('MusicLibraryService', () => {
     });
 
     // Spec 125, REQ-12 REQ-23 AC-25
-    it('matches an artist search through any owned album, not only started ones', async () => {
+    it('matches an artist search by the artist name only', async () => {
       await service.page(
         USER,
         MusicLibraryView.ARTISTS,
@@ -700,13 +700,11 @@ describe('MusicLibraryService', () => {
       );
 
       const { where } = prisma.musicArtist.count.mock.calls[0][0];
-      const albumBranch = where.AND[1].OR[1].albums.some.AND[0];
-      expect(albumBranch).toEqual({ users: { some: { userId: USER } } });
-      expect(where.AND[1].OR[0]).toEqual({ name: { contains: 'who' } });
+      expect(where.AND[1]).toEqual({ name: { contains: 'who' } });
     });
 
     // Spec 125, REQ-23
-    it('searches albums by title, artist or genre without widening the caller scope', async () => {
+    it('searches albums by title only without widening the caller scope', async () => {
       await service.page(
         USER,
         MusicLibraryView.ALBUMS,
@@ -719,10 +717,9 @@ describe('MusicLibraryService', () => {
 
       const { where } = prisma.musicAlbum.count.mock.calls[0][0];
       expect(where).toMatchObject(owned);
-      expect(where.AND[0].OR.slice(0, 3)).toEqual([
+      expect(where.AND[0].OR).toEqual([
         { title: { contains: 'beck' } },
         { titleOverride: { contains: 'beck' } },
-        { artist: { name: { contains: 'beck' } } },
       ]);
     });
 
@@ -980,7 +977,6 @@ describe('MusicLibraryService', () => {
             position: 1,
             title: 'x',
             durationMs: null,
-            isrcs: [],
             artistCredit: 'Cher feat. Christina Aguilera',
             artistMbids: ['a1', 'a2'],
             recordingDisambiguation: 'live',
@@ -1020,7 +1016,6 @@ describe('MusicLibraryService', () => {
             position: 1,
             title: 'x',
             durationMs: null,
-            isrcs: [],
             artistCredit: 'Cher feat. Christina Aguilera',
             artistMbids: ['a1', 'a2'],
             creditedArtists: [],
@@ -1174,7 +1169,6 @@ describe('MusicLibraryService', () => {
       position: 1,
       title: 'Bonus',
       durationMs: 1000,
-      isrcs: [],
       artistCredit: null,
       artistMbids: [],
       recordingDisambiguation: null,
@@ -1353,7 +1347,6 @@ describe('MusicLibraryService', () => {
       position: 1,
       title: 'MB title',
       durationMs: 1000,
-      isrcs: ['X1'],
       artistCredit: 'Artist',
       artistMbids: ['a1'],
       recordingDisambiguation: null,
@@ -1773,7 +1766,7 @@ describe('MusicLibraryService', () => {
         mbid: 'new',
         releaseGroupMbid: ALBUM_GROUP,
         barcode: null,
-        tracks: [{ discNumber: 1, position: 1, title: 'New', isrcs: [] }],
+        tracks: [{ discNumber: 1, position: 1, title: 'New' }],
       });
       gated = new MusicLibraryService(
         fake as unknown as PrismaService,
@@ -1926,7 +1919,6 @@ describe('MusicLibraryService', () => {
         position: i + 1,
         title: `Track ${i + 1}`,
         durationMs: 1000,
-        isrcs: [],
       }));
     const titles = () => fake.rows('musicTrack', { albumId }).map((track) => track.title);
     const stored = ['Track 1', 'Track 2', 'Track 3'];

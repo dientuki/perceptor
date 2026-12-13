@@ -126,7 +126,6 @@ export function toMusicTrack(row: MusicTrackRow): MusicTrack {
     position: row.position,
     title: row.title,
     durationMs: row.durationMs,
-    isrcs: jsonStrings(row.isrcs),
     status: row.status,
     youtubeVideoId: row.youtubeVideoId,
     youtubeChosenByUser: row.youtubeChosenByUser,
@@ -156,7 +155,6 @@ export function trackData(tracks: CatalogTrack[]) {
     position: track.position,
     title: track.title,
     durationMs: track.durationMs,
-    isrcs: track.isrcs,
     // Spec 128, REQ-12
     artistCredit: track.artistCredit,
     artistMbids: track.artistMbids,

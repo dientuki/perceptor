@@ -22,6 +22,7 @@ const MEDIA_CAPABILITIES_QUERY = `
       musicEnabled
       musicAutoAcquireEnabled
       phoneSyncAvailable
+      musicGenresMax
     }
   }
 `;

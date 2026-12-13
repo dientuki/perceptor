@@ -38,7 +38,6 @@ function tracksOfPage(page: EmbedAlbum, layout: LayoutTrack[] | null): CatalogTr
     position: layout?.[index].position ?? index + 1,
     title: entry.title,
     durationMs: entry.durationMs,
-    isrcs: [],
     artistCredit: entry.artistLine.replace(/\s/gu, ' '),
     artistMbids: [],
     artists: splitSpotifyArtistLine(entry.artistLine),

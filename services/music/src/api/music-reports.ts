@@ -10,7 +10,6 @@ export type MusicTrackDownloadDetails = {
   compilation: boolean;
   trackTitle: string;
   durationMs: number | null;
-  isrcs: string[];
   youtubeVideoId: string | null;
   outputDir: string;
   youtubeCookies: string | null;
@@ -61,7 +60,6 @@ export async function musicTrackDownloadDetails(id: number): Promise<MusicTrackD
           compilation
           trackTitle
           durationMs
-          isrcs
           youtubeVideoId
           outputDir
           youtubeCookies

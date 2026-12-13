@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import MusicCover from "@/components/music/MusicCover";
-import MusicGenreChips from "@/components/music/MusicGenreChips";
+import MusicGenreChips, {
+  type GenreFiling,
+} from "@/components/music/MusicGenreChips";
 
 type Props = {
   title: string;
@@ -12,6 +14,7 @@ type Props = {
   href?: string | null;
   action?: ReactNode;
   catalog?: ReactNode;
+  genreFiling?: GenreFiling;
 };
 
 const COVER_SIZES = "48px";
@@ -26,6 +29,7 @@ export default function AlbumRow({
   href = null,
   action,
   catalog,
+  genreFiling,
 }: Props) {
   const cover = <MusicCover src={coverUrl} alt={title} sizes={COVER_SIZES} />;
 
@@ -62,7 +66,7 @@ export default function AlbumRow({
           {catalog && <div className="mt-1">{catalog}</div>}
           {genres.length > 0 && (
             <div className="mt-1">
-              <MusicGenreChips genres={genres} size="sm" />
+              <MusicGenreChips genres={genres} size="sm" filing={genreFiling} />
             </div>
           )}
         </div>

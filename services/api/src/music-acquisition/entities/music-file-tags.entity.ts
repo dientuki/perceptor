@@ -34,9 +34,6 @@ export class MusicFileTags {
   @Field(() => [String], { description: 'Most-voted first, at most three.' })
   genres: string[];
 
-  @Field(() => String, { nullable: true })
-  isrc: string | null;
-
   @Field()
   compilation: boolean;
 

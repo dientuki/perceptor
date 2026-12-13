@@ -40,7 +40,6 @@ export function musicFileDetails(id: number): Promise<MusicFileDetails> {
             discTotal
             year
             genres
-            isrc
             compilation
             recordingMbid
             releaseMbid

@@ -91,7 +91,6 @@ function release(mbid: string): MbReleaseDetail {
     position,
     title: 'x',
     durationMs: 1000,
-    isrcs: [],
     artistCredit: null,
     artistMbids: [],
     recordingDisambiguation,

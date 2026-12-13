@@ -43,7 +43,6 @@ export interface MbRawRecording {
   title: string;
   length?: number | null;
   disambiguation?: string;
-  isrcs?: string[];
   'artist-credit'?: MbRawArtistCredit[];
 }
 
@@ -173,7 +172,6 @@ export interface MbTrack {
   position: number;
   title: string;
   durationMs: number | null;
-  isrcs: string[];
   artistCredit: string | null;
   artistMbids: string[];
   // Spec 154, REQ-10

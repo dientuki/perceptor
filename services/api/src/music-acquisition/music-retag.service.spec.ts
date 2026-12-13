@@ -223,6 +223,43 @@ describe('MusicRetagService', () => {
     expect(h.convertQueue.withdrawRetag).toHaveBeenCalledTimes(3);
   });
 
+  // Spec 163, REQ-4
+  describe('late-enrichment mark', () => {
+    const MARK = new Date('2026-12-01T00:00:00Z');
+    const album = () => h.prisma.rows('musicAlbum', { id: h.album.id })[0];
+
+    it('a full retag of an album with a release clears the mark', async () => {
+      Object.assign(h.album, {
+        editionMbid: 'release-1',
+        filedWithoutIdentityAt: MARK,
+      });
+      await start();
+      expect(album().filedWithoutIdentityAt).toBeNull();
+    });
+
+    it('a cover-only retag leaves the mark', async () => {
+      Object.assign(h.album, {
+        editionMbid: 'release-1',
+        filedWithoutIdentityAt: MARK,
+      });
+      await retags.createRetag(h.prisma as never, h.album.id, {
+        requestedById: OWNER,
+        coverOnly: true,
+        coverReworkId: null,
+      });
+      expect(album().filedWithoutIdentityAt).toEqual(MARK);
+    });
+
+    it('a full retag of an album with no release leaves the mark', async () => {
+      Object.assign(h.album, {
+        editionMbid: null,
+        filedWithoutIdentityAt: MARK,
+      });
+      await start();
+      expect(album().filedWithoutIdentityAt).toEqual(MARK);
+    });
+  });
+
   // Spec 153, REQ-7 NFR-4 NFR-7
   describe('cover-only retag', () => {
     const startCoverOnly = () =>

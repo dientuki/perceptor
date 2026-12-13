@@ -3543,7 +3543,7 @@ type MusicTrack {
   source: String         # YOUTUBE | TORRENT: where the held file was downloaded from (the download row's videoId); null with no file or for an adopted track; any caller. Additive, no spec (web album page icon)
 }
 type MusicFileDetails { id: Int!  inputPath: String!  outputRoot: String!  relativeStem: String!  heldPrefixes: [String!]!  coverPath: String  coverSize: Int!  tags: MusicFileTags! }   # service-only (coverSize since 138)
-type MusicFileTags { title: String!  artist: String!  albumArtist: String!  album: String!  trackNumber: Int!  trackTotal: Int!  discNumber: Int!  discTotal: Int!  year: Int  genres: [String!]!  isrc: String  compilation: Boolean!  recordingMbid: String!  releaseMbid: String!  releaseGroupMbid: String!  artistMbids: [String!]!  albumArtistMbid: String! }   # service-only
+type MusicFileTags { title: String!  artist: String!  albumArtist: String!  album: String!  trackNumber: Int!  trackTotal: Int!  discNumber: Int!  discTotal: Int!  year: Int  genres: [String!]!  compilation: Boolean!  recordingMbid: String!  releaseMbid: String!  releaseGroupMbid: String!  artistMbids: [String!]!  albumArtistMbid: String! }   # service-only
 musicFileDetails(id: Int!): MusicFileDetails!
 musicFileStarted(id: Int!): Boolean!
 musicTrackFiled(id: Int!, relativePath: String!, adopted: Boolean!): Boolean!

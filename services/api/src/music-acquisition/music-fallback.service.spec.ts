@@ -328,7 +328,6 @@ describe('MusicFallbackService', () => {
           position,
           title: `Signos ${position}`,
           durationMs: 200_000,
-          isrcs: [],
         }),
       );
       h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: other.id });

@@ -1583,7 +1583,11 @@
       },
       "incomplete": "Incompleto",
       "searchLabel": "Buscar en tu biblioteca",
-      "searchPlaceholder": "Artista, álbum o género",
+      "searchPlaceholder": {
+        "ARTISTS": "Buscar artistas",
+        "ALBUMS": "Buscar álbumes",
+        "GENRES": "Buscar géneros"
+      },
       "searchButton": "Buscar",
       "clearSearch": "Borrar la búsqueda",
       "emptySearch": "Nada en tu biblioteca coincide con «{query}»"
@@ -1594,11 +1598,13 @@
       "followPending": "Siguiendo...",
       "pending": "Todavía estamos trayendo la discografía desde el catálogo. Puede tardar unos minutos; mientras tanto ves lo que ya llegó.",
       "refresh": "Actualizar",
+      "genreNotFiled": "No se escribe en las etiquetas del archivo (supera el límite de géneros)",
       "empty": "Todavía no hay álbumes de este artista",
       "groups": {
         "album": "Álbumes",
         "ep": "EPs",
         "single": "Singles",
+        "compilation": "Recopilaciones",
         "other": "Otros"
       },
       "downloadedCount": "{downloaded} de {total} bajados",
@@ -1721,6 +1727,9 @@
       "title": "Playlists",
       "metadataTitle": "Playlists | Perceptor",
       "metadataDescription": "Tus playlists de Spotify importadas",
+      "searchPlaceholder": "Buscar playlists",
+      "searchLabel": "Buscá tus playlists",
+      "emptySearch": "Ninguna playlist coincide con «{query}»",
       "empty": "Todavía no importaste ninguna playlist. Pegá el link de una playlist de Spotify en Música.",
       "import": {
         "label": "Importar una playlist, un álbum o un tema de Spotify o YouTube",
