@@ -47,11 +47,15 @@ describe('Apple edition grouping', () => {
       'Rise of the Triad (Original Game Soundtrack) [Deluxe Edition]',
     ],
   ])('groups %s with %s', (standard, edition) => {
-    expect(titles([collection(standard), collection(edition)])).toEqual([[standard, edition]]);
+    expect(titles([collection(standard), collection(edition)])).toEqual([
+      [standard, edition],
+    ]);
   });
 
   it('keeps a single named after its album apart', () => {
-    expect(titles([collection('Ghostlights'), collection('Ghostlights', 'Single')])).toHaveLength(2);
+    expect(
+      titles([collection('Ghostlights'), collection('Ghostlights', 'Single')]),
+    ).toHaveLength(2);
   });
 
   it('keeps a compilation apart from the album of the same title', () => {
@@ -65,7 +69,10 @@ describe('Apple edition grouping', () => {
 
   it('keeps the same title of another artist id apart', () => {
     expect(
-      titles([collection('Immortals'), collection('Immortals', 'Album', { artistSourceId: '2' })]),
+      titles([
+        collection('Immortals'),
+        collection('Immortals', 'Album', { artistSourceId: '2' }),
+      ]),
     ).toHaveLength(2);
   });
 
@@ -81,7 +88,9 @@ describe('Apple edition grouping', () => {
   });
 
   it('does not read a soundtrack subtitle as an edition marker', () => {
-    expect(hasEditionMarker('Rise of the Triad (Original Game Soundtrack)')).toBe(false);
+    expect(
+      hasEditionMarker('Rise of the Triad (Original Game Soundtrack)'),
+    ).toBe(false);
     expect(hasEditionMarker('Ghostlights (Deluxe Edition)')).toBe(true);
   });
 
@@ -89,7 +98,12 @@ describe('Apple edition grouping', () => {
   describe('default edition', () => {
     const edition = (
       sourceId: string,
-      extra: { title?: string; date?: string | null; tracks?: number; storefront?: string } = {},
+      extra: {
+        title?: string;
+        date?: string | null;
+        tracks?: number;
+        storefront?: string;
+      } = {},
     ) => ({
       ...collection(extra.title ?? 'X', 'Album', {
         sourceId,
@@ -98,8 +112,10 @@ describe('Apple edition grouping', () => {
       storefront: extra.storefront ?? 'US',
       trackCount: extra.tracks ?? 10,
     });
-    const picked = (group: ReturnType<typeof edition>[], country: string | null = null) =>
-      defaultEdition(group, country).sourceId;
+    const picked = (
+      group: ReturnType<typeof edition>[],
+      country: string | null = null,
+    ) => defaultEdition(group, country).sourceId;
 
     it.each(['X (Karaoke Version)', 'X [Instrumental Version]'])(
       'never takes %s over a normal edition',
@@ -112,27 +128,42 @@ describe('Apple edition grouping', () => {
     );
 
     it('takes a karaoke version when the group has nothing else', () => {
-      expect(picked([edition('1', { title: 'X (Karaoke Version)' })])).toBe('1');
+      expect(picked([edition('1', { title: 'X (Karaoke Version)' })])).toBe(
+        '1',
+      );
     });
 
     it('prefers the earliest release year over a reissue with more tracks', () => {
-      expect(picked([edition('1', { date: '2014-01-01', tracks: 20 }), edition('2')])).toBe('2');
+      expect(
+        picked([
+          edition('1', { date: '2014-01-01', tracks: 20 }),
+          edition('2'),
+        ]),
+      ).toBe('2');
     });
 
     it('prefers the artist country storefront over more tracks elsewhere', () => {
-      const group = [edition('1', { tracks: 20 }), edition('2', { storefront: 'JP' })];
+      const group = [
+        edition('1', { tracks: 20 }),
+        edition('2', { storefront: 'JP' }),
+      ];
 
       expect(picked(group, 'JP')).toBe('2');
     });
 
     it('applies the year before the storefront', () => {
-      const group = [edition('1', { date: '2014-01-01', storefront: 'JP' }), edition('2')];
+      const group = [
+        edition('1', { date: '2014-01-01', storefront: 'JP' }),
+        edition('2'),
+      ];
 
       expect(picked(group, 'JP')).toBe('2');
     });
 
     it('skips the storefront filter when no edition was read from that country', () => {
-      expect(picked([edition('1'), edition('2', { tracks: 12 })], 'JP')).toBe('2');
+      expect(picked([edition('1'), edition('2', { tracks: 12 })], 'JP')).toBe(
+        '2',
+      );
     });
 
     it('skips the year filter when the only edition of that year is karaoke', () => {
@@ -146,7 +177,10 @@ describe('Apple edition grouping', () => {
     });
 
     it('takes the most tracks, whatever the title says', () => {
-      const group = [edition('1'), edition('2', { title: 'X (Deluxe Edition)', tracks: 14 })];
+      const group = [
+        edition('1'),
+        edition('2', { title: 'X (Deluxe Edition)', tracks: 14 }),
+      ];
 
       expect(picked(group)).toBe('2');
     });

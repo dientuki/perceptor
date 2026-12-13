@@ -50,7 +50,8 @@ export class TorrentResult {
   @Field(() => [TorrentLink]) infoUrl: TorrentLink[];
 
   @Field(() => ReleaseRanking, {
-    description: 'Parsed ranking of this release. Present on every row, vetoed ones included.',
+    description:
+      'Parsed ranking of this release. Present on every row, vetoed ones included.',
   })
   ranking: ReleaseRanking;
 
@@ -62,7 +63,8 @@ export class TorrentResult {
 
   @Field(() => Int, {
     nullable: true,
-    description: '1-based position among the candidates, best first. Null when `candidate` is false.',
+    description:
+      '1-based position among the candidates, best first. Null when `candidate` is false.',
   })
   candidateRank: number | null;
 }

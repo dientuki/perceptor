@@ -1,4 +1,5 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { YoutubeDiscSegmentReviewRow } from './youtube-disc-segment-review-row.entity';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { YoutubeAlbumImportState } from './youtube-link-import.entity';
 import {
@@ -17,7 +18,8 @@ export class MusicAlbumDiscYoutubePlaylist {
 
   // Spec 162, GraphQL Contract Delta
   @Field(() => YoutubePlaylistReadKind, {
-    description: 'PLAYLIST for 161\'s disc playlist, DISC_VIDEO for a full-album video.',
+    description:
+      "PLAYLIST for 161's disc playlist, DISC_VIDEO for a full-album video.",
   })
   kind: YoutubePlaylistReadKind;
 
@@ -39,6 +41,20 @@ export class MusicAlbumDiscYoutubePlaylist {
       "DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations.",
   })
   tracksDurationMs: number | null;
+
+  // Spec 162, REQ-17 REQ-20
+  @Field(() => [YoutubeDiscSegmentReviewRow], {
+    nullable: true,
+    description:
+      'DISC_VIDEO only (0.4.0): the proposed segments, one per track in order. Filled in AWAITING_REVIEW (as REQ-4 read them) and AWAITING_CONFIRMATION (by catalog durations); null otherwise.',
+  })
+  reviewSegments: YoutubeDiscSegmentReviewRow[] | null;
+
+  @Field(() => Boolean, {
+    description:
+      'DISC_VIDEO only (0.4.0): true when the segments cut were confirmed from the review table.',
+  })
+  segmentsReviewed: boolean;
 
   @Field(() => String)
   youtubePlaylistId: string;

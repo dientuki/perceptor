@@ -38,7 +38,11 @@ const matchesItem = (item: Item, where: Record<string, any>): boolean => {
   if (where.id !== undefined && item.id !== where.id) return false;
   if (where.migrationId !== undefined) {
     const want = where.migrationId;
-    if (typeof want === 'object' ? !want.in.includes(item.migrationId) : item.migrationId !== want) {
+    if (
+      typeof want === 'object'
+        ? !want.in.includes(item.migrationId)
+        : item.migrationId !== want
+    ) {
       return false;
     }
   }
@@ -49,7 +53,12 @@ const matchesItem = (item: Item, where: Record<string, any>): boolean => {
 describe('LibraryTagsService', () => {
   let items: Item[];
   let runs: Run[];
-  let movies: Array<{ id: number; tmdbId: number; filePath: string | null; mediaServerPresentAt: Date | null }>;
+  let movies: Array<{
+    id: number;
+    tmdbId: number;
+    filePath: string | null;
+    mediaServerPresentAt: Date | null;
+  }>;
   let busy: { jobs: number; embeds: number; searches: number };
   let deliveringJob: { ffmpegCommand: string | null; updatedAt: Date } | null;
   let enqueue: jest.Mock;
@@ -61,7 +70,9 @@ describe('LibraryTagsService', () => {
   beforeEach(() => {
     items = [];
     runs = [];
-    movies = [{ id: 1, tmdbId: 10, filePath: '/lib/a.mkv', mediaServerPresentAt: null }];
+    movies = [
+      { id: 1, tmdbId: 10, filePath: '/lib/a.mkv', mediaServerPresentAt: null },
+    ];
     busy = { jobs: 0, embeds: 0, searches: 0 };
     deliveringJob = null;
     enqueue = jest.fn().mockResolvedValue(undefined);
@@ -71,28 +82,45 @@ describe('LibraryTagsService', () => {
     prisma = {
       libraryTagMigration: {
         findFirst: jest.fn(async () => runs[runs.length - 1] ?? null),
-        count: jest.fn(async ({ where }) => runs.filter((r) => r.status === where.status).length),
+        count: jest.fn(
+          async ({ where }) =>
+            runs.filter((r) => r.status === where.status).length,
+        ),
         create: jest.fn(async ({ data }) => {
           const run: Run = {
-            id: runs.length + 1, status: 'RUNNING', total: 0, processed: 0, migrated: 0,
-            unchanged: 0, busy: 0, missing: 0, failed: 0, startedAt: new Date(), finishedAt: null,
+            id: runs.length + 1,
+            status: 'RUNNING',
+            total: 0,
+            processed: 0,
+            migrated: 0,
+            unchanged: 0,
+            busy: 0,
+            missing: 0,
+            failed: 0,
+            startedAt: new Date(),
+            finishedAt: null,
             ...data,
           };
           runs.push(run);
           return run;
         }),
-        findMany: jest.fn(async ({ where }) => runs.filter((r) => r.status === where.status)),
+        findMany: jest.fn(async ({ where }) =>
+          runs.filter((r) => r.status === where.status),
+        ),
         update: jest.fn(async ({ where, data }) => {
           const run = runs.find((r) => r.id === where.id)!;
           for (const [key, value] of Object.entries<any>(data)) {
-            (run as any)[key] = value && typeof value === 'object' && 'increment' in value
-              ? (run as any)[key] + value.increment
-              : value;
+            (run as any)[key] =
+              value && typeof value === 'object' && 'increment' in value
+                ? (run as any)[key] + value.increment
+                : value;
           }
           return run;
         }),
         updateMany: jest.fn(async ({ where, data }) => {
-          const hit = runs.filter((r) => r.id === where.id && r.status === where.status);
+          const hit = runs.filter(
+            (r) => r.id === where.id && r.status === where.status,
+          );
           hit.forEach((r) => Object.assign(r, data));
           return { count: hit.length };
         }),
@@ -101,19 +129,37 @@ describe('LibraryTagsService', () => {
         createMany: jest.fn(async ({ data }) => {
           for (const row of data) {
             items.push({
-              id: items.length + 1, movieId: null, episodeId: null, claimedAt: null,
-              outcome: null, reasonKey: null, hostPath: null, settledAt: null, ...row,
+              id: items.length + 1,
+              movieId: null,
+              episodeId: null,
+              claimedAt: null,
+              outcome: null,
+              reasonKey: null,
+              hostPath: null,
+              settledAt: null,
+              ...row,
             });
           }
         }),
-        findMany: jest.fn(async ({ where }) => items.filter((i) => matchesItem(i, where))),
+        findMany: jest.fn(async ({ where }) =>
+          items.filter((i) => matchesItem(i, where)),
+        ),
         findUnique: jest.fn(async ({ where }) => {
           const item = items.find((i) => i.id === where.id);
           if (!item) return null;
-          return { ...item, movie: movies.find((m) => m.id === item.movieId) ?? null, episode: null };
+          return {
+            ...item,
+            movie: movies.find((m) => m.id === item.movieId) ?? null,
+            episode: null,
+          };
         }),
-        findUniqueOrThrow: jest.fn(async ({ where }) => items.find((i) => i.id === where.id)),
-        count: jest.fn(async ({ where }) => items.filter((i) => matchesItem(i, where)).length),
+        findUniqueOrThrow: jest.fn(async ({ where }) =>
+          items.find((i) => i.id === where.id),
+        ),
+        count: jest.fn(
+          async ({ where }) =>
+            items.filter((i) => matchesItem(i, where)).length,
+        ),
         updateMany: jest.fn(async ({ where, data }) => {
           const hit = items.filter((i) => matchesItem(i, where));
           hit.forEach((i) => Object.assign(i, data));
@@ -122,7 +168,9 @@ describe('LibraryTagsService', () => {
       },
       movie: {
         findMany: jest.fn(async () => movies),
-        findUnique: jest.fn(async ({ where }) => movies.find((m) => m.id === where.id) ?? null),
+        findUnique: jest.fn(
+          async ({ where }) => movies.find((m) => m.id === where.id) ?? null,
+        ),
       },
       episode: { findMany: jest.fn(async () => []), findUnique: jest.fn() },
       processJob: {
@@ -144,13 +192,15 @@ describe('LibraryTagsService', () => {
       { createClient } as never,
       {
         containerToHostPath: (_root: string, p: string) => `/host${p}`,
-        hostToContainerPath: (_root: string, p: string) => p.replace('/host', ''),
+        hostToContainerPath: (_root: string, p: string) =>
+          p.replace('/host', ''),
       } as never,
     );
   });
 
   const keyOf = (error: unknown) =>
-    ((error as HttpException).getResponse() as { i18n: { key: string } }).i18n.key;
+    ((error as HttpException).getResponse() as { i18n: { key: string } }).i18n
+      .key;
 
   it('refuses a second start while a run is RUNNING and creates nothing', async () => {
     await service.start();
@@ -198,7 +248,11 @@ describe('LibraryTagsService', () => {
 
     const details = await service.claim(1);
 
-    expect(details).toMatchObject({ id: 1, filePath: '/lib/a.mkv', tracks: [] });
+    expect(details).toMatchObject({
+      id: 1,
+      filePath: '/lib/a.mkv',
+      tracks: [],
+    });
     expect(items[0].claimedAt).not.toBeNull();
     expect(items[0].hostPath).toBe('/host/lib/a.mkv');
   });
@@ -214,8 +268,20 @@ describe('LibraryTagsService', () => {
       },
     ]);
     prisma.subtitleSearchAttempt.findMany.mockResolvedValue([
-      { providerFileName: 'subdivx:Movie.es.srt', provider: 'SUBDIVX', providerSubtitleId: '1', score: 1, framerateRatio: 1 },
-      { providerFileName: 'Other.en.srt', provider: 'OPENSUBTITLES', providerSubtitleId: '2', score: 2, framerateRatio: 1 },
+      {
+        providerFileName: 'subdivx:Movie.es.srt',
+        provider: 'SUBDIVX',
+        providerSubtitleId: '1',
+        score: 1,
+        framerateRatio: 1,
+      },
+      {
+        providerFileName: 'Other.en.srt',
+        provider: 'OPENSUBTITLES',
+        providerSubtitleId: '2',
+        score: 2,
+        framerateRatio: 1,
+      },
     ]);
     await service.start();
 
@@ -230,13 +296,18 @@ describe('LibraryTagsService', () => {
   describe('encode facts from the stored command', () => {
     const SVT = '-svtav1-params tune=0:scm=0';
     const claimWith = async (ffmpegCommand: string | null) => {
-      deliveringJob = ffmpegCommand === undefined ? null : { ffmpegCommand, updatedAt: new Date() };
+      deliveringJob =
+        ffmpegCommand === undefined
+          ? null
+          : { ffmpegCommand, updatedAt: new Date() };
       await service.start();
       return service.claim(1);
     };
 
     it('reports grainApplied true for a command with film-grain above zero', async () => {
-      const d = await claimWith(`ffmpeg -i in.mkv -c:v libsvtav1 -crf 22 -preset 4 ${SVT}:film-grain=8:film-grain-denoise=1 out.mkv`);
+      const d = await claimWith(
+        `ffmpeg -i in.mkv -c:v libsvtav1 -crf 22 -preset 4 ${SVT}:film-grain=8:film-grain-denoise=1 out.mkv`,
+      );
 
       expect(d.grainApplied).toBe(true);
       expect(d.deinterlaced).toBeNull();
@@ -250,7 +321,9 @@ describe('LibraryTagsService', () => {
     });
 
     it('reports deinterlaced true for a bwdif filter chain', async () => {
-      const d = await claimWith(`ffmpeg -i in.mkv -vf bwdif=mode=send_frame:parity=tff:deint=interlaced,scale=854:480 -c:v libsvtav1 -crf 24 -preset 4 ${SVT}:film-grain=0 out.mkv`);
+      const d = await claimWith(
+        `ffmpeg -i in.mkv -vf bwdif=mode=send_frame:parity=tff:deint=interlaced,scale=854:480 -c:v libsvtav1 -crf 24 -preset 4 ${SVT}:film-grain=0 out.mkv`,
+      );
 
       expect(d.deinterlaced).toBe(true);
       expect(d.grainApplied).toBe(false);
@@ -269,28 +342,43 @@ describe('LibraryTagsService', () => {
     busy.jobs = 1;
     await service.claim(1).catch(() => undefined);
 
-    await expect(service.finish(1, LibraryTagOutcome.MIGRATED, null)).resolves.toBe(true);
+    await expect(
+      service.finish(1, LibraryTagOutcome.MIGRATED, null),
+    ).resolves.toBe(true);
 
     expect(items[0].outcome).toBe('BUSY');
     expect(runs[0]).toMatchObject({ migrated: 0, busy: 1, processed: 1 });
   });
 
   it('counts a duplicate report once', async () => {
-    movies.push({ id: 2, tmdbId: 11, filePath: '/lib/b.mkv', mediaServerPresentAt: null });
+    movies.push({
+      id: 2,
+      tmdbId: 11,
+      filePath: '/lib/b.mkv',
+      mediaServerPresentAt: null,
+    });
     await service.start();
     await service.claim(1);
 
     await service.finish(1, LibraryTagOutcome.UNCHANGED, null);
     await service.finish(1, LibraryTagOutcome.UNCHANGED, null);
 
-    expect(runs[0]).toMatchObject({ unchanged: 1, processed: 1, status: 'RUNNING' });
+    expect(runs[0]).toMatchObject({
+      unchanged: 1,
+      processed: 1,
+      status: 'RUNNING',
+    });
   });
 
   it('completes the run when the last item settles', async () => {
     await service.start();
     await service.claim(1);
 
-    await service.finish(1, LibraryTagOutcome.FAILED, ERROR_KEYS.LIBRARY_TAGS_WRITE_FAILED);
+    await service.finish(
+      1,
+      LibraryTagOutcome.FAILED,
+      ERROR_KEYS.LIBRARY_TAGS_WRITE_FAILED,
+    );
 
     expect(runs[0].status).toBe('COMPLETED');
     expect(runs[0].finishedAt).not.toBeNull();
@@ -299,7 +387,12 @@ describe('LibraryTagsService', () => {
   });
 
   it('clears claims and re-enqueues unsettled items on worker boot', async () => {
-    movies.push({ id: 2, tmdbId: 11, filePath: '/lib/b.mkv', mediaServerPresentAt: null });
+    movies.push({
+      id: 2,
+      tmdbId: 11,
+      filePath: '/lib/b.mkv',
+      mediaServerPresentAt: null,
+    });
     await service.start();
     await service.claim(1);
     await service.finish(2, LibraryTagOutcome.UNCHANGED, null);
@@ -316,7 +409,9 @@ describe('LibraryTagsService', () => {
     await service.start();
     await service.claim(1);
 
-    await expect(service.finish(1, LibraryTagOutcome.MIGRATED, null)).resolves.toBe(true);
+    await expect(
+      service.finish(1, LibraryTagOutcome.MIGRATED, null),
+    ).resolves.toBe(true);
 
     expect(items[0].outcome).toBe('MIGRATED');
     expect(createClient).toHaveBeenCalled();

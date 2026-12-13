@@ -42,7 +42,9 @@ describe('MusicAlbumTitleService', () => {
         },
       ]),
       { getMap: async () => ({ ...h.settings }) } as unknown as SettingsService,
-      { stage: jest.fn().mockResolvedValue(null) } as unknown as MusicCoverService,
+      {
+        stage: jest.fn().mockResolvedValue(null),
+      } as unknown as MusicCoverService,
       h.convertQueue as unknown as MusicConvertQueueService,
       h.acquisition,
       {
@@ -90,7 +92,9 @@ describe('MusicAlbumTitleService', () => {
   });
 
   it('answers not_available to a user who does not own the album', async () => {
-    expect(await rejectionKey(set('Nuevo', STRANGER))).toBe(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
+    expect(await rejectionKey(set('Nuevo', STRANGER))).toBe(
+      ERROR_KEYS.MUSIC_NOT_AVAILABLE,
+    );
   });
 
   it('changes nothing for the current effective title or a reset with nothing to reset', async () => {
@@ -134,7 +138,10 @@ describe('MusicAlbumTitleService', () => {
 
     const album = await set('Nuevo');
 
-    expect(album).toMatchObject({ title: 'Canción animal', titleEdited: false });
+    expect(album).toMatchObject({
+      title: 'Canción animal',
+      titleEdited: false,
+    });
     expect(albumRow().titleOverride ?? null).toBeNull();
     expect(runs()).toHaveLength(1);
     expect(runs()[0]).toMatchObject({
@@ -146,7 +153,9 @@ describe('MusicAlbumTitleService', () => {
       renameOutcome: null,
     });
     expect(h.prisma.rows('musicAlbumRetagItem')).toHaveLength(0);
-    expect(h.convertQueue.enqueueAlbumRename.mock.calls).toEqual([[runs()[0].id]]);
+    expect(h.convertQueue.enqueueAlbumRename.mock.calls).toEqual([
+      [runs()[0].id],
+    ]);
   });
 
   it('queues a rename that restores the catalog title, with no hand title in the run', async () => {
@@ -166,7 +175,9 @@ describe('MusicAlbumTitleService', () => {
     await filed();
     await h.writeLibrary('Music/Soda Stereo/Nuevo/01 Other.flac');
 
-    expect(await rejectionKey(set('Nuevo'))).toBe(ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS);
+    expect(await rejectionKey(set('Nuevo'))).toBe(
+      ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS,
+    );
     expect(runs()).toHaveLength(0);
     expect(h.convertQueue.enqueueAlbumRename).not.toHaveBeenCalled();
   });
@@ -191,10 +202,18 @@ describe('MusicAlbumTitleService', () => {
   });
 
   it.each([
-    ['a track in flight', () => (h.tracks[0].status = 'DOWNLOADING'), ERROR_KEYS.MUSIC_RETAG_BUSY],
+    [
+      'a track in flight',
+      () => (h.tracks[0].status = 'DOWNLOADING'),
+      ERROR_KEYS.MUSIC_RETAG_BUSY,
+    ],
     [
       'an open retag',
-      () => h.prisma.seed('musicAlbumRetag', { albumId: h.album.id, requestedById: OWNER }),
+      () =>
+        h.prisma.seed('musicAlbumRetag', {
+          albumId: h.album.id,
+          requestedById: OWNER,
+        }),
       ERROR_KEYS.MUSIC_RETAG_RUNNING,
     ],
     [
@@ -202,22 +221,27 @@ describe('MusicAlbumTitleService', () => {
       () => h.prisma.seed('musicAlbumClean', { albumId: h.album.id }),
       ERROR_KEYS.MUSIC_CLEAN_RUNNING,
     ],
-  ])('refuses a rename while %s and writes nothing', async (_label, arrange, key) => {
-    await filed();
-    arrange();
-    const before = runs().length;
+  ])(
+    'refuses a rename while %s and writes nothing',
+    async (_label, arrange, key) => {
+      await filed();
+      arrange();
+      const before = runs().length;
 
-    expect(await rejectionKey(set('Nuevo'))).toBe(key);
+      expect(await rejectionKey(set('Nuevo'))).toBe(key);
 
-    expect(runs()).toHaveLength(before);
-    expect(h.convertQueue.enqueueAlbumRename).not.toHaveBeenCalled();
-  });
+      expect(runs()).toHaveLength(before);
+      expect(h.convertQueue.enqueueAlbumRename).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses an in-place title while busy and leaves the old title', async () => {
     await filed();
     h.tracks[0].status = 'DOWNLOADING';
 
-    expect(await rejectionKey(set('Canción animal?'))).toBe(ERROR_KEYS.MUSIC_RETAG_BUSY);
+    expect(await rejectionKey(set('Canción animal?'))).toBe(
+      ERROR_KEYS.MUSIC_RETAG_BUSY,
+    );
 
     expect(albumRow().titleOverride ?? null).toBeNull();
     expect(runs()).toHaveLength(0);

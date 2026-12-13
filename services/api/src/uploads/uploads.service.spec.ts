@@ -1,4 +1,11 @@
-import { mkdtemp, mkdir, writeFile, readFile, readdir, access } from 'node:fs/promises';
+import {
+  mkdtemp,
+  mkdir,
+  writeFile,
+  readFile,
+  readdir,
+  access,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -34,7 +41,12 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
   const MOVIE_ID = 2;
   const NEW_SOURCE_ID = 99;
 
-  type Row = { id: number; status: string; movieId: number | null; retiredAt?: Date | null };
+  type Row = {
+    id: number;
+    status: string;
+    movieId: number | null;
+    retiredAt?: Date | null;
+  };
   type JobRow = { id: number; mediaSourceId: number; status: string };
 
   function build(options: {
@@ -49,9 +61,12 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
 
     const prisma: any = {
       movie: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ id: MOVIE_ID, status: options.movieStatus ?? 'COMPLETED', filePath: options.possessed === false ? null : '/media/movies/x.mkv', mediaServerPresentAt: null }),
+        findUnique: jest.fn().mockResolvedValue({
+          id: MOVIE_ID,
+          status: options.movieStatus ?? 'COMPLETED',
+          filePath: options.possessed === false ? null : '/media/movies/x.mkv',
+          mediaServerPresentAt: null,
+        }),
         update: jest.fn().mockResolvedValue({}),
       },
       mediaSource: {
@@ -129,36 +144,52 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
             row.retiredAt == null,
         );
         return alreadyWon
-          ? { outcome: 'SUPERSEDED' as const, message: `ignorado: mediaSource ${mediaSourceId} superado por otro source de este target` }
-          : { outcome: 'WON' as const, message: `ganador: mediaSource ${mediaSourceId}, 0 pausado(s)` };
+          ? {
+              outcome: 'SUPERSEDED' as const,
+              message: `ignorado: mediaSource ${mediaSourceId} superado por otro source de este target`,
+            }
+          : {
+              outcome: 'WON' as const,
+              message: `ganador: mediaSource ${mediaSourceId}, 0 pausado(s)`,
+            };
       }),
       // Spec 087, REQ-2
       hasDeliveredSource: jest.fn().mockResolvedValue(false),
       // Spec 090, REQ-4
-      demoteDeliveredSources: jest.fn(async (target: Record<string, number>, _reason: string) => {
-        const key = Object.keys(target)[0] as keyof Row;
-        const candidates = rows.filter(
-          (row) => row[key] === target[key as string] && row.status === 'SCANNED' && row.retiredAt == null,
-        );
-        let count = 0;
-        for (const row of candidates) {
-          const jobs = jobRows.filter((job) => job.mediaSourceId === row.id);
-          const active = jobs.some((job) => ['WAITING', 'QUEUED', 'ENCODING'].includes(job.status));
-          const completed = jobs.some((job) => job.status === 'COMPLETED');
-          if (!active && completed) {
-            row.retiredAt = new Date();
-            count++;
+      demoteDeliveredSources: jest.fn(
+        async (target: Record<string, number>, _reason: string) => {
+          const key = Object.keys(target)[0] as keyof Row;
+          const candidates = rows.filter(
+            (row) =>
+              row[key] === target[key as string] &&
+              row.status === 'SCANNED' &&
+              row.retiredAt == null,
+          );
+          let count = 0;
+          for (const row of candidates) {
+            const jobs = jobRows.filter((job) => job.mediaSourceId === row.id);
+            const active = jobs.some((job) =>
+              ['WAITING', 'QUEUED', 'ENCODING'].includes(job.status),
+            );
+            const completed = jobs.some((job) => job.status === 'COMPLETED');
+            if (!active && completed) {
+              row.retiredAt = new Date();
+              count++;
+            }
           }
-        }
-        return count;
-      }),
+          return count;
+        },
+      ),
     };
 
     const queue = { addSourceReady: jest.fn().mockResolvedValue(undefined) };
-    const titleStatus = { recomputeMovie: jest.fn().mockResolvedValue(undefined), recomputeEpisode: jest.fn().mockResolvedValue(undefined) };
+    const titleStatus = {
+      recomputeMovie: jest.fn().mockResolvedValue(undefined),
+      recomputeEpisode: jest.fn().mockResolvedValue(undefined),
+    };
 
     const service = new UploadsService(
-      prisma as any,
+      prisma,
       { getMap: jest.fn().mockResolvedValue({ path_downloads: '.' }) } as any,
       { resolveFromRoot: jest.fn(async () => downloadsRoot) } as any,
       queue as any,
@@ -275,7 +306,7 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
   // title never moved. Restore that guard and this case goes red, because
   // `isReplaceAuthorised` is stubbed `false` on purpose — a target that was
   // never COMPLETED has no replace ticket to authorise.
-  describe('REQ-6/REQ-7: an upload always wins its target\'s race, authorised or not', () => {
+  describe("REQ-6/REQ-7: an upload always wins its target's race, authorised or not", () => {
     it('demotes a SCANNED sibling and moves the title to ENCODING even with no replace authorisation', async () => {
       const { service, prisma, queue, rows, titleStatus } = build({
         replaceAuthorised: false,
@@ -307,8 +338,12 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
         await stageUpload('upload-no-ignorado'),
       );
 
-      const results = await Promise.all(downloads.resolveRace.mock.results.map((r) => r.value));
-      expect(results.every((r: { outcome: string }) => r.outcome === 'WON')).toBe(true);
+      const results = await Promise.all(
+        downloads.resolveRace.mock.results.map((r) => r.value),
+      );
+      expect(
+        results.every((r: { outcome: string }) => r.outcome === 'WON'),
+      ).toBe(true);
     });
   });
 
@@ -409,7 +444,9 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
       });
 
       await expect(
-        (service as any).handleUploadFinish(await stageUpload('upload-loses-own-race')),
+        (service as any).handleUploadFinish(
+          await stageUpload('upload-loses-own-race'),
+        ),
       ).rejects.toMatchObject({
         status_code: 409,
         body: expect.stringContaining(ERROR_KEYS.UPLOAD_SUPERSEDED),
@@ -434,20 +471,26 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
         replaceAuthorised: true,
         existing: [],
       });
-      downloads.resolveRace.mockImplementation(async (mediaSourceId: number) => {
-        const row = rows.find((candidate) => candidate.id === mediaSourceId)!;
-        row.status = 'ERROR';
-        return {
-          outcome: 'SUPERSEDED' as const,
-          message: `ignorado: mediaSource ${mediaSourceId} superado por otro source de este target`,
-        };
-      });
+      downloads.resolveRace.mockImplementation(
+        async (mediaSourceId: number) => {
+          const row = rows.find((candidate) => candidate.id === mediaSourceId)!;
+          row.status = 'ERROR';
+          return {
+            outcome: 'SUPERSEDED' as const,
+            message: `ignorado: mediaSource ${mediaSourceId} superado por otro source de este target`,
+          };
+        },
+      );
 
       await expect(
-        (service as any).handleUploadFinish(await stageUpload('upload-orphan-must-error')),
+        (service as any).handleUploadFinish(
+          await stageUpload('upload-orphan-must-error'),
+        ),
       ).rejects.toMatchObject({ status_code: 409 });
 
-      expect(rows.find((row) => row.id === NEW_SOURCE_ID)!.status).toBe('ERROR');
+      expect(rows.find((row) => row.id === NEW_SOURCE_ID)!.status).toBe(
+        'ERROR',
+      );
     });
   });
 });
@@ -490,14 +533,25 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     music?: { downloadPath: string } | null;
   }) {
     const prisma: any = {
-      mediaSource: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn() },
+      mediaSource: {
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        findMany: jest.fn(),
+      },
       movie: { findUnique: jest.fn(), update: jest.fn() },
       episode: { findUnique: jest.fn(), update: jest.fn() },
       $transaction: jest.fn(),
     };
     const uploadTickets = {
-      getUploadOwner: jest.fn().mockResolvedValue(options.ownerId === undefined ? OWNER_ID : options.ownerId),
-      verifyAndSpend: jest.fn().mockResolvedValue({ userId: OWNER_ID, force: false }),
+      getUploadOwner: jest
+        .fn()
+        .mockResolvedValue(
+          options.ownerId === undefined ? OWNER_ID : options.ownerId,
+        ),
+      verifyAndSpend: jest
+        .fn()
+        .mockResolvedValue({ userId: OWNER_ID, force: false }),
       markUploadOwner: jest.fn().mockResolvedValue(undefined),
     };
     const downloads = { resolveRace: jest.fn() };
@@ -506,11 +560,19 @@ describe('UploadsService session branch (season multi-file upload)', () => {
       findOpenSeasonSession: jest.fn().mockResolvedValue(options.session),
       findOpenMusicSession: jest.fn().mockResolvedValue(options.music ?? null),
     };
-    const titleStatus = { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() };
+    const titleStatus = {
+      recomputeMovie: jest.fn(),
+      recomputeEpisode: jest.fn(),
+    };
     // Real containment semantics over the temp root, not a constant answer.
     const mediaRoots = {
-      resolveFromRoot: jest.fn(async (_id: string, p: string) => (p === '.' ? downloadsRoot : join(downloadsRoot, p))),
-      isInsideRoot: jest.fn(async (_id: string, p: string) => p === downloadsRoot || p.startsWith(downloadsRoot + '/')),
+      resolveFromRoot: jest.fn(async (_id: string, p: string) =>
+        p === '.' ? downloadsRoot : join(downloadsRoot, p),
+      ),
+      isInsideRoot: jest.fn(
+        async (_id: string, p: string) =>
+          p === downloadsRoot || p.startsWith(downloadsRoot + '/'),
+      ),
     };
 
     const service = new UploadsService(
@@ -523,27 +585,49 @@ describe('UploadsService session branch (season multi-file upload)', () => {
       titleStatus as any,
       sessions as any,
     );
-    return { service, prisma, queue, downloads, sessions, uploadTickets, titleStatus };
+    return {
+      service,
+      prisma,
+      queue,
+      downloads,
+      sessions,
+      uploadTickets,
+      titleStatus,
+    };
   }
 
-  async function stage(uploadId: string, filename: string, extra: Record<string, string> = {}) {
+  async function stage(
+    uploadId: string,
+    filename: string,
+    extra: Record<string, string> = {},
+  ) {
     const staged = join(downloadsRoot, 'uploads', uploadId);
     await mkdir(join(downloadsRoot, 'uploads'), { recursive: true });
     await writeFile(staged, `bytes-${uploadId}`);
     return {
       id: uploadId,
-      metadata: { mediaSourceId: String(SESSION_ID), filename, ...extra } as Record<string, string>,
+      metadata: {
+        mediaSourceId: String(SESSION_ID),
+        filename,
+        ...extra,
+      } as Record<string, string>,
       storage: { path: staged },
     };
   }
 
-  const exists = (p: string) => access(p).then(() => true, () => false);
+  const exists = (p: string) =>
+    access(p).then(
+      () => true,
+      () => false,
+    );
 
   it('refuses a session whose downloadPath escapes the downloads root, before any write', async () => {
     const { service } = build({ session: { downloadPath: outsideRoot } });
     const upload = await stage('up-escape', 'e01.mkv');
 
-    await expect((service as any).handleUploadFinish(upload)).rejects.toMatchObject({
+    await expect(
+      (service as any).handleUploadFinish(upload),
+    ).rejects.toMatchObject({
       status_code: 409,
       body: expect.stringContaining(ERROR_KEYS.UPLOAD_SESSION_CLOSED),
     });
@@ -560,16 +644,25 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     await (service as any).handleUploadFinish(first);
     await (service as any).handleUploadFinish(second);
 
-    expect((await readdir(sessionDir)).sort()).toEqual(['episode.mkv', 'episode.up-second.mkv']);
-    expect(await readFile(join(sessionDir, 'episode.mkv'), 'utf8')).toBe('bytes-up-first');
-    expect(await readFile(join(sessionDir, 'episode.up-second.mkv'), 'utf8')).toBe('bytes-up-second');
+    expect((await readdir(sessionDir)).sort()).toEqual([
+      'episode.mkv',
+      'episode.up-second.mkv',
+    ]);
+    expect(await readFile(join(sessionDir, 'episode.mkv'), 'utf8')).toBe(
+      'bytes-up-first',
+    );
+    expect(
+      await readFile(join(sessionDir, 'episode.up-second.mkv'), 'utf8'),
+    ).toBe('bytes-up-second');
   });
 
   it('answers 409 session_closed when the session was closed or deleted mid-upload', async () => {
     const { service } = build({ session: null });
     const upload = await stage('up-closed', 'e02.mkv');
 
-    await expect((service as any).handleUploadFinish(upload)).rejects.toMatchObject({
+    await expect(
+      (service as any).handleUploadFinish(upload),
+    ).rejects.toMatchObject({
       status_code: 409,
       body: expect.stringContaining(ERROR_KEYS.UPLOAD_SESSION_CLOSED),
     });
@@ -579,9 +672,14 @@ describe('UploadsService session branch (season multi-file upload)', () => {
   });
 
   it('answers 409 session_closed when the upload has no recorded owner', async () => {
-    const { service, sessions } = build({ session: { downloadPath: sessionDir }, ownerId: null });
+    const { service, sessions } = build({
+      session: { downloadPath: sessionDir },
+      ownerId: null,
+    });
 
-    await expect((service as any).handleUploadFinish(await stage('up-orphan', 'e03.mkv'))).rejects.toMatchObject({
+    await expect(
+      (service as any).handleUploadFinish(await stage('up-orphan', 'e03.mkv')),
+    ).rejects.toMatchObject({
       status_code: 409,
     });
     expect(sessions.findOpenSeasonSession).not.toHaveBeenCalled();
@@ -591,26 +689,37 @@ describe('UploadsService session branch (season multi-file upload)', () => {
   it.each([
     ['movieId', { movieId: '2' }],
     ['episodeId', { episodeId: '5' }],
-  ])('rejects mediaSourceId together with %s as 400 metadata_incomplete, on create and on finish', async (_n, extra) => {
-    const { service, uploadTickets, sessions } = build({ session: { downloadPath: sessionDir } });
-    const upload = await stage('up-mixed', 'e04.mkv', extra);
+  ])(
+    'rejects mediaSourceId together with %s as 400 metadata_incomplete, on create and on finish',
+    async (_n, extra) => {
+      const { service, uploadTickets, sessions } = build({
+        session: { downloadPath: sessionDir },
+      });
+      const upload = await stage('up-mixed', 'e04.mkv', extra);
 
-    await expect((service as any).handleUploadFinish(upload)).rejects.toMatchObject({ status_code: 400 });
+      await expect(
+        (service as any).handleUploadFinish(upload),
+      ).rejects.toMatchObject({ status_code: 400 });
 
-    const req = new Request('http://x/uploads', { headers: { authorization: 'Bearer t' } });
-    await expect(service.onUploadCreate(req, upload)).rejects.toMatchObject({
-      status_code: 400,
-      body: expect.stringContaining(ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE),
-    });
+      const req = new Request('http://x/uploads', {
+        headers: { authorization: 'Bearer t' },
+      });
+      await expect(service.onUploadCreate(req, upload)).rejects.toMatchObject({
+        status_code: 400,
+        body: expect.stringContaining(ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE),
+      });
 
-    // A malformed create must not burn the ticket or touch the session.
-    expect(uploadTickets.verifyAndSpend).not.toHaveBeenCalled();
-    expect(sessions.findOpenSeasonSession).not.toHaveBeenCalled();
-    expect(await exists(upload.storage.path)).toBe(true);
-  });
+      // A malformed create must not burn the ticket or touch the session.
+      expect(uploadTickets.verifyAndSpend).not.toHaveBeenCalled();
+      expect(sessions.findOpenSeasonSession).not.toHaveBeenCalled();
+      expect(await exists(upload.storage.path)).toBe(true);
+    },
+  );
 
   it('creates no MediaSource, resolves no race and enqueues nothing when a session file finishes', async () => {
-    const { service, prisma, downloads, queue } = build({ session: { downloadPath: sessionDir } });
+    const { service, prisma, downloads, queue } = build({
+      session: { downloadPath: sessionDir },
+    });
 
     await (service as any).handleUploadFinish(await stage('up-ok', 'e05.mkv'));
 
@@ -633,9 +742,17 @@ describe('UploadsService session branch (season multi-file upload)', () => {
       ['cover.jpg', false],
       ['notes.txt', false],
     ])('on create, %s is accepted: %s', async (filename, accepted) => {
-      const { service, uploadTickets } = build({ session: null, music: { downloadPath: MUSIC_DIR } });
-      const req = new Request('http://x/uploads', { headers: { authorization: 'Bearer t' } });
-      const upload = { id: 'up-c', metadata: { mediaSourceId: String(SESSION_ID), filename } };
+      const { service, uploadTickets } = build({
+        session: null,
+        music: { downloadPath: MUSIC_DIR },
+      });
+      const req = new Request('http://x/uploads', {
+        headers: { authorization: 'Bearer t' },
+      });
+      const upload = {
+        id: 'up-c',
+        metadata: { mediaSourceId: String(SESSION_ID), filename },
+      };
 
       const result = service.onUploadCreate(req, upload);
 
@@ -651,9 +768,14 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     it('on finish, moves a .flac into the album session folder, resolved under the downloads root', async () => {
       const dir = join(downloadsRoot, MUSIC_DIR);
       await mkdir(dir, { recursive: true });
-      const { service } = build({ session: null, music: { downloadPath: MUSIC_DIR } });
+      const { service } = build({
+        session: null,
+        music: { downloadPath: MUSIC_DIR },
+      });
 
-      await (service as any).handleUploadFinish(await stage('up-flac', '01 track.flac'));
+      await (service as any).handleUploadFinish(
+        await stage('up-flac', '01 track.flac'),
+      );
 
       expect(await readdir(dir)).toEqual(['01 track.flac']);
     });
@@ -661,10 +783,15 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     it('on finish, refuses a .jpg with 415 and leaves the session folder empty', async () => {
       const dir = join(downloadsRoot, MUSIC_DIR);
       await mkdir(dir, { recursive: true });
-      const { service } = build({ session: null, music: { downloadPath: MUSIC_DIR } });
+      const { service } = build({
+        session: null,
+        music: { downloadPath: MUSIC_DIR },
+      });
       const upload = await stage('up-jpg', 'cover.jpg');
 
-      await expect((service as any).handleUploadFinish(upload)).rejects.toMatchObject({ status_code: 415 });
+      await expect(
+        (service as any).handleUploadFinish(upload),
+      ).rejects.toMatchObject({ status_code: 415 });
 
       expect(await readdir(dir)).toEqual([]);
       expect(await exists(upload.storage.path)).toBe(true);

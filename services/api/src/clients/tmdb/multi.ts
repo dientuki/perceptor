@@ -4,7 +4,9 @@ import { TmdbMultiSearchResult } from './types';
 import { posterUrl } from './client';
 
 // https://developer.themoviedb.org/reference/search-multi
-export function mapMultiSearchResults(rows: TmdbMultiSearchResult[]): MediaSearchResult[] {
+export function mapMultiSearchResults(
+  rows: TmdbMultiSearchResult[],
+): MediaSearchResult[] {
   const results: MediaSearchResult[] = [];
 
   for (const row of rows) {

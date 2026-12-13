@@ -10,7 +10,9 @@ import { mapMultiSearchResults } from './multi';
 import { TmdbMultiSearchResult } from './types';
 import { MEDIA_TYPE } from '@/types/media';
 
-function movieRow(overrides: Partial<TmdbMultiSearchResult> = {}): TmdbMultiSearchResult {
+function movieRow(
+  overrides: Partial<TmdbMultiSearchResult> = {},
+): TmdbMultiSearchResult {
   return {
     media_type: 'movie',
     id: 1,
@@ -23,7 +25,9 @@ function movieRow(overrides: Partial<TmdbMultiSearchResult> = {}): TmdbMultiSear
   };
 }
 
-function showRow(overrides: Partial<TmdbMultiSearchResult> = {}): TmdbMultiSearchResult {
+function showRow(
+  overrides: Partial<TmdbMultiSearchResult> = {},
+): TmdbMultiSearchResult {
   return {
     media_type: 'tv',
     id: 2,
@@ -62,7 +66,13 @@ describe('mapMultiSearchResults', () => {
 
   it('drops a person row', () => {
     const results = mapMultiSearchResults([
-      { media_type: 'person', id: 3, poster_path: null, original_language: 'en', overview: '' },
+      {
+        media_type: 'person',
+        id: 3,
+        poster_path: null,
+        original_language: 'en',
+        overview: '',
+      },
     ]);
 
     expect(results).toEqual([]);
@@ -98,12 +108,18 @@ describe('mapMultiSearchResults', () => {
   it('preserves catalog order across survivors, dropping non-survivors in place', () => {
     const results = mapMultiSearchResults([
       movieRow({ id: 1, title: 'Film One' }),
-      { media_type: 'person', id: 99, poster_path: null, original_language: 'en', overview: '' },
+      {
+        media_type: 'person',
+        id: 99,
+        poster_path: null,
+        original_language: 'en',
+        overview: '',
+      },
       showRow({ id: 2, name: 'Show One' }),
       movieRow({ id: 3, title: 'Film Two' }),
     ]);
 
-    expect(results.map(r => r.id)).toEqual([1, 2, 3]);
+    expect(results.map((r) => r.id)).toEqual([1, 2, 3]);
   });
 
   it('yields posterUrl === null for a null poster_path, not a broken URL', () => {

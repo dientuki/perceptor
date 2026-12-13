@@ -50,6 +50,7 @@ import type {
   MusicTrack,
   MusicTrackCandidate,
   MusicTrackCorrectionResult,
+  YoutubeDiscSegmentInput,
 } from "@/types/music";
 import { MUSIC_DISC_ERROR_KEYS } from "@/types/music";
 
@@ -304,6 +305,15 @@ const MUSIC_ALBUM_QUERY = `
         segmentSource
         videoDurationMs
         tracksDurationMs
+        reviewSegments {
+          position
+          trackTitle
+          trackDurationMs
+          toleranceMs
+          startMs
+          endMs
+        }
+        segmentsReviewed
         youtubePlaylistId
         youtubeUrl
         state
@@ -446,6 +456,26 @@ const SET_MUSIC_ALBUM_DISC_YOUTUBE_PLAYLIST_MUTATION = `
 const CONFIRM_MUSIC_ALBUM_DISC_VIDEO_DURATIONS_MUTATION = `
   mutation ConfirmMusicAlbumDiscVideoDurations($albumId: Int!, $discNumber: Int!) {
     confirmMusicAlbumDiscVideoDurations(albumId: $albumId, discNumber: $discNumber) {
+      discNumber
+      state
+    }
+  }
+`;
+
+// Spec 162, REQ-19
+const CONFIRM_MUSIC_ALBUM_DISC_VIDEO_SEGMENTS_MUTATION = `
+  mutation ConfirmMusicAlbumDiscVideoSegments(
+    $albumId: Int!
+    $discNumber: Int!
+    $segments: [YoutubeDiscSegmentInput!]!
+    $acceptOutOfWindow: Boolean
+  ) {
+    confirmMusicAlbumDiscVideoSegments(
+      albumId: $albumId
+      discNumber: $discNumber
+      segments: $segments
+      acceptOutOfWindow: $acceptOutOfWindow
+    ) {
       discNumber
       state
     }
@@ -895,6 +925,31 @@ export async function confirmMusicAlbumDiscVideoDurationsAction(
     return { error: result.error, errorKey: result.errorKey ?? null };
   }
   if (!result.data.confirmMusicAlbumDiscVideoDurations) {
+    return { ...(await connectionFailed()), errorKey: null };
+  }
+  revalidatePath(`/music/albums/${albumId}`);
+  return { success: true };
+}
+
+// Spec 162, REQ-19
+export async function confirmMusicAlbumDiscVideoSegmentsAction(
+  albumId: string,
+  discNumber: number,
+  segments: YoutubeDiscSegmentInput[],
+  acceptOutOfWindow: boolean,
+): Promise<MusicDiscVideoActionResult> {
+  const result = await runMutation<{
+    confirmMusicAlbumDiscVideoSegments: { state: string } | null;
+  }>(CONFIRM_MUSIC_ALBUM_DISC_VIDEO_SEGMENTS_MUTATION, {
+    albumId: Number(albumId),
+    discNumber,
+    segments,
+    ...(acceptOutOfWindow ? { acceptOutOfWindow } : {}),
+  });
+  if ("error" in result) {
+    return { error: result.error, errorKey: result.errorKey ?? null };
+  }
+  if (!result.data.confirmMusicAlbumDiscVideoSegments) {
     return { ...(await connectionFailed()), errorKey: null };
   }
   revalidatePath(`/music/albums/${albumId}`);

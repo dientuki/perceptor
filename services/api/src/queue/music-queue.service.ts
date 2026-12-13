@@ -134,7 +134,9 @@ export class MusicQueueService implements OnModuleDestroy {
   }
 
   async hasDiscVideoJob(discVideoDownloadId: number): Promise<boolean> {
-    const job = await this.queue.getJob(musicDiscVideoJobId(discVideoDownloadId));
+    const job = await this.queue.getJob(
+      musicDiscVideoJobId(discVideoDownloadId),
+    );
     return job != null;
   }
 

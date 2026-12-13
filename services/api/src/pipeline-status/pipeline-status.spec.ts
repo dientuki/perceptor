@@ -91,7 +91,11 @@ describe('deriveSourceStatus', () => {
 
   it('never throws for any combination — the derivation is total', () => {
     expect(() =>
-      deriveSourceStatus({ sourceStatus: 'PENDING', jobs: [], live: undefined }),
+      deriveSourceStatus({
+        sourceStatus: 'PENDING',
+        jobs: [],
+        live: undefined,
+      }),
     ).not.toThrow();
   });
 
@@ -117,7 +121,7 @@ describe('deriveSourceStatus', () => {
     });
   });
 
-  it('surfaces the ENCODING job\'s own speed (REQ-10)', () => {
+  it("surfaces the ENCODING job's own speed (REQ-10)", () => {
     // Rule 3, the only rule allowed to return a non-null encodeSpeed. If the field were computed
     // from the whole ACTIVE_ENCODE_STATUSES set (including WAITING/QUEUED jobs with no speed of
     // their own) rather than only jobs actually ENCODING, this would still pass here — the next
@@ -131,7 +135,7 @@ describe('deriveSourceStatus', () => {
     expect(result.encodeSpeed).toBe(1.23);
   });
 
-  it('never surfaces a COMPLETED job\'s stale stored speed (REQ-10)', () => {
+  it("never surfaces a COMPLETED job's stale stored speed (REQ-10)", () => {
     // The same job, now COMPLETED, with the exact stored encodeSpeed value untouched — a job that
     // finished still carries whatever multiplier it last wrote. If Rule 2 (or any rule outside
     // Rule 3) read encodeSpeed off the jobs instead of hardcoding null, this would wrongly surface
@@ -214,10 +218,18 @@ describe('deriveTitleStatus', () => {
     // stale stored status as an input, which would always win the max against the honest PAUSED
     // reading. Seeding at MISSING unconditionally and reading only the live rows is what lets
     // this answer actually go down.
-    const downloading = deriveTitleStatus({ ...noPossession, sources: [{ status: 'DOWNLOADING' }], jobs: [] });
+    const downloading = deriveTitleStatus({
+      ...noPossession,
+      sources: [{ status: 'DOWNLOADING' }],
+      jobs: [],
+    });
     expect(downloading).toBe('DOWNLOADING');
 
-    const pausedAfter = deriveTitleStatus({ ...noPossession, sources: [{ status: 'PAUSED' }], jobs: [] });
+    const pausedAfter = deriveTitleStatus({
+      ...noPossession,
+      sources: [{ status: 'PAUSED' }],
+      jobs: [],
+    });
     expect(pausedAfter).toBe('PAUSED');
   });
 
@@ -291,14 +303,23 @@ describe('deriveTitleStatus', () => {
     ).toBe('ENCODING');
   });
 
-  it.each(['WAITING', 'QUEUED'] as const)('lifts a %s job to ENCODING (REQ-17)', (status) => {
-    expect(deriveTitleStatus({ ...noPossession, sources: [], jobs: [{ status }] })).toBe('ENCODING');
-  });
+  it.each(['WAITING', 'QUEUED'] as const)(
+    'lifts a %s job to ENCODING (REQ-17)',
+    (status) => {
+      expect(
+        deriveTitleStatus({ ...noPossession, sources: [], jobs: [{ status }] }),
+      ).toBe('ENCODING');
+    },
+  );
 
   it('lifts a READY source with no jobs to DOWNLOADED (REQ-17)', () => {
-    expect(deriveTitleStatus({ ...noPossession, sources: [{ status: 'READY' }], jobs: [] })).toBe(
-      'DOWNLOADED',
-    );
+    expect(
+      deriveTitleStatus({
+        ...noPossession,
+        sources: [{ status: 'READY' }],
+        jobs: [],
+      }),
+    ).toBe('DOWNLOADED');
   });
 
   it('resolves an episode with empty mediaSources and an ENCODING job to ENCODING, not MISSING', () => {
@@ -315,7 +336,11 @@ describe('deriveTitleStatus', () => {
   });
 
   it('seeds at MISSING with no possession, no sources and no jobs', () => {
-    const result = deriveTitleStatus({ ...noPossession, sources: [], jobs: [] });
+    const result = deriveTitleStatus({
+      ...noPossession,
+      sources: [],
+      jobs: [],
+    });
     expect(result).toBe('MISSING');
   });
 
@@ -341,7 +366,13 @@ describe('isLiftedBySeasonPack', () => {
   const aired = new Date('2026-09-01T00:00:00Z');
   const future = new Date('2026-10-01T00:00:00Z');
 
-  const UNSCANNED_STATUSES: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING', 'PAUSED', 'READY'];
+  const UNSCANNED_STATUSES: SourceStatus[] = [
+    'PENDING',
+    'QUEUED',
+    'DOWNLOADING',
+    'PAUSED',
+    'READY',
+  ];
 
   for (const status of UNSCANNED_STATUSES) {
     it(`lifts an aired episode when a season source is ${status}`, () => {
@@ -350,7 +381,9 @@ describe('isLiftedBySeasonPack', () => {
   }
 
   it('does not lift when every season source is SCANNED', () => {
-    expect(isLiftedBySeasonPack([{ status: 'SCANNED' }], aired, now)).toBe(false);
+    expect(isLiftedBySeasonPack([{ status: 'SCANNED' }], aired, now)).toBe(
+      false,
+    );
   });
 
   it('does not lift when every season source is ERROR', () => {
@@ -362,15 +395,21 @@ describe('isLiftedBySeasonPack', () => {
   });
 
   it('does not lift an episode whose releaseDate is still in the future', () => {
-    expect(isLiftedBySeasonPack([{ status: 'DOWNLOADING' }], future, now)).toBe(false);
+    expect(isLiftedBySeasonPack([{ status: 'DOWNLOADING' }], future, now)).toBe(
+      false,
+    );
   });
 
   it('does not lift an episode with a null releaseDate', () => {
-    expect(isLiftedBySeasonPack([{ status: 'DOWNLOADING' }], null, now)).toBe(false);
+    expect(isLiftedBySeasonPack([{ status: 'DOWNLOADING' }], null, now)).toBe(
+      false,
+    );
   });
 
   it('lifts an episode whose releaseDate equals now exactly', () => {
-    expect(isLiftedBySeasonPack([{ status: 'DOWNLOADING' }], now, now)).toBe(true);
+    expect(isLiftedBySeasonPack([{ status: 'DOWNLOADING' }], now, now)).toBe(
+      true,
+    );
   });
 });
 
@@ -381,7 +420,10 @@ describe('deriveEpisodeStatus', () => {
   const now = new Date('2026-09-16T00:00:00Z');
   const aired = new Date('2026-09-01T00:00:00Z');
   const future = new Date('2026-10-01T00:00:00Z');
-  const episode = (releaseDate: Date | null, over: Partial<ReturnType<typeof base>> = {}) => ({
+  const episode = (
+    releaseDate: Date | null,
+    over: Partial<ReturnType<typeof base>> = {},
+  ) => ({
     ...base(releaseDate),
     ...over,
   });
@@ -391,16 +433,22 @@ describe('deriveEpisodeStatus', () => {
       mediaServerPresentAt: null as Date | null,
       releaseDate,
       mediaSources: [] as { status: SourceStatus }[],
-      processJobs: [] as { status: 'WAITING' | 'QUEUED' | 'ENCODING' | 'COMPLETED' | 'ERROR' }[],
+      processJobs: [] as {
+        status: 'WAITING' | 'QUEUED' | 'ENCODING' | 'COMPLETED' | 'ERROR';
+      }[],
     };
   }
 
   it('lifts an aired episode to QUEUED while a season pack is in flight', () => {
-    expect(deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(aired), now)).toBe('QUEUED');
+    expect(
+      deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(aired), now),
+    ).toBe('QUEUED');
   });
 
   it('leaves an unaired episode MISSING despite an in-flight season pack', () => {
-    expect(deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(future), now)).toBe('MISSING');
+    expect(
+      deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(future), now),
+    ).toBe('MISSING');
   });
 
   it('lets possession win over a lift when the pack is not in flight', () => {
@@ -415,7 +463,11 @@ describe('deriveEpisodeStatus', () => {
 
   it('lifts nothing when the season sources are SCANNED or ERROR', () => {
     expect(
-      deriveEpisodeStatus([{ status: 'SCANNED' }, { status: 'ERROR' }], episode(aired), now),
+      deriveEpisodeStatus(
+        [{ status: 'SCANNED' }, { status: 'ERROR' }],
+        episode(aired),
+        now,
+      ),
     ).toBe('MISSING');
   });
 });
@@ -508,19 +560,27 @@ describe('isRaceWinner', () => {
   });
 
   it('does not count a SCANNED source whose every job failed', () => {
-    expect(isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'ERROR' }])).toBe(false);
+    expect(
+      isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'ERROR' }]),
+    ).toBe(false);
   });
 
   it('counts a SCANNED source with a failed job but another still encoding', () => {
-    expect(isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'ENCODING' }])).toBe(true);
+    expect(
+      isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'ENCODING' }]),
+    ).toBe(true);
   });
 
   it('counts a partial pack with a failed job and a waiting job as the winner', () => {
-    expect(isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'WAITING' }])).toBe(true);
+    expect(
+      isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'WAITING' }]),
+    ).toBe(true);
   });
 
   it('counts a SCANNED source with a failed job and a completed job as not the winner', () => {
-    expect(isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'COMPLETED' }])).toBe(false);
+    expect(
+      isRaceWinner('SCANNED', [{ status: 'ERROR' }, { status: 'COMPLETED' }]),
+    ).toBe(false);
   });
 
   it.each(['PENDING', 'QUEUED', 'DOWNLOADING', 'PAUSED', 'ERROR'] as const)(
@@ -548,15 +608,20 @@ describe('isRaceWinner', () => {
 // never asked to interrupt (Spec 087, REQ-2 REQ-4).
 describe('isDeliveredSource', () => {
   it('counts a SCANNED source whose every job completed as delivered', () => {
-    expect(isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }, { status: 'COMPLETED' }])).toBe(
-      true,
-    );
+    expect(
+      isDeliveredSource('SCANNED', [
+        { status: 'COMPLETED' },
+        { status: 'COMPLETED' },
+      ]),
+    ).toBe(true);
   });
 
   it.each(['WAITING', 'QUEUED', 'ENCODING'] as const)(
     'does not count a SCANNED source with a %s job as delivered',
     (status) => {
-      expect(isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }, { status }])).toBe(false);
+      expect(
+        isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }, { status }]),
+      ).toBe(false);
     },
   );
 
@@ -564,7 +629,14 @@ describe('isDeliveredSource', () => {
     expect(isDeliveredSource('SCANNED', [])).toBe(false);
   });
 
-  it.each(['READY', 'DOWNLOADING', 'PAUSED', 'PENDING', 'QUEUED', 'ERROR'] as const)(
+  it.each([
+    'READY',
+    'DOWNLOADING',
+    'PAUSED',
+    'PENDING',
+    'QUEUED',
+    'ERROR',
+  ] as const)(
     'does not count a %s source as delivered, with or without jobs',
     (status) => {
       expect(isDeliveredSource(status, [])).toBe(false);
@@ -573,24 +645,34 @@ describe('isDeliveredSource', () => {
   );
 
   it('does not count a SCANNED source whose every job failed as delivered', () => {
-    expect(isDeliveredSource('SCANNED', [{ status: 'ERROR' }, { status: 'ERROR' }])).toBe(false);
+    expect(
+      isDeliveredSource('SCANNED', [{ status: 'ERROR' }, { status: 'ERROR' }]),
+    ).toBe(false);
   });
 
   // Spec 090, REQ-3
   it('does not count a retired SCANNED source with completed jobs as delivered', () => {
     expect(
-      isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }], new Date(2026, 0, 1)),
+      isDeliveredSource(
+        'SCANNED',
+        [{ status: 'COMPLETED' }],
+        new Date(2026, 0, 1),
+      ),
     ).toBe(false);
   });
 
   it('still counts a non-retired SCANNED source with completed jobs as delivered', () => {
-    expect(isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }], null)).toBe(true);
+    expect(isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }], null)).toBe(
+      true,
+    );
   });
 });
 
 describe('deriveResume', () => {
   const t = (n: number) => new Date(2026, 0, 1, 0, 0, n);
-  const source = (over: Partial<ResumeInput['source']> = {}): ResumeInput['source'] => ({
+  const source = (
+    over: Partial<ResumeInput['source']> = {},
+  ): ResumeInput['source'] => ({
     status: 'SCANNED',
     infoHash: 'abc',
     downloadPath: '/d',
@@ -600,7 +682,9 @@ describe('deriveResume', () => {
     updatedAt: t(0),
     ...over,
   });
-  const job = (over: Partial<ResumeInput['jobs'][number]> = {}): ResumeInput['jobs'][number] => ({
+  const job = (
+    over: Partial<ResumeInput['jobs'][number]> = {},
+  ): ResumeInput['jobs'][number] => ({
     status: 'ERROR',
     errorKey: 'error.encode.ffmpeg_failed',
     errorParams: '{"a":1}',
@@ -629,7 +713,11 @@ describe('deriveResume', () => {
     const result = deriveResume(
       input({
         jobs: [
-          job({ status: 'COMPLETED', errorKey: 'error.stale', updatedAt: t(9) }),
+          job({
+            status: 'COMPLETED',
+            errorKey: 'error.stale',
+            updatedAt: t(9),
+          }),
           job({ updatedAt: t(2) }),
         ],
       }),
@@ -662,7 +750,11 @@ describe('deriveResume', () => {
   it('maps a replaced source error to REPLACED and refuses it', () => {
     const result = deriveResume(
       input({
-        source: source({ status: 'ERROR', errorKey: 'error.source.replaced', errorMessage: 'r' }),
+        source: source({
+          status: 'ERROR',
+          errorKey: 'error.source.replaced',
+          errorMessage: 'r',
+        }),
         jobs: [],
       }),
     );
@@ -672,7 +764,9 @@ describe('deriveResume', () => {
   });
 
   it('maps a replaced key on a job to REPLACED', () => {
-    const result = deriveResume(input({ jobs: [job({ errorKey: 'error.source.replaced' })] }));
+    const result = deriveResume(
+      input({ jobs: [job({ errorKey: 'error.source.replaced' })] }),
+    );
     expect(result.lastError?.stage).toBe('REPLACED');
     expect(result.refusalKey).toBe('error.download.retry_replaced');
   });
@@ -740,7 +834,9 @@ describe('deriveResume', () => {
 
   it('falls back to encode.unexpected with the message as detail for a null job key', () => {
     const result = deriveResume(
-      input({ jobs: [job({ errorKey: null, errorParams: null, errorMessage: 'old' })] }),
+      input({
+        jobs: [job({ errorKey: null, errorParams: null, errorMessage: 'old' })],
+      }),
     );
     expect(result.lastError).toEqual({
       stage: 'ENCODE',
@@ -752,7 +848,11 @@ describe('deriveResume', () => {
 
   it('synthesises a torrent_client_error from a live error state with no stored error', () => {
     const result = deriveResume(
-      input({ source: source({ status: 'DOWNLOADING' }), jobs: [], liveState: 'missingFiles' }),
+      input({
+        source: source({ status: 'DOWNLOADING' }),
+        jobs: [],
+        liveState: 'missingFiles',
+      }),
     );
     expect(result.lastError?.stage).toBe('DOWNLOAD');
     expect(result.lastError?.key).toBe('error.download.torrent_client_error');
@@ -802,7 +902,11 @@ describe('deriveResume', () => {
     const result = deriveResume(
       input({
         siblings: [
-          { status: 'SCANNED', jobs: [{ status: 'COMPLETED' }], retiredAt: new Date(2026, 0, 1) },
+          {
+            status: 'SCANNED',
+            jobs: [{ status: 'COMPLETED' }],
+            retiredAt: new Date(2026, 0, 1),
+          },
         ],
       }),
     );
@@ -823,24 +927,48 @@ describe('deriveResume', () => {
 // ignoring an in-flight job, counting a failed or finished replacement as work, or lifting a
 // possessed episode from a pack it should not follow.
 describe('possession with a replacement in flight', () => {
-  const possessed = { filePath: '/library/movie.mkv', mediaServerPresentAt: null };
+  const possessed = {
+    filePath: '/library/movie.mkv',
+    mediaServerPresentAt: null,
+  };
 
   // Spec 089, REQ-15 AC-20
-  it.each(['ENCODING', 'QUEUED', 'WAITING'] as const)('reads ENCODING for a possessed target with a %s job', (status) => {
-    expect(deriveTitleStatus({ ...possessed, sources: [], jobs: [{ status }] })).toBe('ENCODING');
-  });
+  it.each(['ENCODING', 'QUEUED', 'WAITING'] as const)(
+    'reads ENCODING for a possessed target with a %s job',
+    (status) => {
+      expect(
+        deriveTitleStatus({ ...possessed, sources: [], jobs: [{ status }] }),
+      ).toBe('ENCODING');
+    },
+  );
 
   // Spec 089, REQ-15 AC-20
   it('reads DOWNLOADING for a possessed target with a DOWNLOADING source', () => {
-    expect(deriveTitleStatus({ ...possessed, sources: [{ status: 'DOWNLOADING' }], jobs: [] })).toBe(
-      'DOWNLOADING',
-    );
+    expect(
+      deriveTitleStatus({
+        ...possessed,
+        sources: [{ status: 'DOWNLOADING' }],
+        jobs: [],
+      }),
+    ).toBe('DOWNLOADING');
   });
 
   // Spec 089, REQ-15 AC-21
   it('keeps COMPLETED when the only source or job is ERROR', () => {
-    expect(deriveTitleStatus({ ...possessed, sources: [{ status: 'ERROR' }], jobs: [] })).toBe('COMPLETED');
-    expect(deriveTitleStatus({ ...possessed, sources: [], jobs: [{ status: 'ERROR' }] })).toBe('COMPLETED');
+    expect(
+      deriveTitleStatus({
+        ...possessed,
+        sources: [{ status: 'ERROR' }],
+        jobs: [],
+      }),
+    ).toBe('COMPLETED');
+    expect(
+      deriveTitleStatus({
+        ...possessed,
+        sources: [],
+        jobs: [{ status: 'ERROR' }],
+      }),
+    ).toBe('COMPLETED');
   });
 
   // Spec 089, REQ-15 AC-21
@@ -856,10 +984,17 @@ describe('possession with a replacement in flight', () => {
 
   // Spec 089, REQ-15
   it('reads the media-server-only possession the same way', () => {
-    const serverOnly = { filePath: null, mediaServerPresentAt: new Date('2026-01-01') };
-    expect(deriveTitleStatus({ ...serverOnly, sources: [{ status: 'SCANNED' }], jobs: [{ status: 'QUEUED' }] })).toBe(
-      'ENCODING',
-    );
+    const serverOnly = {
+      filePath: null,
+      mediaServerPresentAt: new Date('2026-01-01'),
+    };
+    expect(
+      deriveTitleStatus({
+        ...serverOnly,
+        sources: [{ status: 'SCANNED' }],
+        jobs: [{ status: 'QUEUED' }],
+      }),
+    ).toBe('ENCODING');
   });
 
   describe('episodes under a season pack', () => {
@@ -870,27 +1005,37 @@ describe('possession with a replacement in flight', () => {
       ...possessed,
       releaseDate,
       mediaSources: [] as { status: SourceStatus }[],
-      processJobs: [] as { status: 'WAITING' | 'QUEUED' | 'ENCODING' | 'COMPLETED' | 'ERROR' }[],
+      processJobs: [] as {
+        status: 'WAITING' | 'QUEUED' | 'ENCODING' | 'COMPLETED' | 'ERROR';
+      }[],
     });
 
     // Spec 089, REQ-15 AC-24
     it('reads DOWNLOADING for a possessed aired episode under a transferring pack', () => {
-      expect(deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(aired), now)).toBe('DOWNLOADING');
+      expect(
+        deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(aired), now),
+      ).toBe('DOWNLOADING');
     });
 
     // Spec 089, REQ-15 AC-24
     it('reads PAUSED for a possessed aired episode under a paused pack', () => {
-      expect(deriveEpisodeStatus([{ status: 'PAUSED' }], episode(aired), now)).toBe('PAUSED');
+      expect(
+        deriveEpisodeStatus([{ status: 'PAUSED' }], episode(aired), now),
+      ).toBe('PAUSED');
     });
 
     // Spec 089, REQ-15 AC-24
     it('keeps COMPLETED for a possessed unaired episode under a transferring pack', () => {
-      expect(deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(future), now)).toBe('COMPLETED');
+      expect(
+        deriveEpisodeStatus([{ status: 'DOWNLOADING' }], episode(future), now),
+      ).toBe('COMPLETED');
     });
 
     // Spec 089, REQ-15 AC-24
     it('keeps COMPLETED for a possessed episode under an ERROR pack', () => {
-      expect(deriveEpisodeStatus([{ status: 'ERROR' }], episode(aired), now)).toBe('COMPLETED');
+      expect(
+        deriveEpisodeStatus([{ status: 'ERROR' }], episode(aired), now),
+      ).toBe('COMPLETED');
     });
 
     // Spec 089, REQ-13
@@ -924,14 +1069,23 @@ describe('possession with a replacement in flight', () => {
 // drift, a guard counting rows in SQL and a guard testing a loaded row disagree with no error.
 describe('hasPossession', () => {
   it('is true for either column alone and false for neither', () => {
-    expect(hasPossession({ filePath: '/a.mkv', mediaServerPresentAt: null })).toBe(true);
-    expect(hasPossession({ filePath: null, mediaServerPresentAt: new Date() })).toBe(true);
-    expect(hasPossession({ filePath: null, mediaServerPresentAt: null })).toBe(false);
+    expect(
+      hasPossession({ filePath: '/a.mkv', mediaServerPresentAt: null }),
+    ).toBe(true);
+    expect(
+      hasPossession({ filePath: null, mediaServerPresentAt: new Date() }),
+    ).toBe(true);
+    expect(hasPossession({ filePath: null, mediaServerPresentAt: null })).toBe(
+      false,
+    );
   });
 
   it('exposes a where fragment over the same two columns', () => {
     expect(POSSESSION_WHERE).toEqual({
-      OR: [{ filePath: { not: null } }, { mediaServerPresentAt: { not: null } }],
+      OR: [
+        { filePath: { not: null } },
+        { mediaServerPresentAt: { not: null } },
+      ],
     });
   });
 });
@@ -940,7 +1094,11 @@ describe('hasPossession', () => {
 // fully discarded source winning its target's race (turning real siblings into losers), and
 // cleanup never running or never deleting once a file has been discarded. None of these throws.
 describe('per-file derivation (095)', () => {
-  const job = (status: EncodeStatus, progress = 0) => ({ status, progress, encodeSpeed: null });
+  const job = (status: EncodeStatus, progress = 0) => ({
+    status,
+    progress,
+    encodeSpeed: null,
+  });
   const derive = (jobs: ReturnType<typeof job>[]) =>
     deriveSourceStatus({ sourceStatus: 'SCANNED', jobs, live: null });
 
@@ -963,40 +1121,71 @@ describe('per-file derivation (095)', () => {
   });
 
   it('reads COMPLETED when jobs are COMPLETED and DISCARDED', () => {
-    expect(derive([job('COMPLETED', 100), job('DISCARDED')]).status).toBe('COMPLETED');
+    expect(derive([job('COMPLETED', 100), job('DISCARDED')]).status).toBe(
+      'COMPLETED',
+    );
   });
 
   it('excludes discarded jobs from progress and counts ERROR as 0 and COMPLETED as 100', () => {
-    const result = derive([job('COMPLETED', 100), job('ERROR', 77), job('ENCODING', 50), job('DISCARDED', 90)]);
+    const result = derive([
+      job('COMPLETED', 100),
+      job('ERROR', 77),
+      job('ENCODING', 50),
+      job('DISCARDED', 90),
+    ]);
     expect(result.encodeProgress).toBe(50);
   });
 
   it('does not let a discarded SCANNED source win the race', () => {
-    expect(isRaceWinner('SCANNED', [{ status: 'DISCARDED' }, { status: 'DISCARDED' }])).toBe(false);
-    expect(isRaceWinner('SCANNED', [{ status: 'COMPLETED' }, { status: 'DISCARDED' }])).toBe(true);
+    expect(
+      isRaceWinner('SCANNED', [
+        { status: 'DISCARDED' },
+        { status: 'DISCARDED' },
+      ]),
+    ).toBe(false);
+    expect(
+      isRaceWinner('SCANNED', [
+        { status: 'COMPLETED' },
+        { status: 'DISCARDED' },
+      ]),
+    ).toBe(true);
   });
 
   it('counts COMPLETED plus DISCARDED as a delivered source', () => {
-    expect(isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }, { status: 'DISCARDED' }])).toBe(true);
+    expect(
+      isDeliveredSource('SCANNED', [
+        { status: 'COMPLETED' },
+        { status: 'DISCARDED' },
+      ]),
+    ).toBe(true);
     expect(isDeliveredSource('SCANNED', [{ status: 'DISCARDED' }])).toBe(false);
   });
 
   it('cleans up fully when jobs are COMPLETED and DISCARDED with no unmatched files', () => {
-    expect(cleanupDecision([{ status: 'COMPLETED' }, { status: 'DISCARDED' }], false)).toEqual({
+    expect(
+      cleanupDecision(
+        [{ status: 'COMPLETED' }, { status: 'DISCARDED' }],
+        false,
+      ),
+    ).toEqual({
       removeTorrent: true,
       deleteDownloadPath: true,
     });
   });
 
   it('cleans up nothing while a job is still active', () => {
-    expect(cleanupDecision([{ status: 'ENCODING' }, { status: 'DISCARDED' }], false)).toEqual({
+    expect(
+      cleanupDecision([{ status: 'ENCODING' }, { status: 'DISCARDED' }], false),
+    ).toEqual({
       removeTorrent: false,
       deleteDownloadPath: false,
     });
   });
 
   it('removes the torrent but keeps the folder when a job ended ERROR', () => {
-    expect(cleanupDecision([{ status: 'COMPLETED' }, { status: 'ERROR' }], false)).toEqual({
+    expect(
+      cleanupDecision([{ status: 'COMPLETED' }, { status: 'ERROR' }], false),
+    ).toEqual({
       removeTorrent: true,
       deleteDownloadPath: false,
     });
@@ -1013,7 +1202,11 @@ describe('per-file derivation (095)', () => {
 // blocks the title forever), a stopped pack counted as delivered (the loser sweep skips it) and the
 // torrent removed while a stopped file still needs its input. None of these throws.
 describe('stopped encodes (097)', () => {
-  const job = (status: EncodeStatus, progress = 0) => ({ status, progress, encodeSpeed: null });
+  const job = (status: EncodeStatus, progress = 0) => ({
+    status,
+    progress,
+    encodeSpeed: null,
+  });
   const derive = (jobs: ReturnType<typeof job>[]) =>
     deriveSourceStatus({ sourceStatus: 'SCANNED', jobs, live: null });
 
@@ -1035,7 +1228,9 @@ describe('stopped encodes (097)', () => {
   });
 
   it('counts a STOPPED job as 0 progress', () => {
-    expect(derive([job('STOPPED', 90), job('COMPLETED', 100)]).encodeProgress).toBe(50);
+    expect(
+      derive([job('STOPPED', 90), job('COMPLETED', 100)]).encodeProgress,
+    ).toBe(50);
   });
 
   it('reads a title with a SCANNED source, a STOPPED job and no file as PAUSED, not MISSING', () => {
@@ -1051,16 +1246,27 @@ describe('stopped encodes (097)', () => {
 
   it('gives up the race: SCANNED with STOPPED and nothing active is not the winner', () => {
     expect(isRaceWinner('SCANNED', [{ status: 'STOPPED' }])).toBe(false);
-    expect(isRaceWinner('SCANNED', [{ status: 'COMPLETED' }, { status: 'STOPPED' }])).toBe(false);
-    expect(isRaceWinner('SCANNED', [{ status: 'STOPPED' }, { status: 'QUEUED' }])).toBe(true);
+    expect(
+      isRaceWinner('SCANNED', [{ status: 'COMPLETED' }, { status: 'STOPPED' }]),
+    ).toBe(false);
+    expect(
+      isRaceWinner('SCANNED', [{ status: 'STOPPED' }, { status: 'QUEUED' }]),
+    ).toBe(true);
   });
 
   it('does not count COMPLETED plus STOPPED as a delivered source', () => {
-    expect(isDeliveredSource('SCANNED', [{ status: 'COMPLETED' }, { status: 'STOPPED' }])).toBe(false);
+    expect(
+      isDeliveredSource('SCANNED', [
+        { status: 'COMPLETED' },
+        { status: 'STOPPED' },
+      ]),
+    ).toBe(false);
   });
 
   it('keeps the torrent and the folder while a job is STOPPED', () => {
-    expect(cleanupDecision([{ status: 'COMPLETED' }, { status: 'STOPPED' }], false)).toEqual({
+    expect(
+      cleanupDecision([{ status: 'COMPLETED' }, { status: 'STOPPED' }], false),
+    ).toEqual({
       removeTorrent: false,
       deleteDownloadPath: false,
     });

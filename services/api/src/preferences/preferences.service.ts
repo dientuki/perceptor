@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, TorrentGroupScope as PrismaTorrentGroupScope } from '@prisma/client';
+import {
+  Prisma,
+  TorrentGroupScope as PrismaTorrentGroupScope,
+} from '@prisma/client';
 
 import { PrismaService } from '@/prisma/prisma.service';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -33,14 +36,19 @@ export class PreferencesService {
   ) {}
 
   async findForUser(userId: string): Promise<UserPreferences> {
-    const [user, audioLanguages, subtitleLanguages, movieTorrentGroups, showTorrentGroups] =
-      await Promise.all([
-        this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
-        this.languagesService.findPreferredTrackLanguagesFor(userId, 'AUDIO'),
-        this.languagesService.findPreferredTrackLanguagesFor(userId, 'SUBTITLE'),
-        this.findSelectedTorrentGroupsFor(userId, TorrentGroupScope.MOVIE),
-        this.findSelectedTorrentGroupsFor(userId, TorrentGroupScope.SHOW),
-      ]);
+    const [
+      user,
+      audioLanguages,
+      subtitleLanguages,
+      movieTorrentGroups,
+      showTorrentGroups,
+    ] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+      this.languagesService.findPreferredTrackLanguagesFor(userId, 'AUDIO'),
+      this.languagesService.findPreferredTrackLanguagesFor(userId, 'SUBTITLE'),
+      this.findSelectedTorrentGroupsFor(userId, TorrentGroupScope.MOVIE),
+      this.findSelectedTorrentGroupsFor(userId, TorrentGroupScope.SHOW),
+    ]);
 
     return {
       allowCinemaReleases: user.allowCinemaReleases,
@@ -74,7 +82,9 @@ export class PreferencesService {
   async createTorrentGroup(name: string): Promise<TorrentGroup> {
     const trimmed = name.trim();
     if (trimmed.length === 0) {
-      throw i18nError.badRequest(ERROR_KEYS.VALIDATION_TORRENT_GROUP_NAME_REQUIRED);
+      throw i18nError.badRequest(
+        ERROR_KEYS.VALIDATION_TORRENT_GROUP_NAME_REQUIRED,
+      );
     }
 
     // MariaDB's default collation is already case-insensitive, so a plain
@@ -85,15 +95,24 @@ export class PreferencesService {
       where: { name: trimmed },
     });
     if (existing !== null) {
-      throw i18nError.badRequest(ERROR_KEYS.TORRENT_GROUP_NAME_TAKEN, { name: trimmed });
+      throw i18nError.badRequest(ERROR_KEYS.TORRENT_GROUP_NAME_TAKEN, {
+        name: trimmed,
+      });
     }
 
     try {
-      const row = await this.prisma.torrentGroup.create({ data: { name: trimmed } });
+      const row = await this.prisma.torrentGroup.create({
+        data: { name: trimmed },
+      });
       return this.toTorrentGroup(row);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw i18nError.badRequest(ERROR_KEYS.TORRENT_GROUP_NAME_TAKEN, { name: trimmed });
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw i18nError.badRequest(ERROR_KEYS.TORRENT_GROUP_NAME_TAKEN, {
+          name: trimmed,
+        });
       }
       throw error;
     }
@@ -111,7 +130,10 @@ export class PreferencesService {
     return true;
   }
 
-  async setAllowCinemaReleases(userId: string, allowed: boolean): Promise<UserPreferences> {
+  async setAllowCinemaReleases(
+    userId: string,
+    allowed: boolean,
+  ): Promise<UserPreferences> {
     await this.usersService.setAllowCinemaReleases(userId, allowed);
     return this.findForUser(userId);
   }
@@ -131,20 +153,29 @@ export class PreferencesService {
     return this.findForUser(userId);
   }
 
-  async setAudioMandatory(userId: string, mandatory: boolean): Promise<UserPreferences> {
+  async setAudioMandatory(
+    userId: string,
+    mandatory: boolean,
+  ): Promise<UserPreferences> {
     await this.usersService.setAudioMandatory(userId, mandatory);
     return this.findForUser(userId);
   }
 
   // Spec 103, REQ-2
-  async setSubtitleSearch(userId: string, enabled: boolean): Promise<UserPreferences> {
+  async setSubtitleSearch(
+    userId: string,
+    enabled: boolean,
+  ): Promise<UserPreferences> {
     await this.mediaCapabilities.assertSubtitleSearchAvailable();
     await this.usersService.setSubtitleSearch(userId, enabled);
     return this.findForUser(userId);
   }
 
   // Spec 110, REQ-1
-  async setAudioVariantDetection(userId: string, enabled: boolean): Promise<UserPreferences> {
+  async setAudioVariantDetection(
+    userId: string,
+    enabled: boolean,
+  ): Promise<UserPreferences> {
     await this.usersService.setAudioVariantDetection(userId, enabled);
     return this.findForUser(userId);
   }
@@ -170,7 +201,9 @@ export class PreferencesService {
     const prismaScope = this.toPrismaScope(scope);
     const rows =
       ids.length > 0
-        ? await this.prisma.torrentGroup.findMany({ where: { id: { in: ids } } })
+        ? await this.prisma.torrentGroup.findMany({
+            where: { id: { in: ids } },
+          })
         : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
 
@@ -186,7 +219,11 @@ export class PreferencesService {
       });
       if (ids.length > 0) {
         await tx.userTorrentGroup.createMany({
-          data: ids.map((torrentGroupId) => ({ userId, torrentGroupId, scope: prismaScope })),
+          data: ids.map((torrentGroupId) => ({
+            userId,
+            torrentGroupId,
+            scope: prismaScope,
+          })),
         });
       }
     });
@@ -214,7 +251,7 @@ export class PreferencesService {
   // being unified, since the GraphQL entity module has no reason to depend
   // on `@prisma/client`.
   private toPrismaScope(scope: TorrentGroupScope): PrismaTorrentGroupScope {
-    return scope as unknown as PrismaTorrentGroupScope;
+    return scope;
   }
 
   private toTorrentGroup(row: { id: number; name: string }): TorrentGroup {

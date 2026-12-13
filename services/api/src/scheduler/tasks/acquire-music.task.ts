@@ -62,7 +62,11 @@ export class AcquireMusicTask implements ScheduledTaskHandler {
           const { trackCount } = await this.library.rereadTracklist(album.id);
           if (trackCount === 0) throw new Error('the catalog lists no track');
         }
-        await this.acquisition.acquireAlbum(album.id, album.users[0].userId, true);
+        await this.acquisition.acquireAlbum(
+          album.id,
+          album.users[0].userId,
+          true,
+        );
         succeeded += 1;
       } catch (error) {
         failed += 1;

@@ -1,4 +1,12 @@
-import { Resolver, Query, Mutation, ResolveField, Parent, Args, Int } from '@nestjs/graphql';
+import {
+  Resolver,
+  Query,
+  Mutation,
+  ResolveField,
+  Parent,
+  Args,
+  Int,
+} from '@nestjs/graphql';
 import { LanguageTrackKind as PrismaLanguageTrackKind } from '@prisma/client';
 import { ShowsService } from './shows.service';
 import { Show } from './entities/show.entity';
@@ -29,7 +37,10 @@ export class ShowsResolver {
   // 067-title-removal: other users holding this series, only when selected —
   // a per-row count, so it must never be part of a listing.
   @ResolveField(() => Int)
-  async otherOwners(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+  async otherOwners(
+    @Parent() show: Show,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.showsService.otherOwnersFor(userId, show.id);
   }
@@ -49,10 +60,14 @@ export class ShowsResolver {
   // Spec 117, REQ-8
   @Query(() => ShowPage, {
     name: 'showPage',
-    description: "One page of the caller's series, newest registration first (117 REQ-8).",
+    description:
+      "One page of the caller's series, newest registration first (117 REQ-8).",
   })
   async getShowPage(
-    @Args('possession', { type: () => LibraryPossession, defaultValue: LibraryPossession.ALL })
+    @Args('possession', {
+      type: () => LibraryPossession,
+      defaultValue: LibraryPossession.ALL,
+    })
     possession: LibraryPossession,
     @Args('page', { type: () => Int, defaultValue: 1 }) page: number,
     @Args('pageSize', { type: () => Int, defaultValue: 24 }) pageSize: number,
@@ -67,7 +82,10 @@ export class ShowsResolver {
   // means "not available to you", identically for a missing id and an
   // unowned series (see spec.md's 009-show-detail § Errors).
   @Query(() => Show, { name: 'show', nullable: true })
-  async getShowById(@Args('id', { type: () => Int }) id: number, @CurrentUser() principal: AuthPrincipal) {
+  async getShowById(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.showsService.findOneFromDb(id, userId);
   }
@@ -77,7 +95,10 @@ export class ShowsResolver {
   // field — see the same note on Show.audioLanguages/subtitleLanguages in
   // show.entity.ts, and 011's plan.md risk on N+1 listings.
   @ResolveField(() => [Language])
-  async audioLanguages(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+  async audioLanguages(
+    @Parent() show: Show,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.languagesService.findShowPreferredTrackLanguagesFor(
       userId,
@@ -87,7 +108,10 @@ export class ShowsResolver {
   }
 
   @ResolveField(() => [Language])
-  async subtitleLanguages(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+  async subtitleLanguages(
+    @Parent() show: Show,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.languagesService.findShowPreferredTrackLanguagesFor(
       userId,
@@ -98,21 +122,30 @@ export class ShowsResolver {
 
   // Spec 039, REQ-9
   @ResolveField(() => Boolean)
-  async audioMandatory(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+  async audioMandatory(
+    @Parent() show: Show,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.showsService.findAudioMandatoryFor(userId, show.id);
   }
 
   // Spec 137, REQ-5
   @ResolveField(() => Boolean)
-  async allowMissingOriginalAudio(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+  async allowMissingOriginalAudio(
+    @Parent() show: Show,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.showsService.findAllowMissingOriginalAudioFor(userId, show.id);
   }
 
   // Spec 109, REQ-15
   @ResolveField(() => Boolean)
-  async autoAcquire(@Parent() show: Show, @CurrentUser() principal: AuthPrincipal) {
+  async autoAcquire(
+    @Parent() show: Show,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.showsService.findAutoAcquireFor(userId, show.id);
   }
@@ -123,7 +156,8 @@ export class ShowsResolver {
   // message).
   @Mutation(() => [Language], {
     name: 'setShowPreferredTrackLanguages',
-    description: 'Reemplaza la preferencia de idiomas del usuario para una serie puntual, para un tipo de pista',
+    description:
+      'Reemplaza la preferencia de idiomas del usuario para una serie puntual, para un tipo de pista',
   })
   async setShowPreferredTrackLanguages(
     @Args('showId', { type: () => Int }) showId: number,
@@ -140,14 +174,15 @@ export class ShowsResolver {
     return this.languagesService.setShowPreferredTrackLanguagesFor(
       userId,
       showId,
-      kind as unknown as PrismaLanguageTrackKind,
+      kind,
       tags,
     );
   }
 
   @Mutation(() => Boolean, {
     name: 'setShowAudioMandatory',
-    description: 'Marca si el audio en el idioma preferido es obligatorio para esta serie',
+    description:
+      'Marca si el audio en el idioma preferido es obligatorio para esta serie',
   })
   async setShowAudioMandatory(
     @Args('showId', { type: () => Int }) showId: number,
@@ -164,7 +199,8 @@ export class ShowsResolver {
   // Spec 109, REQ-15
   @Mutation(() => Boolean, {
     name: 'setShowAutoAcquire',
-    description: 'Marca si las búsquedas automáticas pueden adquirir esta serie para el usuario',
+    description:
+      'Marca si las búsquedas automáticas pueden adquirir esta serie para el usuario',
   })
   async setShowAutoAcquire(
     @Args('showId', { type: () => Int }) showId: number,
@@ -188,12 +224,17 @@ export class ShowsResolver {
     const userId = principal.type === 'user' ? principal.id : '';
     const show = await this.showsService.findOneFromDb(showId, userId);
     if (!show) throw i18nError.notFound(ERROR_KEYS.SHOW_NOT_AVAILABLE);
-    return this.showsService.setAllowMissingOriginalAudioFor(userId, showId, allow);
+    return this.showsService.setAllowMissingOriginalAudioFor(
+      userId,
+      showId,
+      allow,
+    );
   }
 
   @Mutation(() => Show, {
     name: 'setShowContentKind',
-    description: 'Reclasifica el estilo de animación de una serie (057-content-kind-classification)',
+    description:
+      'Reclasifica el estilo de animación de una serie (057-content-kind-classification)',
   })
   async setShowContentKind(
     @Args('showId', { type: () => Int }) showId: number,
@@ -218,7 +259,8 @@ export class ShowsResolver {
 
   @Mutation(() => Show, {
     name: 'setShowGrainMode',
-    description: 'Sets the grain-optimization control of a series (092-film-grain-optimization)',
+    description:
+      'Sets the grain-optimization control of a series (092-film-grain-optimization)',
   })
   async setShowGrainMode(
     @Args('showId', { type: () => Int }) showId: number,
@@ -239,7 +281,8 @@ export class ShowsResolver {
 
   @Mutation(() => TitleRemoval, {
     name: 'removeShow',
-    description: "Removes a series from the caller's library; deletes it from Perceptor when they were the last owner (067)",
+    description:
+      "Removes a series from the caller's library; deletes it from Perceptor when they were the last owner (067)",
   })
   async removeShow(
     @Args('id', { type: () => Int }) id: number,
@@ -256,7 +299,8 @@ export class ShowsResolver {
 
   @Mutation(() => TitleRefresh, {
     name: 'refreshShow',
-    description: 'Re-reads a series from TMDB and the media server and re-syncs its status (069)',
+    description:
+      'Re-reads a series from TMDB and the media server and re-syncs its status (069)',
   })
   async refreshShow(
     @Args('id', { type: () => Int }) id: number,

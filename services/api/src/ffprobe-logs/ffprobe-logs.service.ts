@@ -18,7 +18,11 @@ export class FfprobeLogsService {
   }
 
   // Spec 023, REQ-3
-  async findAll(file: string | undefined, take: number, skip: number): Promise<FfprobeLog[]> {
+  async findAll(
+    file: string | undefined,
+    take: number,
+    skip: number,
+  ): Promise<FfprobeLog[]> {
     return this.prisma.ffprobeLog.findMany({
       where: file ? { file } : undefined,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -28,7 +32,9 @@ export class FfprobeLogsService {
   }
 
   async findOne(id: number): Promise<FfprobeLog> {
-    const ffprobeLog = await this.prisma.ffprobeLog.findUnique({ where: { id } });
+    const ffprobeLog = await this.prisma.ffprobeLog.findUnique({
+      where: { id },
+    });
     if (!ffprobeLog) {
       throw i18nError.notFound(ERROR_KEYS.FFPROBE_LOG_NOT_FOUND, { id });
     }

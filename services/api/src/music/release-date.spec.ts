@@ -112,13 +112,9 @@ describe('releaseSortKey', () => {
   it('puts a partial date after the full days of its period', () => {
     const dates = ['2028-01-01', '2027', '2027-03', '2027-04-01', '2027-03-31'];
 
-    expect(dates.sort((a, b) => releaseSortKey(a).localeCompare(releaseSortKey(b)))).toEqual([
-      '2027-03-31',
-      '2027-03',
-      '2027-04-01',
-      '2027',
-      '2028-01-01',
-    ]);
+    expect(
+      dates.sort((a, b) => releaseSortKey(a).localeCompare(releaseSortKey(b))),
+    ).toEqual(['2027-03-31', '2027-03', '2027-04-01', '2027', '2028-01-01']);
   });
 });
 

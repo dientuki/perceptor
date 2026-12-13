@@ -127,23 +127,26 @@ describe('MusicCoverReworkService', () => {
       'an open clean',
       () => h.prisma.seed('musicAlbumClean', { albumId: h.album.id }),
     ],
-  ])('counts an album with %s as busy and gives it no retag', async (_, make) => {
-    const other = secondAlbum();
-    make();
+  ])(
+    'counts an album with %s as busy and gives it no retag',
+    async (_, make) => {
+      const other = secondAlbum();
+      make();
 
-    const rework = await start();
+      const rework = await start();
 
-    expect(rework).toMatchObject({
-      albumsTotal: 2,
-      albumsSkippedBusy: 1,
-      albumsProcessed: 1,
-    });
-    expect(
-      runs()
-        .filter((run) => run.coverReworkId === rework.id)
-        .map((run) => run.albumId),
-    ).toEqual([other.album.id]);
-  });
+      expect(rework).toMatchObject({
+        albumsTotal: 2,
+        albumsSkippedBusy: 1,
+        albumsProcessed: 1,
+      });
+      expect(
+        runs()
+          .filter((run) => run.coverReworkId === rework.id)
+          .map((run) => run.albumId),
+      ).toEqual([other.album.id]);
+    },
+  );
 
   it('completes at once with zero counts when nothing can be reworked', async () => {
     h.tracks.forEach((track) => (track.fileAdopted = true));

@@ -121,7 +121,8 @@ export class LibraryTagMigrationItemDetails {
   streamEndTrimSeconds: number | null;
 
   @Field(() => [LibraryTagMigrationTrack], {
-    description: "Track children keyed by the track's existing PERCEPTOR_SOURCE value.",
+    description:
+      "Track children keyed by the track's existing PERCEPTOR_SOURCE value.",
   })
   tracks: LibraryTagMigrationTrack[];
 }

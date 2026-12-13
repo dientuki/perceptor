@@ -7,8 +7,12 @@ const LOGO = 'https://assets.fanart.tv/fanart/logo.png';
 const THUMB = 'https://assets.fanart.tv/fanart/thumb.jpg';
 
 class TestClient extends FanartClient {
-  constructor(settings: Record<string, string> = { fanart_client_key: API_KEY }) {
-    super({ getMap: () => Promise.resolve(settings) } as unknown as SettingsService);
+  constructor(
+    settings: Record<string, string> = { fanart_client_key: API_KEY },
+  ) {
+    super({
+      getMap: () => Promise.resolve(settings),
+    } as unknown as SettingsService);
   }
 }
 
@@ -64,11 +68,16 @@ describe('FanartClient', () => {
     ['a 404', response(404, { status: 'error', 'error message': 'Not found' })],
     ['a 200 `{}`', response(200, {})],
     ['a 200 `[]`', response(200, [])],
-    ['a 200 with only other kinds', response(200, { name: 'X', musicbanner: [{ url: LOGO, likes: '1' }] })],
+    [
+      'a 200 with only other kinds',
+      response(200, { name: 'X', musicbanner: [{ url: LOGO, likes: '1' }] }),
+    ],
   ])('reads %s as no entry', async (_label, res) => {
     fetchMock.mockResolvedValue(res);
 
-    await expect(new TestClient().artist(MBID)).resolves.toEqual({ kind: 'none' });
+    await expect(new TestClient().artist(MBID)).resolves.toEqual({
+      kind: 'none',
+    });
   });
 
   it.each([
@@ -76,19 +85,27 @@ describe('FanartClient', () => {
     [403, true],
     [429, false],
     [500, false],
-  ])('fails on HTTP %i, flagging a rejected key: %s', async (status, keyRejected) => {
-    fetchMock.mockResolvedValue(response(status, { error: 'invalid API key' }));
+  ])(
+    'fails on HTTP %i, flagging a rejected key: %s',
+    async (status, keyRejected) => {
+      fetchMock.mockResolvedValue(
+        response(status, { error: 'invalid API key' }),
+      );
 
-    await expect(new TestClient().artist(MBID)).resolves.toEqual({
-      kind: 'failed',
-      reason: expect.stringContaining(`HTTP ${status}`),
-      keyRejected,
-    });
-  });
+      await expect(new TestClient().artist(MBID)).resolves.toEqual({
+        kind: 'failed',
+        reason: expect.stringContaining(`HTTP ${status}`),
+        keyRejected,
+      });
+    },
+  );
 
   it('fails on a timeout', async () => {
     fetchMock.mockRejectedValue(
-      new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+      new DOMException(
+        'The operation was aborted due to timeout',
+        'TimeoutError',
+      ),
     );
 
     await expect(new TestClient().artist(MBID)).resolves.toMatchObject({
@@ -100,17 +117,24 @@ describe('FanartClient', () => {
   it('fails on an unreadable body', async () => {
     fetchMock.mockResolvedValue(response(200, '<html>'));
 
-    await expect(new TestClient().artist(MBID)).resolves.toMatchObject({ kind: 'failed' });
+    await expect(new TestClient().artist(MBID)).resolves.toMatchObject({
+      kind: 'failed',
+    });
   });
 
   it.each([
     ['empty', { fanart_client_key: '' }],
     ['whitespace', { fanart_client_key: '   ' }],
     ['absent', {}],
-  ])('answers none without any request when the key is %s', async (_label, settings) => {
-    await expect(new TestClient(settings).artist(MBID)).resolves.toEqual({ kind: 'none' });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+  ])(
+    'answers none without any request when the key is %s',
+    async (_label, settings) => {
+      await expect(new TestClient(settings).artist(MBID)).resolves.toEqual({
+        kind: 'none',
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it('sends the trimmed Setting as api_key and never a client_key', async () => {
     await new TestClient({ fanart_client_key: `  ${API_KEY} ` }).artist(MBID);

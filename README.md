@@ -94,10 +94,10 @@ register, find a release, download, scan, transcode, file, notify and browse. Mu
 off by default: an administrator turns it on in Settings. Bug reports are
 welcome. It has no production deployment and no users besides its author.
 
-The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc14`); there is no stable
+The published images are release candidates (`v0.1.0-rc1` through `v0.9.0-rc15`); there is no stable
 release yet, so `latest` resolves to the newest release candidate rather than to a final version.
 
-One hundred and sixty-one feature specs (`001` through `157`, plus `161` through `164`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
+One hundred and sixty-two feature specs (`001` through `157`, plus `161` through `165`) live in `docs/spec/features/`. The root `CLAUDE.md` has a
 stage-by-stage table, and [Known limitations](#known-limitations) lists the rough edges.
 
 ## Stack
@@ -239,6 +239,7 @@ Off by default; an administrator turns it on in **Settings → Música**.
 - 🧲 **Or from a torrent, a magnet or your own files.** An album or a whole discography can come
   from your indexers too, ranked by audio format (hi-res lossless first) and seeders. One torrent
   can feed several albums: files are assigned by folder, and a picker opens when that isn't clear.
+  A file the automatic match left without a track can be assigned to one by hand.
   An opt-in fallback tries YouTube first and fills only the gaps from a torrent. A FLAC disc image
   with a `.cue` is cut into its tracks, sample exact, without touching the image. Using any of these
   on an album you already have replaces the whole album, after a warning.

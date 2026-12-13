@@ -12,7 +12,9 @@ export class RefreshArtistImagesTask implements ScheduledTaskHandler {
     const { candidates, checked, failed } = await this.images.recheckDue();
 
     if (candidates > 0 && failed === candidates) {
-      throw new Error(`refresh_artist_images: every lookup failed (${failed} artist(s))`);
+      throw new Error(
+        `refresh_artist_images: every lookup failed (${failed} artist(s))`,
+      );
     }
 
     return { itemsProcessed: checked };

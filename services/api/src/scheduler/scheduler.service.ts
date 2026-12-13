@@ -50,7 +50,8 @@ export class SchedulerService implements OnModuleInit {
     settingsMap: Record<string, string>,
   ): boolean {
     // Spec 145, REQ-2
-    if (definition.requiresMusic) return settingsMap['music_enabled'] === 'true';
+    if (definition.requiresMusic)
+      return settingsMap['music_enabled'] === 'true';
     if (!definition.mediaType) return true;
     const key = MEDIA_TYPE_ENABLED_SETTING_KEY[definition.mediaType];
     return settingsMap[key] !== 'false';
@@ -112,7 +113,8 @@ export class SchedulerService implements OnModuleInit {
       // Spec 045, REQ-9
       if (!this.isAvailable(definition, map)) continue;
 
-      const cronExpression = map[scheduleCronSettingKey(id)] ?? definition.defaultCron;
+      const cronExpression =
+        map[scheduleCronSettingKey(id)] ?? definition.defaultCron;
 
       // Spec 035, NFR-2
       try {
@@ -150,7 +152,9 @@ export class SchedulerService implements OnModuleInit {
 
     if (this.runningTaskIds.has(id)) {
       if (trigger === 'manual') {
-        throw i18nError.conflict(ERROR_KEYS.SCHEDULE_TASK_ALREADY_RUNNING, { id });
+        throw i18nError.conflict(ERROR_KEYS.SCHEDULE_TASK_ALREADY_RUNNING, {
+          id,
+        });
       }
 
       // Spec 035, REQ-5
@@ -224,7 +228,8 @@ export class SchedulerService implements OnModuleInit {
     const task = new ScheduledTask();
     task.id = id;
     task.enabled = settingsMap[scheduleEnabledSettingKey(id)] === 'true';
-    task.cron = settingsMap[scheduleCronSettingKey(id)] ?? definition.defaultCron;
+    task.cron =
+      settingsMap[scheduleCronSettingKey(id)] ?? definition.defaultCron;
     task.running = this.runningTaskIds.has(id);
     task.nextRunAt = this.schedulerRegistry.doesExist('cron', id)
       ? this.schedulerRegistry.getCronJob(id).nextDate().toJSDate()

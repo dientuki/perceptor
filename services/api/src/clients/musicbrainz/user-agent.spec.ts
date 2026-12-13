@@ -12,11 +12,15 @@ describe('userAgent', () => {
     ['a whitespace-only contact', '  \t '],
     ['an absent contact', undefined],
   ])('falls back to the project URL for %s', (_label, contact) => {
-    expect(userAgent('v1.2.3', contact)).toBe(`Perceptor/v1.2.3 ( ${PROJECT_URL} )`);
+    expect(userAgent('v1.2.3', contact)).toBe(
+      `Perceptor/v1.2.3 ( ${PROJECT_URL} )`,
+    );
   });
 
   it('uses the configured contact, trimmed, and nothing else', () => {
-    expect(userAgent('dev', '  admin@example.org ')).toBe('Perceptor/dev ( admin@example.org )');
+    expect(userAgent('dev', '  admin@example.org ')).toBe(
+      'Perceptor/dev ( admin@example.org )',
+    );
   });
 
   it('points the fallback at the public project page', () => {

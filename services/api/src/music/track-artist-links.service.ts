@@ -79,7 +79,9 @@ export class TrackArtistLinksService {
           select: {
             id: true,
             creditedArtists: true,
-            trackArtists: { select: { position: true, name: true, artistId: true } },
+            trackArtists: {
+              select: { position: true, name: true, artistId: true },
+            },
           },
         },
       },
@@ -104,7 +106,9 @@ export class TrackArtistLinksService {
     });
     for (const track of album.tracks) {
       const wanted: LinkRow[] = [];
-      for (const [position, entry] of parseCreditedArtists(track.creditedArtists).entries()) {
+      for (const [position, entry] of parseCreditedArtists(
+        track.creditedArtists,
+      ).entries()) {
         // Spec 154, REQ-11
         if (isVariousArtistsEntry(entry)) continue;
         const artistId = await this.resolve(entry, known, albumId);
@@ -139,7 +143,10 @@ export class TrackArtistLinksService {
     return this.create(entry, known);
   }
 
-  private async create(entry: CatalogTrackArtist, known: KnownArtist[]): Promise<number | null> {
+  private async create(
+    entry: CatalogTrackArtist,
+    known: KnownArtist[],
+  ): Promise<number | null> {
     const name = entry.name.slice(0, 512);
     const link = newArtistLink(entry);
     try {
@@ -157,7 +164,12 @@ export class TrackArtistLinksService {
         [],
         link,
       );
-      known.push({ id, name, mbid: entry.mbid, catalogLinks: link ? [link] : [] });
+      known.push({
+        id,
+        name,
+        mbid: entry.mbid,
+        catalogLinks: link ? [link] : [],
+      });
       // Spec 130, REQ-1
       void this.images.lookup(id);
       return id;
@@ -168,7 +180,13 @@ export class TrackArtistLinksService {
           OR: [
             ...(entry.mbid ? [{ mbid: entry.mbid }] : []),
             ...(link
-              ? [{ catalogLinks: { some: { source: link.source, sourceId: link.sourceId } } }]
+              ? [
+                  {
+                    catalogLinks: {
+                      some: { source: link.source, sourceId: link.sourceId },
+                    },
+                  },
+                ]
               : []),
           ],
         },

@@ -29,11 +29,15 @@ export class MusicTrack {
 
   @Field(() => String, {
     nullable: true,
-    description: 'YouTube video id of the current match or the hand-picked one; null before matching.',
+    description:
+      'YouTube video id of the current match or the hand-picked one; null before matching.',
   })
   youtubeVideoId: string | null;
 
-  @Field({ description: 'True when the current video was picked or pasted by a user (REQ-6).' })
+  @Field({
+    description:
+      'True when the current video was picked or pasted by a user (REQ-6).',
+  })
   youtubeChosenByUser: boolean;
 
   // Spec 162, REQ-10
@@ -69,7 +73,8 @@ export class MusicTrack {
   // Spec 128, REQ-12 REQ-13
   @Field(() => String, {
     nullable: true,
-    description: "The track's artist credit as MusicBrainz writes it; null when the catalog has none.",
+    description:
+      "The track's artist credit as MusicBrainz writes it; null when the catalog has none.",
   })
   artistCredit: string | null;
 

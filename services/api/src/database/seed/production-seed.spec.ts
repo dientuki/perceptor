@@ -20,7 +20,9 @@ type FakePrisma = PrismaClient & {
   __users: Map<string, FakeUser>;
 };
 
-function makeFakePrisma(existingSettings: Record<string, string> = {}): FakePrisma {
+function makeFakePrisma(
+  existingSettings: Record<string, string> = {},
+): FakePrisma {
   const languages = new Map<string, unknown>();
   const users = new Map<string, FakeUser>();
   const settings = new Map<string, { key: string; value: string }>();
@@ -29,14 +31,18 @@ function makeFakePrisma(existingSettings: Record<string, string> = {}): FakePris
   }
   let nextUserId = 1;
 
-  const findUser = (where: { id?: string; username?: string }): FakeUser | undefined => {
+  const findUser = (where: {
+    id?: string;
+    username?: string;
+  }): FakeUser | undefined => {
     if (where.id !== undefined) return users.get(where.id);
     return [...users.values()].find((user) => user.username === where.username);
   };
 
   return {
     language: {
-      findUnique: async ({ where: { tag } }: { where: { tag: string } }) => languages.get(tag) ?? null,
+      findUnique: async ({ where: { tag } }: { where: { tag: string } }) =>
+        languages.get(tag) ?? null,
       create: async ({ data }: { data: { tag: string } }) => {
         languages.set(data.tag, data);
         return data;
@@ -45,14 +51,25 @@ function makeFakePrisma(existingSettings: Record<string, string> = {}): FakePris
     user: {
       count: async ({ where = {} }: { where?: Partial<FakeUser> } = {}) =>
         [...users.values()].filter((user) =>
-          Object.entries(where).every(([field, value]) => user[field as keyof FakeUser] === value),
+          Object.entries(where).every(
+            ([field, value]) => user[field as keyof FakeUser] === value,
+          ),
         ).length,
-      findUnique: async ({ where }: { where: { id?: string; username?: string } }) => {
+      findUnique: async ({
+        where,
+      }: {
+        where: { id?: string; username?: string };
+      }) => {
         const user = findUser(where);
         return user ? { ...user } : null;
       },
-      create: async ({ data }: { data: Partial<FakeUser> & { username: string } }) => {
-        if (findUser({ username: data.username })) throw new Error(`unique violation: ${data.username}`);
+      create: async ({
+        data,
+      }: {
+        data: Partial<FakeUser> & { username: string };
+      }) => {
+        if (findUser({ username: data.username }))
+          throw new Error(`unique violation: ${data.username}`);
         const user: FakeUser = {
           id: String(nextUserId++),
           name: '',
@@ -64,7 +81,13 @@ function makeFakePrisma(existingSettings: Record<string, string> = {}): FakePris
         users.set(user.id, user);
         return { ...user };
       },
-      update: async ({ where, data }: { where: { id: string }; data: Partial<FakeUser> }) => {
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: Partial<FakeUser>;
+      }) => {
         const user = users.get(where.id);
         if (!user) throw new Error(`no user ${where.id}`);
         const updated = { ...user, ...data };
@@ -73,12 +96,19 @@ function makeFakePrisma(existingSettings: Record<string, string> = {}): FakePris
       },
     },
     setting: {
-      findUnique: async ({ where: { key } }: { where: { key: string } }) => settings.get(key) ?? null,
+      findUnique: async ({ where: { key } }: { where: { key: string } }) =>
+        settings.get(key) ?? null,
       create: async ({ data }: { data: { key: string; value: string } }) => {
         settings.set(data.key, data);
         return data;
       },
-      update: async ({ where: { key }, data }: { where: { key: string }; data: { value: string } }) => {
+      update: async ({
+        where: { key },
+        data,
+      }: {
+        where: { key: string };
+        data: { value: string };
+      }) => {
         const updated = { key, value: data.value };
         settings.set(key, updated);
         return updated;
@@ -104,9 +134,14 @@ function makeFakePrisma(existingSettings: Record<string, string> = {}): FakePris
 // findUnique/create/update, without needing a database — because the property
 // under test is the branching logic itself, not anything Prisma does for us.
 describe('seedProduction — settings create-only loop', () => {
-  const LEGACY_KEY_ENV = ['TMDB', 'OPENSUBTITLES', 'FANART'].map((name) => `${name}_API_KEY`);
+  const LEGACY_KEY_ENV = ['TMDB', 'OPENSUBTITLES', 'FANART'].map(
+    (name) => `${name}_API_KEY`,
+  );
   const originalEnv = Object.fromEntries(
-    ['ADMIN_USER', 'ADMIN_PASSWORD', ...LEGACY_KEY_ENV].map((name) => [name, process.env[name]]),
+    ['ADMIN_USER', 'ADMIN_PASSWORD', ...LEGACY_KEY_ENV].map((name) => [
+      name,
+      process.env[name],
+    ]),
   );
 
   beforeEach(() => {
@@ -123,7 +158,8 @@ describe('seedProduction — settings create-only loop', () => {
 
   // Spec 133, REQ-6 REQ-8 REQ-9 AC-8
   it('creates the third-party keys empty, ignoring a value left in the environment, and TheAudioDB at 123', async () => {
-    for (const name of LEGACY_KEY_ENV) process.env[name] = 'fake-leftover-env-key';
+    for (const name of LEGACY_KEY_ENV)
+      process.env[name] = 'fake-leftover-env-key';
 
     const prisma = makeFakePrisma();
     await seedProduction(prisma);
@@ -139,7 +175,9 @@ describe('seedProduction — settings create-only loop', () => {
     const prisma = makeFakePrisma({ movie_db_api_key: 'the-users-real-key' });
     await seedProduction(prisma);
 
-    expect(prisma.__settings.get('movie_db_api_key')?.value).toBe('the-users-real-key');
+    expect(prisma.__settings.get('movie_db_api_key')?.value).toBe(
+      'the-users-real-key',
+    );
   });
 
   it('backfills an existing key that is still empty', async () => {
@@ -161,7 +199,10 @@ describe('seedProduction — settings create-only loop', () => {
   it('keeps an emptied theaudiodb_api_key empty on the next boot', async () => {
     const prisma = makeFakePrisma();
     await seedProduction(prisma);
-    prisma.__settings.set('theaudiodb_api_key', { key: 'theaudiodb_api_key', value: '' });
+    prisma.__settings.set('theaudiodb_api_key', {
+      key: 'theaudiodb_api_key',
+      value: '',
+    });
 
     await seedProduction(prisma);
 
@@ -172,13 +213,23 @@ describe('seedProduction — settings create-only loop', () => {
     const prisma = makeFakePrisma();
     await seedProduction(prisma);
 
-    prisma.__settings.set('movie_db_api_key', { key: 'movie_db_api_key', value: 'user-edited-key' });
-    prisma.__settings.set('theaudiodb_api_key', { key: 'theaudiodb_api_key', value: 'fake-own-key' });
+    prisma.__settings.set('movie_db_api_key', {
+      key: 'movie_db_api_key',
+      value: 'user-edited-key',
+    });
+    prisma.__settings.set('theaudiodb_api_key', {
+      key: 'theaudiodb_api_key',
+      value: 'fake-own-key',
+    });
 
     await seedProduction(prisma);
 
-    expect(prisma.__settings.get('movie_db_api_key')?.value).toBe('user-edited-key');
-    expect(prisma.__settings.get('theaudiodb_api_key')?.value).toBe('fake-own-key');
+    expect(prisma.__settings.get('movie_db_api_key')?.value).toBe(
+      'user-edited-key',
+    );
+    expect(prisma.__settings.get('theaudiodb_api_key')?.value).toBe(
+      'fake-own-key',
+    );
   });
 });
 
@@ -210,14 +261,20 @@ describe('seedProduction — administrator user step', () => {
   });
 
   const usersByName = (prisma: FakePrisma) =>
-    Object.fromEntries([...prisma.__users.values()].map((user) => [user.username, user]));
+    Object.fromEntries(
+      [...prisma.__users.values()].map((user) => [user.username, user]),
+    );
 
-  const snapshot = (prisma: FakePrisma) => structuredClone([...prisma.__users.entries()]);
+  const snapshot = (prisma: FakePrisma) =>
+    structuredClone([...prisma.__users.entries()]);
 
   // Spec 134, AC-1 REQ-1
   it('does not promote a regular user who renamed themselves to the freed ADMIN_USER name', async () => {
     const prisma = makeFakePrisma();
-    const users = new UsersService(prisma as unknown as PrismaService, {} as SessionService);
+    const users = new UsersService(
+      prisma as unknown as PrismaService,
+      {} as SessionService,
+    );
 
     await seedProduction(prisma);
     const admin = usersByName(prisma).admin;
@@ -226,15 +283,20 @@ describe('seedProduction — administrator user step', () => {
     });
 
     await users.updateProfile(admin.id, { username: 'juan', name: 'Juan' });
-    await users.updateProfile(mallory.id, { username: 'admin', name: 'Mallory' });
+    await users.updateProfile(mallory.id, {
+      username: 'admin',
+      name: 'Mallory',
+    });
     await seedProduction(prisma);
 
     const byName = usersByName(prisma);
     expect(byName.admin.id).toBe(mallory.id);
     expect(byName.admin.isAdmin).toBe(false);
-    expect([...prisma.__users.values()].filter((user) => user.isAdmin).map((user) => user.username)).toEqual([
-      'juan',
-    ]);
+    expect(
+      [...prisma.__users.values()]
+        .filter((user) => user.isAdmin)
+        .map((user) => user.username),
+    ).toEqual(['juan']);
     expect(prisma.__users.size).toBe(2);
   });
 
@@ -247,13 +309,20 @@ describe('seedProduction — administrator user step', () => {
 
     const rows = [...prisma.__users.values()];
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ username: 'operator', name: 'Admin', isAdmin: true, isEnabled: true });
+    expect(rows[0]).toMatchObject({
+      username: 'operator',
+      name: 'Admin',
+      isAdmin: true,
+      isEnabled: true,
+    });
   });
 
   // Spec 134, AC-3 REQ-2
   it('creates nothing when an administrator exists under another name', async () => {
     const prisma = makeFakePrisma();
-    await prisma.user.create({ data: { username: 'juan', name: 'Juan', password: 'hash', isAdmin: true } });
+    await prisma.user.create({
+      data: { username: 'juan', name: 'Juan', password: 'hash', isAdmin: true },
+    });
     const before = snapshot(prisma);
 
     await seedUsers(prisma);
@@ -265,7 +334,13 @@ describe('seedProduction — administrator user step', () => {
   it('counts a disabled administrator as present and creates nothing', async () => {
     const prisma = makeFakePrisma();
     await prisma.user.create({
-      data: { username: 'juan', name: 'Juan', password: 'hash', isAdmin: true, isEnabled: false },
+      data: {
+        username: 'juan',
+        name: 'Juan',
+        password: 'hash',
+        isAdmin: true,
+        isEnabled: false,
+      },
     });
     const before = snapshot(prisma);
 
@@ -289,9 +364,13 @@ describe('seedProduction — administrator user step', () => {
 
   // Spec 134, AC-5 REQ-3 NFR-3
   it('warns, promotes nobody and still seeds languages and settings when no admin exists and the name is taken', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
     const prisma = makeFakePrisma();
-    await prisma.user.create({ data: { username: 'admin', name: 'Mallory', password: 'hash' } });
+    await prisma.user.create({
+      data: { username: 'admin', name: 'Mallory', password: 'hash' },
+    });
     const before = snapshot(prisma);
 
     await expect(seedProduction(prisma)).resolves.toBeUndefined();

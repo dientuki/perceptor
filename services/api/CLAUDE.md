@@ -1045,6 +1045,16 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     selection starving an unscanned album is `torrent_albums_without_audio` naming it.
     `musicTorrentAlbums` lists the sharing albums with `scanned` (no source in `PRE_SCAN`), the same
     test the validation uses.
+  - **Manual match (`165`).** `assignFiles` (`assignMusicTorrentFiles`) lets an album owner pair
+    unmatched files with `not_in_torrent` tracks, all or nothing, with no duration check. Ownership is
+    `assertOwnedAlbum`, never `ownedTorrentSource` (it needs a live torrent and these are retired);
+    `lockAlbum` + `assertNotRetagging` + `assertNotCleaning` run in the transaction. The row is written
+    by the module-level `readyRowData`, the same helper `scanned` uses, plus `matchedByHand`; the
+    assigned paths leave every sharing source's `unmatchedFiles` and `unmatchedFileFacts`
+    (`unmatched-facts.ts`: path, reported duration, `image`, written by `scanned`; null for sources
+    scanned before `165`). A path counts as consumed by comparing its `resolveInSource` result with
+    the rows' `relativePath`. `Download.assignableFiles` is the computed unmatched list minus images,
+    empty unless the caller owns a scanned, non-retired music torrent with a `not_in_torrent` child.
   - **Fallback (`131` REQ-10, `music_torrent_fallback_enabled`, default `false`).**
     `acquireMusicAlbum`/`acquireMusicArtist` first create `matchOnly` rows (`music` matches and
     downloads nothing); `music-fallback.service.ts`'s `onMatchResolved` decides once per album
@@ -1078,6 +1088,15 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   (`max(8 s, 8 %)` album, `max(3 s, 2 %)` playlist) feed `MusicAcquisitionService.pinPlaylistVideo`,
   which sets `MusicTrack.youtubeFromPlaylist`: `acquire` keeps such a video like a hand choice, Retry
   and `setMusicTrackYoutubeVideo` clear the flag.
+- **Full-album video (`162-youtube-full-album-video`).** A video pasted under a disc is a `DISC_VIDEO`
+  read: `disc-video-segments.ts` parses chapters, description start times and ranges (REQ-4),
+  `disc-video-pairing.ts` pairs segments with tracks (count first, then `segmentWindowMs`,
+  `max(8 s, 8 %)`) and holds `validateReviewedSegments` (0.4.0). A duration mismatch waits in
+  `AWAITING_REVIEW` with the proposal stored; a count mismatch still fails.
+  `confirmMusicAlbumDiscVideoSegments` (also accepted from `AWAITING_CONFIRMATION`) validates
+  before the claim and shares `confirmWith` with `confirmDurations`; it writes the segments and
+  `segmentsReviewed` in one `updateMany`. `music-disc-video.service.ts` owns the one
+  `music-disc-video` download that feeds the disc's tracks and the reports back from `music`.
 - **`music-playlists/`** (`129-spotify-playlist-import`). A user pastes a public Spotify playlist
   link; `api` reads Spotify's public embed page once (no OAuth, no Web API, at most 100 entries)
   and stores the list as `UserMusicPlaylist` + `UserMusicPlaylistEntry` (keyed by `playlistId` +
@@ -1559,10 +1578,9 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   `reenrich` search inside it with no title comparison (track count and durations still apply).
 - **Discogs feeds no discography**; search, the artist link, enrichment and adding a Discogs result
   are unchanged.
-- **`MusicAlbumDedupService` + `album-dedup-plan.ts` are temporary** (REQ-13): a boot pass that
-  folds existing duplicates and drops unused Discogs rows, recorded in the
-  `music_album_dedup_done_at` setting. Remove both, with their specs, before the final `v0.9.0`.
-  It runs again at every boot while any group is left for work in flight.
+- **The dedup boot pass is gone** (REQ-13, `150` 0.3.0): `MusicAlbumDedupService` and
+  `album-dedup-plan.ts` were removed once it had run. The `music_album_dedup_done_at` setting row, if
+  present, is inert. `catalog/tracklist-match.ts` and the alias logic stay.
 
 ## Music edition switch replaces the album (`151-music-edition-switch-replace`)
 

@@ -776,10 +776,14 @@ export class MusicPlaylistsService {
   ): Promise<EntryContext> {
     const keys = entries.flatMap((entry) => entryKeyOf(entry) ?? []);
     const spotifyTrackIds = [
-      ...new Set(keys.flatMap((key) => (key.kind === 'spotify' ? [key.id] : []))),
+      ...new Set(
+        keys.flatMap((key) => (key.kind === 'spotify' ? [key.id] : [])),
+      ),
     ];
     const youtubeVideoIds = [
-      ...new Set(keys.flatMap((key) => (key.kind === 'youtube' ? [key.id] : []))),
+      ...new Set(
+        keys.flatMap((key) => (key.kind === 'youtube' ? [key.id] : [])),
+      ),
     ];
     if (keys.length === 0) {
       return {
@@ -801,18 +805,14 @@ export class MusicPlaylistsService {
         })
       : [];
     const keyed: [string, MatchRow][] = [
-      ...spotifyMatches.map(
-        (match): [string, MatchRow] => [
-          entryKeyString(spotifyKey(match.spotifyTrackId)),
-          match,
-        ],
-      ),
-      ...youtubeMatches.map(
-        (match): [string, MatchRow] => [
-          entryKeyString(youtubeKey(match.youtubeVideoId)),
-          match,
-        ],
-      ),
+      ...spotifyMatches.map((match): [string, MatchRow] => [
+        entryKeyString(spotifyKey(match.spotifyTrackId)),
+        match,
+      ]),
+      ...youtubeMatches.map((match): [string, MatchRow] => [
+        entryKeyString(youtubeKey(match.youtubeVideoId)),
+        match,
+      ]),
     ];
     const matches = keyed.map(([, match]) => match);
     const tracks: MusicTrackRow[] = matches.length

@@ -193,9 +193,9 @@ describe('MusicTorrentService', () => {
       expect(key).toBe(ERROR_KEYS.TORRENT_CLIENT_REJECTED);
       expect(sources().map((source) => source.kind)).toEqual(['YOUTUBE_MUSIC']);
       expect(h.prisma.rows('musicTrackDownload')).toHaveLength(rowsBefore);
-      expect(h.prisma.rows('musicTrackDownload', { discardedAt: null })).toHaveLength(
-        rowsBefore,
-      );
+      expect(
+        h.prisma.rows('musicTrackDownload', { discardedAt: null }),
+      ).toHaveLength(rowsBefore);
       expect(h.queue.withdraw).not.toHaveBeenCalled();
       expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
       expect(h.track(h.tracks[0].id).filePath).toBe('Music/a.flac');
@@ -1446,7 +1446,7 @@ describe('MusicTorrentService', () => {
             h.torrents.setFiles(sources[1].id, SELECTION, OWNER, [
               {
                 folder: folder(),
-                albumId: albumId({ I: I.id, II: II.id } as never),
+                albumId: albumId({ I: I.id, II: II.id }),
               },
             ]),
           ),

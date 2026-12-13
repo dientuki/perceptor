@@ -1,5 +1,9 @@
 import { MusicCatalogSource, Prisma } from '@prisma/client';
-import { CatalogGenre, CatalogTrack, CatalogTrackArtist } from './catalog/types';
+import {
+  CatalogGenre,
+  CatalogTrack,
+  CatalogTrackArtist,
+} from './catalog/types';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
@@ -14,7 +18,9 @@ export const GENRE_INCLUDE = {
 // Spec 144, REQ-2
 export const ALBUM_GENRE_INCLUDE = {
   ...GENRE_INCLUDE,
-  genreOverrides: { select: { position: true, genre: { select: { name: true } } } },
+  genreOverrides: {
+    select: { position: true, genre: { select: { name: true } } },
+  },
 } as const;
 
 // Spec 154, REQ-10
@@ -29,24 +35,38 @@ export type TrackArtistsRow = Prisma.MusicTrackGetPayload<{
   include: typeof TRACK_ARTISTS_INCLUDE;
 }>;
 
-export type MusicAlbumRow = Prisma.MusicAlbumGetPayload<{ include: typeof ALBUM_GENRE_INCLUDE }>;
-export type MusicArtistRow = Prisma.MusicArtistGetPayload<{ include: typeof GENRE_INCLUDE }>;
+export type MusicAlbumRow = Prisma.MusicAlbumGetPayload<{
+  include: typeof ALBUM_GENRE_INCLUDE;
+}>;
+export type MusicArtistRow = Prisma.MusicArtistGetPayload<{
+  include: typeof GENRE_INCLUDE;
+}>;
 export type MusicTrackRow = Prisma.MusicTrackGetPayload<object>;
 
 export function jsonStrings(value: Prisma.JsonValue): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === 'string')
+    : [];
 }
 
 export function catalogSources(value: Prisma.JsonValue): MusicCatalogSource[] {
-  return jsonStrings(value).filter((v): v is MusicCatalogSource => v in MusicCatalogSource);
+  return jsonStrings(value).filter(
+    (v): v is MusicCatalogSource => v in MusicCatalogSource,
+  );
 }
 
-function genreNames(row: { genres: { votes: number; genre: { name: string } }[] }): string[] {
+function genreNames(row: {
+  genres: { votes: number; genre: { name: string } }[];
+}): string[] {
   return [...row.genres]
     .sort(
       (a, b) =>
         b.votes - a.votes ||
-        (a.genre.name < b.genre.name ? -1 : a.genre.name > b.genre.name ? 1 : 0),
+        (a.genre.name < b.genre.name
+          ? -1
+          : a.genre.name > b.genre.name
+            ? 1
+            : 0),
     )
     .map((link) => link.genre.name);
 }
@@ -57,7 +77,9 @@ export function yearOf(date: string | null): number | null {
 
 export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
   // Spec 144, REQ-2
-  const edited = [...(row.genreOverrides ?? [])].sort((a, b) => a.position - b.position);
+  const edited = [...(row.genreOverrides ?? [])].sort(
+    (a, b) => a.position - b.position,
+  );
   return {
     id: row.id,
     mbid: row.mbid,
@@ -75,7 +97,10 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     firstReleaseDate: row.firstReleaseDate,
     year: yearOf(row.firstReleaseDate),
     coverUrl: row.coverUrl,
-    genres: edited.length > 0 ? edited.map((link) => link.genre.name) : genreNames(row),
+    genres:
+      edited.length > 0
+        ? edited.map((link) => link.genre.name)
+        : genreNames(row),
     genresEdited: edited.length > 0,
     editionMbid: row.editionMbid,
     // Spec 142, REQ-6
@@ -112,9 +137,14 @@ export function toMusicTrackArtists(
   if (!row.album?.compilation) return [];
   return parseCreditedArtists(row.creditedArtists).map((entry, position) => {
     const link = row.trackArtists.find(
-      (candidate) => candidate.position === position && candidate.name === entry.name.slice(0, 512),
+      (candidate) =>
+        candidate.position === position &&
+        candidate.name === entry.name.slice(0, 512),
     );
-    return { name: entry.name, artist: link?.artist ? toMusicArtist(link.artist) : null };
+    return {
+      name: entry.name,
+      artist: link?.artist ? toMusicArtist(link.artist) : null,
+    };
   });
 }
 
@@ -161,14 +191,18 @@ export function trackData(tracks: CatalogTrack[]) {
     // Spec 154, REQ-10
     creditedArtists: creditedArtistData(track.artists),
     // Spec 139, REQ-5
-    recordingDisambiguation: track.recordingDisambiguation?.slice(0, 512) ?? null,
+    recordingDisambiguation:
+      track.recordingDisambiguation?.slice(0, 512) ?? null,
     // Spec 142, REQ-7
     ...(track.sourceTrackId && { sourceTrackId: track.sourceTrackId }),
   }));
 }
 
 export function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
 }
 
 // Spec 128, REQ-12 NFR-6
@@ -192,9 +226,16 @@ export async function ensureGenres(
   const votesById = new Map<number, number>();
   for (const row of rows) {
     const votes = genres
-      .filter((genre) => genre.name.localeCompare(row.name, 'und', { sensitivity: 'base' }) === 0)
+      .filter(
+        (genre) =>
+          genre.name.localeCompare(row.name, 'und', { sensitivity: 'base' }) ===
+          0,
+      )
       .reduce((max, genre) => Math.max(max, genre.votes), 0);
     votesById.set(row.id, Math.max(votesById.get(row.id) ?? 0, votes));
   }
-  return [...votesById.entries()].map(([genreId, votes]) => ({ genreId, votes }));
+  return [...votesById.entries()].map(([genreId, votes]) => ({
+    genreId,
+    votes,
+  }));
 }

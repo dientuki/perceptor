@@ -292,7 +292,11 @@ describe('deriveLanguages', () => {
   // file holds the language, so the present short-circuit and 114's file override both say so.
   describe('replace languages (Spec 119)', () => {
     const ticked = (over: Partial<SearchRow> = {}) =>
-      search({ presentLanguages: ['eng', 'spa'], replaceLanguages: ['spa'], ...over });
+      search({
+        presentLanguages: ['eng', 'spa'],
+        replaceLanguages: ['spa'],
+        ...over,
+      });
 
     it('reports a ticked accepted language as REPLACED once the search COMPLETED', () => {
       const rows = deriveLanguages(
@@ -324,7 +328,9 @@ describe('deriveLanguages', () => {
 
     it('reports a ticked language with a recorded error as FAILED', () => {
       const rows = deriveLanguages(
-        ticked({ languageErrors: { spa: 'error.subtitleSearch.quota_exhausted' } }),
+        ticked({
+          languageErrors: { spa: 'error.subtitleSearch.quota_exhausted' },
+        }),
         [],
         ['eng', 'spa'],
       );
@@ -371,7 +377,11 @@ describe('deriveLanguages', () => {
         }),
         [
           attempt({ status: 'FAILED', provider: 'SUBDIVX', reasonKey: 'a' }),
-          attempt({ status: 'REJECTED', provider: 'OPENSUBTITLES', reasonKey: 'b' }),
+          attempt({
+            status: 'REJECTED',
+            provider: 'OPENSUBTITLES',
+            reasonKey: 'b',
+          }),
         ],
       );
       expect(only(rows, 'spa')).toMatchObject({
@@ -424,12 +434,20 @@ describe('deriveLanguages', () => {
 
     it('keeps the provider when the current file confirms a resolved language and drops it when the file lost it', () => {
       const attempts = [attempt({ status: 'ACCEPTED', provider: 'SUBDIVX' })];
-      const held = deriveLanguages(search({ wantedLanguages: ['spa'] }), attempts, ['spa']);
+      const held = deriveLanguages(
+        search({ wantedLanguages: ['spa'] }),
+        attempts,
+        ['spa'],
+      );
       expect(only(held, 'spa')).toMatchObject({
         outcome: Outcome.RESOLVED,
         provider: 'SUBDIVX',
       });
-      const lost = deriveLanguages(search({ wantedLanguages: ['spa'] }), attempts, []);
+      const lost = deriveLanguages(
+        search({ wantedLanguages: ['spa'] }),
+        attempts,
+        [],
+      );
       expect(only(lost, 'spa')?.outcome).toBe(Outcome.MISSING);
       expect(only(lost, 'spa')?.provider ?? null).toBeNull();
     });

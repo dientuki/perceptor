@@ -42,8 +42,7 @@ export class MusicCueTrackInput {
   discNumber?: number | null;
 
   @Field(() => Int, {
-    description:
-      'INDEX 01 in CD frames (1/75 s) from the start of the file.',
+    description: 'INDEX 01 in CD frames (1/75 s) from the start of the file.',
   })
   @IsInt()
   @Min(0)

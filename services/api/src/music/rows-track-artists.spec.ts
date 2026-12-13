@@ -1,6 +1,11 @@
 import { toMusicTrackArtists } from './rows';
 
-const credit = (name: string) => ({ name, mbid: null, source: 'SPOTIFY', sourceId: null });
+const credit = (name: string) => ({
+  name,
+  mbid: null,
+  source: 'SPOTIFY',
+  sourceId: null,
+});
 const artist = { id: 3, name: 'Seal', genres: [] };
 
 // This suite exists because the page renders whatever this returns: artists shown on an
@@ -15,7 +20,9 @@ describe('toMusicTrackArtists', () => {
     }) as never;
 
   it('lists nothing for a track of a non-compilation', () => {
-    expect(toMusicTrackArtists(row(false, [{ position: 0, name: 'Seal', artist }]))).toEqual([]);
+    expect(
+      toMusicTrackArtists(row(false, [{ position: 0, name: 'Seal', artist }])),
+    ).toEqual([]);
   });
 
   it('lists every credited artist in order, linked only where a link matches', () => {
@@ -26,7 +33,9 @@ describe('toMusicTrackArtists', () => {
       ]),
     );
 
-    expect(listed.map((entry) => [entry.name, entry.artist?.id ?? null])).toEqual([
+    expect(
+      listed.map((entry) => [entry.name, entry.artist?.id ?? null]),
+    ).toEqual([
       ['Seal', 3],
       ['Mikey Dread', null],
     ]);

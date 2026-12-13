@@ -14,11 +14,14 @@ export class MusicArtist {
   mbid: string | null;
 
   // Spec 140, REQ-9
-  @Field(() => MusicCatalogSource, { description: 'The catalog the artist was registered from.' })
+  @Field(() => MusicCatalogSource, {
+    description: 'The catalog the artist was registered from.',
+  })
   source: MusicCatalogSource;
 
   @Field(() => [MusicCatalogLink], {
-    description: 'Every catalog the artist is linked to, its own source included.',
+    description:
+      'Every catalog the artist is linked to, its own source included.',
   })
   catalogLinks?: MusicCatalogLink[];
 
@@ -40,32 +43,42 @@ export class MusicArtist {
   // Spec 130, REQ-5
   @Field(() => String, {
     nullable: true,
-    description: 'Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).',
+    description:
+      'Band logo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).',
   })
   logoUrl: string | null;
 
   @Field(() => String, {
     nullable: true,
-    description: 'Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).',
+    description:
+      'Artist photo URL (fanart.tv, else TheAudioDB), null when none is known (spec 130, REQ-2).',
   })
   thumbUrl: string | null;
 
   discographySyncedAt: Date | null;
 
-  @Field({ description: "True when the caller follows this artist's whole discography (REQ-6)." })
+  @Field({
+    description:
+      "True when the caller follows this artist's whole discography (REQ-6).",
+  })
   followed?: boolean;
 
-  @Field({ description: 'True while the background discography fetch has not finished (REQ-13).' })
+  @Field({
+    description:
+      'True while the background discography fetch has not finished (REQ-13).',
+  })
   discographyPending?: boolean;
 
   @Field(() => [MusicAlbum], {
-    description: 'Every registered album of this artist, owned by the caller or not.',
+    description:
+      'Every registered album of this artist, owned by the caller or not.',
   })
   albums?: MusicAlbum[];
 
   // Spec 154, REQ-14
   @Field(() => [MusicArtistAppearance], {
-    description: 'Compilations the caller owns with a track linked to this artist (REQ-14).',
+    description:
+      'Compilations the caller owns with a track linked to this artist (REQ-14).',
   })
   appearsOn?: MusicArtistAppearance[];
 }

@@ -38,8 +38,14 @@ describe('SettingsService — languages kind', () => {
       providers: [
         SettingsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds } },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds },
+        },
       ],
     }).compile();
 
@@ -49,7 +55,9 @@ describe('SettingsService — languages kind', () => {
   it('trims whitespace around each code before validating and storing', async () => {
     validateAndResolveLanguageIds.mockResolvedValue([spanish.id, english.id]);
 
-    await service.updateMany([{ key: 'default_languages', value: ' es , en ' }]);
+    await service.updateMany([
+      { key: 'default_languages', value: ' es , en ' },
+    ]);
 
     expect(validateAndResolveLanguageIds).toHaveBeenCalledWith(['es', 'en']);
     expect(upsert).toHaveBeenCalledWith({
@@ -173,8 +181,14 @@ describe('SettingsService — cron kind', () => {
       providers: [
         SettingsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -216,36 +230,53 @@ describe('SettingsService — enum_list kind', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
-        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+        {
+          provide: PrismaService,
+          useValue: {
+            setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+          },
+        },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
       ],
     }).compile();
 
     service = module.get<SettingsService>(SettingsService);
   });
 
-  it.each(['srt,pgs', 'srt,foo'])('refuses %s in the text list without writing anything', async (value) => {
-    let caught: unknown;
+  it.each(['srt,pgs', 'srt,foo'])(
+    'refuses %s in the text list without writing anything',
+    async (value) => {
+      let caught: unknown;
 
-    try {
-      await service.updateMany([
-        { key: 'subtitles_enabled', value: 'true' },
-        { key: 'subtitles_text_formats', value },
-      ]);
-    } catch (error) {
-      caught = error;
-    }
+      try {
+        await service.updateMany([
+          { key: 'subtitles_enabled', value: 'true' },
+          { key: 'subtitles_text_formats', value },
+        ]);
+      } catch (error) {
+        caught = error;
+      }
 
-    expect(caught).toBeInstanceOf(BadRequestException);
-    expect((caught as BadRequestException).getResponse()).toMatchObject({
-      i18n: {
-        key: 'error.setting.expected_enum_list',
-        params: { key: 'subtitles_text_formats', options: 'srt, ass, webvtt, mov_text' },
-      },
-    });
-    expect(upsert).not.toHaveBeenCalled();
-  });
+      expect(caught).toBeInstanceOf(BadRequestException);
+      expect((caught as BadRequestException).getResponse()).toMatchObject({
+        i18n: {
+          key: 'error.setting.expected_enum_list',
+          params: {
+            key: 'subtitles_text_formats',
+            options: 'srt, ass, webvtt, mov_text',
+          },
+        },
+      });
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
 
   it('stores an empty selection as an empty string instead of refusing or skipping it', async () => {
     await service.updateMany([{ key: 'subtitles_text_formats', value: '' }]);
@@ -258,7 +289,9 @@ describe('SettingsService — enum_list kind', () => {
   });
 
   it('trims, dedupes and stores ids in catalog order', async () => {
-    await service.updateMany([{ key: 'subtitles_text_formats', value: 'ass, srt,srt' }]);
+    await service.updateMany([
+      { key: 'subtitles_text_formats', value: 'ass, srt,srt' },
+    ]);
 
     expect(upsert).toHaveBeenCalledWith(
       expect.objectContaining({ update: { value: 'srt,ass' } }),
@@ -278,49 +311,70 @@ describe('SettingsService — subtitle provider credentials', () => {
     'opensubtitles_password',
     'opensubtitles_api_key',
     'subdivx_api_key',
-  ])(
-    'refuses %s as not editable and writes nothing',
-    async (key) => {
-      const upsert = jest.fn().mockResolvedValue({});
-      const module: TestingModule = await Test.createTestingModule({
-        providers: [
-          SettingsService,
-          { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
-          { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-          { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
-        ],
-      }).compile();
+  ])('refuses %s as not editable and writes nothing', async (key) => {
+    const upsert = jest.fn().mockResolvedValue({});
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SettingsService,
+        {
+          provide: PrismaService,
+          useValue: {
+            setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+          },
+        },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
+      ],
+    }).compile();
 
-      let caught: unknown;
-      try {
-        await module.get(SettingsService).updateMany([{ key, value: 'x' }]);
-      } catch (error) {
-        caught = error;
-      }
+    let caught: unknown;
+    try {
+      await module.get(SettingsService).updateMany([{ key, value: 'x' }]);
+    } catch (error) {
+      caught = error;
+    }
 
-      expect(caught).toBeInstanceOf(BadRequestException);
-      expect((caught as BadRequestException).getResponse()).toMatchObject({
-        i18n: { key: 'error.setting.not_editable', params: { key } },
-      });
-      expect(upsert).not.toHaveBeenCalled();
-    },
-  );
+    expect(caught).toBeInstanceOf(BadRequestException);
+    expect((caught as BadRequestException).getResponse()).toMatchObject({
+      i18n: { key: 'error.setting.not_editable', params: { key } },
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
 
   it('refuses an opensubtitles_api_key entry as not editable and writes nothing', async () => {
     const upsert = jest.fn().mockResolvedValue({});
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
-        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+        {
+          provide: PrismaService,
+          useValue: {
+            setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+          },
+        },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
       ],
     }).compile();
     const service = module.get<SettingsService>(SettingsService);
 
     let caught: unknown;
     try {
-      await service.updateMany([{ key: 'opensubtitles_api_key', value: 'fake-key' }]);
+      await service.updateMany([
+        { key: 'opensubtitles_api_key', value: 'fake-key' },
+      ]);
     } catch (error) {
       caught = error;
     }
@@ -351,9 +405,20 @@ describe('SettingsService — music audio format', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
-        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+        {
+          provide: PrismaService,
+          useValue: {
+            setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+          },
+        },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
       ],
     }).compile();
     service = module.get<SettingsService>(SettingsService);
@@ -382,15 +447,22 @@ describe('SettingsService — music audio format', () => {
   });
 
   // Spec 127, REQ-1
-  it.each(['flac', 'opus', 'mp3'])('accepts music_format = %s', async (value) => {
-    await service.updateMany([
-      { key: 'music_format', value },
-      { key: 'music_conversion_enabled', value: 'false' },
-    ]);
+  it.each(['flac', 'opus', 'mp3'])(
+    'accepts music_format = %s',
+    async (value) => {
+      await service.updateMany([
+        { key: 'music_format', value },
+        { key: 'music_conversion_enabled', value: 'false' },
+      ]);
 
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'music_format' } }));
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'music_conversion_enabled' } }));
-  });
+      expect(upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { key: 'music_format' } }),
+      );
+      expect(upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { key: 'music_conversion_enabled' } }),
+      );
+    },
+  );
 });
 
 // This suite exists because otherwise a `music_compilations_folder` holding a
@@ -411,9 +483,17 @@ describe('SettingsService — music library filing', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
-        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
+        {
+          provide: PrismaService,
+          useValue: {
+            setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+          },
+        },
         { provide: MediaRootsService, useValue: { resolveFromRoot } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
       ],
     }).compile();
     service = module.get<SettingsService>(SettingsService);
@@ -442,38 +522,52 @@ describe('SettingsService — music library filing', () => {
     ['the empty string', ''],
     ['a NUL byte', 'a\0b'],
     ['256 bytes of multibyte text', 'é'.repeat(128)],
-  ])('refuses %s with expected_folder_name and writes nothing', async (_label, value) => {
-    const caught = await refusal(value);
+  ])(
+    'refuses %s with expected_folder_name and writes nothing',
+    async (_label, value) => {
+      const caught = await refusal(value);
 
-    expect(caught).toBeInstanceOf(BadRequestException);
-    expect((caught as BadRequestException).getResponse()).toMatchObject({
-      i18n: {
-        key: 'error.setting.expected_folder_name',
-        params: { key: 'music_compilations_folder' },
-      },
-    });
-    expect(upsert).not.toHaveBeenCalled();
-  });
-
-  // Spec 128, REQ-1
-  it.each(['Recopilaciones', 'Various Artists', 'S&M', '...And Justice', 'é'.repeat(127) + 'a'])(
-    'accepts %s as a folder name and stores it unchanged',
-    async (value) => {
-      await service.updateMany([{ key: 'music_compilations_folder', value }]);
-
-      expect(upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { key: 'music_compilations_folder' }, update: { value } }),
-      );
+      expect(caught).toBeInstanceOf(BadRequestException);
+      expect((caught as BadRequestException).getResponse()).toMatchObject({
+        i18n: {
+          key: 'error.setting.expected_folder_name',
+          params: { key: 'music_compilations_folder' },
+        },
+      });
+      expect(upsert).not.toHaveBeenCalled();
     },
   );
 
   // Spec 128, REQ-1
+  it.each([
+    'Recopilaciones',
+    'Various Artists',
+    'S&M',
+    '...And Justice',
+    'é'.repeat(127) + 'a',
+  ])('accepts %s as a folder name and stores it unchanged', async (value) => {
+    await service.updateMany([{ key: 'music_compilations_folder', value }]);
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { key: 'music_compilations_folder' },
+        update: { value },
+      }),
+    );
+  });
+
+  // Spec 128, REQ-1
   it('refuses a music_library_layout outside the three layouts with expected_enum', async () => {
-    await expect(service.updateMany([{ key: 'music_library_layout', value: 'flat' }])).rejects.toMatchObject({
+    await expect(
+      service.updateMany([{ key: 'music_library_layout', value: 'flat' }]),
+    ).rejects.toMatchObject({
       response: {
         i18n: {
           key: 'error.setting.expected_enum',
-          params: { key: 'music_library_layout', options: 'perceptor, album_year, disc_folders' },
+          params: {
+            key: 'music_library_layout',
+            options: 'perceptor, album_year, disc_folders',
+          },
         },
       },
     });
@@ -485,7 +579,9 @@ describe('SettingsService — music library filing', () => {
     await service.updateMany([{ key: 'path_music', value: 'Music' }]);
 
     expect(resolveFromRoot).toHaveBeenCalledWith('library', 'Music');
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'path_music' } }));
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { key: 'path_music' } }),
+    );
   });
 });
 
@@ -504,9 +600,20 @@ describe('SettingsService — int range', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
-        { provide: PrismaService, useValue: { setting: { upsert, findMany: jest.fn().mockResolvedValue([]) } } },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
-        { provide: LanguagesService, useValue: { validateAndResolveLanguageIds: jest.fn() } },
+        {
+          provide: PrismaService,
+          useValue: {
+            setting: { upsert, findMany: jest.fn().mockResolvedValue([]) },
+          },
+        },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
+        {
+          provide: LanguagesService,
+          useValue: { validateAndResolveLanguageIds: jest.fn() },
+        },
       ],
     }).compile();
     service = module.get<SettingsService>(SettingsService);
@@ -521,12 +628,20 @@ describe('SettingsService — int range', () => {
     // Spec 153, AC-2
     ['music_cover_quality', '0', 1, 100],
     ['music_cover_quality', '101', 1, 100],
-  ])('refuses %s = %s with out_of_range and its bounds', async (key, value, min, max) => {
-    await expect(service.updateMany([{ key, value }])).rejects.toMatchObject({
-      response: { i18n: { key: 'error.setting.out_of_range', params: { key, min, max } } },
-    });
-    expect(upsert).not.toHaveBeenCalled();
-  });
+  ])(
+    'refuses %s = %s with out_of_range and its bounds',
+    async (key, value, min, max) => {
+      await expect(service.updateMany([{ key, value }])).rejects.toMatchObject({
+        response: {
+          i18n: {
+            key: 'error.setting.out_of_range',
+            params: { key, min, max },
+          },
+        },
+      });
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
 
   // Spec 138, REQ-1 REQ-6
   it.each([
@@ -537,21 +652,39 @@ describe('SettingsService — int range', () => {
   ])('accepts %s = %s', async (key, value) => {
     await service.updateMany([{ key, value }]);
 
-    expect(upsert).toHaveBeenCalledWith({ where: { key }, update: { value }, create: { key, value } });
+    expect(upsert).toHaveBeenCalledWith({
+      where: { key },
+      update: { value },
+      create: { key, value },
+    });
   });
 
   // Spec 138, NFR-2
   it('refuses a non-integer cover size with expected_int', async () => {
-    await expect(service.updateMany([{ key: 'music_cover_size', value: '500.5' }])).rejects.toMatchObject({
-      response: { i18n: { key: 'error.setting.expected_int', params: { key: 'music_cover_size' } } },
+    await expect(
+      service.updateMany([{ key: 'music_cover_size', value: '500.5' }]),
+    ).rejects.toMatchObject({
+      response: {
+        i18n: {
+          key: 'error.setting.expected_int',
+          params: { key: 'music_cover_size' },
+        },
+      },
     });
     expect(upsert).not.toHaveBeenCalled();
   });
 
   // Spec 153, AC-2
   it('refuses a non-integer cover quality with expected_int', async () => {
-    await expect(service.updateMany([{ key: 'music_cover_quality', value: 'abc' }])).rejects.toMatchObject({
-      response: { i18n: { key: 'error.setting.expected_int', params: { key: 'music_cover_quality' } } },
+    await expect(
+      service.updateMany([{ key: 'music_cover_quality', value: 'abc' }]),
+    ).rejects.toMatchObject({
+      response: {
+        i18n: {
+          key: 'error.setting.expected_int',
+          params: { key: 'music_cover_quality' },
+        },
+      },
     });
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -559,7 +692,9 @@ describe('SettingsService — int range', () => {
   it('still accepts media_server_port = 70000, which declares no range', async () => {
     await service.updateMany([{ key: 'media_server_port', value: '70000' }]);
 
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: 'media_server_port' } }));
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { key: 'media_server_port' } }),
+    );
   });
 
   // Spec 138, NFR-2 AC-8
@@ -605,15 +740,18 @@ describe('SettingsService discogs_token mask', () => {
     );
   });
 
-  it.each(['new-token', ''])('writes %j over the stored token', async (value) => {
-    const { service, upsert } = build();
+  it.each(['new-token', ''])(
+    'writes %j over the stored token',
+    async (value) => {
+      const { service, upsert } = build();
 
-    await service.updateMany([{ key: 'discogs_token', value }]);
+      await service.updateMany([{ key: 'discogs_token', value }]);
 
-    expect(upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ update: { value } }),
-    );
-  });
+      expect(upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ update: { value } }),
+      );
+    },
+  );
 });
 
 // This suite exists because the album artist is written into files: a blank or
@@ -652,7 +790,9 @@ describe('SettingsService — compilations album artist', () => {
     ['blank', '   '],
     ['256 characters long', 'a'.repeat(256)],
   ])('refuses a value that is %s and writes nothing', async (_label, value) => {
-    await expect(service.updateMany([{ key: KEY, value }], 'user-a')).rejects.toMatchObject({
+    await expect(
+      service.updateMany([{ key: KEY, value }], 'user-a'),
+    ).rejects.toMatchObject({
       status: 400,
       response: { i18n: { key: 'error.setting.expected_album_artist' } },
     });
@@ -661,7 +801,10 @@ describe('SettingsService — compilations album artist', () => {
   });
 
   it('stores a changed value trimmed and marks only compilations holding a file Perceptor filed', async () => {
-    await service.updateMany([{ key: KEY, value: '  Varios Artistas ' }], 'user-a');
+    await service.updateMany(
+      [{ key: KEY, value: '  Varios Artistas ' }],
+      'user-a',
+    );
 
     expect(stored).toBe('Varios Artistas');
     expect(updateMany).toHaveBeenCalledWith({
@@ -674,7 +817,10 @@ describe('SettingsService — compilations album artist', () => {
   });
 
   it('marks nothing when the value is the one already stored', async () => {
-    await service.updateMany([{ key: KEY, value: ' Various Artists ' }], 'user-a');
+    await service.updateMany(
+      [{ key: KEY, value: ' Various Artists ' }],
+      'user-a',
+    );
 
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -703,8 +849,11 @@ describe('SettingsService — devices folder', () => {
     };
     upsert = jest.fn().mockResolvedValue({});
     devices = [];
-    count = jest.fn(async (args?: { where?: { removedAt: null } }) =>
-      devices.filter((device) => !args?.where || device.removedAt === args.where.removedAt).length,
+    count = jest.fn(
+      async (args?: { where?: { removedAt: null } }) =>
+        devices.filter(
+          (device) => !args?.where || device.removedAt === args.where.removedAt,
+        ).length,
     );
     const findMany = jest.fn(async () =>
       Object.entries(stored).map(([key, value]) => ({ key, value })),
@@ -713,8 +862,14 @@ describe('SettingsService — devices folder', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
-        { provide: PrismaService, useValue: { setting: { upsert, findMany }, musicDevice: { count } } },
-        { provide: MediaRootsService, useValue: { resolveFromRoot: jest.fn() } },
+        {
+          provide: PrismaService,
+          useValue: { setting: { upsert, findMany }, musicDevice: { count } },
+        },
+        {
+          provide: MediaRootsService,
+          useValue: { resolveFromRoot: jest.fn() },
+        },
         { provide: LanguagesService, useValue: {} },
       ],
     }).compile();
@@ -722,8 +877,14 @@ describe('SettingsService — devices folder', () => {
     service = module.get<SettingsService>(SettingsService);
   });
 
-  const overlap = { status: 400, response: { i18n: { key: 'error.settings.path_devices_overlap' } } };
-  const inUse = { status: 400, response: { i18n: { key: 'error.settings.path_devices_in_use' } } };
+  const overlap = {
+    status: 400,
+    response: { i18n: { key: 'error.settings.path_devices_overlap' } },
+  };
+  const inUse = {
+    status: 400,
+    response: { i18n: { key: 'error.settings.path_devices_in_use' } },
+  };
 
   it.each([
     ['equal to the music folder', 'Media/Music'],
@@ -734,10 +895,15 @@ describe('SettingsService — devices folder', () => {
     ['inside the movies folder', 'Movies/Phones'],
     ['inside the series folder', './Shows/Phones'],
     ['equal to the shorts folder', 'Shorts'],
-  ])('refuses a devices folder %s and writes nothing', async (_label, value) => {
-    await expect(service.updateMany([{ key: 'path_devices', value }])).rejects.toMatchObject(overlap);
-    expect(upsert).not.toHaveBeenCalled();
-  });
+  ])(
+    'refuses a devices folder %s and writes nothing',
+    async (_label, value) => {
+      await expect(
+        service.updateMany([{ key: 'path_devices', value }]),
+      ).rejects.toMatchObject(overlap);
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(['path_music', 'path_movies', 'path_shows', 'path_shorts'])(
     'refuses moving %s into or around the devices folder',
@@ -745,7 +911,9 @@ describe('SettingsService — devices folder', () => {
       stored.path_devices = 'Phones/Sync';
 
       for (const value of ['Phones/Sync', 'Phones/Sync/Inside', 'Phones']) {
-        await expect(service.updateMany([{ key, value }])).rejects.toMatchObject(overlap);
+        await expect(
+          service.updateMany([{ key, value }]),
+        ).rejects.toMatchObject(overlap);
       }
       expect(upsert).not.toHaveBeenCalled();
     },
@@ -771,7 +939,9 @@ describe('SettingsService — devices folder', () => {
   });
 
   it('accepts a sibling that only shares a name prefix', async () => {
-    await service.updateMany([{ key: 'path_devices', value: 'Media/Music-phones' }]);
+    await service.updateMany([
+      { key: 'path_devices', value: 'Media/Music-phones' },
+    ]);
 
     expect(upsert).toHaveBeenCalledTimes(1);
   });
@@ -779,14 +949,17 @@ describe('SettingsService — devices folder', () => {
   it.each([
     ['a phone is linked', null],
     ['a removed phone still has its row', new Date()],
-  ])('refuses moving the devices folder while %s and writes nothing', async (_label, removedAt) => {
-    devices = [{ removedAt }];
+  ])(
+    'refuses moving the devices folder while %s and writes nothing',
+    async (_label, removedAt) => {
+      devices = [{ removedAt }];
 
-    await expect(
-      service.updateMany([{ key: 'path_devices', value: 'Phones' }]),
-    ).rejects.toMatchObject(inUse);
-    expect(upsert).not.toHaveBeenCalled();
-  });
+      await expect(
+        service.updateMany([{ key: 'path_devices', value: 'Phones' }]),
+      ).rejects.toMatchObject(inUse);
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
 
   it('allows moving it when no device row is left', async () => {
     await service.updateMany([{ key: 'path_devices', value: 'Phones' }]);

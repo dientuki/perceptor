@@ -45,9 +45,13 @@ export class MusicDisambiguationBackfillService implements OnApplicationBootstra
       select: { id: true, title: true, editionMbid: true },
       orderBy: { id: 'asc' },
     });
-    const albums = stored.filter((album): album is PendingAlbum => album.editionMbid !== null);
+    const albums = stored.filter(
+      (album): album is PendingAlbum => album.editionMbid !== null,
+    );
     if (albums.length === 0) return 0;
-    this.logger.log(`Music disambiguation backfill: ${albums.length} album(s) to re-read`);
+    this.logger.log(
+      `Music disambiguation backfill: ${albums.length} album(s) to re-read`,
+    );
 
     let filled = 0;
     let consecutiveFailures = 0;
@@ -72,7 +76,9 @@ export class MusicDisambiguationBackfillService implements OnApplicationBootstra
         }
       }
     }
-    this.logger.log(`Music disambiguation backfill: ${filled} of ${albums.length} album(s) filled`);
+    this.logger.log(
+      `Music disambiguation backfill: ${filled} of ${albums.length} album(s) filled`,
+    );
     return filled;
   }
 
@@ -82,8 +88,15 @@ export class MusicDisambiguationBackfillService implements OnApplicationBootstra
     let tracks = 0;
     for (const track of release.tracks) {
       const { count } = await this.prisma.musicTrack.updateMany({
-        where: { albumId: album.id, discNumber: track.discNumber, position: track.position },
-        data: { recordingDisambiguation: track.recordingDisambiguation?.slice(0, 512) ?? null },
+        where: {
+          albumId: album.id,
+          discNumber: track.discNumber,
+          position: track.position,
+        },
+        data: {
+          recordingDisambiguation:
+            track.recordingDisambiguation?.slice(0, 512) ?? null,
+        },
       });
       tracks += count;
     }

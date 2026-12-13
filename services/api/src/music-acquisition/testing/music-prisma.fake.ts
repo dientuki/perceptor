@@ -13,6 +13,8 @@ const DEFAULTS: Record<string, Row> = {
     releaseTitle: null,
     // Spec 131, T003
     unmatchedFiles: null,
+    unmatchedFileFacts: null,
+    retiredAt: null,
     scanStartedAt: null,
     scanOrphanCount: 0,
     autoAdded: false,

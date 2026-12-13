@@ -295,7 +295,10 @@ function markersOf(
   return new Set(list.filter((m) => hasMarker(normalized, m)));
 }
 
-export function versionMismatch(entryTitle: string, recordingText: string): boolean {
+export function versionMismatch(
+  entryTitle: string,
+  recordingText: string,
+): boolean {
   const entry = markersOf(entryTitle);
   const recording = markersOf(recordingText);
   for (const marker of recording) if (!entry.has(marker)) return true;
@@ -479,7 +482,8 @@ export function chooseAlbumReleaseGroup(
           type: typeRank(b.primaryType, b.secondaryTypes),
           date: b.firstReleaseDate,
         },
-      ) || a.mbid.localeCompare(b.mbid),
+      ) ||
+      a.mbid.localeCompare(b.mbid),
   );
   return qualifying[0] ?? null;
 }

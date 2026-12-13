@@ -19,7 +19,11 @@ describe('CatalogSourcesService enabled sources', () => {
 
   // Spec 142, REQ-11
   it('never sends a Spotify reference to another catalog', async () => {
-    const untouched = { artist: jest.fn(), album: jest.fn(), albumsOfArtist: jest.fn() };
+    const untouched = {
+      artist: jest.fn(),
+      album: jest.fn(),
+      albumsOfArtist: jest.fn(),
+    };
     const catalog = new CatalogSourcesService(
       {} as SettingsService,
       {} as MusicBrainzClient,
@@ -27,25 +31,37 @@ describe('CatalogSourcesService enabled sources', () => {
       untouched as unknown as ItunesClient,
     );
 
-    await expect(catalog.artist('SPOTIFY', '1')).rejects.toMatchObject({ source: 'SPOTIFY' });
-    await expect(catalog.albumsOfArtist('SPOTIFY', '1')).rejects.toMatchObject({ source: 'SPOTIFY' });
+    await expect(catalog.artist('SPOTIFY', '1')).rejects.toMatchObject({
+      source: 'SPOTIFY',
+    });
+    await expect(catalog.albumsOfArtist('SPOTIFY', '1')).rejects.toMatchObject({
+      source: 'SPOTIFY',
+    });
     expect(untouched.artist).not.toHaveBeenCalled();
     expect(untouched.albumsOfArtist).not.toHaveBeenCalled();
   });
 
   it.each([
     ['nothing stored', {}, ['MUSICBRAINZ', 'ITUNES']],
-    ['a token stored', { discogs_token: 'abc' }, ['MUSICBRAINZ', 'DISCOGS', 'ITUNES']],
+    [
+      'a token stored',
+      { discogs_token: 'abc' },
+      ['MUSICBRAINZ', 'DISCOGS', 'ITUNES'],
+    ],
     ['a blank token', { discogs_token: '  ' }, ['MUSICBRAINZ', 'ITUNES']],
     [
       'Discogs switched off with a token',
       { discogs_token: 'abc', music_catalog_discogs_enabled: 'false' },
       ['MUSICBRAINZ', 'ITUNES'],
     ],
-    ['iTunes switched off', { music_catalog_itunes_enabled: 'false' }, ['MUSICBRAINZ']],
+    [
+      'iTunes switched off',
+      { music_catalog_itunes_enabled: 'false' },
+      ['MUSICBRAINZ'],
+    ],
   ])('with %s', async (_label, settings, expected) => {
-    await expect(service(settings as Record<string, string>).enabledSources()).resolves.toEqual(
-      expected,
-    );
+    await expect(
+      service(settings as Record<string, string>).enabledSources(),
+    ).resolves.toEqual(expected);
   });
 });

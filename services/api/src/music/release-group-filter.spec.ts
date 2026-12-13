@@ -17,12 +17,16 @@ describe('isMusicReleaseGroup', () => {
     expect(isMusicReleaseGroup(['Live', 'Spokenword'])).toBe(false);
   });
 
-  it.each([['Live'], ['Compilation'], ['Soundtrack'], ['Remix'], ['DJ-mix'], ['Demo']])(
-    'keeps a group whose only secondary type is %s',
-    (type) => {
-      expect(isMusicReleaseGroup([type])).toBe(true);
-    },
-  );
+  it.each([
+    ['Live'],
+    ['Compilation'],
+    ['Soundtrack'],
+    ['Remix'],
+    ['DJ-mix'],
+    ['Demo'],
+  ])('keeps a group whose only secondary type is %s', (type) => {
+    expect(isMusicReleaseGroup([type])).toBe(true);
+  });
 
   it('keeps a group with no secondary type at all', () => {
     expect(isMusicReleaseGroup([])).toBe(true);

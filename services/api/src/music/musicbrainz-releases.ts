@@ -32,15 +32,21 @@ export async function editionsWithTrackCount(
 ): Promise<EditionOfGroup[]> {
   const editions: EditionOfGroup[] = [];
   for (const releaseGroupMbid of releaseGroupMbids) {
-    for (const edition of await musicBrainz.editionsOfReleaseGroup(releaseGroupMbid)) {
-      if (edition.trackCount === trackCount) editions.push({ ...edition, releaseGroupMbid });
+    for (const edition of await musicBrainz.editionsOfReleaseGroup(
+      releaseGroupMbid,
+    )) {
+      if (edition.trackCount === trackCount)
+        editions.push({ ...edition, releaseGroupMbid });
     }
   }
   return editions;
 }
 
 export type ReleaseOfGroup = MbReleaseDetail &
-  Pick<EditionOfGroup, 'releaseGroupMbid' | 'status' | 'date' | 'country' | 'trackCount'>;
+  Pick<
+    EditionOfGroup,
+    'releaseGroupMbid' | 'status' | 'date' | 'country' | 'trackCount'
+  >;
 
 // Spec 142, REQ-8 REQ-17
 export async function preferredReleases(
@@ -50,8 +56,12 @@ export async function preferredReleases(
   passes: (release: ReleaseOfGroup) => boolean = () => true,
 ): Promise<ReleaseOfGroup[]> {
   const found: ReleaseOfGroup[] = [];
-  for (const releaseGroupMbid of new Set(editions.map((edition) => edition.releaseGroupMbid))) {
-    let pool = editions.filter((edition) => edition.releaseGroupMbid === releaseGroupMbid);
+  for (const releaseGroupMbid of new Set(
+    editions.map((edition) => edition.releaseGroupMbid),
+  )) {
+    let pool = editions.filter(
+      (edition) => edition.releaseGroupMbid === releaseGroupMbid,
+    );
     while (pool.length > 0) {
       const next = pickEdition(pool, originOf(releaseGroupMbid))!;
       pool = pool.filter((edition) => edition !== next);
@@ -79,6 +89,7 @@ export async function countryOfArtist(
   artist: { source: MusicCatalogSource; country: string | null },
   mbid: string | null | undefined,
 ): Promise<string | null> {
-  if (artist.country || artist.source === MusicCatalogSource.MUSICBRAINZ) return artist.country;
+  if (artist.country || artist.source === MusicCatalogSource.MUSICBRAINZ)
+    return artist.country;
   return mbid ? (await musicBrainz.artist(mbid)).country : null;
 }

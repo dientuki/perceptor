@@ -5,6 +5,11 @@ export type ArtistImageOutcome =
   | { kind: 'failed'; reason: string; keyRejected: boolean };
 
 // Spec 130, REQ-4
-export function foundOrNone(logo: string | null, thumb: string | null): ArtistImageOutcome {
-  return logo === null && thumb === null ? { kind: 'none' } : { kind: 'found', logo, thumb };
+export function foundOrNone(
+  logo: string | null,
+  thumb: string | null,
+): ArtistImageOutcome {
+  return logo === null && thumb === null
+    ? { kind: 'none' }
+    : { kind: 'found', logo, thumb };
 }

@@ -10,8 +10,14 @@ import { ScheduledTaskHandler } from '../scheduler.registry';
 
 export const MAX_MOVIES_PER_RUN = 20;
 
-export function buildMovieQuery(title: string, releaseDate: Date | null): string {
-  const cleaned = title.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+export function buildMovieQuery(
+  title: string,
+  releaseDate: Date | null,
+): string {
+  const cleaned = title
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   return releaseDate ? `${cleaned} ${releaseDate.getUTCFullYear()}` : cleaned;
 }
 
@@ -113,7 +119,10 @@ export class AcquireMoviesTask implements ScheduledTaskHandler {
             infoHash: best.infoHash,
             urls: best.items
               .map((item) => item.downloadUrl)
-              .filter((url): url is string => typeof url === 'string' && url.length > 0),
+              .filter(
+                (url): url is string =>
+                  typeof url === 'string' && url.length > 0,
+              ),
             releaseTitle: best.title,
             force: false,
           },

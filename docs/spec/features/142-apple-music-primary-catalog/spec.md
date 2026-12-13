@@ -526,3 +526,7 @@ implemented one after the other, never at once.
 | 16, 19 | Hold. "Volver a buscar en MusicBrainz" on album 907 stored release group `0d1ac15a-0a66-4255-a618-d61db0a2c3bd` (edition `91063af8`), 35 of 35 recording ids, tracks still disc 1, positions 1–35; the edition dialog lists the Spotify edition and the group's releases (BR, US and CA with 19 tracks, AU and FR with 35); artist 30 is linked to MusicBrainz `9fdaa16b-a6c4-4831-b87c-bc9ca8ce7eaa` |
 | 20, 21 | Hold (unit tests) |
 
+
+### Spec 164 (2026-12-13)
+
+- **ISRC removed (2026-12-13, spec `164`).** `164` supersedes every passage of this spec that reads, stores, exposes or writes an ISRC: `MusicTrack.isrcs` and the ISRC tag no longer exist, and the matching acceptance criteria no longer apply.

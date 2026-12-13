@@ -5,12 +5,16 @@ export interface ResetListRow {
   isEnabled: boolean;
 }
 
-export type SharedLoginDecision = { shared: false } | { shared: true; loginName: string };
+export type SharedLoginDecision =
+  { shared: false } | { shared: true; loginName: string };
 
 // Spec 134, REQ-4 NFR-5
 export function formatUserList(rows: readonly ResetListRow[]): string[] {
   return rows.map((row, index) => {
-    const markers = [row.isAdmin ? '[admin]' : null, row.isEnabled ? null : '[deshabilitado]']
+    const markers = [
+      row.isAdmin ? '[admin]' : null,
+      row.isEnabled ? null : '[deshabilitado]',
+    ]
       .filter((marker): marker is string => marker !== null)
       .join(' ');
     const line = `${index + 1}) ${row.username} — ${row.name}`;

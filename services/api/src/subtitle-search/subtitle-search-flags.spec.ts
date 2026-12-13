@@ -53,19 +53,45 @@ describe('subtitle search setters', () => {
     opensubtitles_password: 'fake-pass',
   };
 
-  const cases: Array<[string, string | undefined, Record<string, string>, boolean]> = [
+  const cases: Array<
+    [string, string | undefined, Record<string, string>, boolean]
+  > = [
     ['key and account present', 'fake-key', account, true],
     ['key missing', undefined, account, false],
-    ['username empty', 'fake-key', { ...account, opensubtitles_username: '' }, false],
-    ['password empty', 'fake-key', { ...account, opensubtitles_password: '' }, false],
-    ['password whitespace only', 'fake-key', { ...account, opensubtitles_password: '  ' }, false],
-    ['username row absent', 'fake-key', { opensubtitles_password: 'fake-pass' }, false],
+    [
+      'username empty',
+      'fake-key',
+      { ...account, opensubtitles_username: '' },
+      false,
+    ],
+    [
+      'password empty',
+      'fake-key',
+      { ...account, opensubtitles_password: '' },
+      false,
+    ],
+    [
+      'password whitespace only',
+      'fake-key',
+      { ...account, opensubtitles_password: '  ' },
+      false,
+    ],
+    [
+      'username row absent',
+      'fake-key',
+      { opensubtitles_password: 'fake-pass' },
+      false,
+    ],
   ];
 
   it.each(cases)(
     'setSubtitleSearch with %s',
     async (_label, key, settings, available) => {
-      build(key === undefined ? settings : { ...settings, opensubtitles_api_key: key });
+      build(
+        key === undefined
+          ? settings
+          : { ...settings, opensubtitles_api_key: key },
+      );
       expect(
         await outcome(() => preferences.setSubtitleSearch('u1', true)),
       ).toBe(
@@ -81,7 +107,11 @@ describe('subtitle search setters', () => {
   it.each(['none', 'plex', 'jellyfin'])(
     'ignores media_server_client=%s',
     async (client) => {
-      build({ ...account, opensubtitles_api_key: 'fake-key', media_server_client: client });
+      build({
+        ...account,
+        opensubtitles_api_key: 'fake-key',
+        media_server_client: client,
+      });
       expect(await capabilities.isSubtitleSearchAvailable()).toBe(true);
     },
   );

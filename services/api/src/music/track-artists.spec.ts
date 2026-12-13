@@ -11,7 +11,8 @@ import {
 // exist, and a guess between namesakes lists a compilation on a stranger's page
 // forever (Spec 154, REQ-10 REQ-11).
 describe('track artists', () => {
-  const names = (line: string) => splitSpotifyArtistLine(line).map((artist) => artist.name);
+  const names = (line: string) =>
+    splitSpotifyArtistLine(line).map((artist) => artist.name);
 
   it('splits a Spotify line on a comma followed by U+00A0', () => {
     expect(names('Seal, Mikey Dread')).toEqual(['Seal', 'Mikey Dread']);
@@ -23,15 +24,27 @@ describe('track artists', () => {
 
   it('never splits a whole credit such as an Apple one', () => {
     expect(wholeCredit('Calvin Harris & Dua Lipa', 'ITUNES', '1')).toEqual([
-      { name: 'Calvin Harris & Dua Lipa', mbid: null, source: 'ITUNES', sourceId: '1' },
+      {
+        name: 'Calvin Harris & Dua Lipa',
+        mbid: null,
+        source: 'ITUNES',
+        sourceId: '1',
+      },
     ]);
     expect(wholeCredit('  ', 'ITUNES', '1')).toEqual([]);
   });
 
   it('drops stored entries it cannot read', () => {
     expect(
-      parseCreditedArtists([{ name: 'Seal', source: 'SPOTIFY' }, { name: '' }, 'UB40', null]),
-    ).toEqual([{ name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null }]);
+      parseCreditedArtists([
+        { name: 'Seal', source: 'SPOTIFY' },
+        { name: '' },
+        'UB40',
+        null,
+      ]),
+    ).toEqual([
+      { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+    ]);
   });
 
   describe('resolution', () => {
@@ -55,7 +68,10 @@ describe('track artists', () => {
         artist(3, 'Renamed', 'mb-seal'),
       ];
 
-      expect(resolveTrackArtist(entry, known)).toEqual({ outcome: 'found', artistId: 3 });
+      expect(resolveTrackArtist(entry, known)).toEqual({
+        outcome: 'found',
+        artistId: 3,
+      });
     });
 
     it('takes a catalog link over a name', () => {
@@ -64,7 +80,10 @@ describe('track artists', () => {
         artist(2, 'Other', null, [{ source: 'DISCOGS', sourceId: '9' }]),
       ];
 
-      expect(resolveTrackArtist(entry, known)).toEqual({ outcome: 'found', artistId: 2 });
+      expect(resolveTrackArtist(entry, known)).toEqual({
+        outcome: 'found',
+        artistId: 2,
+      });
     });
 
     it('takes the only namesake, ignoring case', () => {
@@ -75,13 +94,17 @@ describe('track artists', () => {
     });
 
     it('guesses nothing between two namesakes', () => {
-      expect(resolveTrackArtist(entry, [artist(1, 'Seal'), artist(2, 'seal')])).toEqual({
+      expect(
+        resolveTrackArtist(entry, [artist(1, 'Seal'), artist(2, 'seal')]),
+      ).toEqual({
         outcome: 'ambiguous',
       });
     });
 
     it('reports an artist that is not there yet', () => {
-      expect(resolveTrackArtist(entry, [artist(1, 'UB40')])).toEqual({ outcome: 'missing' });
+      expect(resolveTrackArtist(entry, [artist(1, 'UB40')])).toEqual({
+        outcome: 'missing',
+      });
     });
   });
 });

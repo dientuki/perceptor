@@ -4,7 +4,7 @@ import {
   IsOptional,
   IsBoolean,
   IsEnum,
-  IsDateString
+  IsDateString,
 } from 'class-validator';
 import { MediaStatus } from '@prisma/client';
 import { ContentKind } from '@/media/entities/content-kind.enum';

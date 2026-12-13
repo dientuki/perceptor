@@ -129,7 +129,7 @@ describe('parseEncodeCommand', () => {
     ['flag with no value', 'ffmpeg -c:v'],
     ['non-numeric crf', 'ffmpeg -c:v libsvtav1 -crf high -preset slow'],
   ])('returns nulls without throwing for %s', (_name, input) => {
-    const result = parseEncodeCommand(input as string | null | undefined);
+    const result = parseEncodeCommand(input);
     expect(result.contentKind).toBeNull();
     expect(result.crf).toBeNull();
     expect(result.preset).toBeNull();

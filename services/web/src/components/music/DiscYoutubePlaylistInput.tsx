@@ -9,6 +9,7 @@ import {
   setMusicAlbumDiscYoutubePlaylistAction,
 } from "@/actions/music";
 import AlbumReplaceWarning from "@/components/import/AlbumReplaceWarning";
+import DiscVideoReviewModal from "@/components/music/DiscVideoReviewModal";
 import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
@@ -31,7 +32,7 @@ type PendingReplace = { files: number; inFlight: boolean };
 const INPUT_CLASS =
   "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30";
 
-// Spec 161, REQ-16 REQ-17 REQ-18; Spec 162, REQ-1 REQ-6 REQ-13
+// Spec 161, REQ-16 REQ-17 REQ-18; Spec 162, REQ-1 REQ-6 REQ-13 REQ-16 REQ-20
 export default function DiscYoutubePlaylistInput({
   albumId,
   discNumber,
@@ -41,6 +42,7 @@ export default function DiscYoutubePlaylistInput({
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const notice = useModal();
+  const review = useModal();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -135,7 +137,9 @@ export default function DiscYoutubePlaylistInput({
     return () => clearInterval(timer);
   }, [reading, requestPending, router]);
 
-  const awaiting = playlist?.state === "AWAITING_CONFIRMATION";
+  const awaiting =
+    playlist?.state === "AWAITING_CONFIRMATION" ||
+    playlist?.state === "AWAITING_REVIEW";
   const segmentSuffix = (() => {
     switch (playlist?.segmentSource) {
       case "CHAPTERS":
@@ -188,6 +192,45 @@ export default function DiscYoutubePlaylistInput({
               variant="outline"
               type="button"
               disabled={busyAction !== null}
+              onClick={review.openModal}
+            >
+              {t("reviewCuts")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => void runVideoAction("dismiss")}
+            >
+              {busyAction === "dismiss" ? t("discarding") : t("discard")}
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    if (playlist.state === "AWAITING_REVIEW") {
+      return (
+        <div
+          role="status"
+          className="space-y-2 rounded-lg border border-warning-300 p-3 text-gray-700 dark:border-warning-500/40 dark:text-gray-300"
+        >
+          <p className="font-medium">{t("reviewTitle")}</p>
+          <p>{t("reviewHint")}</p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              type="button"
+              disabled={busyAction !== null}
+              onClick={review.openModal}
+            >
+              {t("reviewCuts")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              type="button"
+              disabled={busyAction !== null}
               onClick={() => void runVideoAction("dismiss")}
             >
               {busyAction === "dismiss" ? t("discarding") : t("discard")}
@@ -200,7 +243,7 @@ export default function DiscYoutubePlaylistInput({
       return (
         <p role="status" className="text-gray-600 dark:text-gray-300">
           {isVideo
-            ? `${t("doneVideo", { replaced: playlist.replacedCount ?? 0 })}${segmentSuffix}`
+            ? `${t("doneVideo", { replaced: playlist.replacedCount ?? 0 })}${segmentSuffix}${playlist.segmentsReviewed ? t("doneReviewed") : ""}`
             : t("done", { replaced: playlist.replacedCount ?? 0 })}
         </p>
       );
@@ -288,6 +331,15 @@ export default function DiscYoutubePlaylistInput({
         onAccept={() => void send(false)}
         onClose={notice.closeModal}
       />
+      {review.isOpen && playlist?.reviewSegments && (
+        <DiscVideoReviewModal
+          albumId={albumId}
+          discNumber={discNumber}
+          videoId={playlist.youtubePlaylistId}
+          rows={playlist.reviewSegments}
+          onClose={review.closeModal}
+        />
+      )}
       {pendingReplace && (
         <Modal
           isOpen

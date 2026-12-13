@@ -126,13 +126,17 @@ export class MusicBrainzClient {
       { query, limit: String(ALBUM_SEARCH_LIMIT) },
       'empty',
     );
-    return (body?.releases ?? []).flatMap((raw) => mapReleaseSearchHit(raw) ?? []);
+    return (body?.releases ?? []).flatMap(
+      (raw) => mapReleaseSearchHit(raw) ?? [],
+    );
   }
 
   async artist(mbid: string): Promise<MbArtist> {
     this.assertMbid(mbid);
     return mapArtist(
-      await this.lookup<MbRawArtist>(`/artist/${mbid}`, { inc: 'genres aliases' }),
+      await this.lookup<MbRawArtist>(`/artist/${mbid}`, {
+        inc: 'genres aliases',
+      }),
     );
   }
 
@@ -183,16 +187,21 @@ export class MusicBrainzClient {
   // Spec 140, REQ-11
   async artistUrlRelations(mbid: string): Promise<CatalogUrlRef[]> {
     this.assertMbid(mbid);
-    const body = await this.lookup<MbRawUrlRelations>(`/artist/${mbid}`, { inc: 'url-rels' });
+    const body = await this.lookup<MbRawUrlRelations>(`/artist/${mbid}`, {
+      inc: 'url-rels',
+    });
     return mapUrlRelations(body, 'artist');
   }
 
   // Spec 140, REQ-13
   async releaseGroupUrlRelations(mbid: string): Promise<CatalogUrlRef[]> {
     this.assertMbid(mbid);
-    const body = await this.lookup<MbRawUrlRelations>(`/release-group/${mbid}`, {
-      inc: 'url-rels',
-    });
+    const body = await this.lookup<MbRawUrlRelations>(
+      `/release-group/${mbid}`,
+      {
+        inc: 'url-rels',
+      },
+    );
     return mapUrlRelations(body, 'album');
   }
 

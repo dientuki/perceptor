@@ -14,7 +14,12 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 // remove another user's series — every one of those looks like an ordinary
 // failure or success from the outside.
 describe('ShowsResolver.removeShow', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const build = () => {
     const showsService = { findOneFromDb: jest.fn(), remove: jest.fn() };
@@ -30,7 +35,12 @@ describe('ShowsResolver.removeShow', () => {
   it('refuses with error.media.type_disabled before reading the series when shows are disabled', async () => {
     const { resolver, showsService, caps } = build();
     caps.assertEnabled.mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: MEDIA_TYPE.SHOW } } }),
+      new ForbiddenException({
+        i18n: {
+          key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+          params: { type: MEDIA_TYPE.SHOW },
+        },
+      }),
     );
 
     await expect(resolver.removeShow(5, principal)).rejects.toMatchObject({
@@ -55,9 +65,15 @@ describe('ShowsResolver.removeShow', () => {
     const { resolver, showsService, caps } = build();
     caps.assertEnabled.mockResolvedValue(undefined);
     showsService.findOneFromDb.mockResolvedValue({ id: 5 });
-    showsService.remove.mockResolvedValue({ deleted: true, remainingOwners: 0 });
+    showsService.remove.mockResolvedValue({
+      deleted: true,
+      remainingOwners: 0,
+    });
 
-    await expect(resolver.removeShow(5, principal)).resolves.toEqual({ deleted: true, remainingOwners: 0 });
+    await expect(resolver.removeShow(5, principal)).resolves.toEqual({
+      deleted: true,
+      remainingOwners: 0,
+    });
     expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.SHOW);
     expect(showsService.remove).toHaveBeenCalledWith(5, 'u1');
   });
@@ -70,14 +86,20 @@ describe('ShowsResolver.removeShow', () => {
 // The real service setter runs against a fake Prisma so the assertion is on
 // the write itself.
 describe('ShowsResolver.setShowAllowMissingOriginalAudio', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const build = () => {
     const prisma = { userShow: { update: jest.fn().mockResolvedValue({}) } };
     const showsService = {
       findOneFromDb: jest.fn(),
       prisma,
-      setAllowMissingOriginalAudioFor: ShowsService.prototype.setAllowMissingOriginalAudioFor,
+      setAllowMissingOriginalAudioFor:
+        ShowsService.prototype.setAllowMissingOriginalAudioFor,
     };
     const caps = { assertEnabled: jest.fn().mockResolvedValue(undefined) };
     const resolver = new ShowsResolver(
@@ -92,7 +114,9 @@ describe('ShowsResolver.setShowAllowMissingOriginalAudio', () => {
     const { resolver, showsService, prisma } = build();
     showsService.findOneFromDb.mockResolvedValue(null);
 
-    await expect(resolver.setShowAllowMissingOriginalAudio(5, true, principal)).rejects.toMatchObject({
+    await expect(
+      resolver.setShowAllowMissingOriginalAudio(5, true, principal),
+    ).rejects.toMatchObject({
       response: { i18n: { key: ERROR_KEYS.SHOW_NOT_AVAILABLE } },
     });
     expect(showsService.findOneFromDb).toHaveBeenCalledWith(5, 'u1');
@@ -103,7 +127,9 @@ describe('ShowsResolver.setShowAllowMissingOriginalAudio', () => {
     const { resolver, showsService, prisma, caps } = build();
     showsService.findOneFromDb.mockResolvedValue({ id: 5 });
 
-    await expect(resolver.setShowAllowMissingOriginalAudio(5, true, principal)).resolves.toBe(true);
+    await expect(
+      resolver.setShowAllowMissingOriginalAudio(5, true, principal),
+    ).resolves.toBe(true);
     expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.SHOW);
     expect(prisma.userShow.update).toHaveBeenCalledWith({
       where: { userId_showId: { userId: 'u1', showId: 5 } },

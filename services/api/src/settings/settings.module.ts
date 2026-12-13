@@ -13,11 +13,7 @@ import { MediaServerIndexModule } from '@/media-server-index/media-server-index.
   // already imports SettingsModule and would make the pair circular.
   // SchedulerModule is deliberately NOT imported: SettingsResolver reaches
   // SchedulerService through ModuleRef (see the resolver).
-  imports: [
-    MediaRootsModule,
-    LanguagesModule,
-    MediaServerIndexModule,
-  ],
+  imports: [MediaRootsModule, LanguagesModule, MediaServerIndexModule],
   providers: [
     SettingsResolver,
     SettingsService,

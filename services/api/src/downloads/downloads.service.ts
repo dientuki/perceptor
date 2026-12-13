@@ -566,6 +566,7 @@ export class DownloadsService {
       musicTracks: [],
       awaitingFileSelection: false,
       unmatchedFiles: [],
+      assignableFiles: [],
       sharedWithAlbums: [],
     };
   }

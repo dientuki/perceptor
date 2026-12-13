@@ -1,6 +1,12 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { ENCODE_QUEUE, ENCODE_JOB, EncodeJob, ENCODE_CANCEL_CHANNEL, EncodeCancelMessage } from '@/queue/types';
+import {
+  ENCODE_QUEUE,
+  ENCODE_JOB,
+  EncodeJob,
+  ENCODE_CANCEL_CHANNEL,
+  EncodeCancelMessage,
+} from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
 import { RedisService } from '@/redis/redis.service';
 
@@ -27,7 +33,9 @@ export class EncodeQueueService implements OnModuleDestroy {
   async removeEncode(processJobId: number): Promise<boolean> {
     const removed = await this.queue.remove(`job-${processJobId}`);
     if (!removed) {
-      console.log(`EncodeQueueService.removeEncode: nothing removed for job-${processJobId}`);
+      console.log(
+        `EncodeQueueService.removeEncode: nothing removed for job-${processJobId}`,
+      );
     }
     // Spec 097, REQ-5
     return (await this.queue.getJob(`job-${processJobId}`)) == null;
@@ -38,7 +46,12 @@ export class EncodeQueueService implements OnModuleDestroy {
     const job = await this.queue.getJob(`job-${processJobId}`);
     if (!job) return false;
     const state = await job.getState();
-    return state === 'waiting' || state === 'active' || state === 'delayed' || state === 'prioritized';
+    return (
+      state === 'waiting' ||
+      state === 'active' ||
+      state === 'delayed' ||
+      state === 'prioritized'
+    );
   }
 
   // Spec 047, NFR-1

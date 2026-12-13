@@ -398,7 +398,9 @@ export class ProcessJobsService {
       audioVariantDetection,
       subtitleVariantDetection,
       // Spec 137, REQ-6
-      allowMissingOriginalAudio: owners.some((owner) => owner.allowMissingOriginalAudio),
+      allowMissingOriginalAudio: owners.some(
+        (owner) => owner.allowMissingOriginalAudio,
+      ),
       audioIso3Codes: Array.from(audioIso3Codes),
       audioTags: Array.from(audioTags),
       subtitleIso3Codes: Array.from(subtitleIso3Codes),
@@ -409,7 +411,10 @@ export class ProcessJobsService {
   async encodeStarted(processJobId: number) {
     // Spec 095, REQ-13; Spec 097, REQ-7
     const { count } = await this.prisma.processJob.updateMany({
-      where: { id: processJobId, status: { notIn: ['DISCARDED', 'STOPPED', 'COMPLETED'] } },
+      where: {
+        id: processJobId,
+        status: { notIn: ['DISCARDED', 'STOPPED', 'COMPLETED'] },
+      },
       data: { status: 'ENCODING' },
     });
 
@@ -611,7 +616,11 @@ export class ProcessJobsService {
     }
 
     // Spec 095, REQ-14; Spec 097, REQ-8
-    if (existing.status === 'DISCARDED' || existing.status === 'STOPPED' || existing.status === 'COMPLETED') {
+    if (
+      existing.status === 'DISCARDED' ||
+      existing.status === 'STOPPED' ||
+      existing.status === 'COMPLETED'
+    ) {
       return true;
     }
 

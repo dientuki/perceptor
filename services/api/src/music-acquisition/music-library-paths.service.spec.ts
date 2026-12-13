@@ -34,9 +34,17 @@ function fakePrisma(albums: Album[], discs: Record<number, number[]>) {
   };
   return {
     musicAlbum: {
-      findUniqueOrThrow: jest.fn(async ({ where }: { where: { id: number } }) => ({ ...find(where.id) })),
+      findUniqueOrThrow: jest.fn(
+        async ({ where }: { where: { id: number } }) => ({ ...find(where.id) }),
+      ),
       updateMany: jest.fn(
-        async ({ where, data }: { where: { id: number; libraryFolder: null }; data: { libraryFolder: string } }) => {
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: number; libraryFolder: null };
+          data: { libraryFolder: string };
+        }) => {
           const album = find(where.id);
           if (album.libraryFolder !== null) return { count: 0 };
           album.libraryFolder = data.libraryFolder;
@@ -72,13 +80,20 @@ describe('MusicLibraryPathsService', () => {
     baseDir = await mkdtemp(join(tmpdir(), 'music-library-paths-spec-'));
     library = join(baseDir, 'library');
     outside = join(baseDir, 'outside');
-    await mkdir(join(library, 'Music', 'Daft Punk', 'Discovery'), { recursive: true });
-    await mkdir(join(library, 'Music', 'Metallica', 'SM', 'Disc 2'), { recursive: true });
+    await mkdir(join(library, 'Music', 'Daft Punk', 'Discovery'), {
+      recursive: true,
+    });
+    await mkdir(join(library, 'Music', 'Metallica', 'SM', 'Disc 2'), {
+      recursive: true,
+    });
     await mkdir(join(outside, 'Album'), { recursive: true });
     await writeFile(join(outside, 'Album', '01 Stolen.mp3'), 'x');
     await writeFile(join(outside, '03 Stolen.mp3'), 'x');
     await symlink(outside, join(library, 'Music', 'Escape'));
-    await symlink(join(outside, '03 Stolen.mp3'), join(library, 'Music', 'Daft Punk', 'Discovery', '03 Link.mp3'));
+    await symlink(
+      join(outside, '03 Stolen.mp3'),
+      join(library, 'Music', 'Daft Punk', 'Discovery', '03 Link.mp3'),
+    );
     for (const name of [
       '07 Superheroes (Live).mp3',
       '7 Short Prefix.mp3',
@@ -86,11 +101,29 @@ describe('MusicLibraryPathsService', () => {
       '09 Unfinished.opus.part',
       '10 Lyrics.txt',
     ]) {
-      await writeFile(join(library, 'Music', 'Daft Punk', 'Discovery', name), 'x');
+      await writeFile(
+        join(library, 'Music', 'Daft Punk', 'Discovery', name),
+        'x',
+      );
     }
-    await mkdir(join(library, 'Music', 'Daft Punk', 'Discovery', '11 A Folder.mp3'));
-    await writeFile(join(library, 'Music', 'Metallica', 'SM', 'Disc 2', '09 - Enter Sandman.FLAC'), 'x');
-    await writeFile(join(library, 'Music', 'Metallica', 'SM', '09 - Enter Sandman.mp3'), 'x');
+    await mkdir(
+      join(library, 'Music', 'Daft Punk', 'Discovery', '11 A Folder.mp3'),
+    );
+    await writeFile(
+      join(
+        library,
+        'Music',
+        'Metallica',
+        'SM',
+        'Disc 2',
+        '09 - Enter Sandman.FLAC',
+      ),
+      'x',
+    );
+    await writeFile(
+      join(library, 'Music', 'Metallica', 'SM', '09 - Enter Sandman.mp3'),
+      'x',
+    );
   });
 
   afterAll(async () => {
@@ -98,7 +131,11 @@ describe('MusicLibraryPathsService', () => {
   });
 
   beforeEach(() => {
-    settings = { path_music: 'Music', music_library_layout: 'perceptor', music_compilations_folder: 'Recopilaciones' };
+    settings = {
+      path_music: 'Music',
+      music_library_layout: 'perceptor',
+      music_compilations_folder: 'Recopilaciones',
+    };
     albums = [
       { ...discovery },
       {
@@ -117,10 +154,24 @@ describe('MusicLibraryPathsService', () => {
       },
     ];
     const roots: MediaRootConfig[] = [
-      { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: library },
-      { id: 'downloads', label: 'Descargas', hostPath: '/host/downloads', containerPath: join(baseDir, 'dl') },
+      {
+        id: 'library',
+        label: 'Biblioteca',
+        hostPath: '/host/library',
+        containerPath: library,
+      },
+      {
+        id: 'downloads',
+        label: 'Descargas',
+        hostPath: '/host/downloads',
+        containerPath: join(baseDir, 'dl'),
+      },
     ];
-    const prisma = fakePrisma(albums, { 1: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 2: [1], 3: [1, 1, 2, 2] });
+    const prisma = fakePrisma(albums, {
+      1: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      2: [1],
+      3: [1, 1, 2, 2],
+    });
     service = new MusicLibraryPathsService(
       prisma as unknown as PrismaService,
       { getMap: async () => settings } as unknown as SettingsService,
@@ -130,18 +181,24 @@ describe('MusicLibraryPathsService', () => {
 
   describe('folderFor', () => {
     it('reuses an existing Daft Punk/Discovery for Daft punk discovery, matched case-insensitively', async () => {
-      await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/Discovery');
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Music/Daft Punk/Discovery',
+      );
     });
 
     it('keeps the computed spelling below the first segment that does not exist yet', async () => {
       settings.music_library_layout = 'album_year';
-      await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/discovery (2001)');
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Music/Daft Punk/discovery (2001)',
+      );
     });
 
     it('returns the stored folder untouched once the album has one, whatever the settings say', async () => {
       albums[0].libraryFolder = 'Old/daft punk/Discovery';
       settings.path_music = 'Elsewhere';
-      await expect(service.folderFor(1)).resolves.toBe('Old/daft punk/Discovery');
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Old/daft punk/Discovery',
+      );
     });
 
     // Spec 154, REQ-3
@@ -149,7 +206,9 @@ describe('MusicLibraryPathsService', () => {
       albums[0].compilation = true;
       albums[0].artist = { name: 'Various Artists', mbid: '' };
 
-      await expect(service.folderFor(1)).resolves.toBe('Music/Recopilaciones/discovery');
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Music/Recopilaciones/discovery',
+      );
     });
 
     // Spec 154, REQ-8
@@ -157,7 +216,9 @@ describe('MusicLibraryPathsService', () => {
       await service.fixFolder(1, await service.folderFor(1));
       albums[0].compilation = true;
 
-      await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/Discovery');
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Music/Daft Punk/Discovery',
+      );
     });
 
     // Spec 144, REQ-17 AC-20
@@ -168,7 +229,9 @@ describe('MusicLibraryPathsService', () => {
     });
 
     it('refuses a folder that would go through a symlink pointing outside the root', async () => {
-      await expect(service.folderFor(2)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.folderFor(2)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
   });
 
@@ -181,15 +244,18 @@ describe('MusicLibraryPathsService', () => {
       ['perceptor', 'Music/Daft Punk/Homework'],
       ['album_year', 'Music/Daft Punk/Homework (2001)'],
       ['disc_folders', 'Music/Daft Punk/Homework (2001)'],
-    ])('recomputes only the last segment under the %s layout', async (layout, to) => {
-      albums[0].libraryFolder = 'Music/Daft Punk/Discovery';
-      settings.music_library_layout = layout;
+    ])(
+      'recomputes only the last segment under the %s layout',
+      async (layout, to) => {
+        albums[0].libraryFolder = 'Music/Daft Punk/Discovery';
+        settings.music_library_layout = layout;
 
-      await expect(service.renamedFolder(1, 'Homework')).resolves.toEqual({
-        from: 'Music/Daft Punk/Discovery',
-        to,
-      });
-    });
+        await expect(service.renamedFolder(1, 'Homework')).resolves.toEqual({
+          from: 'Music/Daft Punk/Discovery',
+          to,
+        });
+      },
+    );
 
     it('keeps the stored parent, including a case-folded artist folder', async () => {
       albums[0].libraryFolder = 'Music/daft punk/Discovery';
@@ -223,58 +289,91 @@ describe('MusicLibraryPathsService', () => {
 
   describe('targetTaken', () => {
     it('reads an existing folder as taken', async () => {
-      await expect(service.targetTaken('Music/Daft Punk/Discovery', 'Music/Metallica/SM')).resolves.toBe(true);
+      await expect(
+        service.targetTaken('Music/Daft Punk/Discovery', 'Music/Metallica/SM'),
+      ).resolves.toBe(true);
     });
 
     it('reads a missing folder as free', async () => {
-      await expect(service.targetTaken('Music/Daft Punk/Homework', 'Music/Daft Punk/Discovery')).resolves.toBe(false);
+      await expect(
+        service.targetTaken(
+          'Music/Daft Punk/Homework',
+          'Music/Daft Punk/Discovery',
+        ),
+      ).resolves.toBe(false);
     });
 
     it('reads the source itself (same device and inode) as free, for a case-only rename', async () => {
-      await expect(service.targetTaken('Music/Daft Punk/Discovery', 'Music/Daft Punk/Discovery')).resolves.toBe(false);
+      await expect(
+        service.targetTaken(
+          'Music/Daft Punk/Discovery',
+          'Music/Daft Punk/Discovery',
+        ),
+      ).resolves.toBe(false);
     });
   });
 
   describe('fixFolder', () => {
     it('keeps the first folder written, so two callers agree', async () => {
-      await expect(service.fixFolder(1, 'Music/Daft Punk/Discovery')).resolves.toBe('Music/Daft Punk/Discovery');
-      await expect(service.fixFolder(1, 'Music/Daft punk/discovery')).resolves.toBe('Music/Daft Punk/Discovery');
+      await expect(
+        service.fixFolder(1, 'Music/Daft Punk/Discovery'),
+      ).resolves.toBe('Music/Daft Punk/Discovery');
+      await expect(
+        service.fixFolder(1, 'Music/Daft punk/discovery'),
+      ).resolves.toBe('Music/Daft Punk/Discovery');
     });
   });
 
   describe('heldFile', () => {
-    const track = (position: number, title = 'Anything') => ({ albumId: 1, discNumber: 1, position, title });
+    const track = (position: number, title = 'Anything') => ({
+      albumId: 1,
+      discNumber: 1,
+      position,
+      title,
+    });
 
     it('finds a held .mp3 for a track whose target is Opus, whatever its title', async () => {
-      await expect(service.heldFile(track(7, 'Superheroes'), 'Music/Daft Punk/Discovery')).resolves.toBe(
-        'Music/Daft Punk/Discovery/07 Superheroes (Live).mp3',
-      );
+      await expect(
+        service.heldFile(track(7, 'Superheroes'), 'Music/Daft Punk/Discovery'),
+      ).resolves.toBe('Music/Daft Punk/Discovery/07 Superheroes (Live).mp3');
     });
 
     it('ignores a non-audio file, a scratch file and a directory that carry the prefix', async () => {
       for (const position of [8, 9, 10, 11]) {
-        await expect(service.heldFile(track(position), 'Music/Daft Punk/Discovery')).resolves.toBeNull();
+        await expect(
+          service.heldFile(track(position), 'Music/Daft Punk/Discovery'),
+        ).resolves.toBeNull();
       }
     });
 
     it('does not count a symlink pointing outside the root as a held file', async () => {
-      await expect(service.heldFile(track(3), 'Music/Daft Punk/Discovery')).resolves.toBeNull();
+      await expect(
+        service.heldFile(track(3), 'Music/Daft Punk/Discovery'),
+      ).resolves.toBeNull();
     });
 
     it('reads a missing folder as not held', async () => {
-      await expect(service.heldFile(track(7), 'Music/Daft Punk/Homework')).resolves.toBeNull();
+      await expect(
+        service.heldFile(track(7), 'Music/Daft Punk/Homework'),
+      ).resolves.toBeNull();
     });
 
     it('refuses to list a folder reached through a symlink pointing outside the root', async () => {
       await expect(
-        service.heldFile({ albumId: 2, discNumber: 1, position: 1, title: 'Stolen' }, 'Music/Escape/Album'),
+        service.heldFile(
+          { albumId: 2, discNumber: 1, position: 1, title: 'Stolen' },
+          'Music/Escape/Album',
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('looks inside Disc D for a multi-disc album under disc_folders', async () => {
       settings.music_library_layout = 'disc_folders';
       await expect(
-        service.heldFile({ albumId: 3, discNumber: 2, position: 9, title: 'Enter Sandman' }, 'Music/Metallica/SM'),
+        service.heldFile(
+          { albumId: 3, discNumber: 2, position: 9, title: 'Enter Sandman' },
+          'Music/Metallica/SM',
+        ),
       ).resolves.toBe('Music/Metallica/SM/Disc 2/09 - Enter Sandman.FLAC');
     });
   });
@@ -282,7 +381,10 @@ describe('MusicLibraryPathsService', () => {
   describe('placement', () => {
     it('gives the same prefix the held check uses, below the album folder', async () => {
       await expect(
-        service.placement({ albumId: 3, discNumber: 2, position: 9, title: 'Enter Sandman' }, 'Music/Metallica/SM'),
+        service.placement(
+          { albumId: 3, discNumber: 2, position: 9, title: 'Enter Sandman' },
+          'Music/Metallica/SM',
+        ),
       ).resolves.toEqual({
         relativeStem: 'Music/Metallica/SM/2-09 Enter Sandman',
         heldPrefixes: ['2-09 '],
@@ -293,14 +395,20 @@ describe('MusicLibraryPathsService', () => {
 
   describe('hostPath', () => {
     it('maps a stored library path to the host side', async () => {
-      await expect(service.hostPath('Music/Daft Punk/Discovery/07 Superheroes (Live).mp3')).resolves.toBe(
+      await expect(
+        service.hostPath('Music/Daft Punk/Discovery/07 Superheroes (Live).mp3'),
+      ).resolves.toBe(
         '/host/library/Music/Daft Punk/Discovery/07 Superheroes (Live).mp3',
       );
     });
 
     it('answers null for a path that leaves the root', async () => {
-      await expect(service.hostPath('Music/Escape/03 Stolen.mp3')).resolves.toBeNull();
-      await expect(service.hostPath('../outside/03 Stolen.mp3')).resolves.toBeNull();
+      await expect(
+        service.hostPath('Music/Escape/03 Stolen.mp3'),
+      ).resolves.toBeNull();
+      await expect(
+        service.hostPath('../outside/03 Stolen.mp3'),
+      ).resolves.toBeNull();
       await expect(service.hostPath(null)).resolves.toBeNull();
     });
   });

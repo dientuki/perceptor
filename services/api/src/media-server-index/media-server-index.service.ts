@@ -88,7 +88,12 @@ export class MediaServerIndexService {
       // a lookup, so the later entry wins — deduping here is what keeps this
       // createMany from tripping the composite unique constraint and failing
       // the whole rebuild over data this table was never meant to reject.
-      const byKey = new Map(rawEntries.map((entry) => [`${entry.mediaType}:${entry.tmdbId}`, entry]));
+      const byKey = new Map(
+        rawEntries.map((entry) => [
+          `${entry.mediaType}:${entry.tmdbId}`,
+          entry,
+        ]),
+      );
       const entries = [...byKey.values()];
 
       await this.prisma.$transaction(
@@ -135,7 +140,9 @@ export class MediaServerIndexService {
     let snapshot = await this.rebuild(clientId, config);
     const deadline = Date.now() + REBUILD_CLAIM_TTL_SECONDS * 1000;
     while (snapshot.state === 'syncing' && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, this.waitPollIntervalMs));
+      await new Promise((resolve) =>
+        setTimeout(resolve, this.waitPollIntervalMs),
+      );
       snapshot = await this.readState();
     }
     return snapshot.state === 'ready' ? 'ready' : 'failed';

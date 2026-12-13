@@ -88,7 +88,10 @@ describe('TmdbClient.details', () => {
     mockFetchOnce({
       id: 1185806,
       title: 'PAW Patrol: The Dino Movie',
-      genres: [{ id: 16, name: 'Animation' }, { id: 12, name: 'Adventure' }],
+      genres: [
+        { id: 16, name: 'Animation' },
+        { id: 12, name: 'Adventure' },
+      ],
       runtime: 90,
       status: 'Released',
     });
@@ -131,7 +134,10 @@ describe('TmdbClient.movieReleaseDates', () => {
   it('picks the earliest date across countries and release types', async () => {
     mockFetchOnce({
       results: [
-        { iso_3166_1: 'MX', release_dates: [{ release_date: '2026-02-19T00:00:00.000Z' }] },
+        {
+          iso_3166_1: 'MX',
+          release_dates: [{ release_date: '2026-02-19T00:00:00.000Z' }],
+        },
         {
           iso_3166_1: 'EE',
           release_dates: [
@@ -166,7 +172,12 @@ describe('TmdbClient.movieReleaseDates', () => {
 
   it('counts both type 2 and type 3 as theatrical', async () => {
     mockFetchOnce({
-      results: [{ iso_3166_1: 'US', release_dates: [entry('2026-03-01', 3), entry('2026-02-01', 2)] }],
+      results: [
+        {
+          iso_3166_1: 'US',
+          release_dates: [entry('2026-03-01', 3), entry('2026-02-01', 2)],
+        },
+      ],
     });
     expect((await client.movieReleaseDates(1)).theatrical).toBe('2026-02-01');
 
@@ -179,8 +190,22 @@ describe('TmdbClient.movieReleaseDates', () => {
   it('takes the earliest date across countries independently per type', async () => {
     mockFetchOnce({
       results: [
-        { iso_3166_1: 'US', release_dates: [entry('2026-03-10', 3), entry('2026-05-20', 4), entry('2026-06-20', 5)] },
-        { iso_3166_1: 'JP', release_dates: [entry('2026-04-01', 3), entry('2026-05-01', 4), entry('2026-07-01', 5)] },
+        {
+          iso_3166_1: 'US',
+          release_dates: [
+            entry('2026-03-10', 3),
+            entry('2026-05-20', 4),
+            entry('2026-06-20', 5),
+          ],
+        },
+        {
+          iso_3166_1: 'JP',
+          release_dates: [
+            entry('2026-04-01', 3),
+            entry('2026-05-01', 4),
+            entry('2026-07-01', 5),
+          ],
+        },
       ],
     });
 
@@ -208,7 +233,12 @@ describe('TmdbClient.movieReleaseDates', () => {
       results: [
         {
           iso_3166_1: 'US',
-          release_dates: [entry('2026-01-01', 1), entry('2026-01-02', 6), entry('2026-01-03', 99), entry('2026-01-04')],
+          release_dates: [
+            entry('2026-01-01', 1),
+            entry('2026-01-02', 6),
+            entry('2026-01-03', 99),
+            entry('2026-01-04'),
+          ],
         },
       ],
     });
@@ -234,7 +264,11 @@ describe('TmdbClient non-ok responses', () => {
   });
 
   function mockStatus(status: number, statusText: string) {
-    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status, statusText });
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status,
+      statusText,
+    });
   }
 
   it('throws TmdbHttpError carrying the status from fetchOne', async () => {

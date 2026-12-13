@@ -43,10 +43,10 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     }
 
     const principal = this.getRequest(context).user as AuthPrincipal;
-    const allowsService = this.reflector.getAllAndOverride<boolean>(ALLOW_SERVICE_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const allowsService = this.reflector.getAllAndOverride<boolean>(
+      ALLOW_SERVICE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
     if (principal.type === 'service' && !allowsService) {
       // Same key as "no credential at all" — a service principal hitting a
@@ -67,11 +67,18 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return context.switchToHttp().getRequest();
   }
 
-  handleRequest<TUser = AuthPrincipal>(err: unknown, user: TUser, info: { name?: string } | undefined): TUser {
+  handleRequest<TUser = AuthPrincipal>(
+    err: unknown,
+    user: TUser,
+    info: { name?: string } | undefined,
+  ): TUser {
     if (user) {
       return user;
     }
-    if (info?.name === 'TokenExpiredError' || info?.name === 'JsonWebTokenError') {
+    if (
+      info?.name === 'TokenExpiredError' ||
+      info?.name === 'JsonWebTokenError'
+    ) {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_SESSION_EXPIRED);
     }
     throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);

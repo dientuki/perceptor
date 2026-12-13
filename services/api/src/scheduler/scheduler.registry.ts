@@ -100,6 +100,8 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskDefinition[] = [
   },
 ] as const;
 
-export function findScheduledTask(id: string): ScheduledTaskDefinition | undefined {
+export function findScheduledTask(
+  id: string,
+): ScheduledTaskDefinition | undefined {
   return SCHEDULED_TASKS.find((task) => task.id === id);
 }

@@ -20,14 +20,26 @@ describe('TitleStatusService', () => {
 
   beforeEach(async () => {
     prisma = {
-      movie: { findUnique: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-      episode: { findUnique: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      movie: {
+        findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      episode: {
+        findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       season: { findUnique: jest.fn() },
-      show: { findUnique: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      show: {
+        findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [TitleStatusService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        TitleStatusService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
 
     service = module.get<TitleStatusService>(TitleStatusService);
@@ -123,7 +135,13 @@ describe('TitleStatusService', () => {
       });
       prisma.show.findUnique.mockResolvedValue({
         status: 'MISSING',
-        seasons: [{ episodes: [{ status: 'COMPLETED', releaseDate: new Date('2025-01-01') }] }],
+        seasons: [
+          {
+            episodes: [
+              { status: 'COMPLETED', releaseDate: new Date('2025-01-01') },
+            ],
+          },
+        ],
       });
 
       await service.recomputeEpisode(21);
@@ -153,7 +171,13 @@ describe('TitleStatusService', () => {
       });
       prisma.show.findUnique.mockResolvedValue({
         status: 'COMPLETED',
-        seasons: [{ episodes: [{ status: 'MISSING', releaseDate: new Date('2025-01-01') }] }],
+        seasons: [
+          {
+            episodes: [
+              { status: 'MISSING', releaseDate: new Date('2025-01-01') },
+            ],
+          },
+        ],
       });
 
       await service.recomputeEpisode(22);
@@ -185,21 +209,28 @@ describe('TitleStatusService', () => {
         showId: 5,
         episodes: [{ id: 101 }, { id: 102 }],
       });
-      prisma.episode.findUnique.mockImplementation(({ where: { id } }: { where: { id: number } }) =>
-        Promise.resolve({
-          id,
-          status: 'QUEUED', // left over from the season-pack lift while the pack was in flight
-          filePath: null,
-          mediaServerPresentAt: null,
-          releaseDate: new Date('2025-01-01'),
-          mediaSources: [],
-          processJobs: [],
-          season: { showId: 5, mediaSources: [] }, // the pack is gone: no season-scoped source left
-        }),
+      prisma.episode.findUnique.mockImplementation(
+        ({ where: { id } }: { where: { id: number } }) =>
+          Promise.resolve({
+            id,
+            status: 'QUEUED', // left over from the season-pack lift while the pack was in flight
+            filePath: null,
+            mediaServerPresentAt: null,
+            releaseDate: new Date('2025-01-01'),
+            mediaSources: [],
+            processJobs: [],
+            season: { showId: 5, mediaSources: [] }, // the pack is gone: no season-scoped source left
+          }),
       );
       prisma.show.findUnique.mockResolvedValue({
         status: 'QUEUED',
-        seasons: [{ episodes: [{ status: 'MISSING', releaseDate: new Date('2025-01-01') }] }],
+        seasons: [
+          {
+            episodes: [
+              { status: 'MISSING', releaseDate: new Date('2025-01-01') },
+            ],
+          },
+        ],
       });
 
       await service.recomputeSeason(5);
@@ -230,7 +261,13 @@ describe('TitleStatusService', () => {
     it('reads MISSING for a series with no aired episode', async () => {
       prisma.show.findUnique.mockResolvedValue({
         status: 'COMPLETED',
-        seasons: [{ episodes: [{ status: 'MISSING', releaseDate: new Date('2099-01-01') }] }],
+        seasons: [
+          {
+            episodes: [
+              { status: 'MISSING', releaseDate: new Date('2099-01-01') },
+            ],
+          },
+        ],
       });
 
       await service.recomputeShow(6);
@@ -245,7 +282,13 @@ describe('TitleStatusService', () => {
     it('excludes season 0 from the read and writes COMPLETED when every regular episode is COMPLETED', async () => {
       prisma.show.findUnique.mockResolvedValue({
         status: 'MISSING',
-        seasons: [{ episodes: [{ status: 'COMPLETED', releaseDate: new Date('2000-01-01') }] }],
+        seasons: [
+          {
+            episodes: [
+              { status: 'COMPLETED', releaseDate: new Date('2000-01-01') },
+            ],
+          },
+        ],
       });
 
       await service.recomputeShow(6);

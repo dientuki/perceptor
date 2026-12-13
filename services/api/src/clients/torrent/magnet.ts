@@ -35,8 +35,16 @@ export function parseMagnet(magnet: string): ParsedMagnet {
     .find((value): value is string => Boolean(value));
 
   if (btih) {
-    if (HEX_40.test(btih)) return { infoHash: btih.toLowerCase(), displayName: readDisplayName(params) };
-    if (BASE32_32.test(btih)) return { infoHash: base32ToHex(btih), displayName: readDisplayName(params) };
+    if (HEX_40.test(btih))
+      return {
+        infoHash: btih.toLowerCase(),
+        displayName: readDisplayName(params),
+      };
+    if (BASE32_32.test(btih))
+      return {
+        infoHash: base32ToHex(btih),
+        displayName: readDisplayName(params),
+      };
     throw i18nError.badRequest(ERROR_KEYS.MAGNET_INVALID_INFOHASH);
   }
 

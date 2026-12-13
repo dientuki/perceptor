@@ -107,7 +107,7 @@ describe('listPresentEpisodes request', () => {
       ok: true,
       json: async () => ({ Items: [] }),
     });
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
 
     const client = createJellyfinClient(
       { host: 'h', port: '8096', apiKey: 'k' },
@@ -259,7 +259,7 @@ describe('Jellyfin subtitle requests', () => {
   // already knows, so the new tracks never show up and nothing errors.
   it('modifiedMedia sends UpdateType Modified and createdMedia keeps created', async () => {
     const fetchMock = jest.fn().mockResolvedValue({ ok: true });
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
 
     await client().modifiedMedia!('/lib/x.mkv');
     await client().createdMedia('/lib/x.mkv');
@@ -288,7 +288,7 @@ describe('Jellyfin subtitle requests', () => {
         json: async () => ({ Items: [{ Id: 'm', Path: '/a/b.mkv' }] }),
       })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ Items: [] }) });
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
 
     const one = await client().listItemSubtitles!('m');
     await client().listSeriesEpisodeSubtitles!('s');

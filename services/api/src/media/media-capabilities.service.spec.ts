@@ -163,13 +163,18 @@ describe('MediaCapabilitiesService', () => {
       ['true', 'false', false],
       ['false', 'true', false],
       ['true', undefined, false],
-    ])('reads music %p and phone sync %p as %p', async (music, sync, expected) => {
-      await build({
-        music_enabled: music,
-        ...(sync !== undefined && { music_phone_sync_enabled: sync }),
-      });
-      await expect(service.read()).resolves.toMatchObject({ phoneSyncAvailable: expected });
-    });
+    ])(
+      'reads music %p and phone sync %p as %p',
+      async (music, sync, expected) => {
+        await build({
+          music_enabled: music,
+          ...(sync !== undefined && { music_phone_sync_enabled: sync }),
+        });
+        await expect(service.read()).resolves.toMatchObject({
+          phoneSyncAvailable: expected,
+        });
+      },
+    );
   });
 
   describe('musicEnabled, off unless the row reads the literal "true", so an older install grows no music area', () => {
@@ -181,7 +186,9 @@ describe('MediaCapabilitiesService', () => {
       [undefined, false],
     ])('reads %p as %p', async (value, expected) => {
       await build(value === undefined ? {} : { music_enabled: value });
-      await expect(service.read()).resolves.toMatchObject({ musicEnabled: expected });
+      await expect(service.read()).resolves.toMatchObject({
+        musicEnabled: expected,
+      });
     });
 
     it('throws MEDIA_TYPE_DISABLED with type "music" when the row is absent', async () => {
@@ -189,7 +196,10 @@ describe('MediaCapabilitiesService', () => {
       await expect(service.assertMusicEnabled()).rejects.toMatchObject({
         status: 403,
         response: {
-          i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'music' } },
+          i18n: {
+            key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+            params: { type: 'music' },
+          },
         },
       });
     });
@@ -201,7 +211,10 @@ describe('MediaCapabilitiesService', () => {
 
     it('leaves enabledTypes to films and series', async () => {
       await build({ music_enabled: 'true' });
-      await expect(service.enabledTypes()).resolves.toEqual([MEDIA_TYPE.MOVIE, MEDIA_TYPE.SHOW]);
+      await expect(service.enabledTypes()).resolves.toEqual([
+        MEDIA_TYPE.MOVIE,
+        MEDIA_TYPE.SHOW,
+      ]);
     });
   });
 
@@ -213,7 +226,9 @@ describe('MediaCapabilitiesService', () => {
       ['set', { movie_db_api_key: 'abc' }, true],
     ])('is derived from the %s key', async (_n, map, expected) => {
       await build(map);
-      await expect(service.read()).resolves.toMatchObject({ catalogKeyConfigured: expected });
+      await expect(service.read()).resolves.toMatchObject({
+        catalogKeyConfigured: expected,
+      });
     });
   });
 
@@ -228,15 +243,22 @@ describe('MediaCapabilitiesService', () => {
   describe('assertEnabled', () => {
     it('resolves silently for an enabled type', async () => {
       await build({});
-      await expect(service.assertEnabled(MEDIA_TYPE.MOVIE)).resolves.toBeUndefined();
+      await expect(
+        service.assertEnabled(MEDIA_TYPE.MOVIE),
+      ).resolves.toBeUndefined();
     });
 
     it('throws a forbidden i18n error for a disabled type', async () => {
       await build({ shows_enabled: 'false' });
-      await expect(service.assertEnabled(MEDIA_TYPE.SHOW)).rejects.toMatchObject({
+      await expect(
+        service.assertEnabled(MEDIA_TYPE.SHOW),
+      ).rejects.toMatchObject({
         status: 403,
         response: {
-          i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: MEDIA_TYPE.SHOW } },
+          i18n: {
+            key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+            params: { type: MEDIA_TYPE.SHOW },
+          },
         },
       });
     });
@@ -273,7 +295,10 @@ describe('MediaCapabilitiesService', () => {
   describe('enabledTypes', () => {
     it('lists both types when nothing is stored', async () => {
       await build({});
-      await expect(service.enabledTypes()).resolves.toEqual([MEDIA_TYPE.MOVIE, MEDIA_TYPE.SHOW]);
+      await expect(service.enabledTypes()).resolves.toEqual([
+        MEDIA_TYPE.MOVIE,
+        MEDIA_TYPE.SHOW,
+      ]);
     });
 
     it('excludes a disabled type', async () => {
@@ -312,7 +337,10 @@ describe('MediaCapabilitiesService', () => {
 
     // Spec 133, REQ-2 AC-11
     it('is false for OpenSubtitles credentials without the API key', async () => {
-      await build({ opensubtitles_username: 'user', opensubtitles_password: 'pw' });
+      await build({
+        opensubtitles_username: 'user',
+        opensubtitles_password: 'pw',
+      });
       expect((await service.read()).subtitleSearchAvailable).toBe(false);
     });
   });

@@ -9,7 +9,13 @@ import { MediaServerIndexModule } from '@/media-server-index/media-server-index.
 import { ShowTrackLanguagesModule } from '@/show-track-languages/show-track-languages.module';
 
 @Module({
-  imports: [SettingsModule, MediaRootsModule, MediaServerIndexModule, QueueModule, ShowTrackLanguagesModule],
+  imports: [
+    SettingsModule,
+    MediaRootsModule,
+    MediaServerIndexModule,
+    QueueModule,
+    ShowTrackLanguagesModule,
+  ],
   providers: [
     MediaServerResolver,
     MediaServerService,

@@ -25,7 +25,10 @@ export class RefreshArtistsTask implements ScheduledTaskHandler {
     const due = await this.prisma.musicArtist.findMany({
       where: {
         ...followed,
-        OR: [{ discographySyncedAt: null }, { discographySyncedAt: { lt: cutoff } }],
+        OR: [
+          { discographySyncedAt: null },
+          { discographySyncedAt: { lt: cutoff } },
+        ],
       },
       select: { id: true },
       // Spec 145, REQ-4
@@ -43,7 +46,8 @@ export class RefreshArtistsTask implements ScheduledTaskHandler {
       if (succeeded + failed >= batch) break;
       if (!(await this.registration.claimDiscography(artist.id))) continue;
       try {
-        if (await this.registration.syncDiscographyClaimed(artist.id)) succeeded += 1;
+        if (await this.registration.syncDiscographyClaimed(artist.id))
+          succeeded += 1;
         else failed += 1;
       } catch {
         failed += 1;

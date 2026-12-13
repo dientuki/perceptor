@@ -1,5 +1,8 @@
 import { MusicCatalogSource } from '@prisma/client';
-import { CatalogTrackArtist, ExternalCatalogSource } from '@/music/catalog/types';
+import {
+  CatalogTrackArtist,
+  ExternalCatalogSource,
+} from '@/music/catalog/types';
 import {
   MbArtist,
   MbEdition,
@@ -85,7 +88,14 @@ function trackCredit(credits: MbRawArtistCredit[] | undefined): {
       const name = text(c.name);
       if (name === null) return [];
       const id = c.artist?.id ?? null;
-      return [{ name, mbid: id, source: MusicCatalogSource.MUSICBRAINZ, sourceId: id }];
+      return [
+        {
+          name,
+          mbid: id,
+          source: MusicCatalogSource.MUSICBRAINZ,
+          sourceId: id,
+        },
+      ];
     }),
     artistCredit: text(creditText(list)),
     artistMbids: [
@@ -180,7 +190,9 @@ export function mapEdition(raw: MbRawRelease): MbEdition {
 }
 
 // Spec 142, REQ-26
-export function mapReleaseSearchHit(raw: MbRawRelease): MbReleaseSearchHit | null {
+export function mapReleaseSearchHit(
+  raw: MbRawRelease,
+): MbReleaseSearchHit | null {
   const releaseGroupMbid = raw['release-group']?.id;
   if (!releaseGroupMbid) return null;
   const credits = raw['artist-credit'] ?? [];
@@ -259,8 +271,10 @@ export interface CatalogUrlRef {
   id: string;
 }
 
-const DISCOGS_PATH = /^(?:\/[a-z]{2})?\/(artist|master|release)(?:\/view)?\/(\d+)(?:-[^/]*)?\/?$/;
-const APPLE_MUSIC_PATH = /^\/(?:[a-z]{2}\/)?(artist|album)\/(?:[^/]+\/)?(?:id)?(\d+)\/?$/;
+const DISCOGS_PATH =
+  /^(?:\/[a-z]{2})?\/(artist|master|release)(?:\/view)?\/(\d+)(?:-[^/]*)?\/?$/;
+const APPLE_MUSIC_PATH =
+  /^\/(?:[a-z]{2}\/)?(artist|album)\/(?:[^/]+\/)?(?:id)?(\d+)\/?$/;
 
 // Spec 140, REQ-11 REQ-13
 export function parseCatalogUrl(value: string): CatalogUrlRef | null {
@@ -274,14 +288,22 @@ export function parseCatalogUrl(value: string): CatalogUrlRef | null {
     const [, type, id] = match;
     return type === 'artist'
       ? { source: MusicCatalogSource.DISCOGS, kind: 'artist', id }
-      : { source: MusicCatalogSource.DISCOGS, kind: 'album', id: `${type}:${id}` };
+      : {
+          source: MusicCatalogSource.DISCOGS,
+          kind: 'album',
+          id: `${type}:${id}`,
+        };
   }
 
   if (host === 'music.apple.com' || host === 'itunes.apple.com') {
     const match = APPLE_MUSIC_PATH.exec(url.pathname);
     if (!match) return null;
     const [, type, id] = match;
-    return { source: MusicCatalogSource.ITUNES, kind: type as CatalogUrlRef['kind'], id };
+    return {
+      source: MusicCatalogSource.ITUNES,
+      kind: type as CatalogUrlRef['kind'],
+      id,
+    };
   }
 
   return null;

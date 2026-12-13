@@ -46,7 +46,8 @@ export class EnvironmentInfo {
   // Spec 126, NFR-5
   @Field(() => String, {
     nullable: true,
-    description: 'Reported by the music service at boot; null until it has started once.',
+    description:
+      'Reported by the music service at boot; null until it has started once.',
   })
   ytDlpVersion?: string | null;
 }

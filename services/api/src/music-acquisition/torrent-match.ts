@@ -54,6 +54,9 @@ export type MatchOptions = {
 
 const CUE_PREGAP_ALLOWANCE_MS = 15_000;
 
+// Spec 131, REQ-8
+const NUMBER_AND_TITLE_DURATION_RATIO = 0.1;
+
 const DISC_FOLDER = /\b(?:cd|disc|disk)\s*[-_.]?\s*(\d{1,2})(?!\d)/i;
 const DISC_AND_TRACK = /^(\d{1,2})[-.](\d{1,3})(?!\d)/;
 const THREE_DIGITS = /^(\d)(\d{2})(?!\d)/;
@@ -103,7 +106,7 @@ function titlesFromName(path: string): string[] {
   return last && last !== rest ? [rest, last] : [rest];
 }
 
-function isImage(file: ScannedFile): boolean {
+export function isImage(file: ScannedFile): boolean {
   return file.cueTrackCount !== null && file.cueTrackCount > 1;
 }
 
@@ -239,6 +242,36 @@ export function matchFiles<F extends ScannedFile>(
     }
     usedFiles.add(winner);
     matches.push({ trackId: track.id, file: files[winner] });
+  });
+
+  // Spec 131, REQ-8
+  const leftTracks = tracks
+    .map((track, t) => ({ track, t }))
+    .filter(({ track }) => missingTrackIds.includes(track.id));
+  const pairs: Array<{ f: number; t: number }> = [];
+  const balanced = files.length - usedFiles.size === leftTracks.length;
+  files.forEach((file, f) => {
+    if (!balanced) return;
+    if (usedFiles.has(f) || ambiguous[f] || !file.readable) return;
+    if (file.durationMs === null) return;
+    const numbers = fileNumbers(file, multiDisc);
+    leftTracks.forEach(({ track, t }) => {
+      if (track.durationMs === null) return;
+      const delta = Math.abs(file.durationMs! - track.durationMs);
+      if (delta > track.durationMs * NUMBER_AND_TITLE_DURATION_RATIO) return;
+      if (numbersAgree(numbers, track, multiDisc) && titleAgrees(file, track)) {
+        pairs.push({ f, t });
+      }
+    });
+  });
+  pairs.forEach(({ f, t }) => {
+    const alone =
+      pairs.filter((pair) => pair.f === f).length === 1 &&
+      pairs.filter((pair) => pair.t === t).length === 1;
+    if (!alone) return;
+    usedFiles.add(f);
+    matches.push({ trackId: tracks[t].id, file: files[f] });
+    missingTrackIds.splice(missingTrackIds.indexOf(tracks[t].id), 1);
   });
 
   const unmatchedFiles = files

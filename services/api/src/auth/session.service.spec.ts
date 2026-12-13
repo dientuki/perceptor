@@ -84,7 +84,9 @@ describe('SessionService', () => {
 
     it('is a no-op for a user with no live sessions', async () => {
       // Must not throw, and must not touch anyone else's sessions.
-      await expect(service.revokeAllForUser(randomUUID())).resolves.toBeUndefined();
+      await expect(
+        service.revokeAllForUser(randomUUID()),
+      ).resolves.toBeUndefined();
     });
 
     it('deletes the per-user set itself, not just its members', async () => {
@@ -103,7 +105,7 @@ describe('SessionService', () => {
   // honest, or an old jti lingers in the set forever as a member whose
   // `session:<jti>` key is long gone — inert today, but exactly the kind of
   // drift `revokeAllForUser` depends on not existing.
-  it('revoke removes the jti from its user\'s session set, not just the session key', async () => {
+  it("revoke removes the jti from its user's session set, not just the session key", async () => {
     const userId = randomUUID();
     const jti = await service.create(userId, 60);
 

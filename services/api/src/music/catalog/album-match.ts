@@ -27,7 +27,8 @@ const EDITION_MARKER =
 // Spec 142, REQ-6
 const DEFAULT_EDITION_MARKER =
   /\b(deluxe|remaster(ed)?|expanded|anniversary|bonus tracks?|edition|version|mix\s*\/\s*master)\b/i;
-const OTHER_RECORDING = /\b(instrumentals?|acoustic|live|remix(es|ed)?|karaoke|demos?)\b/i;
+const OTHER_RECORDING =
+  /\b(instrumentals?|acoustic|live|remix(es|ed)?|karaoke|demos?)\b/i;
 
 function fold(value: string): string {
   const words = value
@@ -51,7 +52,9 @@ function stripDecorations(title: string): string {
     .replace(RELEASE_SUFFIX, '')
     .replace(BRACKETED, (group: string, round?: string, square?: string) => {
       const inner = round ?? square ?? '';
-      return EDITION_MARKER.test(inner) && !OTHER_RECORDING.test(inner) ? ' ' : group;
+      return EDITION_MARKER.test(inner) && !OTHER_RECORDING.test(inner)
+        ? ' '
+        : group;
     })
     .trim()
     .replace(SOUNDTRACK_SUFFIX, '')
@@ -108,7 +111,10 @@ export function sameAlbum(
   b: MatchableAlbum,
   options: AlbumMatchOptions = {},
 ): boolean {
-  if (a.source === MusicCatalogSource.MUSICBRAINZ && b.source === MusicCatalogSource.MUSICBRAINZ) {
+  if (
+    a.source === MusicCatalogSource.MUSICBRAINZ &&
+    b.source === MusicCatalogSource.MUSICBRAINZ
+  ) {
     return false;
   }
   const barcode = normalizeBarcode(a.barcode);

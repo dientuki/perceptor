@@ -66,7 +66,10 @@ describe('RefreshEpisodesTask', () => {
       expect(prisma.episode.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
-            OR: [{ releaseDate: null }, { releaseDate: { gte: expectedCutoff } }],
+            OR: [
+              { releaseDate: null },
+              { releaseDate: { gte: expectedCutoff } },
+            ],
           },
         }),
       );
@@ -82,32 +85,71 @@ describe('RefreshEpisodesTask', () => {
       // stays pinned to the actual boundary rather than an arbitrary mock.
       jest.useFakeTimers().setSystemTime(new Date('2026-09-03T15:30:00.000Z'));
       prisma.episode.findMany.mockImplementation(
-        ({ where }: { where: { OR: [{ releaseDate: null }, { releaseDate: { gte: Date } }] } }) => {
+        ({
+          where,
+        }: {
+          where: {
+            OR: [{ releaseDate: null }, { releaseDate: { gte: Date } }];
+          };
+        }) => {
           const cutoff = where.OR[1].releaseDate.gte;
           const candidates = [
-            { id: 101, episodeNumber: 1, releaseDate: new Date('2026-09-06T00:00:00.000Z'), season: { seasonNumber: 1, show: { tmdbId: 42 } } }, // 3 days ahead
-            { id: 102, episodeNumber: 2, releaseDate: new Date('2026-09-02T00:00:00.000Z'), season: { seasonNumber: 1, show: { tmdbId: 42 } } }, // yesterday
-            { id: 103, episodeNumber: 3, releaseDate: new Date('2026-08-31T00:00:00.000Z'), season: { seasonNumber: 1, show: { tmdbId: 42 } } }, // 3 days ago
-            { id: 104, episodeNumber: 4, releaseDate: null, season: { seasonNumber: 1, show: { tmdbId: 42 } } }, // null
+            {
+              id: 101,
+              episodeNumber: 1,
+              releaseDate: new Date('2026-09-06T00:00:00.000Z'),
+              season: { seasonNumber: 1, show: { tmdbId: 42 } },
+            }, // 3 days ahead
+            {
+              id: 102,
+              episodeNumber: 2,
+              releaseDate: new Date('2026-09-02T00:00:00.000Z'),
+              season: { seasonNumber: 1, show: { tmdbId: 42 } },
+            }, // yesterday
+            {
+              id: 103,
+              episodeNumber: 3,
+              releaseDate: new Date('2026-08-31T00:00:00.000Z'),
+              season: { seasonNumber: 1, show: { tmdbId: 42 } },
+            }, // 3 days ago
+            {
+              id: 104,
+              episodeNumber: 4,
+              releaseDate: null,
+              season: { seasonNumber: 1, show: { tmdbId: 42 } },
+            }, // null
           ];
           return Promise.resolve(
-            candidates.filter((c) => c.releaseDate === null || c.releaseDate >= cutoff),
+            candidates.filter(
+              (c) => c.releaseDate === null || c.releaseDate >= cutoff,
+            ),
           );
         },
       );
       tmdb.seasonDetails.mockResolvedValue([
         episodeDetail({ episodeNumber: 1, releaseDate: '2026-09-06' }),
         episodeDetail({ episodeNumber: 2, releaseDate: '2026-09-02' }),
-        episodeDetail({ episodeNumber: 4, releaseDate: null as unknown as string }),
+        episodeDetail({
+          episodeNumber: 4,
+          releaseDate: null as unknown as string,
+        }),
       ]);
 
       const result = await task.run();
 
       expect(prisma.episode.update).toHaveBeenCalledTimes(3);
-      expect(prisma.episode.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 101 } }));
-      expect(prisma.episode.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 102 } }));
-      expect(prisma.episode.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 104 } }));
-      expect(prisma.episode.update).not.toHaveBeenCalledWith(expect.objectContaining({ where: { id: 103 } }));
+      expect(prisma.episode.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 101 } }),
+      );
+      expect(prisma.episode.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 102 } }),
+      );
+      expect(prisma.episode.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 104 } }),
+      );
+      expect(prisma.episode.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 103 } }),
+      );
       expect(result).toEqual({ itemsProcessed: 3 });
 
       jest.useRealTimers();
@@ -118,14 +160,33 @@ describe('RefreshEpisodesTask', () => {
     it('calls seasonDetails exactly once per distinct (tmdbId, seasonNumber) group, never once per episode', async () => {
       prisma.episode.findMany.mockResolvedValue([
         // Series A, season 1: two selected episodes.
-        { id: 1, episodeNumber: 1, season: { seasonNumber: 1, show: { tmdbId: 42 } } },
-        { id: 2, episodeNumber: 2, season: { seasonNumber: 1, show: { tmdbId: 42 } } },
+        {
+          id: 1,
+          episodeNumber: 1,
+          season: { seasonNumber: 1, show: { tmdbId: 42 } },
+        },
+        {
+          id: 2,
+          episodeNumber: 2,
+          season: { seasonNumber: 1, show: { tmdbId: 42 } },
+        },
         // Series A, season 2: one selected episode.
-        { id: 3, episodeNumber: 1, season: { seasonNumber: 2, show: { tmdbId: 42 } } },
+        {
+          id: 3,
+          episodeNumber: 1,
+          season: { seasonNumber: 2, show: { tmdbId: 42 } },
+        },
         // Series B, season 1: one selected episode.
-        { id: 4, episodeNumber: 1, season: { seasonNumber: 1, show: { tmdbId: 99 } } },
+        {
+          id: 4,
+          episodeNumber: 1,
+          season: { seasonNumber: 1, show: { tmdbId: 99 } },
+        },
       ]);
-      tmdb.seasonDetails.mockResolvedValue([episodeDetail({ episodeNumber: 1 }), episodeDetail({ episodeNumber: 2 })]);
+      tmdb.seasonDetails.mockResolvedValue([
+        episodeDetail({ episodeNumber: 1 }),
+        episodeDetail({ episodeNumber: 2 }),
+      ]);
 
       await task.run();
 
@@ -139,12 +200,22 @@ describe('RefreshEpisodesTask', () => {
   describe('episode missing from TMDB response (REQ-7)', () => {
     it('leaves the row untouched and out of itemsProcessed when its episodeNumber is absent from the season response', async () => {
       prisma.episode.findMany.mockResolvedValue([
-        { id: 1, episodeNumber: 1, season: { seasonNumber: 1, show: { tmdbId: 42 } } },
-        { id: 2, episodeNumber: 2, season: { seasonNumber: 1, show: { tmdbId: 42 } } },
+        {
+          id: 1,
+          episodeNumber: 1,
+          season: { seasonNumber: 1, show: { tmdbId: 42 } },
+        },
+        {
+          id: 2,
+          episodeNumber: 2,
+          season: { seasonNumber: 1, show: { tmdbId: 42 } },
+        },
       ]);
       // The season response only reports episode 1 — episode 2 vanished
       // from the catalog (or was never indexed under that number).
-      tmdb.seasonDetails.mockResolvedValue([episodeDetail({ episodeNumber: 1 })]);
+      tmdb.seasonDetails.mockResolvedValue([
+        episodeDetail({ episodeNumber: 1 }),
+      ]);
 
       const result = await task.run();
 
@@ -160,13 +231,22 @@ describe('RefreshEpisodesTask', () => {
   });
 
   describe('partial failure (REQ-9)', () => {
-    it('still writes the second group when the first group\'s seasonDetails call rejects, and throws naming one failed season', async () => {
+    it("still writes the second group when the first group's seasonDetails call rejects, and throws naming one failed season", async () => {
       prisma.episode.findMany.mockResolvedValue([
-        { id: 1, episodeNumber: 1, season: { seasonNumber: 1, show: { tmdbId: 42 } } },
-        { id: 2, episodeNumber: 1, season: { seasonNumber: 1, show: { tmdbId: 99 } } },
+        {
+          id: 1,
+          episodeNumber: 1,
+          season: { seasonNumber: 1, show: { tmdbId: 42 } },
+        },
+        {
+          id: 2,
+          episodeNumber: 1,
+          season: { seasonNumber: 1, show: { tmdbId: 99 } },
+        },
       ]);
       tmdb.seasonDetails.mockImplementation((tmdbId: number) => {
-        if (tmdbId === 42) return Promise.reject(new Error('TMDB rate limited'));
+        if (tmdbId === 42)
+          return Promise.reject(new Error('TMDB rate limited'));
         return Promise.resolve([episodeDetail({ episodeNumber: 1 })]);
       });
 

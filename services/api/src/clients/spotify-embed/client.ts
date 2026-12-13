@@ -68,7 +68,9 @@ export class SpotifyEmbedClient {
       }
       return parseAlbumPage(await res.text());
     } catch (error) {
-      this.logger.warn(`Spotify album page unreadable: ${(error as Error).name}`);
+      this.logger.warn(
+        `Spotify album page unreadable: ${(error as Error).name}`,
+      );
       return unknown;
     }
   }

@@ -13,10 +13,15 @@ export async function notifyMediaServerModified(
     const client = await mediaServer.createClient();
     if (!client) return true;
     if (!client.modifiedMedia) {
-      logger.warn('Media server refresh skipped: the client cannot be notified');
+      logger.warn(
+        'Media server refresh skipped: the client cannot be notified',
+      );
       return true;
     }
-    const hostPath = mediaRoots.containerToHostPath('library', containerFilePath);
+    const hostPath = mediaRoots.containerToHostPath(
+      'library',
+      containerFilePath,
+    );
     if (!hostPath) {
       logger.warn(
         `Media server refresh skipped: ${containerFilePath} has no host path`,

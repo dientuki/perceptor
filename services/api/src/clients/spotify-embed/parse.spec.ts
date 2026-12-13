@@ -249,7 +249,10 @@ describe('parseEmbedPage', () => {
 // MusicBrainz for garbage and register the wrong album with no error anywhere.
 // The saved pages are real ones; each mutation must name the field that went.
 
-const NEON = readFileSync(join(FIXTURES, 'album-embed-neon-airlines.html'), 'utf8');
+const NEON = readFileSync(
+  join(FIXTURES, 'album-embed-neon-airlines.html'),
+  'utf8',
+);
 const CIPHER = readFileSync(
   join(FIXTURES, 'album-embed-follow-the-cipher.html'),
   'utf8',
@@ -420,7 +423,10 @@ describe('parseAlbumPage', () => {
         '<meta name="music:musician" content="https://open.spotify.com/artist/7wjvo55aw6958lhNBlodwt"/>' +
           '<meta name="music:release_date" content="2015-07-31"/>',
       ),
-    ).toEqual({ releaseDate: '2015-07-31', artistId: '7wjvo55aw6958lhNBlodwt' });
+    ).toEqual({
+      releaseDate: '2015-07-31',
+      artistId: '7wjvo55aw6958lhNBlodwt',
+    });
   });
 
   it('answers nulls when the page carries neither', () => {

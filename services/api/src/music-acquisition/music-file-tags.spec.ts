@@ -140,7 +140,9 @@ describe('music file tags', () => {
     it("writes the Setting as album artist for a compilation with no MusicBrainz id, keeping the track's credit", async () => {
       album.compilation = true;
 
-      expect(await tags({ music_compilations_album_artist: 'Varios Artistas' })).toMatchObject({
+      expect(
+        await tags({ music_compilations_album_artist: 'Varios Artistas' }),
+      ).toMatchObject({
         albumArtist: 'Varios Artistas',
         compilation: true,
         artist: 'Seal, Mikey Dread',
@@ -157,7 +159,9 @@ describe('music file tags', () => {
     it('keeps the artist as album artist for any other album, and still lists the track artists', async () => {
       album.compilation = false;
 
-      expect(await tags({ music_compilations_album_artist: 'Varios Artistas' })).toMatchObject({
+      expect(
+        await tags({ music_compilations_album_artist: 'Varios Artistas' }),
+      ).toMatchObject({
         albumArtist: 'Beckett',
         compilation: false,
         artists: ['Seal', 'Mikey Dread'],
@@ -176,12 +180,20 @@ describe('music file tags', () => {
     const build = (row: TaggedAlbum) =>
       buildMusicFileTags(prisma, track, row, musicTagSettings({}), null);
     expect((await build(album)).album).toBe('Caller on the Line');
-    expect((await build({ ...album, titleOverride: 'Mine' })).album).toBe('Mine');
+    expect((await build({ ...album, titleOverride: 'Mine' })).album).toBe(
+      'Mine',
+    );
   });
 
   it('writes no provenance when none is given', async () => {
     expect(
-      await buildMusicFileTags(prisma, track, album, musicTagSettings({}), null),
+      await buildMusicFileTags(
+        prisma,
+        track,
+        album,
+        musicTagSettings({}),
+        null,
+      ),
     ).toMatchObject({
       title: 'One',
       provenanceProvider: null,
@@ -197,9 +209,9 @@ describe('music file tags', () => {
 // written and embedded, just at a quality nobody asked for, with no error anywhere.
 describe('musicTagSettings cover quality', () => {
   it.each(['1', '50', '100'])('reads a stored quality of %s', (stored) => {
-    expect(
-      musicTagSettings({ music_cover_quality: stored }).coverQuality,
-    ).toBe(Number(stored));
+    expect(musicTagSettings({ music_cover_quality: stored }).coverQuality).toBe(
+      Number(stored),
+    );
   });
 
   it.each([undefined, '', 'abc', '75.5', '0', '101'])(

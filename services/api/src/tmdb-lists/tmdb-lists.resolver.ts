@@ -38,7 +38,7 @@ export class TmdbListsResolver {
   @Query(() => TmdbList, {
     nullable: true,
     description:
-      'One of the caller\'s lists; null for an id that is not theirs (109 0.2.0).',
+      "One of the caller's lists; null for an id that is not theirs (109 0.2.0).",
   })
   async tmdbList(
     @CurrentUser() principal: AuthPrincipal,

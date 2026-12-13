@@ -62,7 +62,13 @@ export class MusicCoverService {
     const targets = new Map<CoverTier, string>();
     try {
       for (const tier of COVER_TIERS) {
-        targets.set(tier, await this.roots.resolveFromRoot('downloads', stagedCoverPath(album.id, tier)));
+        targets.set(
+          tier,
+          await this.roots.resolveFromRoot(
+            'downloads',
+            stagedCoverPath(album.id, tier),
+          ),
+        );
       }
     } catch (err) {
       this.logger.warn(`album ${album.id}: cover not staged: ${reason(err)}`);
@@ -85,14 +91,19 @@ export class MusicCoverService {
       album.editionMbid === null ? null : `release/${album.editionMbid}`,
       album.mbid === null ? null : `release-group/${album.mbid}`,
     ].filter((path): path is string => path !== null);
-    const candidates: { tier: CoverTier; url: string }[] = archived.flatMap((path) =>
-      downward.map((tier) => ({ tier, url: `${COVER_ART_ARCHIVE}/${path}/${caaImage(tier)}` })),
+    const candidates: { tier: CoverTier; url: string }[] = archived.flatMap(
+      (path) =>
+        downward.map((tier) => ({
+          tier,
+          url: `${COVER_ART_ARCHIVE}/${path}/${caaImage(tier)}`,
+        })),
     );
     if (album.coverOriginalUrl !== null) {
       const own = { tier: 'original' as const, url: album.coverOriginalUrl };
       // Spec 142, REQ-10
       const ownFirst =
-        album.source === MusicCatalogSource.ITUNES || album.source === MusicCatalogSource.SPOTIFY;
+        album.source === MusicCatalogSource.ITUNES ||
+        album.source === MusicCatalogSource.SPOTIFY;
       if (ownFirst) candidates.unshift(own);
       else candidates.push(own);
     }
@@ -105,7 +116,8 @@ export class MusicCoverService {
         const part = `${target}.part`;
         await writeFile(part, bytes);
         await rename(part, target);
-        if (COVER_TIERS.indexOf(tier) < needed) this.rememberMiss(album.id, COVER_TIERS[needed]);
+        if (COVER_TIERS.indexOf(tier) < needed)
+          this.rememberMiss(album.id, COVER_TIERS[needed]);
         return target;
       } catch (err) {
         misses.push(`${url}: ${reason(err)}`);
@@ -115,14 +127,21 @@ export class MusicCoverService {
     // Spec 138, REQ-4
     const fallback = await this.largestStagedBelow(targets, needed);
     if (fallback !== null) {
-      this.logger.log(`album ${album.id}: needed cover not fetched, using a smaller staged one (${misses.join('; ')})`);
+      this.logger.log(
+        `album ${album.id}: needed cover not fetched, using a smaller staged one (${misses.join('; ')})`,
+      );
       return fallback;
     }
-    this.logger.log(`album ${album.id}: no cover, filing without one (${misses.join('; ')})`);
+    this.logger.log(
+      `album ${album.id}: no cover, filing without one (${misses.join('; ')})`,
+    );
     return null;
   }
 
-  private async largestStagedBelow(targets: Map<CoverTier, string>, needed: number): Promise<string | null> {
+  private async largestStagedBelow(
+    targets: Map<CoverTier, string>,
+    needed: number,
+  ): Promise<string | null> {
     for (const tier of COVER_TIERS.slice(0, needed).reverse()) {
       const staged = targets.get(tier)!;
       if (await this.exists(staged)) return staged;
@@ -132,7 +151,10 @@ export class MusicCoverService {
 
   private rememberMiss(albumId: number, tier: CoverTier): void {
     const previous = this.missedTiers.get(albumId);
-    if (previous === undefined || COVER_TIERS.indexOf(tier) > COVER_TIERS.indexOf(previous)) {
+    if (
+      previous === undefined ||
+      COVER_TIERS.indexOf(tier) > COVER_TIERS.indexOf(previous)
+    ) {
       this.missedTiers.set(albumId, tier);
     }
   }
@@ -140,12 +162,17 @@ export class MusicCoverService {
   // Spec 128, NFR-3; Spec 138, REQ-5
   async drop(albumId: number): Promise<void> {
     this.missedTiers.delete(albumId);
-    const names = [...COVER_TIERS.map((tier) => stagedCoverPath(albumId, tier)), legacyStagedCoverPath(albumId)];
+    const names = [
+      ...COVER_TIERS.map((tier) => stagedCoverPath(albumId, tier)),
+      legacyStagedCoverPath(albumId),
+    ];
     for (const name of names) {
       try {
         await this.files.deleteFile(name);
       } catch (err) {
-        this.logger.error(`could not delete the staged cover ${name} of album ${albumId}: ${reason(err)}`);
+        this.logger.error(
+          `could not delete the staged cover ${name} of album ${albumId}: ${reason(err)}`,
+        );
       }
     }
   }

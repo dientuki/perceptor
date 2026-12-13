@@ -67,14 +67,16 @@ describe('SubtitleSearchService worker reports', () => {
     wake = jest.fn().mockResolvedValue(undefined);
     const prisma = {
       language: {
-        findFirst: jest.fn(({ where }: { where: { tag: string; iso3: string } }) =>
-          Promise.resolve(
-            [
-              { tag: 'es-419', iso3: 'spa' },
-              { tag: 'es-ES', iso3: 'spa' },
-              { tag: 'pt-BR', iso3: 'por' },
-            ].find((l) => l.tag === where.tag && l.iso3 === where.iso3) ?? null,
-          ),
+        findFirst: jest.fn(
+          ({ where }: { where: { tag: string; iso3: string } }) =>
+            Promise.resolve(
+              [
+                { tag: 'es-419', iso3: 'spa' },
+                { tag: 'es-ES', iso3: 'spa' },
+                { tag: 'pt-BR', iso3: 'por' },
+              ].find((l) => l.tag === where.tag && l.iso3 === where.iso3) ??
+                null,
+            ),
         ),
       },
       subtitleSearchAttempt: {
@@ -92,7 +94,11 @@ describe('SubtitleSearchService worker reports', () => {
         ),
       },
     };
-    service = new SubtitleSearchService(prisma as never, { wake } as never, {} as never);
+    service = new SubtitleSearchService(
+      prisma as never,
+      { wake } as never,
+      {} as never,
+    );
   });
 
   const measurement = (over: Record<string, unknown> = {}) => ({
@@ -124,7 +130,10 @@ describe('SubtitleSearchService worker reports', () => {
     const read = () => readFileSync(rows.get(1)!.stagedPath!, 'utf8');
 
     it('rewrites the staged file before ACCEPTED and keeps the reported ratio', async () => {
-      await service.completed(1, measurement({ framerateRatio: 1.001, score: 200_000 }));
+      await service.completed(
+        1,
+        measurement({ framerateRatio: 1.001, score: 200_000 }),
+      );
       expect(rows.get(1)).toMatchObject({
         status: 'ACCEPTED',
         framerateRatio: 1.001,
@@ -133,7 +142,10 @@ describe('SubtitleSearchService worker reports', () => {
     });
 
     it('leaves the file untouched for a PAL ratio', async () => {
-      await service.completed(1, measurement({ framerateRatio: 1.043, score: 200_000 }));
+      await service.completed(
+        1,
+        measurement({ framerateRatio: 1.043, score: 200_000 }),
+      );
       expect(rows.get(1)?.reasonKey).toBe(
         ERROR_KEYS.SUBTITLE_SEARCH_FRAMERATE_MISMATCH,
       );
@@ -141,8 +153,14 @@ describe('SubtitleSearchService worker reports', () => {
     });
 
     it('rejects as incomplete when the file cannot be rescaled', async () => {
-      writeFileSync(rows.get(1)!.stagedPath!, '1\n00:00:01,000 --> 01:40:00,000\nx\n2\n00:00:02,000 --> oops\ny\n');
-      await service.completed(1, measurement({ framerateRatio: 0.999, score: 200_000 }));
+      writeFileSync(
+        rows.get(1)!.stagedPath!,
+        '1\n00:00:01,000 --> 01:40:00,000\nx\n2\n00:00:02,000 --> oops\ny\n',
+      );
+      await service.completed(
+        1,
+        measurement({ framerateRatio: 0.999, score: 200_000 }),
+      );
       expect(rows.get(1)).toMatchObject({
         status: 'REJECTED',
         reasonKey: ERROR_KEYS.SUBTITLE_SEARCH_INCOMPLETE,
@@ -226,7 +244,10 @@ describe('SubtitleSearchService worker reports', () => {
     it('lets accept() decide when nothing was decided', async () => {
       wanting();
       await service.completed(1, good(), null);
-      expect(rows.get(1)).toMatchObject({ status: 'ACCEPTED', variantTag: null });
+      expect(rows.get(1)).toMatchObject({
+        status: 'ACCEPTED',
+        variantTag: null,
+      });
     });
 
     it('treats an invalid tag as null and logs it', async () => {
@@ -238,7 +259,10 @@ describe('SubtitleSearchService worker reports', () => {
         )
         .mockImplementation(() => undefined);
       await service.completed(1, good(), 'pt-BR');
-      expect(rows.get(1)).toMatchObject({ status: 'ACCEPTED', variantTag: null });
+      expect(rows.get(1)).toMatchObject({
+        status: 'ACCEPTED',
+        variantTag: null,
+      });
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -281,10 +305,7 @@ describe('SubtitleSearchService details', () => {
   const languages = {
     regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])),
   };
-  const detailsFor = (
-    search: Record<string, unknown>,
-    iso3 = 'spa',
-  ) => {
+  const detailsFor = (search: Record<string, unknown>, iso3 = 'spa') => {
     const prisma = {
       subtitleSearchAttempt: {
         findUnique: jest.fn().mockResolvedValue({
@@ -301,7 +322,11 @@ describe('SubtitleSearchService details', () => {
         }),
       },
     };
-    return new SubtitleSearchService(prisma as never, {} as never, languages as never).details(1);
+    return new SubtitleSearchService(
+      prisma as never,
+      {} as never,
+      languages as never,
+    ).details(1);
   };
 
   it('prefers the delivered filePath', async () => {
@@ -365,7 +390,11 @@ describe('SubtitleSearchResolver service-only surface', () => {
       probeCompleted: jest.fn(),
       probeFailed: jest.fn(),
     };
-    resolver = new SubtitleSearchResolver(service as never, {} as never, {} as never);
+    resolver = new SubtitleSearchResolver(
+      service as never,
+      {} as never,
+      {} as never,
+    );
   });
 
   it('refuses a user principal on all four before touching the service', () => {
@@ -454,7 +483,8 @@ describe('SubtitleSearchService probe', () => {
             where: { status: string; probeCount?: { lt: number } };
             data: Record<string, unknown>;
           }) => {
-            if (row.status !== where.status) return Promise.resolve({ count: 0 });
+            if (row.status !== where.status)
+              return Promise.resolve({ count: 0 });
             if (where.probeCount && row.probeCount >= where.probeCount.lt)
               return Promise.resolve({ count: 0 });
             for (const [key, value] of Object.entries(data)) {
@@ -472,7 +502,11 @@ describe('SubtitleSearchService probe', () => {
         ),
       },
     };
-    service = new SubtitleSearchService(prisma as never, { wake } as never, {} as never);
+    service = new SubtitleSearchService(
+      prisma as never,
+      { wake } as never,
+      {} as never,
+    );
   });
 
   const report = () => ({
@@ -506,7 +540,10 @@ describe('SubtitleSearchService probe', () => {
     wake.mockClear();
     row.presentLanguages = ['eng', 'spa'];
     expect(
-      await service.probeCompleted(5, { ...report(), embeddedLanguagesIso3: [] }),
+      await service.probeCompleted(5, {
+        ...report(),
+        embeddedLanguagesIso3: [],
+      }),
     ).toBe(true);
     expect(row.presentLanguages).toEqual(['eng', 'spa']);
     expect(wake).not.toHaveBeenCalled();
@@ -544,7 +581,11 @@ describe('SubtitleSearchService probe', () => {
         findUnique: jest.fn(() => Promise.resolve(withPath)),
       },
     };
-    const svc = new SubtitleSearchService(prisma as never, { wake } as never, {} as never);
+    const svc = new SubtitleSearchService(
+      prisma as never,
+      { wake } as never,
+      {} as never,
+    );
     await expect(svc.probeDetails(5)).resolves.toEqual({
       id: 5,
       filePath: '/a.mkv',

@@ -15,34 +15,48 @@ export class EpisodesResolver {
 
   @Mutation(() => Episode, {
     name: 'addTorrentToEpisode',
-    description: 'Envía un release elegido a qBittorrent y lo asocia al episodio',
+    description:
+      'Envía un release elegido a qBittorrent y lo asocia al episodio',
   })
   async addTorrentToEpisode(
     @Args('episodeId', { type: () => Int }) episodeId: number,
-    @Args('infoHash', { type: () => String, nullable: true }) infoHash: string | null,
+    @Args('infoHash', { type: () => String, nullable: true })
+    infoHash: string | null,
     @Args('urls', { type: () => [String] }) urls: string[],
-    @Args('releaseTitle', { type: () => String, nullable: true }) releaseTitle: string | null,
-    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false }) force: boolean,
+    @Args('releaseTitle', { type: () => String, nullable: true })
+    releaseTitle: string | null,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false })
+    force: boolean,
     @CurrentUser() principal: AuthPrincipal,
   ) {
     // The global JwtAuthGuard already requires a credential and this
     // operation carries no @AllowService(), so principal should always be
     // 'user' — narrowed anyway, for structural safety (see auth.types.ts).
     const userId = principal.type === 'user' ? principal.id : '';
-    return this.episodesService.addTorrentToEpisode(episodeId, { infoHash, urls, releaseTitle, force }, userId);
+    return this.episodesService.addTorrentToEpisode(
+      episodeId,
+      { infoHash, urls, releaseTitle, force },
+      userId,
+    );
   }
 
   @Mutation(() => Episode, {
     name: 'addMagnetToEpisode',
-    description: 'Manda un magnet pegado por el usuario a qBittorrent y lo asocia al episodio',
+    description:
+      'Manda un magnet pegado por el usuario a qBittorrent y lo asocia al episodio',
   })
   async addMagnetToEpisode(
     @Args('episodeId', { type: () => Int }) episodeId: number,
     @Args('magnet') magnet: string,
-    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false }) force: boolean,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false })
+    force: boolean,
     @CurrentUser() principal: AuthPrincipal,
   ) {
     const userId = principal.type === 'user' ? principal.id : '';
-    return this.episodesService.addMagnetToEpisode(episodeId, { magnet, force }, userId);
+    return this.episodesService.addMagnetToEpisode(
+      episodeId,
+      { magnet, force },
+      userId,
+    );
   }
 }

@@ -1,5 +1,8 @@
 // Spec 130, NFR-5 T006
-export const ARTIST_IMAGE_HOSTS: readonly string[] = ['assets.fanart.tv', 'r2.theaudiodb.com'];
+export const ARTIST_IMAGE_HOSTS: readonly string[] = [
+  'assets.fanart.tv',
+  'r2.theaudiodb.com',
+];
 export const ARTIST_IMAGE_URL_MAX_LENGTH = 512;
 
 // Spec 130, NFR-5

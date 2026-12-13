@@ -1240,7 +1240,11 @@ describe('SubtitleEmbedService', () => {
               provider: 'user',
               offsetMs: 1200,
             }),
-          ).toEqual({ provider: 'user', syncScore: null, framerateRatio: null });
+          ).toEqual({
+            provider: 'user',
+            syncScore: null,
+            framerateRatio: null,
+          });
         });
 
         it('reads the sync metrics of an auto-offset sidecar from its measurement', async () => {
@@ -1257,7 +1261,11 @@ describe('SubtitleEmbedService', () => {
                 score: 42,
               },
             }),
-          ).toEqual({ provider: 'user', syncScore: 42, framerateRatio: 0.9996 });
+          ).toEqual({
+            provider: 'user',
+            syncScore: 42,
+            framerateRatio: 0.9996,
+          });
         });
 
         it('falls back for a row written before the feature', async () => {
@@ -1344,21 +1352,24 @@ describe('SubtitleEmbedService', () => {
       ['es-419', 'Latino'],
       ['es-ES', 'Español (España)'],
       [null, 'Español'],
-    ])('titles a staged track with variantTag %s as %s', async (variantTag, title) => {
-      await service.embedStaged(
-        { kind: 'movie', id: 1 },
-        [track({ variantTag })],
-        mkv,
-      );
+    ])(
+      'titles a staged track with variantTag %s as %s',
+      async (variantTag, title) => {
+        await service.embedStaged(
+          { kind: 'movie', id: 1 },
+          [track({ variantTag })],
+          mkv,
+        );
 
-      const { data } = firstArg<{
-        data: { tracks: Array<{ trackTitle: string; languageIso3: string }> };
-      }>(prisma.subtitleEmbed.create);
-      expect(data.tracks[0]).toMatchObject({
-        trackTitle: title,
-        languageIso3: 'spa',
-      });
-    });
+        const { data } = firstArg<{
+          data: { tracks: Array<{ trackTitle: string; languageIso3: string }> };
+        }>(prisma.subtitleEmbed.create);
+        expect(data.tracks[0]).toMatchObject({
+          trackTitle: title,
+          languageIso3: 'spa',
+        });
+      },
+    );
 
     it('stores the replace languages on the row, and NULL when there are none', async () => {
       await service.embedStaged({ kind: 'movie', id: 1 }, [track()], mkv, [

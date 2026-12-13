@@ -15,7 +15,12 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 // from the outside (the mutation just fails), so only asserting the call
 // order catches a swap.
 describe('MoviesResolver.setMovieShort guard order', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const buildResolver = () => {
     const moviesService = {
@@ -27,18 +32,30 @@ describe('MoviesResolver.setMovieShort guard order', () => {
       assertShortsEnabled: jest.fn(),
     } as unknown as MediaCapabilitiesService;
 
-    const resolver = new MoviesResolver(moviesService, languagesService, mediaCapabilitiesService);
+    const resolver = new MoviesResolver(
+      moviesService,
+      languagesService,
+      mediaCapabilitiesService,
+    );
 
     return { resolver, moviesService, mediaCapabilitiesService };
   };
 
   it('refuses with error.media.type_disabled before checking shorts, when movies are disabled', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
     (mediaCapabilitiesService.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: MEDIA_TYPE.MOVIE } } }),
+      new ForbiddenException({
+        i18n: {
+          key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+          params: { type: MEDIA_TYPE.MOVIE },
+        },
+      }),
     );
 
-    await expect(resolver.setMovieShort(7, true, principal)).rejects.toMatchObject({
+    await expect(
+      resolver.setMovieShort(7, true, principal),
+    ).rejects.toMatchObject({
       response: { i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED } },
     });
     expect(mediaCapabilitiesService.assertShortsEnabled).not.toHaveBeenCalled();
@@ -46,27 +63,46 @@ describe('MoviesResolver.setMovieShort guard order', () => {
   });
 
   it('refuses with error.media.shorts_disabled once movies are enabled but shorts are not', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
-    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(undefined);
-    (mediaCapabilitiesService.assertShortsEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_SHORTS_DISABLED } }),
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
+    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(
+      undefined,
+    );
+    (
+      mediaCapabilitiesService.assertShortsEnabled as jest.Mock
+    ).mockRejectedValue(
+      new ForbiddenException({
+        i18n: { key: ERROR_KEYS.MEDIA_SHORTS_DISABLED },
+      }),
     );
 
-    await expect(resolver.setMovieShort(7, true, principal)).rejects.toMatchObject({
+    await expect(
+      resolver.setMovieShort(7, true, principal),
+    ).rejects.toMatchObject({
       response: { i18n: { key: ERROR_KEYS.MEDIA_SHORTS_DISABLED } },
     });
     expect(moviesService.setShort).not.toHaveBeenCalled();
   });
 
   it('dispatches to the service once both guards pass', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
-    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(undefined);
-    (mediaCapabilitiesService.assertShortsEnabled as jest.Mock).mockResolvedValue(undefined);
-    (moviesService.setShort as jest.Mock).mockResolvedValue({ id: 7, isShort: true });
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
+    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(
+      undefined,
+    );
+    (
+      mediaCapabilitiesService.assertShortsEnabled as jest.Mock
+    ).mockResolvedValue(undefined);
+    (moviesService.setShort as jest.Mock).mockResolvedValue({
+      id: 7,
+      isShort: true,
+    });
 
     const result = await resolver.setMovieShort(7, true, principal);
 
-    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
+    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(
+      MEDIA_TYPE.MOVIE,
+    );
     expect(moviesService.setShort).toHaveBeenCalledWith(7, 'u1', true);
     expect(result).toEqual({ id: 7, isShort: true });
   });
@@ -79,7 +115,12 @@ describe('MoviesResolver.setMovieShort guard order', () => {
 // (057-content-kind-classification's frozen contract has no
 // assertShortsEnabled-style analogue here).
 describe('MoviesResolver.setMovieContentKind guard order', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const buildResolver = () => {
     const moviesService = {
@@ -90,15 +131,25 @@ describe('MoviesResolver.setMovieContentKind guard order', () => {
       assertEnabled: jest.fn(),
     } as unknown as MediaCapabilitiesService;
 
-    const resolver = new MoviesResolver(moviesService, languagesService, mediaCapabilitiesService);
+    const resolver = new MoviesResolver(
+      moviesService,
+      languagesService,
+      mediaCapabilitiesService,
+    );
 
     return { resolver, moviesService, mediaCapabilitiesService };
   };
 
   it('refuses with error.media.type_disabled before the service is ever called, when movies are disabled', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
     (mediaCapabilitiesService.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: MEDIA_TYPE.MOVIE } } }),
+      new ForbiddenException({
+        i18n: {
+          key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+          params: { type: MEDIA_TYPE.MOVIE },
+        },
+      }),
     );
 
     await expect(
@@ -110,13 +161,25 @@ describe('MoviesResolver.setMovieContentKind guard order', () => {
   });
 
   it('dispatches to the service once the capability guard passes', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
-    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(undefined);
-    (moviesService.setContentKind as jest.Mock).mockResolvedValue({ id: 7, contentKind: 'ANIME' });
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
+    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(
+      undefined,
+    );
+    (moviesService.setContentKind as jest.Mock).mockResolvedValue({
+      id: 7,
+      contentKind: 'ANIME',
+    });
 
-    const result = await resolver.setMovieContentKind(7, 'ANIME' as never, principal);
+    const result = await resolver.setMovieContentKind(
+      7,
+      'ANIME' as never,
+      principal,
+    );
 
-    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
+    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(
+      MEDIA_TYPE.MOVIE,
+    );
     expect(moviesService.setContentKind).toHaveBeenCalledWith(7, 'u1', 'ANIME');
     expect(result).toEqual({ id: 7, contentKind: 'ANIME' });
   });
@@ -129,7 +192,12 @@ describe('MoviesResolver.setMovieContentKind guard order', () => {
 // own (092-film-grain-optimization's frozen contract has no
 // assertShortsEnabled-style analogue here).
 describe('MoviesResolver.setMovieGrainMode guard order', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const buildResolver = () => {
     const moviesService = {
@@ -140,15 +208,25 @@ describe('MoviesResolver.setMovieGrainMode guard order', () => {
       assertEnabled: jest.fn(),
     } as unknown as MediaCapabilitiesService;
 
-    const resolver = new MoviesResolver(moviesService, languagesService, mediaCapabilitiesService);
+    const resolver = new MoviesResolver(
+      moviesService,
+      languagesService,
+      mediaCapabilitiesService,
+    );
 
     return { resolver, moviesService, mediaCapabilitiesService };
   };
 
   it('refuses with error.media.type_disabled before the service is ever called, when movies are disabled', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
     (mediaCapabilitiesService.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: MEDIA_TYPE.MOVIE } } }),
+      new ForbiddenException({
+        i18n: {
+          key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+          params: { type: MEDIA_TYPE.MOVIE },
+        },
+      }),
     );
 
     await expect(
@@ -160,13 +238,25 @@ describe('MoviesResolver.setMovieGrainMode guard order', () => {
   });
 
   it('dispatches to the service once the capability guard passes', async () => {
-    const { resolver, moviesService, mediaCapabilitiesService } = buildResolver();
-    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(undefined);
-    (moviesService.setGrainMode as jest.Mock).mockResolvedValue({ id: 7, grainMode: 'ON' });
+    const { resolver, moviesService, mediaCapabilitiesService } =
+      buildResolver();
+    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(
+      undefined,
+    );
+    (moviesService.setGrainMode as jest.Mock).mockResolvedValue({
+      id: 7,
+      grainMode: 'ON',
+    });
 
-    const result = await resolver.setMovieGrainMode(7, 'ON' as never, principal);
+    const result = await resolver.setMovieGrainMode(
+      7,
+      'ON' as never,
+      principal,
+    );
 
-    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
+    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(
+      MEDIA_TYPE.MOVIE,
+    );
     expect(moviesService.setGrainMode).toHaveBeenCalledWith(7, 'u1', 'ON');
     expect(result).toEqual({ id: 7, grainMode: 'ON' });
   });
@@ -177,19 +267,35 @@ describe('MoviesResolver.setMovieGrainMode guard order', () => {
 // off whether an id exists, and one that skipped the guard would let a
 // disabled type still be deleted — the refusal looks like any other failure.
 describe('MoviesResolver.removeMovie', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const build = () => {
     const moviesService = { remove: jest.fn() } as unknown as MoviesService;
-    const caps = { assertEnabled: jest.fn() } as unknown as MediaCapabilitiesService;
-    const resolver = new MoviesResolver(moviesService, {} as unknown as LanguagesService, caps);
+    const caps = {
+      assertEnabled: jest.fn(),
+    } as unknown as MediaCapabilitiesService;
+    const resolver = new MoviesResolver(
+      moviesService,
+      {} as unknown as LanguagesService,
+      caps,
+    );
     return { resolver, moviesService, caps };
   };
 
   it('refuses with error.media.type_disabled before the service is touched when movies are disabled', async () => {
     const { resolver, moviesService, caps } = build();
     (caps.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: MEDIA_TYPE.MOVIE } } }),
+      new ForbiddenException({
+        i18n: {
+          key: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+          params: { type: MEDIA_TYPE.MOVIE },
+        },
+      }),
     );
 
     await expect(resolver.removeMovie(7, principal)).rejects.toMatchObject({
@@ -201,9 +307,15 @@ describe('MoviesResolver.removeMovie', () => {
   it('dispatches to the service with the caller id once enabled', async () => {
     const { resolver, moviesService, caps } = build();
     (caps.assertEnabled as jest.Mock).mockResolvedValue(undefined);
-    (moviesService.remove as jest.Mock).mockResolvedValue({ deleted: true, remainingOwners: 0 });
+    (moviesService.remove as jest.Mock).mockResolvedValue({
+      deleted: true,
+      remainingOwners: 0,
+    });
 
-    await expect(resolver.removeMovie(7, principal)).resolves.toEqual({ deleted: true, remainingOwners: 0 });
+    await expect(resolver.removeMovie(7, principal)).resolves.toEqual({
+      deleted: true,
+      remainingOwners: 0,
+    });
     expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
     expect(moviesService.remove).toHaveBeenCalledWith(7, 'u1');
   });
@@ -216,14 +328,20 @@ describe('MoviesResolver.removeMovie', () => {
 // (Spec 137, AC-8). The real service setter runs against a fake Prisma so the
 // assertion is on the write itself, not on a mocked method.
 describe('MoviesResolver.setMovieAllowMissingOriginalAudio', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const build = () => {
     const prisma = { userMovie: { update: jest.fn().mockResolvedValue({}) } };
     const moviesService = {
       findOneFromDb: jest.fn(),
       prisma,
-      setAllowMissingOriginalAudioFor: MoviesService.prototype.setAllowMissingOriginalAudioFor,
+      setAllowMissingOriginalAudioFor:
+        MoviesService.prototype.setAllowMissingOriginalAudioFor,
     };
     const caps = { assertEnabled: jest.fn().mockResolvedValue(undefined) };
     const resolver = new MoviesResolver(
@@ -238,7 +356,9 @@ describe('MoviesResolver.setMovieAllowMissingOriginalAudio', () => {
     const { resolver, moviesService, prisma } = build();
     moviesService.findOneFromDb.mockResolvedValue(null);
 
-    await expect(resolver.setMovieAllowMissingOriginalAudio(7, true, principal)).rejects.toMatchObject({
+    await expect(
+      resolver.setMovieAllowMissingOriginalAudio(7, true, principal),
+    ).rejects.toMatchObject({
       response: { i18n: { key: ERROR_KEYS.MOVIE_NOT_FOUND } },
     });
     expect(moviesService.findOneFromDb).toHaveBeenCalledWith(7, 'u1');
@@ -249,7 +369,9 @@ describe('MoviesResolver.setMovieAllowMissingOriginalAudio', () => {
     const { resolver, moviesService, prisma, caps } = build();
     moviesService.findOneFromDb.mockResolvedValue({ id: 7 });
 
-    await expect(resolver.setMovieAllowMissingOriginalAudio(7, true, principal)).resolves.toBe(true);
+    await expect(
+      resolver.setMovieAllowMissingOriginalAudio(7, true, principal),
+    ).resolves.toBe(true);
     expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
     expect(prisma.userMovie.update).toHaveBeenCalledWith({
       where: { userId_movieId: { userId: 'u1', movieId: 7 } },

@@ -8,11 +8,7 @@
 import { MediaServerService } from './media-server.service';
 
 describe('MediaServerService.resolveLibraryLayout', () => {
-  const service = new MediaServerService(
-    {} as never,
-    {} as never,
-    {} as never,
-  );
+  const service = new MediaServerService({} as never, {} as never, {} as never);
 
   it('returns the jellyfin layout for jellyfin', () => {
     expect(
@@ -37,9 +33,9 @@ describe('MediaServerService.resolveLibraryLayout', () => {
   });
 
   it('falls back to jellyfin for an unknown id without throwing', () => {
-    expect(
-      service.resolveLibraryLayout({ media_server_client: 'kodi' }),
-    ).toBe('jellyfin');
+    expect(service.resolveLibraryLayout({ media_server_client: 'kodi' })).toBe(
+      'jellyfin',
+    );
     expect(
       service.resolveLibraryLayout({ media_server_client: 'toString' }),
     ).toBe('jellyfin');

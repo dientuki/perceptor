@@ -1,7 +1,15 @@
 import { EditionCandidate, pickEdition, pickEditionMatching } from './edition';
 
-function release(overrides: Partial<EditionCandidate> & { mbid: string }): EditionCandidate {
-  return { status: 'Official', trackCount: 10, date: '2000-01-01', country: null, ...overrides };
+function release(
+  overrides: Partial<EditionCandidate> & { mbid: string },
+): EditionCandidate {
+  return {
+    status: 'Official',
+    trackCount: 10,
+    date: '2000-01-01',
+    country: null,
+    ...overrides,
+  };
 }
 
 // This suite exists because the edition picked at registration decides an
@@ -66,7 +74,10 @@ describe('pickEdition', () => {
   });
 
   it('does not reorder the caller array', () => {
-    const input = [release({ mbid: 'b', trackCount: 1 }), release({ mbid: 'a', trackCount: 2 })];
+    const input = [
+      release({ mbid: 'b', trackCount: 1 }),
+      release({ mbid: 'a', trackCount: 2 }),
+    ];
     pickEdition(input);
     expect(input.map((r) => r.mbid)).toEqual(['b', 'a']);
   });
@@ -80,7 +91,15 @@ describe('pickEdition by original year and artist country', () => {
 
   it('prefers the original year over a later reissue with more tracks', () => {
     const picked = pickEdition(
-      [release({ mbid: 'reissue', date: '2014-01-01', country: 'JP', trackCount: 20 }), home],
+      [
+        release({
+          mbid: 'reissue',
+          date: '2014-01-01',
+          country: 'JP',
+          trackCount: 20,
+        }),
+        home,
+      ],
       origin,
     );
     expect(picked?.mbid).toBe('home');
@@ -88,7 +107,15 @@ describe('pickEdition by original year and artist country', () => {
 
   it('prefers the artist country over a foreign edition with more tracks', () => {
     const picked = pickEdition(
-      [release({ mbid: 'abroad', date: '2004-01-01', country: 'US', trackCount: 20 }), home],
+      [
+        release({
+          mbid: 'abroad',
+          date: '2004-01-01',
+          country: 'US',
+          trackCount: 20,
+        }),
+        home,
+      ],
       origin,
     );
     expect(picked?.mbid).toBe('home');
@@ -120,7 +147,12 @@ describe('pickEdition by original year and artist country', () => {
     const picked = pickEdition(
       [
         release({ mbid: 'small', date: '2004-01-01', country: 'US' }),
-        release({ mbid: 'big', date: '2004-02-01', country: 'GB', trackCount: 12 }),
+        release({
+          mbid: 'big',
+          date: '2004-02-01',
+          country: 'GB',
+          trackCount: 12,
+        }),
       ],
       origin,
     );
@@ -140,28 +172,41 @@ describe('pickEditionMatching', () => {
   ];
 
   it('narrows to the year, then to the track count, then applies the usual ladder', () => {
-    expect(pickEditionMatching(editions, { year: 2013, trackCount: 13 })?.mbid).toBe('standard');
+    expect(
+      pickEditionMatching(editions, { year: 2013, trackCount: 13 })?.mbid,
+    ).toBe('standard');
   });
 
   it('keeps the year when no edition of that year has the same track count', () => {
-    expect(pickEditionMatching(editions, { year: 2013, trackCount: 9 })?.mbid).toBe('bonus-2013');
+    expect(
+      pickEditionMatching(editions, { year: 2013, trackCount: 9 })?.mbid,
+    ).toBe('bonus-2013');
   });
 
   it('narrows by track count alone when no edition carries the year', () => {
-    expect(pickEditionMatching(editions, { year: 1999, trackCount: 22 })?.mbid).toBe('super-deluxe');
+    expect(
+      pickEditionMatching(editions, { year: 1999, trackCount: 22 })?.mbid,
+    ).toBe('super-deluxe');
   });
 
   it('falls back to the track count when the year is unknown', () => {
-    expect(pickEditionMatching(editions, { year: null, trackCount: 13 })?.mbid).toBe('standard');
+    expect(
+      pickEditionMatching(editions, { year: null, trackCount: 13 })?.mbid,
+    ).toBe('standard');
   });
 
   it('falls back to pickEdition when nothing matches', () => {
-    expect(pickEditionMatching(editions, { year: 1999, trackCount: 5 })?.mbid).toBe('super-deluxe');
+    expect(
+      pickEditionMatching(editions, { year: 1999, trackCount: 5 })?.mbid,
+    ).toBe('super-deluxe');
   });
 
   it('never trades an Official release for a matching bootleg', () => {
     const picked = pickEditionMatching(
-      [release({ mbid: 'boot', status: 'Bootleg', trackCount: 13 }), release({ mbid: 'off', trackCount: 22 })],
+      [
+        release({ mbid: 'boot', status: 'Bootleg', trackCount: 13 }),
+        release({ mbid: 'off', trackCount: 22 }),
+      ],
       { year: null, trackCount: 13 },
     );
     expect(picked?.mbid).toBe('off');

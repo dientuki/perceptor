@@ -120,9 +120,9 @@ describe('MusicTorrentService on an upload session', () => {
     const outcome = await h.torrentCleanup.finishIfDone(source.id);
 
     expect(outcome).toEqual({ removedTorrent: false, deletedFolder: false });
-    expect(existsSync(join(h.downloadsRoot, downloadPath, '04 Bonus.flac'))).toBe(
-      true,
-    );
+    expect(
+      existsSync(join(h.downloadsRoot, downloadPath, '04 Bonus.flac')),
+    ).toBe(true);
   });
 
   it('keeps the upload folder while a row is still being converted', async () => {

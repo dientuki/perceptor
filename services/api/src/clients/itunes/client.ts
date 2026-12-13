@@ -10,7 +10,12 @@ import { HTTP_METHOD } from '@/types/http';
 import { RequestGate, RequestPriority } from '../request-gate';
 import { boundedRetryAfterMs } from '../retry-after';
 import { itunesError } from './errors';
-import { mapItunesAlbum, mapItunesArtist, mapItunesSong, mapItunesTracks } from './mappers';
+import {
+  mapItunesAlbum,
+  mapItunesArtist,
+  mapItunesSong,
+  mapItunesTracks,
+} from './mappers';
 import { ItunesRawResponse, ItunesRawResult } from './types';
 
 // https://performance-partners.apple.com/search-api
@@ -38,8 +43,16 @@ export class ItunesClient {
     priority?: RequestPriority,
     storefront?: string,
   ): Promise<CatalogArtist[]> {
-    const results = await this.search(query, 'musicArtist', ARTIST_SEARCH_LIMIT, priority, storefront);
-    return results.filter((raw) => raw.artistId !== undefined).map(mapItunesArtist);
+    const results = await this.search(
+      query,
+      'musicArtist',
+      ARTIST_SEARCH_LIMIT,
+      priority,
+      storefront,
+    );
+    return results
+      .filter((raw) => raw.artistId !== undefined)
+      .map(mapItunesArtist);
   }
 
   async searchAlbums(
@@ -47,7 +60,13 @@ export class ItunesClient {
     priority?: RequestPriority,
     storefront: string = DEFAULT_STOREFRONT,
   ): Promise<CatalogAlbumSummary[]> {
-    const results = await this.search(query, 'album', ALBUM_SEARCH_LIMIT, priority, storefront);
+    const results = await this.search(
+      query,
+      'album',
+      ALBUM_SEARCH_LIMIT,
+      priority,
+      storefront,
+    );
     return results
       .filter((raw) => raw.collectionId !== undefined)
       .map((raw) => ({ ...mapItunesAlbum(raw), storefront }));
@@ -59,10 +78,19 @@ export class ItunesClient {
     storefront?: string,
     priority?: RequestPriority,
   ): Promise<CatalogSong[]> {
-    const results = await this.search(term, 'song', SONG_SEARCH_LIMIT, priority, storefront);
+    const results = await this.search(
+      term,
+      'song',
+      SONG_SEARCH_LIMIT,
+      priority,
+      storefront,
+    );
     return results
       .filter(
-        (raw) => raw.kind === 'song' && raw.trackId !== undefined && raw.collectionId !== undefined,
+        (raw) =>
+          raw.kind === 'song' &&
+          raw.trackId !== undefined &&
+          raw.collectionId !== undefined,
       )
       .map(mapItunesSong);
   }
@@ -109,7 +137,12 @@ export class ItunesClient {
     const raw = results.find((r) => r.wrapperType === 'collection');
     const tracks = mapItunesTracks(results);
     if (!raw || tracks.length === 0) throw itunesError('not_found');
-    const { year: _year, artistMbid: _artistMbid, artistSourceId, ...album } = mapItunesAlbum(raw);
+    const {
+      year: _year,
+      artistMbid: _artistMbid,
+      artistSourceId,
+      ...album
+    } = mapItunesAlbum(raw);
     if (artistSourceId === null) throw itunesError('not_found');
     return { ...album, artistSourceId, editionMbid: null, tracks, storefront };
   }
@@ -131,7 +164,12 @@ export class ItunesClient {
   ): Promise<CatalogAlbumSummary[]> {
     const digits = upc.replace(/\D/g, '');
     if (digits === '') return [];
-    const results = await this.get('/lookup', { upc: digits }, priority, storefront);
+    const results = await this.get(
+      '/lookup',
+      { upc: digits },
+      priority,
+      storefront,
+    );
     return results
       .filter((r) => r.wrapperType === 'collection')
       .map((raw) => ({ ...mapItunesAlbum(raw), barcode: digits, storefront }));
@@ -159,7 +197,12 @@ export class ItunesClient {
     storefront?: string,
   ): Promise<ItunesRawResult[]> {
     if (!ITUNES_ID.test(id)) throw itunesError('not_found');
-    const results = await this.get('/lookup', { id, ...params }, priority, storefront);
+    const results = await this.get(
+      '/lookup',
+      { id, ...params },
+      priority,
+      storefront,
+    );
     if (results.length === 0) throw itunesError('not_found');
     return results;
   }
@@ -171,7 +214,8 @@ export class ItunesClient {
     storefront: string = DEFAULT_STOREFRONT,
   ): Promise<ItunesRawResult[]> {
     const url = new URL(`${BASE_URL}${path}`);
-    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    for (const [key, value] of Object.entries(params))
+      url.searchParams.set(key, value);
     url.searchParams.set('country', storefront);
 
     for (let retry = 0; ; retry++) {
@@ -184,16 +228,21 @@ export class ItunesClient {
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         });
       } catch (error) {
-        this.logger.warn(`iTunes ${path} unreachable: ${(error as Error).message}`);
+        this.logger.warn(
+          `iTunes ${path} unreachable: ${(error as Error).message}`,
+        );
         throw itunesError('unavailable');
       }
       this.logger.debug(`iTunes ${path} ${res.status}`);
       if (res.status === 429) {
-        this.gate.pause(boundedRetryAfterMs(res, MAX_PAUSE_MS, FIRST_BACKOFF_MS * 2 ** retry));
+        this.gate.pause(
+          boundedRetryAfterMs(res, MAX_PAUSE_MS, FIRST_BACKOFF_MS * 2 ** retry),
+        );
         if (retry < MAX_RETRIES) continue;
       }
       // Spec 142, REQ-5
-      if (res.status === 400 && storefront !== DEFAULT_STOREFRONT) throw itunesError('not_found');
+      if (res.status === 400 && storefront !== DEFAULT_STOREFRONT)
+        throw itunesError('not_found');
       if (!res.ok) {
         this.logger.warn(`iTunes ${path} answered ${res.status}`);
         throw itunesError('unavailable');

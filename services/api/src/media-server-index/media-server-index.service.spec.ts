@@ -189,7 +189,11 @@ describe('MediaServerIndexService', () => {
         ]),
       });
 
-      const result = await service.rebuild('jellyfin', { host: 'h', port: '1', apiKey: 'k' });
+      const result = await service.rebuild('jellyfin', {
+        host: 'h',
+        port: '1',
+        apiKey: 'k',
+      });
 
       expect(createMany).toHaveBeenCalledWith({
         data: [{ mediaType: MEDIA_TYPE.MOVIE, tmdbId: 1, externalId: 'b' }],
@@ -236,13 +240,16 @@ describe('MediaServerIndexService', () => {
         findByTmdbId: jest.fn(),
         listPresentEpisodes: jest.fn(),
         listLibrary: jest.fn(),
-      } as never);
+      });
       redisSet.mockResolvedValue(null); // claim held by another rebuild
       redisExists.mockResolvedValue(1);
       const states = ['syncing', 'syncing', 'failed'];
       findMany.mockImplementation(() =>
         Promise.resolve([
-          { key: 'media_server_index_state', value: states.shift() ?? 'failed' },
+          {
+            key: 'media_server_index_state',
+            value: states.shift() ?? 'failed',
+          },
         ]),
       );
       service.waitPollIntervalMs = 1;

@@ -1,6 +1,10 @@
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-export const WATCH_HOSTS = new Set(['youtube.com', 'm.youtube.com', 'music.youtube.com']);
+export const WATCH_HOSTS = new Set([
+  'youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+]);
 const PATH_ID = /^\/(?:shorts|embed|live|v)\/([^/]+)/;
 
 // Spec 126, REQ-6
@@ -10,7 +14,9 @@ export function parseYoutubeVideoId(input: string): string | null {
 
   let url: URL;
   try {
-    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+    url = new URL(
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`,
+    );
   } catch {
     return null;
   }
@@ -22,7 +28,9 @@ export function parseYoutubeVideoId(input: string): string | null {
     candidate = url.pathname.split('/')[1] ?? null;
   } else if (WATCH_HOSTS.has(host)) {
     candidate =
-      url.pathname === '/watch' ? url.searchParams.get('v') : (url.pathname.match(PATH_ID)?.[1] ?? null);
+      url.pathname === '/watch'
+        ? url.searchParams.get('v')
+        : (url.pathname.match(PATH_ID)?.[1] ?? null);
   }
 
   return candidate !== null && VIDEO_ID.test(candidate) ? candidate : null;

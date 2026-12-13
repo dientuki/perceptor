@@ -29,9 +29,9 @@ describe('MusicDevicesService', () => {
       ),
       putDevice: jest.fn().mockResolvedValue(undefined),
       connections: jest.fn().mockResolvedValue({ connections: {} }),
-      deviceStats: jest
-        .fn()
-        .mockResolvedValue({ PHONE: { lastSeen: '1970-01-01T01:00:00+01:00' } }),
+      deviceStats: jest.fn().mockResolvedValue({
+        PHONE: { lastSeen: '1970-01-01T01:00:00+01:00' },
+      }),
       completion: jest
         .fn()
         .mockResolvedValue({ completion: 40, needBytes: 12 }),
@@ -115,9 +115,9 @@ describe('MusicDevicesService', () => {
   it('refuses a target that does not fit the kind, and a repeated rule', async () => {
     const mine = phone('a');
     const invalid = key(ERROR_KEYS.MUSIC_SYNC_RULE_INVALID);
-    await expect(
-      service.addRule(mine.id, 'ALL', 1, 'a'),
-    ).rejects.toMatchObject(invalid);
+    await expect(service.addRule(mine.id, 'ALL', 1, 'a')).rejects.toMatchObject(
+      invalid,
+    );
     await expect(
       service.addRule(mine.id, 'ALBUM', null, 'a'),
     ).rejects.toMatchObject(invalid);

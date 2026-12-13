@@ -816,17 +816,23 @@ describe('ProcessJobsService', () => {
       (owners: Array<Record<string, unknown>>) =>
       async ({ select }: { select: Record<string, unknown> }) =>
         owners.map((row) =>
-          Object.fromEntries(Object.entries(row).filter(([key]) => key in select)),
+          Object.fromEntries(
+            Object.entries(row).filter(([key]) => key in select),
+          ),
         );
 
-    const read = async (owners: Array<Record<string, unknown>>, kind: 'movie' | 'episode' = 'movie') => {
+    const read = async (
+      owners: Array<Record<string, unknown>>,
+      kind: 'movie' | 'episode' = 'movie',
+    ) => {
       prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
       prisma.userMovie.findMany.mockImplementation(honourSelect(owners));
       prisma.userShow.findMany.mockImplementation(honourSelect(owners));
       prisma.processJob.findUnique.mockResolvedValue(
         kind === 'movie' ? movieProcessJob() : episodeProcessJob(),
       );
-      return (await service.getEncodeJobDetails(kind === 'movie' ? 1 : 2)).allowMissingOriginalAudio;
+      return (await service.getEncodeJobDetails(kind === 'movie' ? 1 : 2))
+        .allowMissingOriginalAudio;
     };
 
     it('is true when one owner of two has it on', async () => {
@@ -841,7 +847,9 @@ describe('ProcessJobsService', () => {
     });
 
     it("reads an episode's series owners", async () => {
-      expect(await read([withSwitch(false), withSwitch(true)], 'episode')).toBe(true);
+      expect(await read([withSwitch(false), withSwitch(true)], 'episode')).toBe(
+        true,
+      );
       expect(prisma.userShow.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { showId: 77 } }),
       );
@@ -2023,7 +2031,10 @@ describe('ProcessJobsService', () => {
       });
 
       expect(prisma.processJob.updateMany).toHaveBeenCalledWith({
-        where: { id: 1, status: { notIn: ['DISCARDED', 'STOPPED', 'COMPLETED'] } },
+        where: {
+          id: 1,
+          status: { notIn: ['DISCARDED', 'STOPPED', 'COMPLETED'] },
+        },
         data: { status: 'ENCODING' },
       });
       expect(prisma.processJob.update).not.toHaveBeenCalled();
@@ -2126,7 +2137,11 @@ describe('ProcessJobsService', () => {
   describe('reports for a COMPLETED job redelivered by the queue', () => {
     it('encodeStarted refuses a COMPLETED job with error.encode.already_completed and leaves the row', async () => {
       prisma.processJob.updateMany.mockResolvedValue({ count: 0 });
-      prisma.processJob.findUnique.mockResolvedValue({ status: 'COMPLETED', movieId: 9, episodeId: null });
+      prisma.processJob.findUnique.mockResolvedValue({
+        status: 'COMPLETED',
+        movieId: 9,
+        episodeId: null,
+      });
 
       await expect(service.encodeStarted(1)).rejects.toMatchObject({
         response: { i18n: { key: 'error.encode.already_completed' } },
@@ -2142,7 +2157,12 @@ describe('ProcessJobsService', () => {
         sourceFile: { mediaSource: { status: 'SCANNED' } },
       });
 
-      await service.encodeFailed(1, 'error.encode.probe_failed', undefined, 'No such file or directory');
+      await service.encodeFailed(
+        1,
+        'error.encode.probe_failed',
+        undefined,
+        'No such file or directory',
+      );
 
       expect(prisma.processJob.update).not.toHaveBeenCalled();
       expect(prisma.processJob.updateMany).not.toHaveBeenCalled();

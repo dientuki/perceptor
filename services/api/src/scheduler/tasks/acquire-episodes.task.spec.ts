@@ -1,7 +1,11 @@
 jest.mock('@tus/server', () => ({ Server: class {} }));
 jest.mock('@tus/file-store', () => ({ FileStore: class {} }));
 
-import { AcquireEpisodesTask, buildEpisodeQuery, MAX_EPISODES_PER_RUN } from './acquire-episodes.task';
+import {
+  AcquireEpisodesTask,
+  buildEpisodeQuery,
+  MAX_EPISODES_PER_RUN,
+} from './acquire-episodes.task';
 import { AUTO_ACQUIRE_EPISODES_SINCE_KEY } from '../scheduler.registry';
 
 // This suite defends against the ways the daily episode sweep can go wrong with no error anywhere:
@@ -43,7 +47,7 @@ describe('AcquireEpisodesTask', () => {
     season: {
       seasonNumber: 1,
       mediaSources: [],
-      show: { id: 7, title: "Show: The Sequel!" },
+      show: { id: 7, title: 'Show: The Sequel!' },
     },
     ...overrides,
   });
@@ -53,10 +57,14 @@ describe('AcquireEpisodesTask', () => {
     prisma = {
       episode: { findMany: jest.fn().mockResolvedValue([]) },
       setting: {
-        findUnique: jest.fn().mockResolvedValue({ value: '2026-09-01T00:00:00.000Z' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ value: '2026-09-01T00:00:00.000Z' }),
         upsert: jest.fn().mockResolvedValue({}),
       },
-      userShow: { findFirst: jest.fn().mockResolvedValue({ userId: 'oldest' }) },
+      userShow: {
+        findFirst: jest.fn().mockResolvedValue({ userId: 'oldest' }),
+      },
     };
     indexer = { searchRanked: jest.fn().mockResolvedValue([candidateRow()]) };
     rankingContext = {
@@ -78,7 +86,9 @@ describe('AcquireEpisodesTask', () => {
   afterEach(() => jest.useRealTimers());
 
   it('builds the query the UI prefills', () => {
-    expect(buildEpisodeQuery("Show: The  Sequel!", 1, 2)).toBe('Show The Sequel S01E02');
+    expect(buildEpisodeQuery('Show: The  Sequel!', 1, 2)).toBe(
+      'Show The Sequel S01E02',
+    );
     expect(buildEpisodeQuery('X', 12, 103)).toBe('X S12E103');
   });
 
@@ -88,7 +98,9 @@ describe('AcquireEpisodesTask', () => {
     expect(where.releaseDate.lte).toEqual(new Date('2026-09-25T00:00:00.000Z'));
     expect(where.releaseDate.gte).toEqual(new Date('2026-09-01T00:00:00.000Z'));
     expect(where.season.seasonNumber).toEqual({ not: 0 });
-    expect(where.season.show).toEqual({ users: { some: { autoAcquire: true } } });
+    expect(where.season.show).toEqual({
+      users: { some: { autoAcquire: true } },
+    });
   });
 
   // Spec 109, REQ-15
@@ -99,9 +111,15 @@ describe('AcquireEpisodesTask', () => {
         optedOut: true,
       }),
     );
-    const wanted = episode(900, { releaseDate: new Date('2026-09-24T00:00:00.000Z') });
+    const wanted = episode(900, {
+      releaseDate: new Date('2026-09-24T00:00:00.000Z'),
+    });
     prisma.episode.findMany.mockImplementation(
-      async (args: { where: { season: { show: { users: { some: { autoAcquire?: boolean } } } } } }) =>
+      async (args: {
+        where: {
+          season: { show: { users: { some: { autoAcquire?: boolean } } } };
+        };
+      }) =>
         [...optedOut, wanted].filter(
           (row) =>
             !(row as { optedOut?: boolean }).optedOut ||
@@ -111,7 +129,9 @@ describe('AcquireEpisodesTask', () => {
 
     await task.run();
 
-    expect(episodes.addTorrentToEpisode.mock.calls.map((c) => c[0])).toEqual([900]);
+    expect(episodes.addTorrentToEpisode.mock.calls.map((c) => c[0])).toEqual([
+      900,
+    ]);
   });
 
   it('looks the attaching owner up among opted-in owners only', async () => {
@@ -126,14 +146,18 @@ describe('AcquireEpisodesTask', () => {
 
   it('orders the selection by air date ascending', async () => {
     await task.run();
-    expect(prisma.episode.findMany.mock.calls[0][0].orderBy).toEqual({ releaseDate: 'asc' });
+    expect(prisma.episode.findMany.mock.calls[0][0].orderBy).toEqual({
+      releaseDate: 'asc',
+    });
   });
 
   it('stamps an empty cutoff to now and uses it as the lower bound', async () => {
     prisma.setting.findUnique.mockResolvedValue({ value: '' });
     await task.run();
     expect(prisma.setting.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY } }),
+      expect.objectContaining({
+        where: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY },
+      }),
     );
     const where = prisma.episode.findMany.mock.calls[0][0].where;
     expect(where.releaseDate.gte).toEqual(new Date('2026-09-26T00:00:00.000Z'));
@@ -184,7 +208,10 @@ describe('AcquireEpisodesTask', () => {
     ]);
     const result = await task.run();
     expect(result.itemsProcessed).toBe(1);
-    expect(indexer.searchRanked).toHaveBeenCalledWith('Show The Sequel S01E01', expect.anything());
+    expect(indexer.searchRanked).toHaveBeenCalledWith(
+      'Show The Sequel S01E01',
+      expect.anything(),
+    );
     expect(episodes.addTorrentToEpisode).toHaveBeenCalledWith(
       1,
       {
@@ -199,7 +226,9 @@ describe('AcquireEpisodesTask', () => {
 
   it('leaves an episode alone when no candidate exists and does not fail the run', async () => {
     prisma.episode.findMany.mockResolvedValue([episode(1)]);
-    indexer.searchRanked.mockResolvedValue([{ ...candidateRow(), candidate: false, candidateRank: null }]);
+    indexer.searchRanked.mockResolvedValue([
+      { ...candidateRow(), candidate: false, candidateRank: null },
+    ]);
     const result = await task.run();
     expect(result.itemsProcessed).toBe(0);
     expect(episodes.addTorrentToEpisode).not.toHaveBeenCalled();
@@ -216,14 +245,20 @@ describe('AcquireEpisodesTask', () => {
   });
 
   it('resolves the ranking context once per series', async () => {
-    prisma.episode.findMany.mockResolvedValue([episode(1), episode(2), episode(3)]);
+    prisma.episode.findMany.mockResolvedValue([
+      episode(1),
+      episode(2),
+      episode(3),
+    ]);
     await task.run();
     expect(rankingContext.forShowOwners).toHaveBeenCalledTimes(1);
   });
 
   it('keeps going after one episode fails and counts only what attached', async () => {
     prisma.episode.findMany.mockResolvedValue([episode(1), episode(2)]);
-    episodes.addTorrentToEpisode.mockRejectedValueOnce(new Error('qbittorrent refused'));
+    episodes.addTorrentToEpisode.mockRejectedValueOnce(
+      new Error('qbittorrent refused'),
+    );
     const result = await task.run();
     expect(result.itemsProcessed).toBe(1);
     expect(episodes.addTorrentToEpisode).toHaveBeenCalledTimes(2);

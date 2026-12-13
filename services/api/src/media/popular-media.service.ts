@@ -54,9 +54,13 @@ export class PopularMediaService {
         // Only a 401 means the configured key was rejected; every other failure
         // (5xx, network) stays the generic outage key.
         if (err instanceof TmdbHttpError && err.status === 401) {
-          throw i18nError.serviceUnavailable(ERROR_KEYS.MEDIA_CATALOG_UNAUTHORIZED);
+          throw i18nError.serviceUnavailable(
+            ERROR_KEYS.MEDIA_CATALOG_UNAUTHORIZED,
+          );
         }
-        throw i18nError.serviceUnavailable(ERROR_KEYS.MEDIA_CATALOG_UNAVAILABLE);
+        throw i18nError.serviceUnavailable(
+          ERROR_KEYS.MEDIA_CATALOG_UNAVAILABLE,
+        );
       }
 
       // 5. Best-effort write of the catalog-only rows, never awaited into the
@@ -70,20 +74,33 @@ export class PopularMediaService {
     return service.cacheAndEnrich(rows, userId);
   }
 
-  private async readCache(cacheKey: string): Promise<MediaSearchResult[] | undefined> {
+  private async readCache(
+    cacheKey: string,
+  ): Promise<MediaSearchResult[] | undefined> {
     try {
       const raw = await this.redis.get(cacheKey);
       if (!raw) return undefined;
       return JSON.parse(raw) as MediaSearchResult[];
     } catch (err) {
-      console.error(`Error leyendo cache de populares de TMDB (${cacheKey}):`, err);
+      console.error(
+        `Error leyendo cache de populares de TMDB (${cacheKey}):`,
+        err,
+      );
       return undefined;
     }
   }
 
-  private async writeCache(cacheKey: string, rows: MediaSearchResult[]): Promise<void> {
+  private async writeCache(
+    cacheKey: string,
+    rows: MediaSearchResult[],
+  ): Promise<void> {
     try {
-      await this.redis.set(cacheKey, JSON.stringify(rows), 'EX', POPULAR_LIST_TTL_SECONDS);
+      await this.redis.set(
+        cacheKey,
+        JSON.stringify(rows),
+        'EX',
+        POPULAR_LIST_TTL_SECONDS,
+      );
     } catch (err) {
       console.error(`Error caching TMDB popular list (${cacheKey}):`, err);
     }
@@ -92,7 +109,10 @@ export class PopularMediaService {
   // Spec 033, REQ-12
   private async resolveCatalogLocale(userId: string): Promise<string> {
     if (userId) {
-      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { uiLocale: true } });
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { uiLocale: true },
+      });
       if (user?.uiLocale && isSupportedLocale(user.uiLocale)) {
         return user.uiLocale;
       }

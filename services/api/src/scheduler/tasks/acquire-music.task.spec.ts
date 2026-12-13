@@ -8,7 +8,11 @@
 // Spec 155, REQ-6 REQ-7 REQ-8 REQ-9 REQ-10 NFR-4 AC-2 AC-3 AC-5 AC-10
 import { AcquireMusicTask } from './acquire-music.task';
 
-type Owner = { userId: string; autoAcquire: boolean; autoAcquireAt: Date | null };
+type Owner = {
+  userId: string;
+  autoAcquire: boolean;
+  autoAcquireAt: Date | null;
+};
 
 type Album = {
   id: number;
@@ -29,7 +33,11 @@ const unticked = (userId: string): Owner => ({
   autoAcquireAt: null,
 });
 
-const album = (id: number, firstReleaseDate: string, over: Partial<Album> = {}): Album => ({
+const album = (
+  id: number,
+  firstReleaseDate: string,
+  over: Partial<Album> = {},
+): Album => ({
   id,
   firstReleaseDate,
   status: 'MISSING',
@@ -45,17 +53,27 @@ function build(albums: Album[]) {
         albums
           .filter(
             (row) =>
-              (!where.users || row.users.some((o) => o.autoAcquire === where.users.some.autoAcquire)) &&
+              (!where.users ||
+                row.users.some(
+                  (o) => o.autoAcquire === where.users.some.autoAcquire,
+                )) &&
               (!where.status || row.status === where.status) &&
-              (!where.firstReleaseDate || row.firstReleaseDate <= where.firstReleaseDate.lte),
+              (!where.firstReleaseDate ||
+                row.firstReleaseDate <= where.firstReleaseDate.lte),
           )
           .map((row) => {
             const owners = row.users.filter(
-              (o) => !select.users.where || o.autoAcquire === select.users.where.autoAcquire,
+              (o) =>
+                !select.users.where ||
+                o.autoAcquire === select.users.where.autoAcquire,
             );
             if (select.users.orderBy) {
-              const sign = select.users.orderBy[0].autoAcquireAt === 'desc' ? -1 : 1;
-              owners.sort((a, b) => sign * (Number(a.autoAcquireAt) - Number(b.autoAcquireAt)));
+              const sign =
+                select.users.orderBy[0].autoAcquireAt === 'desc' ? -1 : 1;
+              owners.sort(
+                (a, b) =>
+                  sign * (Number(a.autoAcquireAt) - Number(b.autoAcquireAt)),
+              );
             }
             return { ...row, users: owners };
           }),
@@ -63,14 +81,22 @@ function build(albums: Album[]) {
     },
   };
   const acquisition = { acquireAlbum: jest.fn().mockResolvedValue({}) };
-  const library = { rereadTracklist: jest.fn().mockResolvedValue({ trackCount: 11 }) };
-  const task = new AcquireMusicTask(prisma as never, acquisition as never, library as never);
+  const library = {
+    rereadTracklist: jest.fn().mockResolvedValue({ trackCount: 11 }),
+  };
+  const task = new AcquireMusicTask(
+    prisma as never,
+    acquisition as never,
+    library as never,
+  );
   const acquired = () => acquisition.acquireAlbum.mock.calls.map(([id]) => id);
   return { task, acquisition, library, acquired };
 }
 
 describe('AcquireMusicTask', () => {
-  beforeEach(() => jest.useFakeTimers({ now: new Date('2027-03-20T09:00:00Z') }));
+  beforeEach(() =>
+    jest.useFakeTimers({ now: new Date('2027-03-20T09:00:00Z') }),
+  );
   afterEach(() => jest.useRealTimers());
 
   it('never acquires an album nobody ticked', async () => {
@@ -101,7 +127,9 @@ describe('AcquireMusicTask', () => {
   it('acquires the 10 oldest of 12 due albums', async () => {
     const days = [12, 3, 11, 4, 10, 5, 9, 6, 8, 7, 2, 1];
     const { task, acquired } = build(
-      days.map((day, i) => album(i + 1, `2027-03-${String(day).padStart(2, '0')}`)),
+      days.map((day, i) =>
+        album(i + 1, `2027-03-${String(day).padStart(2, '0')}`),
+      ),
     );
 
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 10 });
@@ -146,7 +174,9 @@ describe('AcquireMusicTask', () => {
       if (id === 2) throw new Error('a torrent is active');
     });
 
-    await expect(task.run()).rejects.toThrow('acquire_music: 1 of 3 failed, 2 succeeded');
+    await expect(task.run()).rejects.toThrow(
+      'acquire_music: 1 of 3 failed, 2 succeeded',
+    );
 
     expect(acquired()).toEqual([1, 2, 3]);
   });
@@ -169,7 +199,9 @@ describe('AcquireMusicTask', () => {
     ]);
     library.rereadTracklist.mockResolvedValue({ trackCount: 0 });
 
-    await expect(task.run()).rejects.toThrow('acquire_music: 1 of 1 failed, 0 succeeded');
+    await expect(task.run()).rejects.toThrow(
+      'acquire_music: 1 of 1 failed, 0 succeeded',
+    );
 
     expect(acquired()).toEqual([]);
   });

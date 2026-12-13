@@ -2,7 +2,10 @@ import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { GraphQLISODateTime } from '@nestjs/graphql';
 
 // Spec 128, REQ-7 REQ-8
-@ObjectType({ description: 'Service-only. Every field the worker writes (REQ-7); null or empty means omit.' })
+@ObjectType({
+  description:
+    'Service-only. Every field the worker writes (REQ-7); null or empty means omit.',
+})
 export class MusicFileTags {
   @Field()
   title: string;
@@ -62,7 +65,8 @@ export class MusicFileTags {
   // Spec 136, REQ-1 REQ-2
   @Field(() => String, {
     nullable: true,
-    description: '`youtube` or `torrent`; null when the source is unknown (written as PERCEPTOR_PROVIDER).',
+    description:
+      '`youtube` or `torrent`; null when the source is unknown (written as PERCEPTOR_PROVIDER).',
   })
   provenanceProvider: string | null;
 
@@ -75,13 +79,15 @@ export class MusicFileTags {
 
   @Field(() => GraphQLISODateTime, {
     nullable: true,
-    description: 'When the final format was produced; null = omit (written as PERCEPTOR_ENCODED_AT).',
+    description:
+      'When the final format was produced; null = omit (written as PERCEPTOR_ENCODED_AT).',
   })
   provenanceEncodedAt: Date | null;
 
   @Field(() => String, {
     nullable: true,
-    description: 'Already formatted per REQ-3; null = omit (written as PERCEPTOR_SOURCE_QUALITY).',
+    description:
+      'Already formatted per REQ-3; null = omit (written as PERCEPTOR_SOURCE_QUALITY).',
   })
   provenanceSourceQuality: string | null;
 }

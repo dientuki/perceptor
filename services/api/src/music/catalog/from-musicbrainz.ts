@@ -51,11 +51,18 @@ export function catalogAlbumFromMusicBrainz(
 }
 
 // Spec 140, REQ-4
-export function catalogSummaryFromMusicBrainz(group: MbReleaseGroup): CatalogAlbumSummary {
-  const { tracks: _tracks, editionMbid: _editionMbid, ...album } = catalogAlbumFromMusicBrainz(
-    group,
-    { editionMbid: '', barcode: null, tracks: [] },
-  );
+export function catalogSummaryFromMusicBrainz(
+  group: MbReleaseGroup,
+): CatalogAlbumSummary {
+  const {
+    tracks: _tracks,
+    editionMbid: _editionMbid,
+    ...album
+  } = catalogAlbumFromMusicBrainz(group, {
+    editionMbid: '',
+    barcode: null,
+    tracks: [],
+  });
   return {
     ...album,
     artistName: group.artistName,

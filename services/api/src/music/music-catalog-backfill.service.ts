@@ -66,7 +66,9 @@ export class MusicCatalogBackfillService implements OnApplicationBootstrap {
     check: (id: number) => Promise<boolean>,
   ): Promise<boolean> {
     if (rows.length === 0) return true;
-    this.logger.log(`Music catalog backfill: ${rows.length} ${kind}(s) to check`);
+    this.logger.log(
+      `Music catalog backfill: ${rows.length} ${kind}(s) to check`,
+    );
 
     let checked = 0;
     let consecutiveFailures = 0;
@@ -75,7 +77,9 @@ export class MusicCatalogBackfillService implements OnApplicationBootstrap {
       try {
         ok = await check(id);
       } catch (err) {
-        this.logger.warn(`Music catalog backfill: ${kind} ${id}: ${String(err)}`);
+        this.logger.warn(
+          `Music catalog backfill: ${kind} ${id}: ${String(err)}`,
+        );
       }
       if (ok) {
         checked += 1;
@@ -90,7 +94,9 @@ export class MusicCatalogBackfillService implements OnApplicationBootstrap {
         return false;
       }
     }
-    this.logger.log(`Music catalog backfill: ${checked} of ${rows.length} ${kind}(s) checked`);
+    this.logger.log(
+      `Music catalog backfill: ${checked} of ${rows.length} ${kind}(s) checked`,
+    );
     return true;
   }
 }

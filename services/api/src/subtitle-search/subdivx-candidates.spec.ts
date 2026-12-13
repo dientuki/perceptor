@@ -20,7 +20,10 @@ const target = { season: 1, episode: 2 };
 describe('subdivxCandidates', () => {
   it('matches by season and episode fields and drops other episodes', () => {
     const out = subdivxCandidates(
-      [item({ id: 1, season: 1, episode: 2 }), item({ id: 2, season: 1, episode: 3 })],
+      [
+        item({ id: 1, season: 1, episode: 2 }),
+        item({ id: 2, season: 1, episode: 3 }),
+      ],
       target,
       'Show.S01E02',
     );
@@ -44,8 +47,20 @@ describe('subdivxCandidates', () => {
   it('ranks a season pack after exact matches even when it looks more similar', () => {
     const out = subdivxCandidates(
       [
-        item({ id: 1, season: 1, episode: null, description: 'Show S01E02 720p WEB', downloads: 999 }),
-        item({ id: 2, season: 1, episode: 2, description: 'other', downloads: 0 }),
+        item({
+          id: 1,
+          season: 1,
+          episode: null,
+          description: 'Show S01E02 720p WEB',
+          downloads: 999,
+        }),
+        item({
+          id: 2,
+          season: 1,
+          episode: 2,
+          description: 'other',
+          downloads: 0,
+        }),
       ],
       target,
       'Show S01E02 720p WEB',
@@ -54,12 +69,18 @@ describe('subdivxCandidates', () => {
   });
 
   it('drops a pack of another season', () => {
-    const out = subdivxCandidates([item({ id: 1, season: 2, episode: null })], target, 'x');
+    const out = subdivxCandidates(
+      [item({ id: 1, season: 2, episode: null })],
+      target,
+      'x',
+    );
     expect(out).toEqual([]);
   });
 
   it('keeps at most three', () => {
-    const items = [1, 2, 3, 4, 5].map((id) => item({ id, season: 1, episode: 2 }));
+    const items = [1, 2, 3, 4, 5].map((id) =>
+      item({ id, season: 1, episode: 2 }),
+    );
     expect(subdivxCandidates(items, target, 'x')).toHaveLength(3);
   });
 
@@ -73,6 +94,10 @@ describe('subdivxCandidates', () => {
       'Movie 2020 BluRay',
     );
     expect(ids(out)).toEqual(['1', '2']);
-    expect(out[0]).toMatchObject({ fileCount: 1, hashMatch: false, release: 'Movie 2020 BluRay' });
+    expect(out[0]).toMatchObject({
+      fileCount: 1,
+      hashMatch: false,
+      release: 'Movie 2020 BluRay',
+    });
   });
 });

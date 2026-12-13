@@ -301,6 +301,11 @@
       "scan_failed": "Falló la lectura de los archivos del torrent.",
       "scan_interrupted": "La lectura de los archivos se interrumpió dos veces seguidas.",
       "not_in_torrent": "Este tema no está en el torrent.",
+      "manual_match_unavailable": "Esta descarga no admite asignar archivos a mano.",
+      "manual_match_invalid": "Cada archivo y cada tema se pueden elegir una sola vez.",
+      "manual_match_file_unavailable": "Ese archivo ya no está disponible para asignar.",
+      "manual_match_track_unavailable": "Ese tema ya no espera un archivo.",
+      "torrent_file_gone": "El archivo ya no está en la carpeta de descarga.",
       "albums_required": "Elegí al menos un álbum.",
       "albums_source_busy": "Ya se están descargando: {albums}. Si seguís, se borran esas descargas y se usa este torrent.",
       "invalid_catalog_reference": "Referencia de catálogo inválida.",
@@ -343,7 +348,8 @@
       "youtube_disc_segment_duration_mismatch": "El corte {position} («{title}») dura {segment} y el tema dura {track}. No se cambió nada.",
       "youtube_disc_track_duration_unknown": "El video no trae los tiempos de los temas y no conocemos la duración de todos; no se puede cortar.",
       "youtube_disc_video_duration_mismatch": "El video dura {video} y los temas del disco suman {tracks}; cortar por duración no daría bien.",
-      "youtube_disc_nothing_to_confirm": "No hay nada para confirmar en este disco; actualizá la página."
+      "youtube_disc_nothing_to_confirm": "No hay nada para confirmar en este disco; actualizá la página.",
+      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, después del anterior y dentro del video."
     },
     "settings": {
       "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
@@ -917,6 +923,16 @@
       "discardErrorDefault": "No se pudo descartar el tema.",
       "heldReason": "Cola en pausa",
       "unmatchedFiles": "Archivos sin tema ({count})",
+      "handMatched": "Asignado a mano",
+      "assignPlaceholder": "Elegir tema…",
+      "assignButton": "Asignar",
+      "assignTitle": "Asignar archivos a temas",
+      "assignWarning": "Se va a guardar cada archivo como el tema elegido, sin comparar la duración.",
+      "assignConfirm": "Asignar",
+      "assigning": "Asignando...",
+      "assignCancel": "Cancelar",
+      "assignErrorDefault": "No se pudieron asignar los archivos.",
+      "assignedTo": "{file} → {track}",
       "sharedWith": "Compartido con: {albums}"
     },
     "musicDiscardModal": {
@@ -2149,7 +2165,26 @@
       "confirmMessage": "Se borran los archivos de este disco que ya están en la biblioteca, se cancela lo que esté en curso y se vuelve a bajar cada tema desde la playlist.",
       "confirm": "Reemplazar",
       "confirming": "Reemplazando…",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "reviewCuts": "Revisar cortes",
+      "reviewTitle": "Algunos cortes no coinciden con la duración de los temas.",
+      "reviewHint": "Revisá dónde empieza y termina cada uno; con ▶ lo escuchás en YouTube en ese segundo.",
+      "colTrack": "Tema",
+      "colStart": "Inicio",
+      "colEnd": "Fin",
+      "colLength": "Dura",
+      "colCatalog": "Catálogo",
+      "colDifference": "Diferencia",
+      "playStart": "Escuchar el inicio en YouTube",
+      "playEnd": "Escuchar el fin en YouTube",
+      "suggestMove": "Mover el inicio de «{next}» {delta} s",
+      "trimEnd": "Recortar el final",
+      "trimStart": "Recortar el principio",
+      "acceptOutOfWindow": "Cortar igual los temas marcados",
+      "acceptOutOfWindowHint": "Esos temas pueden llevar parte del de al lado.",
+      "cutReviewed": "Cortar",
+      "doneReviewed": ", revisados a mano",
+      "reviewClose": "Cerrar"
     }
   }
 }

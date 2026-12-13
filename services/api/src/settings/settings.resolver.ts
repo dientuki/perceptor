@@ -64,7 +64,9 @@ const HIDDEN_SETTING_KEYS = new Set([
 ]);
 
 // Spec 140, NFR-6
-function toPublicRows<T extends { key: string; value: string }>(rows: T[]): T[] {
+function toPublicRows<T extends { key: string; value: string }>(
+  rows: T[],
+): T[] {
   return rows
     .filter((row) => !HIDDEN_SETTING_KEYS.has(row.key))
     .map((row) =>
@@ -139,7 +141,9 @@ export class SettingsResolver {
     const before = await this.settingsService.getMap();
 
     const userId = principal?.type === 'user' ? principal.id : null;
-    const result = toPublicRows(await this.settingsService.updateMany(entries, userId));
+    const result = toPublicRows(
+      await this.settingsService.updateMany(entries, userId),
+    );
 
     const changedDownloadsPath = entries.find(
       (entry) => entry.key === 'path_downloads',
@@ -208,7 +212,9 @@ export class SettingsResolver {
         before[entry.key] !== entry.value,
     );
     if (phoneSyncChanged) {
-      void this.moduleRef.get(SyncthingSyncService, { strict: false }).reconcile();
+      void this.moduleRef
+        .get(SyncthingSyncService, { strict: false })
+        .reconcile();
     }
 
     return result;

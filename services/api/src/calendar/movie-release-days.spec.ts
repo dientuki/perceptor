@@ -48,7 +48,9 @@ describe('movieReleaseDays', () => {
         }),
         range,
       ),
-    ).toEqual([{ date: '2026-10-05', releaseTypes: [T.THEATRICAL, T.DIGITAL] }]);
+    ).toEqual([
+      { date: '2026-10-05', releaseTypes: [T.THEATRICAL, T.DIGITAL] },
+    ]);
   });
 
   it('merges all three on one day in the fixed order', () => {
@@ -62,7 +64,10 @@ describe('movieReleaseDays', () => {
         range,
       ),
     ).toEqual([
-      { date: '2026-10-05', releaseTypes: [T.THEATRICAL, T.DIGITAL, T.PHYSICAL] },
+      {
+        date: '2026-10-05',
+        releaseTypes: [T.THEATRICAL, T.DIGITAL, T.PHYSICAL],
+      },
     ]);
   });
 
@@ -92,9 +97,9 @@ describe('movieReleaseDays', () => {
   });
 
   it('falls back to releaseDate with empty types when all typed dates are null', () => {
-    expect(movieReleaseDays(row({ releaseDate: d('2026-10-10') }), range)).toEqual([
-      { date: '2026-10-10', releaseTypes: [] },
-    ]);
+    expect(
+      movieReleaseDays(row({ releaseDate: d('2026-10-10') }), range),
+    ).toEqual([{ date: '2026-10-10', releaseTypes: [] }]);
   });
 
   it('gives zero items when every date is null', () => {

@@ -1,5 +1,8 @@
-const addCalls: Array<{ name: string; data: unknown; opts: { jobId: string } }> =
-  [];
+const addCalls: Array<{
+  name: string;
+  data: unknown;
+  opts: { jobId: string };
+}> = [];
 
 jest.mock('bullmq', () => ({
   ...jest.requireActual('bullmq'),

@@ -37,11 +37,18 @@ export class UsersResolver {
     // AdminGuard already guarantees principal.type === 'user'; narrowed
     // again here purely for TypeScript.
     const requesterId = principal.type === 'user' ? principal.id : '';
-    return await this.usersService.update(updateUserInput.id, updateUserInput, requesterId);
+    return await this.usersService.update(
+      updateUserInput.id,
+      updateUserInput,
+      requesterId,
+    );
   }
 
   @Mutation(() => User)
-  async removeUser(@Args('id', { type: () => ID }) id: string, @CurrentUser() principal: AuthPrincipal) {
+  async removeUser(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     // AdminGuard already guarantees principal.type === 'user'; narrowed
     // again here purely for TypeScript.
     const requesterId = principal.type === 'user' ? principal.id : '';

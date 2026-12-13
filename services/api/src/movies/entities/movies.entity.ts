@@ -32,19 +32,22 @@ export class Movie {
   // Spec 093, REQ-1
   @Field(() => Date, {
     nullable: true,
-    description: 'Earliest theatrical (TMDB types 2 and 3) day across every country, or null (075 REQ-1).',
+    description:
+      'Earliest theatrical (TMDB types 2 and 3) day across every country, or null (075 REQ-1).',
   })
   theatricalReleaseDate: Date | null;
 
   @Field(() => Date, {
     nullable: true,
-    description: 'Earliest digital (TMDB type 4) day across every country, or null (075 REQ-1).',
+    description:
+      'Earliest digital (TMDB type 4) day across every country, or null (075 REQ-1).',
   })
   digitalReleaseDate: Date | null;
 
   @Field(() => Date, {
     nullable: true,
-    description: 'Earliest physical (TMDB type 5) day across every country, or null (075 REQ-1).',
+    description:
+      'Earliest physical (TMDB type 5) day across every country, or null (075 REQ-1).',
   })
   physicalReleaseDate: Date | null;
 
@@ -92,6 +95,9 @@ export class Movie {
 
   // How many *other* users have this film in their library (067). Populated
   // by the resolver only when selected; never by MoviesService's listings.
-  @Field(() => Int, { description: 'How many *other* users have this film in their library. 0 when the caller is the last owner.' })
+  @Field(() => Int, {
+    description:
+      'How many *other* users have this film in their library. 0 when the caller is the last owner.',
+  })
   otherOwners: number;
 }

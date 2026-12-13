@@ -103,10 +103,16 @@ export class EncodeJobDetails {
   @Field({ description: 'Effective opt-in for this job (110 REQ-4).' })
   audioVariantDetection: boolean;
 
-  @Field({ description: 'Effective opt-in for subtitle variant detection on this job (118 REQ-3).' })
+  @Field({
+    description:
+      'Effective opt-in for subtitle variant detection on this job (118 REQ-3).',
+  })
   subtitleVariantDetection: boolean;
 
-  @Field({ description: 'True when any owner allows encoding without the original audio (137 REQ-6).' })
+  @Field({
+    description:
+      'True when any owner allows encoding without the original audio (137 REQ-6).',
+  })
   allowMissingOriginalAudio: boolean;
 
   @Field(() => [String])

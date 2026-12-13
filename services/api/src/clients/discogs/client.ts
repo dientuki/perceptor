@@ -51,7 +51,10 @@ export class DiscogsClient {
 
   constructor(private readonly settings: SettingsService) {}
 
-  async searchArtists(query: string, priority?: RequestPriority): Promise<CatalogArtist[]> {
+  async searchArtists(
+    query: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogArtist[]> {
     const body = await this.get<DiscogsRawSearch>(
       '/database/search',
       { type: 'artist', q: query, per_page: String(ARTIST_SEARCH_LIMIT) },
@@ -60,7 +63,10 @@ export class DiscogsClient {
     return (body.results ?? []).map(mapDiscogsSearchArtist);
   }
 
-  async searchAlbums(query: string, priority?: RequestPriority): Promise<CatalogAlbumSummary[]> {
+  async searchAlbums(
+    query: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogAlbumSummary[]> {
     const body = await this.get<DiscogsRawSearch>(
       '/database/search',
       { type: 'master', q: query, per_page: String(ALBUM_SEARCH_LIMIT) },
@@ -69,7 +75,10 @@ export class DiscogsClient {
     return (body.results ?? []).map(mapDiscogsSearchAlbum);
   }
 
-  async artist(artistId: string, priority?: RequestPriority): Promise<CatalogArtist> {
+  async artist(
+    artistId: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogArtist> {
     if (!DISCOGS_ID.test(artistId)) throw discogsError('not_found');
     return mapDiscogsArtist(
       await this.get<DiscogsRawArtist>(`/artists/${artistId}`, {}, priority),
@@ -93,33 +102,51 @@ export class DiscogsClient {
       const pages = body.pagination?.pages ?? 1;
       if (page >= pages) break;
       if (page >= MAX_PAGES) {
-        this.logger.warn(`Discogs artist ${artistId}: stopped at ${page} of ${pages} pages`);
+        this.logger.warn(
+          `Discogs artist ${artistId}: stopped at ${page} of ${pages} pages`,
+        );
         break;
       }
     }
     return rows
-      .filter((row) => row.role === 'Main' && (row.type === 'master' || row.type === 'release'))
+      .filter(
+        (row) =>
+          row.role === 'Main' &&
+          (row.type === 'master' || row.type === 'release'),
+      )
       .map((row) => mapDiscogsArtistRelease(row, artistId));
   }
 
   // Spec 140, REQ-8
-  async album(sourceId: string, priority?: RequestPriority): Promise<CatalogAlbumDetail> {
+  async album(
+    sourceId: string,
+    priority?: RequestPriority,
+  ): Promise<CatalogAlbumDetail> {
     const match = ALBUM_ID.exec(sourceId);
     if (!match) throw discogsError('not_found');
     const [, kind, id] = match;
 
-    const album = await this.get<DiscogsRawAlbum>(`/${kind}s/${id}`, {}, priority);
+    const album = await this.get<DiscogsRawAlbum>(
+      `/${kind}s/${id}`,
+      {},
+      priority,
+    );
     const release =
       kind === 'release'
         ? album
         : album.main_release
-          ? await this.get<DiscogsRawAlbum>(`/releases/${album.main_release}`, {}, priority)
+          ? await this.get<DiscogsRawAlbum>(
+              `/releases/${album.main_release}`,
+              {},
+              priority,
+            )
           : null;
 
     const credits = album.artists ?? release?.artists ?? [];
     const artistId = credits[0]?.id;
     const parsed = parseTracklist(album.tracklist ?? release?.tracklist ?? []);
-    if (!artistId || parsed.tracks.length === 0) throw discogsError('not_found');
+    if (!artistId || parsed.tracks.length === 0)
+      throw discogsError('not_found');
     if (parsed.collision) {
       this.logger.warn(
         `Discogs ${sourceId}: colliding or unreadable track positions, numbered sequentially`,
@@ -130,7 +157,9 @@ export class DiscogsClient {
     return {
       ...detail,
       artistSourceId: String(artistId),
-      tracks: parsed.tracks.map((track) => mapDiscogsTrack(track, detail.artistName, credits)),
+      tracks: parsed.tracks.map((track) =>
+        mapDiscogsTrack(track, detail.artistName, credits),
+      ),
     };
   }
 
@@ -161,7 +190,8 @@ export class DiscogsClient {
     if (token === '') throw discogsError('unauthorized');
 
     const url = new URL(`${BASE_URL}${path}`);
-    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    for (const [key, value] of Object.entries(params))
+      url.searchParams.set(key, value);
     const headers = {
       Authorization: `Discogs token=${token}`,
       'User-Agent': userAgent(perceptorVersion(), map['musicbrainz_contact']),
@@ -184,7 +214,9 @@ export class DiscogsClient {
       }
       this.logger.debug(`Discogs ${path} ${res.status}`);
       if (res.status === 429) {
-        this.gate.pause(boundedRetryAfterMs(res, MAX_PAUSE_MS, FIRST_BACKOFF_MS * 2 ** retry));
+        this.gate.pause(
+          boundedRetryAfterMs(res, MAX_PAUSE_MS, FIRST_BACKOFF_MS * 2 ** retry),
+        );
         if (retry < MAX_RETRIES) continue;
       }
       if (res.status === 404) throw discogsError('not_found');

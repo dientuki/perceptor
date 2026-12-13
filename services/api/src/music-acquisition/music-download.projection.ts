@@ -6,6 +6,8 @@ import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { holdDeadline, isHolding, FilingHoldAlbum } from './filing-hold';
 import { MusicTrackDownload } from './entities/music-track-download.entity';
+import { MusicUnmatchedFile } from './entities/music-unmatched-file.entity';
+import { readUnmatchedFacts } from './unmatched-facts';
 import { unclaimedFiles } from './music-torrent-cleanup.service';
 import { assignFiles, FolderChoice } from './torrent-assign';
 
@@ -20,6 +22,8 @@ export type MusicDownloadRow = {
   convertedAt: Date | null;
   filedAt: Date | null;
   filingHeldAt?: Date | null;
+  // Spec 165, REQ-5
+  matchedByHand?: boolean;
 };
 
 export type MusicTrackRow = {
@@ -27,6 +31,8 @@ export type MusicTrackRow = {
   discNumber: number;
   position: number;
   title: string;
+  // Spec 165, REQ-3
+  durationMs?: number | null;
 };
 
 // Spec 131, REQ-11
@@ -68,9 +74,19 @@ export type MusicSourceView = {
     id: number;
     kind: string;
     errorKey: string | null;
+    // Spec 165, REQ-1
+    retiredAt?: Date | null;
+    musicTorrentId?: number | null;
+    unmatchedFileFacts?: unknown;
   } & Partial<MusicTorrentSourceFields>;
+  // Spec 165, REQ-2
+  sharing?: readonly SharingSource[];
   live?: MusicTorrentLive;
-  album: { id: number; title: string; status: string } & Partial<FilingHoldAlbum>;
+  album: {
+    id: number;
+    title: string;
+    status: string;
+  } & Partial<FilingHoldAlbum>;
   artistName: string;
   tracks: MusicTrackRow[];
   rows: MusicDownloadRow[];
@@ -94,7 +110,11 @@ export function musicLastError(key: string | null): DownloadError | null {
 export function toMusicTrackDownload(
   row: MusicDownloadRow,
   track: MusicTrackRow,
-  album?: { id: number; title: string; status: string } & Partial<FilingHoldAlbum>,
+  album?: {
+    id: number;
+    title: string;
+    status: string;
+  } & Partial<FilingHoldAlbum>,
   now: Date = new Date(),
 ): MusicTrackDownload {
   const status = musicDownloadRowStatus(row);
@@ -122,6 +142,9 @@ export function toMusicTrackDownload(
       isHolding(album as FilingHoldAlbum, now)
         ? holdDeadline(album as FilingHoldAlbum)
         : null,
+    // Spec 165, REQ-3 REQ-5
+    trackDurationMs: track.durationMs ?? null,
+    matchedByHand: row.matchedByHand ?? false,
   };
 }
 
@@ -142,6 +165,8 @@ export type SharingSource = {
   status: SourceStatus;
   errorKey: string | null;
   unmatchedFiles: unknown;
+  // Spec 165, REQ-3
+  unmatchedFileFacts?: unknown;
 };
 
 export type SharedTorrentFacts = {
@@ -149,7 +174,9 @@ export type SharedTorrentFacts = {
   unmatchedFiles: string[];
 };
 
-const scannedSharing = (source: SharingSource) =>
+export const scannedSharing = (
+  source: Pick<SharingSource, 'status' | 'errorKey'>,
+) =>
   source.status === 'SCANNED' ||
   (source.status === 'ERROR' &&
     source.errorKey === ERROR_KEYS.MUSIC_TORRENT_NO_MATCH);
@@ -199,6 +226,60 @@ export function sharedTorrentFacts(
       ...unassigned.filter((path) => !mine.includes(path)),
     ],
   };
+}
+
+const MUSIC_TORRENT_KINDS = ['TORRENT_SEARCH', 'TORRENT_FILE'];
+
+// Spec 165, REQ-1 REQ-2 REQ-3
+export function assignableFilesOf(
+  view: MusicSourceView,
+  children: readonly { status: string; lastError: DownloadError | null }[],
+): MusicUnmatchedFile[] {
+  const { source } = view;
+  if (
+    !view.owned ||
+    !MUSIC_TORRENT_KINDS.includes(source.kind) ||
+    (source.musicTorrentId ?? null) === null ||
+    (source.retiredAt ?? null) !== null ||
+    source.status === undefined ||
+    !scannedSharing({ status: source.status, errorKey: source.errorKey })
+  )
+    return [];
+  if (
+    !children.some(
+      (child) =>
+        child.status === 'ERROR' &&
+        child.lastError?.key === ERROR_KEYS.MUSIC_NOT_IN_TORRENT,
+    )
+  )
+    return [];
+
+  return offerableFiles(
+    view.shared?.unmatchedFiles ?? unmatchedFilesOf(source.unmatchedFiles),
+    [
+      source.unmatchedFileFacts,
+      ...(view.sharing ?? [])
+        .filter((other) => other.id !== source.id)
+        .map((other) => other.unmatchedFileFacts),
+    ],
+  );
+}
+
+// Spec 165, REQ-2 REQ-3
+export function offerableFiles(
+  paths: readonly string[],
+  factLists: readonly unknown[],
+): MusicUnmatchedFile[] {
+  const facts = new Map<string, { durationMs: number | null }>();
+  const images = new Set<string>();
+  for (const list of factLists)
+    for (const fact of readUnmatchedFacts(list)) {
+      if (fact.image) images.add(fact.path);
+      if (!facts.has(fact.path)) facts.set(fact.path, fact);
+    }
+  return paths
+    .filter((path) => !images.has(path))
+    .map((path) => ({ path, durationMs: facts.get(path)?.durationMs ?? null }));
 }
 
 // Spec 126, REQ-7; Spec 131, REQ-11
@@ -259,6 +340,8 @@ export function toMusicDownload(view: MusicSourceView): Download {
     unmatchedFiles:
       view.shared?.unmatchedFiles ??
       unmatchedFilesOf(view.source.unmatchedFiles),
+    // Spec 165, REQ-2
+    assignableFiles: assignableFilesOf(view, children),
     // Spec 132, REQ-8
     sharedWithAlbums: view.shared?.sharedWithAlbums ?? [],
   };

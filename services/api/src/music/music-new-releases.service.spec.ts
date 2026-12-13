@@ -21,10 +21,15 @@ describe('MusicNewReleasesService', () => {
 
   const artist = (...followers: string[]): number => {
     const id = fake.seed('musicArtist', {}).id as number;
-    for (const userId of followers) fake.seed('userMusicArtist', { userId, artistId: id });
+    for (const userId of followers)
+      fake.seed('userMusicArtist', { userId, artistId: id });
     return id;
   };
-  const album = (artistId: number, firstReleaseDate: string | null, title = 'x'): number =>
+  const album = (
+    artistId: number,
+    firstReleaseDate: string | null,
+    title = 'x',
+  ): number =>
     fake.seed('musicAlbum', {
       artistId,
       title,
@@ -33,7 +38,11 @@ describe('MusicNewReleasesService', () => {
       enrichedFrom: [],
       genres: [],
     }).id as number;
-  const own = (userId: string, albumId: number, autoAcquireAt: Date | null = null) =>
+  const own = (
+    userId: string,
+    albumId: number,
+    autoAcquireAt: Date | null = null,
+  ) =>
     fake.seed('userMusicAlbum', {
       userId,
       albumId,
@@ -48,7 +57,8 @@ describe('MusicNewReleasesService', () => {
     const registration = {
       linkOwners: async (albumId: number, userIds: string[]) => {
         for (const userId of userIds) {
-          if (fake.rows('userMusicAlbum', { userId, albumId }).length === 0) own(userId, albumId);
+          if (fake.rows('userMusicAlbum', { userId, albumId }).length === 0)
+            own(userId, albumId);
         }
       },
     };
@@ -63,10 +73,12 @@ describe('MusicNewReleasesService', () => {
   it('refuses a tick outside the window and writes nothing', async () => {
     const old = album(artist(USER), '2019-05-01');
 
-    await expect(service.setAutoAcquire(old, USER, true)).rejects.toMatchObject({
-      status: 409,
-      response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_NEW_RELEASE } },
-    });
+    await expect(service.setAutoAcquire(old, USER, true)).rejects.toMatchObject(
+      {
+        status: 409,
+        response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_NEW_RELEASE } },
+      },
+    );
     expect(ownership()).toEqual([]);
   });
 
@@ -86,7 +98,9 @@ describe('MusicNewReleasesService', () => {
     own(OTHER, id, new Date('2027-01-01'));
     const before = ownership().map((row) => ({ ...row }));
 
-    await expect(service.setAutoAcquire(id, USER, false)).resolves.toMatchObject({ id });
+    await expect(
+      service.setAutoAcquire(id, USER, false),
+    ).resolves.toMatchObject({ id });
 
     expect(ownership()).toEqual(before);
     await expect(service.autoAcquireOf(id, USER)).resolves.toBe(false);
@@ -99,7 +113,11 @@ describe('MusicNewReleasesService', () => {
     await service.setAutoAcquire(id, USER, false);
 
     expect(ownership()).toEqual([
-      expect.objectContaining({ userId: USER, autoAcquire: false, autoAcquireAt: null }),
+      expect.objectContaining({
+        userId: USER,
+        autoAcquire: false,
+        autoAcquireAt: null,
+      }),
     ]);
   });
 
@@ -117,7 +135,9 @@ describe('MusicNewReleasesService', () => {
     const id = album(artist(OTHER), '2027-03-14');
 
     for (const target of [id, 9999]) {
-      await expect(service.setAutoAcquire(target, USER, true)).rejects.toMatchObject({
+      await expect(
+        service.setAutoAcquire(target, USER, true),
+      ).rejects.toMatchObject({
         status: 404,
         response: { i18n: { key: ERROR_KEYS.MUSIC_NOT_AVAILABLE } },
       });
@@ -154,6 +174,12 @@ describe('MusicNewReleasesService', () => {
 
     const listed = await service.list(USER);
 
-    expect(listed.map((row) => row.id)).toEqual([lastYear, owned, day, month, year]);
+    expect(listed.map((row) => row.id)).toEqual([
+      lastYear,
+      owned,
+      day,
+      month,
+      year,
+    ]);
   });
 });

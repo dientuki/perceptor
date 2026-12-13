@@ -44,7 +44,9 @@ function yearOf(date: string | null): number | null {
 }
 
 function segmentsOf(relPath: string): string[] {
-  return relPath.split(/[\\/]+/).filter((segment) => segment !== '' && segment !== '.');
+  return relPath
+    .split(/[\\/]+/)
+    .filter((segment) => segment !== '' && segment !== '.');
 }
 
 function isLayout(value: string | undefined): value is MusicLibraryLayout {
@@ -83,7 +85,8 @@ export class MusicLibraryPathsService {
       // Spec 144, REQ-17 AC-20
       albumTitle: effectiveAlbumTitle(album),
       year: yearOf(album.firstReleaseDate),
-      compilationsFolder: map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
+      compilationsFolder:
+        map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
     });
     const base = segmentsOf(map.path_music ?? DEFAULT_PATH_MUSIC).join('/');
     const folder = await this.reuseExisting(base, segmentsOf(computed));
@@ -115,7 +118,8 @@ export class MusicLibraryPathsService {
       compilation: album.compilation,
       albumTitle: title,
       year: yearOf(album.firstReleaseDate),
-      compilationsFolder: map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
+      compilationsFolder:
+        map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
     });
     const to = posix.join(posix.dirname(from), posix.basename(computed));
     return to === from ? null : { from, to };
@@ -123,10 +127,18 @@ export class MusicLibraryPathsService {
 
   // Spec 144, REQ-19 NFR-8
   async targetTaken(to: string, from: string): Promise<boolean> {
-    const target = await this.statOrNull(await this.roots.resolveFromRoot(LIBRARY, to));
+    const target = await this.statOrNull(
+      await this.roots.resolveFromRoot(LIBRARY, to),
+    );
     if (target === null) return false;
-    const source = await this.statOrNull(await this.roots.resolveFromRoot(LIBRARY, from));
-    return !(source !== null && source.dev === target.dev && source.ino === target.ino);
+    const source = await this.statOrNull(
+      await this.roots.resolveFromRoot(LIBRARY, from),
+    );
+    return !(
+      source !== null &&
+      source.dev === target.dev &&
+      source.ino === target.ino
+    );
   }
 
   // Spec 128, REQ-6
@@ -143,7 +155,10 @@ export class MusicLibraryPathsService {
   }
 
   // Spec 128, REQ-3 REQ-10
-  async placement(track: LibraryTrack, folder: string): Promise<TrackPlacement> {
+  async placement(
+    track: LibraryTrack,
+    folder: string,
+  ): Promise<TrackPlacement> {
     const map = await this.settings.getMap();
     const numbering = await this.numbering(track, this.layoutFrom(map));
     const stem = trackStem({ ...numbering, title: track.title });
@@ -157,7 +172,10 @@ export class MusicLibraryPathsService {
 
   // Spec 128, REQ-10
   async heldFile(track: LibraryTrack, folder: string): Promise<string | null> {
-    const { directory, heldPrefixes: prefixes } = await this.placement(track, folder);
+    const { directory, heldPrefixes: prefixes } = await this.placement(
+      track,
+      folder,
+    );
     const absolute = await this.roots.resolveFromRoot(LIBRARY, directory);
     const entries = await this.listOrNull(absolute);
     if (entries === null) return null;
@@ -193,14 +211,19 @@ export class MusicLibraryPathsService {
     return isLayout(value) ? value : DEFAULT_LAYOUT;
   }
 
-  private async numbering(track: LibraryTrack, layout: MusicLibraryLayout): Promise<TrackNumberInput> {
+  private async numbering(
+    track: LibraryTrack,
+    layout: MusicLibraryLayout,
+  ): Promise<TrackNumberInput> {
     const siblings = await this.prisma.musicTrack.findMany({
       where: { albumId: track.albumId },
       select: { discNumber: true },
     });
     const discs = new Set(siblings.map((row) => row.discNumber));
     discs.add(track.discNumber);
-    const onDisc = siblings.filter((row) => row.discNumber === track.discNumber).length;
+    const onDisc = siblings.filter(
+      (row) => row.discNumber === track.discNumber,
+    ).length;
     return {
       layout,
       multiDisc: discs.size > 1,
@@ -211,14 +234,19 @@ export class MusicLibraryPathsService {
   }
 
   // Spec 128, REQ-6
-  private async reuseExisting(base: string, computed: string[]): Promise<string> {
+  private async reuseExisting(
+    base: string,
+    computed: string[],
+  ): Promise<string> {
     const resolved: string[] = [];
     let probing = true;
     for (const segment of computed) {
       let chosen = segment;
       if (probing) {
         const parent = posix.join(base || '.', ...resolved);
-        const entries = await this.listOrNull(await this.roots.resolveFromRoot(LIBRARY, parent));
+        const entries = await this.listOrNull(
+          await this.roots.resolveFromRoot(LIBRARY, parent),
+        );
         const wanted = foldCase(segment);
         const match = entries
           ?.filter((entry) => entry.isDirectory())

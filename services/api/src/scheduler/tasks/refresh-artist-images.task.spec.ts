@@ -12,7 +12,11 @@ import { RefreshArtistImagesTask } from './refresh-artist-images.task';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LOGO = 'https://assets.fanart.tv/fanart/logo.png';
 const THUMB = 'https://assets.fanart.tv/fanart/thumb.jpg';
-const failed: ArtistImageOutcome = { kind: 'failed', reason: 'unreachable', keyRejected: false };
+const failed: ArtistImageOutcome = {
+  kind: 'failed',
+  reason: 'unreachable',
+  keyRejected: false,
+};
 
 // This suite exists because the scheduler records a run as SUCCESS unless the
 // handler throws, so a sweep in which every lookup failed (fanart.tv down, a
@@ -36,7 +40,9 @@ describe('RefreshArtistImagesTask', () => {
     musicEnabled = true;
     const images = new ArtistImagesService(
       prisma as unknown as PrismaService,
-      { read: async () => ({ musicEnabled }) } as unknown as MediaCapabilitiesService,
+      {
+        read: async () => ({ musicEnabled }),
+      } as unknown as MediaCapabilitiesService,
       fanart as unknown as FanartClient,
       theAudioDb as unknown as TheAudioDbClient,
       { set: jest.fn() } as unknown as RedisService,
@@ -51,9 +57,22 @@ describe('RefreshArtistImagesTask', () => {
   const ago = (days: number) => new Date(Date.now() - days * DAY_MS);
 
   it('asks again for a 31-day-old artist missing a kind, and not for a recent or complete one', async () => {
-    const due = prisma.seed('musicArtist', { mbid: 'due', thumbUrl: THUMB, imagesCheckedAt: ago(31) });
-    prisma.seed('musicArtist', { mbid: 'recent', thumbUrl: THUMB, imagesCheckedAt: ago(10) });
-    prisma.seed('musicArtist', { mbid: 'complete', logoUrl: LOGO, thumbUrl: THUMB, imagesCheckedAt: ago(31) });
+    const due = prisma.seed('musicArtist', {
+      mbid: 'due',
+      thumbUrl: THUMB,
+      imagesCheckedAt: ago(31),
+    });
+    prisma.seed('musicArtist', {
+      mbid: 'recent',
+      thumbUrl: THUMB,
+      imagesCheckedAt: ago(10),
+    });
+    prisma.seed('musicArtist', {
+      mbid: 'complete',
+      logoUrl: LOGO,
+      thumbUrl: THUMB,
+      imagesCheckedAt: ago(31),
+    });
 
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 1 });
 
@@ -72,7 +91,9 @@ describe('RefreshArtistImagesTask', () => {
   it('does not throw when only some lookups failed', async () => {
     prisma.seed('musicArtist', { mbid: 'a' });
     prisma.seed('musicArtist', { mbid: 'b' });
-    fanart.artist.mockResolvedValueOnce(failed).mockResolvedValueOnce({ kind: 'none' });
+    fanart.artist
+      .mockResolvedValueOnce(failed)
+      .mockResolvedValueOnce({ kind: 'none' });
 
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 1 });
   });

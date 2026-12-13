@@ -3,13 +3,17 @@ import { MusicFileTags } from './music-file-tags.entity';
 
 // Spec 128, REQ-3 REQ-6 REQ-9 REQ-10 NFR-1
 @ObjectType({
-  description: 'Service-only (SERVICE_TOKEN). Read by the worker when it starts filing a track.',
+  description:
+    'Service-only (SERVICE_TOKEN). Read by the worker when it starts filing a track.',
 })
 export class MusicFileDetails {
   @Field(() => Int, { description: 'MusicTrackDownload id.' })
   id: number;
 
-  @Field({ description: 'Resolved container path of the converted file inside the downloads root.' })
+  @Field({
+    description:
+      'Resolved container path of the converted file inside the downloads root.',
+  })
   inputPath: string;
 
   @Field({
@@ -20,7 +24,7 @@ export class MusicFileDetails {
 
   @Field({
     description:
-      'Destination relative to `outputRoot`, without extension, already made safe (REQ-5) and starting\nwith the album\'s library folder, e.g. `Music/Metallica/S&M/2-09 Enter Sandman`.',
+      "Destination relative to `outputRoot`, without extension, already made safe (REQ-5) and starting\nwith the album's library folder, e.g. `Music/Metallica/S&M/2-09 Enter Sandman`.",
   })
   relativeStem: string;
 
@@ -32,7 +36,8 @@ export class MusicFileDetails {
 
   @Field(() => String, {
     nullable: true,
-    description: 'Resolved container path of the staged cover in the downloads root; null when there is none.',
+    description:
+      'Resolved container path of the staged cover in the downloads root; null when there is none.',
   })
   coverPath: string | null;
 

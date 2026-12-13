@@ -1,6 +1,10 @@
 import { MusicCatalogSource } from '@prisma/client';
 import { sameAlbum } from './album-match';
-import { CATALOG_SOURCE_PRIORITY, CatalogAlbumSummary, CatalogArtist } from './types';
+import {
+  CATALOG_SOURCE_PRIORITY,
+  CatalogAlbumSummary,
+  CatalogArtist,
+} from './types';
 
 export interface SourceSearchRows {
   source: MusicCatalogSource;
@@ -51,7 +55,9 @@ function merge<T extends CatalogRow>(
 
 function byPriority(rows: SourceSearchRows[]): SourceSearchRows[] {
   return [...rows].sort(
-    (a, b) => CATALOG_SOURCE_PRIORITY.indexOf(a.source) - CATALOG_SOURCE_PRIORITY.indexOf(b.source),
+    (a, b) =>
+      CATALOG_SOURCE_PRIORITY.indexOf(a.source) -
+      CATALOG_SOURCE_PRIORITY.indexOf(b.source),
   );
 }
 
@@ -60,21 +66,30 @@ export function mergeArtists(
   rows: SourceSearchRows[],
   links: StoredArtistLink[],
 ): MergedRow<CatalogArtist>[] {
-  const artistOf = new Map(links.map((link) => [referenceKey(link), link.artistId]));
+  const artistOf = new Map(
+    links.map((link) => [referenceKey(link), link.artistId]),
+  );
   return merge(
     byPriority(rows).flatMap((source) => source.artists),
     (members, row) => {
       const artistId = artistOf.get(referenceKey(row));
-      return artistId !== undefined && artistOf.get(referenceKey(members[0])) === artistId;
+      return (
+        artistId !== undefined &&
+        artistOf.get(referenceKey(members[0])) === artistId
+      );
     },
   );
 }
 
 // Spec 140, REQ-5
-export function mergeAlbums(rows: SourceSearchRows[]): MergedRow<CatalogAlbumSummary>[] {
+export function mergeAlbums(
+  rows: SourceSearchRows[],
+): MergedRow<CatalogAlbumSummary>[] {
   return merge(
     byPriority(rows).flatMap((source) => source.albums),
     (members, row) =>
-      members.some((member) => member.source !== row.source && sameAlbum(member, row)),
+      members.some(
+        (member) => member.source !== row.source && sameAlbum(member, row),
+      ),
   );
 }

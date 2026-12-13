@@ -14,7 +14,11 @@ jest.mock('bullmq', () => ({
       return Promise.resolve(existingJob);
     }),
     add: jest.fn(
-      (name: string, data: unknown, opts: Record<string, unknown> & { jobId: string }) => {
+      (
+        name: string,
+        data: unknown,
+        opts: Record<string, unknown> & { jobId: string },
+      ) => {
         calls.push(`add:${opts.jobId}`);
         addCalls.push({ name, data, opts });
         return Promise.resolve({ id: opts.jobId });
@@ -82,7 +86,11 @@ describe('MusicQueueService.enqueue', () => {
 
     await service().enqueue(42);
 
-    expect(calls).toEqual(['getJob:music-track-42', 'remove', 'add:music-track-42']);
+    expect(calls).toEqual([
+      'getJob:music-track-42',
+      'remove',
+      'add:music-track-42',
+    ]);
   });
 
   it('adds the job with the id-only payload and no BullMQ attempts', async () => {

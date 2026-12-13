@@ -97,7 +97,10 @@ export class LibraryTagsService {
     }
 
     const known = {
-      OR: [{ filePath: { not: null } }, { mediaServerPresentAt: { not: null } }],
+      OR: [
+        { filePath: { not: null } },
+        { mediaServerPresentAt: { not: null } },
+      ],
     };
     const [movies, episodes] = await Promise.all([
       this.prisma.movie.findMany({ where: known, select: { id: true } }),
@@ -144,7 +147,10 @@ export class LibraryTagsService {
             episodeNumber: true,
             filePath: true,
             season: {
-              select: { seasonNumber: true, show: { select: { tmdbId: true } } },
+              select: {
+                seasonNumber: true,
+                show: { select: { tmdbId: true } },
+              },
             },
           },
         },
@@ -211,7 +217,10 @@ export class LibraryTagsService {
     const settled = await this.settle(
       id,
       outcome,
-      outcome === LibraryTagOutcome.FAILED || outcome === LibraryTagOutcome.MISSING ? reasonKey : null,
+      outcome === LibraryTagOutcome.FAILED ||
+        outcome === LibraryTagOutcome.MISSING
+        ? reasonKey
+        : null,
       undefined,
     );
 
@@ -404,7 +413,10 @@ export class LibraryTagsService {
       select: { tracks: true, finishedAt: true },
     });
     const attempts = await this.prisma.subtitleSearchAttempt.findMany({
-      where: { status: 'ACCEPTED', search: title as Prisma.SubtitleSearchWhereInput },
+      where: {
+        status: 'ACCEPTED',
+        search: title,
+      },
       orderBy: { id: 'desc' },
       select: {
         providerFileName: true,
@@ -430,7 +442,9 @@ export class LibraryTagsService {
                   bareProvenance(stored, a.provider),
               );
         // Spec 123, REQ-9
-        const source = attempt ? bareProvenance(stored, attempt.provider) : stored;
+        const source = attempt
+          ? bareProvenance(stored, attempt.provider)
+          : stored;
         if (bySource.has(source)) continue;
         bySource.set(source, {
           source,

@@ -26,7 +26,10 @@ type Fixture = {
     languages: Array<{ kind: string; language: { tag: string; iso3: string } }>;
     user: {
       audioVariantDetection: boolean;
-      languages: Array<{ kind: string; language: { tag: string; iso3: string } }>;
+      languages: Array<{
+        kind: string;
+        language: { tag: string; iso3: string };
+      }>;
     };
   }>;
 };
@@ -136,7 +139,13 @@ describe('SubtitleSearchRequestService', () => {
     const prisma = {
       userMovie: {
         findMany: jest.fn(
-          ({ where }: { where: Record<string, unknown> & { user?: { subtitleSearch: boolean } } }) => {
+          ({
+            where,
+          }: {
+            where: Record<string, unknown> & {
+              user?: { subtitleSearch: boolean };
+            };
+          }) => {
             if (!where.user) return Promise.resolve(fixture.variantOwners);
             expect(where).not.toHaveProperty('subtitleSearch');
             return Promise.resolve(
@@ -149,7 +158,13 @@ describe('SubtitleSearchRequestService', () => {
       },
       userShow: {
         findMany: jest.fn(
-          ({ where }: { where: Record<string, unknown> & { user?: { subtitleSearch: boolean } } }) => {
+          ({
+            where,
+          }: {
+            where: Record<string, unknown> & {
+              user?: { subtitleSearch: boolean };
+            };
+          }) => {
             if (!where.user) return Promise.resolve(fixture.variantOwners);
             expect(where).not.toHaveProperty('subtitleSearch');
             return Promise.resolve(
@@ -212,7 +227,9 @@ describe('SubtitleSearchRequestService', () => {
       } as never,
       mediaServer as never,
       mediaRoots as never,
-      { regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])) } as never,
+      {
+        regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])),
+      } as never,
     );
   });
 
@@ -414,8 +431,9 @@ describe('SubtitleSearchRequestService', () => {
         await promise;
         return null;
       } catch (error) {
-        const body = (error as { getResponse(): { i18n?: { key: string } } })
-          .getResponse();
+        const body = (
+          error as { getResponse(): { i18n?: { key: string } } }
+        ).getResponse();
         return body.i18n?.key ?? null;
       }
     };
@@ -591,7 +609,9 @@ describe('SubtitleSearchRequestService', () => {
       });
 
       it('a path outside the library -> outside_library and no row', async () => {
-        mediaServer.createClient.mockResolvedValue(plexClient('/elsewhere/a.mkv'));
+        mediaServer.createClient.mockResolvedValue(
+          plexClient('/elsewhere/a.mkv'),
+        );
 
         await expect(
           keyOf(service.requestForCaller(movie, 'c1')),
@@ -629,7 +649,9 @@ describe('SubtitleSearchRequestService', () => {
       it('refuses a wanted language the file does not hold and creates no row', async () => {
         await expect(
           keyOf(service.requestForCaller(movie, 'c1', ['eng'])),
-        ).resolves.toBe(ERROR_KEYS.SUBTITLE_SEARCH_REPLACE_LANGUAGE_NOT_PRESENT);
+        ).resolves.toBe(
+          ERROR_KEYS.SUBTITLE_SEARCH_REPLACE_LANGUAGE_NOT_PRESENT,
+        );
 
         expect(searches).toHaveLength(0);
         expect(wake).not.toHaveBeenCalled();
@@ -640,7 +662,9 @@ describe('SubtitleSearchRequestService', () => {
 
         await expect(
           keyOf(service.requestForCaller(movie, 'c1', ['spa'])),
-        ).resolves.toBe(ERROR_KEYS.SUBTITLE_SEARCH_REPLACE_LANGUAGE_NOT_PRESENT);
+        ).resolves.toBe(
+          ERROR_KEYS.SUBTITLE_SEARCH_REPLACE_LANGUAGE_NOT_PRESENT,
+        );
         expect(searches).toHaveLength(0);
       });
 

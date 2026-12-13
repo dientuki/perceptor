@@ -25,7 +25,13 @@ import { UsersService } from '@/users/users.service';
       useFactory: () => ({ secret: getJwtSecret() }),
     }),
   ],
-  providers: [AuthService, AuthResolver, JwtStrategy, SessionService, UsersService],
+  providers: [
+    AuthService,
+    AuthResolver,
+    JwtStrategy,
+    SessionService,
+    UsersService,
+  ],
   // Spec 004, REQ-3
   exports: [JwtModule, SessionService],
 })

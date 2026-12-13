@@ -8,5 +8,6 @@ export enum ContentKind {
 
 registerEnumType(ContentKind, {
   name: 'ContentKind',
-  description: 'The animation style of a film or series, driving the encoder\'s parameter set.',
+  description:
+    "The animation style of a film or series, driving the encoder's parameter set.",
 });

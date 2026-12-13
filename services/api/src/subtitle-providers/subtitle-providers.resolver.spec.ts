@@ -15,7 +15,10 @@ describe('SubtitleProvidersResolver guard wiring', () => {
     'setSubtitleProviderLanguages',
   ] as const)('guards %s with AdminGuard', (method) => {
     const guards: unknown[] =
-      Reflect.getMetadata(GUARDS_METADATA, SubtitleProvidersResolver.prototype[method]) ?? [];
+      Reflect.getMetadata(
+        GUARDS_METADATA,
+        SubtitleProvidersResolver.prototype[method],
+      ) ?? [];
     expect(guards).toContain(AdminGuard);
   });
 });

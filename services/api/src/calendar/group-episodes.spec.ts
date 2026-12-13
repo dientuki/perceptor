@@ -95,9 +95,9 @@ describe('groupEpisodes', () => {
       'Episode 4',
       'Episode 5',
     ]);
-    expect(singles.every((g) => g.firstEpisodeNumber === g.lastEpisodeNumber)).toBe(
-      true,
-    );
+    expect(
+      singles.every((g) => g.firstEpisodeNumber === g.lastEpisodeNumber),
+    ).toBe(true);
   });
 
   it('keeps two seasons of one show on the same day apart', () => {

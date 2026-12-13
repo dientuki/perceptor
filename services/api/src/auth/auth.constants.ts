@@ -18,7 +18,12 @@ export function ttlToSeconds(ttl: string): number {
     throw new Error(`Unsupported TTL format: "${ttl}"`);
   }
   const [, amount, unit] = match;
-  const secondsPerUnit: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
+  const secondsPerUnit: Record<string, number> = {
+    s: 1,
+    m: 60,
+    h: 3600,
+    d: 86400,
+  };
   return Number(amount) * secondsPerUnit[unit];
 }
 

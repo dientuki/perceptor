@@ -9,7 +9,9 @@ describe('isSnapshotWriteConflict', () => {
     new Prisma.PrismaClientKnownRequestError('x', {
       code,
       clientVersion: 'test',
-      meta: originalCode ? { driverAdapterError: { cause: { originalCode } } } : undefined,
+      meta: originalCode
+        ? { driverAdapterError: { cause: { originalCode } } }
+        : undefined,
     });
 
   it('is true for the MariaDB 1020 shape surfaced as P2039', () => {
@@ -29,7 +31,9 @@ describe('isSnapshotWriteConflict', () => {
   });
 
   it('is false for a plain Error and for null', () => {
-    expect(isSnapshotWriteConflict(new Error('Record has changed since last read'))).toBe(false);
+    expect(
+      isSnapshotWriteConflict(new Error('Record has changed since last read')),
+    ).toBe(false);
     expect(isSnapshotWriteConflict(null)).toBe(false);
   });
 });

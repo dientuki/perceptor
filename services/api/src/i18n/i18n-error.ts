@@ -52,9 +52,14 @@ function renderMessage(key: ErrorKey, params?: I18nParams): string {
   });
 }
 
-function buildResponse(key: ErrorKey, params?: I18nParams): I18nExceptionResponse {
+function buildResponse(
+  key: ErrorKey,
+  params?: I18nParams,
+): I18nExceptionResponse {
   const message = renderMessage(key, params);
-  return params !== undefined ? { message, i18n: { key, params } } : { message, i18n: { key } };
+  return params !== undefined
+    ? { message, i18n: { key, params } }
+    : { message, i18n: { key } };
 }
 
 // Spec 018, REQ-7 REQ-8
@@ -85,11 +90,17 @@ export const i18nError = {
   },
 
   // Spec 124, REQ-12
-  internalServerError(key: ErrorKey, params?: I18nParams): InternalServerErrorException {
+  internalServerError(
+    key: ErrorKey,
+    params?: I18nParams,
+  ): InternalServerErrorException {
     return new InternalServerErrorException(buildResponse(key, params));
   },
 
-  serviceUnavailable(key: ErrorKey, params?: I18nParams): ServiceUnavailableException {
+  serviceUnavailable(
+    key: ErrorKey,
+    params?: I18nParams,
+  ): ServiceUnavailableException {
     return new ServiceUnavailableException(buildResponse(key, params));
   },
 };
