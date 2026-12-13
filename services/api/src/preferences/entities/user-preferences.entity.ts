@@ -5,7 +5,8 @@ import { Language } from '@/languages/entities/language.entity';
 import { TorrentGroup } from './torrent-group.entity';
 
 @ObjectType({
-  description: "The signed-in caller's own preferences. Never reachable from another user.",
+  description:
+    "The signed-in caller's own preferences. Never reachable from another user.",
 })
 export class UserPreferences {
   @Field({

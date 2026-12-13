@@ -106,7 +106,7 @@ function titlesFromName(path: string): string[] {
   return last && last !== rest ? [rest, last] : [rest];
 }
 
-function isImage(file: ScannedFile): boolean {
+export function isImage(file: ScannedFile): boolean {
   return file.cueTrackCount !== null && file.cueTrackCount > 1;
 }
 

@@ -58,7 +58,7 @@ describe('YoutubePlaylistReadService', () => {
       h.hold,
     );
     apply.mockClear();
-    reads.registerHandler('PLAYLIST', { apply } as YoutubeReadHandler);
+    reads.registerHandler('PLAYLIST', { apply });
   });
 
   afterEach(() => h.cleanup());
@@ -83,7 +83,9 @@ describe('YoutubePlaylistReadService', () => {
       'error.music.download_gone',
     );
     expect(
-      await rejectionKey(reads.reportFailed(read.id, 'error.music.playlist_unavailable')),
+      await rejectionKey(
+        reads.reportFailed(read.id, 'error.music.playlist_unavailable'),
+      ),
     ).toBe('error.music.download_gone');
     expect(await rejectionKey(reads.details(read.id))).toBe(
       'error.music.download_gone',

@@ -9,7 +9,9 @@ import type { I18nExceptionResponse } from '@/i18n/i18n-error';
 // `auth-error-keys.spec.ts` does: `getResponse()` is real Nest API, not a
 // custom hierarchy, so this is the actual shape a GraphQL client sees on
 // `extensions.i18n`, not a re-assertion of a constant against itself.
-async function i18nResponseOf(fn: () => Promise<unknown>): Promise<I18nExceptionResponse> {
+async function i18nResponseOf(
+  fn: () => Promise<unknown>,
+): Promise<I18nExceptionResponse> {
   try {
     await fn();
   } catch (err) {
@@ -51,7 +53,10 @@ describe('FfprobeLogsService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [FfprobeLogsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        FfprobeLogsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
 
     service = module.get(FfprobeLogsService);
@@ -59,17 +64,21 @@ describe('FfprobeLogsService', () => {
 
   describe('record', () => {
     it('rejects an empty file with the keyed error, before touching Prisma', async () => {
-      await expect(service.record('', 'json')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.record('', 'json')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
       const response = await i18nResponseOf(() => service.record('', 'json'));
       expect(response.i18n.key).toBe(ERROR_KEYS.FFPROBE_LOG_EMPTY_PAYLOAD);
       expect(prisma.ffprobeLog.create).not.toHaveBeenCalled();
     });
 
     it('rejects a whitespace-only ffprobe payload', async () => {
-      await expect(service.record('/movies/a.mkv', '   ')).rejects.toBeInstanceOf(
-        BadRequestException,
+      await expect(
+        service.record('/movies/a.mkv', '   '),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      const response = await i18nResponseOf(() =>
+        service.record('/movies/a.mkv', '   '),
       );
-      const response = await i18nResponseOf(() => service.record('/movies/a.mkv', '   '));
       expect(response.i18n.key).toBe(ERROR_KEYS.FFPROBE_LOG_EMPTY_PAYLOAD);
       expect(prisma.ffprobeLog.create).not.toHaveBeenCalled();
     });
@@ -114,13 +123,17 @@ describe('FfprobeLogsService', () => {
       prisma.ffprobeLog.delete.mockResolvedValue({});
 
       await expect(service.remove(1)).resolves.toBe(true);
-      expect(prisma.ffprobeLog.delete).toHaveBeenCalledWith({ where: { id: 1 } });
+      expect(prisma.ffprobeLog.delete).toHaveBeenCalledWith({
+        where: { id: 1 },
+      });
     });
 
     it('throws the keyed not_found error on a missing row, never reaching Prisma delete', async () => {
       prisma.ffprobeLog.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove(999999)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.remove(999999)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       const response = await i18nResponseOf(() => service.remove(999999));
       expect(response.i18n.key).toBe(ERROR_KEYS.FFPROBE_LOG_NOT_FOUND);
       expect(response.i18n.params).toEqual({ id: 999999 });
@@ -132,7 +145,9 @@ describe('FfprobeLogsService', () => {
     it('throws the keyed not_found error on a missing id', async () => {
       prisma.ffprobeLog.findUnique.mockResolvedValue(null);
 
-      await expect(service.findOne(999999)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findOne(999999)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       const response = await i18nResponseOf(() => service.findOne(999999));
       expect(response.i18n.key).toBe(ERROR_KEYS.FFPROBE_LOG_NOT_FOUND);
       expect(response.i18n.params).toEqual({ id: 999999 });

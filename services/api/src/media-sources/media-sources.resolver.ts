@@ -1,4 +1,12 @@
-import { Resolver, Query, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
+import {
+  Resolver,
+  Query,
+  Mutation,
+  Args,
+  Int,
+  ResolveField,
+  Parent,
+} from '@nestjs/graphql';
 import { MediaSourcesService } from './media-sources.service';
 import { MediaSource } from './entities/media-source.entity';
 import { SourceFileInput } from './dto/source-file.input';
@@ -28,31 +36,44 @@ export class MediaSourcesResolver {
   @AllowService()
   @Mutation(() => MediaSource, {
     name: 'sourceScanned',
-    description: 'El worker reporta el inventario de archivos de un MediaSource ya descargado',
+    description:
+      'El worker reporta el inventario de archivos de un MediaSource ya descargado',
   })
   async sourceScanned(
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
     @Args('files', { type: () => [SourceFileInput] }) files: SourceFileInput[],
-    @Args('matches', { type: () => [ScannedMatchInput] }) matches: ScannedMatchInput[],
+    @Args('matches', { type: () => [ScannedMatchInput] })
+    matches: ScannedMatchInput[],
   ) {
-    return this.mediaSourcesService.sourceScanned(mediaSourceId, files, matches);
+    return this.mediaSourcesService.sourceScanned(
+      mediaSourceId,
+      files,
+      matches,
+    );
   }
 
   @AllowService()
   @Mutation(() => Boolean, {
     name: 'sourceScanFailed',
-    description: 'The worker reports that scanning a downloaded MediaSource failed',
+    description:
+      'The worker reports that scanning a downloaded MediaSource failed',
   })
   async sourceScanFailed(
     @CurrentUser() principal: AuthPrincipal,
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
     @Args('errorKey') errorKey: string,
-    @Args('errorParams', { type: () => String, nullable: true }) errorParams: string | null,
+    @Args('errorParams', { type: () => String, nullable: true })
+    errorParams: string | null,
     @Args('errorMessage') errorMessage: string,
   ) {
     if (principal.type !== 'service') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
-    return this.mediaSourcesService.sourceScanFailed(mediaSourceId, errorKey, errorParams, errorMessage);
+    return this.mediaSourcesService.sourceScanFailed(
+      mediaSourceId,
+      errorKey,
+      errorParams,
+      errorMessage,
+    );
   }
 }

@@ -50,15 +50,28 @@ export class EpisodesService {
 
   async addTorrentToEpisode(
     episodeId: number,
-    input: { infoHash: string | null; urls: string[]; releaseTitle: string | null; force: boolean },
+    input: {
+      infoHash: string | null;
+      urls: string[];
+      releaseTitle: string | null;
+      force: boolean;
+    },
     userId: string,
   ) {
     // Spec 037, REQ-4
     const infoHash = input.infoHash ?? (await resolveInfoHash(input.urls));
-    return this.attachTorrentSource(episodeId, { kind: 'TORRENT_SEARCH', ...input, infoHash }, userId);
+    return this.attachTorrentSource(
+      episodeId,
+      { kind: 'TORRENT_SEARCH', ...input, infoHash },
+      userId,
+    );
   }
 
-  async addMagnetToEpisode(episodeId: number, input: { magnet: string; force: boolean }, userId: string) {
+  async addMagnetToEpisode(
+    episodeId: number,
+    input: { magnet: string; force: boolean },
+    userId: string,
+  ) {
     // Spec 018, T010
     const parsed = parseMagnet(input.magnet);
 
@@ -80,7 +93,10 @@ export class EpisodesService {
     return {
       resolve: async (userId: string) => {
         const episode = await this.findOneFromDb(episodeId, userId);
-        if (!episode) throw i18nError.notFound(ERROR_KEYS.EPISODE_NOT_FOUND, { id: episodeId });
+        if (!episode)
+          throw i18nError.notFound(ERROR_KEYS.EPISODE_NOT_FOUND, {
+            id: episodeId,
+          });
         return episode;
       },
 
@@ -89,7 +105,9 @@ export class EpisodesService {
         // Spec 089, REQ-16 AC-22
         const alreadyComplete =
           hasPossession(episode) ||
-          (await this.downloadsService.hasDeliveredSource({ episodeId: episode.id }));
+          (await this.downloadsService.hasDeliveredSource({
+            episodeId: episode.id,
+          }));
         if (alreadyComplete && !force) {
           throw i18nError.conflict(ERROR_KEYS.EPISODE_ALREADY_COMPLETED);
         }
@@ -102,10 +120,20 @@ export class EpisodesService {
 
   private async attachTorrentSource(
     episodeId: number,
-    input: { kind: 'TORRENT_SEARCH' | 'TORRENT_FILE'; infoHash: string; urls: string[]; releaseTitle: string | null; force: boolean },
+    input: {
+      kind: 'TORRENT_SEARCH' | 'TORRENT_FILE';
+      infoHash: string;
+      urls: string[];
+      releaseTitle: string | null;
+      force: boolean;
+    },
     userId: string,
   ) {
-    const outcome = await this.attachSourceService.attach(this.buildTarget(episodeId), input, userId);
+    const outcome = await this.attachSourceService.attach(
+      this.buildTarget(episodeId),
+      input,
+      userId,
+    );
 
     if (outcome === 'ATTACHED') {
       await this.titleStatusService.recomputeEpisode(episodeId);

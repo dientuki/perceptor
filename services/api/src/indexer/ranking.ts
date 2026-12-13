@@ -144,9 +144,10 @@ function titleWords(mediaTitle: string | null | undefined): Set<string> {
     (initials) => initials.replace(/\./g, ''),
   );
   return new Set(
-    [...lower.split(WORD_SEPARATOR), ...collapsedInitials.split(WORD_SEPARATOR)].filter(
-      (word) => word.length > 0,
-    ),
+    [
+      ...lower.split(WORD_SEPARATOR),
+      ...collapsedInitials.split(WORD_SEPARATOR),
+    ].filter((word) => word.length > 0),
   );
 }
 
@@ -276,9 +277,7 @@ function codec(
   ) {
     return { rank: uhd ? 2 : 3, label: 'AVC' };
   }
-  return uhd
-    ? { rank: 3, label: 'HEVC' }
-    : { rank: 2, label: UNKNOWN_LABEL };
+  return uhd ? { rank: 3, label: 'HEVC' } : { rank: 2, label: UNKNOWN_LABEL };
 }
 
 function dynamicRange(title: string): { rank: number; label: string } {

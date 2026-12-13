@@ -24,7 +24,10 @@ export class MusicNewReleasesService {
 
   async list(userId: string): Promise<MusicAlbum[]> {
     const today = utcToday(new Date());
-    const earliestYear = daysBefore(today, NEW_RELEASE_LOOKBACK_DAYS).slice(0, 4);
+    const earliestYear = daysBefore(today, NEW_RELEASE_LOOKBACK_DAYS).slice(
+      0,
+      4,
+    );
     const rows = await this.prisma.musicAlbum.findMany({
       where: {
         ...followedOrOwnedAlbumWhere(userId),
@@ -65,7 +68,8 @@ export class MusicNewReleasesService {
     const holdsArtist = await this.prisma.musicArtist.count({
       where: { id: album.artistId, ...heldArtistWhere(userId) },
     });
-    if (holdsArtist === 0) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
+    if (holdsArtist === 0)
+      throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
     if (!(await this.isNewReleaseFor(album, userId))) {
       throw i18nError.conflict(ERROR_KEYS.MUSIC_NOT_NEW_RELEASE);
     }
@@ -82,7 +86,8 @@ export class MusicNewReleasesService {
     album: { id: number; firstReleaseDate: string | null },
     userId: string,
   ): Promise<boolean> {
-    if (!isNewRelease(album.firstReleaseDate, utcToday(new Date()))) return false;
+    if (!isNewRelease(album.firstReleaseDate, utcToday(new Date())))
+      return false;
     const reachable = await this.prisma.musicAlbum.count({
       where: { id: album.id, ...followedOrOwnedAlbumWhere(userId) },
     });

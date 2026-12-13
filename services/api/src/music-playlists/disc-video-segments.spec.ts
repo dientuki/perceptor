@@ -8,7 +8,10 @@ const base: Parameters<typeof extractDiscVideoSegments>[0] = {
   channelName: null,
 };
 
-function fromDescription(description: string, extra: Partial<typeof base> = {}) {
+function fromDescription(
+  description: string,
+  extra: Partial<typeof base> = {},
+) {
   return extractDiscVideoSegments({ ...base, description, ...extra });
 }
 
@@ -43,16 +46,23 @@ describe('extractDiscVideoSegments', () => {
     ]);
   });
 
-  it.each(['-', '–', '—', '~', 'to'])('reads a range with the separator %s and keeps the gap', (sep) => {
-    const result = fromDescription(`0:00 ${sep} 4:00 One\n5:00 ${sep} 9:00 Two`);
-    expect(result?.segments).toEqual([
-      { title: 'One', startMs: 0, endMs: 4 * MIN },
-      { title: 'Two', startMs: 5 * MIN, endMs: 9 * MIN },
-    ]);
-  });
+  it.each(['-', '–', '—', '~', 'to'])(
+    'reads a range with the separator %s and keeps the gap',
+    (sep) => {
+      const result = fromDescription(
+        `0:00 ${sep} 4:00 One\n5:00 ${sep} 9:00 Two`,
+      );
+      expect(result?.segments).toEqual([
+        { title: 'One', startMs: 0, endMs: 4 * MIN },
+        { title: 'Two', startMs: 5 * MIN, endMs: 9 * MIN },
+      ]);
+    },
+  );
 
   it('reads H:MM:SS past one hour and bracketed stamps', () => {
-    const result = fromDescription('[0:00] One\n(1:02:03) Two', { durationMs: 2 * 60 * MIN });
+    const result = fromDescription('[0:00] One\n(1:02:03) Two', {
+      durationMs: 2 * 60 * MIN,
+    });
     expect(result?.segments[1]).toEqual({
       title: 'Two',
       startMs: (62 * 60 + 3) * 1000,
@@ -61,15 +71,28 @@ describe('extractDiscVideoSegments', () => {
   });
 
   it('strips leading numbers, the separator and an artist prefix naming the channel', () => {
-    const result = fromDescription('01. 0:00 - Band - One\n2) 3:00 Band - Two\n#3 6:00 Other - Three', {
-      channelName: 'Band',
-    });
-    expect(result?.segments.map((s) => s.title)).toEqual(['One', 'Two', 'Other - Three']);
+    const result = fromDescription(
+      '01. 0:00 - Band - One\n2) 3:00 Band - Two\n#3 6:00 Other - Three',
+      {
+        channelName: 'Band',
+      },
+    );
+    expect(result?.segments.map((s) => s.title)).toEqual([
+      'One',
+      'Two',
+      'Other - Three',
+    ]);
   });
 
   it('ignores a stray timestamp outside the longest run', () => {
-    const result = fromDescription('0:10 intro stamp\nnotes\n0:00 One\n3:00 Two\n6:00 Three');
-    expect(result?.segments.map((s) => s.title)).toEqual(['One', 'Two', 'Three']);
+    const result = fromDescription(
+      '0:10 intro stamp\nnotes\n0:00 One\n3:00 Two\n6:00 Three',
+    );
+    expect(result?.segments.map((s) => s.title)).toEqual([
+      'One',
+      'Two',
+      'Three',
+    ]);
   });
 
   it('ignores a run whose starts do not increase or leave the video', () => {
@@ -80,7 +103,12 @@ describe('extractDiscVideoSegments', () => {
   it('gives none for fewer than two lines', () => {
     expect(fromDescription('0:00 One')).toBeNull();
     expect(fromDescription('no stamps here')).toBeNull();
-    expect(extractDiscVideoSegments({ ...base, chapters: [{ title: 'A', startMs: 0 }] })).toBeNull();
+    expect(
+      extractDiscVideoSegments({
+        ...base,
+        chapters: [{ title: 'A', startMs: 0 }],
+      }),
+    ).toBeNull();
   });
 
   // Spec 162, REQ-4 rule 3: a start time at the end of a line (Wg9rIYnKGxA lists its tracks so).
@@ -102,7 +130,9 @@ describe('extractDiscVideoSegments', () => {
     const description = [
       'Full album, remastered.',
       'Tracklist:',
-      ...TRACKS.map(([name, at], i) => `${String(i + 1).padStart(2, '0')}. ${name} ${at}`),
+      ...TRACKS.map(
+        ([name, at], i) => `${String(i + 1).padStart(2, '0')}. ${name} ${at}`,
+      ),
       '',
       'Line-up:',
       'Bass: John Smith 3:00 is not a track',
@@ -116,7 +146,11 @@ describe('extractDiscVideoSegments', () => {
       expect(result?.segments).toHaveLength(12);
       expect(result?.segments.slice(0, 3)).toEqual([
         { title: 'Mystery Of A Blood Red Rose', startMs: 0, endMs: 231_000 },
-        { title: 'Let The Storm Descend Upon You', startMs: 231_000, endMs: 962_000 },
+        {
+          title: 'Let The Storm Descend Upon You',
+          startMs: 231_000,
+          endMs: 962_000,
+        },
         { title: 'The Haunting', startMs: 962_000, endMs: 1_290_000 },
       ]);
       expect(result?.segments[11]).toEqual({
@@ -136,7 +170,9 @@ describe('extractDiscVideoSegments', () => {
     });
 
     it('lets a start-at-line-start description win and never reinterprets its lines', () => {
-      const result = fromDescription('0:00 One 3:00\n3:00 Two 5:00', { durationMs: 360_000 });
+      const result = fromDescription('0:00 One 3:00\n3:00 Two 5:00', {
+        durationMs: 360_000,
+      });
       expect(result?.segments).toEqual([
         { title: 'One 3:00', startMs: 0, endMs: 180_000 },
         { title: 'Two 5:00', startMs: 180_000, endMs: 360_000 },

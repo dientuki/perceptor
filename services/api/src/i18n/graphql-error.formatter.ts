@@ -18,8 +18,12 @@ export function formatGraphQLError(
   formattedError: GraphQLFormattedError,
   error: unknown,
 ): GraphQLFormattedError {
-  const originalError = error instanceof GraphQLError ? error.originalError : undefined;
-  const response = originalError instanceof HttpException ? originalError.getResponse() : undefined;
+  const originalError =
+    error instanceof GraphQLError ? error.originalError : undefined;
+  const response =
+    originalError instanceof HttpException
+      ? originalError.getResponse()
+      : undefined;
 
   if (!isI18nResponse(response)) {
     return formattedError;

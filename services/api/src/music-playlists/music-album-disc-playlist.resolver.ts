@@ -46,7 +46,7 @@ export class MusicAlbumDiscPlaylistResolver {
   @UseGuards(JwtAuthGuard)
   @Mutation(() => MusicAlbumDiscYoutubePlaylist, {
     description:
-      'REQ-6: accept cutting by catalog durations. Any owner. Re-runs REQ-2\'s checks.',
+      "REQ-6: accept cutting by catalog durations. Any owner. Re-runs REQ-2's checks.",
   })
   confirmMusicAlbumDiscVideoDurations(
     @CurrentUser() principal: AuthPrincipal,

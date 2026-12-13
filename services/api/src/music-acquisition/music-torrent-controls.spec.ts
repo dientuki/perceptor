@@ -560,7 +560,7 @@ describe('music torrent controls', () => {
         relativePath: join(pair.torrent.downloadPath, `${row.id}.flac`),
       });
 
-    it("Stop and Play on a scanned album pause and resume only its conversions, never the client", async () => {
+    it('Stop and Play on a scanned album pause and resume only its conversions, never the client', async () => {
       const pair = await sharedPair('SCANNED', 'READY');
       for (const row of [...pair.firstRows, ...pair.secondRows])
         converting(pair, row);

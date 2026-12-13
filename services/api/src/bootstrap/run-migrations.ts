@@ -10,7 +10,12 @@ export const OPERATOR_MIGRATION_COMMAND = `docker compose exec api node ${PRISMA
 
 export function runMigrations(spawnFn: SpawnFn = nodeSpawn): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawnFn('node', [PRISMA_CLI, 'migrate', 'deploy', ...CONFIG_ARGS]);
+    const child = spawnFn('node', [
+      PRISMA_CLI,
+      'migrate',
+      'deploy',
+      ...CONFIG_ARGS,
+    ]);
 
     child.stdout?.on('data', (chunk) => process.stdout.write(chunk));
     child.stderr?.on('data', (chunk) => process.stderr.write(chunk));

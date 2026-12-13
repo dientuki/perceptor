@@ -2,6 +2,7 @@ import { ObjectType, Field, Int, Float } from '@nestjs/graphql';
 import { DownloadError } from './download-error.entity';
 import { DownloadJob } from './download-job.entity';
 import { MusicTrackDownload } from '@/music-acquisition/entities/music-track-download.entity';
+import { MusicUnmatchedFile } from '@/music-acquisition/entities/music-unmatched-file.entity';
 
 // Spec 022, REQ-9 REQ-10 REQ-18 REQ-19
 @ObjectType()
@@ -108,6 +109,13 @@ export class Download {
       "Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.",
   })
   unmatchedFiles: string[];
+
+  // Spec 165, REQ-2
+  @Field(() => [MusicUnmatchedFile], {
+    description:
+      'The unmatched files a manual match may offer (165 REQ-2): music torrent sources only, disc images left out, in the order of unmatchedFiles. Empty otherwise.',
+  })
+  assignableFiles: MusicUnmatchedFile[];
 
   // Spec 132, REQ-8
   @Field(() => [String], {

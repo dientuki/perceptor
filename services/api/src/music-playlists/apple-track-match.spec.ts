@@ -6,7 +6,11 @@ import { chooseAppleSong, matchAppleTrack } from './apple-track-match';
 // user, and the entry reads "matched" with no error anywhere.
 
 // Spec 142, REQ-12
-const ENTRY = { title: 'Mistache', artistLine: 'Andrew Hulshult', durationMs: 200_000 };
+const ENTRY = {
+  title: 'Mistache',
+  artistLine: 'Andrew Hulshult',
+  durationMs: 200_000,
+};
 
 function song(over: Partial<CatalogSong> = {}): CatalogSong {
   return {
@@ -41,7 +45,10 @@ describe('chooseAppleSong', () => {
     const chosen = chooseAppleSong(ENTRY, [
       song({ collectionId: '1', compilation: true }),
       song({ collectionId: '2', collectionTitle: 'Mistache - Single' }),
-      song({ collectionId: '3', collectionTitle: 'Rise of the Triad (Deluxe Edition)' }),
+      song({
+        collectionId: '3',
+        collectionTitle: 'Rise of the Triad (Deluxe Edition)',
+      }),
       song({ collectionId: '900' }),
     ]);
 
@@ -50,7 +57,11 @@ describe('chooseAppleSong', () => {
 });
 
 describe('matchAppleTrack', () => {
-  const track = (sourceTrackId: string | null, title: string, durationMs = 200_000) => ({
+  const track = (
+    sourceTrackId: string | null,
+    title: string,
+    durationMs = 200_000,
+  ) => ({
     sourceTrackId,
     title,
     durationMs,
@@ -63,8 +74,14 @@ describe('matchAppleTrack', () => {
   });
 
   it('falls back to the same title inside the window, and never to another version', () => {
-    expect(matchAppleTrack(ENTRY, song(), [track(null, 'mistache')])).not.toBeNull();
-    expect(matchAppleTrack(ENTRY, song(), [track(null, 'Mistache', 260_000)])).toBeNull();
-    expect(matchAppleTrack(ENTRY, song(), [track(null, 'Mistache (Live)')])).toBeNull();
+    expect(
+      matchAppleTrack(ENTRY, song(), [track(null, 'mistache')]),
+    ).not.toBeNull();
+    expect(
+      matchAppleTrack(ENTRY, song(), [track(null, 'Mistache', 260_000)]),
+    ).toBeNull();
+    expect(
+      matchAppleTrack(ENTRY, song(), [track(null, 'Mistache (Live)')]),
+    ).toBeNull();
   });
 });

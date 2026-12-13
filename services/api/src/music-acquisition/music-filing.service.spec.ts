@@ -340,7 +340,7 @@ describe('MusicFilingService', () => {
     });
 
     // Spec 136, REQ-7 AC-6
-    it('serves the source facts kept at conversion, not the converted file\'s', async () => {
+    it("serves the source facts kept at conversion, not the converted file's", async () => {
       const id = row(0).id;
       await converted(0);
       Object.assign(h.prisma.rows('musicTrackDownload', { id })[0], {
@@ -381,7 +381,11 @@ describe('MusicFilingService', () => {
     // Spec 140, REQ-16
     it('serves null MBIDs and an empty artist list for an album MusicBrainz does not know', async () => {
       Object.assign(h.artist, { mbid: null });
-      Object.assign(h.album, { mbid: null, editionMbid: null, coverOriginalUrl: 'https://apple/3000.jpg' });
+      Object.assign(h.album, {
+        mbid: null,
+        editionMbid: null,
+        coverOriginalUrl: 'https://apple/3000.jpg',
+      });
       Object.assign(h.tracks[0], { recordingMbid: null });
       const id = await converted(0);
 
@@ -396,7 +400,10 @@ describe('MusicFilingService', () => {
         compilation: false,
       });
       expect(cover.stage).toHaveBeenCalledWith(
-        expect.objectContaining({ mbid: null, coverOriginalUrl: 'https://apple/3000.jpg' }),
+        expect.objectContaining({
+          mbid: null,
+          coverOriginalUrl: 'https://apple/3000.jpg',
+        }),
         expect.any(Number),
       );
     });
@@ -694,11 +701,11 @@ describe('MusicFilingService', () => {
   describe('while the album awaits enrichment', () => {
     const unsettle = () =>
       Object.assign(h.album, {
-          source: 'ITUNES',
-          editionSource: null,
-          enrichmentCheckedAt: null,
-          filingHoldSince: null,
-        });
+        source: 'ITUNES',
+        editionSource: null,
+        enrichmentCheckedAt: null,
+        filingHoldSince: null,
+      });
 
     it('backfill marks the row held and never enqueues it', async () => {
       const id = await converted(0);

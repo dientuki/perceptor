@@ -1045,6 +1045,16 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     selection starving an unscanned album is `torrent_albums_without_audio` naming it.
     `musicTorrentAlbums` lists the sharing albums with `scanned` (no source in `PRE_SCAN`), the same
     test the validation uses.
+  - **Manual match (`165`).** `assignFiles` (`assignMusicTorrentFiles`) lets an album owner pair
+    unmatched files with `not_in_torrent` tracks, all or nothing, with no duration check. Ownership is
+    `assertOwnedAlbum`, never `ownedTorrentSource` (it needs a live torrent and these are retired);
+    `lockAlbum` + `assertNotRetagging` + `assertNotCleaning` run in the transaction. The row is written
+    by the module-level `readyRowData`, the same helper `scanned` uses, plus `matchedByHand`; the
+    assigned paths leave every sharing source's `unmatchedFiles` and `unmatchedFileFacts`
+    (`unmatched-facts.ts`: path, reported duration, `image`, written by `scanned`; null for sources
+    scanned before `165`). A path counts as consumed by comparing its `resolveInSource` result with
+    the rows' `relativePath`. `Download.assignableFiles` is the computed unmatched list minus images,
+    empty unless the caller owns a scanned, non-retired music torrent with a `not_in_torrent` child.
   - **Fallback (`131` REQ-10, `music_torrent_fallback_enabled`, default `false`).**
     `acquireMusicAlbum`/`acquireMusicArtist` first create `matchOnly` rows (`music` matches and
     downloads nothing); `music-fallback.service.ts`'s `onMatchResolved` decides once per album

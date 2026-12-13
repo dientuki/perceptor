@@ -256,8 +256,20 @@ describe('matchFiles', () => {
 
   it('matches a file by number and title when the length is off by up to 10 % and nothing else claims either side', () => {
     const tracks: MatchableTrack[] = [
-      { id: 1, discNumber: 1, position: 13, title: 'Powerslave', durationMs: 432_384 },
-      { id: 2, discNumber: 1, position: 15, title: 'Iron Maiden (Live)', durationMs: 285_898 },
+      {
+        id: 1,
+        discNumber: 1,
+        position: 13,
+        title: 'Powerslave',
+        durationMs: 432_384,
+      },
+      {
+        id: 2,
+        discNumber: 1,
+        position: 15,
+        title: 'Iron Maiden (Live)',
+        durationMs: 285_898,
+      },
     ];
     const result = matchFiles(
       [
@@ -520,7 +532,13 @@ describe('disc images', () => {
 
   // Spec 141, REQ-4
   it('keeps an instrumental disc apart from the same-length original disc', () => {
-    const song = (disc: number, id: number, position: number, base: string, ms: number) => ({
+    const song = (
+      disc: number,
+      id: number,
+      position: number,
+      base: string,
+      ms: number,
+    ) => ({
       id,
       discNumber: disc,
       position,
@@ -552,10 +570,22 @@ describe('disc images', () => {
   });
 
   // Spec 141, REQ-3 REQ-4
-  it('matches a cut that carries the next track\'s pregap when number and title agree', () => {
+  it("matches a cut that carries the next track's pregap when number and title agree", () => {
     const tracks = [
-      { id: 1, discNumber: 1, position: 1, title: 'Maniac', durationMs: 266_000 },
-      { id: 2, discNumber: 1, position: 2, title: 'Heart', durationMs: 229_000 },
+      {
+        id: 1,
+        discNumber: 1,
+        position: 1,
+        title: 'Maniac',
+        durationMs: 266_000,
+      },
+      {
+        id: 2,
+        discNumber: 1,
+        position: 2,
+        title: 'Heart',
+        durationMs: 229_000,
+      },
     ];
     const cue = (number: number, title: string, durationMs: number) => ({
       number,
@@ -568,7 +598,10 @@ describe('disc images', () => {
     const cd1 = file('Avantasia - Moonglow CD 1.flac', 501_000, {
       cueTrackCount: 2,
       codec: 'flac',
-      cueTracks: [cue(1, 'Maniac', 272_300), cue(2, 'Heart (Bonus Track)', 229_000)],
+      cueTracks: [
+        cue(1, 'Maniac', 272_300),
+        cue(2, 'Heart (Bonus Track)', 229_000),
+      ],
     });
     const result = matchFiles(expandImages([cd1]), tracks, { discCount: 1 });
     expect(result.matches.map((m) => m.trackId).sort()).toEqual([1, 2]);
@@ -579,7 +612,8 @@ describe('disc images', () => {
       cueTracks: [cue(1, 'Maniac', 300_000), cue(2, 'Heart', 229_000)],
     });
     expect(
-      matchFiles(expandImages([wrong]), tracks, { discCount: 1 }).missingTrackIds,
+      matchFiles(expandImages([wrong]), tracks, { discCount: 1 })
+        .missingTrackIds,
     ).toEqual([1]);
   });
 });

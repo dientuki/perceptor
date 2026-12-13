@@ -52,7 +52,10 @@ describe('RefreshShowsTask', () => {
                 seasonsSyncedAt: { lt: endedCutoff },
               },
               {
-                OR: [{ tmdbStatus: null }, { tmdbStatus: { notIn: ['Ended', 'Canceled'] } }],
+                OR: [
+                  { tmdbStatus: null },
+                  { tmdbStatus: { notIn: ['Ended', 'Canceled'] } },
+                ],
                 seasonsSyncedAt: { lt: continuingCutoff },
               },
             ],
@@ -80,7 +83,9 @@ describe('RefreshShowsTask', () => {
 
       const where = prisma.show.findMany.mock.calls[0][0].where;
       expect(where.OR[1].tmdbStatus).toEqual({ in: ['Ended', 'Canceled'] });
-      expect(where.OR[2].OR).toContainEqual({ tmdbStatus: { notIn: ['Ended', 'Canceled'] } });
+      expect(where.OR[2].OR).toContainEqual({
+        tmdbStatus: { notIn: ['Ended', 'Canceled'] },
+      });
       expect(where.OR[2].OR).toContainEqual({ tmdbStatus: null });
     });
 
@@ -135,7 +140,9 @@ describe('RefreshShowsTask', () => {
         { id: 1, tmdbId: 101 },
         { id: 2, tmdbId: 102 },
       ]);
-      shows.syncCatalogClaimed.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      shows.syncCatalogClaimed
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true);
 
       await expect(task.run()).resolves.toEqual({ itemsProcessed: 1 });
     });

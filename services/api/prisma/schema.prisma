@@ -339,6 +339,8 @@ model MediaSource {
 
   // Spec 131, REQ-8 REQ-10 NFR-3
   unmatchedFiles  Json?
+  // Spec 165, NFR-1
+  unmatchedFileFacts Json?
   scanStartedAt   DateTime?
   scanOrphanCount Int       @default(0)
   autoAdded       Boolean   @default(false)
@@ -1403,6 +1405,8 @@ model MusicTrackDownload {
   sourceBitDepth      Int?
   sourceSampleRateHz  Int?
   discardedAt         DateTime?
+  // Spec 165, REQ-5
+  matchedByHand       Boolean                 @default(false)
   createdAt           DateTime                @default(now())
   updatedAt           DateTime                @updatedAt
 

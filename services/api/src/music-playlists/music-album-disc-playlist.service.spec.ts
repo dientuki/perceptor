@@ -101,20 +101,26 @@ describe('MusicAlbumDiscPlaylistService', () => {
   const readOf = (id: number) =>
     h.prisma.rows('youtubePlaylistRead', { id })[0];
   const cleanRuns = () => h.prisma.rows('musicAlbumClean');
-  const set = (force = false) =>
-    discs.set(h.album.id, 2, URL, force, OWNER);
+  const set = (force = false) => discs.set(h.album.id, 2, URL, force, OWNER);
 
   // Spec 162, REQ-1
   it('queues a DISC_VIDEO read carrying the paste force for a single-video link, touching nothing', async () => {
     const disc2 = seedDisc2(true);
-    const view = await discs.set(h.album.id, 2, 'https://youtu.be/dQw4w9WgXcQ', true, OWNER);
+    const view = await discs.set(
+      h.album.id,
+      2,
+      'https://youtu.be/dQw4w9WgXcQ',
+      true,
+      OWNER,
+    );
     expect(view.state).toBe('READING');
     const [read] = h.prisma.rows('youtubePlaylistRead');
     expect(read.kind).toBe('DISC_VIDEO');
     expect(read.youtubeReference).toBe('dQw4w9WgXcQ');
     expect(read.forceAccepted).toBe(true);
     expect(cleanRuns()).toHaveLength(0);
-    for (const track of disc2) expect(h.track(track.id).youtubeVideoId).toMatch(/^old/);
+    for (const track of disc2)
+      expect(h.track(track.id).youtubeVideoId).toMatch(/^old/);
   });
 
   it('writes nothing and cleans nothing when the read fails or its count does not pair', async () => {
@@ -307,7 +313,9 @@ describe('MusicAlbumDiscPlaylistService', () => {
       const disc2 = seedDisc2(true);
       const read = await paste(true);
       await reads.reportVideo(read.id, video({ isLive: true }));
-      expect(readOf(read.id).errorKey).toBe('error.music.youtube_disc_video_not_vod');
+      expect(readOf(read.id).errorKey).toBe(
+        'error.music.youtube_disc_video_not_vod',
+      );
       untouched(disc2);
     });
 
@@ -444,10 +452,16 @@ describe('MusicAlbumDiscPlaylistService', () => {
         ).toBe('error.music.youtube_disc_segments_invalid');
         expect(
           await rejectionKey(
-            discs.confirmSegments(h.album.id, 2, [
-              { startMs: 0, endMs: 100_000 },
-              { startMs: 100_000, endMs: 400_000 },
-            ], false, OWNER),
+            discs.confirmSegments(
+              h.album.id,
+              2,
+              [
+                { startMs: 0, endMs: 100_000 },
+                { startMs: 100_000, endMs: 400_000 },
+              ],
+              false,
+              OWNER,
+            ),
           ),
         ).toBe('error.music.youtube_disc_segment_duration_mismatch');
         expect(readOf(read.id).state).toBe('AWAITING_REVIEW');
@@ -459,7 +473,13 @@ describe('MusicAlbumDiscPlaylistService', () => {
         const disc2 = seedDisc2(false);
         const read = await paste(true);
         await reads.reportVideo(read.id, skewed());
-        const view = await discs.confirmSegments(h.album.id, 2, good, false, OWNER);
+        const view = await discs.confirmSegments(
+          h.album.id,
+          2,
+          good,
+          false,
+          OWNER,
+        );
         expect(view.state).toBe('DONE');
         expect(view.segmentsReviewed).toBe(true);
         expect(readOf(read.id).segments).toEqual(good);
@@ -487,7 +507,13 @@ describe('MusicAlbumDiscPlaylistService', () => {
           { startMs: 0, endMs: 100_000 },
           { startMs: 100_000, endMs: 400_000 },
         ];
-        const view = await discs.confirmSegments(h.album.id, 2, off, true, OWNER);
+        const view = await discs.confirmSegments(
+          h.album.id,
+          2,
+          off,
+          true,
+          OWNER,
+        );
         expect(view.state).toBe('DONE');
 
         const again = await paste(true);
@@ -499,7 +525,13 @@ describe('MusicAlbumDiscPlaylistService', () => {
         seedDisc2(false);
         const read = await paste(true);
         await reads.reportVideo(read.id, video({ chapters: [] }));
-        const view = await discs.confirmSegments(h.album.id, 2, good, false, OWNER);
+        const view = await discs.confirmSegments(
+          h.album.id,
+          2,
+          good,
+          false,
+          OWNER,
+        );
         expect(view.state).toBe('DONE');
         expect(view.segmentSource).toBe('TRACK_DURATIONS');
         expect(view.segmentsReviewed).toBe(true);

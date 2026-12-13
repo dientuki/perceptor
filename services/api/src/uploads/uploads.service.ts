@@ -1,4 +1,7 @@
-import { IN_FLIGHT_ENCODE_STATUSES, hasPossession } from '@/pipeline-status/pipeline-status';
+import {
+  IN_FLIGHT_ENCODE_STATUSES,
+  hasPossession,
+} from '@/pipeline-status/pipeline-status';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { join, parse } from 'node:path';
 import { access, mkdir, rename } from 'node:fs/promises';
@@ -10,7 +13,11 @@ import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { ProcessQueueService } from '@/queue/process-queue.service';
 import { ERROR_KEYS, ErrorKey } from '@/i18n/error-keys';
 import { MESSAGES_EN } from '@/i18n/messages.en';
-import { UploadTicketExpiredError, UploadTicketMismatchError, UploadTicketsService } from './upload-tickets.service';
+import {
+  UploadTicketExpiredError,
+  UploadTicketMismatchError,
+  UploadTicketsService,
+} from './upload-tickets.service';
 import type { UploadTicketTarget } from './upload-tickets.service';
 import { DownloadsService } from '@/downloads/downloads.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
@@ -30,7 +37,10 @@ type UploadErrorParams = Record<string, string | number>;
 // this REST-only surface does not use). Kept local to `uploads/` rather than
 // exported from `i18n-error.ts`, whose surface belongs to the GraphQL error
 // path this task does not touch.
-function renderUploadMessage(key: ErrorKey, params?: UploadErrorParams): string {
+function renderUploadMessage(
+  key: ErrorKey,
+  params?: UploadErrorParams,
+): string {
   const template = MESSAGES_EN[key];
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) => {
@@ -72,7 +82,10 @@ export class UploadsService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    const downloadsRoot = await this.mediaRoots.resolveFromRoot('downloads', '.');
+    const downloadsRoot = await this.mediaRoots.resolveFromRoot(
+      'downloads',
+      '.',
+    );
     this.uploadsDir = join(downloadsRoot, 'uploads');
 
     this.server = new Server({
@@ -96,9 +109,14 @@ export class UploadsService implements OnModuleInit {
   }
 
   // Spec 010, T006
-  async onUploadCreate(req: Request, upload: { id: string; metadata?: Record<string, string | null> }) {
+  async onUploadCreate(
+    req: Request,
+    upload: { id: string; metadata?: Record<string, string | null> },
+  ) {
     const authorization = req.headers.get('authorization');
-    const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null;
+    const token = authorization?.startsWith('Bearer ')
+      ? authorization.slice('Bearer '.length)
+      : null;
 
     if (!token) {
       throw new UploadHttpError(401, ERROR_KEYS.UPLOAD_TICKET_EXPIRED);
@@ -107,20 +125,37 @@ export class UploadsService implements OnModuleInit {
     const rawMovieId = upload.metadata?.movieId;
     const rawEpisodeId = upload.metadata?.episodeId;
     const rawMediaSourceId = upload.metadata?.mediaSourceId;
-    const isEpisode = rawEpisodeId !== undefined && rawEpisodeId !== null && rawEpisodeId !== '';
-    const isSession = rawMediaSourceId !== undefined && rawMediaSourceId !== null && rawMediaSourceId !== '';
+    const isEpisode =
+      rawEpisodeId !== undefined &&
+      rawEpisodeId !== null &&
+      rawEpisodeId !== '';
+    const isSession =
+      rawMediaSourceId !== undefined &&
+      rawMediaSourceId !== null &&
+      rawMediaSourceId !== '';
 
     if (isSession) {
-      const hasOtherTarget = isEpisode || (rawMovieId !== undefined && rawMovieId !== null && rawMovieId !== '');
+      const hasOtherTarget =
+        isEpisode ||
+        (rawMovieId !== undefined && rawMovieId !== null && rawMovieId !== '');
       const mediaSourceId = Number(rawMediaSourceId);
-      if (hasOtherTarget || !Number.isInteger(mediaSourceId) || mediaSourceId <= 0) {
+      if (
+        hasOtherTarget ||
+        !Number.isInteger(mediaSourceId) ||
+        mediaSourceId <= 0
+      ) {
         throw new UploadHttpError(400, ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE);
       }
       try {
-        const { userId } = await this.uploadTickets.verifyAndSpend(token, { mediaSourceId });
+        const { userId } = await this.uploadTickets.verifyAndSpend(token, {
+          mediaSourceId,
+        });
         await this.uploadTickets.markUploadOwner(upload.id, userId);
         // Spec 147, REQ-4 NFR-5
-        const music = await this.sessions.findOpenMusicSession(mediaSourceId, String(userId));
+        const music = await this.sessions.findOpenMusicSession(
+          mediaSourceId,
+          String(userId),
+        );
         if (music) this.assertMusicFile(upload.metadata?.filename ?? '');
       } catch (err) {
         if (err instanceof UploadTicketMismatchError) {
@@ -145,7 +180,9 @@ export class UploadsService implements OnModuleInit {
       if (err instanceof UploadTicketMismatchError) {
         throw new UploadHttpError(
           403,
-          err.target === 'episode' ? ERROR_KEYS.UPLOAD_TICKET_WRONG_EPISODE : ERROR_KEYS.UPLOAD_TICKET_WRONG_MOVIE,
+          err.target === 'episode'
+            ? ERROR_KEYS.UPLOAD_TICKET_WRONG_EPISODE
+            : ERROR_KEYS.UPLOAD_TICKET_WRONG_MOVIE,
         );
       }
       if (err instanceof UploadTicketExpiredError) {
@@ -178,39 +215,69 @@ export class UploadsService implements OnModuleInit {
   }) {
     const rawMovieId = upload.metadata?.movieId;
     const rawEpisodeId = upload.metadata?.episodeId;
-    const isEpisode = rawEpisodeId !== undefined && rawEpisodeId !== null && rawEpisodeId !== '';
+    const isEpisode =
+      rawEpisodeId !== undefined &&
+      rawEpisodeId !== null &&
+      rawEpisodeId !== '';
 
     const filename = sanitizeFilename(upload.metadata?.filename || upload.id);
     const rawPath = upload.storage?.path;
 
     const rawMediaSourceId = upload.metadata?.mediaSourceId;
-    if (rawMediaSourceId !== undefined && rawMediaSourceId !== null && rawMediaSourceId !== '') {
+    if (
+      rawMediaSourceId !== undefined &&
+      rawMediaSourceId !== null &&
+      rawMediaSourceId !== ''
+    ) {
       const mediaSourceId = Number(rawMediaSourceId);
-      const hasOtherTarget = isEpisode || (rawMovieId !== undefined && rawMovieId !== null && rawMovieId !== '');
-      if (hasOtherTarget || !Number.isInteger(mediaSourceId) || mediaSourceId <= 0 || !rawPath) {
+      const hasOtherTarget =
+        isEpisode ||
+        (rawMovieId !== undefined && rawMovieId !== null && rawMovieId !== '');
+      if (
+        hasOtherTarget ||
+        !Number.isInteger(mediaSourceId) ||
+        mediaSourceId <= 0 ||
+        !rawPath
+      ) {
         throw new UploadHttpError(400, ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE);
       }
 
       const ownerId = await this.uploadTickets.getUploadOwner(upload.id);
-      let session = ownerId ? await this.sessions.findOpenSeasonSession(mediaSourceId, ownerId) : null;
+      let session = ownerId
+        ? await this.sessions.findOpenSeasonSession(mediaSourceId, ownerId)
+        : null;
       let sessionDir = session?.downloadPath ?? null;
       if (!session && ownerId) {
         // Spec 147, REQ-4 NFR-5
-        const music = await this.sessions.findOpenMusicSession(mediaSourceId, String(ownerId));
+        const music = await this.sessions.findOpenMusicSession(
+          mediaSourceId,
+          String(ownerId),
+        );
         if (music?.downloadPath) {
           this.assertMusicFile(filename);
           session = music;
-          sessionDir = await this.mediaRoots.resolveFromRoot('downloads', music.downloadPath);
+          sessionDir = await this.mediaRoots.resolveFromRoot(
+            'downloads',
+            music.downloadPath,
+          );
         }
       }
-      if (!session || !sessionDir) throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
+      if (!session || !sessionDir)
+        throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
 
       if (!(await this.mediaRoots.isInsideRoot('downloads', sessionDir))) {
         throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
       }
 
-      const destPath = await this.moveIntoSession(upload.id, rawPath, sessionDir, filename);
-      console.log(`[uploads] ${upload.id}: completed -> session ${mediaSourceId} (${destPath})`);
+      const destPath = await this.moveIntoSession(
+        upload.id,
+        rawPath,
+        sessionDir,
+        filename,
+      );
+      console.log(
+        `[uploads] ${upload.id}: completed -> session ${mediaSourceId} (${destPath})`,
+      );
       return;
     }
 
@@ -220,17 +287,30 @@ export class UploadsService implements OnModuleInit {
         throw new UploadHttpError(400, ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE);
       }
 
-      const episode = await this.prisma.episode.findUnique({ where: { id: episodeId } });
-      if (!episode) throw new UploadHttpError(404, ERROR_KEYS.EPISODE_NOT_FOUND, { id: episodeId });
+      const episode = await this.prisma.episode.findUnique({
+        where: { id: episodeId },
+      });
+      if (!episode)
+        throw new UploadHttpError(404, ERROR_KEYS.EPISODE_NOT_FOUND, {
+          id: episodeId,
+        });
 
       // Spec 027, REQ-7; Spec 022, REQ-7; Spec 022, REQ-19; Spec 087, REQ-2
       const episodeNeedsConfirmation =
-        hasPossession(episode) || (await this.downloads.hasDeliveredSource({ episodeId }));
-      if (episodeNeedsConfirmation && !(await this.uploadTickets.isReplaceAuthorised(upload.id))) {
+        hasPossession(episode) ||
+        (await this.downloads.hasDeliveredSource({ episodeId }));
+      if (
+        episodeNeedsConfirmation &&
+        !(await this.uploadTickets.isReplaceAuthorised(upload.id))
+      ) {
         throw new UploadHttpError(409, ERROR_KEYS.EPISODE_ALREADY_COMPLETED);
       }
 
-      const destPath = await this.moveUploadedFile(upload.id, rawPath, filename);
+      const destPath = await this.moveUploadedFile(
+        upload.id,
+        rawPath,
+        filename,
+      );
 
       // Spec 027, AC-7
       await this.demoteSupersededSources({ episodeId }, upload.id);
@@ -257,7 +337,9 @@ export class UploadsService implements OnModuleInit {
 
       await this.queue.addSourceReady({ mediaSourceId: mediaSource.id });
 
-      console.log(`[uploads] ${upload.id}: completed -> mediaSource ${mediaSource.id} (episode ${episodeId}), queued`);
+      console.log(
+        `[uploads] ${upload.id}: completed -> mediaSource ${mediaSource.id} (episode ${episodeId}), queued`,
+      );
       return;
     }
 
@@ -267,12 +349,22 @@ export class UploadsService implements OnModuleInit {
       throw new UploadHttpError(400, ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE);
     }
 
-    const movie = await this.prisma.movie.findUnique({ where: { id: movieId } });
-    if (!movie) throw new UploadHttpError(404, ERROR_KEYS.MOVIE_NOT_FOUND, { id: movieId });
+    const movie = await this.prisma.movie.findUnique({
+      where: { id: movieId },
+    });
+    if (!movie)
+      throw new UploadHttpError(404, ERROR_KEYS.MOVIE_NOT_FOUND, {
+        id: movieId,
+      });
 
     // Spec 027, REQ-7; Spec 022, REQ-7; Spec 022, REQ-19; Spec 087, REQ-2
-    const movieNeedsConfirmation = hasPossession(movie) || (await this.downloads.hasDeliveredSource({ movieId }));
-    if (movieNeedsConfirmation && !(await this.uploadTickets.isReplaceAuthorised(upload.id))) {
+    const movieNeedsConfirmation =
+      hasPossession(movie) ||
+      (await this.downloads.hasDeliveredSource({ movieId }));
+    if (
+      movieNeedsConfirmation &&
+      !(await this.uploadTickets.isReplaceAuthorised(upload.id))
+    ) {
       throw new UploadHttpError(409, ERROR_KEYS.MOVIE_ALREADY_COMPLETED);
     }
 
@@ -303,7 +395,9 @@ export class UploadsService implements OnModuleInit {
 
     await this.queue.addSourceReady({ mediaSourceId: mediaSource.id });
 
-    console.log(`[uploads] ${upload.id}: completed -> mediaSource ${mediaSource.id}, queued`);
+    console.log(
+      `[uploads] ${upload.id}: completed -> mediaSource ${mediaSource.id}, queued`,
+    );
   }
 
   // Spec 038, REQ-6; Spec 090, REQ-4
@@ -320,7 +414,11 @@ export class UploadsService implements OnModuleInit {
 
     await this.prisma.$transaction(async (tx) => {
       const demoted = await tx.mediaSource.findMany({
-        where: { ...target, status: { in: ['READY', 'SCANNED'] }, retiredAt: null },
+        where: {
+          ...target,
+          status: { in: ['READY', 'SCANNED'] },
+          retiredAt: null,
+        },
         select: { id: true },
       });
 
@@ -387,9 +485,16 @@ export class UploadsService implements OnModuleInit {
   // FileStore staged as a bare <uploadsDir>/<id> into its own
   // "imports/<id>/<filename>" namespace, the same criterion qBittorrent
   // (client.ts::add) uses for a folder per download.
-  private async moveUploadedFile(uploadId: string, rawPath: string, filename: string): Promise<string> {
+  private async moveUploadedFile(
+    uploadId: string,
+    rawPath: string,
+    filename: string,
+  ): Promise<string> {
     const config = await this.settings.getMap();
-    const downloadsBase = await this.mediaRoots.resolveFromRoot('downloads', config.path_downloads ?? '.');
+    const downloadsBase = await this.mediaRoots.resolveFromRoot(
+      'downloads',
+      config.path_downloads ?? '.',
+    );
 
     const destDir = join(downloadsBase, 'imports', uploadId);
     const destPath = join(destDir, filename);

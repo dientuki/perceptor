@@ -15,7 +15,8 @@ export type EditionCandidate = Pick<
   | 'trackCount'
 >;
 
-const KARAOKE_OR_INSTRUMENTAL = /\s*[([][^()[\]]*\b(karaoke|instrumental)\s+version\b[^()[\]]*[)\]]/gi;
+const KARAOKE_OR_INSTRUMENTAL =
+  /\s*[([][^()[\]]*\b(karaoke|instrumental)\s+version\b[^()[\]]*[)\]]/gi;
 const VOLUME = /\b(?:vol(?:ume)?|part|pt)\b\.?\s*(\d+|[ivx]+)\b/gi;
 
 // Spec 142, REQ-6
@@ -24,7 +25,9 @@ export function editionKey(album: {
   primaryType: string | null;
   secondaryTypes: readonly string[];
 }): string {
-  const volumes = [...album.title.matchAll(VOLUME)].map((match) => match[1].toLowerCase());
+  const volumes = [...album.title.matchAll(VOLUME)].map((match) =>
+    match[1].toLowerCase(),
+  );
   return JSON.stringify([
     album.primaryType,
     album.secondaryTypes.includes('Compilation'),
@@ -34,10 +37,13 @@ export function editionKey(album: {
 }
 
 // Spec 142, REQ-6
-export function groupEditions<T extends EditionCandidate>(albums: readonly T[]): T[][] {
+export function groupEditions<T extends EditionCandidate>(
+  albums: readonly T[],
+): T[][] {
   const groups = new Map<string, T[]>();
   for (const album of albums) {
-    const artist = album.artistSourceId ?? normalizeArtistName(album.artistName);
+    const artist =
+      album.artistSourceId ?? normalizeArtistName(album.artistName);
     const key = `${artist}|${editionKey(album)}`;
     groups.set(key, [...(groups.get(key) ?? []), album]);
   }
@@ -59,7 +65,8 @@ export function editionsInOrder<T extends EditionCandidate>(
   return [...group].sort((a, b) => {
     const others = misses(b);
     for (const [index, missed] of misses(a).entries()) {
-      if (missed !== others[index]) return Number(missed) - Number(others[index]);
+      if (missed !== others[index])
+        return Number(missed) - Number(others[index]);
     }
     const tracks = (b.trackCount ?? 0) - (a.trackCount ?? 0);
     if (tracks !== 0) return tracks;

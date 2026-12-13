@@ -56,7 +56,11 @@ export class UsersService {
     return user;
   }
 
-  async update(id: string, updateUserInput: UpdateUserInput, requesterId: string): Promise<User> {
+  async update(
+    id: string,
+    updateUserInput: UpdateUserInput,
+    requesterId: string,
+  ): Promise<User> {
     const { id: _, ...dataToUpdate } = updateUserInput;
 
     // Same duplicate-username guard as updateProfile(): a row with the
@@ -126,7 +130,9 @@ export class UsersService {
     const target = await this.findOne(id);
 
     if (target.isAdmin) {
-      const adminCount = await this.prisma.user.count({ where: { isAdmin: true } });
+      const adminCount = await this.prisma.user.count({
+        where: { isAdmin: true },
+      });
       if (adminCount === 1) {
         throw i18nError.badRequest(ERROR_KEYS.USER_CANNOT_DELETE_LAST_ADMIN);
       }
@@ -144,7 +150,10 @@ export class UsersService {
   // `../../docs/spec/features/020-profile-edit/plan.md` § Risks for why a
   // future `...input` spread here would be a silent privilege-escalation
   // hole shaped like a convenience.
-  async updateProfile(userId: string, input: UpdateProfileInput): Promise<User> {
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput,
+  ): Promise<User> {
     const existingUser = await this.prisma.user.findUnique({
       where: { username: input.username },
     });
@@ -178,7 +187,10 @@ export class UsersService {
       // above passed for both, and the database's unique constraint is what
       // actually catches the second one. Rethrow as the same conflict rather
       // than letting a raw Prisma error reach the browser.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw i18nError.conflict(ERROR_KEYS.USER_USERNAME_TAKEN);
       }
       throw error;
@@ -188,7 +200,9 @@ export class UsersService {
   // Spec 018, REQ-19
   async setUiLocale(userId: string, locale: string): Promise<User> {
     if (!isSupportedLocale(locale)) {
-      throw i18nError.badRequest(ERROR_KEYS.USER_UNSUPPORTED_LOCALE, { locale });
+      throw i18nError.badRequest(ERROR_KEYS.USER_UNSUPPORTED_LOCALE, {
+        locale,
+      });
     }
 
     return await this.prisma.user.update({
@@ -208,7 +222,10 @@ export class UsersService {
   // Same shape as setUiLocale: a single-field self-service write, no
   // validation to perform beyond the boolean's own type, so no early throw
   // is needed before the update.
-  async setAllowCinemaReleases(userId: string, allowed: boolean): Promise<User> {
+  async setAllowCinemaReleases(
+    userId: string,
+    allowed: boolean,
+  ): Promise<User> {
     return await this.prisma.user.update({
       where: { id: userId },
       data: { allowCinemaReleases: allowed },
@@ -232,7 +249,10 @@ export class UsersService {
   }
 
   // Spec 110, REQ-1
-  async setAudioVariantDetection(userId: string, enabled: boolean): Promise<User> {
+  async setAudioVariantDetection(
+    userId: string,
+    enabled: boolean,
+  ): Promise<User> {
     return await this.prisma.user.update({
       where: { id: userId },
       data: { audioVariantDetection: enabled },

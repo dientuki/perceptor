@@ -45,30 +45,59 @@ describe('MusicDiscVideoService', () => {
   afterEach(() => h.cleanup());
 
   const fed = () => h.tracks.map((track) => h.liveOf(track.id));
-  const video = () => h.prisma.rows('musicDiscVideoDownload', { id: videoId })[0];
+  const video = () =>
+    h.prisma.rows('musicDiscVideoDownload', { id: videoId })[0];
   const videoFile = () => join(h.downloadsRoot, folder, 'video.webm');
   const download = async () => {
     await h.discVideos.started(videoId);
     await h.writeDownloaded(join(folder, 'video.webm'), 'the whole video');
-    await h.discVideos.downloaded(videoId, 'video.webm', 'webm', 'opus', 160, 300_000);
+    await h.discVideos.downloaded(
+      videoId,
+      'video.webm',
+      'webm',
+      'opus',
+      160,
+      300_000,
+    );
   };
   const convert = async (index: number) => {
     const id = fed()[index].id;
     await h.writeDownloaded(join(folder, `t${index}.opus`), 'cut');
-    await h.conversion.converted(id, `t${index}.opus`, 'CONVERTED', 'opus', 'opus', 128, SLICE);
+    await h.conversion.converted(
+      id,
+      `t${index}.opus`,
+      'CONVERTED',
+      'opus',
+      'opus',
+      128,
+      SLICE,
+    );
   };
 
   it('fans the one download out to a conversion per fed row, keeping each segment', async () => {
     await h.discVideos.started(videoId);
-    expect(fed().map((row) => row.status)).toEqual(['DOWNLOADING', 'DOWNLOADING', 'DOWNLOADING']);
+    expect(fed().map((row) => row.status)).toEqual([
+      'DOWNLOADING',
+      'DOWNLOADING',
+      'DOWNLOADING',
+    ]);
     await h.discVideos.progress(videoId, 0.5);
     expect(fed().every((row) => row.progress === 0.5)).toBe(true);
 
     await h.writeDownloaded(join(folder, 'video.webm'), 'the whole video');
-    await h.discVideos.downloaded(videoId, 'video.webm', 'webm', 'opus', 160, 300_000);
+    await h.discVideos.downloaded(
+      videoId,
+      'video.webm',
+      'webm',
+      'opus',
+      160,
+      300_000,
+    );
 
     expect(h.convertQueue.enqueue.mock.calls.map(([id]) => id).sort()).toEqual(
-      fed().map((row) => row.id).sort(),
+      fed()
+        .map((row) => row.id)
+        .sort(),
     );
     expect(h.convertQueue.enqueue).toHaveBeenCalledTimes(3);
     expect(fed()[1]).toMatchObject({
@@ -77,19 +106,35 @@ describe('MusicDiscVideoService', () => {
       segmentStartMs: SLICE,
       segmentEndMs: 2 * SLICE,
     });
-    expect(video()).toMatchObject({ status: 'READY', relativePath: join(folder, 'video.webm') });
-    await expect(h.discVideos.downloaded(videoId, 'video.webm', 'webm', 'opus', 160, 300_000)).resolves.toBe(true);
+    expect(video()).toMatchObject({
+      status: 'READY',
+      relativePath: join(folder, 'video.webm'),
+    });
+    await expect(
+      h.discVideos.downloaded(
+        videoId,
+        'video.webm',
+        'webm',
+        'opus',
+        160,
+        300_000,
+      ),
+    ).resolves.toBe(true);
     expect(h.convertQueue.enqueue).toHaveBeenCalledTimes(3);
   });
 
   it('answers download_gone for a video whose source was deleted', async () => {
-    await h.prisma.musicDiscVideoDownload.deleteMany({ where: { id: videoId } });
+    await h.prisma.musicDiscVideoDownload.deleteMany({
+      where: { id: videoId },
+    });
 
     for (const call of [
       () => h.discVideos.started(videoId),
       () => h.discVideos.progress(videoId, 0.1),
-      () => h.discVideos.downloaded(videoId, 'video.webm', 'webm', 'opus', 160, 1),
-      () => h.discVideos.failed(videoId, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true),
+      () =>
+        h.discVideos.downloaded(videoId, 'video.webm', 'webm', 'opus', 160, 1),
+      () =>
+        h.discVideos.failed(videoId, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true),
     ]) {
       expect(await rejectionKey(call())).toBe(ERROR_KEYS.MUSIC_DOWNLOAD_GONE);
     }
@@ -98,14 +143,22 @@ describe('MusicDiscVideoService', () => {
   it('keeps the video while a retryable ERROR remains and deletes it after the last conversion', async () => {
     await download();
     await convert(0);
-    await h.conversion.failed(fed()[2].id, ERROR_KEYS.MUSIC_CONVERT_FAILED, true);
+    await h.conversion.failed(
+      fed()[2].id,
+      ERROR_KEYS.MUSIC_CONVERT_FAILED,
+      true,
+    );
     await convert(1);
 
     expect(existsSync(videoFile())).toBe(true);
     expect(video().relativePath).not.toBeNull();
 
     const retried = fed()[2];
-    Object.assign(retried, { status: 'READY', errorKey: null, retryable: false });
+    Object.assign(retried, {
+      status: 'READY',
+      errorKey: null,
+      retryable: false,
+    });
     await convert(2);
 
     expect(existsSync(videoFile())).toBe(false);
@@ -116,7 +169,11 @@ describe('MusicDiscVideoService', () => {
     await download();
     await convert(0);
     await convert(1);
-    await h.conversion.failed(fed()[2].id, ERROR_KEYS.MUSIC_CONVERT_FAILED, false);
+    await h.conversion.failed(
+      fed()[2].id,
+      ERROR_KEYS.MUSIC_CONVERT_FAILED,
+      false,
+    );
 
     expect(existsSync(videoFile())).toBe(false);
   });
@@ -126,9 +183,9 @@ describe('MusicDiscVideoService', () => {
     await h.discVideos.failed(videoId, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true);
     await h.discVideos.failed(videoId, ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true);
 
-    expect(fed().map((row) => [row.status, row.errorKey, row.retryable])).toEqual(
-      Array(3).fill(['ERROR', ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true]),
-    );
+    expect(
+      fed().map((row) => [row.status, row.errorKey, row.retryable]),
+    ).toEqual(Array(3).fill(['ERROR', ERROR_KEYS.MUSIC_DOWNLOAD_FAILED, true]));
     expect(video().status).toBe('ERROR');
   });
 
@@ -136,7 +193,11 @@ describe('MusicDiscVideoService', () => {
     await h.discVideos.started(videoId);
     await h.discVideos.failed(videoId, ERROR_KEYS.MUSIC_YOUTUBE_BLOCKED, true);
 
-    expect(fed().map((row) => row.status)).toEqual(['QUEUED', 'QUEUED', 'QUEUED']);
+    expect(fed().map((row) => row.status)).toEqual([
+      'QUEUED',
+      'QUEUED',
+      'QUEUED',
+    ]);
     expect(video().status).toBe('QUEUED');
     expect(await h.redis.get(MUSIC_YOUTUBE_HOLD_KEY)).not.toBeNull();
     expect(h.release.arm).toHaveBeenCalledTimes(1);

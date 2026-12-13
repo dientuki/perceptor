@@ -1,6 +1,9 @@
 import { MbEdition } from '@/clients/musicbrainz/types';
 
-export type EditionCandidate = Pick<MbEdition, 'mbid' | 'status' | 'trackCount' | 'date' | 'country'>;
+export type EditionCandidate = Pick<
+  MbEdition,
+  'mbid' | 'status' | 'trackCount' | 'date' | 'country'
+>;
 
 export interface AlbumOrigin {
   year: number | null;

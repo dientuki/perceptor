@@ -61,10 +61,9 @@ describe('MusicAlbumGenresService', () => {
       $queryRaw: jest.fn(async () => []),
       $transaction: jest.fn(async (fn) => fn(prisma)),
     };
-    service = new MusicAlbumGenresService(
-      prisma as unknown as PrismaService,
-      { assertMusicEnabled: jest.fn() } as unknown as MediaCapabilitiesService,
-    );
+    service = new MusicAlbumGenresService(prisma, {
+      assertMusicEnabled: jest.fn(),
+    } as unknown as MediaCapabilitiesService);
   });
 
   it.each([

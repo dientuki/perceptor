@@ -61,18 +61,25 @@ describe('MusicCompilationService', () => {
   it.each([
     [true, false],
     [false, true],
-  ])('stores %s on an album holding a filed file and starts its retag', async (value, before) => {
-    h.album.compilation = before;
-    file();
+  ])(
+    'stores %s on an album holding a filed file and starts its retag',
+    async (value, before) => {
+      h.album.compilation = before;
+      file();
 
-    await expect(service.set(h.album.id, value, OWNER)).resolves.toMatchObject({
-      compilation: value,
-    });
+      await expect(
+        service.set(h.album.id, value, OWNER),
+      ).resolves.toMatchObject({
+        compilation: value,
+      });
 
-    expect(runs()).toHaveLength(1);
-    expect(h.convertQueue.enqueueRetag).toHaveBeenCalledTimes(h.tracks.length);
-    expect(links.link).toHaveBeenCalledTimes(value ? 1 : 0);
-  });
+      expect(runs()).toHaveLength(1);
+      expect(h.convertQueue.enqueueRetag).toHaveBeenCalledTimes(
+        h.tracks.length,
+      );
+      expect(links.link).toHaveBeenCalledTimes(value ? 1 : 0);
+    },
+  );
 
   it('starts no retag for an album with nothing filed', async () => {
     await service.set(h.album.id, true, OWNER);
@@ -85,40 +92,46 @@ describe('MusicCompilationService', () => {
   it.each([
     ['with a filed file', true],
     ['with nothing filed yet', false],
-  ])('refuses while a track is downloading %s, leaving the flag unchanged', async (_label, filed) => {
-    if (filed) file();
-    h.tracks[0].status = 'DOWNLOADING';
+  ])(
+    'refuses while a track is downloading %s, leaving the flag unchanged',
+    async (_label, filed) => {
+      if (filed) file();
+      h.tracks[0].status = 'DOWNLOADING';
 
-    await expect(rejectionKey(service.set(h.album.id, true, OWNER))).resolves.toBe(
-      ERROR_KEYS.MUSIC_RETAG_BUSY,
-    );
-    expect(h.album.compilation).toBe(false);
-    expect(runs()).toHaveLength(0);
-    expect(links.link).not.toHaveBeenCalled();
-  });
+      await expect(
+        rejectionKey(service.set(h.album.id, true, OWNER)),
+      ).resolves.toBe(ERROR_KEYS.MUSIC_RETAG_BUSY);
+      expect(h.album.compilation).toBe(false);
+      expect(runs()).toHaveLength(0);
+      expect(links.link).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses while a retag of the album is running', async () => {
     file();
-    h.prisma.seed('musicAlbumRetag', { albumId: h.album.id, status: 'RUNNING' });
+    h.prisma.seed('musicAlbumRetag', {
+      albumId: h.album.id,
+      status: 'RUNNING',
+    });
 
-    await expect(rejectionKey(service.set(h.album.id, true, OWNER))).resolves.toBe(
-      ERROR_KEYS.MUSIC_RETAG_RUNNING,
-    );
+    await expect(
+      rejectionKey(service.set(h.album.id, true, OWNER)),
+    ).resolves.toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
     expect(h.album.compilation).toBe(false);
   });
 
   it('answers not_available to a user who does not own the album', async () => {
-    await expect(rejectionKey(service.set(h.album.id, true, STRANGER))).resolves.toBe(
-      ERROR_KEYS.MUSIC_NOT_AVAILABLE,
-    );
+    await expect(
+      rejectionKey(service.set(h.album.id, true, STRANGER)),
+    ).resolves.toBe(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
     expect(h.album.compilation).toBe(false);
   });
 
   it('refuses while music is disabled', async () => {
     h.settings.music_enabled = 'false';
 
-    await expect(rejectionKey(service.set(h.album.id, true, OWNER))).resolves.toBe(
-      ERROR_KEYS.MEDIA_TYPE_DISABLED,
-    );
+    await expect(
+      rejectionKey(service.set(h.album.id, true, OWNER)),
+    ).resolves.toBe(ERROR_KEYS.MEDIA_TYPE_DISABLED);
   });
 });

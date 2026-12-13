@@ -66,7 +66,9 @@ describe('ActiveEmbedGuard', () => {
     count.mockResolvedValue(0);
     tagCount.mockResolvedValue(0);
 
-    await expect(guard.assertNoActiveEmbed({ movieId: 1 })).resolves.toBeUndefined();
+    await expect(
+      guard.assertNoActiveEmbed({ movieId: 1 }),
+    ).resolves.toBeUndefined();
   });
 
   it('keeps subtitleEmbed.busy when an embed is active even with a claimed item', async () => {

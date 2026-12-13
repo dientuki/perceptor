@@ -10,7 +10,10 @@ export class YoutubeCookiesResolver {
   constructor(private readonly cookies: YoutubeCookiesService) {}
 
   @UseGuards(AdminGuard)
-  @Query(() => YoutubeCookiesStatus, { name: 'youtubeCookiesStatus', description: 'Admin only.' })
+  @Query(() => YoutubeCookiesStatus, {
+    name: 'youtubeCookiesStatus',
+    description: 'Admin only.',
+  })
   youtubeCookiesStatus(): Promise<YoutubeCookiesStatus> {
     return this.cookies.status();
   }

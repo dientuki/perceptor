@@ -32,7 +32,10 @@ import {
   CatalogDescriptor,
   RegisteredCatalogRow,
 } from '@/media/catalog-descriptor';
-import { RefreshCatalogOutcome, TitleRefresh } from '@/media/entities/title-refresh.entity';
+import {
+  RefreshCatalogOutcome,
+  TitleRefresh,
+} from '@/media/entities/title-refresh.entity';
 
 const TMDB_CACHE_TTL_SECONDS = 60 * 60 * 24;
 
@@ -100,7 +103,13 @@ export class ShowsService implements MediaTypeService {
       skip: (current - 1) * size,
       take: size,
     });
-    return { items, totalCount, page: current, pageSize: size, totalPages: pages };
+    return {
+      items,
+      totalCount,
+      page: current,
+      pageSize: size,
+      totalPages: pages,
+    };
   }
 
   // Spec 009, NFR-2; Spec 043, REQ-4
@@ -348,8 +357,14 @@ export class ShowsService implements MediaTypeService {
     }
   }
 
-  private async syncCatalogFromTmdb(showId: number, tmdbId: number): Promise<void> {
-    const detail = (await this.tmdb.details(MEDIA_TYPE.SHOW, tmdbId)) as ShowDetail;
+  private async syncCatalogFromTmdb(
+    showId: number,
+    tmdbId: number,
+  ): Promise<void> {
+    const detail = (await this.tmdb.details(
+      MEDIA_TYPE.SHOW,
+      tmdbId,
+    )) as ShowDetail;
     const releaseDate = detail.firstAirDate || null;
     await this.prisma.show.update({
       where: { id: showId },
@@ -389,7 +404,13 @@ export class ShowsService implements MediaTypeService {
 
   async syncCatalogClaimed(showId: number, tmdbId: number): Promise<boolean> {
     const claimKey = this.hydrateClaimKey(tmdbId);
-    const claimed = await this.redis.set(claimKey, '1', 'EX', HYDRATE_CLAIM_TTL_SECONDS, 'NX');
+    const claimed = await this.redis.set(
+      claimKey,
+      '1',
+      'EX',
+      HYDRATE_CLAIM_TTL_SECONDS,
+      'NX',
+    );
     if (claimed !== 'OK') return false;
     try {
       await this.syncCatalogFromTmdb(showId, tmdbId);
@@ -410,15 +431,25 @@ export class ShowsService implements MediaTypeService {
 
     // Same key hydrate() claims, so a refresh and a hydration never overlap.
     const claimKey = this.hydrateClaimKey(tmdbId);
-    const claimed = await this.redis.set(claimKey, '1', 'EX', HYDRATE_CLAIM_TTL_SECONDS, 'NX');
-    if (claimed !== 'OK') throw i18nError.conflict(ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS);
+    const claimed = await this.redis.set(
+      claimKey,
+      '1',
+      'EX',
+      HYDRATE_CLAIM_TTL_SECONDS,
+      'NX',
+    );
+    if (claimed !== 'OK')
+      throw i18nError.conflict(ERROR_KEYS.MEDIA_REFRESH_IN_PROGRESS);
 
     try {
       let catalog = RefreshCatalogOutcome.DONE;
       try {
         await this.syncCatalogFromTmdb(id, tmdbId);
       } catch (err) {
-        console.error(`Error refreshing catalog for show tmdbId=${tmdbId}:`, err);
+        console.error(
+          `Error refreshing catalog for show tmdbId=${tmdbId}:`,
+          err,
+        );
         catalog = RefreshCatalogOutcome.FAILED;
       }
 
@@ -443,7 +474,10 @@ export class ShowsService implements MediaTypeService {
   }
 
   // Spec 067, NFR-2
-  async remove(id: number, userId: string): Promise<{ deleted: boolean; remainingOwners: number }> {
+  async remove(
+    id: number,
+    userId: string,
+  ): Promise<{ deleted: boolean; remainingOwners: number }> {
     const show = await this.findOneFromDb(id, userId);
     if (!show) throw i18nError.notFound(ERROR_KEYS.SHOW_NOT_AVAILABLE);
 
@@ -461,7 +495,10 @@ export class ShowsService implements MediaTypeService {
   }
 
   // Spec 039, REQ-9
-  async findAudioMandatoryFor(userId: string, showId: number): Promise<boolean> {
+  async findAudioMandatoryFor(
+    userId: string,
+    showId: number,
+  ): Promise<boolean> {
     const row = await this.prisma.userShow.findUnique({
       where: { userId_showId: { userId, showId } },
     });
@@ -484,7 +521,10 @@ export class ShowsService implements MediaTypeService {
   }
 
   // Spec 137, REQ-5
-  async findAllowMissingOriginalAudioFor(userId: string, showId: number): Promise<boolean> {
+  async findAllowMissingOriginalAudioFor(
+    userId: string,
+    showId: number,
+  ): Promise<boolean> {
     const row = await this.prisma.userShow.findUnique({
       where: { userId_showId: { userId, showId } },
     });
@@ -513,7 +553,11 @@ export class ShowsService implements MediaTypeService {
   }
 
   // Spec 109, REQ-15
-  async setAutoAcquireFor(userId: string, showId: number, autoAcquire: boolean): Promise<boolean> {
+  async setAutoAcquireFor(
+    userId: string,
+    showId: number,
+    autoAcquire: boolean,
+  ): Promise<boolean> {
     await this.prisma.userShow.update({
       where: { userId_showId: { userId, showId } },
       data: { autoAcquire },
@@ -580,7 +624,9 @@ export class ShowsService implements MediaTypeService {
   }
 
   private async getCachedShow(tmdbId: number): Promise<MediaSearchResult> {
-    const raw = await this.redis.get(this.catalogSearch.cacheKey('show', tmdbId));
+    const raw = await this.redis.get(
+      this.catalogSearch.cacheKey('show', tmdbId),
+    );
     if (raw) return JSON.parse(raw) as MediaSearchResult;
 
     const fetched = await this.fetchShowFromTMDB(tmdbId);

@@ -1,4 +1,7 @@
-import { MusicMetadataBackfillService, MAX_CONSECUTIVE_FAILURES } from './music-metadata-backfill.service';
+import {
+  MusicMetadataBackfillService,
+  MAX_CONSECUTIVE_FAILURES,
+} from './music-metadata-backfill.service';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { MusicEnrichmentService } from './music-enrichment.service';
@@ -8,7 +11,12 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { musicBrainzError } from '@/clients/musicbrainz/errors';
-import { MbArtist, MbGenre, MbReleaseDetail, MbReleaseGroup } from '@/clients/musicbrainz/types';
+import {
+  MbArtist,
+  MbGenre,
+  MbReleaseDetail,
+  MbReleaseGroup,
+} from '@/clients/musicbrainz/types';
 import { TrackArtistLinksService } from './track-artist-links.service';
 
 interface AlbumRow {
@@ -50,14 +58,26 @@ class FakePrisma {
   musicAlbum = {
     findMany: jest.fn(async () =>
       this.albums
-        .filter((a) => a.metadataBackfilledAt === null && a.tracksSyncedAt !== null)
+        .filter(
+          (a) => a.metadataBackfilledAt === null && a.tracksSyncedAt !== null,
+        )
         .sort((a, b) => a.id - b.id)
         .map((a) => ({ ...a, artist: { mbid: ARTISTS[a.artistId] } })),
     ),
     updateMany: jest.fn(
-      async ({ where, data }: { where: { id: number; metadataBackfilledAt: null }; data: { metadataBackfilledAt: Date } }) => {
-        const hit = this.albums.filter((a) => a.id === where.id && a.metadataBackfilledAt === null);
-        hit.forEach((a) => (a.metadataBackfilledAt = data.metadataBackfilledAt));
+      async ({
+        where,
+        data,
+      }: {
+        where: { id: number; metadataBackfilledAt: null };
+        data: { metadataBackfilledAt: Date };
+      }) => {
+        const hit = this.albums.filter(
+          (a) => a.id === where.id && a.metadataBackfilledAt === null,
+        );
+        hit.forEach(
+          (a) => (a.metadataBackfilledAt = data.metadataBackfilledAt),
+        );
         return { count: hit.length };
       },
     ),
@@ -65,9 +85,18 @@ class FakePrisma {
 
   musicTrack = {
     updateMany: jest.fn(
-      async ({ where, data }: { where: Omit<TrackRow, 'artistCredit' | 'artistMbids'>; data: Pick<TrackRow, 'artistCredit' | 'artistMbids'> }) => {
+      async ({
+        where,
+        data,
+      }: {
+        where: Omit<TrackRow, 'artistCredit' | 'artistMbids'>;
+        data: Pick<TrackRow, 'artistCredit' | 'artistMbids'>;
+      }) => {
         const hit = this.tracks.filter(
-          (t) => t.albumId === where.albumId && t.discNumber === where.discNumber && t.position === where.position,
+          (t) =>
+            t.albumId === where.albumId &&
+            t.discNumber === where.discNumber &&
+            t.position === where.position,
         );
         hit.forEach((t) => Object.assign(t, data));
         return { count: hit.length };
@@ -78,11 +107,13 @@ class FakePrisma {
   musicGenre = {
     createMany: jest.fn(async ({ data }: { data: { name: string }[] }) => {
       for (const { name } of data) {
-        if (!this.genres.some((g) => g.name === name)) this.genres.push({ id: this.genres.length + 1, name });
+        if (!this.genres.some((g) => g.name === name))
+          this.genres.push({ id: this.genres.length + 1, name });
       }
     }),
-    findMany: jest.fn(async ({ where }: { where: { name: { in: string[] } } }) =>
-      this.genres.filter((g) => where.name.in.includes(g.name)),
+    findMany: jest.fn(
+      async ({ where }: { where: { name: { in: string[] } } }) =>
+        this.genres.filter((g) => where.name.in.includes(g.name)),
     ),
   };
 
@@ -97,13 +128,34 @@ class FakePrisma {
   };
 
   musicAlbumGenre = {
-    upsert: jest.fn(async (args: UpsertArgs<'albumId'>) => upsertLink(this.albumGenres, args.create.albumId, args.create.genreId, args.update.votes)),
+    upsert: jest.fn(async (args: UpsertArgs<'albumId'>) =>
+      upsertLink(
+        this.albumGenres,
+        args.create.albumId,
+        args.create.genreId,
+        args.update.votes,
+      ),
+    ),
   };
 
   musicArtistGenre = {
-    upsert: jest.fn(async (args: UpsertArgs<'artistId'>) => upsertLink(this.artistGenres, args.create.artistId, args.create.genreId, args.update.votes)),
-    count: jest.fn(async ({ where }: { where: { artistId: number; votes: { gt: number } } }) =>
-      this.artistGenres.filter((l) => l.ownerId === where.artistId && l.votes > where.votes.gt).length,
+    upsert: jest.fn(async (args: UpsertArgs<'artistId'>) =>
+      upsertLink(
+        this.artistGenres,
+        args.create.artistId,
+        args.create.genreId,
+        args.update.votes,
+      ),
+    ),
+    count: jest.fn(
+      async ({
+        where,
+      }: {
+        where: { artistId: number; votes: { gt: number } };
+      }) =>
+        this.artistGenres.filter(
+          (l) => l.ownerId === where.artistId && l.votes > where.votes.gt,
+        ).length,
     ),
   };
 }
@@ -113,8 +165,15 @@ type UpsertArgs<K extends string> = {
   update: { votes: number };
 };
 
-function upsertLink(links: Link[], ownerId: number, genreId: number, votes: number): void {
-  const found = links.find((l) => l.ownerId === ownerId && l.genreId === genreId);
+function upsertLink(
+  links: Link[],
+  ownerId: number,
+  genreId: number,
+  votes: number,
+): void {
+  const found = links.find(
+    (l) => l.ownerId === ownerId && l.genreId === genreId,
+  );
   if (found) found.votes = votes;
   else links.push({ ownerId, genreId, votes });
 }
@@ -153,7 +212,10 @@ function release(mbid: string): MbReleaseDetail {
   };
 }
 
-function group(mbid: string, genres: MbGenre[] = [{ name: 'rock', votes: 7 }]): MbReleaseGroup {
+function group(
+  mbid: string,
+  genres: MbGenre[] = [{ name: 'rock', votes: 7 }],
+): MbReleaseGroup {
   return {
     mbid,
     title: 'x',
@@ -189,7 +251,11 @@ function artist(mbid: string): MbArtist {
 // discography of hundreds of albums (Spec 128, NFR-6 AC-16).
 describe('MusicMetadataBackfillService', () => {
   let prisma: FakePrisma;
-  let musicBrainz: { release: jest.Mock; releaseGroup: jest.Mock; artist: jest.Mock };
+  let musicBrainz: {
+    release: jest.Mock;
+    releaseGroup: jest.Mock;
+    artist: jest.Mock;
+  };
   let service: MusicMetadataBackfillService;
 
   beforeEach(() => {
@@ -217,7 +283,13 @@ describe('MusicMetadataBackfillService', () => {
   });
 
   function track(albumId: number): TrackRow {
-    const row = { albumId, discNumber: 1, position: 1, artistCredit: null, artistMbids: [] };
+    const row = {
+      albumId,
+      discNumber: 1,
+      position: 1,
+      artistCredit: null,
+      artistMbids: [],
+    };
     prisma.tracks.push(row);
     return row;
   }
@@ -247,9 +319,16 @@ describe('MusicMetadataBackfillService', () => {
 
     expect(await service.backfill()).toBe(1);
 
-    expect(musicBrainz.release).toHaveBeenCalledWith(prisma.albums[0].editionMbid);
-    expect(musicBrainz.releaseGroup).toHaveBeenCalledWith(prisma.albums[0].mbid);
-    expect(row).toMatchObject({ artistCredit: 'Cher feat. Christina Aguilera', artistMbids: ['a1', 'a2'] });
+    expect(musicBrainz.release).toHaveBeenCalledWith(
+      prisma.albums[0].editionMbid,
+    );
+    expect(musicBrainz.releaseGroup).toHaveBeenCalledWith(
+      prisma.albums[0].mbid,
+    );
+    expect(row).toMatchObject({
+      artistCredit: 'Cher feat. Christina Aguilera',
+      artistMbids: ['a1', 'a2'],
+    });
     expect(prisma.albumGenres).toEqual([{ ownerId: 1, genreId: 1, votes: 7 }]);
     expect(prisma.albums[0].metadataBackfilledAt).not.toBeNull();
   });
@@ -309,13 +388,16 @@ describe('MusicMetadataBackfillService', () => {
   });
 
   it('stops after consecutive failures, leaving the rest for the next boot', async () => {
-    for (let id = 1; id <= MAX_CONSECUTIVE_FAILURES + 2; id++) prisma.albums.push(album(id, 1));
+    for (let id = 1; id <= MAX_CONSECUTIVE_FAILURES + 2; id++)
+      prisma.albums.push(album(id, 1));
     musicBrainz.release.mockRejectedValue(musicBrainzError(503));
 
     expect(await service.backfill()).toBe(0);
 
     expect(musicBrainz.release).toHaveBeenCalledTimes(MAX_CONSECUTIVE_FAILURES);
-    expect(prisma.albums.every((a) => a.metadataBackfilledAt === null)).toBe(true);
+    expect(prisma.albums.every((a) => a.metadataBackfilledAt === null)).toBe(
+      true,
+    );
   });
 
   describe('the artist lookup', () => {
@@ -336,17 +418,24 @@ describe('MusicMetadataBackfillService', () => {
       await service.backfill();
 
       expect(musicBrainz.artist).toHaveBeenCalledWith(ARTISTS[2]);
-      expect(prisma.artistGenres).toEqual([{ ownerId: 2, genreId: 1, votes: 4 }]);
+      expect(prisma.artistGenres).toEqual([
+        { ownerId: 2, genreId: 1, votes: 4 },
+      ]);
     });
 
     it('is made once per artist in a pass, not once per album', async () => {
       prisma.albums.push(album(1, 2), album(2, 2), album(3, 2));
-      musicBrainz.artist.mockResolvedValue({ ...artist(ARTISTS[2]), genres: [] });
+      musicBrainz.artist.mockResolvedValue({
+        ...artist(ARTISTS[2]),
+        genres: [],
+      });
 
       await service.backfill();
 
       expect(musicBrainz.artist).toHaveBeenCalledTimes(1);
-      expect(prisma.albums.every((a) => a.metadataBackfilledAt !== null)).toBe(true);
+      expect(prisma.albums.every((a) => a.metadataBackfilledAt !== null)).toBe(
+        true,
+      );
     });
   });
 

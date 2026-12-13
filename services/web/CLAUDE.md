@@ -950,6 +950,10 @@ An album can also be acquired from a torrent. Every call goes through `src/actio
   `132`; not `infoHash != null`, which reads `null` once the torrent is retired and would hide the
   unmatched list): `DownloadRow` shows the torrent progress bar and speed, the picker button and a
   `<details>` list of `unmatchedFiles`. Controllability still keys on `infoHash != null`.
+  Since `165`, a non-empty `assignableFiles` swaps that list for `MusicTorrentManualMatch`: one track
+  select per file over the `not_in_torrent` children, a confirmation dialog warning that the length is
+  not compared, and `assignMusicTorrentFilesAction`; `web` decides no eligibility and the track row
+  shows "Asignado a mano" when `matchedByHand`.
   `MusicTrackDownloadRow` shows the parent's `downloadProgress` while a track is still
   `QUEUED`/`DOWNLOADING`/`PAUSED` (before the scan). The stored keys render through
   `DownloadErrorLine`.

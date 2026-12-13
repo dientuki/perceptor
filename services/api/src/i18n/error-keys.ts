@@ -49,7 +49,8 @@ export const ERROR_KEYS = {
   MUSIC_NOT_FOUND: 'error.music.not_found',
   MUSIC_NOT_AVAILABLE: 'error.music.not_available',
   // Spec 145, REQ-10
-  MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS: 'error.music.discography_refresh_in_progress',
+  MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS:
+    'error.music.discography_refresh_in_progress',
   MUSIC_EDITION_NOT_IN_ALBUM: 'error.music.edition_not_in_album',
   MUSIC_EDITION_UNSUPPORTED: 'error.music.edition_unsupported',
   // Spec 148, REQ-9
@@ -151,6 +152,14 @@ export const ERROR_KEYS = {
   MUSIC_SCAN_FAILED: 'error.music.scan_failed',
   MUSIC_SCAN_INTERRUPTED: 'error.music.scan_interrupted',
   MUSIC_NOT_IN_TORRENT: 'error.music.not_in_torrent',
+  // Spec 165
+  MUSIC_MANUAL_MATCH_UNAVAILABLE: 'error.music.manual_match_unavailable',
+  MUSIC_MANUAL_MATCH_INVALID: 'error.music.manual_match_invalid',
+  MUSIC_MANUAL_MATCH_FILE_UNAVAILABLE:
+    'error.music.manual_match_file_unavailable',
+  MUSIC_MANUAL_MATCH_TRACK_UNAVAILABLE:
+    'error.music.manual_match_track_unavailable',
+  MUSIC_TORRENT_FILE_GONE: 'error.music.torrent_file_gone',
   // Spec 147, REQ-4 REQ-7
   MUSIC_ALBUM_REPLACE_REQUIRED: 'error.music.album_replace_required',
   MUSIC_UPLOAD_NOT_AUDIO: 'error.music.upload_not_audio',

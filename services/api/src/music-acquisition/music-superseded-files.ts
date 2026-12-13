@@ -25,7 +25,12 @@ export async function dropSupersededFiles(
   keptPath: string,
 ): Promise<void> {
   const superseded = await prisma.musicTrackDownload.findMany({
-    where: { trackId, id: { not: keepId }, discardedAt: { not: null }, relativePath: { not: null } },
+    where: {
+      trackId,
+      id: { not: keepId },
+      discardedAt: { not: null },
+      relativePath: { not: null },
+    },
     select: {
       id: true,
       relativePath: true,

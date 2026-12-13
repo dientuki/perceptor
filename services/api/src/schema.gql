@@ -281,6 +281,20 @@ type MusicTrackDownload {
   While this track is converted but its filing waits for the album's MusicBrainz enrichment (157), the moment the wait ends at the latest. Null otherwise.
   """
   filingHeldUntil: DateTime
+
+  """The track's own catalog duration, for the manual match (165 REQ-3)."""
+  trackDurationMs: Int
+
+  """True when an owner assigned this row's file by hand (165 REQ-5)."""
+  matchedByHand: Boolean!
+}
+
+type MusicUnmatchedFile {
+  """Relative to the source's folder, as in Download.unmatchedFiles."""
+  path: String!
+
+  """Null for a source scanned before 165."""
+  durationMs: Int
 }
 
 type Download {
@@ -325,6 +339,11 @@ type Download {
   Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.
   """
   unmatchedFiles: [String!]!
+
+  """
+  The unmatched files a manual match may offer (165 REQ-2): music torrent sources only, disc images left out, in the order of unmatchedFiles. Empty otherwise.
+  """
+  assignableFiles: [MusicUnmatchedFile!]!
 
   """
   Titles of the other albums sharing this music torrent (REQ-8). Empty otherwise.
@@ -2708,6 +2727,11 @@ type Mutation {
   """
   setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
 
+  """
+  Owner only. Assigns unmatched files of a music torrent source to its not_in_torrent tracks, all or nothing (165).
+  """
+  assignMusicTorrentFiles(mediaSourceId: Int!, assignments: [MusicTorrentFileAssignmentInput!]!): Download!
+
   """Service principal only."""
   musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
   musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!
@@ -3176,6 +3200,16 @@ input MusicTorrentFolderAlbumInput {
   """
   folder: String!
   albumId: Int
+}
+
+input MusicTorrentFileAssignmentInput {
+  """
+  A path from the source's unmatched files, relative to the release folder.
+  """
+  path: String!
+
+  """A MusicTrack id whose row on this source reads not_in_torrent."""
+  trackId: Int!
 }
 
 input MusicScannedFileInput {

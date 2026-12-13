@@ -36,7 +36,9 @@ export function parseSpotifyReference(input: string): SpotifyReference | null {
   if (url.username || url.password || url.port) return null;
 
   const match = PATH.exec(url.pathname);
-  return match ? { kind: match[1] as SpotifyReferenceKind, id: match[2] } : null;
+  return match
+    ? { kind: match[1] as SpotifyReferenceKind, id: match[2] }
+    : null;
 }
 
 // Spec 129, REQ-1

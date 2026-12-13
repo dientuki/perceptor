@@ -37,7 +37,9 @@ export class LanguagesService {
       iso2Counts.set(row.iso2, (iso2Counts.get(row.iso2) ?? 0) + 1);
     }
     return rows
-      .filter((row) => !(row.tag === row.iso2 && (iso2Counts.get(row.iso2) ?? 0) > 1))
+      .filter(
+        (row) => !(row.tag === row.iso2 && (iso2Counts.get(row.iso2) ?? 0) > 1),
+      )
       .map((row) => ({
         id: row.id,
         tag: row.tag,
@@ -115,10 +117,17 @@ export class LanguagesService {
     const languageIds = await this.validateAndResolveLanguageIds(tags);
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.userMovieLanguage.deleteMany({ where: { userId, movieId, kind } });
+      await tx.userMovieLanguage.deleteMany({
+        where: { userId, movieId, kind },
+      });
       if (languageIds.length > 0) {
         await tx.userMovieLanguage.createMany({
-          data: languageIds.map((languageId) => ({ userId, movieId, kind, languageId })),
+          data: languageIds.map((languageId) => ({
+            userId,
+            movieId,
+            kind,
+            languageId,
+          })),
         });
       }
     });
@@ -155,7 +164,12 @@ export class LanguagesService {
       await tx.userShowLanguage.deleteMany({ where: { userId, showId, kind } });
       if (languageIds.length > 0) {
         await tx.userShowLanguage.createMany({
-          data: languageIds.map((languageId) => ({ userId, showId, kind, languageId })),
+          data: languageIds.map((languageId) => ({
+            userId,
+            showId,
+            kind,
+            languageId,
+          })),
         });
       }
     });
@@ -211,7 +225,9 @@ export class LanguagesService {
 
   // Spec 110, REQ-3
   async regionalVariantIso3s(): Promise<Set<string>> {
-    const rows = await this.prisma.language.findMany({ select: { tag: true, iso3: true } });
+    const rows = await this.prisma.language.findMany({
+      select: { tag: true, iso3: true },
+    });
     return variantIso3sOf(rows);
   }
 
@@ -232,11 +248,17 @@ export class LanguagesService {
 }
 
 // Spec 110, REQ-3
-function variantIso3sOf(rows: Array<{ tag: string; iso3: string }>): Set<string> {
+function variantIso3sOf(
+  rows: Array<{ tag: string; iso3: string }>,
+): Set<string> {
   const regionCounts = new Map<string, number>();
   for (const row of rows) {
     if (!row.tag.includes('-')) continue;
     regionCounts.set(row.iso3, (regionCounts.get(row.iso3) ?? 0) + 1);
   }
-  return new Set(Array.from(regionCounts).filter(([, count]) => count >= 2).map(([iso3]) => iso3));
+  return new Set(
+    Array.from(regionCounts)
+      .filter(([, count]) => count >= 2)
+      .map(([iso3]) => iso3),
+  );
 }

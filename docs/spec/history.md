@@ -23,6 +23,15 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-13: `165-music-torrent-manual-match` (code complete; AC-2 and AC-10 seen, the rest of the live pass not run)
+
+- `api`: migration `20261213210000_165_music_torrent_manual_match` written by hand (two `ALTER TABLE`s, no DB available, so `migrate status` not run); `tsc` 0 errors; `NODE_OPTIONS=--experimental-vm-modules jest`: 232 of 234 suites, 4237 of 4257 tests pass. The two failing suites (`auth/session.service.spec.ts`, `uploads/upload-tickets.service.spec.ts`) are Redis-backed and time out in the throwaway container; not re-run on a clean tree. New: `unmatched-facts.spec.ts` (5), `music-torrent-manual-match.spec.ts` (20), 14 in `music-download.projection.spec.ts`, 1 in `music-torrent-scan.spec.ts`. `bin/comments api` PASS (4737). `eslint` not clean (existing prettier and `no-unsafe-*` noise, same kind as neighbouring specs).
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1720 keys); comments gate PASS (899); Biome clean on touched files (installed 2.2.0 vs `biome.json` 2.6.10, 134 errors repo-wide, not examined).
+- `src/schema.gql` diff: +34 lines, no removals; matches the spec's contract delta.
+- Dev stack later that day: `migrate status` 100 migrations, up to date; `bin/npm api run test` 234 suites, 4257 tests, all passing (the two Redis suites that timed out in the throwaway container pass there), so AC-10 ticked. `bin/npm api run lint` fails with 3290 problems, same kind as before the change.
+- Live pass with a synthetic fixture (album 990059, source 171, two generated FLAC tones, rows inserted by hand): the selector showed the files with durations from the stored facts and offered only the two `not_in_torrent` tracks; the confirm dialog and the assignment worked; both rows `matchedByHand`, `ENCODING` to filed `.opus` under `Music-dev`, tracks `COMPLETED`, unmatched list and facts emptied, `PERCEPTOR_SOURCE` pointing at the two files (AC-2). The fixture did not come from a real scan, so AC-3 (facts written by `scanned`) is only unit-tested.
+- Not run live: AC-1 (needs a release on ptor), AC-3, AC-4 to AC-9 (unit-tested only).
+
 ## 2026-12-13: `164-remove-music-isrc` (code complete; live manual pass not run)
 
 - `api`: migration `20261213120000_remove_music_track_isrcs` applied (`migrate status`: 98 migrations, up to date); `music_tracks` 510 rows before and after, no `isrcs` column (AC-6); `tsc` 0 errors; jest 234 suites, 4257 tests passed (new `music/edition-switch-target.spec.ts`); `bin/comments api` PASS.

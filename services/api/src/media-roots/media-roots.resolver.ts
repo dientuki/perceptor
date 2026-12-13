@@ -8,7 +8,8 @@ export class MediaRootsResolver {
 
   @Query(() => [MediaRoot], {
     name: 'mediaRoots',
-    description: 'Raíces de media declaradas por .env (descargas, biblioteca) — la UI arma "hostPath + segmento" con esto, nunca una ruta de container.',
+    description:
+      'Raíces de media declaradas por .env (descargas, biblioteca) — la UI arma "hostPath + segmento" con esto, nunca una ruta de container.',
   })
   async mediaRoots() {
     return this.mediaRootsService.getRoots();

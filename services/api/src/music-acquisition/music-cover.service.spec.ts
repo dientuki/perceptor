@@ -1,4 +1,11 @@
-import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
@@ -19,7 +26,12 @@ import {
 // real mkdtemp downloads root because reuse is decided by which files exist on
 // disk; only the network (fetch) is mocked.
 describe('MusicCoverService', () => {
-  const ALBUM = { id: 42, mbid: 'rg-mbid', editionMbid: 'release-mbid', coverOriginalUrl: null };
+  const ALBUM = {
+    id: 42,
+    mbid: 'rg-mbid',
+    editionMbid: 'release-mbid',
+    coverOriginalUrl: null,
+  };
   const RELEASE = 'https://coverartarchive.org/release/release-mbid';
   const GROUP = 'https://coverartarchive.org/release-group/rg-mbid';
 
@@ -29,21 +41,30 @@ describe('MusicCoverService', () => {
   let fetchMock: jest.SpyInstance;
 
   const stagingDir = () => join(downloadsRoot, '.perceptor', 'music-cover');
-  const staged = (tier: CoverTier) => join(downloadsRoot, stagedCoverPath(ALBUM.id, tier));
+  const staged = (tier: CoverTier) =>
+    join(downloadsRoot, stagedCoverPath(ALBUM.id, tier));
 
-  async function stage(tier: CoverTier, bytes = `staged-${tier}`): Promise<void> {
+  async function stage(
+    tier: CoverTier,
+    bytes = `staged-${tier}`,
+  ): Promise<void> {
     await mkdir(stagingDir(), { recursive: true });
     await writeFile(staged(tier), bytes);
   }
 
   function image(bytes: string): Response {
-    return new Response(bytes, { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    return new Response(bytes, {
+      status: 200,
+      headers: { 'content-type': 'image/jpeg' },
+    });
   }
 
   function serve(available: Record<string, string>): void {
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(
-        url in available ? image(available[url]) : new Response('nope', { status: 404 }),
+        url in available
+          ? image(available[url])
+          : new Response('nope', { status: 404 }),
       ),
     );
   }
@@ -55,10 +76,18 @@ describe('MusicCoverService', () => {
     downloadsRoot = join(baseDir, 'downloads');
     await mkdir(downloadsRoot, { recursive: true });
     const roots: MediaRootConfig[] = [
-      { id: 'downloads', label: 'Descargas', hostPath: '/host/downloads', containerPath: downloadsRoot },
+      {
+        id: 'downloads',
+        label: 'Descargas',
+        hostPath: '/host/downloads',
+        containerPath: downloadsRoot,
+      },
     ];
     const mediaRoots = new MediaRootsService(roots);
-    service = new MusicCoverService(mediaRoots, new MusicFilesService(mediaRoots));
+    service = new MusicCoverService(
+      mediaRoots,
+      new MusicFilesService(mediaRoots),
+    );
     fetchMock = jest.spyOn(global, 'fetch');
   });
 
@@ -133,7 +162,10 @@ describe('MusicCoverService', () => {
       });
 
       await expect(service.stage(ALBUM, 1500)).resolves.toBe(staged('1200'));
-      expect(requested()).toEqual([`${RELEASE}/front`, `${RELEASE}/front-1200`]);
+      expect(requested()).toEqual([
+        `${RELEASE}/front`,
+        `${RELEASE}/front-1200`,
+      ]);
       expect(await readdir(stagingDir())).toEqual(['42-1200.jpg']);
     });
 
@@ -141,7 +173,10 @@ describe('MusicCoverService', () => {
       fetchMock.mockImplementation((url: string) =>
         Promise.resolve(
           url === `${RELEASE}/front-500`
-            ? new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } })
+            ? new Response('<html>', {
+                status: 200,
+                headers: { 'content-type': 'text/html' },
+              })
             : url === `${RELEASE}/front-250`
               ? image('release-250')
               : new Response('nope', { status: 404 }),
@@ -202,7 +237,9 @@ describe('MusicCoverService', () => {
       serve({ [`${RELEASE}/front`]: 'release-original' });
       fetchMock.mockClear();
 
-      await expect(service.stage(ALBUM, 1500)).resolves.toBe(staged('original'));
+      await expect(service.stage(ALBUM, 1500)).resolves.toBe(
+        staged('original'),
+      );
       expect(requested()).toEqual([`${RELEASE}/front`]);
     });
 
@@ -281,9 +318,9 @@ describe('MusicCoverService', () => {
     it('is fetched after every Cover Art Archive candidate missed', async () => {
       serve({ [OTHER]: 'apple' });
 
-      await expect(service.stage({ ...ALBUM, coverOriginalUrl: OTHER }, 500)).resolves.toBe(
-        staged('original'),
-      );
+      await expect(
+        service.stage({ ...ALBUM, coverOriginalUrl: OTHER }, 500),
+      ).resolves.toBe(staged('original'));
       expect(requested()).toHaveLength(5);
       expect(requested().at(-1)).toBe(OTHER);
     });
@@ -305,7 +342,15 @@ describe('MusicCoverService', () => {
       serve({ [OTHER]: 'apple' });
 
       await expect(
-        service.stage({ id: ALBUM.id, mbid: null, editionMbid: null, coverOriginalUrl: OTHER }, 500),
+        service.stage(
+          {
+            id: ALBUM.id,
+            mbid: null,
+            editionMbid: null,
+            coverOriginalUrl: OTHER,
+          },
+          500,
+        ),
       ).resolves.toBe(staged('original'));
       expect(requested()).toEqual([OTHER]);
     });
@@ -313,7 +358,8 @@ describe('MusicCoverService', () => {
 
   describe('drop', () => {
     it('deletes every tier and the legacy name', async () => {
-      for (const tier of ['250', '500', '1200', 'original'] as const) await stage(tier);
+      for (const tier of ['250', '500', '1200', 'original'] as const)
+        await stage(tier);
       await writeFile(join(stagingDir(), '42.jpg'), 'legacy');
       await writeFile(join(stagingDir(), '43-500.jpg'), 'other album');
 

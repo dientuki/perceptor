@@ -13,7 +13,8 @@ export class FfprobeLogsResolver {
   @AllowService()
   @Mutation(() => FfprobeLog, {
     name: 'recordFfprobe',
-    description: 'The worker reports one raw ffprobe payload before an encode starts',
+    description:
+      'The worker reports one raw ffprobe payload before an encode starts',
   })
   async recordFfprobe(
     @Args('file') file: string,
@@ -28,7 +29,8 @@ export class FfprobeLogsResolver {
     description: 'List recorded ffprobe payloads, newest first',
   })
   async ffprobeLogs(
-    @Args('file', { type: () => String, nullable: true }) file: string | undefined,
+    @Args('file', { type: () => String, nullable: true })
+    file: string | undefined,
     @Args('take', { type: () => Int, defaultValue: 50 }) take: number,
     @Args('skip', { type: () => Int, defaultValue: 0 }) skip: number,
   ): Promise<FfprobeLog[]> {
@@ -40,7 +42,9 @@ export class FfprobeLogsResolver {
     name: 'ffprobeLog',
     description: 'Fetch one recorded ffprobe payload by id',
   })
-  async ffprobeLog(@Args('id', { type: () => Int }) id: number): Promise<FfprobeLog> {
+  async ffprobeLog(
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<FfprobeLog> {
     return this.ffprobeLogsService.findOne(id);
   }
 
@@ -49,7 +53,9 @@ export class FfprobeLogsResolver {
     name: 'deleteFfprobeLog',
     description: 'Delete one recorded ffprobe payload by id',
   })
-  async deleteFfprobeLog(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
+  async deleteFfprobeLog(
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
     return this.ffprobeLogsService.remove(id);
   }
 }

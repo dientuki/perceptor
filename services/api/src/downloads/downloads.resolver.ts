@@ -53,20 +53,25 @@ export class DownloadsResolver {
   }
 
   @Query(() => [Download], { name: 'downloads' })
-  async downloads(@CurrentUser() principal: AuthPrincipal): Promise<Download[]> {
+  async downloads(
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<Download[]> {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.downloadsService.downloads(userId);
   }
 
   @Query(() => Int, { name: 'activeDownloadCount' })
-  async activeDownloadCount(@CurrentUser() principal: AuthPrincipal): Promise<number> {
+  async activeDownloadCount(
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<number> {
     const userId = principal.type === 'user' ? principal.id : '';
     return this.downloadsService.activeDownloadCount(userId);
   }
 
   @Mutation(() => Download, {
     name: 'downloadStart',
-    description: 'Reanuda un torrent en el cliente de torrents (resume, no force start)',
+    description:
+      'Reanuda un torrent en el cliente de torrents (resume, no force start)',
   })
   async downloadStart(
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
@@ -95,7 +100,8 @@ export class DownloadsResolver {
   // of each other's arguments.
   @Mutation(() => Boolean, {
     name: 'downloadDelete',
-    description: 'Borra un torrent del cliente de torrents junto con sus archivos, y su fila',
+    description:
+      'Borra un torrent del cliente de torrents junto con sus archivos, y su fila',
   })
   async downloadDelete(
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
@@ -121,7 +127,8 @@ export class DownloadsResolver {
   // Spec 097, REQ-11
   @Mutation(() => Download, {
     name: 'encodeJobStop',
-    description: 'Pausa un archivo de una fuente: cancela su codificación y lo deja detenido',
+    description:
+      'Pausa un archivo de una fuente: cancela su codificación y lo deja detenido',
   })
   async encodeJobStop(
     @Args('processJobId', { type: () => Int }) processJobId: number,
@@ -134,7 +141,8 @@ export class DownloadsResolver {
   // Spec 095, REQ-12
   @Mutation(() => Download, {
     name: 'encodeJobDiscard',
-    description: 'Descarta un archivo de una fuente: cancela su codificación y borra su entrada',
+    description:
+      'Descarta un archivo de una fuente: cancela su codificación y borra su entrada',
   })
   async encodeJobDiscard(
     @Args('processJobId', { type: () => Int }) processJobId: number,

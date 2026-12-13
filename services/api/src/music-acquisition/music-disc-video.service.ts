@@ -214,8 +214,7 @@ export class MusicDiscVideoService {
     });
     const needed = fed.some(
       (row) =>
-        row.convertedAt === null &&
-        !(row.status === 'ERROR' && !row.retryable),
+        row.convertedAt === null && !(row.status === 'ERROR' && !row.retryable),
     );
     if (needed) return;
     try {
@@ -308,7 +307,9 @@ export class MusicDiscVideoService {
         });
         await tx.mediaSource.updateMany({
           where: {
-            id: { in: [...new Set(held.map((target) => target.mediaSourceId))] },
+            id: {
+              in: [...new Set(held.map((target) => target.mediaSourceId))],
+            },
           },
           data: { errorKey: heldKey },
         });
@@ -356,7 +357,9 @@ export class MusicDiscVideoService {
   }
 
   private async liveRow(id: number) {
-    const row = await this.prisma.musicDiscVideoDownload.findUnique({ where: { id } });
+    const row = await this.prisma.musicDiscVideoDownload.findUnique({
+      where: { id },
+    });
     if (!row) throw gone();
     return row;
   }

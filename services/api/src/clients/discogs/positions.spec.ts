@@ -2,7 +2,11 @@ import { durationMs, parseTracklist } from './positions';
 import { DiscogsRawTrack } from './types';
 
 function tracklist(...positions: string[]): DiscogsRawTrack[] {
-  return positions.map((position, i) => ({ position, type_: 'track', title: `T${i + 1}` }));
+  return positions.map((position, i) => ({
+    position,
+    type_: 'track',
+    title: `T${i + 1}`,
+  }));
 }
 
 function numbers(list: DiscogsRawTrack[]): [number, number][] {
@@ -68,7 +72,9 @@ describe('parseTracklist', () => {
       { position: '3', type_: 'track', title: 'Outro' },
     ]);
 
-    expect(parsed.tracks.map((t) => [t.position, t.title, t.durationMs])).toEqual([
+    expect(
+      parsed.tracks.map((t) => [t.position, t.title, t.durationMs]),
+    ).toEqual([
       [1, 'Intro', null],
       [2, 'Suite', 210000],
       [3, 'Outro', null],
@@ -76,12 +82,16 @@ describe('parseTracklist', () => {
   });
 
   it('folds loose sub-tracks and keeps numbered ones under an index apart', () => {
-    expect(parseTracklist(tracklist('A1a', 'A1.b', 'A2')).tracks.map((t) => t.title)).toEqual([
-      'T1 / T2',
-      'T3',
-    ]);
+    expect(
+      parseTracklist(tracklist('A1a', 'A1.b', 'A2')).tracks.map((t) => t.title),
+    ).toEqual(['T1 / T2', 'T3']);
     const parsed = parseTracklist([
-      { position: '', type_: 'index', title: 'Symphony', sub_tracks: tracklist('1', '2') },
+      {
+        position: '',
+        type_: 'index',
+        title: 'Symphony',
+        sub_tracks: tracklist('1', '2'),
+      },
     ]);
     expect(parsed.tracks.map((t) => t.title)).toEqual(['T1', 'T2']);
   });
@@ -98,10 +108,8 @@ describe('parseTracklist', () => {
   });
 
   it('reads durations, leaving an empty one unknown', () => {
-    expect([durationMs('3:42'), durationMs('1:02:03'), durationMs('')]).toEqual([
-      222000,
-      3723000,
-      null,
-    ]);
+    expect([durationMs('3:42'), durationMs('1:02:03'), durationMs('')]).toEqual(
+      [222000, 3723000, null],
+    );
   });
 });

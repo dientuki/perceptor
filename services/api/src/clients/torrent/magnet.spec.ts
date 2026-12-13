@@ -17,14 +17,18 @@ function expectI18nKey(fn: () => unknown, key: ErrorKey): void {
     throw new Error('expected fn to throw');
   } catch (error) {
     expect(error).toBeInstanceOf(HttpException);
-    const response = (error as HttpException).getResponse() as { i18n?: { key: string } };
+    const response = (error as HttpException).getResponse() as {
+      i18n?: { key: string };
+    };
     expect(response.i18n?.key).toBe(key);
   }
 }
 
 describe('parseMagnet', () => {
   it('normalizes an uppercase hex infoHash to lowercase', () => {
-    const result = parseMagnet(`magnet:?xt=urn:btih:${HEX.toUpperCase()}&dn=Test`);
+    const result = parseMagnet(
+      `magnet:?xt=urn:btih:${HEX.toUpperCase()}&dn=Test`,
+    );
     expect(result.infoHash).toBe(HEX);
   });
 
@@ -48,7 +52,9 @@ describe('parseMagnet', () => {
   });
 
   it('decodes dn with encoded spaces and symbols', () => {
-    const result = parseMagnet(`magnet:?xt=urn:btih:${HEX}&dn=Dune+%282021%29+1080p`);
+    const result = parseMagnet(
+      `magnet:?xt=urn:btih:${HEX}&dn=Dune+%282021%29+1080p`,
+    );
     expect(result.displayName).toBe('Dune (2021) 1080p');
   });
 
@@ -69,7 +75,10 @@ describe('parseMagnet', () => {
   });
 
   it('rejects a magnet with no xt', () => {
-    expectI18nKey(() => parseMagnet('magnet:?dn=SinHash'), ERROR_KEYS.MAGNET_INVALID_INFOHASH);
+    expectI18nKey(
+      () => parseMagnet('magnet:?dn=SinHash'),
+      ERROR_KEYS.MAGNET_INVALID_INFOHASH,
+    );
   });
 
   it('rejects an infoHash with an invalid length', () => {

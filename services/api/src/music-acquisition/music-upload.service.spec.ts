@@ -37,7 +37,9 @@ describe('MusicUploadService', () => {
   const open = async (force = false) =>
     h.uploads.start(h.album.id, force, OWNER);
   const upload = async (session: { mediaSourceId: number }, name: string) => {
-    const source = h.prisma.rows('mediaSource', { id: session.mediaSourceId })[0];
+    const source = h.prisma.rows('mediaSource', {
+      id: session.mediaSourceId,
+    })[0];
     return h.writeDownloaded(join(source.downloadPath, name));
   };
 
@@ -120,9 +122,9 @@ describe('MusicUploadService', () => {
     it('refuses an empty folder with session_empty and leaves the session PENDING', async () => {
       const session = await open();
 
-      expect(await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER))).toBe(
-        ERROR_KEYS.UPLOAD_SESSION_EMPTY,
-      );
+      expect(
+        await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER)),
+      ).toBe(ERROR_KEYS.UPLOAD_SESSION_EMPTY);
 
       expect(sessions()[0].status).toBe('PENDING');
       expect(h.convertQueue.enqueueScan).not.toHaveBeenCalled();
@@ -132,9 +134,9 @@ describe('MusicUploadService', () => {
       const session = await open();
       await upload(session, 'cover.jpg');
 
-      expect(await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER))).toBe(
-        ERROR_KEYS.UPLOAD_SESSION_EMPTY,
-      );
+      expect(
+        await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER)),
+      ).toBe(ERROR_KEYS.UPLOAD_SESSION_EMPTY);
     });
 
     it('is refused during a retag with the session open and nothing cancelled or deleted', async () => {
@@ -148,14 +150,16 @@ describe('MusicUploadService', () => {
         requestedById: OWNER,
       });
 
-      expect(await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER))).toBe(
-        ERROR_KEYS.MUSIC_RETAG_RUNNING,
-      );
+      expect(
+        await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER)),
+      ).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
 
       expect(
         h.prisma.rows('mediaSource', { id: session.mediaSourceId })[0].status,
       ).toBe('PENDING');
-      expect(h.prisma.rows('mediaSource', { kind: 'YOUTUBE_MUSIC' })).toHaveLength(1);
+      expect(
+        h.prisma.rows('mediaSource', { kind: 'YOUTUBE_MUSIC' }),
+      ).toHaveLength(1);
       expect(h.queue.withdraw).not.toHaveBeenCalled();
       expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
       expect(h.convertQueue.enqueueScan).not.toHaveBeenCalled();
@@ -175,14 +179,16 @@ describe('MusicUploadService', () => {
       });
       expect(source.status).toBe('READY');
       expect(album.id).toBe(h.album.id);
-      expect(h.prisma.rows('mediaSource', { kind: 'YOUTUBE_MUSIC' })).toHaveLength(0);
+      expect(
+        h.prisma.rows('mediaSource', { kind: 'YOUTUBE_MUSIC' }),
+      ).toHaveLength(0);
       const rows = h.prisma.rows('musicTrackDownload', {
         mediaSourceId: source.id,
         discardedAt: null,
       });
-      expect(rows.map((row) => [row.trackId, row.status, row.progress])).toEqual(
-        h.tracks.map((track) => [track.id, 'DOWNLOADING', 1]),
-      );
+      expect(
+        rows.map((row) => [row.trackId, row.status, row.progress]),
+      ).toEqual(h.tracks.map((track) => [track.id, 'DOWNLOADING', 1]));
       const [run] = h.prisma.rows('musicAlbumClean');
       expect(run).toMatchObject({
         albumId: h.album.id,
@@ -201,9 +207,9 @@ describe('MusicUploadService', () => {
       await upload(session, '01.flac');
       await h.uploads.finish(session.mediaSourceId, OWNER);
 
-      expect(await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER))).toBe(
-        ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN,
-      );
+      expect(
+        await rejectionKey(h.uploads.finish(session.mediaSourceId, OWNER)),
+      ).toBe(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
       expect(h.convertQueue.enqueueScan).toHaveBeenCalledTimes(1);
     });
 
@@ -217,7 +223,9 @@ describe('MusicUploadService', () => {
       await upload(session, '01.flac');
       h.torrent.remove.mockRejectedValueOnce(new Error('down'));
 
-      await expect(h.uploads.finish(session.mediaSourceId, OWNER)).rejects.toBeDefined();
+      await expect(
+        h.uploads.finish(session.mediaSourceId, OWNER),
+      ).rejects.toBeDefined();
 
       expect(
         h.prisma.rows('mediaSource', { id: session.mediaSourceId })[0].status,
@@ -230,10 +238,7 @@ describe('MusicUploadService', () => {
   describe('an open session in the album page and in /downloads', () => {
     it('does not count as work in flight, so the files modal never warns about itself', async () => {
       await open();
-      const resolver = new MusicUploadResolver(
-        h.uploads,
-        h.replacer as MusicReplaceService,
-      );
+      const resolver = new MusicUploadResolver(h.uploads, h.replacer);
 
       expect(await resolver.acquisitionInFlight(h.album as never)).toBe(false);
       expect(await resolver.libraryFileCount(h.album as never)).toBe(0);
@@ -242,10 +247,7 @@ describe('MusicUploadService', () => {
     it('counts library files and a live row as what a replace would delete', async () => {
       h.track(h.tracks[0].id).filePath = 'Music/a.flac';
       await h.acquisition.acquireAlbum(h.album.id, OWNER);
-      const resolver = new MusicUploadResolver(
-        h.uploads,
-        h.replacer as MusicReplaceService,
-      );
+      const resolver = new MusicUploadResolver(h.uploads, h.replacer);
 
       expect(await resolver.libraryFileCount(h.album as never)).toBe(1);
       expect(await resolver.acquisitionInFlight(h.album as never)).toBe(true);
@@ -264,7 +266,9 @@ describe('MusicUploadService', () => {
       await h.acquisition.delete(source.id, OWNER);
 
       expect(sessions()).toHaveLength(0);
-      expect(existsSync(join(h.downloadsRoot, source.downloadPath))).toBe(false);
+      expect(existsSync(join(h.downloadsRoot, source.downloadPath))).toBe(
+        false,
+      );
       expect(h.track(h.tracks[0].id).filePath).toBe('Music/a.flac');
       expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
     });

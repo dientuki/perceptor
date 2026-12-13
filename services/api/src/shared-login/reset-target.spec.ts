@@ -8,18 +8,34 @@
  * leak a password hash to the terminal.
  */
 import { resolveAdminUsername } from './admin-username';
-import { decideSharedLogin, formatUserList, parseUserChoice } from './reset-target';
+import {
+  decideSharedLogin,
+  formatUserList,
+  parseUserChoice,
+} from './reset-target';
 
 describe('decideSharedLogin', () => {
   const env = { ADMIN_USER: 'operator' };
 
   it('refuses the shared login for a non-admin row that holds the ADMIN_USER name', () => {
-    const row = { username: 'operator', name: 'Mallory', isAdmin: false, isEnabled: true };
-    expect(decideSharedLogin(row, resolveAdminUsername(env))).toEqual({ shared: false });
+    const row = {
+      username: 'operator',
+      name: 'Mallory',
+      isAdmin: false,
+      isEnabled: true,
+    };
+    expect(decideSharedLogin(row, resolveAdminUsername(env))).toEqual({
+      shared: false,
+    });
   });
 
   it('grants the shared login to a renamed administrator under the ADMIN_USER login name', () => {
-    const row = { username: 'juan', name: 'Juan', isAdmin: true, isEnabled: true };
+    const row = {
+      username: 'juan',
+      name: 'Juan',
+      isAdmin: true,
+      isEnabled: true,
+    };
     expect(decideSharedLogin(row, resolveAdminUsername(env))).toEqual({
       shared: true,
       loginName: 'operator',
@@ -27,7 +43,12 @@ describe('decideSharedLogin', () => {
   });
 
   it('falls back to the admin login name when ADMIN_USER is unset or empty', () => {
-    const row = { username: 'juan', name: 'Juan', isAdmin: true, isEnabled: true };
+    const row = {
+      username: 'juan',
+      name: 'Juan',
+      isAdmin: true,
+      isEnabled: true,
+    };
     expect(decideSharedLogin(row, resolveAdminUsername({}))).toEqual({
       shared: true,
       loginName: 'admin',
@@ -37,9 +58,12 @@ describe('decideSharedLogin', () => {
 });
 
 describe('parseUserChoice', () => {
-  it.each(['', '0', 'abc', '1.5', '4', '-1', '1e0', '   '])('rejects %p out of 3 rows', (answer) => {
-    expect(parseUserChoice(answer, 3)).toBeNull();
-  });
+  it.each(['', '0', 'abc', '1.5', '4', '-1', '1e0', '   '])(
+    'rejects %p out of 3 rows',
+    (answer) => {
+      expect(parseUserChoice(answer, 3)).toBeNull();
+    },
+  );
 
   it('accepts a 1-based number and returns the 0-based index', () => {
     expect(parseUserChoice('1', 3)).toBe(0);
@@ -56,7 +80,12 @@ describe('formatUserList', () => {
   it('numbers rows from 1 and marks admin and disabled rows', () => {
     const lines = formatUserList([
       { username: 'juan', name: 'Juan', isAdmin: true, isEnabled: true },
-      { username: 'mallory', name: 'Mallory', isAdmin: false, isEnabled: false },
+      {
+        username: 'mallory',
+        name: 'Mallory',
+        isAdmin: false,
+        isEnabled: false,
+      },
       { username: 'bob', name: 'Bob', isAdmin: false, isEnabled: true },
     ]);
     expect(lines).toEqual([

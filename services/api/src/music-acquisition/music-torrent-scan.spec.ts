@@ -220,6 +220,20 @@ describe('MusicTorrentService completion and scan', () => {
       expect(h.convertQueue.enqueue).toHaveBeenCalledTimes(2);
     });
 
+    it('stores each unmatched file with its reported duration and whether it is an image', async () => {
+      const { source } = torrentSource('READY');
+
+      await h.torrents.scanned(source.id, [
+        flac('Album/01 Un millon de anos luz.flac', { trackTag: 1 }),
+        flac('Album/02 Hombre al agua.flac', { trackTag: 2 }),
+        flac('Album/04 Bonus.flac', { trackTag: 4, durationMs: 150_000 }),
+      ]);
+
+      expect(source.unmatchedFileFacts).toEqual([
+        { path: 'Album/04 Bonus.flac', durationMs: 150_000, image: false },
+      ]);
+    });
+
     it('ignores a discarded row, so the file it would have received stays unmatched', async () => {
       const { source } = torrentSource('READY');
       rowOf(2).discardedAt = new Date();
@@ -725,7 +739,9 @@ describe('MusicTorrentService on a torrent shared by two albums', () => {
             durationMs: 200_000,
           })),
         });
-      const report = () => [image(['Intro', h.tracks[1].title, h.tracks[2].title])];
+      const report = () => [
+        image(['Intro', h.tracks[1].title, h.tracks[2].title]),
+      ];
 
       await h.torrents.scanned(sourceA.id, report());
       await h.torrents.scanned(sourceB.id, report());

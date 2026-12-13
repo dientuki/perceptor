@@ -61,7 +61,9 @@ export class AuthResolver {
 
   // Spec 002, REQ-4
   @Public()
-  @Mutation(() => LoginResponse, { description: 'Inicia sesión y retorna un JWT' })
+  @Mutation(() => LoginResponse, {
+    description: 'Inicia sesión y retorna un JWT',
+  })
   async login(
     @Args('loginInput') loginInput: LoginInput,
   ): Promise<LoginResponse> {

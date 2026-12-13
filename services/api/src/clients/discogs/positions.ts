@@ -91,7 +91,9 @@ function entriesOf(tracklist: DiscogsRawTrack[]): Entry[] {
     if (raw.type_ === 'heading') continue;
     if (raw.type_ === 'index' || raw.sub_tracks?.length) {
       flush();
-      const subTracks = (raw.sub_tracks ?? []).filter((sub) => sub.type_ !== 'heading');
+      const subTracks = (raw.sub_tracks ?? []).filter(
+        (sub) => sub.type_ !== 'heading',
+      );
       entries.push(...fold(subTracks.map(entry), entry(raw)));
       continue;
     }
@@ -119,7 +121,8 @@ export function parseTracklist(tracklist: DiscogsRawTrack[]): DiscogsTracklist {
     } else if (single) {
       position = Number(single[1]);
     } else {
-      if (item.position !== '' && !VINYL_SIDE.test(item.position)) collision = true;
+      if (item.position !== '' && !VINYL_SIDE.test(item.position))
+        collision = true;
       position = (perDisc.get(discNumber) ?? 0) + 1;
     }
     perDisc.set(discNumber, (perDisc.get(discNumber) ?? 0) + 1);
@@ -132,7 +135,11 @@ export function parseTracklist(tracklist: DiscogsRawTrack[]): DiscogsTracklist {
 
   if (!collision) return { tracks, collision };
   return {
-    tracks: tracks.map((track, index) => ({ ...track, discNumber: 1, position: index + 1 })),
+    tracks: tracks.map((track, index) => ({
+      ...track,
+      discNumber: 1,
+      position: index + 1,
+    })),
     collision,
   };
 }

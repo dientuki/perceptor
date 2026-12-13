@@ -9,7 +9,13 @@ import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.mo
 
 // Spec 022, REQ-19; Spec 126, REQ-7 REQ-8
 @Module({
-  imports: [QueueModule, SettingsModule, MediaRootsModule, TitleStatusModule, MusicAcquisitionModule],
+  imports: [
+    QueueModule,
+    SettingsModule,
+    MediaRootsModule,
+    TitleStatusModule,
+    MusicAcquisitionModule,
+  ],
   providers: [DownloadsResolver, DownloadsService],
   exports: [DownloadsService],
 })

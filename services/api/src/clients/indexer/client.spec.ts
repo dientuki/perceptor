@@ -153,7 +153,8 @@ describe('ProwlarrClient.search — releases with no infoHash and no hash-bearin
     const duplicateFromAnotherIndexer = {
       ...limeTorrentsItem,
       guid: 'https://another-indexer.example/venom-19908172.html',
-      downloadUrl: 'https://another-indexer.example/download/19908172/venom.torrent',
+      downloadUrl:
+        'https://another-indexer.example/download/19908172/venom.torrent',
       seeders: 20,
       leechers: 5,
     };
@@ -204,7 +205,9 @@ describe('ProwlarrClient.search — releases with no infoHash and no hash-bearin
     expect(titles).toContain(limeTorrentsItem.title);
     expect(titles).toContain(otherItem.title);
     const otherResult = result.find((r) => r.title === otherItem.title);
-    expect(otherResult?.infoHash).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+    expect(otherResult?.infoHash).toBe(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    );
   });
 });
 
@@ -246,14 +249,12 @@ describe('ProwlarrClient.search — hash casing', () => {
       ok: true,
       status: 200,
       json: async () => [upperHashItem],
-    } as Response);
+    });
 
     const result = await client.search('dune part two');
 
     expect(result).toHaveLength(1);
-    expect(result[0].infoHash).toBe(
-      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-    );
+    expect(result[0].infoHash).toBe('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
     expect(result[0].id).toBe('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
   });
 });
@@ -369,33 +370,40 @@ describe('ProwlarrClient indexer management calls', () => {
     fetchSpy.mockRestore();
   });
 
-  it.each(calls)('%s rejects on a non-2xx carrying the upstream status', async (_n, call) => {
-    const res = failing(400);
-    fetchSpy.mockResolvedValue(res);
+  it.each(calls)(
+    '%s rejects on a non-2xx carrying the upstream status',
+    async (_n, call) => {
+      const res = failing(400);
+      fetchSpy.mockResolvedValue(res);
 
-    const error = await call(client).then(
-      () => null,
-      (e: unknown) => e,
-    );
+      const error = await call(client).then(
+        () => null,
+        (e: unknown) => e,
+      );
 
-    expect(error).toBeInstanceOf(IndexerHttpError);
-    expect((error as IndexerHttpError).upstreamStatus).toBe(400);
-    expect((error as IndexerHttpError).detail.length).toBeLessThanOrEqual(300);
-    expect(res.json).not.toHaveBeenCalled();
-  });
-
-  it.each(['getIndexerSchema', 'listIndexers', 'listTags', 'listAppProfiles'] as const)(
-    '%s rejects when a 200 body is not an array',
-    async (name) => {
-      fetchSpy.mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ message: 'nope' }),
-      });
-
-      await expect(client[name]()).rejects.toThrow('Could not reach the indexer');
+      expect(error).toBeInstanceOf(IndexerHttpError);
+      expect((error as IndexerHttpError).upstreamStatus).toBe(400);
+      expect((error as IndexerHttpError).detail.length).toBeLessThanOrEqual(
+        300,
+      );
+      expect(res.json).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    'getIndexerSchema',
+    'listIndexers',
+    'listTags',
+    'listAppProfiles',
+  ] as const)('%s rejects when a 200 body is not an array', async (name) => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ message: 'nope' }),
+    });
+
+    await expect(client[name]()).rejects.toThrow('Could not reach the indexer');
+  });
 
   it('createIndexer posts the JSON body and returns the created indexer', async () => {
     fetchSpy.mockResolvedValue({
@@ -404,7 +412,9 @@ describe('ProwlarrClient indexer management calls', () => {
       json: async () => ({ id: 5 }),
     });
 
-    await expect(client.createIndexer({ name: 'example-public' })).resolves.toEqual({ id: 5 });
+    await expect(
+      client.createIndexer({ name: 'example-public' }),
+    ).resolves.toEqual({ id: 5 });
 
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe('http://indexer:9696/api/v1/indexer');
@@ -421,7 +431,9 @@ describe('ProwlarrClient indexer management calls', () => {
 
     await expect(client.deleteIndexer(7)).resolves.toBeUndefined();
 
-    expect(fetchSpy.mock.calls[0][0]).toBe('http://indexer:9696/api/v1/indexer/7');
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      'http://indexer:9696/api/v1/indexer/7',
+    );
     expect(fetchSpy.mock.calls[0][1].method).toBe('DELETE');
     expect(json).not.toHaveBeenCalled();
   });

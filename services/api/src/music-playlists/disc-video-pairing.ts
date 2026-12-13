@@ -63,7 +63,10 @@ export function pairSegmentsWithTracks(
       };
     }
   }
-  return { ok: true, segments: segments.map((s) => ({ startMs: s.startMs, endMs: s.endMs })) };
+  return {
+    ok: true,
+    segments: segments.map((s) => ({ startMs: s.startMs, endMs: s.endMs })),
+  };
 }
 
 // Spec 162, REQ-19
@@ -95,7 +98,10 @@ export function validateReviewedSegments(
     previousEnd = endMs;
   }
   if (acceptOutOfWindow) {
-    return { ok: true, segments: segments.map((s) => ({ startMs: s.startMs, endMs: s.endMs })) };
+    return {
+      ok: true,
+      segments: segments.map((s) => ({ startMs: s.startMs, endMs: s.endMs })),
+    };
   }
   return pairSegmentsWithTracks(segments, tracks);
 }
@@ -119,12 +125,18 @@ export function buildCatalogDurationSegments(
     segments.push({ startMs: cursor, endMs: cursor + durationMs });
     cursor += durationMs;
   }
-  const window = Math.max(CATALOG_SUM_WINDOW_FLOOR_MS, videoDurationMs * CATALOG_SUM_WINDOW_RATIO);
+  const window = Math.max(
+    CATALOG_SUM_WINDOW_FLOOR_MS,
+    videoDurationMs * CATALOG_SUM_WINDOW_RATIO,
+  );
   if (Math.abs(cursor - videoDurationMs) > window) {
     return {
       ok: false,
       key: ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_DURATION_MISMATCH,
-      params: { video: formatClock(videoDurationMs), tracks: formatClock(cursor) },
+      params: {
+        video: formatClock(videoDurationMs),
+        tracks: formatClock(cursor),
+      },
     };
   }
   return { ok: true, segments };

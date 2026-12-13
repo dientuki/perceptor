@@ -27,7 +27,8 @@ const artist = (
 ): Artist => ({
   id,
   discographySyncedAt: syncedDaysAgo === null ? null : daysAgo(syncedDaysAgo),
-  discographyAttemptedAt: attemptedDaysAgo === null ? null : daysAgo(attemptedDaysAgo),
+  discographyAttemptedAt:
+    attemptedDaysAgo === null ? null : daysAgo(attemptedDaysAgo),
   followers,
 });
 
@@ -38,11 +39,15 @@ function build(artists: Artist[]) {
       where.OR.some(({ discographySyncedAt: wanted }: any) =>
         wanted === null
           ? row.discographySyncedAt === null
-          : row.discographySyncedAt !== null && row.discographySyncedAt < wanted.lt,
+          : row.discographySyncedAt !== null &&
+            row.discographySyncedAt < wanted.lt,
       ));
   const prisma = {
     musicArtist: {
-      count: jest.fn(async ({ where }) => artists.filter((row) => matches(row, where)).length),
+      count: jest.fn(
+        async ({ where }) =>
+          artists.filter((row) => matches(row, where)).length,
+      ),
       findMany: jest.fn(async ({ where, orderBy }) => {
         const rows = artists.filter((row) => matches(row, where));
         rows.sort((a, b) => {
@@ -68,11 +73,13 @@ function build(artists: Artist[]) {
     syncDiscographyClaimed: jest.fn().mockResolvedValue(true),
   };
   const task = new RefreshArtistsTask(prisma as never, registration as never);
-  const read = () => registration.syncDiscographyClaimed.mock.calls.map(([id]) => id);
+  const read = () =>
+    registration.syncDiscographyClaimed.mock.calls.map(([id]) => id);
   return { task, registration, read };
 }
 
-const due = (count: number) => Array.from({ length: count }, (_, i) => artist(i + 1, 40));
+const due = (count: number) =>
+  Array.from({ length: count }, (_, i) => artist(i + 1, 40));
 
 describe('RefreshArtistsTask', () => {
   it.each([
@@ -113,7 +120,11 @@ describe('RefreshArtistsTask', () => {
   });
 
   it('sends an artist whose last read failed behind the ones waiting longer', async () => {
-    const { task, read } = build([artist(1, null, 1, 1), artist(2, 40), artist(3, null)]);
+    const { task, read } = build([
+      artist(1, null, 1, 1),
+      artist(2, 40),
+      artist(3, null),
+    ]);
 
     await task.run();
 
@@ -126,8 +137,14 @@ describe('RefreshArtistsTask', () => {
   });
 
   it('skips a held claim without counting it, taking the next due artist', async () => {
-    const { task, registration, read } = build([artist(1, 90), artist(2, 60), artist(3, 40)]);
-    registration.claimDiscography.mockImplementation(async (id: number) => id !== 1);
+    const { task, registration, read } = build([
+      artist(1, 90),
+      artist(2, 60),
+      artist(3, 40),
+    ]);
+    registration.claimDiscography.mockImplementation(
+      async (id: number) => id !== 1,
+    );
 
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 1 });
 
@@ -139,12 +156,16 @@ describe('RefreshArtistsTask', () => {
     async (mode) => {
       const { task, registration, read } = build(due(31));
       if (mode === 'throws') {
-        registration.syncDiscographyClaimed.mockRejectedValueOnce(new Error('catalog down'));
+        registration.syncDiscographyClaimed.mockRejectedValueOnce(
+          new Error('catalog down'),
+        );
       } else {
         registration.syncDiscographyClaimed.mockResolvedValueOnce(false);
       }
 
-      await expect(task.run()).rejects.toThrow('refresh_artists: 1 of 2 failed, 1 succeeded');
+      await expect(task.run()).rejects.toThrow(
+        'refresh_artists: 1 of 2 failed, 1 succeeded',
+      );
 
       expect(read()).toEqual([1, 2]);
     },

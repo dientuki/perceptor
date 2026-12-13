@@ -45,9 +45,11 @@ describe('LanguagesService — preference writes', () => {
       userShowLanguage: { deleteMany: jest.fn(), createMany: jest.fn() },
       userLanguagePreference: { deleteMany: jest.fn(), createMany: jest.fn() },
     };
-    transactionMock = jest.fn(async (callback: (tx: unknown) => Promise<void>) => {
-      await callback(tx);
-    });
+    transactionMock = jest.fn(
+      async (callback: (tx: unknown) => Promise<void>) => {
+        await callback(tx);
+      },
+    );
 
     const prisma = {
       language: { findMany: languageFindMany },
@@ -58,7 +60,10 @@ describe('LanguagesService — preference writes', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [LanguagesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        LanguagesService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
 
     service = module.get<LanguagesService>(LanguagesService);
@@ -74,9 +79,18 @@ describe('LanguagesService — preference writes', () => {
     {
       name: 'setMoviePreferredTrackLanguagesFor (user + movie + kind)',
       call: (tags: string[]) =>
-        service.setMoviePreferredTrackLanguagesFor('user-1', 42, LanguageTrackKind.AUDIO, tags),
+        service.setMoviePreferredTrackLanguagesFor(
+          'user-1',
+          42,
+          LanguageTrackKind.AUDIO,
+          tags,
+        ),
       txModel: () => tx.userMovieLanguage,
-      expectedDeleteWhere: { userId: 'user-1', movieId: 42, kind: LanguageTrackKind.AUDIO },
+      expectedDeleteWhere: {
+        userId: 'user-1',
+        movieId: 42,
+        kind: LanguageTrackKind.AUDIO,
+      },
       expectedCreateRow: (languageId: number) => ({
         userId: 'user-1',
         movieId: 42,
@@ -87,9 +101,18 @@ describe('LanguagesService — preference writes', () => {
     {
       name: 'setShowPreferredTrackLanguagesFor (user + show + kind)',
       call: (tags: string[]) =>
-        service.setShowPreferredTrackLanguagesFor('user-1', 7, LanguageTrackKind.AUDIO, tags),
+        service.setShowPreferredTrackLanguagesFor(
+          'user-1',
+          7,
+          LanguageTrackKind.AUDIO,
+          tags,
+        ),
       txModel: () => tx.userShowLanguage,
-      expectedDeleteWhere: { userId: 'user-1', showId: 7, kind: LanguageTrackKind.AUDIO },
+      expectedDeleteWhere: {
+        userId: 'user-1',
+        showId: 7,
+        kind: LanguageTrackKind.AUDIO,
+      },
       expectedCreateRow: (languageId: number) => ({
         userId: 'user-1',
         showId: 7,
@@ -107,9 +130,14 @@ describe('LanguagesService — preference writes', () => {
         await target.call(['es', 'en']);
 
         const model = target.txModel();
-        expect(model.deleteMany).toHaveBeenCalledWith({ where: target.expectedDeleteWhere });
+        expect(model.deleteMany).toHaveBeenCalledWith({
+          where: target.expectedDeleteWhere,
+        });
         expect(model.createMany).toHaveBeenCalledWith({
-          data: [target.expectedCreateRow(spanish.id), target.expectedCreateRow(english.id)],
+          data: [
+            target.expectedCreateRow(spanish.id),
+            target.expectedCreateRow(english.id),
+          ],
         });
         // Verified to fail without the transaction: if deleteMany/createMany
         // ran outside `$transaction`, this call would never have happened
@@ -121,7 +149,9 @@ describe('LanguagesService — preference writes', () => {
         await target.call([]);
 
         const model = target.txModel();
-        expect(model.deleteMany).toHaveBeenCalledWith({ where: target.expectedDeleteWhere });
+        expect(model.deleteMany).toHaveBeenCalledWith({
+          where: target.expectedDeleteWhere,
+        });
         expect(model.createMany).not.toHaveBeenCalled();
         // languages.findMany must not run for an empty list — nothing to
         // validate against.
@@ -161,25 +191,45 @@ describe('LanguagesService — preference writes', () => {
     // Spec 021, T009
     languageFindMany.mockResolvedValue([spanish, english]);
 
-    await service.setPreferredTrackLanguagesFor('user-1', LanguageTrackKind.AUDIO, ['es']);
+    await service.setPreferredTrackLanguagesFor(
+      'user-1',
+      LanguageTrackKind.AUDIO,
+      ['es'],
+    );
 
     expect(tx.userLanguagePreference.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', kind: LanguageTrackKind.AUDIO },
     });
     expect(tx.userLanguagePreference.createMany).toHaveBeenCalledWith({
-      data: [{ userId: 'user-1', kind: LanguageTrackKind.AUDIO, languageId: spanish.id }],
+      data: [
+        {
+          userId: 'user-1',
+          kind: LanguageTrackKind.AUDIO,
+          languageId: spanish.id,
+        },
+      ],
     });
 
     tx.userLanguagePreference.deleteMany.mockClear();
     tx.userLanguagePreference.createMany.mockClear();
 
-    await service.setPreferredTrackLanguagesFor('user-1', LanguageTrackKind.SUBTITLE, ['en']);
+    await service.setPreferredTrackLanguagesFor(
+      'user-1',
+      LanguageTrackKind.SUBTITLE,
+      ['en'],
+    );
 
     expect(tx.userLanguagePreference.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', kind: LanguageTrackKind.SUBTITLE },
     });
     expect(tx.userLanguagePreference.createMany).toHaveBeenCalledWith({
-      data: [{ userId: 'user-1', kind: LanguageTrackKind.SUBTITLE, languageId: english.id }],
+      data: [
+        {
+          userId: 'user-1',
+          kind: LanguageTrackKind.SUBTITLE,
+          languageId: english.id,
+        },
+      ],
     });
   });
 
@@ -187,13 +237,25 @@ describe('LanguagesService — preference writes', () => {
     // Spec 039, T002 NFR-3
     languageFindMany.mockResolvedValue([spanish, english]);
 
-    await service.setMoviePreferredTrackLanguagesFor('user-1', 42, LanguageTrackKind.AUDIO, ['es']);
+    await service.setMoviePreferredTrackLanguagesFor(
+      'user-1',
+      42,
+      LanguageTrackKind.AUDIO,
+      ['es'],
+    );
 
     expect(tx.userMovieLanguage.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', movieId: 42, kind: LanguageTrackKind.AUDIO },
     });
     expect(tx.userMovieLanguage.createMany).toHaveBeenCalledWith({
-      data: [{ userId: 'user-1', movieId: 42, kind: LanguageTrackKind.AUDIO, languageId: spanish.id }],
+      data: [
+        {
+          userId: 'user-1',
+          movieId: 42,
+          kind: LanguageTrackKind.AUDIO,
+          languageId: spanish.id,
+        },
+      ],
     });
 
     tx.userMovieLanguage.deleteMany.mockClear();
@@ -207,10 +269,21 @@ describe('LanguagesService — preference writes', () => {
     );
 
     expect(tx.userMovieLanguage.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1', movieId: 42, kind: LanguageTrackKind.SUBTITLE },
+      where: {
+        userId: 'user-1',
+        movieId: 42,
+        kind: LanguageTrackKind.SUBTITLE,
+      },
     });
     expect(tx.userMovieLanguage.createMany).toHaveBeenCalledWith({
-      data: [{ userId: 'user-1', movieId: 42, kind: LanguageTrackKind.SUBTITLE, languageId: english.id }],
+      data: [
+        {
+          userId: 'user-1',
+          movieId: 42,
+          kind: LanguageTrackKind.SUBTITLE,
+          languageId: english.id,
+        },
+      ],
     });
   });
 
@@ -218,25 +291,49 @@ describe('LanguagesService — preference writes', () => {
     // Spec 039, T002 NFR-3
     languageFindMany.mockResolvedValue([spanish, english]);
 
-    await service.setShowPreferredTrackLanguagesFor('user-1', 7, LanguageTrackKind.AUDIO, ['es']);
+    await service.setShowPreferredTrackLanguagesFor(
+      'user-1',
+      7,
+      LanguageTrackKind.AUDIO,
+      ['es'],
+    );
 
     expect(tx.userShowLanguage.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', showId: 7, kind: LanguageTrackKind.AUDIO },
     });
     expect(tx.userShowLanguage.createMany).toHaveBeenCalledWith({
-      data: [{ userId: 'user-1', showId: 7, kind: LanguageTrackKind.AUDIO, languageId: spanish.id }],
+      data: [
+        {
+          userId: 'user-1',
+          showId: 7,
+          kind: LanguageTrackKind.AUDIO,
+          languageId: spanish.id,
+        },
+      ],
     });
 
     tx.userShowLanguage.deleteMany.mockClear();
     tx.userShowLanguage.createMany.mockClear();
 
-    await service.setShowPreferredTrackLanguagesFor('user-1', 7, LanguageTrackKind.SUBTITLE, ['en']);
+    await service.setShowPreferredTrackLanguagesFor(
+      'user-1',
+      7,
+      LanguageTrackKind.SUBTITLE,
+      ['en'],
+    );
 
     expect(tx.userShowLanguage.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', showId: 7, kind: LanguageTrackKind.SUBTITLE },
     });
     expect(tx.userShowLanguage.createMany).toHaveBeenCalledWith({
-      data: [{ userId: 'user-1', showId: 7, kind: LanguageTrackKind.SUBTITLE, languageId: english.id }],
+      data: [
+        {
+          userId: 'user-1',
+          showId: 7,
+          kind: LanguageTrackKind.SUBTITLE,
+          languageId: english.id,
+        },
+      ],
     });
   });
 
@@ -255,8 +352,18 @@ describe('LanguagesService — preference writes', () => {
 
     expect(tx.userMovieLanguage.createMany).toHaveBeenCalledWith({
       data: [
-        { userId: 'user-1', movieId: 42, kind: LanguageTrackKind.AUDIO, languageId: portuguese.id },
-        { userId: 'user-1', movieId: 42, kind: LanguageTrackKind.AUDIO, languageId: spanish.id },
+        {
+          userId: 'user-1',
+          movieId: 42,
+          kind: LanguageTrackKind.AUDIO,
+          languageId: portuguese.id,
+        },
+        {
+          userId: 'user-1',
+          movieId: 42,
+          kind: LanguageTrackKind.AUDIO,
+          languageId: spanish.id,
+        },
       ],
     });
   });
@@ -265,7 +372,10 @@ describe('LanguagesService — preference writes', () => {
     // Spec 030, T005
     languageFindMany.mockResolvedValue([spanishLatam, spanishSpain]);
 
-    const ids = await service.validateAndResolveLanguageIds(['es-419', 'es-ES']);
+    const ids = await service.validateAndResolveLanguageIds([
+      'es-419',
+      'es-ES',
+    ]);
 
     expect(ids).toEqual([spanishLatam.id, spanishSpain.id]);
     expect(ids[0]).not.toBe(ids[1]);
@@ -306,13 +416,22 @@ describe('LanguagesService — findAll (pickable catalog)', () => {
     languageFindMany = jest.fn();
     const prisma = { language: { findMany: languageFindMany } };
     const module: TestingModule = await Test.createTestingModule({
-      providers: [LanguagesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        LanguagesService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
     service = module.get<LanguagesService>(LanguagesService);
   });
 
   it('omits the base `es` row while still returning every single-row language', async () => {
-    languageFindMany.mockResolvedValue([spanish, spanishLatam, spanishSpain, english, japanese]);
+    languageFindMany.mockResolvedValue([
+      spanish,
+      spanishLatam,
+      spanishSpain,
+      english,
+      japanese,
+    ]);
 
     const result = await service.findAll();
     const tags = result.map((row) => row.tag).sort();
@@ -334,29 +453,55 @@ describe('LanguagesService — findAll (pickable catalog)', () => {
 
   // Spec 110, REQ-3
   it('flags every row sharing an iso3 with two region-subtagged rows, and no other', async () => {
-    languageFindMany.mockResolvedValue([spanish, spanishLatam, spanishSpain, english, japanese]);
+    languageFindMany.mockResolvedValue([
+      spanish,
+      spanishLatam,
+      spanishSpain,
+      english,
+      japanese,
+    ]);
 
     const flags = Object.fromEntries(
-      (await service.findAll()).map((row) => [row.tag, row.hasRegionalVariants]),
+      (await service.findAll()).map((row) => [
+        row.tag,
+        row.hasRegionalVariants,
+      ]),
     );
 
-    expect(flags).toEqual({ 'es-419': true, 'es-ES': true, en: false, ja: false });
+    expect(flags).toEqual({
+      'es-419': true,
+      'es-ES': true,
+      en: false,
+      ja: false,
+    });
     expect(await service.regionalVariantIso3s()).toEqual(new Set(['spa']));
   });
 
   it('flags the base es row on the preference read path, where it is not filtered out', async () => {
-    languageFindMany.mockResolvedValue([spanish, spanishLatam, spanishSpain, english]);
+    languageFindMany.mockResolvedValue([
+      spanish,
+      spanishLatam,
+      spanishSpain,
+      english,
+    ]);
     const prisma = {
       language: { findMany: languageFindMany },
       userLanguagePreference: {
-        findMany: jest.fn().mockResolvedValue([{ language: spanish }, { language: english }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ language: spanish }, { language: english }]),
       },
     };
     const module = await Test.createTestingModule({
-      providers: [LanguagesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        LanguagesService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
 
-    const result = await module.get(LanguagesService).findPreferredTrackLanguagesFor('u1', 'AUDIO');
+    const result = await module
+      .get(LanguagesService)
+      .findPreferredTrackLanguagesFor('u1', 'AUDIO');
 
     expect(result.map((row) => [row.tag, row.hasRegionalVariants])).toEqual([
       ['es', true],
@@ -378,8 +523,18 @@ describe('LanguagesService — findTrackTitles (worker track-title catalog)', ()
   let languageFindMany: jest.Mock;
 
   const spanish = { tag: 'es', iso2: 'es', iso3: 'spa', trackTitle: 'Español' };
-  const spanishLatam = { tag: 'es-419', iso2: 'es', iso3: 'spa', trackTitle: null };
-  const spanishSpain = { tag: 'es-ES', iso2: 'es', iso3: 'spa', trackTitle: null };
+  const spanishLatam = {
+    tag: 'es-419',
+    iso2: 'es',
+    iso3: 'spa',
+    trackTitle: null,
+  };
+  const spanishSpain = {
+    tag: 'es-ES',
+    iso2: 'es',
+    iso3: 'spa',
+    trackTitle: null,
+  };
   const english = { tag: 'en', iso2: 'en', iso3: 'eng', trackTitle: 'English' };
   const japanese = { tag: 'ja', iso2: 'ja', iso3: 'jpn', trackTitle: '日本語' };
   const korean = { tag: 'ko', iso2: 'ko', iso3: 'kor', trackTitle: '한국어' };
@@ -389,7 +544,10 @@ describe('LanguagesService — findTrackTitles (worker track-title catalog)', ()
     languageFindMany = jest.fn();
     const prisma = { language: { findMany: languageFindMany } };
     const module: TestingModule = await Test.createTestingModule({
-      providers: [LanguagesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        LanguagesService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
     service = module.get<LanguagesService>(LanguagesService);
   });
@@ -404,8 +562,14 @@ describe('LanguagesService — findTrackTitles (worker track-title catalog)', ()
     // title". Seeded in reverse of the seed-file order on top of that — a
     // rule that picked "whichever row was seen last" rather than "the base
     // row" would still pass if the base row happened to be last.
-    const spanishLatamWithTitle = { ...spanishLatam, trackTitle: 'Español (LatAm)' };
-    const spanishSpainWithTitle = { ...spanishSpain, trackTitle: 'Español (España)' };
+    const spanishLatamWithTitle = {
+      ...spanishLatam,
+      trackTitle: 'Español (LatAm)',
+    };
+    const spanishSpainWithTitle = {
+      ...spanishSpain,
+      trackTitle: 'Español (España)',
+    };
     languageFindMany.mockResolvedValue([
       spanishSpainWithTitle,
       spanishLatamWithTitle,

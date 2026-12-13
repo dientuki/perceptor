@@ -24,7 +24,10 @@ export interface YoutubeReadHandler {
     read: YoutubePlaylistRead,
     report: YoutubePlaylistReadInput,
   ): Promise<void>;
-  applyVideo?(read: YoutubePlaylistRead, video: YoutubeVideoReadInput): Promise<void>;
+  applyVideo?(
+    read: YoutubePlaylistRead,
+    video: YoutubeVideoReadInput,
+  ): Promise<void>;
   failed?(read: YoutubePlaylistRead, errorKey: string): Promise<void>;
 }
 
@@ -50,7 +53,10 @@ export class YoutubePlaylistReadService {
     private readonly reports: MusicReportsService,
   ) {}
 
-  registerHandler(kind: YoutubePlaylistReadKind, handler: YoutubeReadHandler): void {
+  registerHandler(
+    kind: YoutubePlaylistReadKind,
+    handler: YoutubeReadHandler,
+  ): void {
     this.handlers.set(kind, handler);
   }
 
@@ -81,7 +87,9 @@ export class YoutubePlaylistReadService {
   }
 
   async details(id: number): Promise<YoutubePlaylistReadDetails> {
-    const row = await this.prisma.youtubePlaylistRead.findUnique({ where: { id } });
+    const row = await this.prisma.youtubePlaylistRead.findUnique({
+      where: { id },
+    });
     if (!row || row.state !== 'READING') throw gone();
     return {
       id: row.id,
@@ -91,8 +99,13 @@ export class YoutubePlaylistReadService {
     };
   }
 
-  async report(id: number, playlist: YoutubePlaylistReadInput): Promise<boolean> {
-    const row = await this.prisma.youtubePlaylistRead.findUnique({ where: { id } });
+  async report(
+    id: number,
+    playlist: YoutubePlaylistReadInput,
+  ): Promise<boolean> {
+    const row = await this.prisma.youtubePlaylistRead.findUnique({
+      where: { id },
+    });
     if (!row) throw gone();
     if (row.state !== 'READING') return true;
     const handler = this.handlers.get(row.kind);
@@ -106,8 +119,13 @@ export class YoutubePlaylistReadService {
   }
 
   // Spec 162, REQ-3
-  async reportVideo(id: number, video: YoutubeVideoReadInput): Promise<boolean> {
-    const row = await this.prisma.youtubePlaylistRead.findUnique({ where: { id } });
+  async reportVideo(
+    id: number,
+    video: YoutubeVideoReadInput,
+  ): Promise<boolean> {
+    const row = await this.prisma.youtubePlaylistRead.findUnique({
+      where: { id },
+    });
     if (!row) throw gone();
     if (row.state !== 'READING') return true;
     const handler = this.handlers.get(row.kind);
@@ -121,7 +139,9 @@ export class YoutubePlaylistReadService {
   }
 
   async reportFailed(id: number, errorKey: string): Promise<boolean> {
-    const row = await this.prisma.youtubePlaylistRead.findUnique({ where: { id } });
+    const row = await this.prisma.youtubePlaylistRead.findUnique({
+      where: { id },
+    });
     if (!row) throw gone();
     if (row.state !== 'READING') return true;
     if (BLOCKED_KEYS.includes(errorKey)) {
@@ -145,12 +165,19 @@ export class YoutubePlaylistReadService {
   ): Promise<boolean> {
     const { count } = await this.prisma.youtubePlaylistRead.updateMany({
       where: { id, state: 'READING' },
-      data: { state: 'FAILED', errorKey, errorParams: errorParams ?? Prisma.DbNull },
+      data: {
+        state: 'FAILED',
+        errorKey,
+        errorParams: errorParams ?? Prisma.DbNull,
+      },
     });
     return count > 0;
   }
 
-  async complete(id: number, data: { albumId?: number; replacedCount?: number } = {}): Promise<boolean> {
+  async complete(
+    id: number,
+    data: { albumId?: number; replacedCount?: number } = {},
+  ): Promise<boolean> {
     const { count } = await this.prisma.youtubePlaylistRead.updateMany({
       where: { id, state: 'READING' },
       data: { state: 'DONE', ...data },

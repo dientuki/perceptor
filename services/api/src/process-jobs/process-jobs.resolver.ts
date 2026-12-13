@@ -28,7 +28,9 @@ export class ProcessJobsResolver {
     name: 'encodeStarted',
     description: 'El worker avisa que arrancó a encodear un ProcessJob',
   })
-  async encodeStarted(@Args('processJobId', { type: () => Int }) processJobId: number) {
+  async encodeStarted(
+    @Args('processJobId', { type: () => Int }) processJobId: number,
+  ) {
     return this.processJobsService.encodeStarted(processJobId);
   }
 
@@ -42,7 +44,11 @@ export class ProcessJobsResolver {
     @Args('progress', { type: () => Int }) progress: number,
     @Args('speed', { type: () => Float, nullable: true }) speed?: number,
   ) {
-    return this.processJobsService.encodeProgress(processJobId, progress, speed);
+    return this.processJobsService.encodeProgress(
+      processJobId,
+      progress,
+      speed,
+    );
   }
 
   @AllowService()
@@ -55,7 +61,11 @@ export class ProcessJobsResolver {
     @Args('outputFilePath') outputFilePath: string,
     @Args('ffmpegCommand') ffmpegCommand: string,
   ) {
-    return this.processJobsService.encodeCompleted(processJobId, outputFilePath, ffmpegCommand);
+    return this.processJobsService.encodeCompleted(
+      processJobId,
+      outputFilePath,
+      ffmpegCommand,
+    );
   }
 
   @AllowService()
@@ -66,19 +76,28 @@ export class ProcessJobsResolver {
   async encodeFailed(
     @Args('processJobId', { type: () => Int }) processJobId: number,
     @Args('errorKey') errorKey: string,
-    @Args('errorParams', { type: () => String, nullable: true }) errorParams: string | undefined,
+    @Args('errorParams', { type: () => String, nullable: true })
+    errorParams: string | undefined,
     @Args('errorMessage') errorMessage: string,
   ) {
-    return this.processJobsService.encodeFailed(processJobId, errorKey, errorParams, errorMessage);
+    return this.processJobsService.encodeFailed(
+      processJobId,
+      errorKey,
+      errorParams,
+      errorMessage,
+    );
   }
 
   // Spec 054, NFR-3
   @AllowService()
   @Mutation(() => Int, {
     name: 'encodeWorkerStarted',
-    description: 'El worker avisa que acaba de arrancar; api reconcilia los ProcessJob huérfanos',
+    description:
+      'El worker avisa que acaba de arrancar; api reconcilia los ProcessJob huérfanos',
   })
-  async encodeWorkerStarted(@CurrentUser() principal: AuthPrincipal): Promise<number> {
+  async encodeWorkerStarted(
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<number> {
     if (principal.type !== 'service') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
@@ -88,11 +107,17 @@ export class ProcessJobsResolver {
   @AllowService()
   @Mutation(() => String, {
     name: 'downloadRemove',
-    description: 'El worker pide borrar el torrent del cliente tras un encode exitoso',
+    description:
+      'El worker pide borrar el torrent del cliente tras un encode exitoso',
   })
   async downloadRemove(
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
-    @Args('deleteFiles', { type: () => Boolean, nullable: true, defaultValue: true }) deleteFiles: boolean,
+    @Args('deleteFiles', {
+      type: () => Boolean,
+      nullable: true,
+      defaultValue: true,
+    })
+    deleteFiles: boolean,
   ) {
     return this.processJobsService.downloadRemove(mediaSourceId, deleteFiles);
   }

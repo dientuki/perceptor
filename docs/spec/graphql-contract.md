@@ -3901,6 +3901,32 @@ choice, and the choices apply before the selection is checked. `MusicTorrentFile
 `musicTorrentAlbums` on a source the caller cannot see, or not a music torrent, answers
 `error.music.not_available`. Both new keys are thrown only, never stored.
 
+## 165 — Music torrent manual match
+
+Additive, `api` ↔ `web`. The full SDL and error table are in
+`features/165-music-torrent-manual-match/spec.md` § GraphQL Contract Delta.
+
+```graphql
+type MusicUnmatchedFile { path: String!, durationMs: Int }
+# Download.assignableFiles: [MusicUnmatchedFile!]!          (empty unless an owner may assign)
+# MusicTrackDownload.trackDurationMs: Int, .matchedByHand: Boolean!
+input MusicTorrentFileAssignmentInput { path: String!, trackId: Int! }
+assignMusicTorrentFiles(mediaSourceId: Int!, assignments: [MusicTorrentFileAssignmentInput!]!): Download!
+```
+
+Owner only, all or nothing. It sits beside `unmatchedFiles`/`setMusicTorrentFiles`; the assigned row is
+written exactly as an automatic match writes it, plus `matchedByHand`.
+
+| Key | From | Consumer |
+| :-- | :-- | :-- |
+| `error.music.not_available` | non-owner or unknown source | `web` inline, refreshes |
+| `error.music.manual_match_unavailable` | not a scanned music torrent, retired | `web` inline, refreshes |
+| `error.music.manual_match_invalid` | empty list, repeated path or track | `web` inline, keeps the choices |
+| `error.music.manual_match_file_unavailable` | path not assignable | `web` inline, refreshes |
+| `error.music.manual_match_track_unavailable` | track not `not_in_torrent` | `web` inline, refreshes |
+| `error.music.torrent_file_gone` | file no longer on disk | `web` inline, refreshes |
+| `error.music.retag_running` / `error.music.clean_running` | album busy | `web` inline, refreshes |
+
 ## 136 — Music provenance tags
 
 This is an additive, service-only change between `api` and `worker`. The full SDL and error table

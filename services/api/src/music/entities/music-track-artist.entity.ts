@@ -9,7 +9,8 @@ export class MusicTrackArtist {
 
   @Field(() => MusicArtist, {
     nullable: true,
-    description: 'The linked artist, null when REQ-11 could not resolve one (ambiguous name).',
+    description:
+      'The linked artist, null when REQ-11 could not resolve one (ambiguous name).',
   })
   artist: MusicArtist | null;
 }

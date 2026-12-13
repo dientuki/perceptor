@@ -96,7 +96,10 @@ export class PlaylistTrackResolver {
     );
     if (choice === null)
       throw i18nError.notFound(ERROR_KEYS.MUSIC_PLAYLIST_NO_MATCH);
-    const album = await this.registration.addAlbum(choice.releaseGroupMbid, userId);
+    const album = await this.registration.addAlbum(
+      choice.releaseGroupMbid,
+      userId,
+    );
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId: album.id },
     });

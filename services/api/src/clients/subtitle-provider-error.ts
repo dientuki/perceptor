@@ -2,10 +2,7 @@
 export type SubtitleProviderName = 'opensubtitles' | 'subdivx';
 
 export type SubtitleProviderErrorKind =
-  | 'unauthorized'
-  | 'quota'
-  | 'rate_limited'
-  | 'unavailable';
+  'unauthorized' | 'quota' | 'rate_limited' | 'unavailable';
 
 // Spec 121, REQ-9
 export class SubtitleProviderHttpError extends Error {

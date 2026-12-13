@@ -22,7 +22,8 @@ function track(recordingDisambiguation: string | null): MbTrack {
 // album's createMany fail (Spec 139, REQ-5).
 describe('trackData', () => {
   it('writes the recording disambiguation', () => {
-    const live = 'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
+    const live =
+      'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
     expect(trackData([track(live)])[0].recordingDisambiguation).toBe(live);
   });
 
@@ -31,7 +32,8 @@ describe('trackData', () => {
   });
 
   it('cuts a disambiguation to the column width', () => {
-    const written = trackData([track('x'.repeat(600))])[0].recordingDisambiguation;
+    const written = trackData([track('x'.repeat(600))])[0]
+      .recordingDisambiguation;
     expect(written).toHaveLength(512);
   });
 });
@@ -49,7 +51,10 @@ describe('toMusicAlbum genres', () => {
         { votes: 1, genre: { name: 'electronic' } },
         { votes: 5, genre: { name: 'pop' } },
       ],
-      genreOverrides: overrides.map(({ position, name }) => ({ position, genre: { name } })),
+      genreOverrides: overrides.map(({ position, name }) => ({
+        position,
+        genre: { name },
+      })),
     } as unknown as MusicAlbumRow);
 
   it('returns the hand list in its own order', () => {
@@ -58,11 +63,17 @@ describe('toMusicAlbum genres', () => {
         { position: 1, name: 'Synth-pop' },
         { position: 0, name: 'Indie Rock' },
       ]),
-    ).toMatchObject({ genres: ['Indie Rock', 'Synth-pop'], genresEdited: true });
+    ).toMatchObject({
+      genres: ['Indie Rock', 'Synth-pop'],
+      genresEdited: true,
+    });
   });
 
   it('returns the catalog genres by votes with no hand list', () => {
-    expect(album([])).toMatchObject({ genres: ['pop', 'electronic'], genresEdited: false });
+    expect(album([])).toMatchObject({
+      genres: ['pop', 'electronic'],
+      genresEdited: false,
+    });
   });
 });
 
@@ -70,7 +81,9 @@ describe('ensureGenres', () => {
   // Spec 144, REQ-15
   it('stores every new name with a capital first letter', async () => {
     const createMany = jest.fn().mockResolvedValue({});
-    const findMany = jest.fn().mockResolvedValue([{ id: 1, name: 'Indie rock' }]);
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([{ id: 1, name: 'Indie rock' }]);
 
     await ensureGenres({ musicGenre: { createMany, findMany } } as never, [
       { name: 'indie rock', votes: 2 },

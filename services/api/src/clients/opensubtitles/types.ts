@@ -33,6 +33,5 @@ export type OsSearchParams = {
   languages: string;
   moviehash?: string | null;
 } & (
-  | { tmdbId: number }
-  | { parentTmdbId: number; season: number; episode: number }
+  { tmdbId: number } | { parentTmdbId: number; season: number; episode: number }
 );

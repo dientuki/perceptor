@@ -6,11 +6,15 @@ import { effectiveAlbumTitle, validHandTitle } from './album-title';
 // owner typed (Spec 144, REQ-16 REQ-17).
 describe('effectiveAlbumTitle', () => {
   it('prefers the hand title over the catalog one', () => {
-    expect(effectiveAlbumTitle({ title: 'Catalog', titleOverride: 'Mine' })).toBe('Mine');
+    expect(
+      effectiveAlbumTitle({ title: 'Catalog', titleOverride: 'Mine' }),
+    ).toBe('Mine');
   });
 
   it('falls back to the catalog title when there is no hand title', () => {
-    expect(effectiveAlbumTitle({ title: 'Catalog', titleOverride: null })).toBe('Catalog');
+    expect(effectiveAlbumTitle({ title: 'Catalog', titleOverride: null })).toBe(
+      'Catalog',
+    );
     expect(effectiveAlbumTitle({ title: 'Catalog' })).toBe('Catalog');
   });
 });

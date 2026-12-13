@@ -15,16 +15,20 @@ export class YoutubeAlbumImportResolver {
 
   @UseGuards(JwtAuthGuard)
   @Query(() => [YoutubeAlbumImport], {
-    description: "The caller's album imports still READING or FAILED, newest first (REQ-7).",
+    description:
+      "The caller's album imports still READING or FAILED, newest first (REQ-7).",
   })
-  youtubeAlbumImports(@CurrentUser() principal: AuthPrincipal): Promise<YoutubeAlbumImport[]> {
+  youtubeAlbumImports(
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<YoutubeAlbumImport[]> {
     return this.links.list(this.userId(principal));
   }
 
   @UseGuards(JwtAuthGuard)
   @Query(() => YoutubeAlbumImport, {
     nullable: true,
-    description: "One of the caller's album imports; null for another user's or an unknown id.",
+    description:
+      "One of the caller's album imports; null for another user's or an unknown id.",
   })
   youtubeAlbumImport(
     @CurrentUser() principal: AuthPrincipal,

@@ -13,7 +13,8 @@ export type ReleaseWindowInput = {
 
 function utcDayNumber(date: Date): number {
   return Math.floor(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / MS_PER_DAY,
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) /
+      MS_PER_DAY,
   );
 }
 
@@ -37,7 +38,12 @@ export function isReleaseWindowClosed({
     return true;
   }
 
-  const days = [earliestReleaseDate, theatricalReleaseDate, digitalReleaseDate, physicalReleaseDate]
+  const days = [
+    earliestReleaseDate,
+    theatricalReleaseDate,
+    digitalReleaseDate,
+    physicalReleaseDate,
+  ]
     .map(parseDayNumber)
     .filter((day): day is number => day !== null);
 

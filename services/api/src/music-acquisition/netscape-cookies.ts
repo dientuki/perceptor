@@ -17,13 +17,15 @@ export function isYoutubeNetscapeCookies(content: string): boolean {
     if (line.trim() === '') continue;
 
     let body = line;
-    if (body.startsWith(HTTP_ONLY_PREFIX)) body = body.slice(HTTP_ONLY_PREFIX.length);
+    if (body.startsWith(HTTP_ONLY_PREFIX))
+      body = body.slice(HTTP_ONLY_PREFIX.length);
     else if (body.startsWith('#')) continue;
 
     const fields = body.split('\t');
     if (fields.length !== 7) return false;
     const [domain, includeSubdomains, path, secure, expiry] = fields;
-    if (domain === '' || !FLAG.test(includeSubdomains) || !path.startsWith('/')) return false;
+    if (domain === '' || !FLAG.test(includeSubdomains) || !path.startsWith('/'))
+      return false;
     if (!FLAG.test(secure) || !EXPIRY.test(expiry)) return false;
 
     cookies += 1;

@@ -7,7 +7,10 @@ export class SubtitleProvider {
   @Field(() => SubtitleProviderKind)
   kind: SubtitleProviderKind;
 
-  @Field({ description: "True when this provider's credentials are complete (121 REQ-2)." })
+  @Field({
+    description:
+      "True when this provider's credentials are complete (121 REQ-2).",
+  })
   configured: boolean;
 
   @Field()

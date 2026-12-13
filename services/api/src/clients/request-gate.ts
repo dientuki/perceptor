@@ -42,8 +42,11 @@ export class RequestGate {
       if (this.queues[priority].length === 0) return;
 
       const now = Date.now();
-      this.starts = this.starts.filter((start) => now - start.at < this.windowMs);
-      const delay = Math.max(this.opensAt(priority, now), this.pausedUntil) - now;
+      this.starts = this.starts.filter(
+        (start) => now - start.at < this.windowMs,
+      );
+      const delay =
+        Math.max(this.opensAt(priority, now), this.pausedUntil) - now;
       if (delay > 0) {
         this.timer = setTimeout(() => this.pump(), delay);
         return;
@@ -54,9 +57,12 @@ export class RequestGate {
   }
 
   private opensAt(priority: RequestPriority, now: number): number {
-    const total = this.starts.length < this.limit ? now : this.starts[0].at + this.windowMs;
+    const total =
+      this.starts.length < this.limit ? now : this.starts[0].at + this.windowMs;
     if (priority === 'foreground') return total;
-    const background = this.starts.filter((start) => start.priority === 'background');
+    const background = this.starts.filter(
+      (start) => start.priority === 'background',
+    );
     if (background.length < this.backgroundLimit) return total;
     return Math.max(total, background[0].at + this.windowMs);
   }

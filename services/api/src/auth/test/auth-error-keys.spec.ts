@@ -25,7 +25,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     try {
       fn();
     } catch (err) {
-      const response = (err as { getResponse: () => I18nExceptionResponse }).getResponse();
+      const response = (
+        err as { getResponse: () => I18nExceptionResponse }
+      ).getResponse();
       return response.i18n.key;
     }
     throw new Error('expected fn to throw');
@@ -35,7 +37,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     try {
       await fn();
     } catch (err) {
-      const response = (err as { getResponse: () => I18nExceptionResponse }).getResponse();
+      const response = (
+        err as { getResponse: () => I18nExceptionResponse }
+      ).getResponse();
       return response.i18n.key;
     }
     throw new Error('expected fn to reject');
@@ -55,12 +59,11 @@ describe('auth throw sites carry the frozen i18n keys', () => {
 
   describe('AuthResolver.me — no credential at all reaching a user-only query', () => {
     it('emits error.auth.unauthenticated for a service principal', async () => {
-      const resolver = new AuthResolver(
-        {} as never,
-        {} as never,
-      );
+      const resolver = new AuthResolver({} as never, {} as never);
 
-      const key = await i18nKeyOfAsync(() => resolver.me({ type: 'service', name: 'svc' }));
+      const key = await i18nKeyOfAsync(() =>
+        resolver.me({ type: 'service', name: 'svc' }),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     });
@@ -68,10 +71,18 @@ describe('auth throw sites carry the frozen i18n keys', () => {
 
   describe('AuthService', () => {
     it('login() emits error.auth.invalid_credentials for an unknown username', async () => {
-      const prisma = { user: { findUnique: jest.fn().mockResolvedValue(null) } };
-      const service = new AuthService(prisma as never, {} as never, {} as never);
+      const prisma = {
+        user: { findUnique: jest.fn().mockResolvedValue(null) },
+      };
+      const service = new AuthService(
+        prisma as never,
+        {} as never,
+        {} as never,
+      );
 
-      const key = await i18nKeyOfAsync(() => service.login('nobody', 'whatever', false));
+      const key = await i18nKeyOfAsync(() =>
+        service.login('nobody', 'whatever', false),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_INVALID_CREDENTIALS);
     });
@@ -88,9 +99,15 @@ describe('auth throw sites carry the frozen i18n keys', () => {
           }),
         },
       };
-      const service = new AuthService(prisma as never, {} as never, {} as never);
+      const service = new AuthService(
+        prisma as never,
+        {} as never,
+        {} as never,
+      );
 
-      const key = await i18nKeyOfAsync(() => service.login('juan', 'correct-horse', false));
+      const key = await i18nKeyOfAsync(() =>
+        service.login('juan', 'correct-horse', false),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_ACCOUNT_DISABLED);
     });
@@ -98,10 +115,18 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     // The JWT and its Redis session are still both live — this is a session
     // that has become invalid, not a request with no credential.
     it('getProfile() emits error.auth.session_expired for a user deleted after the token was issued', async () => {
-      const prisma = { user: { findUnique: jest.fn().mockResolvedValue(null) } };
-      const service = new AuthService(prisma as never, {} as never, {} as never);
+      const prisma = {
+        user: { findUnique: jest.fn().mockResolvedValue(null) },
+      };
+      const service = new AuthService(
+        prisma as never,
+        {} as never,
+        {} as never,
+      );
 
-      const key = await i18nKeyOfAsync(() => service.getProfile('deleted-user-id'));
+      const key = await i18nKeyOfAsync(() =>
+        service.getProfile('deleted-user-id'),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_SESSION_EXPIRED);
     });
@@ -118,9 +143,16 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     });
 
     it('emits error.auth.admin_required for a non-admin user', async () => {
-      const prisma = { user: { findUnique: jest.fn().mockResolvedValue({ isAdmin: false }) } };
+      const prisma = {
+        user: { findUnique: jest.fn().mockResolvedValue({ isAdmin: false }) },
+      };
       const guard = new AdminGuard(prisma as never);
-      const context = fakeGqlContext({ type: 'user', id: '1', username: 'juan', jti: 'x' });
+      const context = fakeGqlContext({
+        type: 'user',
+        id: '1',
+        username: 'juan',
+        jti: 'x',
+      });
 
       const key = await i18nKeyOfAsync(() => guard.canActivate(context));
 
@@ -132,7 +164,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     it('handleRequest() emits error.auth.session_expired for an expired token', () => {
       const guard = new JwtAuthGuard({} as never);
 
-      const key = i18nKeyOf(() => guard.handleRequest(undefined, null, { name: 'TokenExpiredError' }));
+      const key = i18nKeyOf(() =>
+        guard.handleRequest(undefined, null, { name: 'TokenExpiredError' }),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_SESSION_EXPIRED);
     });
@@ -140,7 +174,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     it('handleRequest() emits error.auth.session_expired for a tampered token', () => {
       const guard = new JwtAuthGuard({} as never);
 
-      const key = i18nKeyOf(() => guard.handleRequest(undefined, null, { name: 'JsonWebTokenError' }));
+      const key = i18nKeyOf(() =>
+        guard.handleRequest(undefined, null, { name: 'JsonWebTokenError' }),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_SESSION_EXPIRED);
     });
@@ -148,7 +184,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     it('handleRequest() emits error.auth.unauthenticated when there is simply no user', () => {
       const guard = new JwtAuthGuard({} as never);
 
-      const key = i18nKeyOf(() => guard.handleRequest(undefined, null, undefined));
+      const key = i18nKeyOf(() =>
+        guard.handleRequest(undefined, null, undefined),
+      );
 
       expect(key).toBe(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     });
@@ -201,7 +239,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
     });
 
     it('emits error.auth.session_expired when the Redis session behind a valid JWT is gone', async () => {
-      const strategy = new JwtStrategy({ exists: jest.fn().mockResolvedValue(false) } as never);
+      const strategy = new JwtStrategy({
+        exists: jest.fn().mockResolvedValue(false),
+      } as never);
 
       const key = await i18nKeyOfAsync(() =>
         strategy.validate({ sub: '1', username: 'juan', jti: 'revoked' }),
@@ -217,7 +257,9 @@ describe('auth throw sites carry the frozen i18n keys', () => {
   // future edit renamed or repointed either constant, every case above would
   // fail, not just an assertion that a constant equals itself.
   it('the two REQ-14 keys are distinct strings', () => {
-    expect(ERROR_KEYS.AUTH_UNAUTHENTICATED).not.toBe(ERROR_KEYS.AUTH_SESSION_EXPIRED);
+    expect(ERROR_KEYS.AUTH_UNAUTHENTICATED).not.toBe(
+      ERROR_KEYS.AUTH_SESSION_EXPIRED,
+    );
     expect(ERROR_KEYS.AUTH_UNAUTHENTICATED).toBe('error.auth.unauthenticated');
     expect(ERROR_KEYS.AUTH_SESSION_EXPIRED).toBe('error.auth.session_expired');
   });

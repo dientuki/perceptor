@@ -73,7 +73,10 @@ export class RefreshEpisodesTask implements ScheduledTaskHandler {
         group = { tmdbId, seasonNumber, episodes: [] };
         groups.set(key, group);
       }
-      group.episodes.push({ id: episode.id, episodeNumber: episode.episodeNumber });
+      group.episodes.push({
+        id: episode.id,
+        episodeNumber: episode.episodeNumber,
+      });
     }
 
     let written = 0;
@@ -100,7 +103,9 @@ export class RefreshEpisodesTask implements ScheduledTaskHandler {
             data: {
               title: found.title,
               overview: found.overview,
-              releaseDate: found.releaseDate ? new Date(found.releaseDate) : undefined,
+              releaseDate: found.releaseDate
+                ? new Date(found.releaseDate)
+                : undefined,
             },
           });
           written += 1;

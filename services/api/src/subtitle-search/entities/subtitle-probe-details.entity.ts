@@ -6,6 +6,8 @@ export class SubtitleProbeDetails {
   @Field(() => Int)
   id: number;
 
-  @Field({ description: 'Absolute container path of the library file to probe.' })
+  @Field({
+    description: 'Absolute container path of the library file to probe.',
+  })
   filePath: string;
 }

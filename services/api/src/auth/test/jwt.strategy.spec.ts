@@ -22,26 +22,41 @@ describe('JwtStrategy', () => {
   describe('token extraction', () => {
     it('reads the token from the Authorization bearer header', () => {
       const strategy = buildStrategy({});
-      const extractor = (strategy as unknown as { _jwtFromRequest: (req: unknown) => string | null })
-        ._jwtFromRequest;
-      const req = { headers: { authorization: 'Bearer from-header' }, cookies: {} };
+      const extractor = (
+        strategy as unknown as {
+          _jwtFromRequest: (req: unknown) => string | null;
+        }
+      )._jwtFromRequest;
+      const req = {
+        headers: { authorization: 'Bearer from-header' },
+        cookies: {},
+      };
 
       expect(extractor(req)).toBe('from-header');
     });
 
     it('falls back to the auth cookie when there is no bearer header', () => {
       const strategy = buildStrategy({});
-      const extractor = (strategy as unknown as { _jwtFromRequest: (req: unknown) => string | null })
-        ._jwtFromRequest;
-      const req = { headers: {}, cookies: { [AUTH_COOKIE_NAME]: 'from-cookie' } };
+      const extractor = (
+        strategy as unknown as {
+          _jwtFromRequest: (req: unknown) => string | null;
+        }
+      )._jwtFromRequest;
+      const req = {
+        headers: {},
+        cookies: { [AUTH_COOKIE_NAME]: 'from-cookie' },
+      };
 
       expect(extractor(req)).toBe('from-cookie');
     });
 
     it('prefers an explicit bearer header over an ambient cookie', () => {
       const strategy = buildStrategy({});
-      const extractor = (strategy as unknown as { _jwtFromRequest: (req: unknown) => string | null })
-        ._jwtFromRequest;
+      const extractor = (
+        strategy as unknown as {
+          _jwtFromRequest: (req: unknown) => string | null;
+        }
+      )._jwtFromRequest;
       const req = {
         headers: { authorization: 'Bearer from-header' },
         cookies: { [AUTH_COOKIE_NAME]: 'from-cookie' },
@@ -56,7 +71,10 @@ describe('JwtStrategy', () => {
       const exists = jest.fn();
       const strategy = buildStrategy({ exists });
 
-      const principal = await strategy.validate({ sub: 'service:perceptor', typ: 'service' });
+      const principal = await strategy.validate({
+        sub: 'service:perceptor',
+        typ: 'service',
+      });
 
       expect(principal).toEqual({ type: 'service', name: 'service:perceptor' });
       expect('id' in principal).toBe(false);
@@ -67,9 +85,18 @@ describe('JwtStrategy', () => {
       const exists = jest.fn().mockResolvedValue(true);
       const strategy = buildStrategy({ exists });
 
-      const principal = await strategy.validate({ sub: '1', username: 'juan', jti: 'abc' });
+      const principal = await strategy.validate({
+        sub: '1',
+        username: 'juan',
+        jti: 'abc',
+      });
 
-      expect(principal).toEqual({ type: 'user', id: '1', username: 'juan', jti: 'abc' });
+      expect(principal).toEqual({
+        type: 'user',
+        id: '1',
+        username: 'juan',
+        jti: 'abc',
+      });
       expect(exists).toHaveBeenCalledWith('abc');
     });
 

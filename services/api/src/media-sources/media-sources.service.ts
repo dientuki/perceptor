@@ -24,7 +24,9 @@ export class MediaSourcesService {
   ) {}
 
   // Spec 052, NFR-1; Spec 052, REQ-2; Spec 052, REQ-4; Spec 052, REQ-8; Spec 052, REQ-7
-  async downloadedFiles(source: { infoHash: string | null }): Promise<string[] | null> {
+  async downloadedFiles(source: {
+    infoHash: string | null;
+  }): Promise<string[] | null> {
     if (!source.infoHash) return null;
 
     try {
@@ -62,7 +64,13 @@ export class MediaSourcesService {
   ) {
     await tx.mediaSource.update({
       where: { id: mediaSource.id },
-      data: { status: 'ERROR', errorMessage, errorKey, errorParams, hasUnmatchedFiles },
+      data: {
+        status: 'ERROR',
+        errorMessage,
+        errorKey,
+        errorParams,
+        hasUnmatchedFiles,
+      },
     });
   }
 
@@ -72,7 +80,10 @@ export class MediaSourcesService {
     errorParams: string | null,
     errorMessage: string,
   ): Promise<boolean> {
-    let recomputeTarget: { movieId: number | null; episodeId: number | null } | null = null;
+    let recomputeTarget: {
+      movieId: number | null;
+      episodeId: number | null;
+    } | null = null;
 
     await this.prisma.$transaction(async (tx) => {
       const mediaSource = await tx.mediaSource.findUnique({
@@ -80,18 +91,31 @@ export class MediaSourcesService {
         include: { movie: { select: { id: true } } },
       });
       if (!mediaSource || mediaSource.status !== 'READY') {
-        console.log(`[sourceScanFailed] mediaSource ${mediaSourceId} is missing or not READY, ignoring`);
+        console.log(
+          `[sourceScanFailed] mediaSource ${mediaSourceId} is missing or not READY, ignoring`,
+        );
         return;
       }
-      await this.markScanFailed(tx, mediaSource, errorKey, errorParams, errorMessage);
-      recomputeTarget = { movieId: mediaSource.movie?.id ?? null, episodeId: mediaSource.episodeId };
+      await this.markScanFailed(
+        tx,
+        mediaSource,
+        errorKey,
+        errorParams,
+        errorMessage,
+      );
+      recomputeTarget = {
+        movieId: mediaSource.movie?.id ?? null,
+        episodeId: mediaSource.episodeId,
+      };
     });
 
     // Spec 089, REQ-1 REQ-2
     if (recomputeTarget) {
-      const target: { movieId: number | null; episodeId: number | null } = recomputeTarget;
+      const target: { movieId: number | null; episodeId: number | null } =
+        recomputeTarget;
       if (target.movieId) await this.titleStatus.recomputeMovie(target.movieId);
-      if (target.episodeId) await this.titleStatus.recomputeEpisode(target.episodeId);
+      if (target.episodeId)
+        await this.titleStatus.recomputeEpisode(target.episodeId);
     }
 
     return true;
@@ -104,35 +128,50 @@ export class MediaSourcesService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       const processJobIdsToQueue: number[] = [];
-      let scanFailedTarget: { movieId: number | null; episodeId: number | null } | null = null;
+      let scanFailedTarget: {
+        movieId: number | null;
+        episodeId: number | null;
+      } | null = null;
       const episodeIdsToRecompute = new Set<number>();
 
       const mediaSource = await tx.mediaSource.findUnique({
         where: { id: mediaSourceId },
         include: {
           movie: { select: { id: true } },
-          season: { include: { episodes: { select: { id: true, episodeNumber: true } } } },
+          season: {
+            include: {
+              episodes: { select: { id: true, episodeNumber: true } },
+            },
+          },
         },
       });
       if (!mediaSource) {
-        throw i18nError.notFound(ERROR_KEYS.SOURCE_NOT_FOUND, { id: mediaSourceId });
+        throw i18nError.notFound(ERROR_KEYS.SOURCE_NOT_FOUND, {
+          id: mediaSourceId,
+        });
       }
 
       const movieId = mediaSource.movie?.id ?? null;
 
       // Spec 013, NFR-7
       if (mediaSource.status === 'SCANNED') {
-        console.log(`[sourceScanned] mediaSource ${mediaSourceId} ya estaba SCANNED, re-escaneando`);
+        console.log(
+          `[sourceScanned] mediaSource ${mediaSourceId} ya estaba SCANNED, re-escaneando`,
+        );
       }
 
       if (!movieId && !mediaSource.episodeId && !mediaSource.season) {
-        throw i18nError.badRequest(ERROR_KEYS.SOURCE_NO_TARGET, { id: mediaSourceId });
+        throw i18nError.badRequest(ERROR_KEYS.SOURCE_NO_TARGET, {
+          id: mediaSourceId,
+        });
       }
 
       for (const match of matches) {
         const inFiles = files.some((file) => file.filePath === match.filePath);
         if (!inFiles) {
-          throw i18nError.badRequest(ERROR_KEYS.SOURCE_MATCH_NOT_REPORTED, { filePath: match.filePath });
+          throw i18nError.badRequest(ERROR_KEYS.SOURCE_MATCH_NOT_REPORTED, {
+            filePath: match.filePath,
+          });
         }
       }
 
@@ -144,11 +183,15 @@ export class MediaSourcesService {
         }
       }
 
-      const resolvedMatches: { filePath: string; episodeId: number | null }[] = [];
+      const resolvedMatches: { filePath: string; episodeId: number | null }[] =
+        [];
 
       for (const match of matches) {
         if (mediaSource.episodeId) {
-          resolvedMatches.push({ filePath: match.filePath, episodeId: mediaSource.episodeId });
+          resolvedMatches.push({
+            filePath: match.filePath,
+            episodeId: mediaSource.episodeId,
+          });
           continue;
         }
 
@@ -159,7 +202,10 @@ export class MediaSourcesService {
 
         // Spec 013, REQ-7
         if (mediaSource.season) {
-          if (match.seasonNumber != null && match.seasonNumber !== mediaSource.season.seasonNumber) {
+          if (
+            match.seasonNumber != null &&
+            match.seasonNumber !== mediaSource.season.seasonNumber
+          ) {
             console.log(
               `[sourceScanned] mediaSource ${mediaSourceId}: se descarta ${match.filePath} (seasonNumber ${match.seasonNumber} no coincide con la temporada ${mediaSource.season.seasonNumber})`,
             );
@@ -167,7 +213,9 @@ export class MediaSourcesService {
           }
 
           const episodeId =
-            match.episodeNumber != null ? episodeIdByNumber.get(match.episodeNumber) : undefined;
+            match.episodeNumber != null
+              ? episodeIdByNumber.get(match.episodeNumber)
+              : undefined;
           if (episodeId === undefined) {
             console.log(
               `[sourceScanned] mediaSource ${mediaSourceId}: se descarta ${match.filePath} (episodeNumber ${match.episodeNumber} sin episodio en la temporada)`,
@@ -182,26 +230,47 @@ export class MediaSourcesService {
       // Spec 052, REQ-6
       const resolvedPaths = new Set(resolvedMatches.map((m) => m.filePath));
       const hasUnmatchedFiles = files.some(
-        (file) => file.isVideo && file.isDownloaded && !resolvedPaths.has(file.filePath),
+        (file) =>
+          file.isVideo &&
+          file.isDownloaded &&
+          !resolvedPaths.has(file.filePath),
       );
 
       if (resolvedMatches.length === 0) {
         // Spec 052, REQ-7
-        const errorKey = files.some((file) => file.isVideo && !file.isDownloaded)
+        const errorKey = files.some(
+          (file) => file.isVideo && !file.isDownloaded,
+        )
           ? ERROR_KEYS.SOURCE_SCAN_NO_DOWNLOADED_VIDEO
           : ERROR_KEYS.SOURCE_SCAN_NO_VIDEO;
         const errorMessage = MESSAGES_EN[errorKey];
 
-        await this.markScanFailed(tx, mediaSource, errorKey, null, errorMessage, hasUnmatchedFiles);
+        await this.markScanFailed(
+          tx,
+          mediaSource,
+          errorKey,
+          null,
+          errorMessage,
+          hasUnmatchedFiles,
+        );
         scanFailedTarget = { movieId, episodeId: mediaSource.episodeId };
 
-        return { processJobIdsToQueue, episodeIdsToRecompute, scanFailedTarget };
+        return {
+          processJobIdsToQueue,
+          episodeIdsToRecompute,
+          scanFailedTarget,
+        };
       }
 
       for (const resolved of resolvedMatches) {
         // Spec 013, REQ-5
         const sourceFile = await tx.sourceFile.upsert({
-          where: { mediaSourceId_filePath: { mediaSourceId, filePath: resolved.filePath } },
+          where: {
+            mediaSourceId_filePath: {
+              mediaSourceId,
+              filePath: resolved.filePath,
+            },
+          },
           create: {
             mediaSourceId,
             filePath: resolved.filePath,
@@ -264,7 +333,11 @@ export class MediaSourcesService {
     });
   }
 
-  async sourceScanned(mediaSourceId: number, files: SourceFileInput[], matches: ScannedMatchInput[]) {
+  async sourceScanned(
+    mediaSourceId: number,
+    files: SourceFileInput[],
+    matches: ScannedMatchInput[],
+  ) {
     // Spec 116, REQ-3 REQ-4 REQ-5
     let result: Awaited<ReturnType<MediaSourcesService['scanTransaction']>>;
     for (let attempt = 1; ; attempt++) {
@@ -272,19 +345,23 @@ export class MediaSourcesService {
         result = await this.scanTransaction(mediaSourceId, files, matches);
         break;
       } catch (error) {
-        if (!isSnapshotWriteConflict(error) || attempt >= SCAN_MAX_ATTEMPTS) throw error;
+        if (!isSnapshotWriteConflict(error) || attempt >= SCAN_MAX_ATTEMPTS)
+          throw error;
         console.log(
           `[sourceScanned] mediaSource ${mediaSourceId}: write conflict, attempt ${attempt}/${SCAN_MAX_ATTEMPTS}`,
         );
       }
     }
-    const { processJobIdsToQueue, episodeIdsToRecompute, scanFailedTarget } = result;
+    const { processJobIdsToQueue, episodeIdsToRecompute, scanFailedTarget } =
+      result;
 
     // Spec 089, REQ-1 REQ-2
     if (scanFailedTarget) {
-      const target: { movieId: number | null; episodeId: number | null } = scanFailedTarget;
+      const target: { movieId: number | null; episodeId: number | null } =
+        scanFailedTarget;
       if (target.movieId) await this.titleStatus.recomputeMovie(target.movieId);
-      if (target.episodeId) await this.titleStatus.recomputeEpisode(target.episodeId);
+      if (target.episodeId)
+        await this.titleStatus.recomputeEpisode(target.episodeId);
     }
     for (const episodeId of episodeIdsToRecompute) {
       await this.titleStatus.recomputeEpisode(episodeId);

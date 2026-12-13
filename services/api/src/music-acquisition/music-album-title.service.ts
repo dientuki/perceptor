@@ -57,7 +57,13 @@ export class MusicAlbumTitleService {
 
     const rename = await this.paths.renamedFolder(albumId, target);
     if (rename === null) {
-      await this.retitleInPlace(album, libraryFolder, current, resolved, userId);
+      await this.retitleInPlace(
+        album,
+        libraryFolder,
+        current,
+        resolved,
+        userId,
+      );
       return this.view(albumId);
     }
 
@@ -117,7 +123,12 @@ export class MusicAlbumTitleService {
   private async owned(albumId: number, userId: string): Promise<TitledAlbum> {
     const album = await this.prisma.musicAlbum.findFirst({
       where: { id: albumId, ...ownedAlbumWhere(userId) },
-      select: { id: true, title: true, titleOverride: true, libraryFolder: true },
+      select: {
+        id: true,
+        title: true,
+        titleOverride: true,
+        libraryFolder: true,
+      },
     });
     if (!album) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
     return album;

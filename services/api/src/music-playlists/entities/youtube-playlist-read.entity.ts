@@ -1,5 +1,14 @@
-import { Field, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { YoutubeDiscSegmentSource, YoutubePlaylistReadKind } from '@prisma/client';
+import {
+  Field,
+  InputType,
+  Int,
+  ObjectType,
+  registerEnumType,
+} from '@nestjs/graphql';
+import {
+  YoutubeDiscSegmentSource,
+  YoutubePlaylistReadKind,
+} from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -14,7 +23,9 @@ import {
 registerEnumType(YoutubePlaylistReadKind, { name: 'YoutubePlaylistReadKind' });
 
 // Spec 162, GraphQL Contract Delta
-registerEnumType(YoutubeDiscSegmentSource, { name: 'YoutubeDiscSegmentSource' });
+registerEnumType(YoutubeDiscSegmentSource, {
+  name: 'YoutubeDiscSegmentSource',
+});
 
 export { YoutubePlaylistReadKind, YoutubeDiscSegmentSource };
 
@@ -90,7 +101,10 @@ export class YoutubePlaylistReadInput {
   @IsString()
   coverUrl?: string | null;
 
-  @Field(() => String, { nullable: true, description: 'Album links only (REQ-3).' })
+  @Field(() => String, {
+    nullable: true,
+    description: 'Album links only (REQ-3).',
+  })
   @IsOptional()
   @IsString()
   albumTitle?: string | null;

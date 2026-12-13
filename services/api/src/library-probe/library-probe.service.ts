@@ -10,9 +10,7 @@ import { resolveSidecarLanguages } from '@/subtitle-search/sidecar-languages';
 import { LibraryProbeTarget } from './dto/library-probe-target.input';
 import { LibraryProbeDetails } from './entities/library-probe-details.entity';
 
-type Resolved =
-  | { kind: 'movie'; id: number }
-  | { kind: 'episode'; id: number };
+type Resolved = { kind: 'movie'; id: number } | { kind: 'episode'; id: number };
 
 const unique = (codes: string[]) => [
   ...new Set(codes.map((code) => code.toLowerCase())),
@@ -77,7 +75,8 @@ export class LibraryProbeService implements OnApplicationBootstrap {
           },
         },
       });
-      if (!episode) throw i18nError.notFound(ERROR_KEYS.LIBRARY_PROBE_NOT_FOUND);
+      if (!episode)
+        throw i18nError.notFound(ERROR_KEYS.LIBRARY_PROBE_NOT_FOUND);
       filePath = episode.filePath;
       present = episode.mediaServerPresentAt !== null;
       locate = {

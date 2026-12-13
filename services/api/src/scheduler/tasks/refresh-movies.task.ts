@@ -28,7 +28,10 @@ export class RefreshMoviesTask implements ScheduledTaskHandler {
 
     for (const movie of pending) {
       try {
-        const outcome = await this.movies.refreshCatalog(movie.id, movie.tmdbId);
+        const outcome = await this.movies.refreshCatalog(
+          movie.id,
+          movie.tmdbId,
+        );
         if (outcome === RefreshCatalogOutcome.FAILED) {
           failed += 1;
         } else {

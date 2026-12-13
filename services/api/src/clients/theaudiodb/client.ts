@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { isAllowedArtistImageUrl } from '@/clients/artist-image-host';
-import { ArtistImageOutcome, foundOrNone } from '@/clients/artist-image-outcome';
+import {
+  ArtistImageOutcome,
+  foundOrNone,
+} from '@/clients/artist-image-outcome';
 import { SettingsService } from '@/settings/settings.service';
 import { HTTP_METHOD } from '@/types/http';
 import { TadbRawArtistLookup } from './types';
@@ -40,14 +43,23 @@ export class TheAudioDbClient {
   async artist(mbid: string): Promise<ArtistImageOutcome> {
     let apiKey: string;
     try {
-      apiKey = ((await this.settings.getMap())[THEAUDIODB_KEY_SETTING] ?? '').trim();
+      apiKey = (
+        (await this.settings.getMap())[THEAUDIODB_KEY_SETTING] ?? ''
+      ).trim();
     } catch (err) {
-      return this.failed(mbid, `settings unreadable (${reason(err)})`, false, []);
+      return this.failed(
+        mbid,
+        `settings unreadable (${reason(err)})`,
+        false,
+        [],
+      );
     }
     if (apiKey === '') return { kind: 'none' };
     const secrets = [apiKey];
 
-    const url = new URL(`${BASE_URL}/${encodeURIComponent(apiKey)}/artist-mb.php`);
+    const url = new URL(
+      `${BASE_URL}/${encodeURIComponent(apiKey)}/artist-mb.php`,
+    );
     url.searchParams.set('i', mbid);
 
     await this.slot();
@@ -79,7 +91,10 @@ export class TheAudioDbClient {
     }
     const entry = Array.isArray(body.artists) ? body.artists[0] : undefined;
     if (!entry) return { kind: 'none' };
-    return foundOrNone(imageUrl(entry.strArtistLogo), imageUrl(entry.strArtistThumb));
+    return foundOrNone(
+      imageUrl(entry.strArtistLogo),
+      imageUrl(entry.strArtistThumb),
+    );
   }
 
   // Spec 133, NFR-1

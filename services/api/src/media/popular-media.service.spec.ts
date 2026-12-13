@@ -50,7 +50,10 @@ describe('PopularMediaService', () => {
     dispatch = { resolve: jest.fn(() => mediaType) };
     prisma = { user: { findUnique: jest.fn() } };
     settings = { getMap: jest.fn().mockResolvedValue({}) };
-    redis = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue('OK') };
+    redis = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue('OK'),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -69,7 +72,9 @@ describe('PopularMediaService', () => {
   it("never writes this caller's ownership into the shared list cache", async () => {
     const film = filmRow();
     tmdb.popular.mockResolvedValue([film]);
-    mediaType.cacheAndEnrich.mockResolvedValue([{ ...film, mediaId: 5, inLibrary: true }]);
+    mediaType.cacheAndEnrich.mockResolvedValue([
+      { ...film, mediaId: 5, inLibrary: true },
+    ]);
     prisma.user.findUnique.mockResolvedValue({ uiLocale: 'en' });
 
     const result = await service.list(MEDIA_TYPE.MOVIE, 'user-1');
@@ -96,7 +101,9 @@ describe('PopularMediaService', () => {
 
     await service.list(MEDIA_TYPE.MOVIE, 'user-1');
 
-    expect(redis.get).toHaveBeenCalledWith(`tmdb:popular:${MEDIA_TYPE.MOVIE}:en`);
+    expect(redis.get).toHaveBeenCalledWith(
+      `tmdb:popular:${MEDIA_TYPE.MOVIE}:en`,
+    );
     expect(tmdb.popular).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE, 'en');
   });
 
@@ -108,7 +115,9 @@ describe('PopularMediaService', () => {
 
     await service.list(MEDIA_TYPE.MOVIE, 'user-1');
 
-    expect(redis.get).toHaveBeenCalledWith(`tmdb:popular:${MEDIA_TYPE.MOVIE}:es`);
+    expect(redis.get).toHaveBeenCalledWith(
+      `tmdb:popular:${MEDIA_TYPE.MOVIE}:es`,
+    );
     expect(tmdb.popular).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE, 'es');
   });
 
@@ -136,23 +145,31 @@ describe('PopularMediaService', () => {
       try {
         await service.list(MEDIA_TYPE.MOVIE, 'user-1');
       } catch (e) {
-        return (e as { getResponse: () => { i18n: { key: string } } }).getResponse().i18n.key;
+        return (
+          e as { getResponse: () => { i18n: { key: string } } }
+        ).getResponse().i18n.key;
       }
       return undefined;
     };
 
     it('maps a TMDB 401 to catalog_unauthorized and writes nothing to the cache', async () => {
-      expect(await keyOf(new TmdbHttpError(401, 'TMDB 401'))).toBe('error.media.catalog_unauthorized');
+      expect(await keyOf(new TmdbHttpError(401, 'TMDB 401'))).toBe(
+        'error.media.catalog_unauthorized',
+      );
       expect(redis.set).not.toHaveBeenCalled();
     });
 
     it('keeps catalog_unavailable for a TMDB 500', async () => {
-      expect(await keyOf(new TmdbHttpError(500, 'TMDB 500'))).toBe('error.media.catalog_unavailable');
+      expect(await keyOf(new TmdbHttpError(500, 'TMDB 500'))).toBe(
+        'error.media.catalog_unavailable',
+      );
       expect(redis.set).not.toHaveBeenCalled();
     });
 
     it('keeps catalog_unavailable for a network error', async () => {
-      expect(await keyOf(new TypeError('fetch failed'))).toBe('error.media.catalog_unavailable');
+      expect(await keyOf(new TypeError('fetch failed'))).toBe(
+        'error.media.catalog_unavailable',
+      );
     });
   });
 });

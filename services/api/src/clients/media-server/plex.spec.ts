@@ -168,7 +168,7 @@ describe('createPlexClient requests', () => {
       return Promise.resolve(
         new Response(JSON.stringify({ MediaContainer: { Directory: [] } })),
       );
-    }) as unknown as typeof fetch;
+    });
 
     const client = createPlexClient(
       { host: 'plex', port: '32400', apiKey: 'secret-token' },
@@ -231,7 +231,7 @@ describe('createPlexClient mediaHostPath and modifiedMedia', () => {
       calls.push(String(url));
       const body = routes[url.pathname];
       return Promise.resolve(new Response(JSON.stringify(body ?? {})));
-    }) as unknown as typeof fetch;
+    });
   };
 
   it('reads a film file from its own metadata', async () => {
@@ -250,8 +250,16 @@ describe('createPlexClient mediaHostPath and modifiedMedia', () => {
       '/library/metadata/5/allLeaves': {
         MediaContainer: {
           Metadata: [
-            { parentIndex: 1, index: 1, Media: [{ Part: [{ file: '/a.mkv' }] }] },
-            { parentIndex: 1, index: 2, Media: [{ Part: [{ file: '/b.mkv' }] }] },
+            {
+              parentIndex: 1,
+              index: 1,
+              Media: [{ Part: [{ file: '/a.mkv' }] }],
+            },
+            {
+              parentIndex: 1,
+              index: 2,
+              Media: [{ Part: [{ file: '/b.mkv' }] }],
+            },
           ],
         },
       },

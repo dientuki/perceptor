@@ -51,7 +51,10 @@ function stripArtistPrefix(title: string, channelName: string | null): string {
   return title;
 }
 
-function parseLine(line: string, channelName: string | null): ParsedLine | null {
+function parseLine(
+  line: string,
+  channelName: string | null,
+): ParsedLine | null {
   const match = LINE.exec(line);
   if (!match) return null;
   const startMs = parseTimestamp(match[1]);
@@ -64,7 +67,10 @@ function parseLine(line: string, channelName: string | null): ParsedLine | null 
   return { startMs, endMs, title: stripArtistPrefix(match[3], channelName) };
 }
 
-function longestRun(description: string, channelName: string | null): ParsedLine[] {
+function longestRun(
+  description: string,
+  channelName: string | null,
+): ParsedLine[] {
   let best: ParsedLine[] = [];
   let current: ParsedLine[] = [];
   for (const raw of description.split(/\r?\n/)) {
@@ -90,7 +96,10 @@ function strictlyInside(starts: number[], durationMs: number): boolean {
 }
 
 // Spec 162, REQ-4
-function fromChapters(chapters: DiscVideoChapter[], durationMs: number): DiscVideoSegment[] | null {
+function fromChapters(
+  chapters: DiscVideoChapter[],
+  durationMs: number,
+): DiscVideoSegment[] | null {
   const starts = chapters.map((c) => c.startMs);
   if (!strictlyInside(starts, durationMs)) return null;
   return chapters.map((chapter, i) => ({
@@ -107,7 +116,13 @@ function fromDescription(
   channelName: string | null,
 ): DiscVideoSegment[] | null {
   const run = longestRun(description, channelName);
-  if (!strictlyInside(run.map((l) => l.startMs), durationMs)) return null;
+  if (
+    !strictlyInside(
+      run.map((l) => l.startMs),
+      durationMs,
+    )
+  )
+    return null;
   const segments: DiscVideoSegment[] = [];
   for (let i = 0; i < run.length; i += 1) {
     const line = run[i];
@@ -120,14 +135,19 @@ function fromDescription(
   return segments;
 }
 
-const TRAILING_LENGTH = new RegExp(String.raw`^(.*\S)\s+[\[(]?\s*(${TS})\s*[\])]?\s*$`);
+const TRAILING_LENGTH = new RegExp(
+  String.raw`^(.*\S)\s+[\[(]?\s*(${TS})\s*[\])]?\s*$`,
+);
 
 interface TrailingStartLine {
   startMs: number;
   title: string;
 }
 
-function parseTrailingStartLine(line: string, channelName: string | null): TrailingStartLine | null {
+function parseTrailingStartLine(
+  line: string,
+  channelName: string | null,
+): TrailingStartLine | null {
   if (parseLine(line, channelName)) return null;
   const match = TRAILING_LENGTH.exec(line);
   if (!match) return null;
@@ -159,7 +179,13 @@ function fromTrailingStarts(
       current = [];
     }
   }
-  if (!strictlyInside(best.map((l) => l.startMs), durationMs)) return null;
+  if (
+    !strictlyInside(
+      best.map((l) => l.startMs),
+      durationMs,
+    )
+  )
+    return null;
   return best.map((line, i) => ({
     startMs: line.startMs,
     endMs: i + 1 < best.length ? best[i + 1].startMs : durationMs,
@@ -182,5 +208,7 @@ export function extractDiscVideoSegments(input: {
   const fromText = fromDescription(description, durationMs, channelName);
   if (fromText) return { source: 'DESCRIPTION', segments: fromText };
   const fromTrailing = fromTrailingStarts(description, durationMs, channelName);
-  return fromTrailing ? { source: 'DESCRIPTION', segments: fromTrailing } : null;
+  return fromTrailing
+    ? { source: 'DESCRIPTION', segments: fromTrailing }
+    : null;
 }

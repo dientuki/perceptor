@@ -122,7 +122,8 @@ export class MusicUploadService {
       where: { id: mediaSourceId, status: 'PENDING' },
       data: { status: 'READY', scanStartedAt: null, scanOrphanCount: 0 },
     });
-    if (count === 0) throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
+    if (count === 0)
+      throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
 
     try {
       await this.replacer.replace({

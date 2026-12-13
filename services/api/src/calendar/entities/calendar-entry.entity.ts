@@ -7,26 +7,36 @@ export class CalendarEntry {
   @Field(() => CalendarEntryKind)
   kind: CalendarEntryKind;
 
-  @Field(() => Int, { description: 'Movie.id for MOVIE/SHORT, Show.id for EPISODES — the id the detail route takes.' })
+  @Field(() => Int, {
+    description:
+      'Movie.id for MOVIE/SHORT, Show.id for EPISODES — the id the detail route takes.',
+  })
   mediaId: number;
 
   @Field({ description: 'Film title, or the series title for EPISODES.' })
   title: string;
 
-  @Field({ description: 'Release day, YYYY-MM-DD, no time or timezone component.' })
+  @Field({
+    description: 'Release day, YYYY-MM-DD, no time or timezone component.',
+  })
   date: string;
 
   @Field({
-    description: 'One of the eight normalized pipeline statuses (043); for EPISODES, the group status (REQ-7).',
+    description:
+      'One of the eight normalized pipeline statuses (043); for EPISODES, the group status (REQ-7).',
   })
   status: string;
 
-  @Field(() => Int, { nullable: true, description: 'Null unless kind is EPISODES.' })
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Null unless kind is EPISODES.',
+  })
   seasonNumber?: number | null;
 
   @Field(() => Int, {
     nullable: true,
-    description: 'Null unless kind is EPISODES. Lowest episode number in the group.',
+    description:
+      'Null unless kind is EPISODES. Lowest episode number in the group.',
   })
   firstEpisodeNumber?: number | null;
 
@@ -39,7 +49,8 @@ export class CalendarEntry {
 
   @Field(() => String, {
     nullable: true,
-    description: 'Null unless kind is EPISODES and the group holds exactly one episode.',
+    description:
+      'Null unless kind is EPISODES and the group holds exactly one episode.',
   })
   episodeTitle?: string | null;
 
@@ -66,12 +77,23 @@ export class CalendarEntry {
   releaseTypes?: MovieReleaseType[] | null;
 
   // Spec 145, REQ-12
-  @Field(() => String, { nullable: true, description: "Null unless kind is ALBUM. The album's artist name." })
+  @Field(() => String, {
+    nullable: true,
+    description: "Null unless kind is ALBUM. The album's artist name.",
+  })
   artistName?: string | null;
 
-  @Field(() => Int, { nullable: true, description: 'Null unless kind is ALBUM. MusicArtist.id, for the artist page link.' })
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Null unless kind is ALBUM. MusicArtist.id, for the artist page link.',
+  })
   artistId?: number | null;
 
-  @Field(() => Boolean, { nullable: true, description: 'Null unless kind is ALBUM. True when the caller owns the album.' })
+  @Field(() => Boolean, {
+    nullable: true,
+    description:
+      'Null unless kind is ALBUM. True when the caller owns the album.',
+  })
   inLibrary?: boolean | null;
 }

@@ -5,7 +5,11 @@ import { TrackArtistLinksService } from './track-artist-links.service';
 
 const { ITUNES, SPOTIFY } = MusicCatalogSource;
 
-type Album = { id: number; source: MusicCatalogSource; creditedArtistsBackfilledAt: Date | null };
+type Album = {
+  id: number;
+  source: MusicCatalogSource;
+  creditedArtistsBackfilledAt: Date | null;
+};
 type Track = {
   id: number;
   albumId: number;
@@ -26,7 +30,12 @@ describe('MusicTrackArtistsBackfillService', () => {
   let links: { link: jest.Mock };
   let service: MusicTrackArtistsBackfillService;
 
-  const track = (id: number, albumId: number, artistCredit: string | null, mbids: string[] = []) => ({
+  const track = (
+    id: number,
+    albumId: number,
+    artistCredit: string | null,
+    mbids: string[] = [],
+  ) => ({
     id,
     albumId,
     artistCredit,
@@ -59,21 +68,33 @@ describe('MusicTrackArtistsBackfillService', () => {
         findMany: jest.fn(async ({ where }) =>
           where.compilation
             ? unlinked.map((id) => ({ id }))
-            : albums.filter((album) => album.creditedArtistsBackfilledAt === null),
+            : albums.filter(
+                (album) => album.creditedArtistsBackfilledAt === null,
+              ),
         ),
         updateMany: jest.fn(async ({ where, data }) => {
           writes();
-          Object.assign(albums.find((album) => album.id === where.id)!, data);
+          Object.assign(
+            albums.find((album) => album.id === where.id)!,
+            data,
+          );
         }),
       },
       musicTrack: {
-        findMany: jest.fn(async ({ where }) => tracks.filter((row) => row.albumId === where.albumId)),
+        findMany: jest.fn(async ({ where }) =>
+          tracks.filter((row) => row.albumId === where.albumId),
+        ),
         updateMany: jest.fn(async ({ where, data }) => {
           writes();
-          Object.assign(tracks.find((row) => row.id === where.id)!, data);
+          Object.assign(
+            tracks.find((row) => row.id === where.id)!,
+            data,
+          );
         }),
       },
-      musicArtist: { findMany: jest.fn(async () => [{ mbid: 'mb-a', name: 'Artist A' }]) },
+      musicArtist: {
+        findMany: jest.fn(async () => [{ mbid: 'mb-a', name: 'Artist A' }]),
+      },
     };
     service = new MusicTrackArtistsBackfillService(
       prisma as unknown as PrismaService,
@@ -82,9 +103,12 @@ describe('MusicTrackArtistsBackfillService', () => {
   });
 
   const stored = (id: number) =>
-    (tracks.find((row) => row.id === id)!.creditedArtists as { name: string; mbid: string | null }[]).map(
-      (artist) => [artist.name, artist.mbid],
-    );
+    (
+      tracks.find((row) => row.id === id)!.creditedArtists as {
+        name: string;
+        mbid: string | null;
+      }[]
+    ).map((artist) => [artist.name, artist.mbid]);
 
   it('fills each track only from what the database already separates', async () => {
     await service.run();

@@ -1,7 +1,11 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
-import { MbArtist, MbReleaseDetail, MbReleaseGroup } from '@/clients/musicbrainz/types';
+import {
+  MbArtist,
+  MbReleaseDetail,
+  MbReleaseGroup,
+} from '@/clients/musicbrainz/types';
 import { MusicRegistrationService } from './music-registration.service';
 
 export const MAX_CONSECUTIVE_FAILURES = 5;
@@ -71,10 +75,13 @@ export class MusicMetadataBackfillService implements OnApplicationBootstrap {
       orderBy: { id: 'asc' },
     });
     const albums = stored.filter(
-      (album): album is PendingAlbum => album.mbid !== null && album.editionMbid !== null,
+      (album): album is PendingAlbum =>
+        album.mbid !== null && album.editionMbid !== null,
     );
     if (albums.length === 0) return 0;
-    this.logger.log(`Music metadata backfill: ${albums.length} album(s) to re-read`);
+    this.logger.log(
+      `Music metadata backfill: ${albums.length} album(s) to re-read`,
+    );
 
     const artistsRead = new Set<number>();
     let filled = 0;
@@ -100,35 +107,62 @@ export class MusicMetadataBackfillService implements OnApplicationBootstrap {
         }
       }
     }
-    this.logger.log(`Music metadata backfill: ${filled} of ${albums.length} album(s) filled`);
+    this.logger.log(
+      `Music metadata backfill: ${filled} of ${albums.length} album(s) filled`,
+    );
     return filled;
   }
 
-  private async fill(album: PendingAlbum, artistsRead: Set<number>): Promise<number> {
+  private async fill(
+    album: PendingAlbum,
+    artistsRead: Set<number>,
+  ): Promise<number> {
     const lookups = await this.lookups(album, artistsRead);
 
     let tracks = 0;
     for (const track of lookups.release.tracks) {
       const { count } = await this.prisma.musicTrack.updateMany({
-        where: { albumId: album.id, discNumber: track.discNumber, position: track.position },
-        data: { artistCredit: track.artistCredit, artistMbids: track.artistMbids },
+        where: {
+          albumId: album.id,
+          discNumber: track.discNumber,
+          position: track.position,
+        },
+        data: {
+          artistCredit: track.artistCredit,
+          artistMbids: track.artistMbids,
+        },
       });
       tracks += count;
     }
 
-    for (const link of await this.registration.ensureGenres(lookups.group.genres)) {
+    for (const link of await this.registration.ensureGenres(
+      lookups.group.genres,
+    )) {
       await this.prisma.musicAlbumGenre.upsert({
-        where: { albumId_genreId: { albumId: album.id, genreId: link.genreId } },
+        where: {
+          albumId_genreId: { albumId: album.id, genreId: link.genreId },
+        },
         create: { albumId: album.id, genreId: link.genreId, votes: link.votes },
         update: { votes: link.votes },
       });
     }
 
     if (lookups.artist) {
-      for (const link of await this.registration.ensureGenres(lookups.artist.genres)) {
+      for (const link of await this.registration.ensureGenres(
+        lookups.artist.genres,
+      )) {
         await this.prisma.musicArtistGenre.upsert({
-          where: { artistId_genreId: { artistId: album.artistId, genreId: link.genreId } },
-          create: { artistId: album.artistId, genreId: link.genreId, votes: link.votes },
+          where: {
+            artistId_genreId: {
+              artistId: album.artistId,
+              genreId: link.genreId,
+            },
+          },
+          create: {
+            artistId: album.artistId,
+            genreId: link.genreId,
+            votes: link.votes,
+          },
           update: { votes: link.votes },
         });
       }
@@ -142,17 +176,24 @@ export class MusicMetadataBackfillService implements OnApplicationBootstrap {
     return tracks;
   }
 
-  private async lookups(album: PendingAlbum, artistsRead: Set<number>): Promise<Lookups> {
+  private async lookups(
+    album: PendingAlbum,
+    artistsRead: Set<number>,
+  ): Promise<Lookups> {
     const release = await this.musicBrainz.release(album.editionMbid);
     const group = await this.musicBrainz.releaseGroup(album.mbid);
     const artist =
-      album.artist.mbid !== null && (await this.artistNeedsVotes(album.artistId, artistsRead))
+      album.artist.mbid !== null &&
+      (await this.artistNeedsVotes(album.artistId, artistsRead))
         ? await this.musicBrainz.artist(album.artist.mbid)
         : null;
     return { release, group, artist };
   }
 
-  private async artistNeedsVotes(artistId: number, artistsRead: Set<number>): Promise<boolean> {
+  private async artistNeedsVotes(
+    artistId: number,
+    artistsRead: Set<number>,
+  ): Promise<boolean> {
     if (artistsRead.has(artistId)) return false;
     const voted = await this.prisma.musicArtistGenre.count({
       where: { artistId, votes: { gt: 0 } },

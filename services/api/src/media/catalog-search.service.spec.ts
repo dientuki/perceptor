@@ -34,7 +34,7 @@ describe('CatalogSearchService', () => {
   const makeDescriptor = (
     findRegistered: jest.Mock,
   ): CatalogDescriptor<FakeItem> => ({
-    mediaType: 'movie' as MediaType,
+    mediaType: 'movie',
     tmdbSearchPath: 'movie',
     toSearchResult: (item: FakeItem): MediaSearchResult => ({
       id: item.id,

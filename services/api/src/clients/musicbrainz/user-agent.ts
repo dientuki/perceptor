@@ -7,7 +7,10 @@ export function perceptorVersion(): string {
 }
 
 // Spec 125, REQ-3 AC-15
-export function userAgent(version: string, contact: string | undefined): string {
+export function userAgent(
+  version: string,
+  contact: string | undefined,
+): string {
   const trimmed = contact?.trim() ?? '';
   return `Perceptor/${version} ( ${trimmed === '' ? PROJECT_URL : trimmed} )`;
 }

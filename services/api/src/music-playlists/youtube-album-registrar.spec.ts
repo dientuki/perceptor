@@ -29,7 +29,11 @@ describe('YouTube album link', () => {
     registerAppleCollection: jest.Mock;
     addAlbum: jest.Mock;
   };
-  let catalog: { isEnabled: jest.Mock; searchAlbums: jest.Mock; album: jest.Mock };
+  let catalog: {
+    isEnabled: jest.Mock;
+    searchAlbums: jest.Mock;
+    album: jest.Mock;
+  };
   let links: YoutubeLinkService;
   let reads: YoutubePlaylistReadService;
   let acquire: jest.SpyInstance;
@@ -43,7 +47,9 @@ describe('YouTube album link', () => {
     artistIsMusicArtist: true,
     durationMs: 180_000,
   }));
-  const report = (over: Partial<YoutubePlaylistReadInput> = {}): YoutubePlaylistReadInput => ({
+  const report = (
+    over: Partial<YoutubePlaylistReadInput> = {},
+  ): YoutubePlaylistReadInput => ({
     youtubePlaylistId: 'OLAK5uy_x',
     title: 'Album - Gustavo Cerati',
     albumTitle: 'Amor Amarillo',
@@ -74,7 +80,9 @@ describe('YouTube album link', () => {
     registration = {
       findAlbumId: jest.fn().mockResolvedValue(null),
       linkOwners: jest.fn().mockResolvedValue(undefined),
-      registerAppleCollection: jest.fn().mockResolvedValue({ id: registered.id }),
+      registerAppleCollection: jest
+        .fn()
+        .mockResolvedValue({ id: registered.id }),
       addAlbum: jest.fn(),
     };
     catalog = {
@@ -113,7 +121,9 @@ describe('YouTube album link', () => {
       new YoutubeAlbumRegistrar(
         h.prisma as unknown as PrismaService,
         catalog as unknown as CatalogSourcesService,
-        { searchAlbumReleaseGroups: jest.fn().mockResolvedValue([]) } as unknown as MusicBrainzClient,
+        {
+          searchAlbumReleaseGroups: jest.fn().mockResolvedValue([]),
+        } as unknown as MusicBrainzClient,
         registration as unknown as MusicRegistrationService,
         h.acquisition,
       ),
@@ -134,20 +144,29 @@ describe('YouTube album link', () => {
     await reads.report(albumImport!.id, report());
 
     const [first, unavailable, third] = albumTracks();
-    expect(registration.registerAppleCollection).toHaveBeenCalledWith('apple-1', 'US', OWNER);
-    expect([first.youtubeVideoId, unavailable.youtubeVideoId, third.youtubeVideoId]).toEqual([
-      'vid00000001',
-      null,
-      'vid00000003',
-    ]);
+    expect(registration.registerAppleCollection).toHaveBeenCalledWith(
+      'apple-1',
+      'US',
+      OWNER,
+    );
+    expect([
+      first.youtubeVideoId,
+      unavailable.youtubeVideoId,
+      third.youtubeVideoId,
+    ]).toEqual(['vid00000001', null, 'vid00000003']);
     expect(h.prisma.rows('musicTrackDownload', {})).toHaveLength(0);
     expect(acquire).not.toHaveBeenCalled();
-    const row = h.prisma.rows('youtubePlaylistRead', { id: albumImport!.id })[0];
+    const row = h.prisma.rows('youtubePlaylistRead', {
+      id: albumImport!.id,
+    })[0];
     expect([row.state, row.albumId]).toEqual(['DONE', first.albumId]);
   });
 
   it('reuses an album that is already registered instead of registering it again', async () => {
-    await reads.report((await links.import(album('OLAK5uy_x'), OWNER)).albumImport!.id, report());
+    await reads.report(
+      (await links.import(album('OLAK5uy_x'), OWNER)).albumImport!.id,
+      report(),
+    );
     registration.registerAppleCollection.mockClear();
 
     await reads.report(
@@ -156,7 +175,10 @@ describe('YouTube album link', () => {
     );
 
     expect(registration.registerAppleCollection).not.toHaveBeenCalled();
-    expect(registration.linkOwners).toHaveBeenCalledWith(albumTracks()[0].albumId, [STRANGER]);
+    expect(registration.linkOwners).toHaveBeenCalledWith(
+      albumTracks()[0].albumId,
+      [STRANGER],
+    );
   });
 
   it('fails with youtube_album_no_match and the artist and name when no catalog album qualifies', async () => {
@@ -165,7 +187,9 @@ describe('YouTube album link', () => {
 
     await reads.report(albumImport!.id, report({ albumTitle: 'Nowhere' }));
 
-    const row = h.prisma.rows('youtubePlaylistRead', { id: albumImport!.id })[0];
+    const row = h.prisma.rows('youtubePlaylistRead', {
+      id: albumImport!.id,
+    })[0];
     expect([row.state, row.errorKey, row.errorParams]).toEqual([
       'FAILED',
       'error.music.youtube_album_no_match',
@@ -182,7 +206,7 @@ describe('YouTube album link', () => {
     expect(h.prisma.rows('youtubePlaylistRead', {})).toHaveLength(1);
   });
 
-  it('lists only the caller\'s READING and FAILED imports, and dismissing cancels one', async () => {
+  it("lists only the caller's READING and FAILED imports, and dismissing cancels one", async () => {
     const mine = (await links.import(album('OLAK5uy_a'), OWNER)).albumImport!;
     const failed = (await links.import(album('OLAK5uy_b'), OWNER)).albumImport!;
     const done = (await links.import(album('OLAK5uy_c'), OWNER)).albumImport!;

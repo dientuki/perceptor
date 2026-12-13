@@ -118,7 +118,8 @@ export class MediaServerReconcileService {
           data: { status: 'COMPLETED', mediaServerPresentAt: new Date() },
         });
         // Spec 108, REQ-3
-        if (count > 0) void this.libraryProbeQueue.request({ episodeId: episode.id });
+        if (count > 0)
+          void this.libraryProbeQueue.request({ episodeId: episode.id });
       }
     } catch (err) {
       console.error(
@@ -149,7 +150,12 @@ export class MediaServerReconcileService {
           })
         : await this.prisma.movie.updateMany({
             where: { id: movieId, status: 'COMPLETED', ...IN_FLIGHT_GUARD },
-            data: { status: 'MISSING', filePath: null, mediaServerPresentAt: null, ...CLEARED_TRACKS },
+            data: {
+              status: 'MISSING',
+              filePath: null,
+              mediaServerPresentAt: null,
+              ...CLEARED_TRACKS,
+            },
           });
       // Spec 108, REQ-3
       if (present) void this.libraryProbeQueue.request({ movieId });
@@ -159,7 +165,10 @@ export class MediaServerReconcileService {
         demoted: present ? 0 : count,
       };
     } catch (err) {
-      console.error(`[media-server-reconcile] sync failed for movie ${movieId}:`, err);
+      console.error(
+        `[media-server-reconcile] sync failed for movie ${movieId}:`,
+        err,
+      );
       return failed();
     }
   }
@@ -195,7 +204,9 @@ export class MediaServerReconcileService {
       };
       for (const season of seasons) {
         for (const ep of season.episodes) {
-          const side = presentKeys.has(`${season.seasonNumber}:${ep.episodeNumber}`)
+          const side = presentKeys.has(
+            `${season.seasonNumber}:${ep.episodeNumber}`,
+          )
             ? buckets.present
             : buckets.absent;
           const aired = !!ep.releaseDate && ep.releaseDate <= now;
@@ -227,7 +238,12 @@ export class MediaServerReconcileService {
           data:
             from === 'MISSING'
               ? { status: 'COMPLETED', mediaServerPresentAt: new Date() }
-              : { status: 'MISSING', filePath: null, mediaServerPresentAt: null, ...CLEARED_TRACKS },
+              : {
+                  status: 'MISSING',
+                  filePath: null,
+                  mediaServerPresentAt: null,
+                  ...CLEARED_TRACKS,
+                },
         });
         return count;
       };
@@ -251,13 +267,20 @@ export class MediaServerReconcileService {
       }
       return { outcome: RefreshMediaServerOutcome.DONE, promoted, demoted };
     } catch (err) {
-      console.error(`[media-server-reconcile] sync failed for show ${showId}:`, err);
+      console.error(
+        `[media-server-reconcile] sync failed for show ${showId}:`,
+        err,
+      );
       return failed();
     }
   }
 
   private skipped(): SyncResult {
-    return { outcome: RefreshMediaServerOutcome.SKIPPED, promoted: 0, demoted: 0 };
+    return {
+      outcome: RefreshMediaServerOutcome.SKIPPED,
+      promoted: 0,
+      demoted: 0,
+    };
   }
 
   // 'failed' means the index is stale or half-read: demoting against it would

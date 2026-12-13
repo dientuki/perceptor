@@ -1061,11 +1061,11 @@ describe('MusicAcquisitionService', () => {
         fileOrphanCount: 2,
       });
       Object.assign(h.album, {
-          source: 'ITUNES',
-          editionSource: null,
-          enrichmentCheckedAt: null,
-          filingHoldSince: null,
-        });
+        source: 'ITUNES',
+        editionSource: null,
+        enrichmentCheckedAt: null,
+        filingHoldSince: null,
+      });
       h.convertQueue.enqueueFiling.mockClear();
 
       await h.acquisition.retry(row.id, OWNER);

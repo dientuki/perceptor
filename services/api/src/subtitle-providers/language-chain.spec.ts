@@ -1,5 +1,10 @@
 import { SubtitleProviderKind } from '@prisma/client';
-import { chain, effectiveDefault, parseLanguages, ProviderLanguage } from './language-chain';
+import {
+  chain,
+  effectiveDefault,
+  parseLanguages,
+  ProviderLanguage,
+} from './language-chain';
 
 const OS = SubtitleProviderKind.OPENSUBTITLES;
 const SX = SubtitleProviderKind.SUBDIVX;
@@ -11,7 +16,9 @@ const SX = SubtitleProviderKind.SUBDIVX;
 // language is called and burns its quota. The chain is pure, so every one of
 // those is pinned here rather than discovered in a live search.
 describe('chain', () => {
-  const languages: ProviderLanguage[] = [{ languageTag: 'es-419', provider: SX }];
+  const languages: ProviderLanguage[] = [
+    { languageTag: 'es-419', provider: SX },
+  ];
   const base = {
     iso3: 'spa',
     variantTag: 'es-419' as string | null,
@@ -40,13 +47,21 @@ describe('chain', () => {
 
   it('uses the base entry for a variant without its own entry', () => {
     expect(
-      chain({ ...base, variantTag: 'es-ES', languages: [{ languageTag: 'es', provider: SX }] }),
+      chain({
+        ...base,
+        variantTag: 'es-ES',
+        languages: [{ languageTag: 'es', provider: SX }],
+      }),
     ).toEqual([SX, OS]);
   });
 
   it('uses the base entry when no variant is wanted', () => {
     expect(
-      chain({ ...base, variantTag: null, languages: [{ languageTag: 'es', provider: SX }] }),
+      chain({
+        ...base,
+        variantTag: null,
+        languages: [{ languageTag: 'es', provider: SX }],
+      }),
     ).toEqual([SX, OS]);
   });
 
@@ -57,7 +72,9 @@ describe('chain', () => {
   });
 
   it('sends a language with no entry straight to the default', () => {
-    expect(chain({ ...base, iso3: 'eng', variantTag: null, baseTag: 'en' })).toEqual([OS]);
+    expect(
+      chain({ ...base, iso3: 'eng', variantTag: null, baseTag: 'en' }),
+    ).toEqual([OS]);
   });
 
   it('skips a configured provider that is not configured', () => {
@@ -154,7 +171,9 @@ describe('parseLanguages', () => {
       null,
       'x',
     ]);
-    expect(parseLanguages(raw, onGarbage)).toEqual([{ languageTag: 'es', provider: SX }]);
+    expect(parseLanguages(raw, onGarbage)).toEqual([
+      { languageTag: 'es', provider: SX },
+    ]);
     expect(onGarbage).toHaveBeenCalledTimes(1);
   });
 });

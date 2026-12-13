@@ -8,7 +8,9 @@ export const VARIOUS_ARTISTS_MBID = '89ad4ac3-39f7-470e-963a-56509c546377';
 const MAX_SEGMENT_BYTES = 255;
 const EXTENSION_RESERVE_BYTES = 8;
 
-export function isVariousArtists(artistMbid: string | null | undefined): boolean {
+export function isVariousArtists(
+  artistMbid: string | null | undefined,
+): boolean {
   return artistMbid === VARIOUS_ARTISTS_MBID;
 }
 
@@ -34,7 +36,10 @@ function cutToBytes(value: string, maxBytes: number): string {
 }
 
 // Spec 128, REQ-5
-export function safeSegment(name: string, maxBytes: number = MAX_SEGMENT_BYTES): string {
+export function safeSegment(
+  name: string,
+  maxBytes: number = MAX_SEGMENT_BYTES,
+): string {
   const cleaned = trimSpacesAndDots(
     name
       .replace(/[:\-'#]/g, '')
@@ -61,7 +66,10 @@ export function albumFolder(input: AlbumFolderInput): string {
     : safeSegment(input.artistName);
   const withYear = input.layout !== 'perceptor' && input.year !== null;
   const yearSuffix = withYear ? ` (${input.year})` : '';
-  const album = safeSegment(input.albumTitle, MAX_SEGMENT_BYTES - utf8Bytes(yearSuffix));
+  const album = safeSegment(
+    input.albumTitle,
+    MAX_SEGMENT_BYTES - utf8Bytes(yearSuffix),
+  );
   return `${artist}/${album}${yearSuffix}`;
 }
 
@@ -82,10 +90,16 @@ export function padWidthFor(tracksOnDisc: number): number {
   return tracksOnDisc >= 100 ? 3 : 2;
 }
 
-function numberPrefix(input: TrackNumberInput): { dir: string; prefix: string } {
+function numberPrefix(input: TrackNumberInput): {
+  dir: string;
+  prefix: string;
+} {
   const nn = String(input.position).padStart(input.padWidth, '0');
   if (!input.multiDisc) {
-    return { dir: '', prefix: input.layout === 'perceptor' ? `${nn} ` : `${nn} - ` };
+    return {
+      dir: '',
+      prefix: input.layout === 'perceptor' ? `${nn} ` : `${nn} - `,
+    };
   }
   switch (input.layout) {
     case 'perceptor':
@@ -100,7 +114,8 @@ function numberPrefix(input: TrackNumberInput): { dir: string; prefix: string } 
 // Spec 128, REQ-3 REQ-5
 export function trackStem(input: TrackStemInput): string {
   const { dir, prefix } = numberPrefix(input);
-  const titleBudget = MAX_SEGMENT_BYTES - EXTENSION_RESERVE_BYTES - utf8Bytes(prefix);
+  const titleBudget =
+    MAX_SEGMENT_BYTES - EXTENSION_RESERVE_BYTES - utf8Bytes(prefix);
   return `${dir}${prefix}${safeSegment(input.title, titleBudget)}`;
 }
 

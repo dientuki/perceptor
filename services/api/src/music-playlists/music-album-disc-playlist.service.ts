@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  OnApplicationBootstrap,
-} from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Prisma, YoutubePlaylistRead } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
@@ -24,9 +20,7 @@ import {
   YoutubeVideoReadInput,
 } from './entities/youtube-playlist-read.entity';
 import { MusicAlbumDiscYoutubePlaylist } from './entities/music-album-disc-youtube-playlist.entity';
-import {
-  extractDiscVideoSegments,
-} from './disc-video-segments';
+import { extractDiscVideoSegments } from './disc-video-segments';
 import {
   buildCatalogDurationSegments,
   pairSegmentsWithTracks,
@@ -87,15 +81,18 @@ function parseSegments(value: unknown): Segment[] | null {
 }
 
 function youtubeUrlOf(reference: string, kind: string): string {
-  if (kind === 'DISC_VIDEO') return `https://www.youtube.com/watch?v=${reference}`;
+  if (kind === 'DISC_VIDEO')
+    return `https://www.youtube.com/watch?v=${reference}`;
   return reference.startsWith('MPREb_')
     ? `https://music.youtube.com/browse/${reference}`
     : `https://www.youtube.com/playlist?list=${reference}`;
 }
 
 function tracksDurationOf(row: YoutubePlaylistRead): number | null {
-  if (row.state !== 'AWAITING_CONFIRMATION' || !Array.isArray(row.segments)) return null;
-  const last = row.segments[row.segments.length - 1] as { endMs?: number } | undefined;
+  if (row.state !== 'AWAITING_CONFIRMATION' || !Array.isArray(row.segments))
+    return null;
+  const last = row.segments[row.segments.length - 1] as
+    { endMs?: number } | undefined;
   return typeof last?.endMs === 'number' ? last.endMs : null;
 }
 
@@ -158,7 +155,12 @@ export class MusicAlbumDiscPlaylistService
               albumId,
               discNumber: { in: waiting.map((row) => row.discNumber ?? 0) },
             },
-            select: { id: true, title: true, durationMs: true, discNumber: true },
+            select: {
+              id: true,
+              title: true,
+              durationMs: true,
+              discNumber: true,
+            },
             orderBy: { position: 'asc' },
           });
     return [...latest.values()]
@@ -272,7 +274,9 @@ export class MusicAlbumDiscPlaylistService
     pairs: Pair[],
   ): Promise<void> {
     let outcome: {
-      superseded: Awaited<ReturnType<MusicAcquisitionService['discardLiveRows']>>;
+      superseded: Awaited<
+        ReturnType<MusicAcquisitionService['discardLiveRows']>
+      >;
       cleanItems: number[];
       written: boolean;
     };
@@ -282,7 +286,9 @@ export class MusicAlbumDiscPlaylistService
         await this.assertGates(tx, read, albumId);
         const trackIds = pairs.map((pair) => pair.trackId);
         const superseded = await this.acquisition.discardLiveRows(tx, trackIds);
-        const target: DiscReplaceTarget = { discReplace: { discNumber, pairs } };
+        const target: DiscReplaceTarget = {
+          discReplace: { discNumber, pairs },
+        };
         const created = await createCleanRun(tx, {
           albumId,
           userId: read.userId,
@@ -486,7 +492,10 @@ export class MusicAlbumDiscPlaylistService
       },
     });
     if (video.isLive) {
-      await this.reads.fail(read.id, ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_NOT_VOD);
+      await this.reads.fail(
+        read.id,
+        ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_NOT_VOD,
+      );
       return;
     }
 
@@ -536,7 +545,10 @@ export class MusicAlbumDiscPlaylistService
       }
       const stored = await this.prisma.youtubePlaylistRead.updateMany({
         where: { id: read.id, state: 'READING' },
-        data: { segmentSource: extracted.source, segments: toJson(pairing.segments) },
+        data: {
+          segmentSource: extracted.source,
+          segments: toJson(pairing.segments),
+        },
       });
       if (stored.count === 0) return;
       await this.replaceDisc(
@@ -573,7 +585,9 @@ export class MusicAlbumDiscPlaylistService
     await this.acquisition.assertOwnedAlbum(albumId, userId);
     const latest = await this.latestRead(albumId, discNumber);
     if (!latest || latest.state !== 'AWAITING_CONFIRMATION') {
-      throw i18nError.conflict(ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM);
+      throw i18nError.conflict(
+        ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM,
+      );
     }
     return this.confirmWith(latest, albumId, discNumber, {
       states: ['AWAITING_CONFIRMATION'],
@@ -599,7 +613,9 @@ export class MusicAlbumDiscPlaylistService
       latest.kind !== 'DISC_VIDEO' ||
       !(WAITING_STATES as readonly string[]).includes(latest.state)
     ) {
-      throw i18nError.conflict(ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM);
+      throw i18nError.conflict(
+        ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM,
+      );
     }
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId, discNumber },
@@ -648,7 +664,9 @@ export class MusicAlbumDiscPlaylistService
       },
     });
     if (claimed.count === 0) {
-      throw i18nError.conflict(ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM);
+      throw i18nError.conflict(
+        ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM,
+      );
     }
     const read = { ...latest, state: 'READING' as const };
 
@@ -718,7 +736,9 @@ export class MusicAlbumDiscPlaylistService
     });
   }
 
-  private async viewReloaded(id: number): Promise<MusicAlbumDiscYoutubePlaylist> {
+  private async viewReloaded(
+    id: number,
+  ): Promise<MusicAlbumDiscYoutubePlaylist> {
     const row = await this.prisma.youtubePlaylistRead.findUniqueOrThrow({
       where: { id },
     });
@@ -742,7 +762,10 @@ export class MusicAlbumDiscPlaylistService
     return tracks.map((track, index) => ({
       trackId: track.id,
       videoId: read.youtubeReference,
-      segment: { startMs: segments[index].startMs, endMs: segments[index].endMs },
+      segment: {
+        startMs: segments[index].startMs,
+        endMs: segments[index].endMs,
+      },
     }));
   }
 

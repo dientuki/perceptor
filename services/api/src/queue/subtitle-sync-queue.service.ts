@@ -11,9 +11,12 @@ import { redisConnection } from '@/queue/connection';
 
 @Injectable()
 export class SubtitleSyncQueueService implements OnModuleDestroy {
-  private readonly queue = new Queue<SubtitleSyncJob | SubtitleEmbedSyncJob>(SUBTITLE_SYNC_QUEUE, {
-    connection: redisConnection(),
-  });
+  private readonly queue = new Queue<SubtitleSyncJob | SubtitleEmbedSyncJob>(
+    SUBTITLE_SYNC_QUEUE,
+    {
+      connection: redisConnection(),
+    },
+  );
 
   // Spec 103, NFR-4
   async addSync(payload: SubtitleSyncJob) {

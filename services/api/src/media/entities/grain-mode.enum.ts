@@ -9,7 +9,8 @@ export enum GrainMode {
 
 registerEnumType(GrainMode, {
   name: 'GrainMode',
-  description: "A title's own override of the installation's grain-optimization switch.",
+  description:
+    "A title's own override of the installation's grain-optimization switch.",
 });
 
 // Spec 092, REQ-6
@@ -21,5 +22,6 @@ export enum EffectiveGrainMode {
 
 registerEnumType(EffectiveGrainMode, {
   name: 'EffectiveGrainMode',
-  description: 'The value the worker consumes — already resolved, never INHERIT.',
+  description:
+    'The value the worker consumes — already resolved, never INHERIT.',
 });

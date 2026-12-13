@@ -516,7 +516,13 @@ describe('SubtitleSearchDriver', () => {
     it('marks a candidate whose download fails and stages the next rank in the same step', async () => {
       seedSearch();
       client.download.mockRejectedValueOnce(
-        new SubtitleProviderHttpError('opensubtitles', 'unavailable', 'POST', '/download', 500),
+        new SubtitleProviderHttpError(
+          'opensubtitles',
+          'unavailable',
+          'POST',
+          '/download',
+          500,
+        ),
       );
 
       await driver.advance(1);
@@ -1206,9 +1212,7 @@ describe('SubtitleSearchDriver', () => {
     it('searches a film by title and year when it has no IMDb id', async () => {
       seedSearch({ wantedLanguages: ['spa'], presentLanguages: [] });
       imdbIds.resolve.mockResolvedValue(null);
-      (
-        (prisma.movie as Record<string, jest.Mock>).findUnique
-      ).mockResolvedValue({
+      (prisma.movie as Record<string, jest.Mock>).findUnique.mockResolvedValue({
         filePath: movieFile,
         tmdbId: 603,
         title: 'The Matrix',
@@ -1225,9 +1229,7 @@ describe('SubtitleSearchDriver', () => {
 
     it('retries a film by title and year without colons when the IMDb id finds nothing', async () => {
       seedSearch({ wantedLanguages: ['spa'], presentLanguages: [] });
-      (
-        (prisma.movie as Record<string, jest.Mock>).findUnique
-      ).mockResolvedValue({
+      (prisma.movie as Record<string, jest.Mock>).findUnique.mockResolvedValue({
         filePath: movieFile,
         tmdbId: 603,
         title: 'Star Wars: Episode IV',
@@ -1237,7 +1239,9 @@ describe('SubtitleSearchDriver', () => {
 
       await driver.advance(1);
 
-      expect(subdivx.search).toHaveBeenNthCalledWith(1, { imdbId: 'tt0133093' });
+      expect(subdivx.search).toHaveBeenNthCalledWith(1, {
+        imdbId: 'tt0133093',
+      });
       expect(subdivx.search).toHaveBeenNthCalledWith(2, {
         title: 'Star Wars Episode IV',
         year: 1977,
@@ -1260,7 +1264,14 @@ describe('SubtitleSearchDriver', () => {
         season: number | null,
         episode: number | null,
         extra: Record<string, unknown> = {},
-      ) => ({ id, season, episode, description: `Show ${id}`, downloads: 5, ...extra });
+      ) => ({
+        id,
+        season,
+        episode,
+        description: `Show ${id}`,
+        downloads: 5,
+        ...extra,
+      });
 
       beforeEach(() => {
         seedSearch({
@@ -1270,8 +1281,8 @@ describe('SubtitleSearchDriver', () => {
           presentLanguages: [],
         });
         (
-          (prisma.episode as Record<string, jest.Mock>).findUnique
-        ).mockResolvedValue({
+          prisma.episode as Record<string, jest.Mock>
+        ).findUnique.mockResolvedValue({
           filePath: movieFile,
           episodeNumber: 2,
           season: {
@@ -1427,10 +1438,13 @@ describe('SubtitleSearchDriver', () => {
         (search().providerProgress as Record<string, unknown> | null)?.spa,
       ).toBeUndefined();
 
-      Object.assign(attempts.find((row) => row.languageIso3 === 'eng')!, {
-        status: 'ACCEPTED',
-        offsetMs: 0,
-      });
+      Object.assign(
+        attempts.find((row) => row.languageIso3 === 'eng')!,
+        {
+          status: 'ACCEPTED',
+          offsetMs: 0,
+        },
+      );
       search().status = 'SEARCHING';
       await driver.advance(1);
 
@@ -1510,7 +1524,10 @@ describe('SubtitleSearchDriver', () => {
       subdivx.download
         .mockResolvedValueOnce({
           bytes: Buffer.from(
-            zipSync({ 'a.srt': new Uint8Array(SRT), 'b.srt': new Uint8Array(SRT) }),
+            zipSync({
+              'a.srt': new Uint8Array(SRT),
+              'b.srt': new Uint8Array(SRT),
+            }),
           ),
           fileName: 'pack.zip',
         })

@@ -8,7 +8,8 @@ export const PENDING_FILING = {
 
 export const FILING_HOLD_MS = 10 * 60_000;
 
-export type CatalogSourceName = 'MUSICBRAINZ' | 'DISCOGS' | 'ITUNES' | 'SPOTIFY';
+export type CatalogSourceName =
+  'MUSICBRAINZ' | 'DISCOGS' | 'ITUNES' | 'SPOTIFY';
 
 export interface FilingHoldAlbum {
   source: CatalogSourceName;
@@ -19,7 +20,10 @@ export interface FilingHoldAlbum {
 
 // Spec 157, REQ-1
 export function awaitsEnrichment(
-  album: Pick<FilingHoldAlbum, 'source' | 'editionSource' | 'enrichmentCheckedAt'>,
+  album: Pick<
+    FilingHoldAlbum,
+    'source' | 'editionSource' | 'enrichmentCheckedAt'
+  >,
 ): boolean {
   return (
     (album.source === 'ITUNES' || album.source === 'SPOTIFY') &&

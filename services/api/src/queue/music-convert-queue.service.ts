@@ -162,7 +162,7 @@ export class MusicConvertQueueService implements OnModuleDestroy {
       | number
       | MusicTorrentScanJob
       | MusicRetagJob
-    | MusicAlbumRenameJob
+      | MusicAlbumRenameJob
       | MusicCleanJob
       | MusicDeviceRebuildJob,
   ): Promise<boolean> {

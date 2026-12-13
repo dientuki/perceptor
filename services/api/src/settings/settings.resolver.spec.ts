@@ -23,13 +23,22 @@ import { SchedulerService } from '@/scheduler/scheduler.service';
 // technique `ffprobe-logs.resolver.spec.ts` uses for the same reason.
 describe('SettingsResolver guard wiring', () => {
   const isPublic = (methodName: keyof SettingsResolver) =>
-    Reflect.getMetadata(IS_PUBLIC_KEY, SettingsResolver.prototype[methodName]) === true;
+    Reflect.getMetadata(
+      IS_PUBLIC_KEY,
+      SettingsResolver.prototype[methodName],
+    ) === true;
 
   const requiresAdmin = (methodName: keyof SettingsResolver) => {
-    const classGuards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, SettingsResolver) ?? [];
+    const classGuards: unknown[] =
+      Reflect.getMetadata(GUARDS_METADATA, SettingsResolver) ?? [];
     const methodGuards: unknown[] =
-      Reflect.getMetadata(GUARDS_METADATA, SettingsResolver.prototype[methodName]) ?? [];
-    return classGuards.includes(AdminGuard) || methodGuards.includes(AdminGuard);
+      Reflect.getMetadata(
+        GUARDS_METADATA,
+        SettingsResolver.prototype[methodName],
+      ) ?? [];
+    return (
+      classGuards.includes(AdminGuard) || methodGuards.includes(AdminGuard)
+    );
   };
 
   it('guards settings with AdminGuard', () => {
@@ -207,13 +216,17 @@ describe('SettingsResolver updateSettings acquire_episodes cutoff stamp', () => 
   it('stamps the cutoff when the switch flips from off to on', async () => {
     const { resolver, schedulerService } = buildResolver({ [key]: 'false' });
     await resolver.updateSettings([{ key, value: 'true' }]);
-    expect(schedulerService.stampAcquireEpisodesCutoff).toHaveBeenCalledTimes(1);
+    expect(schedulerService.stampAcquireEpisodesCutoff).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   it('stamps the cutoff when the row was never stored', async () => {
     const { resolver, schedulerService } = buildResolver({});
     await resolver.updateSettings([{ key, value: 'true' }]);
-    expect(schedulerService.stampAcquireEpisodesCutoff).toHaveBeenCalledTimes(1);
+    expect(schedulerService.stampAcquireEpisodesCutoff).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   it('does not move the cutoff when an already-on switch is re-submitted', async () => {
@@ -264,7 +277,9 @@ describe('SettingsResolver secret filtering', () => {
   });
 
   it('omits every secret from the updateSettings result', async () => {
-    const result = await build().updateSettings([{ key: 'ui_locale', value: 'en' }]);
+    const result = await build().updateSettings([
+      { key: 'ui_locale', value: 'en' },
+    ]);
     expect(JSON.stringify(result)).not.toContain('hunter2');
     expect(JSON.stringify(result)).not.toContain('os-app-key');
     expect(JSON.stringify(result)).not.toContain('subdivx-secret');
@@ -299,15 +314,18 @@ describe('SettingsResolver discogs_token masking', () => {
     ['real-token', 'stored'],
     ['', ''],
     ['  ', ''],
-  ])('reports a stored value of %j as %j and leaves other keys alone', async (token, shown) => {
-    const expected = [
-      { key: 'discogs_token', value: shown },
-      { key: 'movie_db_api_key', value: 'tmdb-key' },
-    ];
+  ])(
+    'reports a stored value of %j as %j and leaves other keys alone',
+    async (token, shown) => {
+      const expected = [
+        { key: 'discogs_token', value: shown },
+        { key: 'movie_db_api_key', value: 'tmdb-key' },
+      ];
 
-    await expect(build(token).settings()).resolves.toEqual(expected);
-    await expect(
-      build(token).updateSettings([{ key: 'ui_locale', value: 'en' }]),
-    ).resolves.toEqual(expected);
-  });
+      await expect(build(token).settings()).resolves.toEqual(expected);
+      await expect(
+        build(token).updateSettings([{ key: 'ui_locale', value: 'en' }]),
+      ).resolves.toEqual(expected);
+    },
+  );
 });

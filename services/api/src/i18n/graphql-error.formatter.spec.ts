@@ -90,7 +90,9 @@ describe('formatGraphQLError', () => {
       .send({ query: '{ keyedErrorNoParams }' });
 
     const error = res.body.errors[0];
-    expect(error.extensions.i18n).toEqual({ key: ERROR_KEYS.AUTH_UNAUTHENTICATED });
+    expect(error.extensions.i18n).toEqual({
+      key: ERROR_KEYS.AUTH_UNAUTHENTICATED,
+    });
     expect(error.extensions.i18n.params).toBeUndefined();
   });
 

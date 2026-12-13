@@ -277,7 +277,11 @@ describe('MusicBrainzClient', () => {
                 date: '2010-01-01',
                 'release-group': { id: VARIOUS_ARTISTS },
                 'artist-credit': [
-                  { name: 'The Who', joinphrase: ' & ', artist: { id: CHER, name: 'The Who' } },
+                  {
+                    name: 'The Who',
+                    joinphrase: ' & ',
+                    artist: { id: CHER, name: 'The Who' },
+                  },
                   { name: 'Guest', artist: { id: AGUILERA, name: 'Guest' } },
                 ],
                 media: [{ 'track-count': 20 }, { 'track-count': 15 }],

@@ -65,8 +65,14 @@ export const DOWNLOAD_FIELDS = `
     }
     retryable
     filingHeldUntil
+    trackDurationMs
+    matchedByHand
   }
   awaitingFileSelection
   unmatchedFiles
+  assignableFiles {
+    path
+    durationMs
+  }
   sharedWithAlbums
 `;

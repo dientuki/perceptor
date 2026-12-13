@@ -15,7 +15,10 @@ export type ClassifyContentKindInput = {
 };
 
 // Spec 057, REQ-2 REQ-3 REQ-4 REQ-5
-export function classifyContentKind({ genreIds, keywordIds }: ClassifyContentKindInput): ContentKind {
+export function classifyContentKind({
+  genreIds,
+  keywordIds,
+}: ClassifyContentKindInput): ContentKind {
   const isAnimated = (genreIds ?? []).includes(ANIMATION_GENRE_ID);
   if (!isAnimated) {
     return ContentKind.LIVE_ACTION;

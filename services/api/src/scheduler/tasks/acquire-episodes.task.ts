@@ -7,7 +7,10 @@ import { RankingContext } from '@/indexer/ranking';
 import { deriveEpisodeStatus } from '@/pipeline-status/pipeline-status';
 import { PrismaService } from '@/prisma/prisma.service';
 import { startOfUtcDay } from './acquisition-window';
-import { AUTO_ACQUIRE_EPISODES_SINCE_KEY, ScheduledTaskHandler } from '../scheduler.registry';
+import {
+  AUTO_ACQUIRE_EPISODES_SINCE_KEY,
+  ScheduledTaskHandler,
+} from '../scheduler.registry';
 
 export const MAX_EPISODES_PER_RUN = 20;
 const GRACE_DAYS = 1;
@@ -17,7 +20,10 @@ export function buildEpisodeQuery(
   seasonNumber: number,
   episodeNumber: number,
 ): string {
-  const title = showTitle.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  const title = showTitle
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${title} S${pad(seasonNumber)}E${pad(episodeNumber)}`;
 }
@@ -49,7 +55,10 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
       where: {
         releaseDate: { not: null, lte: graceCutoff, gte: startOfUtcDay(since) },
         // Spec 109, REQ-15
-        season: { seasonNumber: { not: 0 }, show: { users: { some: { autoAcquire: true } } } },
+        season: {
+          seasonNumber: { not: 0 },
+          show: { users: { some: { autoAcquire: true } } },
+        },
       },
       orderBy: { releaseDate: 'asc' },
       include: {
@@ -65,7 +74,11 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
     });
 
     const eligible = rows
-      .filter((episode) => deriveEpisodeStatus(episode.season.mediaSources, episode, now) === 'MISSING')
+      .filter(
+        (episode) =>
+          deriveEpisodeStatus(episode.season.mediaSources, episode, now) ===
+          'MISSING',
+      )
       .slice(0, MAX_EPISODES_PER_RUN);
 
     const series = new Map<number, SeriesContext>();
@@ -112,7 +125,10 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
             infoHash: best.infoHash,
             urls: best.items
               .map((item) => item.downloadUrl)
-              .filter((url): url is string => typeof url === 'string' && url.length > 0),
+              .filter(
+                (url): url is string =>
+                  typeof url === 'string' && url.length > 0,
+              ),
             releaseTitle: best.title,
             force: false,
           },

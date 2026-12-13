@@ -1,4 +1,11 @@
-import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import { AllowService } from '@/auth/decorators/allow-service.decorator';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
@@ -89,7 +96,8 @@ export class LibraryProbeResolver {
   @AllowService()
   @Query(() => LibraryProbeDetails, {
     name: 'libraryProbeDetails',
-    description: 'Service-only (worker). Exactly one of movieId/episodeId is set.',
+    description:
+      'Service-only (worker). Exactly one of movieId/episodeId is set.',
   })
   libraryProbeDetails(
     @Args('target', { type: () => LibraryProbeTarget })
@@ -104,23 +112,26 @@ export class LibraryProbeResolver {
   @Mutation(() => Boolean, {
     name: 'libraryProbeCompleted',
     description:
-      'Service-only (worker). Safe to receive more than once; false when filePath is no longer the title\'s file and the report was discarded (108 REQ-5).',
+      "Service-only (worker). Safe to receive more than once; false when filePath is no longer the title's file and the report was discarded (108 REQ-5).",
   })
   libraryProbeCompleted(
     @Args('target', { type: () => LibraryProbeTarget })
     target: LibraryProbeTarget,
     @Args('filePath', {
-      description: 'The path that was read, as libraryProbeDetails returned it.',
+      description:
+        'The path that was read, as libraryProbeDetails returned it.',
     })
     filePath: string,
     @Args('audioLanguagesIso3', {
       type: () => [String],
-      description: 'ISO 639-2 codes of the audio tracks, und and untagged left out.',
+      description:
+        'ISO 639-2 codes of the audio tracks, und and untagged left out.',
     })
     audioLanguagesIso3: string[],
     @Args('embeddedSubtitleLanguagesIso3', {
       type: () => [String],
-      description: 'ISO 639-2 codes of the embedded subtitle tracks (108 REQ-1).',
+      description:
+        'ISO 639-2 codes of the embedded subtitle tracks (108 REQ-1).',
     })
     embeddedSubtitleLanguagesIso3: string[],
     @Args('sidecarLanguageTags', {

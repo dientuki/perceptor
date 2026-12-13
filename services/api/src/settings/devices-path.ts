@@ -29,11 +29,15 @@ export function pathSettingSegments(
 export function overlappingLibraryKeys(
   settings: Record<string, string>,
 ): string[] {
-  const devices = segmentsOf(settings[DEVICES_PATH_KEY] || DEFAULT_DEVICES_PATH);
+  const devices = segmentsOf(
+    settings[DEVICES_PATH_KEY] || DEFAULT_DEVICES_PATH,
+  );
   return Object.entries(LIBRARY_PATH_DEFAULTS)
     .filter(([key, fallback]) => {
       const library = segmentsOf(settings[key] || fallback);
-      return containsOrEquals(devices, library) || containsOrEquals(library, devices);
+      return (
+        containsOrEquals(devices, library) || containsOrEquals(library, devices)
+      );
     })
     .map(([key]) => key);
 }

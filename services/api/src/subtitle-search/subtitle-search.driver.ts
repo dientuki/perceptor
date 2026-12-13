@@ -464,7 +464,10 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
     kind: SubtitleProviderKind,
     marker: string,
   ): Promise<void> {
-    ctx.progress[language] = { ...(ctx.progress[language] ?? {}), [kind]: marker };
+    ctx.progress[language] = {
+      ...(ctx.progress[language] ?? {}),
+      [kind]: marker,
+    };
     await this.writeProgress(search, ctx);
   }
 
@@ -610,7 +613,10 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
       const chain = await this.chainOf(search, language, ctx);
       if (this.currentProvider(ctx, language, chain) !== kind) continue;
       flagged.push(language);
-      ctx.progress[language] = { ...(ctx.progress[language] ?? {}), [kind]: key };
+      ctx.progress[language] = {
+        ...(ctx.progress[language] ?? {}),
+        [kind]: key,
+      };
       if (this.currentProvider(ctx, language, chain) === null) {
         ctx.errors[language] ??= key;
       }
@@ -851,7 +857,9 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
 
       const claimed = await this.prisma.subtitleSearchAttempt.updateMany({
         where: { id: attempt.id, status: 'QUEUED', stagedPath: null },
-        data: provenance ? { stagedPath, providerFileName: provenance } : { stagedPath },
+        data: provenance
+          ? { stagedPath, providerFileName: provenance }
+          : { stagedPath },
       });
       if (claimed.count === 0) return true;
 
@@ -1042,9 +1050,16 @@ export class SubtitleSearchDriver implements OnApplicationBootstrap {
     if (search.movieId !== null) {
       const movie = await this.prisma.movie.findUnique({
         where: { id: search.movieId },
-        select: { filePath: true, tmdbId: true, title: true, releaseDate: true },
+        select: {
+          filePath: true,
+          tmdbId: true,
+          title: true,
+          releaseDate: true,
+        },
       });
-      return movie && { ...movie, year: movie.releaseDate?.getUTCFullYear() ?? null };
+      return (
+        movie && { ...movie, year: movie.releaseDate?.getUTCFullYear() ?? null }
+      );
     }
     const episode = await this.prisma.episode.findUnique({
       where: { id: search.episodeId! },

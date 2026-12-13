@@ -5,7 +5,9 @@ import { cleanChannelEntry } from './youtube-entry-cleanup';
 // "Artist - Song (Official Video)" quietly stops matching its own recording.
 describe('cleanChannelEntry', () => {
   it('drops the VEVO suffix from the channel', () => {
-    expect(cleanChannelEntry({ title: 'Song', artistLine: 'AdeleVEVO' })).toEqual({
+    expect(
+      cleanChannelEntry({ title: 'Song', artistLine: 'AdeleVEVO' }),
+    ).toEqual({
       title: 'Song',
       artistLine: 'Adele',
     });
@@ -25,7 +27,10 @@ describe('cleanChannelEntry', () => {
 
   it('keeps a prefix that does not name the channel', () => {
     expect(
-      cleanChannelEntry({ title: 'Live - Lightning Crashes', artistLine: 'Chan' }),
+      cleanChannelEntry({
+        title: 'Live - Lightning Crashes',
+        artistLine: 'Chan',
+      }),
     ).toEqual({ title: 'Live - Lightning Crashes', artistLine: 'Chan' });
   });
 

@@ -15,14 +15,18 @@ export class YoutubeCookiesService {
 
   async status(): Promise<YoutubeCookiesStatus> {
     const rows = await this.prisma.setting.findMany({
-      where: { key: { in: [YOUTUBE_COOKIES_KEY, YOUTUBE_COOKIES_UPLOADED_AT_KEY] } },
+      where: {
+        key: { in: [YOUTUBE_COOKIES_KEY, YOUTUBE_COOKIES_UPLOADED_AT_KEY] },
+      },
     });
-    const value = (key: string) => rows.find((row) => row.key === key)?.value ?? '';
+    const value = (key: string) =>
+      rows.find((row) => row.key === key)?.value ?? '';
     const uploadedAt = value(YOUTUBE_COOKIES_UPLOADED_AT_KEY);
     const parsed = uploadedAt === '' ? null : new Date(uploadedAt);
     return {
       configured: value(YOUTUBE_COOKIES_KEY) !== '',
-      uploadedAt: parsed !== null && !Number.isNaN(parsed.getTime()) ? parsed : null,
+      uploadedAt:
+        parsed !== null && !Number.isNaN(parsed.getTime()) ? parsed : null,
     };
   }
 
@@ -40,7 +44,9 @@ export class YoutubeCookiesService {
   }
 
   async read(): Promise<string | null> {
-    const row = await this.prisma.setting.findUnique({ where: { key: YOUTUBE_COOKIES_KEY } });
+    const row = await this.prisma.setting.findUnique({
+      where: { key: YOUTUBE_COOKIES_KEY },
+    });
     return row && row.value !== '' ? row.value : null;
   }
 

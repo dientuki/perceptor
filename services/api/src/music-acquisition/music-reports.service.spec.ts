@@ -117,41 +117,63 @@ describe('MusicReportsService', () => {
         'the first credited artist',
         [
           { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
-          { name: 'Mikey Dread', mbid: null, source: 'SPOTIFY', sourceId: null },
+          {
+            name: 'Mikey Dread',
+            mbid: null,
+            source: 'SPOTIFY',
+            sourceId: null,
+          },
         ],
         'Seal, Mikey Dread',
         'Seal',
       ],
-      ['the credit when none is separated', [], 'Seal, Mikey Dread', 'Seal, Mikey Dread'],
+      [
+        'the credit when none is separated',
+        [],
+        'Seal, Mikey Dread',
+        'Seal, Mikey Dread',
+      ],
       ['the album artist when there is no credit', [], null, 'Soda Stereo'],
-    ])('searches a compilation track under %s', async (_label, creditedArtists, artistCredit, expected) => {
-      h.album.compilation = true;
-      Object.assign(h.tracks[0], { creditedArtists, artistCredit });
+    ])(
+      'searches a compilation track under %s',
+      async (_label, creditedArtists, artistCredit, expected) => {
+        h.album.compilation = true;
+        Object.assign(h.tracks[0], { creditedArtists, artistCredit });
 
-      const details = await h.reports.details(row().id);
+        const details = await h.reports.details(row().id);
 
-      expect(details.artistName).toBe(expected);
-      expect(details.compilation).toBe(true);
-    });
+        expect(details.artistName).toBe(expected);
+        expect(details.compilation).toBe(true);
+      },
+    );
 
     // Spec 154, REQ-3
     it('keeps the album artist for any other album, whatever the track credit says', async () => {
       Object.assign(h.tracks[0], {
-        creditedArtists: [{ name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null }],
+        creditedArtists: [
+          { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+        ],
         artistCredit: 'Seal',
       });
 
-      expect((await h.reports.details(row().id)).artistName).toBe('Soda Stereo');
+      expect((await h.reports.details(row().id)).artistName).toBe(
+        'Soda Stereo',
+      );
     });
 
     // Spec 139, REQ-5
     it('serves the recording disambiguation so a live recording can match its live candidates', async () => {
-      const live = 'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
+      const live =
+        'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
       h.track(h.tracks[0].id).recordingDisambiguation = live;
       h.track(h.tracks[1].id).recordingDisambiguation = null;
 
-      expect((await h.reports.details(row(0).id)).recordingDisambiguation).toBe(live);
-      expect((await h.reports.details(row(1).id)).recordingDisambiguation).toBeNull();
+      expect((await h.reports.details(row(0).id)).recordingDisambiguation).toBe(
+        live,
+      );
+      expect(
+        (await h.reports.details(row(1).id)).recordingDisambiguation,
+      ).toBeNull();
     });
 
     // Spec 139, REQ-16
@@ -159,7 +181,14 @@ describe('MusicReportsService', () => {
       [
         'a differing credited artist',
         'Starship',
-        [{ name: 'Jefferson Starship', mbid: null, source: 'SPOTIFY', sourceId: null }],
+        [
+          {
+            name: 'Jefferson Starship',
+            mbid: null,
+            source: 'SPOTIFY',
+            sourceId: null,
+          },
+        ],
         null,
         'Jefferson Starship',
       ],
@@ -171,17 +200,26 @@ describe('MusicReportsService', () => {
         null,
       ],
       ['a case-only difference', 'UB40', [], 'ub40', null],
-      ['a differing credit with no separated artists', 'Starship', [], 'Jefferson Starship', 'Jefferson Starship'],
+      [
+        'a differing credit with no separated artists',
+        'Starship',
+        [],
+        'Jefferson Starship',
+        'Jefferson Starship',
+      ],
       ['a placeholder', 'Starship', [], '[no artist]', null],
-    ])('sends the track artist for %s', async (_label, albumArtist, creditedArtists, artistCredit, expected) => {
-      h.artist.name = albumArtist;
-      Object.assign(h.tracks[0], { creditedArtists, artistCredit });
+    ])(
+      'sends the track artist for %s',
+      async (_label, albumArtist, creditedArtists, artistCredit, expected) => {
+        h.artist.name = albumArtist;
+        Object.assign(h.tracks[0], { creditedArtists, artistCredit });
 
-      const details = await h.reports.details(row().id);
+        const details = await h.reports.details(row().id);
 
-      expect(details.artistName).toBe(albumArtist);
-      expect(details.trackArtistName).toBe(expected);
-    });
+        expect(details.artistName).toBe(albumArtist);
+        expect(details.trackArtistName).toBe(expected);
+      },
+    );
 
     // Spec 139, REQ-16
     it('sends no track artist for a compilation track and keeps its artistName', async () => {
@@ -294,15 +332,18 @@ describe('MusicReportsService', () => {
     it('stamps downloadedAt and fills a null videoId from the track, leaving a set one alone', async () => {
       await h.reports.started(row().id);
       h.prisma.rows('musicTrackDownload', { id: row().id })[0].videoId = null;
-      h.prisma.rows('musicTrack', { id: h.tracks[0].id })[0].youtubeVideoId = VIDEO;
+      h.prisma.rows('musicTrack', { id: h.tracks[0].id })[0].youtubeVideoId =
+        VIDEO;
       await finish(row().id, '1-1.webm');
 
       expect(row().videoId).toBe(VIDEO);
       expect(row().downloadedAt).toBeInstanceOf(Date);
 
       await h.reports.started(row(1).id);
-      h.prisma.rows('musicTrackDownload', { id: row(1).id })[0].videoId = 'oHg5SJYRHA0';
-      h.prisma.rows('musicTrack', { id: h.tracks[1].id })[0].youtubeVideoId = VIDEO;
+      h.prisma.rows('musicTrackDownload', { id: row(1).id })[0].videoId =
+        'oHg5SJYRHA0';
+      h.prisma.rows('musicTrack', { id: h.tracks[1].id })[0].youtubeVideoId =
+        VIDEO;
       await finish(row(1).id, '1-2.webm');
       expect(row(1).videoId).toBe('oHg5SJYRHA0');
     });

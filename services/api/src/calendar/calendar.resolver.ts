@@ -10,7 +10,8 @@ export class CalendarResolver {
 
   @Query(() => [CalendarEntry], {
     name: 'calendar',
-    description: 'Titles in the caller\'s library released between from and to, inclusive (YYYY-MM-DD).',
+    description:
+      "Titles in the caller's library released between from and to, inclusive (YYYY-MM-DD).",
   })
   async getCalendar(
     @Args('from') from: string,

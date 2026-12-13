@@ -31,7 +31,10 @@ const SPOTIFY_SITE = 'https://open.spotify.com';
 // Spec 154, REQ-2
 const VARIOUS_ARTISTS = 'Various Artists';
 
-function tracksOfPage(page: EmbedAlbum, layout: LayoutTrack[] | null): CatalogTrack[] {
+function tracksOfPage(
+  page: EmbedAlbum,
+  layout: LayoutTrack[] | null,
+): CatalogTrack[] {
   return page.entries.map((entry, index) => ({
     recordingMbid: null,
     discNumber: layout?.[index].discNumber ?? 1,
@@ -68,7 +71,9 @@ export class SpotifyAlbumRegistrar {
     const page = await this.embed.album(spotifyId);
     const durations = page.entries.map((entry) => entry.durationMs);
     const apple = await this.findOnApple(page, durations);
-    const musicBrainz = apple ? null : await this.findOnMusicBrainz(page, durations);
+    const musicBrainz = apple
+      ? null
+      : await this.findOnMusicBrainz(page, durations);
     return tracksOfPage(page, layoutOf(apple, musicBrainz));
   }
 
@@ -94,10 +99,15 @@ export class SpotifyAlbumRegistrar {
     const facts = await this.embed.albumPage(spotifyId);
     const apple = await this.findOnApple(page, durations);
     const appleArtistId = apple
-      ? await this.registration.findAppleArtistId(apple.artistSourceId, apple.artistName)
+      ? await this.registration.findAppleArtistId(
+          apple.artistSourceId,
+          apple.artistName,
+        )
       : null;
     const musicBrainz =
-      apple && appleArtistId !== null ? null : await this.findOnMusicBrainz(page, durations);
+      apple && appleArtistId !== null
+        ? null
+        : await this.findOnMusicBrainz(page, durations);
 
     const artist =
       appleArtistId ??
@@ -112,7 +122,8 @@ export class SpotifyAlbumRegistrar {
       mbid: null,
       editionMbid: null,
       title: page.name,
-      primaryType: apple?.primaryType ?? musicBrainz?.group.primaryType ?? 'Album',
+      primaryType:
+        apple?.primaryType ?? musicBrainz?.group.primaryType ?? 'Album',
       secondaryTypes: [],
       firstReleaseDate: facts.releaseDate,
       barcode: null,
@@ -121,9 +132,11 @@ export class SpotifyAlbumRegistrar {
       genres: [],
       tracks: tracksOfPage(page, layout),
       // Spec 154, REQ-2
-      compilation: page.artistLine.replace(/\s/gu, ' ').trim() === VARIOUS_ARTISTS,
+      compilation:
+        page.artistLine.replace(/\s/gu, ' ').trim() === VARIOUS_ARTISTS,
     };
-    return (await this.registration.addSpotifyAlbum(content, artist, userId)).id;
+    return (await this.registration.addSpotifyAlbum(content, artist, userId))
+      .id;
   }
 
   private async reuse(albumId: number, userId: string): Promise<number> {
@@ -131,7 +144,10 @@ export class SpotifyAlbumRegistrar {
     return albumId;
   }
 
-  private findRegistered(page: EmbedAlbum, durations: (number | null)[]): Promise<number | null> {
+  private findRegistered(
+    page: EmbedAlbum,
+    durations: (number | null)[],
+  ): Promise<number | null> {
     return findRegistered(this.prisma, queryOf(page, durations));
   }
 
@@ -146,7 +162,11 @@ export class SpotifyAlbumRegistrar {
     page: EmbedAlbum,
     durations: (number | null)[],
   ): Promise<MusicBrainzMatch | null> {
-    return findOnMusicBrainz(this.musicBrainz, this.logger, queryOf(page, durations));
+    return findOnMusicBrainz(
+      this.musicBrainz,
+      this.logger,
+      queryOf(page, durations),
+    );
   }
 
   private async musicBrainzArtist(
@@ -155,8 +175,10 @@ export class SpotifyAlbumRegistrar {
     const mbid = match?.group.artistMbid;
     if (!mbid) return null;
     return (
-      (await this.registration.findArtistId(MusicCatalogSource.MUSICBRAINZ, mbid)) ??
-      catalogArtistFromMusicBrainz(await this.musicBrainz.artist(mbid))
+      (await this.registration.findArtistId(
+        MusicCatalogSource.MUSICBRAINZ,
+        mbid,
+      )) ?? catalogArtistFromMusicBrainz(await this.musicBrainz.artist(mbid))
     );
   }
 

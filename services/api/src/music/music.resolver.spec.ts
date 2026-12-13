@@ -18,7 +18,12 @@ import { MusicResolver } from './music.resolver';
 import { TrackArtistLinksService } from './track-artist-links.service';
 import type { MusicNewReleasesService } from './music-new-releases.service';
 
-const USER: AuthPrincipal = { type: 'user', id: 'user-a', username: 'a', jti: 'a' };
+const USER: AuthPrincipal = {
+  type: 'user',
+  id: 'user-a',
+  username: 'a',
+  jti: 'a',
+};
 
 // This suite exists because the two edition arguments are both optional in the schema, so nothing
 // but this check stops an Apple collection id being read as a MusicBrainz release id, or the
@@ -34,7 +39,13 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
     musicBrainz = { release: jest.fn() };
     const library = new MusicLibraryService(
       {
-        musicAlbum: { findFirst: jest.fn(async () => ({ id: 10, editionMbid: null, ...album })) },
+        musicAlbum: {
+          findFirst: jest.fn(async () => ({
+            id: 10,
+            editionMbid: null,
+            ...album,
+          })),
+        },
       } as unknown as PrismaService,
       musicBrainz as unknown as MusicBrainzClient,
       {} as MusicRegistrationService,
@@ -57,20 +68,28 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
     );
   });
 
-  const refusal = (key: string) => ({ status: 400, response: { i18n: { key } } });
+  const refusal = (key: string) => ({
+    status: 400,
+    response: { i18n: { key } },
+  });
 
   it.each([
     ['both arguments', 'ITUNES', 'release', '900'],
     ['neither argument', 'ITUNES', null, null],
     ['editionSourceId on a MUSICBRAINZ album', 'MUSICBRAINZ', null, '900'],
-  ])('refuses %s as an invalid reference', async (_, source, editionMbid, editionSourceId) => {
-    album.source = source;
+  ])(
+    'refuses %s as an invalid reference',
+    async (_, source, editionMbid, editionSourceId) => {
+      album.source = source;
 
-    await expect(
-      resolver.setMusicAlbumEdition(10, USER, editionMbid, editionSourceId),
-    ).rejects.toMatchObject(refusal(ERROR_KEYS.MUSIC_INVALID_CATALOG_REFERENCE));
-    expect(musicBrainz.release).not.toHaveBeenCalled();
-  });
+      await expect(
+        resolver.setMusicAlbumEdition(10, USER, editionMbid, editionSourceId),
+      ).rejects.toMatchObject(
+        refusal(ERROR_KEYS.MUSIC_INVALID_CATALOG_REFERENCE),
+      );
+      expect(musicBrainz.release).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['SPOTIFY', null],
@@ -79,8 +98,8 @@ describe('MusicResolver.setMusicAlbumEdition', () => {
     album.source = source;
     album.mbid = mbid;
 
-    await expect(resolver.setMusicAlbumEdition(10, USER, null, '900')).rejects.toMatchObject(
-      refusal(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED),
-    );
+    await expect(
+      resolver.setMusicAlbumEdition(10, USER, null, '900'),
+    ).rejects.toMatchObject(refusal(ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED));
   });
 });

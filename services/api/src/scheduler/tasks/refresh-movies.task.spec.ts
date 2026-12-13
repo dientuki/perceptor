@@ -39,7 +39,10 @@ describe('RefreshMoviesTask', () => {
 
     expect(prisma.movie.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { status: { not: MediaStatus.COMPLETED }, catalogClosedAt: null },
+        where: {
+          status: { not: MediaStatus.COMPLETED },
+          catalogClosedAt: null,
+        },
       }),
     );
   });

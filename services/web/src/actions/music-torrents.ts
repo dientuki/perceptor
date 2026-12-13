@@ -89,6 +89,15 @@ const SET_MUSIC_TORRENT_FILES_MUTATION = `
   }
 `;
 
+// Spec 165, REQ-4
+const ASSIGN_MUSIC_TORRENT_FILES_MUTATION = `
+  mutation AssignMusicTorrentFiles($mediaSourceId: Int!, $assignments: [MusicTorrentFileAssignmentInput!]!) {
+    assignMusicTorrentFiles(mediaSourceId: $mediaSourceId, assignments: $assignments) {
+      ${DOWNLOAD_FIELDS}
+    }
+  }
+`;
+
 // Spec 132, REQ-5
 const MUSIC_TORRENT_ALBUMS_QUERY = `
   query MusicTorrentAlbums($mediaSourceId: Int!) {
@@ -301,6 +310,21 @@ export async function setMusicTorrentFilesAction(
   if (download.musicAlbumId !== null) {
     revalidatePath(`/music/albums/${download.musicAlbumId}`);
   }
+  return { success: true, download };
+}
+
+// Spec 165, REQ-4
+export async function assignMusicTorrentFilesAction(
+  mediaSourceId: number,
+  assignments: { path: string; trackId: number }[],
+): Promise<MusicAcquireResult> {
+  const result = await runRequest<{
+    assignMusicTorrentFiles: Download | null;
+  }>(ASSIGN_MUSIC_TORRENT_FILES_MUTATION, { mediaSourceId, assignments });
+  if ("error" in result) return toPlainError(result);
+  const download = result.data.assignMusicTorrentFiles;
+  if (!download) return connectionFailed();
+  revalidateAlbums([download]);
   return { success: true, download };
 }
 

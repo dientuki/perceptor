@@ -294,9 +294,9 @@ describe('sharedTorrentFacts', () => {
     expect(musicTrackFileFacts([file('LOCAL_FOLDER')]).source).toBe('UPLOAD');
     expect(musicTrackFileFacts([file('TORRENT_FILE')]).source).toBe('TORRENT');
     expect(musicTrackFileFacts([file(undefined)]).source).toBe('TORRENT');
-    expect(musicTrackFileFacts([file('YOUTUBE_MUSIC', 'dQw4w9WgXcQ')]).source).toBe(
-      'YOUTUBE',
-    );
+    expect(
+      musicTrackFileFacts([file('YOUTUBE_MUSIC', 'dQw4w9WgXcQ')]).source,
+    ).toBe('YOUTUBE');
   });
 });
 
@@ -338,5 +338,179 @@ describe('toMusicDownload filingHeldUntil', () => {
   it('is null once the album was enriched or the deadline passed', () => {
     expect(project(true, { enrichmentCheckedAt: now })).toBeNull();
     expect(project(true, {}, new Date('2026-12-11T12:06:00Z'))).toBeNull();
+  });
+});
+
+// This suite exists because `assignableFiles` is the only thing `web` checks before showing the manual
+// match selector (Spec 165, REQ-1 REQ-2): an offer on a YouTube source, a retired one, a non-owner's
+// row or a disc image lets a person file a 45-minute image as one song, or a stranger assign files
+// to somebody else's album, with no error anywhere; and a `trackDurationMs` read off the downloaded
+// file instead of the catalog hides exactly the gap the feature exists to show.
+describe('toMusicDownload assignableFiles', () => {
+  const NOT_IN_TORRENT = 'error.music.not_in_torrent';
+  const eligible = (): MusicSourceView => {
+    const rows = [
+      row(1, 'READY', 1),
+      { ...row(2, 'ERROR', 0), errorKey: NOT_IN_TORRENT },
+    ];
+    return {
+      source: {
+        id: 1,
+        kind: 'TORRENT_SEARCH',
+        errorKey: null,
+        status: 'SCANNED',
+        musicTorrentId: 5,
+        retiredAt: null,
+        unmatchedFiles: ['a.flac', 'disc.flac', 'old.flac'],
+        unmatchedFileFacts: [
+          { path: 'a.flac', durationMs: 409_000, image: false },
+          { path: 'disc.flac', durationMs: 2_700_000, image: true },
+        ],
+      },
+      album: { id: 7, title: 'Album', status: 'DOWNLOADING' },
+      artistName: 'Artist',
+      tracks: rows.map((r) => track(r.trackId)),
+      rows,
+      owned: true,
+      compressionEnabled: true,
+    };
+  };
+  const assignable = (v: MusicSourceView) => toMusicDownload(v).assignableFiles;
+
+  it('offers the listed files minus images, with null duration for a path that has no fact', () => {
+    expect(assignable(eligible())).toEqual([
+      { path: 'a.flac', durationMs: 409_000 },
+      { path: 'old.flac', durationMs: null },
+    ]);
+  });
+
+  it('offers a source whose scan found no match at all', () => {
+    const v = eligible();
+    v.source = {
+      ...v.source,
+      status: 'ERROR',
+      errorKey: 'error.music.torrent_no_match',
+    };
+
+    expect(assignable(v)).toHaveLength(2);
+  });
+
+  it('reads a duration from a sharing source when this source has no fact for the path', () => {
+    const v = eligible();
+    v.source = { ...v.source, unmatchedFileFacts: null };
+    v.sharing = [
+      {
+        id: 2,
+        albumId: 8,
+        albumTitle: 'Other',
+        status: 'SCANNED',
+        errorKey: null,
+        unmatchedFiles: ['a.flac'],
+        unmatchedFileFacts: [
+          { path: 'a.flac', durationMs: 1000, image: false },
+        ],
+      },
+    ];
+
+    expect(assignable(v)[0]).toEqual({ path: 'a.flac', durationMs: 1000 });
+  });
+
+  it.each([
+    [
+      'the caller is not an owner',
+      (v: MusicSourceView) => ({ ...v, owned: false }),
+    ],
+    [
+      'the source is a YouTube source',
+      (v: MusicSourceView) => ({
+        ...v,
+        source: { ...v.source, kind: 'YOUTUBE_MUSIC' },
+      }),
+    ],
+    [
+      'the source is an upload',
+      (v: MusicSourceView) => ({
+        ...v,
+        source: { ...v.source, kind: 'LOCAL_FOLDER' },
+      }),
+    ],
+    [
+      'the source has no torrent row',
+      (v: MusicSourceView) => ({
+        ...v,
+        source: { ...v.source, musicTorrentId: null },
+      }),
+    ],
+    [
+      'the source is retired',
+      (v: MusicSourceView) => ({
+        ...v,
+        source: { ...v.source, retiredAt: new Date() },
+      }),
+    ],
+    [
+      'the source is still scanning',
+      (v: MusicSourceView) => ({
+        ...v,
+        source: { ...v.source, status: 'READY' as const },
+      }),
+    ],
+    [
+      'the source failed with another key',
+      (v: MusicSourceView) => ({
+        ...v,
+        source: {
+          ...v.source,
+          status: 'ERROR' as const,
+          errorKey: 'error.music.cue_invalid',
+        },
+      }),
+    ],
+    [
+      'no track reads not_in_torrent',
+      (v: MusicSourceView) => ({
+        ...v,
+        rows: v.rows.map((r) => ({
+          ...r,
+          status: 'READY' as const,
+          errorKey: null,
+        })),
+      }),
+    ],
+    [
+      'the only not_in_torrent row was discarded',
+      (v: MusicSourceView) => ({
+        ...v,
+        rows: v.rows.map((r) =>
+          r.errorKey === NOT_IN_TORRENT ? { ...r, discardedAt: new Date() } : r,
+        ),
+      }),
+    ],
+  ])('is empty when %s', (_name, mutate) => {
+    expect(assignable(mutate(eligible()))).toEqual([]);
+  });
+
+  it('keeps the plain unmatched list whatever assignableFiles says', () => {
+    const v = { ...eligible(), owned: false };
+
+    expect(toMusicDownload(v).unmatchedFiles).toEqual([
+      'a.flac',
+      'disc.flac',
+      'old.flac',
+    ]);
+  });
+
+  it('projects the catalog duration of the track, never the downloaded file duration', () => {
+    const child = toMusicTrackDownload(
+      { ...row(2, 'ERROR', 0), errorKey: NOT_IN_TORRENT, matchedByHand: true },
+      { ...track(2), durationMs: 432_000 },
+    );
+
+    expect(child.trackDurationMs).toBe(432_000);
+    expect(child.matchedByHand).toBe(true);
+    expect(toMusicTrackDownload(row(3, 'READY', 1), track(3))).toMatchObject({
+      trackDurationMs: null,
+      matchedByHand: false,
+    });
   });
 });

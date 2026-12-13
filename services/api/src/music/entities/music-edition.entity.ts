@@ -11,7 +11,9 @@ export class MusicEdition {
   })
   mbid: string | null;
 
-  @Field(() => MusicCatalogSource, { description: 'The catalog this edition comes from.' })
+  @Field(() => MusicCatalogSource, {
+    description: 'The catalog this edition comes from.',
+  })
   source: MusicCatalogSource;
 
   @Field({
@@ -22,7 +24,8 @@ export class MusicEdition {
 
   @Field(() => String, {
     nullable: true,
-    description: 'ISO 3166-1 alpha-2 storefront the edition was read from (ITUNES only).',
+    description:
+      'ISO 3166-1 alpha-2 storefront the edition was read from (ITUNES only).',
   })
   storefront: string | null;
 

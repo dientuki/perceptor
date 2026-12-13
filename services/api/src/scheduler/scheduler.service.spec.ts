@@ -76,7 +76,10 @@ describe('SchedulerService', () => {
 
   describe('onModuleInit (boot reconcile)', () => {
     it('closes a run row left RUNNING (finishedAt: null) by a prior process as FAILED', async () => {
-      prisma.scheduledTaskRun.findMany.mockResolvedValue([{ id: 7 }, { id: 9 }]);
+      prisma.scheduledTaskRun.findMany.mockResolvedValue([
+        { id: 7 },
+        { id: 9 },
+      ]);
 
       await service.onModuleInit();
 
@@ -102,7 +105,9 @@ describe('SchedulerService', () => {
 
     it('reconciling the orphaned row unblocks the task — a manual trigger right after boot is not refused', async () => {
       prisma.scheduledTaskRun.findMany.mockResolvedValue([{ id: 1 }]);
-      const handler = { run: jest.fn().mockResolvedValue({ itemsProcessed: 0 }) };
+      const handler = {
+        run: jest.fn().mockResolvedValue({ itemsProcessed: 0 }),
+      };
       moduleRef.get.mockReturnValue(handler);
 
       await service.onModuleInit();
@@ -121,7 +126,9 @@ describe('SchedulerService', () => {
       moduleRef.get.mockReturnValue(handler);
       prisma.scheduledTaskRun.create.mockResolvedValue({ id: 42 });
 
-      await expect(service.runTask('refresh_movies', 'manual')).resolves.toBeUndefined();
+      await expect(
+        service.runTask('refresh_movies', 'manual'),
+      ).resolves.toBeUndefined();
 
       expect(prisma.scheduledTaskRun.update).toHaveBeenCalledWith({
         where: { id: 42 },
@@ -160,7 +167,9 @@ describe('SchedulerService', () => {
       await Promise.resolve();
       await Promise.resolve();
 
-      await expect(service.runTask('refresh_movies', 'manual')).rejects.toThrow();
+      await expect(
+        service.runTask('refresh_movies', 'manual'),
+      ).rejects.toThrow();
 
       expect(prisma.scheduledTaskRun.create).toHaveBeenCalledTimes(1);
 
@@ -207,13 +216,20 @@ describe('SchedulerService', () => {
         schedule_acquire_movies_enabled: 'false',
       });
       // Simulate the job already being armed from a prior call.
-      schedulerRegistry.doesExist.mockImplementation((_type: string, id: string) => id === 'refresh_movies');
+      schedulerRegistry.doesExist.mockImplementation(
+        (_type: string, id: string) => id === 'refresh_movies',
+      );
 
       await service.arm();
 
-      expect(schedulerRegistry.deleteCronJob).toHaveBeenCalledWith('refresh_movies');
+      expect(schedulerRegistry.deleteCronJob).toHaveBeenCalledWith(
+        'refresh_movies',
+      );
       expect(schedulerRegistry.addCronJob).toHaveBeenCalledTimes(1);
-      expect(schedulerRegistry.addCronJob).toHaveBeenCalledWith('refresh_movies', expect.anything());
+      expect(schedulerRegistry.addCronJob).toHaveBeenCalledWith(
+        'refresh_movies',
+        expect.anything(),
+      );
 
       const armedJob = schedulerRegistry.addCronJob.mock.calls[0][1];
       armedJob.stop();
@@ -226,7 +242,9 @@ describe('SchedulerService', () => {
       });
 
       const armedIds = new Set<string>();
-      schedulerRegistry.doesExist.mockImplementation((_type: string, id: string) => armedIds.has(id));
+      schedulerRegistry.doesExist.mockImplementation(
+        (_type: string, id: string) => armedIds.has(id),
+      );
       schedulerRegistry.addCronJob.mockImplementation((id: string) => {
         armedIds.add(id);
       });
@@ -283,7 +301,9 @@ describe('SchedulerService', () => {
     it('runTask throws SCHEDULE_TASK_UNAVAILABLE for a manual trigger while the media type is disabled, writing no run row', async () => {
       settingsService.getMap.mockResolvedValue(disabledMovieMap);
 
-      await expect(service.runTask('refresh_movies', 'manual')).rejects.toThrow();
+      await expect(
+        service.runTask('refresh_movies', 'manual'),
+      ).rejects.toThrow();
 
       expect(prisma.scheduledTaskRun.create).not.toHaveBeenCalled();
     });
@@ -291,13 +311,19 @@ describe('SchedulerService', () => {
     it('runTask returns silently for a cron trigger while the media type is disabled, writing no run row', async () => {
       settingsService.getMap.mockResolvedValue(disabledMovieMap);
 
-      await expect(service.runTask('refresh_movies', 'cron')).resolves.toBeUndefined();
+      await expect(
+        service.runTask('refresh_movies', 'cron'),
+      ).resolves.toBeUndefined();
 
       expect(prisma.scheduledTaskRun.create).not.toHaveBeenCalled();
     });
 
     it('a definition with no mediaType stays available regardless of the media flags', () => {
-      const definition = { id: 'synthetic', defaultCron: '0 * * * *', handler: class {} };
+      const definition = {
+        id: 'synthetic',
+        defaultCron: '0 * * * *',
+        handler: class {},
+      };
 
       const available = (service as any).isAvailable(definition, {
         movies_enabled: 'false',
@@ -315,7 +341,8 @@ describe('SchedulerService', () => {
       schedule_refresh_artists_cron: '0 8 * * *',
       ...(musicEnabled !== undefined && { music_enabled: musicEnabled }),
     });
-    const listed = async () => (await service.list()).find((task) => task.id === 'refresh_artists');
+    const listed = async () =>
+      (await service.list()).find((task) => task.id === 'refresh_artists');
 
     it.each([undefined, 'false'])(
       'is unavailable, unarmed and refused with no run row while music_enabled reads %s',
@@ -323,7 +350,9 @@ describe('SchedulerService', () => {
         settingsService.getMap.mockResolvedValue(map(value));
 
         await service.arm();
-        await expect(service.runTask('refresh_artists', 'manual')).rejects.toMatchObject({
+        await expect(
+          service.runTask('refresh_artists', 'manual'),
+        ).rejects.toMatchObject({
           response: { i18n: { key: 'error.schedule.task_unavailable' } },
         });
         await service.runTask('refresh_artists', 'cron');

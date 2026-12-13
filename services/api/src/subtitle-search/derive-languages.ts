@@ -103,7 +103,8 @@ export function deriveLanguages(
   return asStrings(search.wantedLanguages).map((languageIso3) => {
     const derived = withProvider(deriveLanguage(languageIso3));
     // Spec 114, REQ-1
-    if (inFile === null || !terminal || ticked.has(languageIso3)) return derived;
+    if (inFile === null || !terminal || ticked.has(languageIso3))
+      return derived;
     if (inFile.has(languageIso3)) {
       const resolved = !present.has(languageIso3);
       return {
@@ -127,7 +128,9 @@ export function deriveLanguages(
   });
 
   // Spec 121, REQ-15
-  function withProvider(language: SubtitleSearchLanguage): SubtitleSearchLanguage {
+  function withProvider(
+    language: SubtitleSearchLanguage,
+  ): SubtitleSearchLanguage {
     if (
       language.outcome !== Outcome.RESOLVED &&
       language.outcome !== Outcome.REPLACED

@@ -50,13 +50,15 @@ export async function setQbittorrentLogin(
         }),
       }).toString(),
     });
-    if (!set.ok) return { target, ok: false, reason: qbittorrentReason(set.status) };
+    if (!set.ok)
+      return { target, ok: false, reason: qbittorrentReason(set.status) };
 
     // https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)#get-application-preferences
     const read = await fetchFn(`${base}/preferences`, {
       headers: torrentAuthHeaders(),
     });
-    if (!read.ok) return { target, ok: false, reason: qbittorrentReason(read.status) };
+    if (!read.ok)
+      return { target, ok: false, reason: qbittorrentReason(read.status) };
 
     const prefs = (await read.json()) as { web_ui_username?: string };
     if (prefs.web_ui_username !== username) {

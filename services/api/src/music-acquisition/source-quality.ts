@@ -56,7 +56,8 @@ export function formatSourceQuality(facts: SourceQualityFacts): string | null {
   }
 
   const kbps = positive(facts.bitrateKbps);
-  const mode = normalizeBitrateMode(facts.bitrateMode) ?? DEFAULT_MODE[codec] ?? null;
+  const mode =
+    normalizeBitrateMode(facts.bitrateMode) ?? DEFAULT_MODE[codec] ?? null;
   if (mode === 'VBR') parts.push('VBR');
   if (kbps !== null) parts.push(`${kbps} kbps`);
   if (mode === 'CBR' && kbps !== null) parts.push('CBR');

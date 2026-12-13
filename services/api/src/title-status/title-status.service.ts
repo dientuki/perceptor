@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import { deriveTitleStatus, deriveEpisodeStatus, deriveShowStatus } from '@/pipeline-status/pipeline-status';
-import { deriveMusicAlbumStatus, deriveMusicTrackStatus } from '@/pipeline-status/music-status';
+import {
+  deriveTitleStatus,
+  deriveEpisodeStatus,
+  deriveShowStatus,
+} from '@/pipeline-status/pipeline-status';
+import {
+  deriveMusicAlbumStatus,
+  deriveMusicTrackStatus,
+} from '@/pipeline-status/music-status';
 
 // Spec 089, REQ-1 REQ-2 REQ-3 REQ-4 REQ-11 REQ-13
 @Injectable()
@@ -99,7 +106,14 @@ export class TitleStatusService {
         status: true,
         filePath: true,
         downloads: {
-          select: { id: true, status: true, discardedAt: true, relativePath: true, convertedAt: true, filedAt: true },
+          select: {
+            id: true,
+            status: true,
+            discardedAt: true,
+            relativePath: true,
+            convertedAt: true,
+            filedAt: true,
+          },
         },
       },
     });
@@ -122,7 +136,11 @@ export class TitleStatusService {
 
     await this.prisma.musicAlbum.updateMany({
       where: { id: albumId, status: album.status },
-      data: { status: deriveMusicAlbumStatus(album.tracks.map((track) => track.status)) },
+      data: {
+        status: deriveMusicAlbumStatus(
+          album.tracks.map((track) => track.status),
+        ),
+      },
     });
   }
 

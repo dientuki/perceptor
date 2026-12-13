@@ -1,4 +1,8 @@
-import { MusicCatalogLinkReason, MusicCatalogSource, Prisma } from '@prisma/client';
+import {
+  MusicCatalogLinkReason,
+  MusicCatalogSource,
+  Prisma,
+} from '@prisma/client';
 
 export interface NewMusicArtist {
   mbid: string | null;
@@ -35,7 +39,14 @@ export async function createArtistRow(
       genres: { createMany: { data: genreLinks } },
       // Spec 140, REQ-9
       ...(link
-        ? { catalogLinks: { create: { ...link, linkedBy: MusicCatalogLinkReason.REGISTRATION } } }
+        ? {
+            catalogLinks: {
+              create: {
+                ...link,
+                linkedBy: MusicCatalogLinkReason.REGISTRATION,
+              },
+            },
+          }
         : {}),
     },
     select: { id: true },

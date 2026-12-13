@@ -16,13 +16,18 @@ const url = (name: string) => `https://assets.fanart.tv/fanart/${name}.png`;
 describe('selectArtistImages', () => {
   it('prefers hdmusiclogo over musiclogo even with fewer likes', () => {
     expect(
-      selectArtistImages({ hdmusiclogo: [img('hd', '0')], musiclogo: [img('sd', '40')] }).logo,
+      selectArtistImages({
+        hdmusiclogo: [img('hd', '0')],
+        musiclogo: [img('sd', '40')],
+      }).logo,
     ).toBe(url('hd'));
   });
 
   it('falls back to the most liked musiclogo when there is no hdmusiclogo', () => {
     expect(
-      selectArtistImages({ musiclogo: [img('a', '1'), img('b', '7'), img('c', '3')] }).logo,
+      selectArtistImages({
+        musiclogo: [img('a', '1'), img('b', '7'), img('c', '3')],
+      }).logo,
     ).toBe(url('b'));
   });
 
@@ -36,14 +41,18 @@ describe('selectArtistImages', () => {
   });
 
   it('takes the thumb from artistthumb by the same rule', () => {
-    expect(selectArtistImages({ artistthumb: [img('t1', '2'), img('t2', '5')] })).toEqual({
+    expect(
+      selectArtistImages({ artistthumb: [img('t1', '2'), img('t2', '5')] }),
+    ).toEqual({
       logo: null,
       thumb: url('t2'),
     });
   });
 
   it('returns null for both kinds on an empty or absent list', () => {
-    expect(selectArtistImages({ hdmusiclogo: [], musiclogo: [], artistthumb: [] })).toEqual({
+    expect(
+      selectArtistImages({ hdmusiclogo: [], musiclogo: [], artistthumb: [] }),
+    ).toEqual({
       logo: null,
       thumb: null,
     });
@@ -57,12 +66,16 @@ describe('mostLiked', () => {
   });
 
   it('gives a tie to the first listed', () => {
-    expect(mostLiked([img('first', '4'), img('second', '4')])).toBe(url('first'));
+    expect(mostLiked([img('first', '4'), img('second', '4')])).toBe(
+      url('first'),
+    );
   });
 
   it('counts unparseable likes as zero', () => {
     expect(mostLiked([img('junk', 'many'), img('one', '1')])).toBe(url('one'));
-    expect(mostLiked([img('junk', 'many'), img('zero', '0')])).toBe(url('junk'));
+    expect(mostLiked([img('junk', 'many'), img('zero', '0')])).toBe(
+      url('junk'),
+    );
   });
 
   it('skips an http URL and an entry with no url', () => {

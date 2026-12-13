@@ -11,7 +11,12 @@ export function mostLiked(images: unknown): string | null {
   if (!Array.isArray(images)) return null;
   let best: { url: string; likes: number } | null = null;
   for (const image of images as FanartRawImage[]) {
-    if (typeof image !== 'object' || image === null || typeof image.url !== 'string') continue;
+    if (
+      typeof image !== 'object' ||
+      image === null ||
+      typeof image.url !== 'string'
+    )
+      continue;
     const url = image.url.trim();
     if (!isAllowedArtistImageUrl(url)) continue;
     const score = likes(image);
@@ -21,7 +26,10 @@ export function mostLiked(images: unknown): string | null {
 }
 
 // Spec 130, REQ-3
-export function selectArtistImages(artist: FanartRawArtist): { logo: string | null; thumb: string | null } {
+export function selectArtistImages(artist: FanartRawArtist): {
+  logo: string | null;
+  thumb: string | null;
+} {
   return {
     logo: mostLiked(artist.hdmusiclogo) ?? mostLiked(artist.musiclogo),
     thumb: mostLiked(artist.artistthumb),

@@ -8,6 +8,8 @@ export class MusicArtistAppearance {
   @Field(() => MusicAlbum)
   album: MusicAlbum;
 
-  @Field(() => [MusicTrack], { description: "The album's tracks linked to this artist (REQ-14)." })
+  @Field(() => [MusicTrack], {
+    description: "The album's tracks linked to this artist (REQ-14).",
+  })
   tracks: MusicTrack[];
 }

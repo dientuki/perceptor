@@ -9,10 +9,23 @@ import { MusicTrackResolver } from './music-track.resolver';
 import { MusicLibraryService } from './music-library.service';
 import { MusicTrack } from './entities/music-track.entity';
 import type { AuthPrincipal } from '@/auth/auth.types';
-import { MusicTrackFileRow, musicTrackFileFacts } from '@/music-acquisition/music-download.projection';
+import {
+  MusicTrackFileRow,
+  musicTrackFileFacts,
+} from '@/music-acquisition/music-download.projection';
 
-const ADMIN: AuthPrincipal = { type: 'user', id: 'admin', username: 'admin', jti: 'a' };
-const MEMBER: AuthPrincipal = { type: 'user', id: 'member', username: 'member', jti: 'm' };
+const ADMIN: AuthPrincipal = {
+  type: 'user',
+  id: 'admin',
+  username: 'admin',
+  jti: 'a',
+};
+const MEMBER: AuthPrincipal = {
+  type: 'user',
+  id: 'member',
+  username: 'member',
+  jti: 'm',
+};
 
 const fileRow = (overrides: Partial<MusicTrackFileRow>): MusicTrackFileRow => ({
   id: 1,
@@ -47,35 +60,59 @@ describe('MusicTrackResolver.audioConversion', () => {
       isAdmin: jest.fn(async (userId: string) => userId === 'admin'),
       trackFileFacts: jest.fn(),
     };
-    resolver = new MusicTrackResolver(library as unknown as MusicLibraryService, {} as MusicLibraryPathsService);
+    resolver = new MusicTrackResolver(
+      library as unknown as MusicLibraryService,
+      {} as MusicLibraryPathsService,
+    );
   });
 
-  it.each(['CONVERTED', 'REMUXED', 'KEPT'])('returns %s to an admin and null to a non-admin', async (outcome) => {
-    const track = trackFrom([fileRow({ conversion: outcome, convertedAt: new Date() })]);
+  it.each(['CONVERTED', 'REMUXED', 'KEPT'])(
+    'returns %s to an admin and null to a non-admin',
+    async (outcome) => {
+      const track = trackFrom([
+        fileRow({ conversion: outcome, convertedAt: new Date() }),
+      ]);
 
-    await expect(resolver.audioConversion(track, ADMIN, {})).resolves.toBe(outcome);
-    await expect(resolver.audioConversion(track, MEMBER, {})).resolves.toBeNull();
-  });
+      await expect(resolver.audioConversion(track, ADMIN, {})).resolves.toBe(
+        outcome,
+      );
+      await expect(
+        resolver.audioConversion(track, MEMBER, {}),
+      ).resolves.toBeNull();
+    },
+  );
 
   it('returns null to an admin while the downloaded file has not reached its final format', async () => {
-    const track = trackFrom([fileRow({ conversion: 'CONVERTED', convertedAt: null })]);
+    const track = trackFrom([
+      fileRow({ conversion: 'CONVERTED', convertedAt: null }),
+    ]);
 
-    await expect(resolver.audioConversion(track, ADMIN, {})).resolves.toBeNull();
+    await expect(
+      resolver.audioConversion(track, ADMIN, {}),
+    ).resolves.toBeNull();
   });
 
   it('returns null to a service principal without reading any user', async () => {
-    const track = trackFrom([fileRow({ conversion: 'KEPT', convertedAt: new Date() })]);
+    const track = trackFrom([
+      fileRow({ conversion: 'KEPT', convertedAt: new Date() }),
+    ]);
 
-    await expect(resolver.audioConversion(track, { type: 'service', name: 'worker' }, {})).resolves.toBeNull();
+    await expect(
+      resolver.audioConversion(track, { type: 'service', name: 'worker' }, {}),
+    ).resolves.toBeNull();
     expect(library.isAdmin).not.toHaveBeenCalled();
   });
 
   it('falls back to the file facts when the parent was not projected with them', async () => {
     library.trackFileFacts.mockResolvedValue(
-      musicTrackFileFacts([fileRow({ conversion: 'REMUXED', convertedAt: new Date() })]),
+      musicTrackFileFacts([
+        fileRow({ conversion: 'REMUXED', convertedAt: new Date() }),
+      ]),
     );
 
-    await expect(resolver.audioConversion({ id: 9 } as MusicTrack, ADMIN, {})).resolves.toBe('REMUXED');
+    await expect(
+      resolver.audioConversion({ id: 9 } as MusicTrack, ADMIN, {}),
+    ).resolves.toBe('REMUXED');
   });
 });
 
@@ -83,18 +120,29 @@ describe('MusicTrackResolver.audioConversion', () => {
 // projection that read the live row instead of the one holding the file, or that ignored `videoId`,
 // would badge a torrent file as YouTube (or the reverse) with no error anywhere.
 describe('MusicTrackResolver.source', () => {
-  const resolver = new MusicTrackResolver({} as MusicLibraryService, {} as MusicLibraryPathsService);
+  const resolver = new MusicTrackResolver(
+    {} as MusicLibraryService,
+    {} as MusicLibraryPathsService,
+  );
 
   it('reads YOUTUBE for a file downloaded from a video', async () => {
-    await expect(resolver.source(trackFrom([fileRow({ videoId: 'abcdefghijk' })]))).resolves.toBe('YOUTUBE');
+    await expect(
+      resolver.source(trackFrom([fileRow({ videoId: 'abcdefghijk' })])),
+    ).resolves.toBe('YOUTUBE');
   });
 
   it('reads TORRENT for a file with no video id', async () => {
-    await expect(resolver.source(trackFrom([fileRow({})]))).resolves.toBe('TORRENT');
+    await expect(resolver.source(trackFrom([fileRow({})]))).resolves.toBe(
+      'TORRENT',
+    );
   });
 
   it('reads null while no row holds a file', async () => {
-    await expect(resolver.source(trackFrom([fileRow({ status: 'QUEUED', relativePath: null })]))).resolves.toBeNull();
+    await expect(
+      resolver.source(
+        trackFrom([fileRow({ status: 'QUEUED', relativePath: null })]),
+      ),
+    ).resolves.toBeNull();
   });
 
   it('reads the source of the superseded row still holding the file, not the live one', async () => {
@@ -127,17 +175,28 @@ describe('MusicTrackResolver.libraryPath', () => {
       {} as PrismaService,
       {} as SettingsService,
       new MediaRootsService([
-        { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: baseDir },
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: '/host/library',
+          containerPath: baseDir,
+        },
       ]),
     );
-    resolver = new MusicTrackResolver(library as unknown as MusicLibraryService, paths);
+    resolver = new MusicTrackResolver(
+      library as unknown as MusicLibraryService,
+      paths,
+    );
   });
 
   afterEach(async () => {
     await rm(baseDir, { recursive: true, force: true });
   });
 
-  const filed = { id: 9, filePath: 'Music/Metallica/S&M/2-09 Enter Sandman.flac' } as MusicTrack;
+  const filed = {
+    id: 9,
+    filePath: 'Music/Metallica/S&M/2-09 Enter Sandman.flac',
+  } as MusicTrack;
 
   it('returns the host path of a filed track to an admin', async () => {
     await expect(resolver.libraryPath(filed, ADMIN, {})).resolves.toBe(
@@ -150,13 +209,19 @@ describe('MusicTrackResolver.libraryPath', () => {
   });
 
   it('returns null to an admin while the track has no file in the library', async () => {
-    await expect(resolver.libraryPath({ id: 9, filePath: null } as MusicTrack, ADMIN, {})).resolves.toBeNull();
+    await expect(
+      resolver.libraryPath({ id: 9, filePath: null } as MusicTrack, ADMIN, {}),
+    ).resolves.toBeNull();
   });
 
   it('reads filePath from the row when the parent was not projected with it', async () => {
-    library.trackFilePath.mockResolvedValue('Music/Daft Punk/Discovery/01 One More Time.opus');
+    library.trackFilePath.mockResolvedValue(
+      'Music/Daft Punk/Discovery/01 One More Time.opus',
+    );
 
-    await expect(resolver.libraryPath({ id: 9 } as MusicTrack, ADMIN, {})).resolves.toBe(
+    await expect(
+      resolver.libraryPath({ id: 9 } as MusicTrack, ADMIN, {}),
+    ).resolves.toBe(
       '/host/library/Music/Daft Punk/Discovery/01 One More Time.opus',
     );
     expect(library.trackFilePath).toHaveBeenCalledWith(9);

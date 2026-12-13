@@ -366,7 +366,10 @@ export class MusicReportsService {
     await this.applyBlock(null, errorKey);
   }
 
-  private async applyBlock(id: number | null, errorKey: string): Promise<boolean> {
+  private async applyBlock(
+    id: number | null,
+    errorKey: string,
+  ): Promise<boolean> {
     const key = errorKey.slice(0, 100);
     const now = new Date();
 

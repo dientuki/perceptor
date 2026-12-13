@@ -39,8 +39,18 @@ describe('MediaRootsService', () => {
     await symlink(siblingWithPrefix, join(libraryRoot, 'EscapeSibling'));
 
     const roots: MediaRootConfig[] = [
-      { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: libraryRoot },
-      { id: 'downloads', label: 'Descargas', hostPath: '/host/downloads', containerPath: downloadsRoot },
+      {
+        id: 'library',
+        label: 'Biblioteca',
+        hostPath: '/host/library',
+        containerPath: libraryRoot,
+      },
+      {
+        id: 'downloads',
+        label: 'Descargas',
+        hostPath: '/host/downloads',
+        containerPath: downloadsRoot,
+      },
     ];
 
     const module: TestingModule = await Test.createTestingModule({
@@ -69,10 +79,18 @@ describe('MediaRootsService', () => {
 
     it('marks available=false when the mount is missing', async () => {
       const missingRoots: MediaRootConfig[] = [
-        { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: join(baseDir, 'no-existe') },
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: '/host/library',
+          containerPath: join(baseDir, 'no-existe'),
+        },
       ];
       const module: TestingModule = await Test.createTestingModule({
-        providers: [MediaRootsService, { provide: MEDIA_ROOTS, useValue: missingRoots }],
+        providers: [
+          MediaRootsService,
+          { provide: MEDIA_ROOTS, useValue: missingRoots },
+        ],
       }).compile();
       const s = module.get<MediaRootsService>(MediaRootsService);
       expect(s.getRoots()[0].available).toBe(false);
@@ -96,7 +114,10 @@ describe('MediaRootsService', () => {
     });
 
     it('allows a leaf that does not exist yet when mustExist is not requested', async () => {
-      const resolved = await service.resolveFromRoot('library', 'Nueva/Subcarpeta');
+      const resolved = await service.resolveFromRoot(
+        'library',
+        'Nueva/Subcarpeta',
+      );
       expect(resolved).toBe(join(libraryRoot, 'Nueva', 'Subcarpeta'));
     });
 
@@ -107,7 +128,9 @@ describe('MediaRootsService', () => {
     });
 
     it('accepts an existing leaf when mustExist=true', async () => {
-      const resolved = await service.resolveFromRoot('library', 'Movies', { mustExist: true });
+      const resolved = await service.resolveFromRoot('library', 'Movies', {
+        mustExist: true,
+      });
       expect(resolved).toBe(join(libraryRoot, 'Movies'));
     });
   });
@@ -124,22 +147,30 @@ describe('MediaRootsService', () => {
     });
 
     it('rejects an absolute path', async () => {
-      await expect(service.resolveFromRoot('library', '/etc')).rejects.toThrow();
+      await expect(
+        service.resolveFromRoot('library', '/etc'),
+      ).rejects.toThrow();
     });
 
     it('rejects a NUL byte', async () => {
-      await expect(service.resolveFromRoot('library', 'Movies\0evil')).rejects.toThrow();
+      await expect(
+        service.resolveFromRoot('library', 'Movies\0evil'),
+      ).rejects.toThrow();
     });
 
     it('rejects a symlink pointing outside the root', async () => {
-      await expect(service.resolveFromRoot('library', 'Escape')).rejects.toThrow();
+      await expect(
+        service.resolveFromRoot('library', 'Escape'),
+      ).rejects.toThrow();
     });
 
     it('rejects a symlink pointing at a sibling with a shared prefix', async () => {
       // This is the case that demands the "+ sep" in the prefix comparison:
       // without it, downloadsRoot being a string prefix of siblingWithPrefix
       // would make this symlink pass the check by mistake.
-      await expect(service.resolveFromRoot('library', 'EscapeSibling')).rejects.toThrow();
+      await expect(
+        service.resolveFromRoot('library', 'EscapeSibling'),
+      ).rejects.toThrow();
     });
 
     it('a sibling with a shared prefix is unreachable even by direct composition', async () => {
@@ -159,34 +190,49 @@ describe('MediaRootsService', () => {
 
     it('rejects when the mount is unavailable', async () => {
       const missingRoots: MediaRootConfig[] = [
-        { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: join(baseDir, 'no-existe') },
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: '/host/library',
+          containerPath: join(baseDir, 'no-existe'),
+        },
       ];
       const module: TestingModule = await Test.createTestingModule({
-        providers: [MediaRootsService, { provide: MEDIA_ROOTS, useValue: missingRoots }],
+        providers: [
+          MediaRootsService,
+          { provide: MEDIA_ROOTS, useValue: missingRoots },
+        ],
       }).compile();
       const s = module.get<MediaRootsService>(MediaRootsService);
       await expect(s.resolveFromRoot('library', 'x')).rejects.toThrow();
     });
   });
 
-  it('toHostPath returns the root\'s hostPath', () => {
+  it("toHostPath returns the root's hostPath", () => {
     expect(service.toHostPath('library')).toBe('/host/library');
   });
 
   describe('containerToHostPath', () => {
     it('translates a path inside the root', () => {
-      const result = service.containerToHostPath('library', join(libraryRoot, 'Movies', 'x.mkv'));
+      const result = service.containerToHostPath(
+        'library',
+        join(libraryRoot, 'Movies', 'x.mkv'),
+      );
       expect(result).toBe(join('/host/library', 'Movies', 'x.mkv'));
     });
 
     it('translates the root itself', () => {
-      expect(service.containerToHostPath('library', libraryRoot)).toBe('/host/library');
+      expect(service.containerToHostPath('library', libraryRoot)).toBe(
+        '/host/library',
+      );
     });
 
     it('returns null for a sibling with a shared prefix', () => {
       // downloadsRoot vs siblingWithPrefix ("downloads-evil"): without the
       // "+ sep" in the comparison, this would match by mistake.
-      expect(service.containerToHostPath('downloads', siblingWithPrefix)).toBeNull();
+      expect(
+        service.containerToHostPath('downloads', siblingWithPrefix),
+      ).toBeNull();
     });
 
     it('returns null for a path belonging to another root', () => {
@@ -199,13 +245,23 @@ describe('MediaRootsService', () => {
 
     it('returns null when hostPath is relative', async () => {
       const relativeRoots: MediaRootConfig[] = [
-        { id: 'library', label: 'Biblioteca', hostPath: './data/library', containerPath: libraryRoot },
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: './data/library',
+          containerPath: libraryRoot,
+        },
       ];
       const module: TestingModule = await Test.createTestingModule({
-        providers: [MediaRootsService, { provide: MEDIA_ROOTS, useValue: relativeRoots }],
+        providers: [
+          MediaRootsService,
+          { provide: MEDIA_ROOTS, useValue: relativeRoots },
+        ],
       }).compile();
       const s = module.get<MediaRootsService>(MediaRootsService);
-      expect(s.containerToHostPath('library', join(libraryRoot, 'Movies'))).toBeNull();
+      expect(
+        s.containerToHostPath('library', join(libraryRoot, 'Movies')),
+      ).toBeNull();
     });
   });
 
@@ -216,24 +272,35 @@ describe('MediaRootsService', () => {
   describe('hostToContainerPath', () => {
     it('translates a nested path inside the root', () => {
       expect(
-        service.hostToContainerPath('library', '/host/library/Movies/x (2020)/x.mkv'),
+        service.hostToContainerPath(
+          'library',
+          '/host/library/Movies/x (2020)/x.mkv',
+        ),
       ).toBe(join(libraryRoot, 'Movies', 'x (2020)', 'x.mkv'));
     });
 
     it('translates the root itself', () => {
-      expect(service.hostToContainerPath('library', '/host/library')).toBe(libraryRoot);
+      expect(service.hostToContainerPath('library', '/host/library')).toBe(
+        libraryRoot,
+      );
     });
 
     it('returns null for a path outside the root', () => {
-      expect(service.hostToContainerPath('library', '/elsewhere/x.mkv')).toBeNull();
+      expect(
+        service.hostToContainerPath('library', '/elsewhere/x.mkv'),
+      ).toBeNull();
     });
 
     it('returns null for a sibling sharing the root prefix', () => {
-      expect(service.hostToContainerPath('library', '/host/library-evil/x.mkv')).toBeNull();
+      expect(
+        service.hostToContainerPath('library', '/host/library-evil/x.mkv'),
+      ).toBeNull();
     });
 
     it('returns null for a traversal that leaves the root', () => {
-      expect(service.hostToContainerPath('library', '/host/library/../secret/x.mkv')).toBeNull();
+      expect(
+        service.hostToContainerPath('library', '/host/library/../secret/x.mkv'),
+      ).toBeNull();
     });
 
     it('returns null for a relative media-server path', () => {
@@ -242,13 +309,23 @@ describe('MediaRootsService', () => {
 
     it('returns null when the configured hostPath is relative', async () => {
       const relativeRoots: MediaRootConfig[] = [
-        { id: 'library', label: 'Biblioteca', hostPath: './data/library', containerPath: libraryRoot },
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: './data/library',
+          containerPath: libraryRoot,
+        },
       ];
       const module: TestingModule = await Test.createTestingModule({
-        providers: [MediaRootsService, { provide: MEDIA_ROOTS, useValue: relativeRoots }],
+        providers: [
+          MediaRootsService,
+          { provide: MEDIA_ROOTS, useValue: relativeRoots },
+        ],
       }).compile();
       const s = module.get<MediaRootsService>(MediaRootsService);
-      expect(s.hostToContainerPath('library', './data/library/x.mkv')).toBeNull();
+      expect(
+        s.hostToContainerPath('library', './data/library/x.mkv'),
+      ).toBeNull();
     });
   });
 
@@ -267,7 +344,9 @@ describe('MediaRootsService', () => {
   // resolveFromRoot above rather than mocks.
   describe('isInsideRoot', () => {
     it('true for a path that resolves inside the root', async () => {
-      expect(await service.isInsideRoot('library', join(libraryRoot, 'Movies'))).toBe(true);
+      expect(
+        await service.isInsideRoot('library', join(libraryRoot, 'Movies')),
+      ).toBe(true);
     });
 
     it('true for the root itself', async () => {
@@ -275,11 +354,18 @@ describe('MediaRootsService', () => {
     });
 
     it('false for a symlinked segment inside the root that points outside it', async () => {
-      expect(await service.isInsideRoot('library', join(libraryRoot, 'Escape'))).toBe(false);
+      expect(
+        await service.isInsideRoot('library', join(libraryRoot, 'Escape')),
+      ).toBe(false);
     });
 
     it('false for a symlinked segment pointing to a sibling with a shared string prefix', async () => {
-      expect(await service.isInsideRoot('library', join(libraryRoot, 'EscapeSibling'))).toBe(false);
+      expect(
+        await service.isInsideRoot(
+          'library',
+          join(libraryRoot, 'EscapeSibling'),
+        ),
+      ).toBe(false);
     });
 
     it('false for a path genuinely outside the root', async () => {
@@ -291,11 +377,18 @@ describe('MediaRootsService', () => {
     });
 
     it('false for a NUL-bearing path', async () => {
-      expect(await service.isInsideRoot('library', join(libraryRoot, 'Movies\0evil'))).toBe(false);
+      expect(
+        await service.isInsideRoot(
+          'library',
+          join(libraryRoot, 'Movies\0evil'),
+        ),
+      ).toBe(false);
     });
 
     it('false for a non-string path', async () => {
-      expect(await service.isInsideRoot('library', undefined as unknown as string)).toBe(false);
+      expect(
+        await service.isInsideRoot('library', undefined as unknown as string),
+      ).toBe(false);
     });
 
     it('false for an unknown root, never throws', async () => {
@@ -304,10 +397,18 @@ describe('MediaRootsService', () => {
 
     it('false when the root is not mounted', async () => {
       const missingRoots: MediaRootConfig[] = [
-        { id: 'library', label: 'Biblioteca', hostPath: '/host/library', containerPath: join(baseDir, 'no-existe') },
+        {
+          id: 'library',
+          label: 'Biblioteca',
+          hostPath: '/host/library',
+          containerPath: join(baseDir, 'no-existe'),
+        },
       ];
       const module: TestingModule = await Test.createTestingModule({
-        providers: [MediaRootsService, { provide: MEDIA_ROOTS, useValue: missingRoots }],
+        providers: [
+          MediaRootsService,
+          { provide: MEDIA_ROOTS, useValue: missingRoots },
+        ],
       }).compile();
       const s = module.get<MediaRootsService>(MediaRootsService);
       expect(await s.isInsideRoot('library', '/no-existe/x')).toBe(false);

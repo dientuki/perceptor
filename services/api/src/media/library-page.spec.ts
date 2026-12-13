@@ -33,12 +33,15 @@ describe('library-page', () => {
     expect(where).toEqual({ status: { not: 'COMPLETED' } });
     const matches = (status: string) =>
       (where.status as { not: string }).not !== status;
-    for (const s of ['ERROR', 'MISSING', 'DOWNLOADING']) expect(matches(s)).toBe(true);
+    for (const s of ['ERROR', 'MISSING', 'DOWNLOADING'])
+      expect(matches(s)).toBe(true);
     expect(matches('COMPLETED')).toBe(false);
   });
 
   it('DOWNLOADED is COMPLETED only and ALL is unfiltered', () => {
-    expect(possessionWhere(LibraryPossession.DOWNLOADED)).toEqual({ status: 'COMPLETED' });
+    expect(possessionWhere(LibraryPossession.DOWNLOADED)).toEqual({
+      status: 'COMPLETED',
+    });
     expect(possessionWhere(LibraryPossession.ALL)).toEqual({});
   });
 

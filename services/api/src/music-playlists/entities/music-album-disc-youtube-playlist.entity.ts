@@ -18,7 +18,8 @@ export class MusicAlbumDiscYoutubePlaylist {
 
   // Spec 162, GraphQL Contract Delta
   @Field(() => YoutubePlaylistReadKind, {
-    description: 'PLAYLIST for 161\'s disc playlist, DISC_VIDEO for a full-album video.',
+    description:
+      "PLAYLIST for 161's disc playlist, DISC_VIDEO for a full-album video.",
   })
   kind: YoutubePlaylistReadKind;
 

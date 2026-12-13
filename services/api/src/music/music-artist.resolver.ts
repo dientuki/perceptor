@@ -12,8 +12,14 @@ export class MusicArtistResolver {
   constructor(private readonly library: MusicLibraryService) {}
 
   @ResolveField(() => Boolean)
-  async followed(@Parent() artist: MusicArtist, @CurrentUser() principal: AuthPrincipal) {
-    return this.library.isFollowed(artist.id, principal.type === 'user' ? principal.id : '');
+  async followed(
+    @Parent() artist: MusicArtist,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return this.library.isFollowed(
+      artist.id,
+      principal.type === 'user' ? principal.id : '',
+    );
   }
 
   @ResolveField(() => Boolean)
@@ -34,9 +40,16 @@ export class MusicArtistResolver {
 
   // Spec 154, REQ-14
   @ResolveField(() => [MusicArtistAppearance], {
-    description: 'Compilations the caller owns with a track linked to this artist (REQ-14).',
+    description:
+      'Compilations the caller owns with a track linked to this artist (REQ-14).',
   })
-  async appearsOn(@Parent() artist: MusicArtist, @CurrentUser() principal: AuthPrincipal) {
-    return this.library.appearancesOf(artist.id, principal.type === 'user' ? principal.id : '');
+  async appearsOn(
+    @Parent() artist: MusicArtist,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return this.library.appearancesOf(
+      artist.id,
+      principal.type === 'user' ? principal.id : '',
+    );
   }
 }

@@ -89,13 +89,20 @@ export class MusicTrackResolver {
     @Context() context: Record<string, unknown>,
   ): Promise<string | null> {
     if (!(await this.callerIsAdmin(principal, context))) return null;
-    const filePath = track.filePath !== undefined ? track.filePath : await this.library.trackFilePath(track.id);
+    const filePath =
+      track.filePath !== undefined
+        ? track.filePath
+        : await this.library.trackFilePath(track.id);
     return this.libraryPaths.hostPath(filePath);
   }
 
-  private callerIsAdmin(principal: AuthPrincipal, context: Record<string, unknown>): Promise<boolean> {
+  private callerIsAdmin(
+    principal: AuthPrincipal,
+    context: Record<string, unknown>,
+  ): Promise<boolean> {
     if (principal?.type !== 'user') return Promise.resolve(false);
-    let memo = context[ADMIN_MEMO_KEY] as Map<string, Promise<boolean>> | undefined;
+    let memo = context[ADMIN_MEMO_KEY] as
+      Map<string, Promise<boolean>> | undefined;
     if (!memo) {
       memo = new Map();
       context[ADMIN_MEMO_KEY] = memo;

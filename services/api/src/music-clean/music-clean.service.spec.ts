@@ -407,7 +407,7 @@ describe('MusicCleanService', () => {
             position: n,
             status: 'COMPLETED',
             filePath: `Music/A/${n}.flac`,
-          }) as (typeof h.tracks)[number],
+          }),
         );
       }
       const created = (await startReplace([8, 9])) as { itemIds: number[] };
@@ -546,8 +546,8 @@ describe('MusicCleanService', () => {
         h.replacer,
         h.convertQueue as unknown as MusicConvertQueueService,
         h.titleStatus as unknown as TitleStatusService,
-      { link: jest.fn() } as unknown as TrackArtistLinksService,
-    );
+        { link: jest.fn() } as unknown as TrackArtistLinksService,
+      );
       library.applyPendingSwitch.mockImplementation((id: number) =>
         real.applyPendingSwitch(id),
       );

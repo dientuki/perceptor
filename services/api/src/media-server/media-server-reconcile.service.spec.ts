@@ -70,7 +70,10 @@ describe('MediaServerReconcileService', () => {
         MediaServerReconcileService,
         { provide: PrismaService, useValue: prisma },
         { provide: SettingsService, useValue: { getMap } },
-        { provide: LibraryProbeQueueService, useValue: { request: probeRequest } },
+        {
+          provide: LibraryProbeQueueService,
+          useValue: { request: probeRequest },
+        },
         { provide: ShowTrackLanguagesService, useValue: { recompute } },
         {
           provide: MediaServerIndexService,
@@ -119,10 +122,18 @@ describe('MediaServerReconcileService', () => {
     it('requests a read for each promoted episode of a reconciled show', async () => {
       mockClient({
         findByTmdbId: jest.fn().mockResolvedValue('ext-show'),
-        listPresentEpisodes: jest.fn().mockResolvedValue([{ seasonNumber: 1, episodeNumber: 2 }]),
+        listPresentEpisodes: jest
+          .fn()
+          .mockResolvedValue([{ seasonNumber: 1, episodeNumber: 2 }]),
       });
       seasonFindMany.mockResolvedValue([
-        { seasonNumber: 1, episodes: [{ id: 100, episodeNumber: 1 }, { id: 101, episodeNumber: 2 }] },
+        {
+          seasonNumber: 1,
+          episodes: [
+            { id: 100, episodeNumber: 1 },
+            { id: 101, episodeNumber: 2 },
+          ],
+        },
       ]);
       await service.reconcileShow(7, 1405);
       expect(probeRequest.mock.calls).toEqual([[{ episodeId: 101 }]]);
@@ -143,13 +154,18 @@ describe('MediaServerReconcileService', () => {
     it('syncShow requests a read for every episode the server holds, and only those', async () => {
       mockClient({
         findByTmdbId: jest.fn().mockResolvedValue('ext'),
-        listPresentEpisodes: jest.fn().mockResolvedValue([{ seasonNumber: 1, episodeNumber: 1 }]),
+        listPresentEpisodes: jest
+          .fn()
+          .mockResolvedValue([{ seasonNumber: 1, episodeNumber: 1 }]),
       });
       seasonFindMany.mockResolvedValue([
-        { seasonNumber: 1, episodes: [
-          { id: 1, episodeNumber: 1, releaseDate: new Date('2020-01-01') },
-          { id: 2, episodeNumber: 2, releaseDate: new Date('2020-01-01') },
-        ] },
+        {
+          seasonNumber: 1,
+          episodes: [
+            { id: 1, episodeNumber: 1, releaseDate: new Date('2020-01-01') },
+            { id: 2, episodeNumber: 2, releaseDate: new Date('2020-01-01') },
+          ],
+        },
       ]);
       await service.syncShow(7, 9);
       expect(probeRequest.mock.calls).toEqual([[{ episodeId: 1 }]]);

@@ -27,7 +27,9 @@ export class PreferencesResolver {
 
   @UseGuards(JwtAuthGuard)
   @Query(() => UserPreferences)
-  async preferences(@CurrentUser() principal: AuthPrincipal): Promise<UserPreferences> {
+  async preferences(
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<UserPreferences> {
     if (principal.type !== 'user') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
@@ -40,7 +42,9 @@ export class PreferencesResolver {
   // deleteTorrentGroup are administrator-only.
   @UseGuards(JwtAuthGuard)
   @Query(() => [TorrentGroup])
-  async torrentGroups(@CurrentUser() principal: AuthPrincipal): Promise<TorrentGroup[]> {
+  async torrentGroups(
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<TorrentGroup[]> {
     if (principal.type !== 'user') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
@@ -56,7 +60,10 @@ export class PreferencesResolver {
     if (principal.type !== 'user') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
-    return this.preferencesService.setAllowCinemaReleases(principal.id, allowed);
+    return this.preferencesService.setAllowCinemaReleases(
+      principal.id,
+      allowed,
+    );
   }
 
   @UseGuards(JwtAuthGuard)
@@ -115,7 +122,10 @@ export class PreferencesResolver {
     if (principal.type !== 'user') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
-    return this.preferencesService.setAudioVariantDetection(principal.id, enabled);
+    return this.preferencesService.setAudioVariantDetection(
+      principal.id,
+      enabled,
+    );
   }
 
   @UseGuards(JwtAuthGuard)
@@ -130,7 +140,7 @@ export class PreferencesResolver {
     }
     return this.languagesService.setPreferredTrackLanguagesFor(
       principal.id,
-      kind as unknown as PrismaLanguageTrackKind,
+      kind,
       tags,
     );
   }
@@ -143,7 +153,9 @@ export class PreferencesResolver {
 
   @UseGuards(AdminGuard)
   @Mutation(() => Boolean)
-  async deleteTorrentGroup(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
+  async deleteTorrentGroup(
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
     return this.preferencesService.deleteTorrentGroup(id);
   }
 
@@ -157,6 +169,10 @@ export class PreferencesResolver {
     if (principal.type !== 'user') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
-    return this.preferencesService.setPreferredTorrentGroupsFor(principal.id, scope, ids);
+    return this.preferencesService.setPreferredTorrentGroupsFor(
+      principal.id,
+      scope,
+      ids,
+    );
   }
 }

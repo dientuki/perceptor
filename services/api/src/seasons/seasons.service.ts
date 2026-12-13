@@ -24,11 +24,21 @@ import { TitleStatusService } from '@/title-status/title-status.service';
 import { ActiveEmbedGuard } from '@/subtitle-embed/active-embed.guard';
 
 // Spec 022, REQ-3; Spec 022, REQ-2
-function seasonTags(season: { seasonNumber: number; show: { id: number; title: string } }): string[] {
-  return [sanitizeTag(season.show.title, season.show.id), `Season ${season.seasonNumber}`];
+function seasonTags(season: {
+  seasonNumber: number;
+  show: { id: number; title: string };
+}): string[] {
+  return [
+    sanitizeTag(season.show.title, season.show.id),
+    `Season ${season.seasonNumber}`,
+  ];
 }
 
-type SeasonWithShow = { id: number; seasonNumber: number; show: { id: number; title: string } };
+type SeasonWithShow = {
+  id: number;
+  seasonNumber: number;
+  show: { id: number; title: string };
+};
 
 // Spec 088, REQ-1 REQ-10
 @Injectable()
@@ -59,7 +69,10 @@ export class SeasonsService {
 
       resolve: async (userId: string) => {
         const season = await this.findOneFromDb(seasonId, userId);
-        if (!season) throw i18nError.notFound(ERROR_KEYS.SEASON_NOT_FOUND, { id: seasonId });
+        if (!season)
+          throw i18nError.notFound(ERROR_KEYS.SEASON_NOT_FOUND, {
+            id: seasonId,
+          });
         return season;
       },
 
@@ -68,19 +81,34 @@ export class SeasonsService {
         if (force) return;
         // Spec 089, REQ-16 AC-22
         const hasCompletedEpisode =
-          (await this.prisma.episode.count({ where: { seasonId: target.id, ...POSSESSION_WHERE } })) > 0;
-        if (hasCompletedEpisode || (await this.downloadsService.hasDeliveredSource({ seasonId: target.id }))) {
+          (await this.prisma.episode.count({
+            where: { seasonId: target.id, ...POSSESSION_WHERE },
+          })) > 0;
+        if (
+          hasCompletedEpisode ||
+          (await this.downloadsService.hasDeliveredSource({
+            seasonId: target.id,
+          }))
+        ) {
           throw i18nError.conflict(ERROR_KEYS.SEASON_ALREADY_COMPLETED);
         }
       },
 
-      labels: (target) => ({ tags: seasonTags(target), category: 'show' as TorrentCategory }),
+      labels: (target) => ({
+        tags: seasonTags(target),
+        category: 'show',
+      }),
     };
   }
 
   async addTorrentToSeason(
     seasonId: number,
-    input: { infoHash: string | null; urls: string[]; releaseTitle: string | null; force: boolean },
+    input: {
+      infoHash: string | null;
+      urls: string[];
+      releaseTitle: string | null;
+      force: boolean;
+    },
     userId: string,
   ) {
     // Spec 037, REQ-4
@@ -88,7 +116,7 @@ export class SeasonsService {
 
     await this.attachSource.attach(
       this.buildAttachTarget(seasonId),
-      { kind: 'TORRENT_SEARCH' as SourceKind, ...input, infoHash },
+      { kind: 'TORRENT_SEARCH', ...input, infoHash },
       userId,
     );
 
@@ -98,14 +126,18 @@ export class SeasonsService {
     return this.findSeasonWithEpisodes(seasonId);
   }
 
-  async addMagnetToSeason(seasonId: number, input: { magnet: string; force: boolean }, userId: string) {
+  async addMagnetToSeason(
+    seasonId: number,
+    input: { magnet: string; force: boolean },
+    userId: string,
+  ) {
     // Spec 018, T010
     const parsed = parseMagnet(input.magnet);
 
     await this.attachSource.attach(
       this.buildAttachTarget(seasonId),
       {
-        kind: 'TORRENT_FILE' as SourceKind,
+        kind: 'TORRENT_FILE',
         infoHash: parsed.infoHash,
         urls: [input.magnet],
         releaseTitle: parsed.displayName,
@@ -122,7 +154,8 @@ export class SeasonsService {
 
   async startSeasonUpload(seasonId: number, force: boolean, userId: string) {
     const season = await this.findOneFromDb(seasonId, userId);
-    if (!season) throw i18nError.notFound(ERROR_KEYS.SEASON_NOT_FOUND, { id: seasonId });
+    if (!season)
+      throw i18nError.notFound(ERROR_KEYS.SEASON_NOT_FOUND, { id: seasonId });
 
     // Spec 101, REQ-16
     await this.activeEmbed.assertNoActiveEmbed({ seasonId });
@@ -130,20 +163,31 @@ export class SeasonsService {
     // Spec 087, REQ-2
     if (!force) {
       const hasCompletedEpisode =
-        (await this.prisma.episode.count({ where: { seasonId, ...POSSESSION_WHERE } })) > 0;
-      if (hasCompletedEpisode || (await this.downloadsService.hasDeliveredSource({ seasonId }))) {
+        (await this.prisma.episode.count({
+          where: { seasonId, ...POSSESSION_WHERE },
+        })) > 0;
+      if (
+        hasCompletedEpisode ||
+        (await this.downloadsService.hasDeliveredSource({ seasonId }))
+      ) {
         throw i18nError.conflict(ERROR_KEYS.SEASON_ALREADY_COMPLETED);
       }
     }
 
     const config = await this.settings.getMap();
-    const downloadsBase = await this.mediaRoots.resolveFromRoot('downloads', config.path_downloads ?? '.');
+    const downloadsBase = await this.mediaRoots.resolveFromRoot(
+      'downloads',
+      config.path_downloads ?? '.',
+    );
     const downloadPath = join(downloadsBase, 'imports', randomUUID());
     await mkdir(downloadPath, { recursive: true });
 
     // Spec 087, REQ-3 REQ-4
     if (force) {
-      await this.downloadsService.demoteDeliveredSources({ seasonId }, `season-${seasonId}-upload`);
+      await this.downloadsService.demoteDeliveredSources(
+        { seasonId },
+        `season-${seasonId}-upload`,
+      );
     }
 
     const mediaSource = await this.prisma.mediaSource.create({
@@ -161,18 +205,26 @@ export class SeasonsService {
   // and writes no episode status literal (a season source has no episode of
   // its own); the season recompute below is a notification, not a write.
   async finishSeasonUpload(mediaSourceId: number, userId: string) {
-    const session = await this.sessions.findOpenSeasonSession(mediaSourceId, userId);
+    const session = await this.sessions.findOpenSeasonSession(
+      mediaSourceId,
+      userId,
+    );
     if (!session || !session.seasonId || !session.downloadPath) {
       throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
     }
     const seasonId = session.seasonId;
 
-    const entries = await readdir(session.downloadPath, { withFileTypes: true }).catch((): Dirent[] => []);
+    const entries = await readdir(session.downloadPath, {
+      withFileTypes: true,
+    }).catch((): Dirent[] => []);
     if (!entries.some((entry) => entry.isFile())) {
       throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_EMPTY);
     }
 
-    await this.uploads.demoteSupersededSources({ seasonId }, `session-${mediaSourceId}`);
+    await this.uploads.demoteSupersededSources(
+      { seasonId },
+      `session-${mediaSourceId}`,
+    );
 
     // Spec 087, REQ-5
     const raceResult = await this.downloadsService.resolveRace(mediaSourceId);
@@ -186,7 +238,8 @@ export class SeasonsService {
       where: { id: mediaSourceId, status: 'PENDING' },
       data: { status: 'READY' },
     });
-    if (count === 0) throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
+    if (count === 0)
+      throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
 
     // Spec 116, REQ-1
     await this.titleStatus.recomputeSeason(seasonId);
