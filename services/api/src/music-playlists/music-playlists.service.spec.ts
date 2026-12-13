@@ -673,7 +673,12 @@ describe('MusicPlaylistsService', () => {
         read([
           item(2, VIDEO_Y, ENTRY_Y),
           item(1, VIDEO_X, ENTRY_X),
-          { ...item(3, '', ENTRY_X), title: '', artistLine: '', durationMs: null },
+          {
+            ...item(3, '', ENTRY_X),
+            title: '',
+            artistLine: '',
+            durationMs: null,
+          },
         ]),
       );
       await settle();
@@ -735,7 +740,9 @@ describe('MusicPlaylistsService', () => {
         expect(await attempt(ref)).toBe(
           ERROR_KEYS.MUSIC_PLAYLIST_ENTRY_NOT_FOUND,
         );
-      expect(h.prisma.rows('youtubeVideoMatch', { chosenByUser: true })).toHaveLength(0);
+      expect(
+        h.prisma.rows('youtubeVideoMatch', { chosenByUser: true }),
+      ).toHaveLength(0);
 
       await service.setEntryTrack(
         view.id,
@@ -744,7 +751,9 @@ describe('MusicPlaylistsService', () => {
         handTrack.id,
         OWNER,
       );
-      expect(h.prisma.rows('youtubeVideoMatch', { chosenByUser: true })).toHaveLength(1);
+      expect(
+        h.prisma.rows('youtubeVideoMatch', { chosenByUser: true }),
+      ).toHaveLength(1);
     });
 
     it('reads a Spotify playlist as source SPOTIFY with its own link', async () => {

@@ -1,6 +1,12 @@
-import { SUBTITLE_IMAGE_FORMATS, SUBTITLE_TEXT_FORMATS } from './settings.catalog';
+import {
+  SUBTITLE_IMAGE_FORMATS,
+  SUBTITLE_TEXT_FORMATS,
+} from './settings.catalog';
 
-function resolveList(raw: string | undefined, catalog: readonly string[]): string[] {
+function resolveList(
+  raw: string | undefined,
+  catalog: readonly string[],
+): string[] {
   if (raw === undefined) {
     return [...catalog];
   }
@@ -10,7 +16,9 @@ function resolveList(raw: string | undefined, catalog: readonly string[]): strin
   return catalog.filter((id) => stored.has(id));
 }
 
-export function resolveAllowedSubtitleFormats(settingsMap: Record<string, string>): string[] {
+export function resolveAllowedSubtitleFormats(
+  settingsMap: Record<string, string>,
+): string[] {
   if (settingsMap['subtitles_enabled'] === 'false') {
     return [];
   }
@@ -19,7 +27,17 @@ export function resolveAllowedSubtitleFormats(settingsMap: Record<string, string
   const imageOn = settingsMap['subtitles_image_enabled'] === 'true';
 
   return [
-    ...(textOn ? resolveList(settingsMap['subtitles_text_formats'], SUBTITLE_TEXT_FORMATS) : []),
-    ...(imageOn ? resolveList(settingsMap['subtitles_image_formats'], SUBTITLE_IMAGE_FORMATS) : []),
+    ...(textOn
+      ? resolveList(
+          settingsMap['subtitles_text_formats'],
+          SUBTITLE_TEXT_FORMATS,
+        )
+      : []),
+    ...(imageOn
+      ? resolveList(
+          settingsMap['subtitles_image_formats'],
+          SUBTITLE_IMAGE_FORMATS,
+        )
+      : []),
   ];
 }

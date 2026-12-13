@@ -6,6 +6,7 @@ import { MusicTorrentResult } from '@/indexer/entities/music-torrent-result.enti
 import { MusicTorrentFile } from './entities/music-torrent-file.entity';
 import { MusicTorrentAlbum } from './entities/music-torrent-album.entity';
 import { MusicTorrentFolderAlbumInput } from './dto/music-torrent-folder-album.input';
+import { MusicTorrentFileAssignmentInput } from './dto/music-torrent-file-assignment.input';
 import { MusicTorrentService } from './music-torrent.service';
 
 function callerId(principal: AuthPrincipal): string {
@@ -180,6 +181,25 @@ export class MusicTorrentResolver {
         folder: entry.folder,
         albumId: entry.albumId ?? null,
       })),
+    );
+  }
+
+  // Spec 165, REQ-4
+  @Mutation(() => Download, {
+    name: 'assignMusicTorrentFiles',
+    description:
+      'Owner only. Assigns unmatched files of a music torrent source to its not_in_torrent tracks, all or nothing (165).',
+  })
+  assignMusicTorrentFiles(
+    @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
+    @Args('assignments', { type: () => [MusicTorrentFileAssignmentInput] })
+    assignments: MusicTorrentFileAssignmentInput[],
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<Download> {
+    return this.torrents.assignFiles(
+      mediaSourceId,
+      assignments,
+      callerId(principal),
     );
   }
 }

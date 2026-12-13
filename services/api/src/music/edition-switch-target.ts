@@ -72,7 +72,8 @@ function isTrack(value: unknown): boolean {
   const { sourceTrackId, artists } = value;
   return (
     // Spec 154, REQ-12
-    (artists === undefined || (Array.isArray(artists) && artists.every(isArtist))) &&
+    (artists === undefined ||
+      (Array.isArray(artists) && artists.every(isArtist))) &&
     (sourceTrackId === undefined || isStringOrNull(sourceTrackId)) &&
     Object.entries(TRACK_SHAPE).every(([key, check]) => check(value[key]))
   );

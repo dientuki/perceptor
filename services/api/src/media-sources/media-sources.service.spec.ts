@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MediaSourcesService } from './media-sources.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { EncodeQueueService } from '@/queue/encode-queue.service';
-import { QbittorrentClient, TorrentClientError } from '@/clients/torrent/client';
+import {
+  QbittorrentClient,
+  TorrentClientError,
+} from '@/clients/torrent/client';
 import { SourceFileInput } from './dto/source-file.input';
 import { ScannedMatchInput } from './dto/scanned-match.input';
 import { TitleStatusService } from '@/title-status/title-status.service';
@@ -48,15 +51,27 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
   let titleStatus: { recomputeMovie: jest.Mock; recomputeEpisode: jest.Mock };
 
   // Spec 052, REQ-6 REQ-7 REQ-4
-  const videoFile = (filePath: string, isDownloaded = true): SourceFileInput =>
-    ({ filePath, fileName: filePath, isVideo: true, isDownloaded }) as SourceFileInput;
-  const sidecarFile = (filePath: string): SourceFileInput =>
-    ({ filePath, fileName: filePath, isVideo: false, isDownloaded: true }) as SourceFileInput;
+  const videoFile = (
+    filePath: string,
+    isDownloaded = true,
+  ): SourceFileInput => ({
+    filePath,
+    fileName: filePath,
+    isVideo: true,
+    isDownloaded,
+  });
+  const sidecarFile = (filePath: string): SourceFileInput => ({
+    filePath,
+    fileName: filePath,
+    isVideo: false,
+    isDownloaded: true,
+  });
   const match = (
     filePath: string,
     seasonNumber: number | null = null,
     episodeNumber: number | null = null,
-  ): ScannedMatchInput => ({ filePath, seasonNumber, episodeNumber }) as ScannedMatchInput;
+  ): ScannedMatchInput =>
+    ({ filePath, seasonNumber, episodeNumber }) as ScannedMatchInput;
 
   beforeEach(async () => {
     tx = {
@@ -64,13 +79,20 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
       movie: { update: jest.fn() },
       episode: { update: jest.fn() },
       sourceFile: { upsert: jest.fn() },
-      processJob: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      processJob: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
     };
 
     prisma = {
-      mediaSource: { findUnique: jest.fn().mockResolvedValue({ id: 0, movie: null }) },
+      mediaSource: {
+        findUnique: jest.fn().mockResolvedValue({ id: 0, movie: null }),
+      },
       processJob: { updateMany: jest.fn() },
-      $transaction: jest.fn(async (callback: (tx: unknown) => Promise<void>) => callback(tx)),
+      $transaction: jest.fn(async (callback: (tx: unknown) => Promise<void>) =>
+        callback(tx),
+      ),
     };
 
     encodeQueue = { addEncode: jest.fn() };
@@ -99,7 +121,10 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
   const wireProcessJobCreate = () => {
     let nextId = 9000;
     tx.processJob.create.mockImplementation(
-      async ({ data }: { data: Record<string, unknown> }) => ({ id: nextId++, ...data }),
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: nextId++,
+        ...data,
+      }),
     );
   };
 
@@ -110,11 +135,14 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
   // one twice; an unbounded or over-eager retry hides real errors or loops forever.
   describe('write conflict retry', () => {
     const conflict = () =>
-      new Prisma.PrismaClientKnownRequestError('Record has changed since last read', {
-        code: 'P2039',
-        clientVersion: 'test',
-        meta: { driverAdapterError: { cause: { originalCode: '1020' } } },
-      });
+      new Prisma.PrismaClientKnownRequestError(
+        'Record has changed since last read',
+        {
+          code: 'P2039',
+          clientVersion: 'test',
+          meta: { driverAdapterError: { cause: { originalCode: '1020' } } },
+        },
+      );
 
     const wireSeasonSource = () => {
       wireSourceFileUpsert();
@@ -124,7 +152,13 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
         status: 'ENCODING',
         episodeId: null,
         movie: null,
-        season: { seasonNumber: 2, episodes: [{ id: 301, episodeNumber: 1 }, { id: 302, episodeNumber: 2 }] },
+        season: {
+          seasonNumber: 2,
+          episodes: [
+            { id: 301, episodeNumber: 1 },
+            { id: 302, episodeNumber: 2 },
+          ],
+        },
       });
     };
     const files = [videoFile('S02E01.mkv'), videoFile('S02E02.mkv')];
@@ -133,12 +167,14 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
     it('commits on the second attempt after a 1020 and enqueues only the committed jobs, once each', async () => {
       wireSeasonSource();
       let calls = 0;
-      prisma.$transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
-        calls++;
-        const result = await callback(tx);
-        if (calls === 1) throw conflict();
-        return result;
-      });
+      prisma.$transaction.mockImplementation(
+        async (callback: (tx: unknown) => Promise<unknown>) => {
+          calls++;
+          const result = await callback(tx);
+          if (calls === 1) throw conflict();
+          return result;
+        },
+      );
 
       await service.sourceScanned(30, files, matches);
 
@@ -158,12 +194,16 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
     it('makes exactly 3 attempts when every one conflicts, rethrows, and enqueues nothing', async () => {
       wireSeasonSource();
       const error = conflict();
-      prisma.$transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
-        await callback(tx);
-        throw error;
-      });
+      prisma.$transaction.mockImplementation(
+        async (callback: (tx: unknown) => Promise<unknown>) => {
+          await callback(tx);
+          throw error;
+        },
+      );
 
-      await expect(service.sourceScanned(30, files, matches)).rejects.toBe(error);
+      await expect(service.sourceScanned(30, files, matches)).rejects.toBe(
+        error,
+      );
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(3);
       expect(encodeQueue.addEncode).not.toHaveBeenCalled();
@@ -181,7 +221,9 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
       });
       prisma.$transaction.mockRejectedValue(other);
 
-      await expect(service.sourceScanned(30, files, matches)).rejects.toBe(other);
+      await expect(service.sourceScanned(30, files, matches)).rejects.toBe(
+        other,
+      );
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     });
@@ -189,7 +231,9 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
     it('refuses a match that was not reported on the first attempt, with no retry', async () => {
       wireSeasonSource();
 
-      await expect(service.sourceScanned(30, files, [match('missing.mkv', 2, 1)])).rejects.toMatchObject({
+      await expect(
+        service.sourceScanned(30, files, [match('missing.mkv', 2, 1)]),
+      ).rejects.toMatchObject({
         response: { i18n: { key: 'error.source.match_not_reported' } },
       });
 
@@ -214,18 +258,39 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
     await service.sourceScanned(10, files, matches);
 
     expect(tx.sourceFile.upsert).toHaveBeenCalledWith({
-      where: { mediaSourceId_filePath: { mediaSourceId: 10, filePath: 'Show.S02E01.mkv' } },
-      create: { mediaSourceId: 10, filePath: 'Show.S02E01.mkv', movieId: null, episodeId: 555 },
+      where: {
+        mediaSourceId_filePath: {
+          mediaSourceId: 10,
+          filePath: 'Show.S02E01.mkv',
+        },
+      },
+      create: {
+        mediaSourceId: 10,
+        filePath: 'Show.S02E01.mkv',
+        movieId: null,
+        episodeId: 555,
+      },
       update: { movieId: null, episodeId: 555 },
     });
     expect(tx.processJob.create).toHaveBeenCalledWith({
-      data: { sourceFileId: 900, movieId: null, episodeId: 555, status: 'WAITING' },
+      data: {
+        sourceFileId: 900,
+        movieId: null,
+        episodeId: 555,
+        status: 'WAITING',
+      },
     });
     expect(tx.episode.update).not.toHaveBeenCalled();
     expect(titleStatus.recomputeEpisode).toHaveBeenCalledWith(555);
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 10 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: false },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: false,
+      },
     });
     expect(encodeQueue.addEncode).toHaveBeenCalledWith({ processJobId: 9000 });
   });
@@ -266,15 +331,30 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
 
     expect(tx.sourceFile.upsert).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ create: expect.objectContaining({ filePath: 'Show.S02E01.mkv', episodeId: 301 }) }),
+      expect.objectContaining({
+        create: expect.objectContaining({
+          filePath: 'Show.S02E01.mkv',
+          episodeId: 301,
+        }),
+      }),
     );
     expect(tx.sourceFile.upsert).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ create: expect.objectContaining({ filePath: 'Show.S02E02.mkv', episodeId: 302 }) }),
+      expect.objectContaining({
+        create: expect.objectContaining({
+          filePath: 'Show.S02E02.mkv',
+          episodeId: 302,
+        }),
+      }),
     );
     expect(tx.sourceFile.upsert).toHaveBeenNthCalledWith(
       3,
-      expect.objectContaining({ create: expect.objectContaining({ filePath: 'Show.S02E03.mkv', episodeId: 303 }) }),
+      expect.objectContaining({
+        create: expect.objectContaining({
+          filePath: 'Show.S02E03.mkv',
+          episodeId: 303,
+        }),
+      }),
     );
     expect(tx.episode.update).not.toHaveBeenCalled();
     expect(titleStatus.recomputeEpisode).toHaveBeenCalledWith(301);
@@ -282,7 +362,13 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
     expect(titleStatus.recomputeEpisode).toHaveBeenCalledWith(303);
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 20 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: false },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: false,
+      },
     });
   });
 
@@ -298,18 +384,32 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
     });
 
     const files = [videoFile('Show.S02E01.mkv'), videoFile('Show.S03E01.mkv')];
-    const matches = [match('Show.S02E01.mkv', 2, 1), match('Show.S03E01.mkv', 3, 1)];
+    const matches = [
+      match('Show.S02E01.mkv', 2, 1),
+      match('Show.S03E01.mkv', 3, 1),
+    ];
 
     await service.sourceScanned(30, files, matches);
 
     // Only the correctly-scoped match produced a row.
     expect(tx.sourceFile.upsert).toHaveBeenCalledTimes(1);
     expect(tx.sourceFile.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ create: expect.objectContaining({ filePath: 'Show.S02E01.mkv', episodeId: 401 }) }),
+      expect.objectContaining({
+        create: expect.objectContaining({
+          filePath: 'Show.S02E01.mkv',
+          episodeId: 401,
+        }),
+      }),
     );
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 30 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: true },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: true,
+      },
     });
   });
 
@@ -321,21 +421,41 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
       status: 'ENCODING',
       episodeId: null,
       movie: null,
-      season: { seasonNumber: 2, episodes: [{ id: 401, episodeNumber: 1 }, { id: 402, episodeNumber: 2 }] },
+      season: {
+        seasonNumber: 2,
+        episodes: [
+          { id: 401, episodeNumber: 1 },
+          { id: 402, episodeNumber: 2 },
+        ],
+      },
     });
 
     const files = [videoFile('Show.S02E01.mkv'), videoFile('Show.S02E09.mkv')];
-    const matches = [match('Show.S02E01.mkv', 2, 1), match('Show.S02E09.mkv', 2, 9)];
+    const matches = [
+      match('Show.S02E01.mkv', 2, 1),
+      match('Show.S02E09.mkv', 2, 9),
+    ];
 
     await service.sourceScanned(40, files, matches);
 
     expect(tx.sourceFile.upsert).toHaveBeenCalledTimes(1);
     expect(tx.sourceFile.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ create: expect.objectContaining({ filePath: 'Show.S02E01.mkv', episodeId: 401 }) }),
+      expect.objectContaining({
+        create: expect.objectContaining({
+          filePath: 'Show.S02E01.mkv',
+          episodeId: 401,
+        }),
+      }),
     );
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 40 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: true },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: true,
+      },
     });
   });
 
@@ -360,7 +480,13 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
 
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 50 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: false },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: false,
+      },
     });
   });
 
@@ -384,7 +510,13 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
 
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 60 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: true },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: true,
+      },
     });
   });
 
@@ -428,20 +560,34 @@ describe('MediaSourcesService — sourceScanned fan-out', () => {
       season: { seasonNumber: 1, episodes: [{ id: 401, episodeNumber: 1 }] },
     });
 
-    const files = [videoFile('Show.S01E01.mkv'), videoFile('Show.S01E01.sample.mkv')];
-    const matches = [match('Show.S01E01.mkv', 1, 1), match('Show.S01E01.sample.mkv', 1, 1)];
+    const files = [
+      videoFile('Show.S01E01.mkv'),
+      videoFile('Show.S01E01.sample.mkv'),
+    ];
+    const matches = [
+      match('Show.S01E01.mkv', 1, 1),
+      match('Show.S01E01.sample.mkv', 1, 1),
+    ];
 
     await service.sourceScanned(80, files, matches);
 
     expect(tx.sourceFile.upsert).toHaveBeenCalledTimes(2);
     expect(tx.sourceFile.upsert).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ create: expect.objectContaining({ filePath: 'Show.S01E01.mkv', episodeId: 401 }) }),
+      expect.objectContaining({
+        create: expect.objectContaining({
+          filePath: 'Show.S01E01.mkv',
+          episodeId: 401,
+        }),
+      }),
     );
     expect(tx.sourceFile.upsert).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        create: expect.objectContaining({ filePath: 'Show.S01E01.sample.mkv', episodeId: 401 }),
+        create: expect.objectContaining({
+          filePath: 'Show.S01E01.sample.mkv',
+          episodeId: 401,
+        }),
       }),
     );
   });
@@ -467,7 +613,10 @@ describe('MediaSourcesService — downloadedFiles', () => {
         { provide: PrismaService, useValue: {} },
         { provide: EncodeQueueService, useValue: {} },
         { provide: QbittorrentClient, useValue: torrentClient },
-        { provide: TitleStatusService, useValue: { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() } },
+        {
+          provide: TitleStatusService,
+          useValue: { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -484,7 +633,9 @@ describe('MediaSourcesService — downloadedFiles', () => {
   it('returns null, not a rethrow, when the client throws (a stopped torrent container)', async () => {
     torrentClient.files.mockRejectedValue(new TorrentClientError('offline', 0));
 
-    await expect(service.downloadedFiles({ infoHash: 'ABCDEF' })).resolves.toBeNull();
+    await expect(
+      service.downloadedFiles({ infoHash: 'ABCDEF' }),
+    ).resolves.toBeNull();
   });
 
   it('drops a deselected (priority 0) file and an incomplete one, keeping the rest', async () => {
@@ -502,9 +653,13 @@ describe('MediaSourcesService — downloadedFiles', () => {
   it('passes the stored infoHash through unchanged to the client', async () => {
     torrentClient.files.mockResolvedValue([]);
 
-    await service.downloadedFiles({ infoHash: 'D8AE740F029C118B43F6C7A87F4F3D6325E94249' });
+    await service.downloadedFiles({
+      infoHash: 'D8AE740F029C118B43F6C7A87F4F3D6325E94249',
+    });
 
-    expect(torrentClient.files).toHaveBeenCalledWith('D8AE740F029C118B43F6C7A87F4F3D6325E94249');
+    expect(torrentClient.files).toHaveBeenCalledWith(
+      'D8AE740F029C118B43F6C7A87F4F3D6325E94249',
+    );
   });
 });
 
@@ -515,7 +670,11 @@ describe('MediaSourcesService — downloadedFiles', () => {
 // file (Spec 052, REQ-7).
 describe('MediaSourcesService — sourceScanned narrowing by isDownloaded', () => {
   let service: MediaSourcesService;
-  let prisma: { mediaSource: { findUnique: jest.Mock }; processJob: { updateMany: jest.Mock }; $transaction: jest.Mock };
+  let prisma: {
+    mediaSource: { findUnique: jest.Mock };
+    processJob: { updateMany: jest.Mock };
+    $transaction: jest.Mock;
+  };
   let tx: {
     mediaSource: { findUnique: jest.Mock; update: jest.Mock };
     movie: { update: jest.Mock };
@@ -531,12 +690,19 @@ describe('MediaSourcesService — sourceScanned narrowing by isDownloaded', () =
       movie: { update: jest.fn() },
       episode: { update: jest.fn() },
       sourceFile: { upsert: jest.fn().mockResolvedValue({ id: 900 }) },
-      processJob: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({ id: 9000 }) },
+      processJob: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 9000 }),
+      },
     };
     prisma = {
-      mediaSource: { findUnique: jest.fn().mockResolvedValue({ id: 0, movie: null }) },
+      mediaSource: {
+        findUnique: jest.fn().mockResolvedValue({ id: 0, movie: null }),
+      },
       processJob: { updateMany: jest.fn() },
-      $transaction: jest.fn(async (callback: (tx: unknown) => Promise<void>) => callback(tx)),
+      $transaction: jest.fn(async (callback: (tx: unknown) => Promise<void>) =>
+        callback(tx),
+      ),
     };
     encodeQueue = { addEncode: jest.fn() };
 
@@ -546,16 +712,31 @@ describe('MediaSourcesService — sourceScanned narrowing by isDownloaded', () =
         { provide: PrismaService, useValue: prisma },
         { provide: EncodeQueueService, useValue: encodeQueue },
         { provide: QbittorrentClient, useValue: { files: jest.fn() } },
-        { provide: TitleStatusService, useValue: { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() } },
+        {
+          provide: TitleStatusService,
+          useValue: { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() },
+        },
       ],
     }).compile();
 
     service = module.get<MediaSourcesService>(MediaSourcesService);
   });
 
-  const file = (filePath: string, isVideo: boolean, isDownloaded: boolean): SourceFileInput =>
-    ({ filePath, fileName: filePath, isVideo, isDownloaded }) as SourceFileInput;
-  const match = (filePath: string, seasonNumber: number | null = null, episodeNumber: number | null = null): ScannedMatchInput =>
+  const file = (
+    filePath: string,
+    isVideo: boolean,
+    isDownloaded: boolean,
+  ): SourceFileInput => ({
+    filePath,
+    fileName: filePath,
+    isVideo,
+    isDownloaded,
+  });
+  const match = (
+    filePath: string,
+    seasonNumber: number | null = null,
+    episodeNumber: number | null = null,
+  ): ScannedMatchInput =>
     ({ filePath, seasonNumber, episodeNumber }) as ScannedMatchInput;
 
   it('a matched video with a deselected sibling still writes hasUnmatchedFiles: false (REQ-6)', async () => {
@@ -574,7 +755,13 @@ describe('MediaSourcesService — sourceScanned narrowing by isDownloaded', () =
 
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
       where: { id: 90 },
-      data: { status: 'SCANNED', errorMessage: null, errorKey: null, errorParams: null, hasUnmatchedFiles: false },
+      data: {
+        status: 'SCANNED',
+        errorMessage: null,
+        errorKey: null,
+        errorParams: null,
+        hasUnmatchedFiles: false,
+      },
     });
   });
 
@@ -595,7 +782,8 @@ describe('MediaSourcesService — sourceScanned narrowing by isDownloaded', () =
       where: { id: 91 },
       data: {
         status: 'ERROR',
-        errorMessage: 'No video file in this download has any content — check which files are selected in the torrent client',
+        errorMessage:
+          'No video file in this download has any content — check which files are selected in the torrent client',
         errorKey: 'error.source.scan_no_downloaded_video',
         errorParams: null,
         hasUnmatchedFiles: false,
@@ -650,7 +838,9 @@ describe('MediaSourcesService — sourceScanFailed', () => {
       episode: { update: jest.fn() },
     };
     const prisma = {
-      $transaction: jest.fn(async (callback: (tx: unknown) => Promise<void>) => callback(tx)),
+      $transaction: jest.fn(async (callback: (tx: unknown) => Promise<void>) =>
+        callback(tx),
+      ),
     };
     titleStatus = { recomputeMovie: jest.fn(), recomputeEpisode: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
@@ -666,10 +856,20 @@ describe('MediaSourcesService — sourceScanFailed', () => {
   });
 
   it('a READY source becomes ERROR with the given key and its movie is recomputed through TitleStatusService', async () => {
-    tx.mediaSource.findUnique.mockResolvedValue({ id: 5, status: 'READY', episodeId: null, movie: { id: 40 } });
+    tx.mediaSource.findUnique.mockResolvedValue({
+      id: 5,
+      status: 'READY',
+      episodeId: null,
+      movie: { id: 40 },
+    });
 
     await expect(
-      service.sourceScanFailed(5, 'error.source.scan_failed', '{"detail":"boom"}', 'The download could not be read: boom'),
+      service.sourceScanFailed(
+        5,
+        'error.source.scan_failed',
+        '{"detail":"boom"}',
+        'The download could not be read: boom',
+      ),
     ).resolves.toBe(true);
 
     expect(tx.mediaSource.update).toHaveBeenCalledWith({
@@ -687,7 +887,12 @@ describe('MediaSourcesService — sourceScanFailed', () => {
   });
 
   it('a READY episode source recomputes its episode through TitleStatusService', async () => {
-    tx.mediaSource.findUnique.mockResolvedValue({ id: 6, status: 'READY', episodeId: 77, movie: null });
+    tx.mediaSource.findUnique.mockResolvedValue({
+      id: 6,
+      status: 'READY',
+      episodeId: 77,
+      movie: null,
+    });
 
     await service.sourceScanFailed(6, 'error.source.scan_failed', null, 'x');
 
@@ -697,9 +902,16 @@ describe('MediaSourcesService — sourceScanFailed', () => {
   });
 
   it('a SCANNED source is left unchanged and true is returned', async () => {
-    tx.mediaSource.findUnique.mockResolvedValue({ id: 5, status: 'SCANNED', episodeId: null, movie: { id: 40 } });
+    tx.mediaSource.findUnique.mockResolvedValue({
+      id: 5,
+      status: 'SCANNED',
+      episodeId: null,
+      movie: { id: 40 },
+    });
 
-    await expect(service.sourceScanFailed(5, 'k', null, 'm')).resolves.toBe(true);
+    await expect(service.sourceScanFailed(5, 'k', null, 'm')).resolves.toBe(
+      true,
+    );
 
     expect(tx.mediaSource.update).not.toHaveBeenCalled();
     expect(tx.movie.update).not.toHaveBeenCalled();
@@ -709,7 +921,9 @@ describe('MediaSourcesService — sourceScanFailed', () => {
   it('a missing source returns true and writes nothing', async () => {
     tx.mediaSource.findUnique.mockResolvedValue(null);
 
-    await expect(service.sourceScanFailed(9, 'k', null, 'm')).resolves.toBe(true);
+    await expect(service.sourceScanFailed(9, 'k', null, 'm')).resolves.toBe(
+      true,
+    );
 
     expect(tx.mediaSource.update).not.toHaveBeenCalled();
   });

@@ -27,12 +27,18 @@ describe('SpotifyAlbumRegistrar', () => {
   async function register(page: EmbedAlbum): Promise<CatalogAlbum> {
     let content: CatalogAlbum | undefined;
     const registrar = new SpotifyAlbumRegistrar(
-      { musicAlbum: { findMany: jest.fn().mockResolvedValue([]) } } as unknown as PrismaService,
+      {
+        musicAlbum: { findMany: jest.fn().mockResolvedValue([]) },
+      } as unknown as PrismaService,
       {
         album: jest.fn().mockResolvedValue(page),
-        albumPage: jest.fn().mockResolvedValue({ releaseDate: '2004-02-03', artistId: 'x' }),
+        albumPage: jest
+          .fn()
+          .mockResolvedValue({ releaseDate: '2004-02-03', artistId: 'x' }),
       } as unknown as SpotifyEmbedClient,
-      { isEnabled: jest.fn().mockResolvedValue(false) } as unknown as CatalogSourcesService,
+      {
+        isEnabled: jest.fn().mockResolvedValue(false),
+      } as unknown as CatalogSourcesService,
       {
         searchAlbumReleaseGroups: jest.fn().mockResolvedValue([]),
       } as unknown as MusicBrainzClient,
@@ -57,7 +63,9 @@ describe('SpotifyAlbumRegistrar', () => {
   });
 
   it('splits a track on the separator Spotify writes between its own artists', async () => {
-    const content = await register(page('Various Artists', 'Seal, Mikey Dread'));
+    const content = await register(
+      page('Various Artists', 'Seal, Mikey Dread'),
+    );
 
     expect(content.tracks[0].artists.map((artist) => artist.name)).toEqual([
       'Seal',
@@ -67,19 +75,31 @@ describe('SpotifyAlbumRegistrar', () => {
   });
 
   it('keeps a name that holds an ordinary comma whole', async () => {
-    const content = await register(page('Various Artists', 'Earth, Wind & Fire'));
+    const content = await register(
+      page('Various Artists', 'Earth, Wind & Fire'),
+    );
 
     expect(content.tracks[0].artists).toEqual([
-      { name: 'Earth, Wind & Fire', mbid: null, source: 'SPOTIFY', sourceId: null },
+      {
+        name: 'Earth, Wind & Fire',
+        mbid: null,
+        source: 'SPOTIFY',
+        sourceId: null,
+      },
     ]);
   });
 
   it.each([
     ['Various Artists', true],
     ['The Offspring', false],
-  ])('derives the flag from the album artist line %s', async (artistLine, expected) => {
-    expect((await register(page(artistLine, 'Wayne Wonder'))).compilation).toBe(expected);
-  });
+  ])(
+    'derives the flag from the album artist line %s',
+    async (artistLine, expected) => {
+      expect(
+        (await register(page(artistLine, 'Wayne Wonder'))).compilation,
+      ).toBe(expected);
+    },
+  );
 
   it('keeps a track Spotify marks unplayable', () => {
     const entity = {
@@ -95,9 +115,13 @@ describe('SpotifyAlbumRegistrar', () => {
         },
       ],
     };
-    const data = JSON.stringify({ props: { pageProps: { state: { data: { entity } } } } });
+    const data = JSON.stringify({
+      props: { pageProps: { state: { data: { entity } } } },
+    });
 
-    const parsed = parseEmbedAlbum(`<script id="__NEXT_DATA__">${data}</script>`);
+    const parsed = parseEmbedAlbum(
+      `<script id="__NEXT_DATA__">${data}</script>`,
+    );
 
     expect(parsed.entries).toHaveLength(1);
   });

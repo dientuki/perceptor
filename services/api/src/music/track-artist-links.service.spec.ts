@@ -12,9 +12,18 @@ type Artist = {
   mbid: string | null;
   catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
 };
-type Link = { trackId: number; position: number; name: string; artistId: number | null };
+type Link = {
+  trackId: number;
+  position: number;
+  name: string;
+  artistId: number | null;
+};
 
-const entry = (name: string, mbid: string | null = null, source: MusicCatalogSource = SPOTIFY) => ({
+const entry = (
+  name: string,
+  mbid: string | null = null,
+  source: MusicCatalogSource = SPOTIFY,
+) => ({
   name,
   mbid,
   source,
@@ -49,8 +58,12 @@ describe('TrackArtistLinksService', () => {
       enrichmentCheckedAt: null,
       artistId: 1,
     };
-    artists = [{ id: 1, name: 'Various Artists', mbid: VARIOUS, catalogLinks: [] }];
-    tracks = [{ id: 10, creditedArtists: [entry('Seal'), entry('Mikey Dread')] }];
+    artists = [
+      { id: 1, name: 'Various Artists', mbid: VARIOUS, catalogLinks: [] },
+    ];
+    tracks = [
+      { id: 10, creditedArtists: [entry('Seal'), entry('Mikey Dread')] },
+    ];
     links = [];
     writes = 0;
     create = jest.fn(({ data }) => {
@@ -83,12 +96,13 @@ describe('TrackArtistLinksService', () => {
       $transaction: jest.fn((fn) => fn(prisma)),
     };
     service = new TrackArtistLinksService(
-      prisma as unknown as PrismaService,
+      prisma,
       images as unknown as ArtistImagesService,
     );
   });
 
-  const linked = () => links.map((link) => [link.position, link.name, link.artistId]);
+  const linked = () =>
+    links.map((link) => [link.position, link.name, link.artistId]);
 
   it('creates the missing artists with no discography claim and links them in credit order', async () => {
     await service.link(5);

@@ -15,7 +15,8 @@ describe('DiscogsClient', () => {
   let settings: Record<string, string>;
   let client: DiscogsClient;
 
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status });
 
   const MASTER = {
     id: 100,
@@ -25,8 +26,15 @@ describe('DiscogsClient', () => {
     artists: [{ id: 7, name: 'Band (2)' }],
     genres: ['Rock'],
     styles: ['Grunge'],
-    images: [{ uri: 'https://i.discogs.com/big.jpg', uri150: 'https://i.discogs.com/small.jpg' }],
-    tracklist: [{ position: 'A1', type_: 'track', title: 'One', duration: '3:00' }],
+    images: [
+      {
+        uri: 'https://i.discogs.com/big.jpg',
+        uri150: 'https://i.discogs.com/small.jpg',
+      },
+    ],
+    tracklist: [
+      { position: 'A1', type_: 'track', title: 'One', duration: '3:00' },
+    ],
   };
   const RELEASE = {
     id: 555,
@@ -41,9 +49,11 @@ describe('DiscogsClient', () => {
     fetchMock.mockReset();
     logged = [];
     for (const level of ['log', 'warn', 'error', 'debug'] as const) {
-      jest.spyOn(Logger.prototype, level).mockImplementation((message: unknown) => {
-        logged.push(String(message));
-      });
+      jest
+        .spyOn(Logger.prototype, level)
+        .mockImplementation((message: unknown) => {
+          logged.push(String(message));
+        });
     }
     settings = { discogs_token: TOKEN };
     client = new DiscogsClient({
@@ -60,12 +70,21 @@ describe('DiscogsClient', () => {
   });
 
   it('sends the token in the header only, and never logs it', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError(`bad header "Discogs token=${TOKEN}"`));
-    await expect(client.searchArtists('x')).rejects.toMatchObject({ reason: 'unavailable' });
+    fetchMock.mockRejectedValueOnce(
+      new TypeError(`bad header "Discogs token=${TOKEN}"`),
+    );
+    await expect(client.searchArtists('x')).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
     fetchMock.mockResolvedValueOnce(json({}, 500));
-    await expect(client.searchArtists('x')).rejects.toMatchObject({ reason: 'unavailable' });
+    await expect(client.searchArtists('x')).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, { headers: Record<string, string> }];
+    const [url, init] = fetchMock.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
     expect(url).not.toContain(TOKEN);
     expect(init.headers.Authorization).toBe(`Discogs token=${TOKEN}`);
     expect(init.headers['User-Agent']).toMatch(/^Perceptor\//);
@@ -76,20 +95,26 @@ describe('DiscogsClient', () => {
   it('maps a 401 to unauthorized', async () => {
     fetchMock.mockResolvedValue(json({}, 401));
 
-    await expect(client.album('master:100')).rejects.toMatchObject({ reason: 'unauthorized' });
+    await expect(client.album('master:100')).rejects.toMatchObject({
+      reason: 'unauthorized',
+    });
   });
 
   it('makes no call with no token', async () => {
     settings = { discogs_token: '  ' };
 
-    await expect(client.searchAlbums('x')).rejects.toMatchObject({ reason: 'unauthorized' });
+    await expect(client.searchAlbums('x')).rejects.toMatchObject({
+      reason: 'unauthorized',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('pauses its gate on a 429', async () => {
     const pause = jest.spyOn(client.gate, 'pause');
     fetchMock
-      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '0' } }))
+      .mockResolvedValueOnce(
+        new Response('', { status: 429, headers: { 'retry-after': '0' } }),
+      )
       .mockResolvedValueOnce(json({ results: [] }));
 
     await expect(client.searchArtists('x')).resolves.toEqual([]);
@@ -97,14 +122,15 @@ describe('DiscogsClient', () => {
   });
 
   it('reads a master with its main release and keeps the master: id', async () => {
-    fetchMock.mockResolvedValueOnce(json(MASTER)).mockResolvedValueOnce(json(RELEASE));
+    fetchMock
+      .mockResolvedValueOnce(json(MASTER))
+      .mockResolvedValueOnce(json(RELEASE));
 
     const album = await client.album('master:100');
 
-    expect(fetchMock.mock.calls.map(([url]) => new URL(url as string).pathname)).toEqual([
-      '/masters/100',
-      '/releases/555',
-    ]);
+    expect(
+      fetchMock.mock.calls.map(([url]) => new URL(url as string).pathname),
+    ).toEqual(['/masters/100', '/releases/555']);
     expect(album).toMatchObject({
       sourceId: 'master:100',
       artistSourceId: '7',
@@ -120,12 +146,18 @@ describe('DiscogsClient', () => {
       ['Rock', 2],
       ['Grunge', 1],
     ]);
-    expect(album.tracks).toMatchObject([{ position: 1, title: 'One', artistCredit: 'Band' }]);
+    expect(album.tracks).toMatchObject([
+      { position: 1, title: 'One', artistCredit: 'Band' },
+    ]);
   });
 
   it('reads a release: id from /releases with a single call', async () => {
     fetchMock.mockResolvedValueOnce(
-      json({ ...RELEASE, artists: MASTER.artists, tracklist: MASTER.tracklist }),
+      json({
+        ...RELEASE,
+        artists: MASTER.artists,
+        tracklist: MASTER.tracklist,
+      }),
     );
 
     const album = await client.album('release:555');
@@ -135,7 +167,9 @@ describe('DiscogsClient', () => {
   });
 
   it('refuses an id with no kind prefix without calling out', async () => {
-    await expect(client.album('100')).rejects.toMatchObject({ reason: 'not_found' });
+    await expect(client.album('100')).rejects.toMatchObject({
+      reason: 'not_found',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -144,23 +178,47 @@ describe('DiscogsClient', () => {
       json({
         pagination: { pages: 1 },
         releases: [
-          { id: 1, type: 'master', role: 'Main', artist: 'Band (2)', title: 'A', year: 1990 },
-          { id: 2, type: 'release', role: 'Main', artist: 'Band (2)', title: 'B', format: 'CD, Single' },
-          { id: 3, type: 'release', role: 'Appearance', artist: 'Various', title: 'C' },
+          {
+            id: 1,
+            type: 'master',
+            role: 'Main',
+            artist: 'Band (2)',
+            title: 'A',
+            year: 1990,
+          },
+          {
+            id: 2,
+            type: 'release',
+            role: 'Main',
+            artist: 'Band (2)',
+            title: 'B',
+            format: 'CD, Single',
+          },
+          {
+            id: 3,
+            type: 'release',
+            role: 'Appearance',
+            artist: 'Various',
+            title: 'C',
+          },
         ],
       }),
     );
 
     const albums = await client.albumsOfArtist('7');
 
-    expect(albums.map((a) => [a.sourceId, a.artistName, a.primaryType])).toEqual([
+    expect(
+      albums.map((a) => [a.sourceId, a.artistName, a.primaryType]),
+    ).toEqual([
       ['master:1', 'Band', null],
       ['release:2', 'Band', 'Single'],
     ]);
   });
 
   it('moves the numeric suffix of an artist name to the disambiguation', async () => {
-    fetchMock.mockResolvedValueOnce(json({ results: [{ id: 7, title: 'Band (2)' }] }));
+    fetchMock.mockResolvedValueOnce(
+      json({ results: [{ id: 7, title: 'Band (2)' }] }),
+    );
 
     const [artist] = await client.searchArtists('band');
 

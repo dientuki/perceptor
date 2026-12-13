@@ -33,7 +33,9 @@ function pageUrl(value: string | undefined, fallback: string): string {
 
 function artwork(value: string | undefined, size: number): string | null {
   const url = text(value);
-  return url === null ? null : url.replace(ARTWORK_SIZE, `/${size}x${size}bb$1`);
+  return url === null
+    ? null
+    : url.replace(ARTWORK_SIZE, `/${size}x${size}bb$1`);
 }
 
 function releaseDate(value: string | undefined): string | null {
@@ -46,7 +48,10 @@ export function mapItunesArtist(raw: ItunesRawResult): CatalogArtist {
   return {
     source: MusicCatalogSource.ITUNES,
     sourceId,
-    sourceUrl: pageUrl(raw.artistLinkUrl ?? raw.artistViewUrl, `${SITE}/artist/${sourceId}`),
+    sourceUrl: pageUrl(
+      raw.artistLinkUrl ?? raw.artistViewUrl,
+      `${SITE}/artist/${sourceId}`,
+    ),
     mbid: null,
     name,
     sortName: name,
@@ -58,14 +63,17 @@ export function mapItunesArtist(raw: ItunesRawResult): CatalogArtist {
 }
 
 // Spec 140, REQ-8 REQ-12
-export function mapItunesAlbum(raw: ItunesRawResult): CatalogAlbumSummary & { compilation: boolean } {
+export function mapItunesAlbum(
+  raw: ItunesRawResult,
+): CatalogAlbumSummary & { compilation: boolean } {
   const sourceId = String(raw.collectionId);
   const fullTitle = text(raw.collectionName) ?? sourceId;
   const suffix = RELEASE_SUFFIX.exec(fullTitle)?.[1].toLowerCase();
   const title = fullTitle.replace(RELEASE_SUFFIX, '').trim() || fullTitle;
   const artistName = text(raw.artistName) ?? '';
 
-  const variousArtists = (text(raw.collectionArtistName) ?? artistName) === VARIOUS_ARTISTS;
+  const variousArtists =
+    (text(raw.collectionArtistName) ?? artistName) === VARIOUS_ARTISTS;
   const secondaryTypes: string[] = [];
   if (variousArtists || raw.collectionType === 'Compilation') {
     secondaryTypes.push('Compilation');
@@ -83,7 +91,8 @@ export function mapItunesAlbum(raw: ItunesRawResult): CatalogAlbumSummary & { co
     artistName,
     artistSourceId: raw.artistId === undefined ? null : String(raw.artistId),
     artistMbid: null,
-    primaryType: suffix === 'single' ? 'Single' : suffix === 'ep' ? 'EP' : 'Album',
+    primaryType:
+      suffix === 'single' ? 'Single' : suffix === 'ep' ? 'EP' : 'Album',
     secondaryTypes,
     firstReleaseDate: date,
     year: date === null ? null : Number(date.slice(0, 4)),
@@ -108,8 +117,13 @@ export function mapItunesSong(raw: ItunesRawResult): CatalogSong {
     artistSourceId: raw.artistId === undefined ? null : String(raw.artistId),
     discNumber: raw.discNumber ?? 1,
     position: raw.trackNumber ?? 1,
-    durationMs: raw.trackTimeMillis && raw.trackTimeMillis > 0 ? raw.trackTimeMillis : null,
-    ...(text(raw.collectionArtistName) === VARIOUS_ARTISTS && { compilation: true }),
+    durationMs:
+      raw.trackTimeMillis && raw.trackTimeMillis > 0
+        ? raw.trackTimeMillis
+        : null,
+    ...(text(raw.collectionArtistName) === VARIOUS_ARTISTS && {
+      compilation: true,
+    }),
   };
 }
 
@@ -122,7 +136,10 @@ export function mapItunesTracks(results: ItunesRawResult[]): CatalogTrack[] {
       discNumber: raw.discNumber ?? 1,
       position: raw.trackNumber ?? 1,
       title: text(raw.trackName) ?? '',
-      durationMs: raw.trackTimeMillis && raw.trackTimeMillis > 0 ? raw.trackTimeMillis : null,
+      durationMs:
+        raw.trackTimeMillis && raw.trackTimeMillis > 0
+          ? raw.trackTimeMillis
+          : null,
       artistCredit: text(raw.artistName),
       artistMbids: [],
       // Spec 154, REQ-10

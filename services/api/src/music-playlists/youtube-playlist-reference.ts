@@ -1,6 +1,9 @@
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
-import { WATCH_HOSTS, parseYoutubeVideoId } from '@/music-acquisition/youtube-link';
+import {
+  WATCH_HOSTS,
+  parseYoutubeVideoId,
+} from '@/music-acquisition/youtube-link';
 
 export type YoutubeReferenceKind = 'PLAYLIST' | 'ALBUM' | 'VIDEO';
 
@@ -16,7 +19,9 @@ const BROWSE_ALBUM = /^\/browse\/(MPREb_[A-Za-z0-9_-]+)\/?$/;
 function parseUrl(input: string): URL | null {
   const value = input.trim();
   try {
-    return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+    return new URL(
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`,
+    );
   } catch {
     return null;
   }
@@ -37,16 +42,25 @@ export function isYoutubeHost(input: string): boolean {
 const BARE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
 // Spec 162, REQ-1
-function videoReference(url: URL, host: string): YoutubePlaylistReference | null {
+function videoReference(
+  url: URL,
+  host: string,
+): YoutubePlaylistReference | null {
   if (url.searchParams.has('list')) return null;
-  const id = host === 'youtu.be' ? url.pathname.split('/')[1] : url.searchParams.get('v');
+  const id =
+    host === 'youtu.be'
+      ? url.pathname.split('/')[1]
+      : url.searchParams.get('v');
   if (host !== 'youtu.be' && url.pathname !== '/watch') return null;
-  if (!id || !BARE_VIDEO_ID.test(id) || parseYoutubeVideoId(id) !== id) return null;
+  if (!id || !BARE_VIDEO_ID.test(id) || parseYoutubeVideoId(id) !== id)
+    return null;
   return { reference: id, kind: 'VIDEO' };
 }
 
 // Spec 161, REQ-1 REQ-2
-export function parseYoutubePlaylistReference(input: string): YoutubePlaylistReference | null {
+export function parseYoutubePlaylistReference(
+  input: string,
+): YoutubePlaylistReference | null {
   const url = parseUrl(input);
   const host = url ? hostOf(url) : null;
   if (url && host !== null && (host === 'youtu.be' || WATCH_HOSTS.has(host))) {
@@ -65,7 +79,10 @@ export function parseYoutubePlaylistReference(input: string): YoutubePlaylistRef
   if (list === null || !LIST_ID.test(list)) return null;
   if (list.startsWith('RD') || list === 'LL' || list === 'WL') return null;
 
-  return { reference: list, kind: list.startsWith(ALBUM_LIST_PREFIX) ? 'ALBUM' : 'PLAYLIST' };
+  return {
+    reference: list,
+    kind: list.startsWith(ALBUM_LIST_PREFIX) ? 'ALBUM' : 'PLAYLIST',
+  };
 }
 
 // Spec 161, REQ-2; Spec 162, REQ-1
@@ -74,6 +91,7 @@ export function requireYoutubePlaylistReference(
   options: { allowVideo?: boolean } = {},
 ): YoutubePlaylistReference {
   const reference = parseYoutubePlaylistReference(input);
-  if (reference && (reference.kind !== 'VIDEO' || options.allowVideo)) return reference;
+  if (reference && (reference.kind !== 'VIDEO' || options.allowVideo))
+    return reference;
   throw i18nError.badRequest(ERROR_KEYS.MUSIC_PLAYLIST_URL_INVALID);
 }

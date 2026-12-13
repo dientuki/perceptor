@@ -25,9 +25,15 @@ export class RefreshShowsTask implements ScheduledTaskHandler {
       where: {
         OR: [
           { seasonsSyncedAt: null },
-          { tmdbStatus: { in: ENDED_STATUSES }, seasonsSyncedAt: { lt: endedCutoff } },
           {
-            OR: [{ tmdbStatus: null }, { tmdbStatus: { notIn: ENDED_STATUSES } }],
+            tmdbStatus: { in: ENDED_STATUSES },
+            seasonsSyncedAt: { lt: endedCutoff },
+          },
+          {
+            OR: [
+              { tmdbStatus: null },
+              { tmdbStatus: { notIn: ENDED_STATUSES } },
+            ],
             seasonsSyncedAt: { lt: continuingCutoff },
           },
         ],
@@ -45,7 +51,10 @@ export class RefreshShowsTask implements ScheduledTaskHandler {
 
     for (const show of due) {
       try {
-        const synced = await this.shows.syncCatalogClaimed(show.id, show.tmdbId);
+        const synced = await this.shows.syncCatalogClaimed(
+          show.id,
+          show.tmdbId,
+        );
         if (synced) written += 1;
       } catch {
         failed += 1;

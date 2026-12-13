@@ -22,7 +22,11 @@ import { SessionService } from '@/auth/session.service';
 // exactly as it would in MariaDB.
 describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
   type CatalogRow = { id: number; name: string };
-  type SelectionRow = { userId: string; torrentGroupId: number; scope: 'MOVIE' | 'SHOW' };
+  type SelectionRow = {
+    userId: string;
+    torrentGroupId: number;
+    scope: 'MOVIE' | 'SHOW';
+  };
   type Where = {
     userId?: string;
     id?: { in: number[] };
@@ -70,11 +74,16 @@ describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
     createManyMock = jest.fn(async ({ data }: { data: SelectionRow[] }) => {
       selections.push(...data);
     });
-    transactionMock = jest.fn(async (callback: (tx: unknown) => Promise<void>) => {
-      await callback({
-        userTorrentGroup: { deleteMany: deleteManyMock, createMany: createManyMock },
-      });
-    });
+    transactionMock = jest.fn(
+      async (callback: (tx: unknown) => Promise<void>) => {
+        await callback({
+          userTorrentGroup: {
+            deleteMany: deleteManyMock,
+            createMany: createManyMock,
+          },
+        });
+      },
+    );
 
     const prisma = {
       torrentGroup: {
@@ -91,7 +100,9 @@ describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
             .filter((row) => matchesWhere(row, where))
             .map((row) => ({
               ...row,
-              torrentGroup: catalog.find((candidate) => candidate.id === row.torrentGroupId),
+              torrentGroup: catalog.find(
+                (candidate) => candidate.id === row.torrentGroupId,
+              ),
             }));
         }),
       },
@@ -111,33 +122,55 @@ describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
     service = module.get<PreferencesService>(PreferencesService);
   });
 
-  it('saving MOVIE groups leaves the caller\'s SHOW rows in place, and the reverse', async () => {
-    await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [movieB.id]);
-
-    expect(selectionsOf('user-1').map((row) => row.torrentGroupId).sort()).toEqual(
-      [movieB.id, showC.id].sort(),
+  it("saving MOVIE groups leaves the caller's SHOW rows in place, and the reverse", async () => {
+    await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.MOVIE,
+      [movieB.id],
     );
 
-    await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.SHOW, [showD.id]);
+    expect(
+      selectionsOf('user-1')
+        .map((row) => row.torrentGroupId)
+        .sort(),
+    ).toEqual([movieB.id, showC.id].sort());
 
-    expect(selectionsOf('user-1').map((row) => row.torrentGroupId).sort()).toEqual(
-      [movieB.id, showD.id].sort(),
+    await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.SHOW,
+      [showD.id],
     );
+
+    expect(
+      selectionsOf('user-1')
+        .map((row) => row.torrentGroupId)
+        .sort(),
+    ).toEqual([movieB.id, showD.id].sort());
   });
 
-  it('saving MOVIE groups leaves another user\'s rows in place', async () => {
-    await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [movieB.id]);
-
-    expect(selectionsOf('user-2').map((row) => row.torrentGroupId).sort()).toEqual(
-      [movieA.id, showC.id].sort(),
+  it("saving MOVIE groups leaves another user's rows in place", async () => {
+    await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.MOVIE,
+      [movieB.id],
     );
+
+    expect(
+      selectionsOf('user-2')
+        .map((row) => row.torrentGroupId)
+        .sort(),
+    ).toEqual([movieA.id, showC.id].sort());
   });
 
   it('an id matching no row throws not_found and writes nothing', async () => {
     const before = [...selections];
 
     await expect(
-      service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [999]),
+      service.setPreferredTorrentGroupsFor(
+        'user-1',
+        TorrentGroupScope.MOVIE,
+        [999],
+      ),
     ).rejects.toThrow('Torrent group 999 does not exist');
 
     expect(selections).toEqual(before);
@@ -149,7 +182,10 @@ describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
     const before = [...selections];
 
     await expect(
-      service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [movieA.id, movieA.id]),
+      service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [
+        movieA.id,
+        movieA.id,
+      ]),
     ).rejects.toThrow('Torrent group 1 is repeated');
 
     expect(selections).toEqual(before);
@@ -158,15 +194,29 @@ describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
   });
 
   it('ids: [] clears that scope only', async () => {
-    const result = await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, []);
+    const result = await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.MOVIE,
+      [],
+    );
 
     expect(result).toEqual([]);
-    expect(selectionsOf('user-1').map((row) => row.torrentGroupId)).toEqual([showC.id]);
+    expect(selectionsOf('user-1').map((row) => row.torrentGroupId)).toEqual([
+      showC.id,
+    ]);
   });
 
   it('the same group id selected for both scopes yields two rows and neither save clobbers the other', async () => {
-    await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [movieA.id]);
-    await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.SHOW, [movieA.id]);
+    await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.MOVIE,
+      [movieA.id],
+    );
+    await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.SHOW,
+      [movieA.id],
+    );
 
     const rows = selectionsOf('user-1');
     expect(rows).toEqual(
@@ -177,7 +227,11 @@ describe('PreferencesService — setPreferredTorrentGroupsFor', () => {
     );
     expect(rows).toHaveLength(2);
 
-    await service.setPreferredTorrentGroupsFor('user-1', TorrentGroupScope.MOVIE, [movieB.id]);
+    await service.setPreferredTorrentGroupsFor(
+      'user-1',
+      TorrentGroupScope.MOVIE,
+      [movieB.id],
+    );
 
     expect(selectionsOf('user-1')).toEqual(
       expect.arrayContaining([
@@ -212,15 +266,20 @@ describe('PreferencesService — createTorrentGroup name collision', () => {
       torrentGroup: {
         findFirst: jest.fn(async ({ where }: { where: { name: string } }) => {
           const normalized = where.name.toLowerCase();
-          return rows.find((row) => row.name.toLowerCase() === normalized) ?? null;
+          return (
+            rows.find((row) => row.name.toLowerCase() === normalized) ?? null
+          );
         }),
         create: jest.fn(async ({ data }: { data: { name: string } }) => {
           const normalized = data.name.toLowerCase();
           if (rows.some((row) => row.name.toLowerCase() === normalized)) {
-            throw new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
-              code: 'P2002',
-              clientVersion: 'test',
-            });
+            throw new Prisma.PrismaClientKnownRequestError(
+              'Unique constraint failed',
+              {
+                code: 'P2002',
+                clientVersion: 'test',
+              },
+            );
           }
           const row = { id: nextId++, name: data.name };
           rows.push(row);
@@ -307,23 +366,40 @@ describe('PreferencesService — audioVariantDetection round trip (spec 110)', (
         PreferencesService,
         UsersService,
         { provide: PrismaService, useValue: prisma },
-        { provide: LanguagesService, useValue: { findPreferredTrackLanguagesFor: jest.fn().mockResolvedValue([]) } },
+        {
+          provide: LanguagesService,
+          useValue: {
+            findPreferredTrackLanguagesFor: jest.fn().mockResolvedValue([]),
+          },
+        },
         { provide: MediaCapabilitiesService, useValue: {} },
         { provide: SessionService, useValue: {} },
       ],
     }).compile();
     service = module.get<PreferencesService>(PreferencesService);
-    jest.spyOn(service, 'findSelectedTorrentGroupsFor' as never).mockResolvedValue([] as never);
+    jest
+      .spyOn(service, 'findSelectedTorrentGroupsFor' as never)
+      .mockResolvedValue([] as never);
   });
 
   it('reads false by default and returns the stored value after each write', async () => {
-    expect((await service.findForUser('user-1')).audioVariantDetection).toBe(false);
+    expect((await service.findForUser('user-1')).audioVariantDetection).toBe(
+      false,
+    );
 
-    expect((await service.setAudioVariantDetection('user-1', true)).audioVariantDetection).toBe(true);
+    expect(
+      (await service.setAudioVariantDetection('user-1', true))
+        .audioVariantDetection,
+    ).toBe(true);
     expect(row.audioVariantDetection).toBe(true);
-    expect((await service.findForUser('user-1')).audioVariantDetection).toBe(true);
+    expect((await service.findForUser('user-1')).audioVariantDetection).toBe(
+      true,
+    );
 
-    expect((await service.setAudioVariantDetection('user-1', false)).audioVariantDetection).toBe(false);
+    expect(
+      (await service.setAudioVariantDetection('user-1', false))
+        .audioVariantDetection,
+    ).toBe(false);
   });
 
   it('leaves the other boolean preferences alone', async () => {

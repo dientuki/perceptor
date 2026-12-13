@@ -37,5 +37,10 @@ export function toPrincipal(payload: JwtPayload): AuthPrincipal {
   if (payload.typ === 'service') {
     return { type: 'service', name: payload.sub };
   }
-  return { type: 'user', id: payload.sub, username: payload.username, jti: payload.jti };
+  return {
+    type: 'user',
+    id: payload.sub,
+    username: payload.username,
+    jti: payload.jti,
+  };
 }

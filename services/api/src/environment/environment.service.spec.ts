@@ -23,7 +23,10 @@ import { ENVIRONMENT_CONFIG, EnvironmentConfig } from './environment.types';
 describe('EnvironmentService', () => {
   async function build(config: EnvironmentConfig): Promise<EnvironmentService> {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [EnvironmentService, { provide: ENVIRONMENT_CONFIG, useValue: config }],
+      providers: [
+        EnvironmentService,
+        { provide: ENVIRONMENT_CONFIG, useValue: config },
+      ],
     }).compile();
     return module.get<EnvironmentService>(EnvironmentService);
   }
@@ -70,11 +73,19 @@ describe('EnvironmentService', () => {
       const info = service.getInfo() as unknown as Record<string, unknown>;
 
       expect(Object.keys(info).sort()).toEqual(
-        ['domain', 'endpoints', 'expectedUploadEndpoint', 'useHttps', 'useTraefik'].sort(),
+        [
+          'domain',
+          'endpoints',
+          'expectedUploadEndpoint',
+          'useHttps',
+          'useTraefik',
+        ].sort(),
       );
 
       for (const endpoint of info.endpoints as Record<string, unknown>[]) {
-        expect(Object.keys(endpoint).sort()).toEqual(['id', 'port', 'url'].sort());
+        expect(Object.keys(endpoint).sort()).toEqual(
+          ['id', 'port', 'url'].sort(),
+        );
       }
     });
   });
@@ -96,7 +107,9 @@ describe('EnvironmentService', () => {
         { id: 'torrent', port: 8080, url: 'http://torrent.perceptor.local' },
         { id: 'indexer', port: 9696, url: 'http://indexer.perceptor.local' },
       ]);
-      expect(info.expectedUploadEndpoint).toBe('http://api.perceptor.local/uploads');
+      expect(info.expectedUploadEndpoint).toBe(
+        'http://api.perceptor.local/uploads',
+      );
     });
 
     it('still yields null URLs when the domain is null — never http://api.null/uploads', async () => {
@@ -122,7 +135,12 @@ describe('EnvironmentService', () => {
     const ports = { web: 3000, api: 4000, torrent: 8080, indexer: 9696 };
 
     it('emits https:// for every URL and the upload endpoint when Traefik, HTTPS and a domain are all set', async () => {
-      const service = await build({ useTraefik: true, useHttps: true, domain: 'perceptor.local', ports });
+      const service = await build({
+        useTraefik: true,
+        useHttps: true,
+        domain: 'perceptor.local',
+        ports,
+      });
 
       const info = service.getInfo();
 
@@ -133,21 +151,37 @@ describe('EnvironmentService', () => {
         'https://torrent.perceptor.local',
         'https://indexer.perceptor.local',
       ]);
-      expect(info.expectedUploadEndpoint).toBe('https://api.perceptor.local/uploads');
+      expect(info.expectedUploadEndpoint).toBe(
+        'https://api.perceptor.local/uploads',
+      );
     });
 
     it('stays on http:// and reports useHttps false when the flag is off', async () => {
-      const service = await build({ useTraefik: true, useHttps: false, domain: 'perceptor.local', ports });
+      const service = await build({
+        useTraefik: true,
+        useHttps: false,
+        domain: 'perceptor.local',
+        ports,
+      });
 
       const info = service.getInfo();
 
       expect(info.useHttps).toBe(false);
-      expect(info.endpoints.every((e) => e.url?.startsWith('http://'))).toBe(true);
-      expect(info.expectedUploadEndpoint).toBe('http://api.perceptor.local/uploads');
+      expect(info.endpoints.every((e) => e.url?.startsWith('http://'))).toBe(
+        true,
+      );
+      expect(info.expectedUploadEndpoint).toBe(
+        'http://api.perceptor.local/uploads',
+      );
     });
 
     it('reports useHttps false with null URLs in port mode even when the flag is set', async () => {
-      const service = await build({ useTraefik: false, useHttps: true, domain: 'perceptor.local', ports });
+      const service = await build({
+        useTraefik: false,
+        useHttps: true,
+        domain: 'perceptor.local',
+        ports,
+      });
 
       const info = service.getInfo();
 
@@ -157,7 +191,12 @@ describe('EnvironmentService', () => {
     });
 
     it('reports useHttps false with null URLs when the domain is null even with Traefik and the flag set', async () => {
-      const service = await build({ useTraefik: true, useHttps: true, domain: null, ports });
+      const service = await build({
+        useTraefik: true,
+        useHttps: true,
+        domain: null,
+        ports,
+      });
 
       const info = service.getInfo();
 

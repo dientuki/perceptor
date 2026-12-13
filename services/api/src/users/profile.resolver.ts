@@ -32,6 +32,9 @@ export class ProfileResolver {
     if (principal.type !== 'user') {
       throw i18nError.unauthorized(ERROR_KEYS.AUTH_UNAUTHENTICATED);
     }
-    return await this.usersService.updateProfile(principal.id, updateProfileInput);
+    return await this.usersService.updateProfile(
+      principal.id,
+      updateProfileInput,
+    );
   }
 }

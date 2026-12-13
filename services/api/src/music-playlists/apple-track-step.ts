@@ -7,7 +7,11 @@ import { CatalogSourcesService } from '@/music/catalog/catalog-sources.service';
 import { DEFAULT_STOREFRONT } from '@/music/catalog/types';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
-import { baseTitle, PlaylistEntryQuery, primaryArtist } from './recording-match';
+import {
+  baseTitle,
+  PlaylistEntryQuery,
+  primaryArtist,
+} from './recording-match';
 import { chooseAppleSong, matchAppleTrack } from './apple-track-match';
 
 // Spec 142, REQ-12 NFR-3 AC-9 AC-11
@@ -49,7 +53,9 @@ export class AppleTrackStep {
       return { trackId: track.id, albumId: album.id };
     } catch (error) {
       if (!(error instanceof CatalogSourceError)) throw error;
-      this.logger.warn(`Apple Music not used for ${query.title}: ${error.reason}`);
+      this.logger.warn(
+        `Apple Music not used for ${query.title}: ${error.reason}`,
+      );
       return null;
     }
   }

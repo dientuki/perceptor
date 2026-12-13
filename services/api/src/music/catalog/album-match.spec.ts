@@ -1,10 +1,18 @@
 import { MatchableAlbum, sameAlbum } from './album-match';
 
-function musicBrainz(title: string, year: number | null, barcode: string | null = null): MatchableAlbum {
+function musicBrainz(
+  title: string,
+  year: number | null,
+  barcode: string | null = null,
+): MatchableAlbum {
   return { source: 'MUSICBRAINZ', title, artistName: 'Beckett', year, barcode };
 }
 
-function itunes(title: string, year: number | null, barcode: string | null = null): MatchableAlbum {
+function itunes(
+  title: string,
+  year: number | null,
+  barcode: string | null = null,
+): MatchableAlbum {
   return { source: 'ITUNES', title, artistName: 'Beckett', year, barcode };
 }
 
@@ -27,8 +35,12 @@ describe('sameAlbum', () => {
     ['Lost Sectors. Volume 3', 2018, 'Lost Sectors, Vol. 3', 2019],
     ['Top Run', 2020, 'Top-Run (Original Game Soundtrack) - EP', 2020],
   ])('matches %s (%i) with %s (%i)', (left, leftYear, right, rightYear) => {
-    expect(sameAlbum(musicBrainz(left, leftYear), itunes(right, rightYear), within)).toBe(true);
-    expect(sameAlbum(itunes(right, rightYear), musicBrainz(left, leftYear), within)).toBe(true);
+    expect(
+      sameAlbum(musicBrainz(left, leftYear), itunes(right, rightYear), within),
+    ).toBe(true);
+    expect(
+      sameAlbum(itunes(right, rightYear), musicBrainz(left, leftYear), within),
+    ).toBe(true);
   });
 
   it.each([
@@ -45,7 +57,9 @@ describe('sameAlbum', () => {
     ['Blue Lines', 'Blue Lines (Demo Mix/Master)'],
     ['?', '!'],
   ])('keeps %s apart from %s', (left, right) => {
-    expect(sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within)).toBe(false);
+    expect(
+      sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within),
+    ).toBe(false);
   });
 
   it.each([
@@ -59,7 +73,9 @@ describe('sameAlbum', () => {
     'The Primetime - Single',
     'Prímetime',
   ])('drops the edition marker or decoration in %s', (title) => {
-    expect(sameAlbum(musicBrainz('Primetime', 2016), itunes(title, 2016))).toBe(true);
+    expect(sameAlbum(musicBrainz('Primetime', 2016), itunes(title, 2016))).toBe(
+      true,
+    );
   });
 
   it.each([
@@ -67,7 +83,10 @@ describe('sameAlbum', () => {
     ['Top-Run: Soundtrack', 'Top Run', 2020],
     ['Top-Run: Soundtrack', 'Top-Run (Original Game Soundtrack) - EP', 2020],
   ])('matches the Discogs title %s with %s', (discogs, other, year) => {
-    const left: MatchableAlbum = { ...itunes(discogs, year), source: 'DISCOGS' };
+    const left: MatchableAlbum = {
+      ...itunes(discogs, year),
+      source: 'DISCOGS',
+    };
     for (const right of [musicBrainz(other, year), itunes(other, year)]) {
       expect(sameAlbum(left, right, within)).toBe(true);
       expect(sameAlbum(right, left, within)).toBe(true);
@@ -86,46 +105,88 @@ describe('sameAlbum', () => {
     ['Top Run', 'Top-Run: Soundtrack Vol. 2'],
     ['Top Run Vol. 1: Soundtrack', 'Top Run Vol. 2: Soundtrack'],
   ])('does not take the suffix off %s versus %s', (left, right) => {
-    expect(sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within)).toBe(false);
-    expect(sameAlbum(itunes(right, 2020), musicBrainz(left, 2020), within)).toBe(false);
+    expect(
+      sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within),
+    ).toBe(false);
+    expect(
+      sameAlbum(itunes(right, 2020), musicBrainz(left, 2020), within),
+    ).toBe(false);
   });
 
   // MusicBrainz and Spotify, Nobuo Uematsu, 2026-12-11.
   it.each([
-    ['Final Fantasy VII: Original Soundtrack', 'FINAL FANTASY VII Original Soundtrack'],
+    [
+      'Final Fantasy VII: Original Soundtrack',
+      'FINAL FANTASY VII Original Soundtrack',
+    ],
     ['Top Run - Original Game Soundtrack', 'Top Run Original Game Soundtrack'],
-  ])('matches %s with %s, which has no separator before the soundtrack suffix', (left, right) => {
-    expect(sameAlbum(musicBrainz(left, 1997), itunes(right, 1997), within)).toBe(true);
-    expect(sameAlbum(itunes(right, 1997), musicBrainz(left, 1997), within)).toBe(true);
-  });
+  ])(
+    'matches %s with %s, which has no separator before the soundtrack suffix',
+    (left, right) => {
+      expect(
+        sameAlbum(musicBrainz(left, 1997), itunes(right, 1997), within),
+      ).toBe(true);
+      expect(
+        sameAlbum(itunes(right, 1997), musicBrainz(left, 1997), within),
+      ).toBe(true);
+    },
+  );
 
   it.each([
-    ['Top Run Vol. 1 Original Soundtrack', 'Top Run Vol. 2 Original Soundtrack'],
+    [
+      'Top Run Vol. 1 Original Soundtrack',
+      'Top Run Vol. 2 Original Soundtrack',
+    ],
     ['Top Run', 'Top Run Soundtrack Remixes'],
   ])('keeps %s apart from %s', (left, right) => {
-    expect(sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within)).toBe(false);
+    expect(
+      sameAlbum(musicBrainz(left, 2020), itunes(right, 2020), within),
+    ).toBe(false);
   });
 
   it('matches a later Mix/Master reissue inside one artist', () => {
     expect(
-      sameAlbum(musicBrainz('Blue Lines', 1991), itunes('Blue Lines (2012 Mix/Master)', 2012), within),
+      sameAlbum(
+        musicBrainz('Blue Lines', 1991),
+        itunes('Blue Lines (2012 Mix/Master)', 2012),
+        within,
+      ),
     ).toBe(true);
   });
 
   it('matches a barcode whatever the titles say, ignoring leading zeros', () => {
     expect(
-      sameAlbum(musicBrainz('One title', 2000, '0075678164521'), itunes('Another', 2020, '75678164521')),
+      sameAlbum(
+        musicBrainz('One title', 2000, '0075678164521'),
+        itunes('Another', 2020, '75678164521'),
+      ),
     ).toBe(true);
   });
 
   it('does not treat two missing barcodes as the same barcode', () => {
-    expect(sameAlbum(musicBrainz('One', 2000, ''), itunes('Two', 2000, null))).toBe(false);
+    expect(
+      sameAlbum(musicBrainz('One', 2000, ''), itunes('Two', 2000, null)),
+    ).toBe(false);
   });
 
   it('accepts a later year only inside one artist and only from a non-MusicBrainz source', () => {
-    expect(sameAlbum(musicBrainz('Retrograde', 2015), itunes('Retrograde', 2022), within)).toBe(true);
-    expect(sameAlbum(musicBrainz('Retrograde', 2015), itunes('Retrograde', 2022))).toBe(false);
-    expect(sameAlbum(musicBrainz('Retrograde', 2022), itunes('Retrograde', 2015), within)).toBe(false);
+    expect(
+      sameAlbum(
+        musicBrainz('Retrograde', 2015),
+        itunes('Retrograde', 2022),
+        within,
+      ),
+    ).toBe(true);
+    expect(
+      sameAlbum(musicBrainz('Retrograde', 2015), itunes('Retrograde', 2022)),
+    ).toBe(false);
+    expect(
+      sameAlbum(
+        musicBrainz('Retrograde', 2022),
+        itunes('Retrograde', 2015),
+        within,
+      ),
+    ).toBe(false);
   });
 
   it('never merges two MusicBrainz albums, whatever they share', () => {
@@ -136,7 +197,10 @@ describe('sameAlbum', () => {
 
   it('keeps the same title by another artist apart outside a discography', () => {
     expect(
-      sameAlbum(musicBrainz('Shine', 2021), { ...itunes('Shine', 2021), artistName: 'Collective Soul' }),
+      sameAlbum(musicBrainz('Shine', 2021), {
+        ...itunes('Shine', 2021),
+        artistName: 'Collective Soul',
+      }),
     ).toBe(false);
   });
 });

@@ -383,7 +383,9 @@ export class MusicRetagService {
       if (!track.filePath?.startsWith(prefix)) continue;
       await tx.musicTrack.update({
         where: { id: track.id },
-        data: { filePath: `${folderPrefix(to)}${track.filePath.slice(prefix.length)}` },
+        data: {
+          filePath: `${folderPrefix(to)}${track.filePath.slice(prefix.length)}`,
+        },
       });
     }
   }
@@ -679,7 +681,8 @@ export class MusicRetagService {
       select: { renameFromFolder: true, renameOutcome: true },
     });
     if (!run) return false;
-    if (run.renameFromFolder !== null && run.renameOutcome === null) return false;
+    if (run.renameFromFolder !== null && run.renameOutcome === null)
+      return false;
     const left = await client.musicAlbumRetagItem.count({
       where: { retagId, outcome: null },
     });

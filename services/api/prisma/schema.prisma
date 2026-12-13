@@ -339,6 +339,8 @@ model MediaSource {
 
   // Spec 131, REQ-8 REQ-10 NFR-3
   unmatchedFiles  Json?
+  // Spec 165, NFR-1
+  unmatchedFileFacts Json?
   scanStartedAt   DateTime?
   scanOrphanCount Int       @default(0)
   autoAdded       Boolean   @default(false)
@@ -1403,6 +1405,8 @@ model MusicTrackDownload {
   sourceBitDepth      Int?
   sourceSampleRateHz  Int?
   discardedAt         DateTime?
+  // Spec 165, REQ-5
+  matchedByHand       Boolean                 @default(false)
   createdAt           DateTime                @default(now())
   updatedAt           DateTime                @updatedAt
 
@@ -1564,6 +1568,8 @@ enum YoutubeAlbumImportState {
   FAILED
   // Spec 162, REQ-6
   AWAITING_CONFIRMATION
+  // Spec 162, REQ-16
+  AWAITING_REVIEW
 }
 
 // Spec 162, REQ-4 REQ-6
@@ -1620,6 +1626,8 @@ model YoutubePlaylistRead {
   videoTitle       String?                   @db.VarChar(500)
   description      String?                   @db.Text
   forceAccepted    Boolean                   @default(false)
+  // Spec 162, REQ-20
+  segmentsReviewed Boolean                   @default(false)
   createdAt        DateTime                  @default(now())
 
   cleans             MusicAlbumClean[]

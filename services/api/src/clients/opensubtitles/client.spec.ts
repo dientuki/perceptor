@@ -55,7 +55,7 @@ describe('OpenSubtitlesClient', () => {
     };
     sleeps = [];
     fetchMock = jest.fn();
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
     const redis = {
       get: (k: string) => Promise.resolve(store.get(k) ?? null),
       set: (k: string, v: string) => {
@@ -67,9 +67,12 @@ describe('OpenSubtitlesClient', () => {
         return Promise.resolve(1);
       },
     };
-    client = new OpenSubtitlesClient(redis as never, {
-      getMap: () => Promise.resolve(settingsMap),
-    } as never);
+    client = new OpenSubtitlesClient(
+      redis as never,
+      {
+        getMap: () => Promise.resolve(settingsMap),
+      } as never,
+    );
     (client as unknown as { sleep: (ms: number) => Promise<void> }).sleep = (
       ms,
     ) => {
@@ -96,7 +99,10 @@ describe('OpenSubtitlesClient', () => {
             release: 'Film.2020.1080p',
             download_count: 7,
             moviehash_match: true,
-            files: [{ file_id: 42, file_name: 'Film.2020.es.srt' }, { file_id: 43 }],
+            files: [
+              { file_id: 42, file_name: 'Film.2020.es.srt' },
+              { file_id: 43 },
+            ],
           },
         },
       ],
@@ -166,9 +172,7 @@ describe('OpenSubtitlesClient', () => {
   it('throws rate_limited after a second 429', async () => {
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(
-        reply(
-          String(url).endsWith('/login') ? LOGIN_OK : { status: 429 },
-        ),
+        reply(String(url).endsWith('/login') ? LOGIN_OK : { status: 429 }),
       ),
     );
     const error = await caught(() =>
@@ -191,17 +195,24 @@ describe('OpenSubtitlesClient', () => {
     fetchMock
       .mockResolvedValueOnce(reply(LOGIN_OK))
       .mockResolvedValueOnce(reply({ status: 503 }));
-    expect((await caught(() => client.search({ tmdbId: 1, languages: 'es' }))).kind).toBe('unavailable');
+    expect(
+      (await caught(() => client.search({ tmdbId: 1, languages: 'es' }))).kind,
+    ).toBe('unavailable');
 
     fetchMock.mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
-    expect((await caught(() => client.search({ tmdbId: 1, languages: 'es' }))).kind).toBe('unavailable');
+    expect(
+      (await caught(() => client.search({ tmdbId: 1, languages: 'es' }))).kind,
+    ).toBe('unavailable');
   });
 
   it('downloads the link and reports the remaining quota', async () => {
     fetchMock
       .mockResolvedValueOnce(reply(LOGIN_OK))
       .mockResolvedValueOnce(
-        reply({ status: 200, json: { link: 'https://dl.example/x.srt', remaining: 0 } }),
+        reply({
+          status: 200,
+          json: { link: 'https://dl.example/x.srt', remaining: 0 },
+        }),
       )
       .mockResolvedValueOnce(reply({ status: 200, bytes: '1\n00:00:01,000' }));
     const out = await client.download('42');
@@ -254,7 +265,9 @@ describe('OpenSubtitlesClient', () => {
     'throws unauthorized with no request when the API key Setting is %p',
     async (value) => {
       settingsMap.opensubtitles_api_key = value;
-      const error = await caught(() => client.search({ tmdbId: 1, languages: 'es' }));
+      const error = await caught(() =>
+        client.search({ tmdbId: 1, languages: 'es' }),
+      );
       expect(error).toBeInstanceOf(SubtitleProviderHttpError);
       expect(error.kind).toBe('unauthorized');
       expect(fetchMock).not.toHaveBeenCalled();
@@ -267,7 +280,10 @@ describe('OpenSubtitlesClient', () => {
       (url) => (url.endsWith('/login') ? LOGIN_OK : { status: 401 }),
       (url) => (url.endsWith('/login') ? LOGIN_OK : { status: 429 }),
       (url) => (url.endsWith('/login') ? LOGIN_OK : { status: 406 }),
-      (url) => (url.endsWith('/login') ? LOGIN_OK : { status: 500, json: { message: `${KEY} ${PASSWORD}` } }),
+      (url) =>
+        url.endsWith('/login')
+          ? LOGIN_OK
+          : { status: 500, json: { message: `${KEY} ${PASSWORD}` } },
     ];
     for (const scenario of scenarios) {
       store.clear();
@@ -289,7 +305,9 @@ describe('OpenSubtitlesClient', () => {
 
     fetchMock.mockReset();
     fetchMock.mockRejectedValue(new Error(`boom ${KEY} ${PASSWORD}`));
-    const error = await caught(() => client.search({ tmdbId: 1, languages: 'es' }));
+    const error = await caught(() =>
+      client.search({ tmdbId: 1, languages: 'es' }),
+    );
     expect(error.message).not.toContain(PASSWORD);
     expect(error.message).not.toContain(KEY);
   });

@@ -2,8 +2,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { isUniqueViolation } from '@/music/rows';
 
 export type EntryKey =
-  | { kind: 'spotify'; id: string }
-  | { kind: 'youtube'; id: string };
+  { kind: 'spotify'; id: string } | { kind: 'youtube'; id: string };
 
 export type SharedMatch = {
   trackId: number;

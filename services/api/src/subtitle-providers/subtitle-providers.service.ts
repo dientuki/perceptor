@@ -14,7 +14,12 @@ import {
   isConfigured,
   servesLanguage,
 } from './registry';
-import { ProviderLanguage, chain, effectiveDefault, parseLanguages } from './language-chain';
+import {
+  ProviderLanguage,
+  chain,
+  effectiveDefault,
+  parseLanguages,
+} from './language-chain';
 import {
   SubtitleProvider,
   SubtitleProviderSettings,
@@ -45,19 +50,23 @@ export class SubtitleProvidersService {
     const defaultKind = effectiveDefault(map[PROVIDER_DEFAULT_KEY], configured);
     const spanishTags = await this.spanishTags();
 
-    const providers: SubtitleProvider[] = SUBTITLE_PROVIDER_KINDS.map((kind) => {
-      const keys = PROVIDER_SETTING_KEYS[kind];
-      const username = keys.username ? (map[keys.username] ?? '').trim() : '';
-      return {
-        kind,
-        configured: configured.includes(kind),
-        isDefault: kind === defaultKind,
-        username: username === '' ? null : username,
-        secretSet: (map[keys.secret] ?? '').trim() !== '',
-        appKeySet: keys.appKey !== null && (map[keys.appKey] ?? '').trim() !== '',
-        languageTags: kind === SubtitleProviderKind.SUBDIVX ? spanishTags : null,
-      };
-    });
+    const providers: SubtitleProvider[] = SUBTITLE_PROVIDER_KINDS.map(
+      (kind) => {
+        const keys = PROVIDER_SETTING_KEYS[kind];
+        const username = keys.username ? (map[keys.username] ?? '').trim() : '';
+        return {
+          kind,
+          configured: configured.includes(kind),
+          isDefault: kind === defaultKind,
+          username: username === '' ? null : username,
+          secretSet: (map[keys.secret] ?? '').trim() !== '',
+          appKeySet:
+            keys.appKey !== null && (map[keys.appKey] ?? '').trim() !== '',
+          languageTags:
+            kind === SubtitleProviderKind.SUBDIVX ? spanishTags : null,
+        };
+      },
+    );
 
     return { providers, languages: this.languagesOf(map) };
   }
@@ -73,7 +82,9 @@ export class SubtitleProvidersService {
       kind === SubtitleProviderKind.SUBDIVX &&
       (givenUsername !== '' || givenAppKey !== '')
     ) {
-      throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED);
+      throw i18nError.badRequest(
+        ERROR_KEYS.SUBTITLE_PROVIDER_FIELD_NOT_ALLOWED,
+      );
     }
 
     const map = await this.settings.getMap();
@@ -109,7 +120,10 @@ export class SubtitleProvidersService {
 
     const configuredBefore = configuredKinds(map);
     if (!configuredBefore.includes(kind)) {
-      const derived = effectiveDefault(map[PROVIDER_DEFAULT_KEY], configuredBefore);
+      const derived = effectiveDefault(
+        map[PROVIDER_DEFAULT_KEY],
+        configuredBefore,
+      );
       if (derived && map[PROVIDER_DEFAULT_KEY] !== derived) {
         writes.push([PROVIDER_DEFAULT_KEY, derived]);
       }
@@ -131,9 +145,12 @@ export class SubtitleProvidersService {
     // Spec 133, REQ-4
     if (keys.appKey) writes.push([keys.appKey, '']);
 
-    const languages = this.languagesOf(map).filter((entry) => entry.provider !== kind);
+    const languages = this.languagesOf(map).filter(
+      (entry) => entry.provider !== kind,
+    );
     writes.push([PROVIDER_LANGUAGES_KEY, JSON.stringify(languages)]);
-    if (map[PROVIDER_DEFAULT_KEY] === kind) writes.push([PROVIDER_DEFAULT_KEY, '']);
+    if (map[PROVIDER_DEFAULT_KEY] === kind)
+      writes.push([PROVIDER_DEFAULT_KEY, '']);
 
     await this.writeSettings(writes);
     return this.read();
@@ -165,16 +182,26 @@ export class SubtitleProvidersService {
         });
       }
       if (!servesLanguage(entry.provider, iso3)) {
-        throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_UNSUPPORTED, {
-          provider: DISPLAY_NAMES[entry.provider],
-          languageTag: entry.languageTag,
-        });
+        throw i18nError.badRequest(
+          ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_UNSUPPORTED,
+          {
+            provider: DISPLAY_NAMES[entry.provider],
+            languageTag: entry.languageTag,
+          },
+        );
       }
-      if (entry.provider === defaultProvider || !configured.includes(entry.provider)) {
-        throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_INVALID);
+      if (
+        entry.provider === defaultProvider ||
+        !configured.includes(entry.provider)
+      ) {
+        throw i18nError.badRequest(
+          ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_INVALID,
+        );
       }
       if (seen.has(entry.languageTag)) {
-        throw i18nError.badRequest(ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_DUPLICATE);
+        throw i18nError.badRequest(
+          ERROR_KEYS.SUBTITLE_PROVIDER_LANGUAGE_DUPLICATE,
+        );
       }
       seen.add(entry.languageTag);
     }
@@ -217,7 +244,9 @@ export class SubtitleProvidersService {
 
   private languagesOf(map: Record<string, string>): ProviderLanguage[] {
     return parseLanguages(map[PROVIDER_LANGUAGES_KEY], () =>
-      this.logger.warn('subtitle_provider_languages is not valid, reading it as no languages'),
+      this.logger.warn(
+        'subtitle_provider_languages is not valid, reading it as no languages',
+      ),
     );
   }
 

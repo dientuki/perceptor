@@ -107,7 +107,8 @@ export class MusicAlbumRetag {
   // Spec 144, REQ-21
   @Field(() => MusicAlbumRename, {
     nullable: true,
-    description: 'Set when this retag is a title change (REQ-21); null for a plain retag.',
+    description:
+      'Set when this retag is a title change (REQ-21); null for a plain retag.',
   })
   rename: MusicAlbumRename | null;
 }

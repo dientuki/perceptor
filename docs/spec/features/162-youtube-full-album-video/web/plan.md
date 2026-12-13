@@ -1,7 +1,7 @@
 ---
 title: YouTube full-album video split — web slice
 service: web
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: Approved
 ---
 
@@ -99,3 +99,84 @@ bin/comments web
 
 Never `bin/npm web run build` with the dev stack up. The manual pass in `../plan.md` §
 Verification covers the screens.
+
+## Amendment 0.4.0 — review table (2026-12-13)
+
+Read `../spec.md` REQ-16 to REQ-20, the 0.4.0 strings and error rows, then `../plan.md` §
+Amendment 0.4.0. Writes stay inside `services/web/` and this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/types/music.ts` | Modified | `AWAITING_REVIEW`; `YoutubeDiscSegmentReviewRow`; `reviewSegments`, `segmentsReviewed` on the disc playlist; the new error key |
+| `src/actions/music.ts` | Modified | `getMusicAlbum` reads the two fields; `confirmMusicAlbumDiscVideoSegmentsAction(albumId, disc, segments, acceptOutOfWindow)` with the existing `{ error, errorKey, params }` shape |
+| `src/lib/disc-video-review.ts` | New | pure helpers: `parseClock`, row length and difference, `isOutOfWindow`, contiguous-edit propagation, REQ-18's suggestions |
+| `src/components/music/DiscVideoReviewModal.tsx` | New | the table (REQ-17), suggestions (REQ-18), checkbox and `Cortar`/`Descartar` (REQ-19) |
+| `src/components/music/DiscYoutubePlaylistInput.tsx` | Modified | the `AWAITING_REVIEW` block opening the modal; `Revisar cortes` beside `Cortar igual`; the done suffix `, revisados a mano` |
+| `src/lib/disc-video-error-params.ts` | Modified | nothing to format for `segments_invalid` (`position` is a number); add it only if the key list there is exhaustive |
+| `messages/es.json`, `messages/en.json` | Modified | every 0.4.0 string and the new error copy |
+
+### Existing code to reuse
+
+- `Modal` from `@/components/ui/modal` and `TrackCorrectionModal`'s layout (header, scrollable
+  body, footer buttons) and its `ExternalLink` icon for the ▶ links.
+- `formatTrackDuration` (`src/lib/music-duration.ts`) for every displayed time. `parseClock` is its
+  inverse and lives beside the review helpers, not in a second formatter.
+- `runVideoAction` and `busyAction` in `DiscYoutubePlaylistInput.tsx` for the confirm and dismiss
+  calls, and `translateErrorKey` + `formatDiscVideoErrorParams` for refusals shown in the modal.
+- `dismissMusicAlbumDiscYoutubePlaylistAction`, unchanged, for `Descartar`.
+
+### Steps
+
+1. Types, query fields, the action.
+2. `disc-video-review.ts`:
+   - `parseClock("M:SS" | "H:MM:SS")` → ms or null;
+   - a row edit propagates to the neighbour's matching edge only when the two were contiguous
+     (REQ-17);
+   - `isOutOfWindow(row)` from `trackDurationMs` and `toleranceMs` (null → never);
+   - `suggestions(rows)`: for rows N, N+1 contiguous with differences of opposite sign, the move
+     of their shared edge by −diff(N) when it puts both inside; for a row over its window with no
+     such move, the two trims. Never suggests for a short row with nothing to borrow.
+3. `DiscVideoReviewModal.tsx`:
+   - columns `Tema`, `Inicio`, `Fin`, `Dura`, `Catálogo`, `Diferencia`, marked rows highlighted;
+   - text inputs per start and end, seeded from `reviewSegments` with `formatTrackDuration`;
+   - ▶ per start and end: `<a href="https://www.youtube.com/watch?v=<id>&t=<s>s" target="_blank"
+     rel="noopener noreferrer">`, no iframe and no fetch;
+   - suggestion buttons per row, filling the fields;
+   - `Cortar igual los temas marcados` shown only while a row is marked; `Cortar` disabled while a
+     field does not parse or while a row is marked and the box is unticked;
+   - on `Cortar`, the action with every row in ms; on success close and `router.refresh()`; on a
+     refusal, keep the modal open with the copy, the edits intact.
+4. `DiscYoutubePlaylistInput.tsx`: `AWAITING_REVIEW` shows the two 0.4.0 review lines and
+   `Revisar cortes` (opens the modal) and `Descartar`; `AWAITING_CONFIRMATION` gains `Revisar
+   cortes` beside `Cortar igual`; the done line appends `, revisados a mano` when
+   `segmentsReviewed`. Polling stays limited to `READING`.
+5. Messages in both catalogs; `check-messages.mjs`.
+
+### Contract obligations
+
+| Key | Where | Does |
+| :-- | :-- | :-- |
+| `error.music.youtube_disc_segments_invalid` | confirm segments | copy with `{ position }`, in the modal |
+| `error.music.youtube_disc_segment_duration_mismatch` | confirm segments | its copy in the modal (only reachable if the checkbox state and `api` disagree) |
+| `error.music.youtube_disc_nothing_to_confirm` | confirm segments | copy, close the modal, refresh |
+| REQ-2 gate keys | stored on the read after the claim | shown on the disc as any `FAILED` read |
+
+### Tests
+
+`web` has no unit suite. `disc-video-review.ts` is pure and the one place a bug could mislead, but
+not silently: a wrong suggestion or a wrong mark shows on the row, and `api` validates every
+confirmation (`../spec.md` NFR-5 as amended). No tests owed. Keep the module free of React and
+`@/` imports so a test can be added later without moving code.
+
+### Done when
+
+```bash
+bin/cli web npx tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments web
+```
+
+Never `bin/npm web run build` with the dev stack up.
+

@@ -36,7 +36,9 @@ export function isConfigured(
   return (map[PROVIDER_SETTING_KEYS.SUBDIVX.secret] ?? '').trim() !== '';
 }
 
-export function configuredKinds(map: Record<string, string>): SubtitleProviderKind[] {
+export function configuredKinds(
+  map: Record<string, string>,
+): SubtitleProviderKind[] {
   return SUBTITLE_PROVIDER_KINDS.filter((kind) => isConfigured(kind, map));
 }
 
@@ -46,7 +48,10 @@ export function anyProviderConfigured(map: Record<string, string>): boolean {
 }
 
 // Spec 121, REQ-1
-export function servesLanguage(kind: SubtitleProviderKind, iso3: string): boolean {
+export function servesLanguage(
+  kind: SubtitleProviderKind,
+  iso3: string,
+): boolean {
   if (kind === SubtitleProviderKind.SUBDIVX) {
     return iso3.toLowerCase() === SUBDIVX_SERVED_ISO3;
   }

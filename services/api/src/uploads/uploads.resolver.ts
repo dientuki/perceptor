@@ -1,5 +1,10 @@
 import { hasPossession } from '@/pipeline-status/pipeline-status';
-import { BadRequestException, NotFoundException, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { Resolver, Mutation, Args, Int } from '@nestjs/graphql';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -29,9 +34,12 @@ export class UploadsResolver {
   @UseGuards(JwtAuthGuard)
   @Mutation(() => UploadTicket)
   async createUploadTicket(
-    @Args('movieId', { type: () => Int, nullable: true }) movieId: number | null | undefined,
-    @Args('episodeId', { type: () => Int, nullable: true }) episodeId: number | null | undefined,
-    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false }) force: boolean,
+    @Args('movieId', { type: () => Int, nullable: true })
+    movieId: number | null | undefined,
+    @Args('episodeId', { type: () => Int, nullable: true })
+    episodeId: number | null | undefined,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false })
+    force: boolean,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<UploadTicket> {
     if (principal.type !== 'user') {
@@ -42,11 +50,13 @@ export class UploadsResolver {
     const hasEpisodeId = episodeId !== null && episodeId !== undefined;
 
     if (hasMovieId === hasEpisodeId) {
-      throw new BadRequestException('Indicá exactamente uno de movieId o episodeId');
+      throw new BadRequestException(
+        'Indicá exactamente uno de movieId o episodeId',
+      );
     }
 
     if (hasMovieId) {
-      const movie = await this.movies.findOneFromDb(movieId as number, principal.id);
+      const movie = await this.movies.findOneFromDb(movieId, principal.id);
       if (!movie) {
         throw new NotFoundException(`La película ${movieId} no existe`);
       }
@@ -56,32 +66,51 @@ export class UploadsResolver {
 
       // Spec 022, REQ-7 REQ-6 REQ-19; Spec 087, REQ-2
       if (
-        (hasPossession(movie) || (await this.downloads.hasDeliveredSource({ movieId: movieId as number }))) &&
+        (hasPossession(movie) ||
+          (await this.downloads.hasDeliveredSource({
+            movieId: movieId,
+          }))) &&
         !force
       ) {
         throw i18nError.conflict(ERROR_KEYS.MOVIE_ALREADY_COMPLETED);
       }
 
-      return await this.uploadTickets.mint(principal.id, { movieId: movieId as number }, force);
+      return await this.uploadTickets.mint(
+        principal.id,
+        { movieId: movieId },
+        force,
+      );
     }
 
-    const episode = await this.episodes.findOneFromDb(episodeId as number, principal.id);
+    const episode = await this.episodes.findOneFromDb(
+      episodeId as number,
+      principal.id,
+    );
     if (!episode) {
       throw new NotFoundException(`El episodio ${episodeId} no existe`);
     }
 
     // Spec 101, REQ-16
-    await this.activeEmbed.assertNoActiveEmbed({ episodeId: episodeId as number });
+    await this.activeEmbed.assertNoActiveEmbed({
+      episodeId: episodeId as number,
+    });
 
     // Spec 022, REQ-7; Spec 087, REQ-2
     if (
-      (hasPossession(episode) || (await this.downloads.hasDeliveredSource({ episodeId: episodeId as number }))) &&
+      (hasPossession(episode) ||
+        (await this.downloads.hasDeliveredSource({
+          episodeId: episodeId as number,
+        }))) &&
       !force
     ) {
       throw i18nError.conflict(ERROR_KEYS.EPISODE_ALREADY_COMPLETED);
     }
 
-    return await this.uploadTickets.mint(principal.id, { episodeId: episodeId as number }, force);
+    return await this.uploadTickets.mint(
+      principal.id,
+      { episodeId: episodeId as number },
+      force,
+    );
   }
 
   // 068-season-multi-file-upload: one single-use ticket per file of an open
@@ -97,9 +126,14 @@ export class UploadsResolver {
       throw new UnauthorizedException('No autenticado');
     }
 
-    const session = await this.sessions.findOpenSeasonSession(mediaSourceId, principal.id);
+    const session = await this.sessions.findOpenSeasonSession(
+      mediaSourceId,
+      principal.id,
+    );
     if (!session) {
-      throw i18nError.notFound(ERROR_KEYS.UPLOAD_SESSION_NOT_FOUND, { id: mediaSourceId });
+      throw i18nError.notFound(ERROR_KEYS.UPLOAD_SESSION_NOT_FOUND, {
+        id: mediaSourceId,
+      });
     }
 
     return await this.uploadTickets.mint(principal.id, { mediaSourceId });
@@ -108,7 +142,8 @@ export class UploadsResolver {
   // Spec 147, REQ-4 NFR-3
   @UseGuards(JwtAuthGuard)
   @Mutation(() => UploadTicket, {
-    description: 'Mints a tus ticket for an open album upload session the caller owns (REQ-4).',
+    description:
+      'Mints a tus ticket for an open album upload session the caller owns (REQ-4).',
   })
   async createMusicAlbumUploadTicket(
     @Args('mediaSourceId', { type: () => Int }) mediaSourceId: number,
@@ -118,9 +153,14 @@ export class UploadsResolver {
       throw new UnauthorizedException('No autenticado');
     }
 
-    const session = await this.sessions.findOpenMusicSession(mediaSourceId, principal.id);
+    const session = await this.sessions.findOpenMusicSession(
+      mediaSourceId,
+      principal.id,
+    );
     if (!session) {
-      throw i18nError.notFound(ERROR_KEYS.UPLOAD_SESSION_NOT_FOUND, { id: mediaSourceId });
+      throw i18nError.notFound(ERROR_KEYS.UPLOAD_SESSION_NOT_FOUND, {
+        id: mediaSourceId,
+      });
     }
 
     return await this.uploadTickets.mint(principal.id, { mediaSourceId });

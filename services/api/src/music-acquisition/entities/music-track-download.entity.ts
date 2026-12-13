@@ -44,4 +44,19 @@ export class MusicTrackDownload {
       "While this track is converted but its filing waits for the album's MusicBrainz enrichment (157), the moment the wait ends at the latest. Null otherwise.",
   })
   filingHeldUntil: Date | null;
+
+  // Spec 165, REQ-3
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      "The track's own catalog duration, for the manual match (165 REQ-3).",
+  })
+  trackDurationMs: number | null;
+
+  // Spec 165, REQ-5
+  @Field({
+    description:
+      "True when an owner assigned this row's file by hand (165 REQ-5).",
+  })
+  matchedByHand: boolean;
 }

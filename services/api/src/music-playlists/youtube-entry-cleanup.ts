@@ -26,7 +26,7 @@ export function cleanChannelName(channel: string): string {
 export function cleanChannelEntry(entry: ChannelEntry): ChannelEntry {
   const artistLine = cleanChannelName(entry.artistLine) || entry.artistLine;
   let title = entry.title.trim();
-  for (let previous = ''; previous !== title; ) {
+  for (let previous = ''; previous !== title;) {
     previous = title;
     title = title.replace(NOISE_SUFFIX, '').trim();
   }

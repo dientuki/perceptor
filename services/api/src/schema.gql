@@ -281,6 +281,20 @@ type MusicTrackDownload {
   While this track is converted but its filing waits for the album's MusicBrainz enrichment (157), the moment the wait ends at the latest. Null otherwise.
   """
   filingHeldUntil: DateTime
+
+  """The track's own catalog duration, for the manual match (165 REQ-3)."""
+  trackDurationMs: Int
+
+  """True when an owner assigned this row's file by hand (165 REQ-5)."""
+  matchedByHand: Boolean!
+}
+
+type MusicUnmatchedFile {
+  """Relative to the source's folder, as in Download.unmatchedFiles."""
+  path: String!
+
+  """Null for a source scanned before 165."""
+  durationMs: Int
 }
 
 type Download {
@@ -325,6 +339,11 @@ type Download {
   Music torrent files that matched no track, relative to the source's folder (REQ-8). Empty otherwise.
   """
   unmatchedFiles: [String!]!
+
+  """
+  The unmatched files a manual match may offer (165 REQ-2): music torrent sources only, disc images left out, in the order of unmatchedFiles. Empty otherwise.
+  """
+  assignableFiles: [MusicUnmatchedFile!]!
 
   """
   Titles of the other albums sharing this music torrent (REQ-8). Empty otherwise.
@@ -1739,6 +1758,7 @@ enum YoutubeAlbumImportState {
   DONE
   FAILED
   AWAITING_CONFIRMATION
+  AWAITING_REVIEW
 }
 
 type YoutubeLinkImport {
@@ -1754,6 +1774,22 @@ type YoutubeLinkImport {
 enum YoutubeLinkKind {
   PLAYLIST
   ALBUM
+}
+
+"""0.4.0, REQ-17."""
+type YoutubeDiscSegmentReviewRow {
+  position: Int!
+  trackTitle: String!
+
+  """null when the track has no catalog duration; its row is never marked."""
+  trackDurationMs: Int
+
+  """
+  REQ-5's window for this track, max(8 s, 8 %); null when trackDurationMs is null.
+  """
+  toleranceMs: Int
+  startMs: Int!
+  endMs: Int!
 }
 
 type YoutubePlaylistReadDetails {
@@ -1793,6 +1829,16 @@ type MusicAlbumDiscYoutubePlaylist {
   DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations.
   """
   tracksDurationMs: Int
+
+  """
+  DISC_VIDEO only (0.4.0): the proposed segments, one per track in order. Filled in AWAITING_REVIEW (as REQ-4 read them) and AWAITING_CONFIRMATION (by catalog durations); null otherwise.
+  """
+  reviewSegments: [YoutubeDiscSegmentReviewRow!]
+
+  """
+  DISC_VIDEO only (0.4.0): true when the segments cut were confirmed from the review table.
+  """
+  segmentsReviewed: Boolean!
   youtubePlaylistId: String!
   youtubeUrl: String!
 
@@ -2681,6 +2727,11 @@ type Mutation {
   """
   setMusicTorrentFiles(mediaSourceId: Int!, paths: [String!]!, folderAlbums: [MusicTorrentFolderAlbumInput!]): Download!
 
+  """
+  Owner only. Assigns unmatched files of a music torrent source to its not_in_torrent tracks, all or nothing (165).
+  """
+  assignMusicTorrentFiles(mediaSourceId: Int!, assignments: [MusicTorrentFileAssignmentInput!]!): Download!
+
   """Service principal only."""
   musicTorrentScanStarted(mediaSourceId: Int!): Boolean!
   musicTorrentScanned(mediaSourceId: Int!, files: [MusicScannedFileInput!]!): Boolean!
@@ -2944,6 +2995,11 @@ type Mutation {
   confirmMusicAlbumDiscVideoDurations(albumId: Int!, discNumber: Int!): MusicAlbumDiscYoutubePlaylist!
 
   """
+  0.4.0, REQ-19: cut with these segments, one per track in order. Accepted while the disc's latest read is AWAITING_REVIEW or AWAITING_CONFIRMATION. Any owner. Re-runs REQ-2's checks.
+  """
+  confirmMusicAlbumDiscVideoSegments(albumId: Int!, discNumber: Int!, segments: [YoutubeDiscSegmentInput!]!, acceptOutOfWindow: Boolean = false): MusicAlbumDiscYoutubePlaylist!
+
+  """
   REQ-6 / REQ-13: drop a FAILED or AWAITING_CONFIRMATION disc read. Any owner. Changes no track.
   """
   dismissMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!): Boolean!
@@ -3146,6 +3202,16 @@ input MusicTorrentFolderAlbumInput {
   albumId: Int
 }
 
+input MusicTorrentFileAssignmentInput {
+  """
+  A path from the source's unmatched files, relative to the release folder.
+  """
+  path: String!
+
+  """A MusicTrack id whose row on this source reads not_in_torrent."""
+  trackId: Int!
+}
+
 input MusicScannedFileInput {
   """Relative to `inputDir`."""
   relativePath: String!
@@ -3279,6 +3345,12 @@ input YoutubeVideoReadInput {
 input YoutubeVideoChapterInput {
   title: String!
   startMs: Int!
+}
+
+"""0.4.0, REQ-19."""
+input YoutubeDiscSegmentInput {
+  startMs: Int!
+  endMs: Int!
 }
 
 input SubtitleProviderInput {

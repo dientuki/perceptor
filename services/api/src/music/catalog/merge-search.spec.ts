@@ -4,7 +4,11 @@ import { CatalogAlbumSummary, CatalogArtist } from './types';
 
 const { MUSICBRAINZ, DISCOGS, ITUNES } = MusicCatalogSource;
 
-function artist(source: MusicCatalogSource, sourceId: string, name = 'Beckett'): CatalogArtist {
+function artist(
+  source: MusicCatalogSource,
+  sourceId: string,
+  name = 'Beckett',
+): CatalogArtist {
   return {
     source,
     sourceId,
@@ -45,7 +49,10 @@ function album(
   };
 }
 
-function rows(source: MusicCatalogSource, extra: Partial<SourceSearchRows>): SourceSearchRows {
+function rows(
+  source: MusicCatalogSource,
+  extra: Partial<SourceSearchRows>,
+): SourceSearchRows {
   return { source, artists: [], albums: [], ...extra };
 }
 
@@ -70,7 +77,9 @@ describe('search merge', () => {
   // Spec 142, REQ-1 AC-1
   it('gives a row known to iTunes and MusicBrainz the iTunes identity', () => {
     const merged = mergeAlbums([
-      rows(MUSICBRAINZ, { albums: [album(MUSICBRAINZ, 'mb-1', 'Rise of the Triad')] }),
+      rows(MUSICBRAINZ, {
+        albums: [album(MUSICBRAINZ, 'mb-1', 'Rise of the Triad')],
+      }),
       rows(ITUNES, { albums: [album(ITUNES, '9', 'Rise of the Triad')] }),
     ]);
 
@@ -86,7 +95,10 @@ describe('search merge', () => {
       rows(MUSICBRAINZ, { albums: [album(MUSICBRAINZ, 'mb-1', 'Roots')] }),
     ]);
 
-    expect(merged[0].primary).toMatchObject({ source: MUSICBRAINZ, sourceId: 'mb-1' });
+    expect(merged[0].primary).toMatchObject({
+      source: MUSICBRAINZ,
+      sourceId: 'mb-1',
+    });
     expect(merged[0].alsoIn).toEqual([DISCOGS]);
   });
 
@@ -94,18 +106,30 @@ describe('search merge', () => {
   it('lists unmatched rows after the iTunes ranking, in each source order', () => {
     const merged = mergeAlbums([
       rows(MUSICBRAINZ, {
-        albums: [album(MUSICBRAINZ, 'mb-1', 'One'), album(MUSICBRAINZ, 'mb-2', 'Two')],
+        albums: [
+          album(MUSICBRAINZ, 'mb-1', 'One'),
+          album(MUSICBRAINZ, 'mb-2', 'Two'),
+        ],
       }),
-      rows(ITUNES, { albums: [album(ITUNES, '3', 'Three'), album(ITUNES, '1', 'One')] }),
+      rows(ITUNES, {
+        albums: [album(ITUNES, '3', 'Three'), album(ITUNES, '1', 'One')],
+      }),
     ]);
 
-    expect(merged.map((row) => row.primary.title)).toEqual(['Three', 'One', 'Two']);
+    expect(merged.map((row) => row.primary.title)).toEqual([
+      'Three',
+      'One',
+      'Two',
+    ]);
   });
 
   it('never folds two rows of one catalog on their own', () => {
     const merged = mergeAlbums([
       rows(ITUNES, {
-        albums: [album(ITUNES, '1', 'Roots'), album(ITUNES, '2', 'Roots (Deluxe Edition)')],
+        albums: [
+          album(ITUNES, '1', 'Roots'),
+          album(ITUNES, '2', 'Roots (Deluxe Edition)'),
+        ],
       }),
     ]);
 

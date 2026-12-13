@@ -66,7 +66,10 @@ export interface CatalogAlbum {
 }
 
 // Spec 140, REQ-4 REQ-12
-export type CatalogAlbumSummary = Omit<CatalogAlbum, 'tracks' | 'editionMbid' | 'compilation'> & {
+export type CatalogAlbumSummary = Omit<
+  CatalogAlbum,
+  'tracks' | 'editionMbid' | 'compilation'
+> & {
   compilation?: boolean;
   artistName: string;
   artistSourceId: string | null;
@@ -81,12 +84,18 @@ export type CatalogAlbumDetail = CatalogAlbum & {
 };
 
 // Spec 142, REQ-11
-export type ExternalCatalogSource = Exclude<MusicCatalogSource, 'MUSICBRAINZ' | 'SPOTIFY'>;
+export type ExternalCatalogSource = Exclude<
+  MusicCatalogSource,
+  'MUSICBRAINZ' | 'SPOTIFY'
+>;
 
 export function isExternalCatalogSource(
   source: MusicCatalogSource,
 ): source is ExternalCatalogSource {
-  return source === MusicCatalogSource.DISCOGS || source === MusicCatalogSource.ITUNES;
+  return (
+    source === MusicCatalogSource.DISCOGS ||
+    source === MusicCatalogSource.ITUNES
+  );
 }
 
 // Spec 142, REQ-5
@@ -127,6 +136,8 @@ export interface CatalogSourceFailure {
 
 // Spec 140, REQ-8
 export function rankedGenres(names: readonly string[]): CatalogGenre[] {
-  const unique = [...new Set(names.map((name) => name.trim()).filter((name) => name !== ''))];
+  const unique = [
+    ...new Set(names.map((name) => name.trim()).filter((name) => name !== '')),
+  ];
   return unique.map((name, index) => ({ name, votes: unique.length - index }));
 }

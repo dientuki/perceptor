@@ -43,8 +43,7 @@ export function pickEpisodeFile(
   episodeNumber: number,
 ): string | null {
   const match = items.find(
-    (item) =>
-      item.parentIndex === seasonNumber && item.index === episodeNumber,
+    (item) => item.parentIndex === seasonNumber && item.index === episodeNumber,
   );
   return match ? firstMediaFile(match) : null;
 }

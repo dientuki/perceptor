@@ -1,4 +1,7 @@
-import { MusicSearchService, musicSearchCacheKey } from './music-search.service';
+import {
+  MusicSearchService,
+  musicSearchCacheKey,
+} from './music-search.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
@@ -27,7 +30,10 @@ const ARTIST: MbArtist = {
   genres: [{ name: 'rock', votes: 3 }],
 };
 
-function group(mbid: string, overrides: Partial<MbReleaseGroup> = {}): MbReleaseGroup {
+function group(
+  mbid: string,
+  overrides: Partial<MbReleaseGroup> = {},
+): MbReleaseGroup {
   return {
     mbid,
     title: 'The Black Mages',
@@ -63,7 +69,10 @@ describe('MusicSearchService', () => {
   let registered: boolean;
   let musicBrainz: { searchArtists: jest.Mock; searchReleaseGroups: jest.Mock };
   let albums: RegisteredAlbum[];
-  let prisma: { musicArtistCatalogLink: { findMany: jest.Mock }; musicAlbum: { findMany: jest.Mock } };
+  let prisma: {
+    musicArtistCatalogLink: { findMany: jest.Mock };
+    musicAlbum: { findMany: jest.Mock };
+  };
   let itunesEnabled: boolean;
   let itunes: { searchArtists: jest.Mock; searchAlbums: jest.Mock };
 
@@ -71,7 +80,9 @@ describe('MusicSearchService', () => {
     store = new Map();
     redis = {
       get: jest.fn(async (key: string) => store.get(key) ?? null),
-      mget: jest.fn(async (...keys: string[]) => keys.map((k) => store.get(k) ?? null)),
+      mget: jest.fn(async (...keys: string[]) =>
+        keys.map((k) => store.get(k) ?? null),
+      ),
       set: jest.fn(async (key: string, value: string) => {
         store.set(key, value);
         return 'OK';
@@ -83,11 +94,17 @@ describe('MusicSearchService', () => {
       searchArtists: jest.fn().mockResolvedValue([ARTIST]),
       searchReleaseGroups: jest
         .fn()
-        .mockResolvedValue([group(ALBUM_MBID), group(OTHER_ALBUM_MBID, { title: 'Darkness and Starlight' })]),
+        .mockResolvedValue([
+          group(ALBUM_MBID),
+          group(OTHER_ALBUM_MBID, { title: 'Darkness and Starlight' }),
+        ]),
     };
     albums = [{ id: 10, mbid: ALBUM_MBID, owners: new Set([USER_A]) }];
-    const wanted = (where: { OR: { source: string; sourceId: { in: string[] } }[] }) =>
-      where.OR.find((clause) => clause.source === 'MUSICBRAINZ')?.sourceId.in ?? [];
+    const wanted = (where: {
+      OR: { source: string; sourceId: { in: string[] } }[];
+    }) =>
+      where.OR.find((clause) => clause.source === 'MUSICBRAINZ')?.sourceId.in ??
+      [];
     prisma = {
       musicArtistCatalogLink: {
         findMany: jest.fn(async ({ where, select }) => {
@@ -102,7 +119,9 @@ describe('MusicSearchService', () => {
                     id: 1,
                     logoUrl: 'https://assets.fanart.tv/stored-logo.png',
                     thumbUrl: null,
-                    albums: albums.filter((a) => a.owners.has(userId)).map((a) => ({ id: a.id })),
+                    albums: albums
+                      .filter((a) => a.owners.has(userId))
+                      .map((a) => ({ id: a.id })),
                   },
                 },
               ]
@@ -130,7 +149,9 @@ describe('MusicSearchService', () => {
     };
     const catalog = new CatalogSourcesService(
       {
-        getMap: async () => ({ music_catalog_itunes_enabled: String(itunesEnabled) }),
+        getMap: async () => ({
+          music_catalog_itunes_enabled: String(itunesEnabled),
+        }),
       } as unknown as SettingsService,
       musicBrainz as unknown as MusicBrainzClient,
       {} as DiscogsClient,
@@ -222,13 +243,17 @@ describe('MusicSearchService', () => {
   it('caches nothing when every source fails, so an outage is never replayed as no results', async () => {
     musicBrainz.searchArtists.mockRejectedValue(musicBrainzError(503));
 
-    await expect(service.search('The Black Mages', USER_A)).rejects.toMatchObject({
+    await expect(
+      service.search('The Black Mages', USER_A),
+    ).rejects.toMatchObject({
       status: 503,
       response: { i18n: { key: 'error.music.catalog_unavailable' } },
     });
 
     expect(redis.set).not.toHaveBeenCalled();
-    expect(store.has(musicSearchCacheKey('MUSICBRAINZ', 'The Black Mages'))).toBe(false);
+    expect(
+      store.has(musicSearchCacheKey('MUSICBRAINZ', 'The Black Mages')),
+    ).toBe(false);
   });
 
   // Spec 140, REQ-6 NFR-2: a failed or slow catalog is data in the answer, and
@@ -245,14 +270,18 @@ describe('MusicSearchService', () => {
 
       expect(result.unavailableSources).toEqual(['ITUNES']);
       expect(result.albums).toHaveLength(2);
-      expect([...store.keys()]).toEqual(['music:search:v2:MUSICBRAINZ:the black mages']);
+      expect([...store.keys()]).toEqual([
+        'music:search:v2:MUSICBRAINZ:the black mages',
+      ]);
     });
 
     it('does not wait for a source past 8 s and never caches its late answer', async () => {
       jest.useFakeTimers();
       try {
         let answer: (rows: never[]) => void = () => undefined;
-        itunes.searchAlbums.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+        itunes.searchAlbums.mockReturnValue(
+          new Promise((resolve) => (answer = resolve)),
+        );
 
         const pending = service.search('The Black Mages', USER_A);
         await jest.advanceTimersByTimeAsync(8_000);
@@ -261,7 +290,9 @@ describe('MusicSearchService', () => {
         await jest.advanceTimersByTimeAsync(0);
 
         expect(result.unavailableSources).toEqual(['ITUNES']);
-        expect(store.has(musicSearchCacheKey('ITUNES', 'The Black Mages'))).toBe(false);
+        expect(
+          store.has(musicSearchCacheKey('ITUNES', 'The Black Mages')),
+        ).toBe(false);
       } finally {
         jest.useRealTimers();
       }
@@ -288,7 +319,10 @@ describe('MusicSearchService', () => {
 
       const result = await service.search('The Black Mages', USER_A);
 
-      expect(result.artists[0]).toMatchObject({ logoUrl: null, thumbUrl: null });
+      expect(result.artists[0]).toMatchObject({
+        logoUrl: null,
+        thumbUrl: null,
+      });
       expect(images.lookupCatalog).toHaveBeenCalledTimes(1);
       expect(images.lookupCatalog).toHaveBeenCalledWith(ARTIST_MBID);
     });
@@ -297,16 +331,27 @@ describe('MusicSearchService', () => {
       registered = false;
       images.lookupCatalog.mockReturnValue(new Promise(() => undefined));
 
-      await expect(service.search('The Black Mages', USER_A)).resolves.toBeDefined();
+      await expect(
+        service.search('The Black Mages', USER_A),
+      ).resolves.toBeDefined();
     });
 
     it('serves a cached entry without queueing', async () => {
       registered = false;
-      store.set(cachedKey, JSON.stringify({ logoUrl: 'https://assets.fanart.tv/l.png', thumbUrl: null }));
+      store.set(
+        cachedKey,
+        JSON.stringify({
+          logoUrl: 'https://assets.fanart.tv/l.png',
+          thumbUrl: null,
+        }),
+      );
 
       const result = await service.search('The Black Mages', USER_A);
 
-      expect(result.artists[0]).toMatchObject({ logoUrl: 'https://assets.fanart.tv/l.png', thumbUrl: null });
+      expect(result.artists[0]).toMatchObject({
+        logoUrl: 'https://assets.fanart.tv/l.png',
+        thumbUrl: null,
+      });
       expect(images.lookupCatalog).not.toHaveBeenCalled();
     });
 
@@ -316,7 +361,10 @@ describe('MusicSearchService', () => {
 
       const result = await service.search('The Black Mages', USER_A);
 
-      expect(result.artists[0]).toMatchObject({ logoUrl: null, thumbUrl: null });
+      expect(result.artists[0]).toMatchObject({
+        logoUrl: null,
+        thumbUrl: null,
+      });
       expect(images.lookupCatalog).toHaveBeenCalledWith(ARTIST_MBID);
     });
 
@@ -324,17 +372,24 @@ describe('MusicSearchService', () => {
       registered = false;
       images.lookupCatalog.mockRejectedValue(new Error('boom'));
 
-      await expect(service.search('The Black Mages', USER_A)).resolves.toBeDefined();
+      await expect(
+        service.search('The Black Mages', USER_A),
+      ).resolves.toBeDefined();
     });
 
     it('looks up at most the first 10 artist rows', async () => {
       registered = false;
-      const many = Array.from({ length: 15 }, (_, i) => ({ ...ARTIST, mbid: `mbid-${i}` }));
+      const many = Array.from({ length: 15 }, (_, i) => ({
+        ...ARTIST,
+        mbid: `mbid-${i}`,
+      }));
       musicBrainz.searchArtists.mockResolvedValue(many);
 
       await service.search('many', USER_A);
 
-      expect(images.lookupCatalog.mock.calls.map((c) => c[0])).toEqual(many.slice(0, 10).map((a) => a.mbid));
+      expect(images.lookupCatalog.mock.calls.map((c) => c[0])).toEqual(
+        many.slice(0, 10).map((a) => a.mbid),
+      );
     });
   });
 });

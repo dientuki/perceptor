@@ -48,7 +48,9 @@ import { formatGraphQLError } from './i18n/graphql-error.formatter';
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       autoSchemaFile:
-        process.env.NODE_ENV === 'production' ? true : join(process.cwd(), 'src/schema.gql'),
+        process.env.NODE_ENV === 'production'
+          ? true
+          : join(process.cwd(), 'src/schema.gql'),
       context: ({ req, res }) => ({ req, res }),
       playground: process.env.NODE_ENV !== 'production',
       introspection: process.env.NODE_ENV !== 'production',

@@ -118,7 +118,9 @@ describe('ShowsService', () => {
       reconcileShow: jest.fn().mockResolvedValue(undefined),
     };
 
-    downloads = { unwindSourcesForTitle: jest.fn().mockResolvedValue(undefined) };
+    downloads = {
+      unwindSourcesForTitle: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -164,7 +166,8 @@ describe('ShowsService', () => {
   describe('findEpisodesReleasedBetween', () => {
     it('scopes to shows the caller owns and passes the date bounds to Prisma', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
-      (prisma.episode as unknown as { findMany: jest.Mock }).findMany = findMany;
+      (prisma.episode as unknown as { findMany: jest.Mock }).findMany =
+        findMany;
       const from = new Date('2026-09-01T00:00:00Z');
       const toExclusive = new Date('2026-10-01T00:00:00Z');
 
@@ -193,7 +196,8 @@ describe('ShowsService', () => {
           },
         },
       ]);
-      (prisma.episode as unknown as { findMany: jest.Mock }).findMany = findMany;
+      (prisma.episode as unknown as { findMany: jest.Mock }).findMany =
+        findMany;
 
       const result = await service.findEpisodesReleasedBetween(
         'user-1',
@@ -214,9 +218,17 @@ describe('ShowsService', () => {
       prisma.show.count.mockResolvedValue(30);
       prisma.show.findMany.mockResolvedValue([{ id: 1 }]);
 
-      const result = await service.findPage('user-1', 'DOWNLOADED' as never, 2, 12);
+      const result = await service.findPage(
+        'user-1',
+        'DOWNLOADED' as never,
+        2,
+        12,
+      );
 
-      const where = { users: { some: { userId: 'user-1' } }, status: 'COMPLETED' };
+      const where = {
+        users: { some: { userId: 'user-1' } },
+        status: 'COMPLETED',
+      };
       expect(prisma.show.count).toHaveBeenCalledWith({ where });
       expect(prisma.show.findMany).toHaveBeenCalledWith({
         where,
@@ -224,7 +236,12 @@ describe('ShowsService', () => {
         skip: 12,
         take: 12,
       });
-      expect(result).toMatchObject({ totalCount: 30, page: 2, pageSize: 12, totalPages: 3 });
+      expect(result).toMatchObject({
+        totalCount: 30,
+        page: 2,
+        pageSize: 12,
+        totalPages: 3,
+      });
     });
 
     it('clamps an unknown page size to 24 and page 999 to the last page', async () => {
@@ -245,7 +262,13 @@ describe('ShowsService', () => {
 
       const result = await service.findPage('', 'ALL' as never, 0, 24);
 
-      expect(result).toEqual({ items: [], totalCount: 0, page: 1, pageSize: 24, totalPages: 1 });
+      expect(result).toEqual({
+        items: [],
+        totalCount: 0,
+        page: 1,
+        pageSize: 24,
+        totalPages: 1,
+      });
     });
   });
 
@@ -279,7 +302,11 @@ describe('ShowsService', () => {
 
   describe('findOneFromDb', () => {
     it('scopes the query to the caller through the user_shows join', async () => {
-      prisma.show.findFirst.mockResolvedValue({ id: 7, title: 'Mine', seasons: [] });
+      prisma.show.findFirst.mockResolvedValue({
+        id: 7,
+        title: 'Mine',
+        seasons: [],
+      });
 
       await service.findOneFromDb(7, 'user-1');
 
@@ -332,7 +359,11 @@ describe('ShowsService', () => {
 
     // Spec 059, T003
     it("filters the season's mediaSources include to non-ERROR", async () => {
-      prisma.show.findFirst.mockResolvedValue({ id: 7, title: 'Mine', seasons: [] });
+      prisma.show.findFirst.mockResolvedValue({
+        id: 7,
+        title: 'Mine',
+        seasons: [],
+      });
 
       await service.findOneFromDb(7, 'user-1');
 
@@ -384,8 +415,12 @@ describe('ShowsService', () => {
 
       const result = await service.remove(5, 'user-1');
 
-      expect(prisma.userShow.count).toHaveBeenCalledWith({ where: { showId: 5, userId: { not: 'user-1' } } });
-      expect(prisma.userShow.delete).toHaveBeenCalledWith({ where: { userId_showId: { userId: 'user-1', showId: 5 } } });
+      expect(prisma.userShow.count).toHaveBeenCalledWith({
+        where: { showId: 5, userId: { not: 'user-1' } },
+      });
+      expect(prisma.userShow.delete).toHaveBeenCalledWith({
+        where: { userId_showId: { userId: 'user-1', showId: 5 } },
+      });
       expect(downloads.unwindSourcesForTitle).not.toHaveBeenCalled();
       expect(prisma.show.delete).not.toHaveBeenCalled();
       expect(result).toEqual({ deleted: false, remainingOwners: 1 });
@@ -397,10 +432,12 @@ describe('ShowsService', () => {
 
       const result = await service.remove(5, 'user-1');
 
-      expect(downloads.unwindSourcesForTitle).toHaveBeenCalledWith({ showId: 5 });
-      expect(downloads.unwindSourcesForTitle.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.show.delete.mock.invocationCallOrder[0],
-      );
+      expect(downloads.unwindSourcesForTitle).toHaveBeenCalledWith({
+        showId: 5,
+      });
+      expect(
+        downloads.unwindSourcesForTitle.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.show.delete.mock.invocationCallOrder[0]);
       expect(prisma.show.delete).toHaveBeenCalledWith({ where: { id: 5 } });
       expect(result).toEqual({ deleted: true, remainingOwners: 0 });
     });
@@ -555,13 +592,11 @@ describe('ShowsService', () => {
   // caller left unlinked with no error naming the race.
   describe('register (create race)', () => {
     it("recovers from a P2002 on create by linking the caller and reconciling the winner's synced row", async () => {
-      prisma.show.findUnique
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({
-          id: 5,
-          tmdbId: 42,
-          seasonsSyncedAt: new Date(),
-        });
+      prisma.show.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+        id: 5,
+        tmdbId: 42,
+        seasonsSyncedAt: new Date(),
+      });
       redis.get.mockResolvedValue(
         JSON.stringify({
           id: 42,
@@ -896,8 +931,24 @@ describe('ShowsService', () => {
       numberOfEpisodes: 20,
       genreIds: [],
       seasons: [
-        { id: 1, name: 'Season 1', seasonNumber: 1, episodeCount: 1, releaseDate: '2008-01-20', overview: '', posterPath: '' },
-        { id: 2, name: 'Season 2', seasonNumber: 2, episodeCount: 1, releaseDate: '2009-03-08', overview: '', posterPath: '' },
+        {
+          id: 1,
+          name: 'Season 1',
+          seasonNumber: 1,
+          episodeCount: 1,
+          releaseDate: '2008-01-20',
+          overview: '',
+          posterPath: '',
+        },
+        {
+          id: 2,
+          name: 'Season 2',
+          seasonNumber: 2,
+          episodeCount: 1,
+          releaseDate: '2009-03-08',
+          overview: '',
+          posterPath: '',
+        },
       ],
     };
     const episode = {
@@ -913,11 +964,19 @@ describe('ShowsService', () => {
     beforeEach(() => {
       redis.del.mockResolvedValue(1);
       prisma.show.update.mockResolvedValue({});
-      prisma.season.upsert.mockImplementation(({ create }: { create: { seasonNumber: number } }) =>
-        Promise.resolve({ id: create.seasonNumber, showId: 9, seasonNumber: create.seasonNumber }),
+      prisma.season.upsert.mockImplementation(
+        ({ create }: { create: { seasonNumber: number } }) =>
+          Promise.resolve({
+            id: create.seasonNumber,
+            showId: 9,
+            seasonNumber: create.seasonNumber,
+          }),
       );
       prisma.episode.upsert.mockResolvedValue({});
-      redis.pipeline.mockReturnValue({ set: jest.fn(), exec: jest.fn().mockResolvedValue([]) });
+      redis.pipeline.mockReturnValue({
+        set: jest.fn(),
+        exec: jest.fn().mockResolvedValue([]),
+      });
     });
 
     it('writes the TMDB status verbatim onto the row and stamps seasonsSyncedAt after it', async () => {
@@ -928,7 +987,9 @@ describe('ShowsService', () => {
       await expect(service.syncCatalogClaimed(9, 42)).resolves.toBe(true);
 
       const updates = prisma.show.update.mock.calls.map(([arg]) => arg.data);
-      expect(updates[0]).toEqual(expect.objectContaining({ tmdbStatus: 'Ended' }));
+      expect(updates[0]).toEqual(
+        expect.objectContaining({ tmdbStatus: 'Ended' }),
+      );
       expect(updates[1]).toEqual({ seasonsSyncedAt: expect.any(Date) });
       expect(redis.del).toHaveBeenCalledWith('show:hydrate:42');
     });
@@ -938,7 +999,13 @@ describe('ShowsService', () => {
 
       await expect(service.syncCatalogClaimed(9, 42)).resolves.toBe(false);
 
-      expect(redis.set).toHaveBeenCalledWith('show:hydrate:42', '1', 'EX', expect.any(Number), 'NX');
+      expect(redis.set).toHaveBeenCalledWith(
+        'show:hydrate:42',
+        '1',
+        'EX',
+        expect.any(Number),
+        'NX',
+      );
       expect(tmdb.details).not.toHaveBeenCalled();
       expect(prisma.show.update).not.toHaveBeenCalled();
       expect(redis.del).not.toHaveBeenCalled();
@@ -947,11 +1014,16 @@ describe('ShowsService', () => {
     it('never stamps seasonsSyncedAt when a season fetch rejects, rethrows, and releases the claim', async () => {
       redis.set.mockResolvedValue('OK');
       tmdb.details.mockResolvedValue(detail);
-      tmdb.seasonDetails.mockImplementation((_tmdbId: number, seasonNumber: number) =>
-        seasonNumber === 2 ? Promise.reject(new Error('TMDB rate limited')) : Promise.resolve([episode]),
+      tmdb.seasonDetails.mockImplementation(
+        (_tmdbId: number, seasonNumber: number) =>
+          seasonNumber === 2
+            ? Promise.reject(new Error('TMDB rate limited'))
+            : Promise.resolve([episode]),
       );
 
-      await expect(service.syncCatalogClaimed(9, 42)).rejects.toThrow('TMDB rate limited');
+      await expect(service.syncCatalogClaimed(9, 42)).rejects.toThrow(
+        'TMDB rate limited',
+      );
 
       const updates = prisma.show.update.mock.calls.map(([arg]) => arg.data);
       expect(updates.some((data) => 'seasonsSyncedAt' in data)).toBe(false);

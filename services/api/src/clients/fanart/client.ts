@@ -1,5 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ArtistImageOutcome, foundOrNone } from '@/clients/artist-image-outcome';
+import {
+  ArtistImageOutcome,
+  foundOrNone,
+} from '@/clients/artist-image-outcome';
 import { SettingsService } from '@/settings/settings.service';
 import { HTTP_METHOD } from '@/types/http';
 import { selectArtistImages } from './select';
@@ -25,9 +28,16 @@ export class FanartClient {
   async artist(mbid: string): Promise<ArtistImageOutcome> {
     let apiKey: string;
     try {
-      apiKey = ((await this.settings.getMap())[FANART_CLIENT_KEY_SETTING] ?? '').trim();
+      apiKey = (
+        (await this.settings.getMap())[FANART_CLIENT_KEY_SETTING] ?? ''
+      ).trim();
     } catch (err) {
-      return this.failed(mbid, `settings unreadable (${errorText(err)})`, false, []);
+      return this.failed(
+        mbid,
+        `settings unreadable (${errorText(err)})`,
+        false,
+        [],
+      );
     }
     if (apiKey === '') return { kind: 'none' };
     const secrets = [apiKey];
@@ -43,9 +53,16 @@ export class FanartClient {
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
     } catch (err) {
-      return this.failed(mbid, `unreachable (${errorText(err)})`, false, secrets);
+      return this.failed(
+        mbid,
+        `unreachable (${errorText(err)})`,
+        false,
+        secrets,
+      );
     }
-    this.logger.debug(`fanart.tv artist ${mbid}: ${res.status} (api_key sent, no client_key)`);
+    this.logger.debug(
+      `fanart.tv artist ${mbid}: ${res.status} (api_key sent, no client_key)`,
+    );
     if (res.status === 404) {
       await res.body?.cancel().catch(() => undefined);
       return { kind: 'none' };
@@ -66,14 +83,20 @@ export class FanartClient {
     if (typeof body !== 'object' || body === null) {
       return this.failed(mbid, 'unexpected body', false, secrets);
     }
-    const { logo, thumb } = selectArtistImages(body as FanartRawArtist);
+    const { logo, thumb } = selectArtistImages(body);
     return foundOrNone(logo, thumb);
   }
 
   // Spec 130, NFR-4
-  private failed(mbid: string, why: string, keyRejected: boolean, secrets: string[]): ArtistImageOutcome {
+  private failed(
+    mbid: string,
+    why: string,
+    keyRejected: boolean,
+    secrets: string[],
+  ): ArtistImageOutcome {
     let reason = `fanart.tv artist ${mbid}: ${why}`;
-    for (const secret of secrets) reason = reason.split(secret).join('<redacted>');
+    for (const secret of secrets)
+      reason = reason.split(secret).join('<redacted>');
     return { kind: 'failed', reason, keyRejected };
   }
 }

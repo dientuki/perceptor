@@ -1,7 +1,7 @@
 ---
 title: YouTube full-album video split — api slice
 service: api
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: Approved
 ---
 
@@ -226,3 +226,108 @@ bin/cli api npx prisma migrate status
 ```
 
 All green, and `schema.gql` regenerated and matching `../spec.md`'s delta (Articles IV, VIII).
+
+## Amendment 0.4.0 — review table (2026-12-13)
+
+Read `../spec.md` REQ-16 to REQ-20 and the 0.4.0 parts of the contract delta, error table and data
+model, then `../plan.md` § Amendment 0.4.0. Writes stay inside `services/api/` and this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `prisma/schema.prisma` + `prisma/migrations/<ts>_youtube_disc_video_review/` | Modified / New | `YoutubeAlbumImportState.AWAITING_REVIEW`; `YoutubePlaylistRead.segmentsReviewed Boolean @default(false)` |
+| `src/music-playlists/disc-video-pairing.ts` | Modified | `segmentWindowMs(trackMs)` extracted from `pairSegmentsWithTracks` (the one place REQ-5's window is computed); `validateReviewedSegments(segments, tracks, videoDurationMs, acceptOutOfWindow)` |
+| `src/music-playlists/music-album-disc-playlist.service.ts` | Modified | `applyVideo` branches to review; `confirmSegments`; shared private confirm; `dismiss` widened; `view` fills `reviewSegments`/`segmentsReviewed` |
+| `src/music-playlists/music-album-disc-playlist.resolver.ts` | Modified | `confirmMusicAlbumDiscVideoSegments` |
+| `src/music-playlists/entities/music-album-disc-youtube-playlist.entity.ts` | Modified | `reviewSegments`, `segmentsReviewed` |
+| `src/music-playlists/entities/youtube-disc-segment-review-row.entity.ts`, `dto/youtube-disc-segment.input.ts` | New | the row type and the input |
+| `src/music-playlists/entities/youtube-link-import.entity.ts` | Modified | enum value registered (the enum is shared) |
+| `src/i18n/error-keys.ts`, `src/i18n/messages.en.ts` | Modified | `MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID` and its English text |
+| `src/schema.gql` | Regenerated | — |
+
+### Existing code to reuse
+
+- `pairSegmentsWithTracks` and `formatClock` (`disc-video-pairing.ts`): the window and the
+  duration-mismatch params. `validateReviewedSegments` calls `pairSegmentsWithTracks` for the
+  window check rather than restating it, so the refusal carries the same `{ position, title,
+  segment, track }` params the stored error does.
+- `confirmDurations`: its claim, gate re-run (`assertGates`, `assertAcceptedAtPaste`), `failWith`,
+  `pairsOf` and `replaceDisc` call are the whole confirm path. Extract them into one private
+  `confirmWith(latest, segments, { reviewed })` and make `confirmDurations` call it, so the two
+  mutations cannot diverge on REQ-7's order.
+- `parseSegments`/`toJson` for the JSON column.
+- `reads.fail` for the count-mismatch branch, unchanged.
+
+### Steps
+
+1. Migration and schema: the enum value and the column. `bin/cli api npx prisma migrate dev --name
+   youtube_disc_video_review`.
+2. `disc-video-pairing.ts`:
+   - `segmentWindowMs` extracted; `pairSegmentsWithTracks` uses it.
+   - `pairSegmentsWithTracks` keeps returning the first mismatch, but its result tells a count
+     mismatch from a duration mismatch by `key`, which `applyVideo` reads.
+   - `validateReviewedSegments`: count equal to tracks, else `SEGMENTS_INVALID` with
+     `{ position: min(count, tracks) + 1 }`; then per row, in order, `startMs >= 0`,
+     `endMs <= videoDurationMs`, `startMs < endMs`, `startMs >= previous.endMs` (gaps allowed,
+     overlap not), each failing `SEGMENTS_INVALID` with that row's `position`; then, unless
+     `acceptOutOfWindow`, `pairSegmentsWithTracks`'s window check, returning its
+     `SEGMENT_DURATION_MISMATCH`.
+3. `applyVideo`: when `extracted` pairs with a duration mismatch, write `state: 'AWAITING_REVIEW'`,
+   `segmentSource: extracted.source` and `segments: toJson(extracted.segments)` in one
+   `updateMany` guarded on `state: 'READING'`, and stop. A count mismatch still fails.
+4. `confirmSegments(albumId, discNumber, segments, acceptOutOfWindow, userId)`:
+   1. `assertMusicEnabled`, `assertOwnedAlbum`;
+   2. latest read must be `DISC_VIDEO` in `AWAITING_REVIEW` or `AWAITING_CONFIRMATION`, else
+      `nothing_to_confirm`;
+   3. load the disc's tracks; `validateReviewedSegments` against them and `videoDurationMs`; a
+      refusal throws `badRequest` and **leaves the read untouched**, so the user fixes and retries;
+   4. claim with one `updateMany` on `{ id, state: { in: [both] } }` writing `state: 'READING'`,
+      `segments`, `segmentsReviewed: true`; a zero count is `nothing_to_confirm`;
+   5. `confirmWith`, exactly as `confirmDurations` continues today.
+5. `dismiss`: state list gains `AWAITING_REVIEW`.
+6. `view`: `segmentsReviewed` always; `reviewSegments` only in the two waiting states, built from
+   the stored `segments` and the disc's tracks read now (title, `durationMs`,
+   `segmentWindowMs(durationMs)` or null). The list query already loads the album's discs; read
+   the tracks once per disc in that query, not per row.
+7. Resolver and entities; regenerate `schema.gql`.
+8. The done copy suffix is `web`'s. `PERCEPTOR_SOURCE` needs nothing: it is built from the track's
+   stored segment, which `pairsOf` writes from the confirmed segments.
+
+### Contract obligations
+
+| Key | Raised by | When |
+| :-- | :-- | :-- |
+| `error.music.youtube_disc_nothing_to_confirm` | `confirmMusicAlbumDiscVideoSegments` | not in a waiting state, or lost the claim |
+| `error.music.youtube_disc_segments_invalid` (**new**), `{ position }` | same | REQ-19's structural checks |
+| `error.music.youtube_disc_segment_duration_mismatch`, REQ-5's params | same | out of window without `acceptOutOfWindow` |
+| `error.music.not_available` | same | album not owned (existing `assertOwnedAlbum`) |
+| every REQ-2 gate key | same, after the claim | stored on the read through `failWith`, as `confirmDurations` does |
+
+### Tests
+
+- `disc-video-pairing.spec.ts` (extended), owed under NFR-5: `validateReviewedSegments` refuses
+  each of count, negative start, end past the video, start not before end and overlap, naming the
+  right position; accepts a gap; accepts an out-of-window row only with `acceptOutOfWindow`; a
+  track with no duration never fails the window. Plus the Subacuático figures as a fixture: the
+  proposal fails at 7; moving row 8's start to 29:03 and trimming 20 and 21 passes.
+- `music-album-disc-playlist.service.spec.ts` (extended), owed under NFR-5:
+  - a duration mismatch lands in `AWAITING_REVIEW` with the segments stored and nothing
+    discarded, cleaned or queued; a count mismatch still fails;
+  - a refused confirmation leaves the read in `AWAITING_REVIEW`;
+  - a good confirmation writes `segmentsReviewed` and the edited segments onto the tracks;
+  - a second confirmation after the first gets `nothing_to_confirm`;
+  - `confirmDurations` still behaves as before (it now goes through `confirmWith`).
+- Not owed: the resolver wiring and `view`'s fields (visible on the page).
+
+### Done when
+
+```bash
+bin/cli api npx tsc --noEmit
+bin/npm api run test
+bin/comments api
+bin/cli api npx prisma migrate status
+```
+
+All green, and `schema.gql` matching `../spec.md`'s 0.4.0 delta.
+

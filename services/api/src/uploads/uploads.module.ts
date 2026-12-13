@@ -32,7 +32,12 @@ import { ActiveEmbedGuardModule } from '@/subtitle-embed/active-embed-guard.modu
     ActiveEmbedGuardModule,
   ],
   controllers: [UploadsController],
-  providers: [UploadsService, UploadsResolver, UploadTicketsService, SessionService],
+  providers: [
+    UploadsService,
+    UploadsResolver,
+    UploadTicketsService,
+    SessionService,
+  ],
   exports: [SessionService, UploadsService],
 })
 export class UploadsModule {}

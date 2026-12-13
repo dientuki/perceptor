@@ -17,14 +17,27 @@ type Row = {
 
 function matches(row: Row, where: Record<string, any>): boolean {
   if (where.id !== undefined && row.id !== where.id) return false;
-  if (where.OR && !where.OR.some((arm: Record<string, any>) => matches(row, arm))) {
+  if (
+    where.OR &&
+    !where.OR.some((arm: Record<string, any>) => matches(row, arm))
+  ) {
     return false;
   }
-  for (const key of ['filePath', 'mediaServerPresentAt', 'tracksReadAt'] as const) {
+  for (const key of [
+    'filePath',
+    'mediaServerPresentAt',
+    'tracksReadAt',
+  ] as const) {
     if (!(key in where)) continue;
     const want = where[key];
     const have = row[key];
-    if (want === null ? have !== null : typeof want === 'object' && 'not' in want ? have === null : have !== want) {
+    if (
+      want === null
+        ? have !== null
+        : typeof want === 'object' && 'not' in want
+          ? have === null
+          : have !== want
+    ) {
       return false;
     }
   }
@@ -77,7 +90,11 @@ describe('LibraryProbeService', () => {
         findUnique: jest.fn(({ where }: any) => {
           const r = rows.find((x) => x.id === where.id);
           return Promise.resolve(
-            r && { ...r, episodeNumber: 3, season: { seasonNumber: 2, showId: 5, show: { tmdbId: 9 } } },
+            r && {
+              ...r,
+              episodeNumber: 3,
+              season: { seasonNumber: 2, showId: 5, show: { tmdbId: 9 } },
+            },
           );
         }),
       },
@@ -97,22 +114,31 @@ describe('LibraryProbeService', () => {
       await expect(service.details({})).rejects.toMatchObject({
         response: { i18n: { key: 'error.libraryProbe.invalid_target' } },
       });
-      await expect(service.details({ movieId: 1, episodeId: 1 })).rejects.toMatchObject({
+      await expect(
+        service.details({ movieId: 1, episodeId: 1 }),
+      ).rejects.toMatchObject({
         response: { i18n: { key: 'error.libraryProbe.invalid_target' } },
       });
     });
 
     it('prefers the stored filePath over the media server', async () => {
       rows[0].mediaServerPresentAt = new Date();
-      await expect(service.details({ movieId: 1 })).resolves.toEqual({ filePath: '/lib/a.mkv' });
+      await expect(service.details({ movieId: 1 })).resolves.toEqual({
+        filePath: '/lib/a.mkv',
+      });
       expect(location.locate).not.toHaveBeenCalled();
     });
 
     it('locates a media-server-only title', async () => {
       rows[0] = row({ filePath: null, mediaServerPresentAt: new Date() });
       location.locate.mockResolvedValue({ path: '/lib/b.mkv' });
-      await expect(service.details({ movieId: 1 })).resolves.toEqual({ filePath: '/lib/b.mkv' });
-      expect(location.locate).toHaveBeenCalledWith({ kind: 'movie', tmdbId: 7 });
+      await expect(service.details({ movieId: 1 })).resolves.toEqual({
+        filePath: '/lib/b.mkv',
+      });
+      expect(location.locate).toHaveBeenCalledWith({
+        kind: 'movie',
+        tmdbId: 7,
+      });
     });
 
     it('passes season and episode numbers for an episode', async () => {
@@ -131,7 +157,9 @@ describe('LibraryProbeService', () => {
       rows[0] = row({ filePath: null, mediaServerPresentAt: new Date() });
       location.locate.mockResolvedValue({ reason: 'unavailable' });
       await expect(service.details({ movieId: 1 })).rejects.toMatchObject({
-        response: { i18n: { key: 'error.libraryProbe.media_server_unavailable' } },
+        response: {
+          i18n: { key: 'error.libraryProbe.media_server_unavailable' },
+        },
       });
       location.locate.mockResolvedValue({ reason: 'outside_library' });
       await expect(service.details({ movieId: 1 })).rejects.toMatchObject({
@@ -154,7 +182,13 @@ describe('LibraryProbeService', () => {
   describe('completed', () => {
     it('stores one spa when an embedded and a sidecar track agree, in embedded-first order', async () => {
       await expect(
-        service.completed({ movieId: 1 }, '/lib/a.mkv', ['eng', 'eng'], ['spa', 'eng'], ['es']),
+        service.completed(
+          { movieId: 1 },
+          '/lib/a.mkv',
+          ['eng', 'eng'],
+          ['spa', 'eng'],
+          ['es'],
+        ),
       ).resolves.toBe(true);
       expect(rows[0].fileAudioLanguages).toEqual(['eng']);
       expect(rows[0].fileSubtitleLanguages).toEqual(['spa', 'eng']);
@@ -162,7 +196,13 @@ describe('LibraryProbeService', () => {
     });
 
     it('drops a sidecar tag that resolves to no language', async () => {
-      await service.completed({ movieId: 1 }, '/lib/a.mkv', [], ['eng'], ['zz-nonsense']);
+      await service.completed(
+        { movieId: 1 },
+        '/lib/a.mkv',
+        [],
+        ['eng'],
+        ['zz-nonsense'],
+      );
       expect(rows[0].fileSubtitleLanguages).toEqual(['eng']);
     });
 
@@ -187,7 +227,10 @@ describe('LibraryProbeService', () => {
     });
 
     it('does not accept a located path once the title has its own filePath', async () => {
-      rows[0] = row({ filePath: '/lib/a.mkv', mediaServerPresentAt: new Date() });
+      rows[0] = row({
+        filePath: '/lib/a.mkv',
+        mediaServerPresentAt: new Date(),
+      });
       await expect(
         service.completed({ movieId: 1 }, '/lib/other.mkv', ['eng'], [], []),
       ).resolves.toBe(false);
@@ -204,13 +247,21 @@ describe('LibraryProbeService', () => {
       await service.completed({ episodeId: 1 }, '/lib/a.mkv', ['eng'], [], []);
       expect(recompute).toHaveBeenCalledWith(5);
       recompute.mockClear();
-      await service.completed({ episodeId: 1 }, '/lib/old.mkv', ['eng'], [], []);
+      await service.completed(
+        { episodeId: 1 },
+        '/lib/old.mkv',
+        ['eng'],
+        [],
+        [],
+      );
       await service.completed({ movieId: 1 }, '/lib/a.mkv', ['eng'], [], []);
       expect(recompute).not.toHaveBeenCalled();
     });
 
     it('resolves false for a missing title', async () => {
-      await expect(service.completed({ movieId: 99 }, '/x', [], [], [])).resolves.toBe(false);
+      await expect(
+        service.completed({ movieId: 99 }, '/x', [], [], []),
+      ).resolves.toBe(false);
     });
   });
 
@@ -225,7 +276,12 @@ describe('LibraryProbeService', () => {
       await service.backfill();
       const requested = queue.request.mock.calls.map((c) => c[0]);
       expect(requested).toEqual(
-        expect.arrayContaining([{ movieId: 1 }, { movieId: 4 }, { episodeId: 1 }, { episodeId: 4 }]),
+        expect.arrayContaining([
+          { movieId: 1 },
+          { movieId: 4 },
+          { episodeId: 1 },
+          { episodeId: 4 },
+        ]),
       );
       expect(requested).toHaveLength(4);
     });

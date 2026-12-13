@@ -11,13 +11,14 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { SeasonsService } from '@/seasons/seasons.service';
 import { ShowsService } from '@/shows/shows.service';
 
-import type { LanguageRequirement, RankingContext, RankingLanguage } from './ranking';
+import type {
+  LanguageRequirement,
+  RankingContext,
+  RankingLanguage,
+} from './ranking';
 
 export type SearchTarget =
-  | { movieId: number }
-  | { seasonId: number }
-  | { episodeId: number }
-  | null;
+  { movieId: number } | { seasonId: number } | { episodeId: number } | null;
 
 export type MovieOwnerMarks = {
   userId: string;
@@ -46,17 +47,29 @@ export class RankingContextService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async forCaller(userId: string, target: SearchTarget): Promise<RankingContext> {
+  async forCaller(
+    userId: string,
+    target: SearchTarget,
+  ): Promise<RankingContext> {
     if (target === null) {
-      return { languageRequirement: null, preferredGroups: [], allowCinemaReleases: true };
+      return {
+        languageRequirement: null,
+        preferredGroups: [],
+        allowCinemaReleases: true,
+      };
     }
 
     const preferences = await this.preferencesService.findForUser(userId);
 
     if ('movieId' in target) {
-      const movie = await this.moviesService.findOneFromDb(target.movieId, userId);
+      const movie = await this.moviesService.findOneFromDb(
+        target.movieId,
+        userId,
+      );
       if (movie === null) {
-        throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id: target.movieId });
+        throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, {
+          id: target.movieId,
+        });
       }
       const [mandatory, languages] = await Promise.all([
         this.moviesService.findAudioMandatoryFor(userId, movie.id),
@@ -67,7 +80,10 @@ export class RankingContextService {
         ),
       ]);
       return {
-        languageRequirement: this.withFallback({ mandatory, languages }, preferences),
+        languageRequirement: this.withFallback(
+          { mandatory, languages },
+          preferences,
+        ),
         preferredGroups: preferences.movieTorrentGroups.map((g) => g.name),
         allowCinemaReleases: preferences.allowCinemaReleases,
         mediaTitle: movie.title,
@@ -77,16 +93,26 @@ export class RankingContextService {
     let showId: number;
     let showTitle: string;
     if ('seasonId' in target) {
-      const season = await this.seasonsService.findOneFromDb(target.seasonId, userId);
+      const season = await this.seasonsService.findOneFromDb(
+        target.seasonId,
+        userId,
+      );
       if (season === null) {
-        throw i18nError.notFound(ERROR_KEYS.SEASON_NOT_FOUND, { id: target.seasonId });
+        throw i18nError.notFound(ERROR_KEYS.SEASON_NOT_FOUND, {
+          id: target.seasonId,
+        });
       }
       showId = season.show.id;
       showTitle = season.show.title;
     } else {
-      const episode = await this.episodesService.findOneFromDb(target.episodeId, userId);
+      const episode = await this.episodesService.findOneFromDb(
+        target.episodeId,
+        userId,
+      );
       if (episode === null) {
-        throw i18nError.notFound(ERROR_KEYS.EPISODE_NOT_FOUND, { id: target.episodeId });
+        throw i18nError.notFound(ERROR_KEYS.EPISODE_NOT_FOUND, {
+          id: target.episodeId,
+        });
       }
       showId = episode.season.show.id;
       showTitle = episode.season.show.title;
@@ -101,7 +127,10 @@ export class RankingContextService {
       ),
     ]);
     return {
-      languageRequirement: this.withFallback({ mandatory, languages }, preferences),
+      languageRequirement: this.withFallback(
+        { mandatory, languages },
+        preferences,
+      ),
       preferredGroups: preferences.showTorrentGroups.map((g) => g.name),
       allowCinemaReleases: true,
       mediaTitle: showTitle,
@@ -115,7 +144,10 @@ export class RankingContextService {
         where: { showId, autoAcquire: true },
         orderBy: { createdAt: 'asc' },
       }),
-      this.prisma.show.findUnique({ where: { id: showId }, select: { title: true } }),
+      this.prisma.show.findUnique({
+        where: { id: showId },
+        select: { title: true },
+      }),
     ]);
 
     let mandatory = false;
@@ -148,7 +180,10 @@ export class RankingContextService {
     }
 
     return {
-      languageRequirement: { mandatory, languages: Array.from(languages.values()) },
+      languageRequirement: {
+        mandatory,
+        languages: Array.from(languages.values()),
+      },
       preferredGroups: Array.from(groups),
       allowCinemaReleases: true,
       mediaTitle: show?.title ?? null,
@@ -163,11 +198,18 @@ export class RankingContextService {
         orderBy: { createdAt: 'asc' },
         include: {
           user: {
-            select: { acquireTheatrical: true, acquireDigital: true, acquirePhysical: true },
+            select: {
+              acquireTheatrical: true,
+              acquireDigital: true,
+              acquirePhysical: true,
+            },
           },
         },
       }),
-      this.prisma.movie.findUnique({ where: { id: movieId }, select: { title: true } }),
+      this.prisma.movie.findUnique({
+        where: { id: movieId },
+        select: { title: true },
+      }),
     ]);
 
     let mandatory = false;
@@ -209,7 +251,10 @@ export class RankingContextService {
 
     return {
       context: {
-        languageRequirement: { mandatory, languages: Array.from(languages.values()) },
+        languageRequirement: {
+          mandatory,
+          languages: Array.from(languages.values()),
+        },
         preferredGroups: Array.from(groups),
         allowCinemaReleases: owners.every((o) => o.allowCinemaReleases),
         mediaTitle: movie?.title ?? null,
@@ -223,7 +268,10 @@ export class RankingContextService {
     preferences: { audioMandatory: boolean; audioLanguages: RankingLanguage[] },
   ): EffectiveAudio {
     return title.languages.length === 0
-      ? { mandatory: preferences.audioMandatory, languages: preferences.audioLanguages }
+      ? {
+          mandatory: preferences.audioMandatory,
+          languages: preferences.audioLanguages,
+        }
       : title;
   }
 

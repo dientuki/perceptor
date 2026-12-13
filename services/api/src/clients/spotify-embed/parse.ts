@@ -145,7 +145,8 @@ export interface EmbedAlbum {
 }
 
 function visualCover(visualIdentity: unknown): string | null {
-  if (!isObject(visualIdentity) || !Array.isArray(visualIdentity.image)) return null;
+  if (!isObject(visualIdentity) || !Array.isArray(visualIdentity.image))
+    return null;
   const sources = visualIdentity.image.map((image) =>
     isObject(image) ? { url: image.url, width: image.maxWidth } : null,
   );
@@ -158,8 +159,14 @@ export function parseEmbedAlbum(html: string): EmbedAlbum {
   const name = text(entity.name, `${ENTITY_PATH}.name`);
   const artistLine = text(entity.subtitle, `${ENTITY_PATH}.subtitle`);
   const entries = trackList(entity);
-  if (entries.length === 0) throw new EmbedShapeError(`${ENTITY_PATH}.trackList`);
-  return { name, artistLine, entries, coverUrl: visualCover(entity.visualIdentity) };
+  if (entries.length === 0)
+    throw new EmbedShapeError(`${ENTITY_PATH}.trackList`);
+  return {
+    name,
+    artistLine,
+    entries,
+    coverUrl: visualCover(entity.visualIdentity),
+  };
 }
 
 // Spec 129, REQ-16 NFR-1 NFR-2

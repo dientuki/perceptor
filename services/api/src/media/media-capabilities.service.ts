@@ -39,7 +39,8 @@ export class MediaCapabilitiesService {
       musicAutoAcquireEnabled: map['schedule_acquire_music_enabled'] === 'true',
       // Spec 156, REQ-1
       phoneSyncAvailable:
-        map['music_enabled'] === 'true' && map['music_phone_sync_enabled'] === 'true',
+        map['music_enabled'] === 'true' &&
+        map['music_phone_sync_enabled'] === 'true',
       // Spec 138, REQ-6
       musicGenresMax: parseGenresMax(map['music_genres_max']),
     };
@@ -98,7 +99,9 @@ export class MediaCapabilitiesService {
   async assertMusicEnabled(): Promise<void> {
     const capabilities = await this.read();
     if (!capabilities.musicEnabled) {
-      throw i18nError.forbidden(ERROR_KEYS.MEDIA_TYPE_DISABLED, { type: 'music' });
+      throw i18nError.forbidden(ERROR_KEYS.MEDIA_TYPE_DISABLED, {
+        type: 'music',
+      });
     }
   }
 
@@ -123,7 +126,10 @@ export class MediaCapabilitiesService {
   }
 
   // Spec 045, REQ-7
-  private isEnabledInMap(map: Record<string, string>, type: MediaType): boolean {
+  private isEnabledInMap(
+    map: Record<string, string>,
+    type: MediaType,
+  ): boolean {
     const key = type === MEDIA_TYPE.MOVIE ? 'movies_enabled' : 'shows_enabled';
     return map[key] !== 'false';
   }

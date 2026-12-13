@@ -8,14 +8,19 @@ const COLLECTION: ItunesRawResult = {
   collectionId: 1097861387,
   artistName: 'Radiohead',
   collectionName: 'OK Computer',
-  collectionViewUrl: 'https://music.apple.com/us/album/ok-computer/1097861387?uo=4',
+  collectionViewUrl:
+    'https://music.apple.com/us/album/ok-computer/1097861387?uo=4',
   artworkUrl100:
     'https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/07/60/ba/0760ba0f-148c-b18f-d0ff-169ee96f3af5/634904078164.png/100x100bb.jpg',
   releaseDate: '1997-05-21T07:00:00Z',
   primaryGenreName: 'Alternative',
 };
 
-function song(trackNumber: number, trackName: string, kind = 'song'): ItunesRawResult {
+function song(
+  trackNumber: number,
+  trackName: string,
+  kind = 'song',
+): ItunesRawResult {
   return {
     wrapperType: 'track',
     kind,
@@ -39,7 +44,10 @@ describe('ItunesClient', () => {
   let client: ItunesClient;
 
   function answer(results: ItunesRawResult[], status = 200) {
-    return new Response(JSON.stringify({ resultCount: results.length, results }), { status });
+    return new Response(
+      JSON.stringify({ resultCount: results.length, results }),
+      { status },
+    );
   }
 
   beforeEach(() => {
@@ -56,13 +64,16 @@ describe('ItunesClient', () => {
     ['Paper Boats - Single', 'Paper Boats', 'Single'],
     ['Night Shift - EP', 'Night Shift', 'EP'],
     ['OK Computer', 'OK Computer', 'Album'],
-  ])('maps "%s" to a title and a type', async (collectionName, title, primaryType) => {
-    fetchMock.mockResolvedValue(answer([{ ...COLLECTION, collectionName }]));
+  ])(
+    'maps "%s" to a title and a type',
+    async (collectionName, title, primaryType) => {
+      fetchMock.mockResolvedValue(answer([{ ...COLLECTION, collectionName }]));
 
-    const [album] = await client.searchAlbums('x');
+      const [album] = await client.searchAlbums('x');
 
-    expect(album).toMatchObject({ title, primaryType });
-  });
+      expect(album).toMatchObject({ title, primaryType });
+    },
+  );
 
   it('rewrites the artwork URL and drops the tracking parameter', async () => {
     fetchMock.mockResolvedValue(answer([COLLECTION]));
@@ -71,11 +82,15 @@ describe('ItunesClient', () => {
 
     expect(album.coverUrl).toMatch(/\.png\/250x250bb\.jpg$/);
     expect(album.coverOriginalUrl).toMatch(/\.png\/3000x3000bb\.jpg$/);
-    expect(album.sourceUrl).toBe('https://music.apple.com/us/album/ok-computer/1097861387');
+    expect(album.sourceUrl).toBe(
+      'https://music.apple.com/us/album/ok-computer/1097861387',
+    );
   });
 
   it('marks a Various Artists collection as a compilation', async () => {
-    fetchMock.mockResolvedValue(answer([{ ...COLLECTION, artistName: 'Various Artists' }]));
+    fetchMock.mockResolvedValue(
+      answer([{ ...COLLECTION, artistName: 'Various Artists' }]),
+    );
 
     const [album] = await client.searchAlbums('hits');
 
@@ -84,7 +99,12 @@ describe('ItunesClient', () => {
 
   it('reads the track list, leaving music videos out', async () => {
     fetchMock.mockResolvedValue(
-      answer([COLLECTION, song(2, 'Paranoid Android'), song(1, 'Airbag'), song(3, 'Video', 'music-video')]),
+      answer([
+        COLLECTION,
+        song(2, 'Paranoid Android'),
+        song(1, 'Airbag'),
+        song(3, 'Video', 'music-video'),
+      ]),
     );
 
     const album = await client.album('1097861387');
@@ -97,7 +117,9 @@ describe('ItunesClient', () => {
   });
 
   it('sends country=US on every call', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(answer([COLLECTION, song(1, 'Airbag')])));
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(answer([COLLECTION, song(1, 'Airbag')])),
+    );
 
     await client.searchArtists('a');
     await client.searchAlbums('a');
@@ -107,14 +129,18 @@ describe('ItunesClient', () => {
 
     const urls = fetchMock.mock.calls.map(([url]) => new URL(url as string));
     expect(urls).toHaveLength(5);
-    expect(urls.every((url) => url.searchParams.get('country') === 'US')).toBe(true);
+    expect(urls.every((url) => url.searchParams.get('country') === 'US')).toBe(
+      true,
+    );
     expect(urls[2].searchParams.get('limit')).toBe('200');
     expect(urls[3].searchParams.get('limit')).toBe('200');
   });
 
   // Spec 142, REQ-5
   it('sends the storefront it is given on every call', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(answer([COLLECTION, song(1, 'Airbag')])));
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(answer([COLLECTION, song(1, 'Airbag')])),
+    );
 
     await client.searchArtists('a', undefined, 'JP');
     await client.searchAlbums('a', undefined, 'JP');
@@ -124,7 +150,9 @@ describe('ItunesClient', () => {
     await client.albumByUpc('634904078164', undefined, 'JP');
 
     const urls = fetchMock.mock.calls.map(([url]) => new URL(url as string));
-    expect(urls.map((url) => url.searchParams.get('country'))).toEqual(Array(6).fill('JP'));
+    expect(urls.map((url) => url.searchParams.get('country'))).toEqual(
+      Array(6).fill('JP'),
+    );
     expect(album.storefront).toBe('JP');
   });
 
@@ -132,7 +160,11 @@ describe('ItunesClient', () => {
   it('maps a song search to its collection and track ids, US by default', async () => {
     fetchMock.mockResolvedValue(
       answer([
-        { ...song(2, 'Paranoid Android'), trackId: 1097861770, artistId: 657515 },
+        {
+          ...song(2, 'Paranoid Android'),
+          trackId: 1097861770,
+          artistId: 657515,
+        },
         { ...song(3, 'Video', 'music-video'), trackId: 5 },
       ]),
     );
@@ -154,7 +186,9 @@ describe('ItunesClient', () => {
 
   // Spec 142, REQ-7
   it('keeps each track id of an album', async () => {
-    fetchMock.mockResolvedValue(answer([COLLECTION, { ...song(1, 'Airbag'), trackId: 42 }]));
+    fetchMock.mockResolvedValue(
+      answer([COLLECTION, { ...song(1, 'Airbag'), trackId: 42 }]),
+    );
 
     const album = await client.album('1097861387');
 
@@ -165,36 +199,50 @@ describe('ItunesClient', () => {
   it('reads a country with no store as not found, never as an outage', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(answer([], 400)));
 
-    await expect(client.albumsOfArtist('657515', undefined, 'CU')).rejects.toMatchObject({
+    await expect(
+      client.albumsOfArtist('657515', undefined, 'CU'),
+    ).rejects.toMatchObject({
       reason: 'not_found',
     });
-    await expect(client.albumsOfArtist('657515')).rejects.toMatchObject({ reason: 'unavailable' });
+    await expect(client.albumsOfArtist('657515')).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
   });
 
   it('reads resultCount 0 as not found for an id and as no match for a UPC', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(answer([])));
 
-    await expect(client.album('999999999999')).rejects.toMatchObject({ reason: 'not_found' });
+    await expect(client.album('999999999999')).rejects.toMatchObject({
+      reason: 'not_found',
+    });
     await expect(client.albumByUpc('000000000000')).resolves.toBeNull();
   });
 
   it('never calls out for an id that is not numeric', async () => {
-    await expect(client.album('1&upc=1')).rejects.toMatchObject({ reason: 'not_found' });
+    await expect(client.album('1&upc=1')).rejects.toMatchObject({
+      reason: 'not_found',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('reads a server error or a non-JSON body as unavailable', async () => {
     fetchMock.mockResolvedValueOnce(answer([], 502));
-    await expect(client.searchAlbums('a')).rejects.toMatchObject({ reason: 'unavailable' });
+    await expect(client.searchAlbums('a')).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
 
     fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 200 }));
-    await expect(client.searchAlbums('a')).rejects.toMatchObject({ reason: 'unavailable' });
+    await expect(client.searchAlbums('a')).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
   });
 
   it('pauses its gate for Retry-After on a 429, then retries', async () => {
     const pause = jest.spyOn(client.gate, 'pause');
     fetchMock
-      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'retry-after': '0' } }))
+      .mockResolvedValueOnce(
+        new Response('', { status: 429, headers: { 'retry-after': '0' } }),
+      )
       .mockResolvedValueOnce(answer([COLLECTION]));
 
     await expect(client.searchAlbums('a')).resolves.toHaveLength(1);

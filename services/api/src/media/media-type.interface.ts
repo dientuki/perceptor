@@ -18,5 +18,8 @@ export interface MediaTypeService {
   // service's own search() runs internally — added by 026-multi-search so a
   // fan-out search never becomes a third copy of the cache-before-enrich
   // ordering (see movies.service.ts / shows.service.ts for the invariant).
-  cacheAndEnrich(results: MediaSearchResult[], userId: string): Promise<MediaSearchResultEntity[]>;
+  cacheAndEnrich(
+    results: MediaSearchResult[],
+    userId: string,
+  ): Promise<MediaSearchResultEntity[]>;
 }

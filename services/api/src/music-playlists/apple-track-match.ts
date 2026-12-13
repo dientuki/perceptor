@@ -15,13 +15,18 @@ const SHORT_RELEASE = /\s+-\s+(single|ep)\s*$/i;
 
 function sameArtist(artistLine: string, songArtist: string): boolean {
   const mine = normalizeArtist(primaryArtist(artistLine));
-  const theirs = [songArtist, songArtist.split(/,\s|\s&\s/u)[0]].map(normalizeArtist);
+  const theirs = [songArtist, songArtist.split(/,\s|\s&\s/u)[0]].map(
+    normalizeArtist,
+  );
   return mine !== '' && theirs.includes(mine);
 }
 
 function inWindow(entryMs: number | null, otherMs: number | null): boolean {
   if (entryMs === null) return true;
-  return otherMs !== null && Math.abs(entryMs - otherMs) <= durationToleranceMs(entryMs);
+  return (
+    otherMs !== null &&
+    Math.abs(entryMs - otherMs) <= durationToleranceMs(entryMs)
+  );
 }
 
 // Spec 142, REQ-12
@@ -55,8 +60,16 @@ export function chooseAppleSong(
 
 // Spec 142, REQ-12
 export function matchAppleTrack<
-  T extends { sourceTrackId: string | null; title: string; durationMs: number | null },
->(entry: PlaylistEntryQuery, song: CatalogSong, tracks: readonly T[]): T | null {
+  T extends {
+    sourceTrackId: string | null;
+    title: string;
+    durationMs: number | null;
+  },
+>(
+  entry: PlaylistEntryQuery,
+  song: CatalogSong,
+  tracks: readonly T[],
+): T | null {
   const title = normalizeTitle(song.title).everything;
   return (
     tracks.find((track) => track.sourceTrackId === song.sourceTrackId) ??

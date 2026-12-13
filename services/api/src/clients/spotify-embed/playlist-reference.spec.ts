@@ -132,7 +132,11 @@ describe('parseSpotifyReference', () => {
     [`https://open.spotify.com/playlist/${ID}`, 'playlist', ID],
     [`https://open.spotify.com/album/${ALBUM_ID}?si=x`, 'album', ALBUM_ID],
     [`https://open.spotify.com/intl-es/track/${TRACK_ID}`, 'track', TRACK_ID],
-    [`https://open.spotify.com/intl-pt-BR/album/${ALBUM_ID}/`, 'album', ALBUM_ID],
+    [
+      `https://open.spotify.com/intl-pt-BR/album/${ALBUM_ID}/`,
+      'album',
+      ALBUM_ID,
+    ],
     [`spotify:album:${ALBUM_ID}`, 'album', ALBUM_ID],
     [`spotify:track:${TRACK_ID}`, 'track', TRACK_ID],
     [`spotify:playlist:${ID}`, 'playlist', ID],

@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import { RedisService } from '../redis/redis.service';
-import { UploadTicketMismatchError, UploadTicketsService } from './upload-tickets.service';
+import {
+  UploadTicketMismatchError,
+  UploadTicketsService,
+} from './upload-tickets.service';
 
 // This is the entire mechanism behind Spec 002, REQ-11 AC-11 AC-12: a tus POST is only
 // allowed to create an upload if it carries a ticket minted by an
@@ -42,7 +45,9 @@ describe('UploadTicketsService', () => {
   it('accepts a freshly minted ticket for the movie it was minted for', async () => {
     const ticket = await service.mint('user-1', { movieId: MOVIE_ID });
 
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID })).resolves.toEqual({ userId: 'user-1', force: false });
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID }),
+    ).resolves.toEqual({ userId: 'user-1', force: false });
   });
 
   it('rejects the same ticket presented a second time', async () => {
@@ -50,7 +55,9 @@ describe('UploadTicketsService', () => {
 
     await service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID });
 
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID })).rejects.toThrow();
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID }),
+    ).rejects.toThrow();
   });
 
   it('rejects an expired ticket', async () => {
@@ -59,7 +66,9 @@ describe('UploadTicketsService', () => {
       { expiresIn: -10 },
     );
 
-    await expect(service.verifyAndSpend(expired, { movieId: MOVIE_ID })).rejects.toThrow();
+    await expect(
+      service.verifyAndSpend(expired, { movieId: MOVIE_ID }),
+    ).rejects.toThrow();
   });
 
   it('rejects a token that is not typed as an upload ticket', async () => {
@@ -68,44 +77,62 @@ describe('UploadTicketsService', () => {
       { expiresIn: 60 },
     );
 
-    await expect(service.verifyAndSpend(wrongType, { movieId: MOVIE_ID })).rejects.toThrow();
+    await expect(
+      service.verifyAndSpend(wrongType, { movieId: MOVIE_ID }),
+    ).rejects.toThrow();
   });
 
   it('rejects a movieId mismatch without spending the ticket', async () => {
     const ticket = await service.mint('user-1', { movieId: MOVIE_ID });
 
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID + 1 })).rejects.toThrow();
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID + 1 }),
+    ).rejects.toThrow();
 
     // Spec 002, AC-12
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID })).resolves.toEqual({ userId: 'user-1', force: false });
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID }),
+    ).resolves.toEqual({ userId: 'user-1', force: false });
   });
 
   it('rejects a ticket minted for a movie when presented for an episode, without spending it', async () => {
     const ticket = await service.mint('user-1', { movieId: MOVIE_ID });
 
-    await expect(service.verifyAndSpend(ticket.token, { episodeId: EPISODE_ID })).rejects.toThrow();
+    await expect(
+      service.verifyAndSpend(ticket.token, { episodeId: EPISODE_ID }),
+    ).rejects.toThrow();
 
     // Same argument as the movieId-mismatch case above, but across targets:
     // if the target check ran after the Redis spend, this cross-target
     // rejection would silently burn the ticket, and the legitimate movie
     // upload right below would then fail with "already used" — a failure
     // that would surface nowhere near the actual bug.
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID })).resolves.toEqual({ userId: 'user-1', force: false });
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID }),
+    ).resolves.toEqual({ userId: 'user-1', force: false });
   });
 
   it('resolves force: false for a ticket minted without confirming a replacement', async () => {
     const ticket = await service.mint('user-1', { movieId: MOVIE_ID + 2 });
 
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID + 2 })).resolves.toEqual({
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID + 2 }),
+    ).resolves.toEqual({
       userId: 'user-1',
       force: false,
     });
   });
 
   it('resolves force: true only for a ticket minted with force: true', async () => {
-    const ticket = await service.mint('user-1', { movieId: MOVIE_ID + 3 }, true);
+    const ticket = await service.mint(
+      'user-1',
+      { movieId: MOVIE_ID + 3 },
+      true,
+    );
 
-    await expect(service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID + 3 })).resolves.toEqual({
+    await expect(
+      service.verifyAndSpend(ticket.token, { movieId: MOVIE_ID + 3 }),
+    ).resolves.toEqual({
       userId: 'user-1',
       force: true,
     });
@@ -121,7 +148,9 @@ describe('UploadTicketsService', () => {
   // exists to catch before it gets that far.
   describe('the replace marker', () => {
     it('is absent for an upload id nothing ever wrote', async () => {
-      await expect(service.isReplaceAuthorised('never-written-upload-id')).resolves.toBe(false);
+      await expect(
+        service.isReplaceAuthorised('never-written-upload-id'),
+      ).resolves.toBe(false);
     });
 
     it('is visible only after markReplaceAuthorised was called for that id', async () => {
@@ -147,50 +176,80 @@ describe('UploadTicketsService', () => {
     const SESSION_ID = 900;
 
     it('rejects a session mismatch with a session error and does not spend the ticket', async () => {
-      const ticket = await service.mint('user-1', { mediaSourceId: SESSION_ID });
+      const ticket = await service.mint('user-1', {
+        mediaSourceId: SESSION_ID,
+      });
 
-      await expect(service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID + 1 })).rejects.toMatchObject({
+      await expect(
+        service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID + 1 }),
+      ).rejects.toMatchObject({
         constructor: UploadTicketMismatchError,
         target: 'session',
       });
 
       // Same token, real session: still spendable, exactly once.
-      await expect(service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID })).resolves.toEqual({
+      await expect(
+        service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID }),
+      ).resolves.toEqual({
         userId: 'user-1',
         force: false,
       });
-      await expect(service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID })).rejects.toThrow();
+      await expect(
+        service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID }),
+      ).rejects.toThrow();
     });
 
     it('never verifies a session ticket for a movie or episode target, and does not spend it', async () => {
-      const ticket = await service.mint('user-1', { mediaSourceId: SESSION_ID + 2 });
+      const ticket = await service.mint('user-1', {
+        mediaSourceId: SESSION_ID + 2,
+      });
 
-      await expect(service.verifyAndSpend(ticket.token, { movieId: SESSION_ID + 2 })).rejects.toBeInstanceOf(
-        UploadTicketMismatchError,
-      );
-      await expect(service.verifyAndSpend(ticket.token, { episodeId: SESSION_ID + 2 })).rejects.toBeInstanceOf(
-        UploadTicketMismatchError,
-      );
+      await expect(
+        service.verifyAndSpend(ticket.token, { movieId: SESSION_ID + 2 }),
+      ).rejects.toBeInstanceOf(UploadTicketMismatchError);
+      await expect(
+        service.verifyAndSpend(ticket.token, { episodeId: SESSION_ID + 2 }),
+      ).rejects.toBeInstanceOf(UploadTicketMismatchError);
 
-      await expect(service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID + 2 })).resolves.toEqual({
+      await expect(
+        service.verifyAndSpend(ticket.token, { mediaSourceId: SESSION_ID + 2 }),
+      ).resolves.toEqual({
         userId: 'user-1',
         force: false,
       });
     });
 
     it('never verifies a movie or episode ticket for a session target, and does not spend it', async () => {
-      const movieTicket = await service.mint('user-1', { movieId: SESSION_ID + 3 });
-      const episodeTicket = await service.mint('user-1', { episodeId: SESSION_ID + 3 });
-
-      await expect(service.verifyAndSpend(movieTicket.token, { mediaSourceId: SESSION_ID + 3 })).rejects.toMatchObject({
-        target: 'session',
+      const movieTicket = await service.mint('user-1', {
+        movieId: SESSION_ID + 3,
       });
-      await expect(service.verifyAndSpend(episodeTicket.token, { mediaSourceId: SESSION_ID + 3 })).rejects.toMatchObject({
-        target: 'session',
+      const episodeTicket = await service.mint('user-1', {
+        episodeId: SESSION_ID + 3,
       });
 
-      await expect(service.verifyAndSpend(movieTicket.token, { movieId: SESSION_ID + 3 })).resolves.toBeDefined();
-      await expect(service.verifyAndSpend(episodeTicket.token, { episodeId: SESSION_ID + 3 })).resolves.toBeDefined();
+      await expect(
+        service.verifyAndSpend(movieTicket.token, {
+          mediaSourceId: SESSION_ID + 3,
+        }),
+      ).rejects.toMatchObject({
+        target: 'session',
+      });
+      await expect(
+        service.verifyAndSpend(episodeTicket.token, {
+          mediaSourceId: SESSION_ID + 3,
+        }),
+      ).rejects.toMatchObject({
+        target: 'session',
+      });
+
+      await expect(
+        service.verifyAndSpend(movieTicket.token, { movieId: SESSION_ID + 3 }),
+      ).resolves.toBeDefined();
+      await expect(
+        service.verifyAndSpend(episodeTicket.token, {
+          episodeId: SESSION_ID + 3,
+        }),
+      ).resolves.toBeDefined();
     });
   });
 });

@@ -6,7 +6,12 @@ import { mapDiscogsAlbum, mapDiscogsTrack } from './mappers';
 // raises (Spec 154, REQ-2 REQ-10).
 describe('Discogs mappers', () => {
   const album = (artistId: number, name: string) =>
-    mapDiscogsAlbum('release:1', { id: 1, title: 'Record', artists: [{ id: artistId, name }] }, null, []);
+    mapDiscogsAlbum(
+      'release:1',
+      { id: 1, title: 'Record', artists: [{ id: artistId, name }] },
+      null,
+      [],
+    );
 
   it('flags artist 194 as a compilation and nothing else', () => {
     expect(album(194, 'Various').compilation).toBe(true);
@@ -36,7 +41,13 @@ describe('Discogs mappers', () => {
 
   it("falls back to the album's artists for a track that lists none", () => {
     const track = mapDiscogsTrack(
-      { discNumber: 1, position: 1, title: 'One', durationMs: null, artists: [] },
+      {
+        discNumber: 1,
+        position: 1,
+        title: 'One',
+        durationMs: null,
+        artists: [],
+      },
       'Howard Shore',
       [{ id: 7, name: 'Howard Shore' }],
     );

@@ -84,8 +84,7 @@ export class MusicDevicesResolver {
 
   @Mutation(() => MusicDeviceRule, {
     name: 'addMusicDeviceRule',
-    description:
-      'targetId is the artist, album or playlist id; null for ALL.',
+    description: 'targetId is the artist, album or playlist id; null for ALL.',
   })
   addMusicDeviceRule(
     @Args('deviceId', { type: () => Int }) deviceId: number,

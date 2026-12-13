@@ -15,7 +15,8 @@ describe('RequestGate', () => {
 
   function starts(gate: RequestGate, count: number): number[] {
     const seen: number[] = [];
-    for (let i = 0; i < count; i++) void gate.wait().then(() => seen.push(Date.now()));
+    for (let i = 0; i < count; i++)
+      void gate.wait().then(() => seen.push(Date.now()));
     return seen;
   }
 
@@ -79,7 +80,8 @@ describe('RequestGate', () => {
   it('keeps part of the window free of background starts, so a search starts at once', async () => {
     const gate = new RequestGate(4, 1000);
     const background: number[] = [];
-    for (let i = 0; i < 6; i++) void gate.wait('background').then(() => background.push(Date.now()));
+    for (let i = 0; i < 6; i++)
+      void gate.wait('background').then(() => background.push(Date.now()));
     await jest.advanceTimersByTimeAsync(10);
 
     const foreground = starts(gate, 2);

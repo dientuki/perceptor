@@ -33,7 +33,9 @@ export class MusicAlbum {
   @Field({ description: "The catalog's title, whatever the hand title says." })
   catalogTitle: string;
 
-  @Field(() => Boolean, { description: 'True while the album has a hand title (REQ-16).' })
+  @Field(() => Boolean, {
+    description: 'True while the album has a hand title (REQ-16).',
+  })
   titleEdited: boolean;
 
   artistId: number;
@@ -46,7 +48,8 @@ export class MusicAlbum {
 
   @Field(() => String, {
     nullable: true,
-    description: 'ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).',
+    description:
+      'ISO date, as precise as MusicBrainz has it (YYYY, YYYY-MM or YYYY-MM-DD).',
   })
   firstReleaseDate: string | null;
 
@@ -81,10 +84,15 @@ export class MusicAlbum {
   @Field()
   inLibrary?: boolean;
 
-  @Field(() => Int, { description: 'How many users other than the caller hold this album. Advisory.' })
+  @Field(() => Int, {
+    description:
+      'How many users other than the caller hold this album. Advisory.',
+  })
   otherOwners?: number;
 
-  @Field(() => [MusicTrack], { description: "Empty until the album's own fetch has finished." })
+  @Field(() => [MusicTrack], {
+    description: "Empty until the album's own fetch has finished.",
+  })
   tracks?: MusicTrack[];
 
   // Spec 126, REQ-1
@@ -92,7 +100,9 @@ export class MusicAlbum {
   status: string;
 
   // Spec 154, REQ-1
-  @Field(() => Boolean, { description: 'True when the album files as a compilation (REQ-1).' })
+  @Field(() => Boolean, {
+    description: 'True when the album files as a compilation (REQ-1).',
+  })
   compilation: boolean;
 
   @Field(() => Int)
@@ -107,7 +117,8 @@ export class MusicAlbum {
 
   // Spec 155, REQ-1
   @Field(() => Boolean, {
-    description: 'True while the album is a new release for the caller (spec 155, REQ-1).',
+    description:
+      'True while the album is a new release for the caller (spec 155, REQ-1).',
   })
   isNewRelease?: boolean;
 }

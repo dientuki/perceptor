@@ -31,7 +31,10 @@ class FakePrisma {
   musicAlbum = {
     findMany: jest.fn(async () =>
       this.albums
-        .filter((a) => a.disambiguationBackfilledAt === null && a.tracksSyncedAt !== null)
+        .filter(
+          (a) =>
+            a.disambiguationBackfilledAt === null && a.tracksSyncedAt !== null,
+        )
         .sort((a, b) => a.id - b.id)
         .map((a) => ({ ...a })),
     ),
@@ -46,7 +49,10 @@ class FakePrisma {
         const hit = this.albums.filter(
           (a) => a.id === where.id && a.disambiguationBackfilledAt === null,
         );
-        hit.forEach((a) => (a.disambiguationBackfilledAt = data.disambiguationBackfilledAt));
+        hit.forEach(
+          (a) =>
+            (a.disambiguationBackfilledAt = data.disambiguationBackfilledAt),
+        );
         return { count: hit.length };
       },
     ),
@@ -85,7 +91,11 @@ function album(id: number, stamped = false): AlbumRow {
 }
 
 function release(mbid: string): MbReleaseDetail {
-  const track = (discNumber: number, position: number, recordingDisambiguation: string | null) => ({
+  const track = (
+    discNumber: number,
+    position: number,
+    recordingDisambiguation: string | null,
+  ) => ({
     recordingMbid: `r${discNumber}-${position}`,
     discNumber,
     position,
@@ -127,7 +137,12 @@ describe('MusicDisambiguationBackfillService', () => {
   });
 
   function track(albumId: number, discNumber: number, position = 1): TrackRow {
-    const row = { albumId, discNumber, position, recordingDisambiguation: null };
+    const row = {
+      albumId,
+      discNumber,
+      position,
+      recordingDisambiguation: null,
+    };
     prisma.tracks.push(row);
     return row;
   }
@@ -139,7 +154,9 @@ describe('MusicDisambiguationBackfillService', () => {
 
     expect(await service.backfill()).toBe(1);
 
-    expect(musicBrainz.release).toHaveBeenCalledWith(prisma.albums[0].editionMbid);
+    expect(musicBrainz.release).toHaveBeenCalledWith(
+      prisma.albums[0].editionMbid,
+    );
     expect(studio.recordingDisambiguation).toBeNull();
     expect(live.recordingDisambiguation).toBe(LIVE);
     expect(prisma.albums[0].disambiguationBackfilledAt).not.toBeNull();
@@ -192,12 +209,15 @@ describe('MusicDisambiguationBackfillService', () => {
   });
 
   it('stops after consecutive failures, leaving the rest for the next boot', async () => {
-    for (let id = 1; id <= MAX_CONSECUTIVE_FAILURES + 2; id++) prisma.albums.push(album(id));
+    for (let id = 1; id <= MAX_CONSECUTIVE_FAILURES + 2; id++)
+      prisma.albums.push(album(id));
     musicBrainz.release.mockRejectedValue(musicBrainzError(0));
 
     expect(await service.backfill()).toBe(0);
 
     expect(musicBrainz.release).toHaveBeenCalledTimes(MAX_CONSECUTIVE_FAILURES);
-    expect(prisma.albums.every((a) => a.disambiguationBackfilledAt === null)).toBe(true);
+    expect(
+      prisma.albums.every((a) => a.disambiguationBackfilledAt === null),
+    ).toBe(true);
   });
 });

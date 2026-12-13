@@ -44,7 +44,11 @@ function build(options: {
     userId: string;
     audioMandatory: boolean;
     autoAcquire?: boolean;
-    user: { acquireTheatrical: boolean; acquireDigital: boolean; acquirePhysical: boolean };
+    user: {
+      acquireTheatrical: boolean;
+      acquireDigital: boolean;
+      acquirePhysical: boolean;
+    };
   }[];
 }) {
   const prefsByUser = options.prefsByUser ?? { u1: prefs() };
@@ -55,23 +59,33 @@ function build(options: {
     findOneFromDb: jest.fn(async (id: number, userId: string) =>
       userId === 'u1' && id === 10 ? { id, title: 'Grown Ups' } : null,
     ),
-    findAudioMandatoryFor: jest.fn(async (userId: string) => titleMandatory[userId] ?? false),
+    findAudioMandatoryFor: jest.fn(
+      async (userId: string) => titleMandatory[userId] ?? false,
+    ),
   };
   const shows = {
-    findAudioMandatoryFor: jest.fn(async (userId: string) => titleMandatory[userId] ?? false),
+    findAudioMandatoryFor: jest.fn(
+      async (userId: string) => titleMandatory[userId] ?? false,
+    ),
   };
   const seasons = {
     findOneFromDb: jest.fn(async (id: number, userId: string) =>
-      userId === 'u1' && id === 20 ? { id, show: { id: 5, title: 'Show' } } : null,
+      userId === 'u1' && id === 20
+        ? { id, show: { id: 5, title: 'Show' } }
+        : null,
     ),
   };
   const episodes = {
     findOneFromDb: jest.fn(async (id: number, userId: string) =>
-      userId === 'u1' && id === 30 ? { id, season: { show: { id: 5, title: 'Show' } } } : null,
+      userId === 'u1' && id === 30
+        ? { id, season: { show: { id: 5, title: 'Show' } } }
+        : null,
     ),
   };
   const preferences = {
-    findForUser: jest.fn(async (userId: string) => prefsByUser[userId] ?? prefs()),
+    findForUser: jest.fn(
+      async (userId: string) => prefsByUser[userId] ?? prefs(),
+    ),
   };
   const languages = {
     findMoviePreferredTrackLanguagesFor: jest.fn(
@@ -114,17 +128,27 @@ function honourAutoAcquire<T extends { autoAcquire?: boolean }>(
   rows: T[],
   where: { autoAcquire?: boolean },
 ): T[] {
-  return where.autoAcquire === true ? rows.filter((row) => row.autoAcquire !== false) : rows;
+  return where.autoAcquire === true
+    ? rows.filter((row) => row.autoAcquire !== false)
+    : rows;
 }
 
 describe('RankingContextService.forCaller', () => {
   it('refuses a film, season or episode the caller does not hold', async () => {
     const { service } = build({});
 
-    await expect(service.forCaller('u2', { movieId: 10 })).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.forCaller('u2', { seasonId: 20 })).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.forCaller('u2', { episodeId: 30 })).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.forCaller('u1', { movieId: 999 })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.forCaller('u2', { movieId: 10 }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.forCaller('u2', { seasonId: 20 }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.forCaller('u2', { episodeId: 30 }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.forCaller('u1', { movieId: 999 }),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('asks each ownership lookup on behalf of the caller', async () => {
@@ -142,56 +166,92 @@ describe('RankingContextService.forCaller', () => {
   it('carries the searched title so its own words never trip a veto', async () => {
     const { service } = build({});
 
-    expect((await service.forCaller('u1', { movieId: 10 })).mediaTitle).toBe('Grown Ups');
-    expect((await service.forCaller('u1', { seasonId: 20 })).mediaTitle).toBe('Show');
-    expect((await service.forCaller('u1', { episodeId: 30 })).mediaTitle).toBe('Show');
+    expect((await service.forCaller('u1', { movieId: 10 })).mediaTitle).toBe(
+      'Grown Ups',
+    );
+    expect((await service.forCaller('u1', { seasonId: 20 })).mediaTitle).toBe(
+      'Show',
+    );
+    expect((await service.forCaller('u1', { episodeId: 30 })).mediaTitle).toBe(
+      'Show',
+    );
     expect((await service.forShowOwners(5)).mediaTitle).toBe('Show');
-    expect((await service.forMovieOwners(10)).context.mediaTitle).toBe('Grown Ups');
+    expect((await service.forMovieOwners(10)).context.mediaTitle).toBe(
+      'Grown Ups',
+    );
   });
 
   it('falls back to the global languages and flag when the title has none', async () => {
     const { service } = build({
-      prefsByUser: { u1: prefs({ audioMandatory: true, audioLanguages: [SPANISH] }) },
+      prefsByUser: {
+        u1: prefs({ audioMandatory: true, audioLanguages: [SPANISH] }),
+      },
       titleMandatory: { u1: false },
     });
 
     const context = await service.forCaller('u1', { episodeId: 30 });
 
-    expect(context.languageRequirement).toEqual({ mandatory: true, languages: [SPANISH] });
+    expect(context.languageRequirement).toEqual({
+      mandatory: true,
+      languages: [SPANISH],
+    });
   });
 
   it('keeps the title own languages and flag when it has some', async () => {
     const { service } = build({
-      prefsByUser: { u1: prefs({ audioMandatory: false, audioLanguages: [SPANISH] }) },
+      prefsByUser: {
+        u1: prefs({ audioMandatory: false, audioLanguages: [SPANISH] }),
+      },
       titleLanguages: { u1: [JAPANESE] },
       titleMandatory: { u1: true },
     });
 
     const context = await service.forCaller('u1', { movieId: 10 });
 
-    expect(context.languageRequirement).toEqual({ mandatory: true, languages: [JAPANESE] });
+    expect(context.languageRequirement).toEqual({
+      mandatory: true,
+      languages: [JAPANESE],
+    });
   });
 
   it('applies the caller cinema preference only to a film target', async () => {
-    const { service } = build({ prefsByUser: { u1: prefs({ allowCinemaReleases: false }) } });
+    const { service } = build({
+      prefsByUser: { u1: prefs({ allowCinemaReleases: false }) },
+    });
 
-    expect((await service.forCaller('u1', { movieId: 10 })).allowCinemaReleases).toBe(false);
-    expect((await service.forCaller('u1', { seasonId: 20 })).allowCinemaReleases).toBe(true);
-    expect((await service.forCaller('u1', { episodeId: 30 })).allowCinemaReleases).toBe(true);
-    expect((await service.forCaller('u1', null)).allowCinemaReleases).toBe(true);
+    expect(
+      (await service.forCaller('u1', { movieId: 10 })).allowCinemaReleases,
+    ).toBe(false);
+    expect(
+      (await service.forCaller('u1', { seasonId: 20 })).allowCinemaReleases,
+    ).toBe(true);
+    expect(
+      (await service.forCaller('u1', { episodeId: 30 })).allowCinemaReleases,
+    ).toBe(true);
+    expect((await service.forCaller('u1', null)).allowCinemaReleases).toBe(
+      true,
+    );
   });
 
   it('takes the groups from the scope matching the target kind', async () => {
     const { service } = build({});
 
-    expect((await service.forCaller('u1', { movieId: 10 })).preferredGroups).toEqual(['MovieGroup']);
-    expect((await service.forCaller('u1', { episodeId: 30 })).preferredGroups).toEqual(['ShowGroup']);
-    expect((await service.forCaller('u1', { seasonId: 20 })).preferredGroups).toEqual(['ShowGroup']);
+    expect(
+      (await service.forCaller('u1', { movieId: 10 })).preferredGroups,
+    ).toEqual(['MovieGroup']);
+    expect(
+      (await service.forCaller('u1', { episodeId: 30 })).preferredGroups,
+    ).toEqual(['ShowGroup']);
+    expect(
+      (await service.forCaller('u1', { seasonId: 20 })).preferredGroups,
+    ).toEqual(['ShowGroup']);
   });
 
   it('returns an unarmed context with no groups for a null target', async () => {
     const { service } = build({
-      prefsByUser: { u1: prefs({ audioMandatory: true, audioLanguages: [SPANISH] }) },
+      prefsByUser: {
+        u1: prefs({ audioMandatory: true, audioLanguages: [SPANISH] }),
+      },
     });
 
     expect(await service.forCaller('u1', null)).toEqual({
@@ -213,7 +273,10 @@ describe('RankingContextService.forShowOwners', () => {
       prefsByUser: {
         a: prefs({ showTorrentGroups: [{ name: 'G1' }] }),
         b: prefs({ showTorrentGroups: [{ name: 'G2' }] }),
-        c: prefs({ audioLanguages: [JAPANESE], showTorrentGroups: [{ name: 'G1' }] }),
+        c: prefs({
+          audioLanguages: [JAPANESE],
+          showTorrentGroups: [{ name: 'G1' }],
+        }),
       },
       titleLanguages: { a: [ENGLISH], b: [SPANISH] },
     });
@@ -221,11 +284,9 @@ describe('RankingContextService.forShowOwners', () => {
     const context = await service.forShowOwners(5);
 
     expect(context.languageRequirement?.mandatory).toBe(true);
-    expect(context.languageRequirement?.languages.map((l) => l.iso3).sort()).toEqual([
-      'eng',
-      'jpn',
-      'spa',
-    ]);
+    expect(
+      context.languageRequirement?.languages.map((l) => l.iso3).sort(),
+    ).toEqual(['eng', 'jpn', 'spa']);
     expect(context.preferredGroups.sort()).toEqual(['G1', 'G2']);
     expect(context.allowCinemaReleases).toBe(true);
   });
@@ -233,12 +294,17 @@ describe('RankingContextService.forShowOwners', () => {
   it('resolves an owner without title languages through their global preference', async () => {
     const { service } = build({
       owners: [{ userId: 'a', audioMandatory: false }],
-      prefsByUser: { a: prefs({ audioMandatory: true, audioLanguages: [SPANISH] }) },
+      prefsByUser: {
+        a: prefs({ audioMandatory: true, audioLanguages: [SPANISH] }),
+      },
     });
 
     const context = await service.forShowOwners(5);
 
-    expect(context.languageRequirement).toEqual({ mandatory: true, languages: [SPANISH] });
+    expect(context.languageRequirement).toEqual({
+      mandatory: true,
+      languages: [SPANISH],
+    });
   });
 
   it('is not armed when no owner required a language', async () => {
@@ -257,18 +323,36 @@ describe('RankingContextService.forShowOwners', () => {
 });
 
 describe('RankingContextService.forMovieOwners', () => {
-  const off = { acquireTheatrical: false, acquireDigital: false, acquirePhysical: false };
+  const off = {
+    acquireTheatrical: false,
+    acquireDigital: false,
+    acquirePhysical: false,
+  };
 
   it('arms on one owner out of three, unions languages and groups, and keeps each owner marks', async () => {
     const { service, prisma } = build({
       movieOwners: [
-        { userId: 'a', audioMandatory: false, user: { ...off, acquireDigital: true } },
-        { userId: 'b', audioMandatory: true, user: { ...off, acquirePhysical: true } },
+        {
+          userId: 'a',
+          audioMandatory: false,
+          user: { ...off, acquireDigital: true },
+        },
+        {
+          userId: 'b',
+          audioMandatory: true,
+          user: { ...off, acquirePhysical: true },
+        },
         { userId: 'c', audioMandatory: false, user: off },
       ],
       prefsByUser: {
-        a: prefs({ allowCinemaReleases: true, movieTorrentGroups: [{ name: 'G1' }] }),
-        b: prefs({ allowCinemaReleases: true, movieTorrentGroups: [{ name: 'G2' }] }),
+        a: prefs({
+          allowCinemaReleases: true,
+          movieTorrentGroups: [{ name: 'G1' }],
+        }),
+        b: prefs({
+          allowCinemaReleases: true,
+          movieTorrentGroups: [{ name: 'G2' }],
+        }),
         c: prefs({
           allowCinemaReleases: true,
           audioLanguages: [JAPANESE],
@@ -281,19 +365,22 @@ describe('RankingContextService.forMovieOwners', () => {
     const { context, owners } = await service.forMovieOwners(10);
 
     expect(context.languageRequirement?.mandatory).toBe(true);
-    expect(context.languageRequirement?.languages.map((l) => l.iso3).sort()).toEqual([
-      'eng',
-      'jpn',
-      'spa',
-    ]);
+    expect(
+      context.languageRequirement?.languages.map((l) => l.iso3).sort(),
+    ).toEqual(['eng', 'jpn', 'spa']);
     expect(context.preferredGroups.sort()).toEqual(['G1', 'G2']);
-    expect(owners.map((o) => [o.userId, o.acquireDigital, o.acquirePhysical])).toEqual([
+    expect(
+      owners.map((o) => [o.userId, o.acquireDigital, o.acquirePhysical]),
+    ).toEqual([
       ['a', true, false],
       ['b', false, true],
       ['c', false, false],
     ]);
     expect(prisma.userMovie.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { movieId: 10, autoAcquire: true }, orderBy: { createdAt: 'asc' } }),
+      expect.objectContaining({
+        where: { movieId: 10, autoAcquire: true },
+        orderBy: { createdAt: 'asc' },
+      }),
     );
   });
 
@@ -314,7 +401,11 @@ describe('RankingContextService.forMovieOwners', () => {
     const { context, owners } = await service.forMovieOwners(10);
 
     expect(context.allowCinemaReleases).toBe(false);
-    expect(owners.map((o) => o.allowCinemaReleases)).toEqual([true, false, true]);
+    expect(owners.map((o) => o.allowCinemaReleases)).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 
   it('allows cinema captures only when every owner allows them', async () => {
@@ -329,7 +420,9 @@ describe('RankingContextService.forMovieOwners', () => {
       },
     });
 
-    expect((await service.forMovieOwners(10)).context.allowCinemaReleases).toBe(true);
+    expect((await service.forMovieOwners(10)).context.allowCinemaReleases).toBe(
+      true,
+    );
   });
 });
 
@@ -337,7 +430,11 @@ describe('RankingContextService.forMovieOwners', () => {
 // for a title would otherwise still contribute their languages and groups to the union the
 // sweeps rank with (and could be picked as the attaching owner), with no error anywhere.
 describe('RankingContextService owners opted out of automatic acquisition', () => {
-  const off = { acquireTheatrical: false, acquireDigital: true, acquirePhysical: false };
+  const off = {
+    acquireTheatrical: false,
+    acquireDigital: true,
+    acquirePhysical: false,
+  };
 
   it('leaves an opted-out film owner out of the union and out of the owners list', async () => {
     const { service } = build({
@@ -346,8 +443,14 @@ describe('RankingContextService owners opted out of automatic acquisition', () =
         { userId: 'in', autoAcquire: true, audioMandatory: false, user: off },
       ],
       prefsByUser: {
-        out: prefs({ allowCinemaReleases: true, movieTorrentGroups: [{ name: 'OUT' }] }),
-        in: prefs({ allowCinemaReleases: true, movieTorrentGroups: [{ name: 'IN' }] }),
+        out: prefs({
+          allowCinemaReleases: true,
+          movieTorrentGroups: [{ name: 'OUT' }],
+        }),
+        in: prefs({
+          allowCinemaReleases: true,
+          movieTorrentGroups: [{ name: 'IN' }],
+        }),
       },
       titleLanguages: { out: [JAPANESE], in: [ENGLISH] },
     });
@@ -357,7 +460,9 @@ describe('RankingContextService owners opted out of automatic acquisition', () =
     expect(owners.map((o) => o.userId)).toEqual(['in']);
     expect(context.preferredGroups).toEqual(['IN']);
     expect(context.languageRequirement?.mandatory).toBe(false);
-    expect(context.languageRequirement?.languages.map((l) => l.iso3)).toEqual(['eng']);
+    expect(context.languageRequirement?.languages.map((l) => l.iso3)).toEqual([
+      'eng',
+    ]);
   });
 
   it('leaves an opted-out series owner out of the union', async () => {
@@ -377,6 +482,8 @@ describe('RankingContextService owners opted out of automatic acquisition', () =
 
     expect(context.preferredGroups).toEqual(['IN']);
     expect(context.languageRequirement?.mandatory).toBe(false);
-    expect(context.languageRequirement?.languages.map((l) => l.iso3)).toEqual(['eng']);
+    expect(context.languageRequirement?.languages.map((l) => l.iso3)).toEqual([
+      'eng',
+    ]);
   });
 });

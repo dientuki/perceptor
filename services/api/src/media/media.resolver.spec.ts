@@ -18,7 +18,12 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 // indiscriminately would fail this silently, since both are just
 // "the mutation didn't happen".
 describe('MediaResolver capability enforcement', () => {
-  const principal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
 
   const buildResolver = () => {
     const mediaDispatch = {
@@ -43,67 +48,101 @@ describe('MediaResolver capability enforcement', () => {
       mediaCapabilitiesService,
     );
 
-    return { resolver, mediaDispatch, mediaSearch, popularMediaService, mediaCapabilitiesService };
+    return {
+      resolver,
+      mediaDispatch,
+      mediaSearch,
+      popularMediaService,
+      mediaCapabilitiesService,
+    };
   };
 
   it('refuses searchMedia for a disabled type before dispatching', async () => {
-    const { resolver, mediaDispatch, mediaCapabilitiesService } = buildResolver();
+    const { resolver, mediaDispatch, mediaCapabilitiesService } =
+      buildResolver();
     (mediaCapabilitiesService.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'show' } } }),
+      new ForbiddenException({
+        i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'show' } },
+      }),
     );
 
-    await expect(resolver.searchMedia('query', 'show', principal)).rejects.toThrow(ForbiddenException);
+    await expect(
+      resolver.searchMedia('query', 'show', principal),
+    ).rejects.toThrow(ForbiddenException);
     expect(mediaDispatch.resolve).not.toHaveBeenCalled();
   });
 
   it('refuses popularMedia for a disabled type before listing', async () => {
-    const { resolver, popularMediaService, mediaCapabilitiesService } = buildResolver();
+    const { resolver, popularMediaService, mediaCapabilitiesService } =
+      buildResolver();
     (mediaCapabilitiesService.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'show' } } }),
+      new ForbiddenException({
+        i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'show' } },
+      }),
     );
 
-    await expect(resolver.popularMedia('show', principal)).rejects.toThrow(ForbiddenException);
+    await expect(resolver.popularMedia('show', principal)).rejects.toThrow(
+      ForbiddenException,
+    );
     expect(popularMediaService.list).not.toHaveBeenCalled();
   });
 
   it('refuses addMedia for a disabled type before registering', async () => {
-    const { resolver, mediaDispatch, mediaCapabilitiesService } = buildResolver();
+    const { resolver, mediaDispatch, mediaCapabilitiesService } =
+      buildResolver();
     (mediaCapabilitiesService.assertEnabled as jest.Mock).mockRejectedValue(
-      new ForbiddenException({ i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'show' } } }),
+      new ForbiddenException({
+        i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED, params: { type: 'show' } },
+      }),
     );
 
-    await expect(resolver.addMedia(1399, 'show', principal)).rejects.toThrow(ForbiddenException);
+    await expect(resolver.addMedia(1399, 'show', principal)).rejects.toThrow(
+      ForbiddenException,
+    );
     expect(mediaDispatch.resolve).not.toHaveBeenCalled();
   });
 
   it('lets an enabled type reach the underlying service', async () => {
-    const { resolver, mediaDispatch, mediaCapabilitiesService } = buildResolver();
-    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(undefined);
+    const { resolver, mediaDispatch, mediaCapabilitiesService } =
+      buildResolver();
+    (mediaCapabilitiesService.assertEnabled as jest.Mock).mockResolvedValue(
+      undefined,
+    );
     const register = jest.fn().mockResolvedValue({ id: 'm1' });
     (mediaDispatch.resolve as jest.Mock).mockReturnValue({ register });
 
     await resolver.addMedia(1399, 'movie', principal);
 
-    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith('movie');
+    expect(mediaCapabilitiesService.assertEnabled).toHaveBeenCalledWith(
+      'movie',
+    );
     expect(register).toHaveBeenCalledWith(1399, 'u1');
   });
 
   // Spec 045, T002
   it('still surfaces MEDIA_UNSUPPORTED_TYPE for an unsupported type, not MEDIA_TYPE_DISABLED', async () => {
-    const realDispatch = new MediaDispatchService(
-      {} as never,
-      {} as never,
-    );
-    const mediaSearch = { searchAll: jest.fn() } as unknown as MediaSearchService;
-    const popularMediaService = { list: jest.fn() } as unknown as PopularMediaService;
+    const realDispatch = new MediaDispatchService({} as never, {} as never);
+    const mediaSearch = {
+      searchAll: jest.fn(),
+    } as unknown as MediaSearchService;
+    const popularMediaService = {
+      list: jest.fn(),
+    } as unknown as PopularMediaService;
     const mediaCapabilitiesService = {
       read: jest.fn(),
       assertEnabled: jest.fn().mockResolvedValue(undefined),
     } as unknown as MediaCapabilitiesService;
 
-    const resolver = new MediaResolver(realDispatch, mediaSearch, popularMediaService, mediaCapabilitiesService);
+    const resolver = new MediaResolver(
+      realDispatch,
+      mediaSearch,
+      popularMediaService,
+      mediaCapabilitiesService,
+    );
 
-    await expect(resolver.addMedia(1399, 'bogus', principal)).rejects.toMatchObject({
+    await expect(
+      resolver.addMedia(1399, 'bogus', principal),
+    ).rejects.toMatchObject({
       response: { i18n: { key: ERROR_KEYS.MEDIA_UNSUPPORTED_TYPE } },
     });
   });

@@ -23,7 +23,10 @@ describe('PlaylistRunService over a YouTube entry', () => {
     const album = fake.seed('musicAlbum', { artistId: artist.id, title: 'T' });
     const track = fake.seed('musicTrack', { albumId: album.id });
     fake.seed('userMusicAlbum', { userId: USER, albumId: album.id });
-    fake.seed('youtubeVideoMatch', { youtubeVideoId: VIDEO, trackId: track.id });
+    fake.seed('youtubeVideoMatch', {
+      youtubeVideoId: VIDEO,
+      trackId: track.id,
+    });
     const playlist = fake.seed('userMusicPlaylist', {
       userId: USER,
       source: 'YOUTUBE',
@@ -47,7 +50,9 @@ describe('PlaylistRunService over a YouTube entry', () => {
             : null,
         ),
       ),
-      resolve: jest.fn().mockResolvedValue({ trackId: track.id, albumId: album.id }),
+      resolve: jest
+        .fn()
+        .mockResolvedValue({ trackId: track.id, albumId: album.id }),
     };
     const redis = {
       set: jest.fn().mockResolvedValue('OK'),
@@ -68,11 +73,7 @@ describe('PlaylistRunService over a YouTube entry', () => {
   it('does not re-add an album removed from the library that a video matched', async () => {
     const { fake, album, playlist, resolver, run } = setup();
 
-    await markRemovedForCaller(
-      fake as never,
-      USER,
-      [album.id],
-    );
+    await markRemovedForCaller(fake as never, USER, [album.id]);
     expect(
       fake.rows('userMusicPlaylistYoutubeRemoval', {
         userId: USER,
@@ -84,9 +85,9 @@ describe('PlaylistRunService over a YouTube entry', () => {
     await run.runClaimed(playlist.id);
 
     expect(resolver.resolve).not.toHaveBeenCalled();
-    expect(fake.rows('userMusicPlaylist', { id: playlist.id })[0].syncState).toBe(
-      'READY',
-    );
+    expect(
+      fake.rows('userMusicPlaylist', { id: playlist.id })[0].syncState,
+    ).toBe('READY');
   });
 
   it('resolves the entry when it carries no removal mark', async () => {

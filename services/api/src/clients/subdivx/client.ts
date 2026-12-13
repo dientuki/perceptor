@@ -103,16 +103,15 @@ export class SubdivxClient {
     }
     return {
       bytes: Buffer.from(await res.arrayBuffer()),
-      fileName: parseContentDisposition(
-        res.headers.get('content-disposition'),
-      ),
+      fileName: parseContentDisposition(res.headers.get('content-disposition')),
     };
   }
 
   private async key(path: string): Promise<string> {
     const map = await this.settings.getMap();
     const key = (map['subdivx_api_key'] ?? '').trim();
-    if (key === '') throw subdivxError('unauthorized', HTTP_METHOD.GET, path, 0);
+    if (key === '')
+      throw subdivxError('unauthorized', HTTP_METHOD.GET, path, 0);
     return key;
   }
 

@@ -79,10 +79,17 @@ export type DerivedProgress = {
   encodeSpeed: number | null; // Spec 053, REQ-10
 };
 
-export const ACTIVE_ENCODE_STATUSES: EncodeStatus[] = ['WAITING', 'QUEUED', 'ENCODING'];
+export const ACTIVE_ENCODE_STATUSES: EncodeStatus[] = [
+  'WAITING',
+  'QUEUED',
+  'ENCODING',
+];
 
 // Spec 097, NFR-1
-export const IN_FLIGHT_ENCODE_STATUSES: EncodeStatus[] = [...ACTIVE_ENCODE_STATUSES, 'STOPPED'];
+export const IN_FLIGHT_ENCODE_STATUSES: EncodeStatus[] = [
+  ...ACTIVE_ENCODE_STATUSES,
+  'STOPPED',
+];
 
 // Spec 053, REQ-10
 function meanEncodeSpeed(jobs: SourceAltitudeJob[]): number | null {
@@ -118,7 +125,9 @@ function countedProgress(counted: SourceAltitudeJob[]): number {
 }
 
 // Spec 043, REQ-3; Spec 095, REQ-7 REQ-8 REQ-9
-export function deriveSourceStatus(input: SourceAltitudeInput): DerivedProgress {
+export function deriveSourceStatus(
+  input: SourceAltitudeInput,
+): DerivedProgress {
   const { sourceStatus, jobs, live } = input;
   const counted = jobs.filter((job) => job.status !== 'DISCARDED');
 
@@ -134,7 +143,12 @@ export function deriveSourceStatus(input: SourceAltitudeInput): DerivedProgress 
 
   // Rule 2: jobs exist and every one is DISCARDED.
   if (jobs.length > 0 && counted.length === 0) {
-    return { status: 'DISCARDED', downloadProgress: null, encodeProgress: null, encodeSpeed: null };
+    return {
+      status: 'DISCARDED',
+      downloadProgress: null,
+      encodeProgress: null,
+      encodeSpeed: null,
+    };
   }
 
   // Rule 3: some job is WAITING/QUEUED/ENCODING, whatever the others ended as.
@@ -168,13 +182,29 @@ export function deriveSourceStatus(input: SourceAltitudeInput): DerivedProgress 
   }
 
   // Rule 3c: jobs exist and every counted one is COMPLETED.
-  if (counted.length > 0 && counted.every((job) => job.status === 'COMPLETED')) {
-    return { status: 'COMPLETED', downloadProgress: 100, encodeProgress: 100, encodeSpeed: null };
+  if (
+    counted.length > 0 &&
+    counted.every((job) => job.status === 'COMPLETED')
+  ) {
+    return {
+      status: 'COMPLETED',
+      downloadProgress: 100,
+      encodeProgress: 100,
+      encodeSpeed: null,
+    };
   }
 
   // Rule 4: no jobs, source is READY or SCANNED.
-  if (jobs.length === 0 && (sourceStatus === 'READY' || sourceStatus === 'SCANNED')) {
-    return { status: 'DOWNLOADED', downloadProgress: 100, encodeProgress: null, encodeSpeed: null };
+  if (
+    jobs.length === 0 &&
+    (sourceStatus === 'READY' || sourceStatus === 'SCANNED')
+  ) {
+    return {
+      status: 'DOWNLOADED',
+      downloadProgress: 100,
+      encodeProgress: null,
+      encodeSpeed: null,
+    };
   }
 
   // Rule 5: no jobs, a live torrent reading exists.
@@ -218,7 +248,9 @@ export function isLiftedBySeasonPack(
   if (releaseDate === null || releaseDate > now) {
     return false;
   }
-  return sources.some((source) => source.status !== 'ERROR' && source.status !== 'SCANNED');
+  return sources.some(
+    (source) => source.status !== 'ERROR' && source.status !== 'SCANNED',
+  );
 }
 
 export type TitleAltitudeSource = {
@@ -261,7 +293,10 @@ export function deriveTitleStatus(input: TitleAltitudeInput): PipelineStatus {
     if (source.status === 'ERROR' || source.status === 'SCANNED') {
       continue;
     }
-    best = maxStatus(best, translateSourceStatus(source.status) as Exclude<PipelineStatus, 'ERROR'>);
+    best = maxStatus(
+      best,
+      translateSourceStatus(source.status) as Exclude<PipelineStatus, 'ERROR'>,
+    );
   }
 
   if (jobs.some((job) => ACTIVE_ENCODE_STATUSES.includes(job.status))) {
@@ -315,8 +350,13 @@ export type ShowEpisodeAltitude = {
 };
 
 // Spec 089, REQ-11
-export function deriveShowStatus(episodes: ShowEpisodeAltitude[], now: Date): PipelineStatus {
-  const aired = episodes.filter((episode) => episode.releaseDate !== null && episode.releaseDate <= now);
+export function deriveShowStatus(
+  episodes: ShowEpisodeAltitude[],
+  now: Date,
+): PipelineStatus {
+  const aired = episodes.filter(
+    (episode) => episode.releaseDate !== null && episode.releaseDate <= now,
+  );
 
   if (aired.length === 0) {
     return 'MISSING';
@@ -332,7 +372,8 @@ export function deriveShowStatus(episodes: ShowEpisodeAltitude[], now: Date): Pi
     if (episode.status === 'ERROR') {
       return 'ERROR';
     }
-    const contribution = episode.status === 'COMPLETED' ? 'DOWNLOADED' : episode.status;
+    const contribution =
+      episode.status === 'COMPLETED' ? 'DOWNLOADED' : episode.status;
     best = maxStatus(best, contribution);
   }
 
@@ -362,7 +403,9 @@ export function isRaceWinner(
     return false;
   }
   const failed = jobs.some((job) => job.status === 'ERROR');
-  const active = jobs.some((job) => ACTIVE_ENCODE_STATUSES.includes(job.status));
+  const active = jobs.some((job) =>
+    ACTIVE_ENCODE_STATUSES.includes(job.status),
+  );
   if (!active && jobs.some((job) => job.status === 'STOPPED')) {
     return false;
   }
@@ -381,7 +424,9 @@ export function isDeliveredSource(
   if (status !== 'SCANNED') {
     return false;
   }
-  const active = jobs.some((job) => IN_FLIGHT_ENCODE_STATUSES.includes(job.status));
+  const active = jobs.some((job) =>
+    IN_FLIGHT_ENCODE_STATUSES.includes(job.status),
+  );
   if (active) {
     return false;
   }
@@ -417,7 +462,9 @@ export type ResumeSibling = {
 
 // Spec 091, REQ-6
 export function hasRaceWinner(siblings: ResumeSibling[]): boolean {
-  return siblings.some((sibling) => isRaceWinner(sibling.status, sibling.jobs, sibling.retiredAt ?? null));
+  return siblings.some((sibling) =>
+    isRaceWinner(sibling.status, sibling.jobs, sibling.retiredAt ?? null),
+  );
 }
 
 export type ResumeInput = {
@@ -475,7 +522,9 @@ function candidateLastError(winner: Candidate, stage: ResumeStage): LastError {
   return {
     stage,
     key,
-    params: nullKey ? JSON.stringify({ detail: winner.errorMessage ?? '' }) : winner.errorParams,
+    params: nullKey
+      ? JSON.stringify({ detail: winner.errorMessage ?? '' })
+      : winner.errorParams,
     message: winner.errorMessage ?? MESSAGES_EN[key] ?? key,
   };
 }
@@ -521,10 +570,13 @@ export function cleanupDecision(
   hasUnmatchedFiles: boolean,
 ): { removeTorrent: boolean; deleteDownloadPath: boolean } {
   return {
-    removeTorrent: !jobs.some((job) => IN_FLIGHT_ENCODE_STATUSES.includes(job.status)),
+    removeTorrent: !jobs.some((job) =>
+      IN_FLIGHT_ENCODE_STATUSES.includes(job.status),
+    ),
     deleteDownloadPath:
-      jobs.every((job) => job.status === 'COMPLETED' || job.status === 'DISCARDED') &&
-      !hasUnmatchedFiles,
+      jobs.every(
+        (job) => job.status === 'COMPLETED' || job.status === 'DISCARDED',
+      ) && !hasUnmatchedFiles,
   };
 }
 

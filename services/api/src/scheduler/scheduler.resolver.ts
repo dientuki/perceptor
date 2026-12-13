@@ -22,7 +22,8 @@ export class SchedulerResolver {
   @UseGuards(AdminGuard)
   @Mutation(() => ScheduledTask, {
     name: 'runScheduledTask',
-    description: 'Trigger a registered scheduled task immediately, regardless of its cadence',
+    description:
+      'Trigger a registered scheduled task immediately, regardless of its cadence',
   })
   async runScheduledTask(@Args('id') id: string): Promise<ScheduledTask> {
     // `runTask` already throws SCHEDULE_TASK_NOT_FOUND for an unregistered

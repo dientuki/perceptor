@@ -163,11 +163,7 @@ export class MusicDevicesService {
     return this.viewOf(row.id, userId);
   }
 
-  async rename(
-    id: number,
-    name: string,
-    userId: string,
-  ): Promise<MusicDevice> {
+  async rename(id: number, name: string, userId: string): Promise<MusicDevice> {
     await this.capabilities.assertPhoneSyncAvailable();
     await this.ownedDevice(id, userId);
     await this.prisma.musicDevice.updateMany({
@@ -449,7 +445,8 @@ export class MusicDevicesService {
       totalBytes: Number(row.totalBytes),
       rebuildState,
       lastRebuiltAt: done?.finishedAt ?? null,
-      lastErrorKey: rebuildState === 'FAILED' ? (latest?.errorKey ?? null) : null,
+      lastErrorKey:
+        rebuildState === 'FAILED' ? (latest?.errorKey ?? null) : null,
       createdAt: row.createdAt,
     };
   }

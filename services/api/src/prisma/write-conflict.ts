@@ -9,7 +9,6 @@ export function isSnapshotWriteConflict(error: unknown): boolean {
     return false;
   }
   const meta = error.meta as
-    | { driverAdapterError?: { cause?: { originalCode?: unknown } } }
-    | undefined;
+    { driverAdapterError?: { cause?: { originalCode?: unknown } } } | undefined;
   return String(meta?.driverAdapterError?.cause?.originalCode) === '1020';
 }

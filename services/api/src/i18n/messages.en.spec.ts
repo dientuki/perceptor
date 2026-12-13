@@ -49,7 +49,9 @@ describe('messages.en', () => {
       for (const placeholder of placeholders) {
         expect(validPlaceholder.test(placeholder)).toBe(true);
         if (!validPlaceholder.test(placeholder)) {
-          throw new Error(`${key} has an unsatisfiable placeholder: ${placeholder}`);
+          throw new Error(
+            `${key} has an unsatisfiable placeholder: ${placeholder}`,
+          );
         }
       }
     }

@@ -7,7 +7,6 @@ import {
   trackStem,
 } from './library-path';
 
-
 function bytes(value: string): number {
   return Buffer.byteLength(value, 'utf8');
 }
@@ -92,7 +91,7 @@ describe('library-path', () => {
           ...base,
           layout: 'album_year',
           artistName: 'AC/DC',
-          albumTitle: 'Rock \'N\' Roll Train: Live.',
+          albumTitle: "Rock 'N' Roll Train: Live.",
           year: 2008,
         }),
       ).toBe('ACDC/Rock N Roll Train Live (2008)');
@@ -115,14 +114,23 @@ describe('library-path', () => {
 
     it('keeps a single-artist compilation under its artist', () => {
       expect(
-        albumFolder({ ...base, layout: 'perceptor', albumTitle: 'Garage Inc.' }),
+        albumFolder({
+          ...base,
+          layout: 'perceptor',
+          albumTitle: 'Garage Inc.',
+        }),
       ).toBe('Metallica/Garage Inc');
     });
 
     // Spec 154, REQ-3
     it('files an album flagged as a compilation there whatever its artist is', () => {
       expect(
-        albumFolder({ ...base, layout: 'perceptor', compilation: true, albumTitle: 'Burlesque' }),
+        albumFolder({
+          ...base,
+          layout: 'perceptor',
+          compilation: true,
+          albumTitle: 'Burlesque',
+        }),
       ).toBe('Recopilaciones/Burlesque');
     });
 
@@ -173,30 +181,134 @@ describe('library-path', () => {
       stem: string;
       prefix: string;
     }> = [
-      { layout: 'perceptor', multiDisc: false, disc: 1, position: 2, padWidth: 2, title: 'Welcome To Burlesque', stem: '02 Welcome To Burlesque', prefix: '02 ' },
-      { layout: 'perceptor', multiDisc: true, disc: 2, position: 9, padWidth: 2, title: 'Enter Sandman', stem: '2-09 Enter Sandman', prefix: '2-09 ' },
-      { layout: 'album_year', multiDisc: false, disc: 1, position: 9, padWidth: 2, title: 'Enter Sandman', stem: '09 - Enter Sandman', prefix: '09 - ' },
-      { layout: 'album_year', multiDisc: true, disc: 2, position: 9, padWidth: 2, title: 'Enter Sandman', stem: '2-09 - Enter Sandman', prefix: '2-09 - ' },
-      { layout: 'disc_folders', multiDisc: false, disc: 1, position: 9, padWidth: 2, title: 'Enter Sandman', stem: '09 - Enter Sandman', prefix: '09 - ' },
-      { layout: 'disc_folders', multiDisc: true, disc: 2, position: 9, padWidth: 2, title: 'Enter Sandman', stem: 'Disc 2/09 - Enter Sandman', prefix: '09 - ' },
-      { layout: 'perceptor', multiDisc: false, disc: 1, position: 7, padWidth: 3, title: 'Short', stem: '007 Short', prefix: '007 ' },
-      { layout: 'perceptor', multiDisc: true, disc: 1, position: 104, padWidth: 3, title: 'Long', stem: '1-104 Long', prefix: '1-104 ' },
-      { layout: 'disc_folders', multiDisc: true, disc: 3, position: 12, padWidth: 3, title: 'Deep', stem: 'Disc 3/012 - Deep', prefix: '012 - ' },
-      { layout: 'album_year', multiDisc: false, disc: 1, position: 1, padWidth: 2, title: "Rock 'N' Roll: AC/DC #1", stem: '01 - Rock N Roll ACDC 1', prefix: '01 - ' },
-      { layout: 'perceptor', multiDisc: false, disc: 1, position: 3, padWidth: 2, title: '...', stem: '03 _', prefix: '03 ' },
+      {
+        layout: 'perceptor',
+        multiDisc: false,
+        disc: 1,
+        position: 2,
+        padWidth: 2,
+        title: 'Welcome To Burlesque',
+        stem: '02 Welcome To Burlesque',
+        prefix: '02 ',
+      },
+      {
+        layout: 'perceptor',
+        multiDisc: true,
+        disc: 2,
+        position: 9,
+        padWidth: 2,
+        title: 'Enter Sandman',
+        stem: '2-09 Enter Sandman',
+        prefix: '2-09 ',
+      },
+      {
+        layout: 'album_year',
+        multiDisc: false,
+        disc: 1,
+        position: 9,
+        padWidth: 2,
+        title: 'Enter Sandman',
+        stem: '09 - Enter Sandman',
+        prefix: '09 - ',
+      },
+      {
+        layout: 'album_year',
+        multiDisc: true,
+        disc: 2,
+        position: 9,
+        padWidth: 2,
+        title: 'Enter Sandman',
+        stem: '2-09 - Enter Sandman',
+        prefix: '2-09 - ',
+      },
+      {
+        layout: 'disc_folders',
+        multiDisc: false,
+        disc: 1,
+        position: 9,
+        padWidth: 2,
+        title: 'Enter Sandman',
+        stem: '09 - Enter Sandman',
+        prefix: '09 - ',
+      },
+      {
+        layout: 'disc_folders',
+        multiDisc: true,
+        disc: 2,
+        position: 9,
+        padWidth: 2,
+        title: 'Enter Sandman',
+        stem: 'Disc 2/09 - Enter Sandman',
+        prefix: '09 - ',
+      },
+      {
+        layout: 'perceptor',
+        multiDisc: false,
+        disc: 1,
+        position: 7,
+        padWidth: 3,
+        title: 'Short',
+        stem: '007 Short',
+        prefix: '007 ',
+      },
+      {
+        layout: 'perceptor',
+        multiDisc: true,
+        disc: 1,
+        position: 104,
+        padWidth: 3,
+        title: 'Long',
+        stem: '1-104 Long',
+        prefix: '1-104 ',
+      },
+      {
+        layout: 'disc_folders',
+        multiDisc: true,
+        disc: 3,
+        position: 12,
+        padWidth: 3,
+        title: 'Deep',
+        stem: 'Disc 3/012 - Deep',
+        prefix: '012 - ',
+      },
+      {
+        layout: 'album_year',
+        multiDisc: false,
+        disc: 1,
+        position: 1,
+        padWidth: 2,
+        title: "Rock 'N' Roll: AC/DC #1",
+        stem: '01 - Rock N Roll ACDC 1',
+        prefix: '01 - ',
+      },
+      {
+        layout: 'perceptor',
+        multiDisc: false,
+        disc: 1,
+        position: 3,
+        padWidth: 2,
+        title: '...',
+        stem: '03 _',
+        prefix: '03 ',
+      },
     ];
 
-    it.each(cases)('names $layout multiDisc=$multiDisc track $disc-$position as $stem', (c) => {
-      expect(trackStem(c)).toBe(c.stem);
-      expect(heldPrefixes(c)).toEqual([c.prefix]);
-    });
+    it.each(cases)(
+      'names $layout multiDisc=$multiDisc track $disc-$position as $stem',
+      (c) => {
+        expect(trackStem(c)).toBe(c.stem);
+        expect(heldPrefixes(c)).toEqual([c.prefix]);
+      },
+    );
 
     it.each(cases)(
       'has a held prefix the $layout multiDisc=$multiDisc file name itself starts with',
       (c) => {
         const fileName = trackStem(c).split('/').pop() as string;
         for (const prefix of heldPrefixes(c)) {
-          expect(fileName.toLowerCase().startsWith(prefix.toLowerCase())).toBe(true);
+          expect(fileName.toLowerCase().startsWith(prefix.toLowerCase())).toBe(
+            true,
+          );
         }
       },
     );

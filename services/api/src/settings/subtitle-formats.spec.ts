@@ -27,17 +27,24 @@ describe('resolveAllowedSubtitleFormats', () => {
   });
 
   it('is empty when the text group is allowed with no formats checked', () => {
-    expect(resolveAllowedSubtitleFormats({ subtitles_text_formats: '' })).toEqual([]);
+    expect(
+      resolveAllowedSubtitleFormats({ subtitles_text_formats: '' }),
+    ).toEqual([]);
   });
 
   it('is empty when both groups are off', () => {
     expect(
-      resolveAllowedSubtitleFormats({ subtitles_text_enabled: 'false', subtitles_image_enabled: 'false' }),
+      resolveAllowedSubtitleFormats({
+        subtitles_text_enabled: 'false',
+        subtitles_image_enabled: 'false',
+      }),
     ).toEqual([]);
   });
 
   it('adds no image ids while the image row is missing', () => {
-    expect(resolveAllowedSubtitleFormats({ subtitles_text_enabled: 'true' })).toEqual(TEXT);
+    expect(
+      resolveAllowedSubtitleFormats({ subtitles_text_enabled: 'true' }),
+    ).toEqual(TEXT);
   });
 
   it('lists text ids then image ids when both groups are on', () => {
@@ -52,7 +59,10 @@ describe('resolveAllowedSubtitleFormats', () => {
 
   it('uses the full image catalog when the image group is on and its list row is missing', () => {
     expect(
-      resolveAllowedSubtitleFormats({ subtitles_text_enabled: 'false', subtitles_image_enabled: 'true' }),
+      resolveAllowedSubtitleFormats({
+        subtitles_text_enabled: 'false',
+        subtitles_image_enabled: 'true',
+      }),
     ).toEqual(['pgs', 'vobsub', 'dvb']);
   });
 
@@ -67,10 +77,10 @@ describe('resolveAllowedSubtitleFormats', () => {
   });
 
   it('returns ids in catalog order regardless of stored order', () => {
-    expect(resolveAllowedSubtitleFormats({ subtitles_text_formats: 'mov_text, srt,ass' })).toEqual([
-      'srt',
-      'ass',
-      'mov_text',
-    ]);
+    expect(
+      resolveAllowedSubtitleFormats({
+        subtitles_text_formats: 'mov_text, srt,ass',
+      }),
+    ).toEqual(['srt', 'ass', 'mov_text']);
   });
 });

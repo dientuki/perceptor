@@ -21,7 +21,11 @@ export class MusicCompilationService {
     private readonly trackArtists: TrackArtistLinksService,
   ) {}
 
-  async set(albumId: number, compilation: boolean, userId: string): Promise<MusicAlbum> {
+  async set(
+    albumId: number,
+    compilation: boolean,
+    userId: string,
+  ): Promise<MusicAlbum> {
     await this.capabilities.assertMusicEnabled();
     const owned = Number.isInteger(albumId)
       ? await this.prisma.musicAlbum.findFirst({
@@ -37,11 +41,15 @@ export class MusicCompilationService {
         where: { id: albumId },
         select: { compilation: true },
       });
-      if (album.compilation === compilation) return { changed: false, itemIds: [] };
+      if (album.compilation === compilation)
+        return { changed: false, itemIds: [] };
 
       const busy = await this.retags.busyReason(tx, albumId);
       if (busy !== null) throw i18nError.conflict(busy);
-      await tx.musicAlbum.update({ where: { id: albumId }, data: { compilation } });
+      await tx.musicAlbum.update({
+        where: { id: albumId },
+        data: { compilation },
+      });
 
       // Spec 154, REQ-7
       const filed = await tx.musicTrack.count({

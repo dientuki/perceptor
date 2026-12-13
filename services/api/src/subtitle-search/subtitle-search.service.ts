@@ -96,7 +96,9 @@ export class SubtitleSearchService {
     // Spec 118, REQ-12
     const wanted = attempt.search.wantedVariants;
     const variantIso3s =
-      wanted === null ? new Set<string>() : await this.languages.regionalVariantIso3s();
+      wanted === null
+        ? new Set<string>()
+        : await this.languages.regionalVariantIso3s();
     return {
       id,
       filePath,

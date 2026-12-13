@@ -1,7 +1,11 @@
 jest.mock('@tus/server', () => ({ Server: class {} }));
 jest.mock('@tus/file-store', () => ({ FileStore: class {} }));
 
-import { AcquireMoviesTask, buildMovieQuery, MAX_MOVIES_PER_RUN } from './acquire-movies.task';
+import {
+  AcquireMoviesTask,
+  buildMovieQuery,
+  MAX_MOVIES_PER_RUN,
+} from './acquire-movies.task';
 
 // This suite defends against the ways the daily film sweep can go wrong with no error anywhere:
 // a film already downloading or completed gets a second source, the per-run cap lets a backlog
@@ -11,7 +15,11 @@ import { AcquireMoviesTask, buildMovieQuery, MAX_MOVIES_PER_RUN } from './acquir
 // an idle install still hits the indexer, and opted-out films fill the cap ahead of a wanted one. Each case is written to fail when its rule is removed.
 describe('AcquireMoviesTask', () => {
   const NOW = new Date('2026-09-26T15:30:00.000Z');
-  const context = { languageRequirement: null, preferredGroups: [], allowCinemaReleases: true };
+  const context = {
+    languageRequirement: null,
+    preferredGroups: [],
+    allowCinemaReleases: true,
+  };
 
   let prisma: { movie: { findMany: jest.Mock } };
   let indexer: { searchRanked: jest.Mock };
@@ -77,9 +85,12 @@ describe('AcquireMoviesTask', () => {
   afterEach(() => jest.useRealTimers());
 
   it('builds the query with the cleaned title and release year, none when the date is null', () => {
-    expect(buildMovieQuery('Film: The  Sequel!', new Date('2026-08-01T00:00:00.000Z'))).toBe(
-      'Film The Sequel 2026',
-    );
+    expect(
+      buildMovieQuery(
+        'Film: The  Sequel!',
+        new Date('2026-08-01T00:00:00.000Z'),
+      ),
+    ).toBe('Film The Sequel 2026');
     expect(buildMovieQuery('Film: The  Sequel!', null)).toBe('Film The Sequel');
   });
 
@@ -113,7 +124,9 @@ describe('AcquireMoviesTask', () => {
         [...optedOut, wanted].filter(
           (row) =>
             args.where.users.some.autoAcquire === undefined ||
-            (row as unknown as { users: Array<{ autoAcquire: boolean }> }).users.some(
+            (
+              row as unknown as { users: Array<{ autoAcquire: boolean }> }
+            ).users.some(
               (u) => u.autoAcquire === args.where.users.some.autoAcquire,
             ),
         ),
@@ -158,9 +171,7 @@ describe('AcquireMoviesTask', () => {
     expect(MAX_MOVIES_PER_RUN).toBe(20);
     expect(indexer.searchRanked).toHaveBeenCalledTimes(20);
     const attachedIds = movies.addTorrentToMovie.mock.calls.map((c) => c[0]);
-    expect(attachedIds).toEqual(
-      Array.from({ length: 20 }, (_, i) => 25 - i),
-    );
+    expect(attachedIds).toEqual(Array.from({ length: 20 }, (_, i) => 25 - i));
     expect(result.itemsProcessed).toBe(20);
   });
 
@@ -206,7 +217,9 @@ describe('AcquireMoviesTask', () => {
 
   it('does not rethrow when every film was skipped for lack of a candidate', async () => {
     prisma.movie.findMany.mockResolvedValue([film(1), film(2)]);
-    indexer.searchRanked.mockResolvedValue([{ ...candidateRow(), candidateRank: 2 }]);
+    indexer.searchRanked.mockResolvedValue([
+      { ...candidateRow(), candidateRank: 2 },
+    ]);
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 0 });
     expect(movies.addTorrentToMovie).not.toHaveBeenCalled();
   });

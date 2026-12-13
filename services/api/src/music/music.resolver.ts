@@ -68,39 +68,68 @@ export class MusicResolver {
     @CurrentUser() principal: AuthPrincipal,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.newReleases.setAutoAcquire(albumId, callerId(principal), enabled);
+    return this.newReleases.setAutoAcquire(
+      albumId,
+      callerId(principal),
+      enabled,
+    );
   }
 
   @Query(() => MusicSearchResults, { name: 'searchMusic' })
-  async searchMusic(@Args('query') query: string, @CurrentUser() principal: AuthPrincipal) {
+  async searchMusic(
+    @Args('query') query: string,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     await this.capabilities.assertMusicEnabled();
     return this.search.search(query, callerId(principal));
   }
 
   @Query(() => MusicLibraryPage, { name: 'musicLibraryPage' })
   async musicLibraryPage(
-    @Args('view', { type: () => MusicLibraryView, defaultValue: MusicLibraryView.ALBUMS })
+    @Args('view', {
+      type: () => MusicLibraryView,
+      defaultValue: MusicLibraryView.ALBUMS,
+    })
     view: MusicLibraryView,
-    @Args('sort', { type: () => MusicAlbumSort, defaultValue: MusicAlbumSort.ARTIST })
+    @Args('sort', {
+      type: () => MusicAlbumSort,
+      defaultValue: MusicAlbumSort.ARTIST,
+    })
     sort: MusicAlbumSort,
-    @Args('genre', { type: () => String, nullable: true }) genre: string | null | undefined,
+    @Args('genre', { type: () => String, nullable: true })
+    genre: string | null | undefined,
     @Args('page', { type: () => Int, defaultValue: 1 }) page: number,
     @Args('pageSize', { type: () => Int, defaultValue: 24 }) pageSize: number,
-    @Args('search', { type: () => String, nullable: true }) search: string | null | undefined,
+    @Args('search', { type: () => String, nullable: true })
+    search: string | null | undefined,
     @CurrentUser() principal: AuthPrincipal,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.library.page(callerId(principal), view, sort, genre, page, pageSize, search);
+    return this.library.page(
+      callerId(principal),
+      view,
+      sort,
+      genre,
+      page,
+      pageSize,
+      search,
+    );
   }
 
   @Query(() => MusicArtist, { name: 'musicArtist', nullable: true })
-  async musicArtist(@Args('id', { type: () => Int }) id: number, @CurrentUser() principal: AuthPrincipal) {
+  async musicArtist(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     await this.capabilities.assertMusicEnabled();
     return this.library.findArtist(id, callerId(principal));
   }
 
   @Query(() => MusicAlbum, { name: 'musicAlbum', nullable: true })
-  async musicAlbum(@Args('id', { type: () => Int }) id: number, @CurrentUser() principal: AuthPrincipal) {
+  async musicAlbum(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     await this.capabilities.assertMusicEnabled();
     return this.library.findAlbum(id, callerId(principal));
   }
@@ -124,10 +153,14 @@ export class MusicResolver {
     @Args('mbid', { type: () => String, nullable: true }) mbid?: string | null,
     @Args('source', { type: () => MusicCatalogSource, nullable: true })
     source?: MusicCatalogSource | null,
-    @Args('sourceId', { type: () => String, nullable: true }) sourceId?: string | null,
+    @Args('sourceId', { type: () => String, nullable: true })
+    sourceId?: string | null,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.registration.addArtistByReference({ mbid, source, sourceId }, callerId(principal));
+    return this.registration.addArtistByReference(
+      { mbid, source, sourceId },
+      callerId(principal),
+    );
   }
 
   @Mutation(() => MusicArtist, {
@@ -153,10 +186,14 @@ export class MusicResolver {
     @Args('mbid', { type: () => String, nullable: true }) mbid?: string | null,
     @Args('source', { type: () => MusicCatalogSource, nullable: true })
     source?: MusicCatalogSource | null,
-    @Args('sourceId', { type: () => String, nullable: true }) sourceId?: string | null,
+    @Args('sourceId', { type: () => String, nullable: true })
+    sourceId?: string | null,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.registration.addAlbumByReference({ mbid, source, sourceId }, callerId(principal));
+    return this.registration.addAlbumByReference(
+      { mbid, source, sourceId },
+      callerId(principal),
+    );
   }
 
   @Mutation(() => MusicAlbum, {
@@ -167,9 +204,12 @@ export class MusicResolver {
   async setMusicAlbumEdition(
     @Args('albumId', { type: () => Int }) albumId: number,
     @CurrentUser() principal: AuthPrincipal,
-    @Args('editionMbid', { type: () => String, nullable: true }) editionMbid?: string | null,
-    @Args('editionSourceId', { type: () => String, nullable: true }) editionSourceId?: string | null,
-    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false }) force?: boolean | null,
+    @Args('editionMbid', { type: () => String, nullable: true })
+    editionMbid?: string | null,
+    @Args('editionSourceId', { type: () => String, nullable: true })
+    editionSourceId?: string | null,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false })
+    force?: boolean | null,
   ) {
     await this.capabilities.assertMusicEnabled();
     return this.library.setEdition(
@@ -181,12 +221,18 @@ export class MusicResolver {
   }
 
   @Mutation(() => TitleRemoval, { name: 'removeMusicArtist' })
-  async removeMusicArtist(@Args('id', { type: () => Int }) id: number, @CurrentUser() principal: AuthPrincipal) {
+  async removeMusicArtist(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     return this.library.removeArtist(id, callerId(principal));
   }
 
   @Mutation(() => TitleRemoval, { name: 'removeMusicAlbum' })
-  async removeMusicAlbum(@Args('id', { type: () => Int }) id: number, @CurrentUser() principal: AuthPrincipal) {
+  async removeMusicAlbum(
+    @Args('id', { type: () => Int }) id: number,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
     return this.library.removeAlbum(id, callerId(principal));
   }
 

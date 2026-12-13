@@ -23,19 +23,29 @@ export class CalendarService {
     private readonly musicLibraryService: MusicLibraryService,
   ) {}
 
-  async list(userId: string, from: string, to: string): Promise<CalendarEntry[]> {
+  async list(
+    userId: string,
+    from: string,
+    to: string,
+  ): Promise<CalendarEntry[]> {
     const range = parseCalendarRange(from, to);
     const capabilities = await this.mediaCapabilitiesService.read();
     const entries: CalendarEntry[] = [];
 
     if (capabilities.moviesEnabled) {
-      const movies = await this.moviesService.findReleasedBetween(userId, range.from, range.toExclusive);
+      const movies = await this.moviesService.findReleasedBetween(
+        userId,
+        range.from,
+        range.toExclusive,
+      );
       for (const movie of movies) {
         if (movie.isShort && !capabilities.shortsEnabled) continue;
         // Spec 093, REQ-6
         for (const item of movieReleaseDays(movie, range)) {
           entries.push({
-            kind: movie.isShort ? CalendarEntryKind.SHORT : CalendarEntryKind.MOVIE,
+            kind: movie.isShort
+              ? CalendarEntryKind.SHORT
+              : CalendarEntryKind.MOVIE,
             mediaId: movie.id,
             title: movie.title,
             date: item.date,
@@ -47,7 +57,11 @@ export class CalendarService {
     }
 
     if (capabilities.showsEnabled) {
-      const rows = await this.showsService.findEpisodesReleasedBetween(userId, range.from, range.toExclusive);
+      const rows = await this.showsService.findEpisodesReleasedBetween(
+        userId,
+        range.from,
+        range.toExclusive,
+      );
       for (const group of groupEpisodes(rows)) {
         entries.push({
           kind: CalendarEntryKind.EPISODES,

@@ -20,7 +20,10 @@ export class MediaSearchService {
     private readonly capabilities: MediaCapabilitiesService,
   ) {}
 
-  async searchAll(query: string, userId: string): Promise<MediaSearchResultEntity[]> {
+  async searchAll(
+    query: string,
+    userId: string,
+  ): Promise<MediaSearchResultEntity[]> {
     if (!query.trim()) return [];
 
     const enabledTypes = await this.capabilities.enabledTypes();
@@ -31,7 +34,9 @@ export class MediaSearchService {
     const rows = await this.tmdb.searchMulti(query);
 
     // Spec 045, REQ-10
-    const enabledRows = rows.filter((row) => (enabledTypes as string[]).includes(row.type));
+    const enabledRows = rows.filter((row) =>
+      (enabledTypes as string[]).includes(row.type),
+    );
 
     // Group the catalog-ordered rows by type so each group can be handed to
     // the one service that owns that type's cache key and Prisma model.
@@ -48,7 +53,9 @@ export class MediaSearchService {
     // Spec 026, NFR-3
     const enrichedByKey = new Map<string, MediaSearchResultEntity>();
     for (const [type, group] of groups) {
-      const enriched = await this.dispatch.resolve(type).cacheAndEnrich(group, userId);
+      const enriched = await this.dispatch
+        .resolve(type)
+        .cacheAndEnrich(group, userId);
       for (const item of enriched) {
         enrichedByKey.set(`${type}:${item.id}`, item);
       }

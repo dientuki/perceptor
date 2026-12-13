@@ -1,7 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { existsSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import {
+  dirname,
+  isAbsolute,
+  join,
+  normalize,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { i18nError } from '@/i18n/i18n-error';
 import { MediaRoot } from './entities/media-root.entity';
@@ -24,7 +32,10 @@ export class MediaRootsService {
     return this.getRootConfig(rootId).hostPath;
   }
 
-  containerToHostPath(rootId: string, containerAbsolutePath: string): string | null {
+  containerToHostPath(
+    rootId: string,
+    containerAbsolutePath: string,
+  ): string | null {
     const root = this.getRootConfig(rootId);
 
     if (!isAbsolute(root.hostPath)) {
@@ -38,7 +49,10 @@ export class MediaRootsService {
       return null;
     }
 
-    return join(root.hostPath, relative(root.containerPath, containerAbsolutePath));
+    return join(
+      root.hostPath,
+      relative(root.containerPath, containerAbsolutePath),
+    );
   }
 
   // Spec 101, REQ-13
@@ -93,7 +107,9 @@ export class MediaRootsService {
     try {
       const realRoot = await realpath(root.containerPath);
       const realAncestor = await this.realpathOfDeepestExisting(absolutePath);
-      return realAncestor === realRoot || realAncestor.startsWith(realRoot + sep);
+      return (
+        realAncestor === realRoot || realAncestor.startsWith(realRoot + sep)
+      );
     } catch {
       return false;
     }
@@ -114,7 +130,7 @@ export class MediaRootsService {
   // segments that DO exist is a symlink escaping the root.
   private async realpathOfDeepestExisting(path: string): Promise<string> {
     let current = path;
-    // eslint-disable-next-line no-constant-condition
+
     while (true) {
       try {
         await stat(current);
@@ -149,7 +165,10 @@ export class MediaRootsService {
 
     if (!existsSync(root.containerPath)) {
       const envVar = `HOST_${root.id === 'downloads' ? 'DOWNLOADS' : 'DESTINATIONS'}_DIR`;
-      throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_NOT_MOUNTED, { label: root.label, envVar });
+      throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_NOT_MOUNTED, {
+        label: root.label,
+        envVar,
+      });
     }
 
     if (typeof relPath !== 'string' || relPath.includes('\0')) {
@@ -187,10 +206,15 @@ export class MediaRootsService {
       try {
         stats = await stat(candidate);
       } catch {
-        throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_FOLDER_NOT_FOUND, { path: relPath, label: root.label });
+        throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_FOLDER_NOT_FOUND, {
+          path: relPath,
+          label: root.label,
+        });
       }
       if (!stats.isDirectory()) {
-        throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_NOT_A_FOLDER, { path: relPath });
+        throw i18nError.badRequest(ERROR_KEYS.MEDIA_ROOT_NOT_A_FOLDER, {
+          path: relPath,
+        });
       }
     }
 

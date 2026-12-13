@@ -37,6 +37,15 @@ export interface MusicTrackDownload {
   retryable: boolean;
   // Spec 157, REQ-8
   filingHeldUntil: string | null;
+  // Spec 165, REQ-3 REQ-11
+  trackDurationMs: number | null;
+  matchedByHand: boolean;
+}
+
+// Spec 165, REQ-2 REQ-3
+export interface MusicUnmatchedFile {
+  path: string;
+  durationMs: number | null;
 }
 
 export interface Download {
@@ -89,6 +98,8 @@ export interface Download {
   // Spec 131, REQ-6 REQ-8
   awaitingFileSelection: boolean;
   unmatchedFiles: string[];
+  // Spec 165, REQ-2
+  assignableFiles: MusicUnmatchedFile[];
   // Spec 132, REQ-8
   sharedWithAlbums: string[];
 }

@@ -23,14 +23,19 @@ export class MusicTrackArtistsBackfillService implements OnApplicationBootstrap 
 
   onApplicationBootstrap(): void {
     void this.run().catch((error: unknown) => {
-      this.logger.warn(`Track artists backfill failed: ${(error as Error).message}`);
+      this.logger.warn(
+        `Track artists backfill failed: ${(error as Error).message}`,
+      );
     });
   }
 
   async run(): Promise<void> {
     await this.fillCreditedArtists();
     const unlinked = await this.prisma.musicAlbum.findMany({
-      where: { compilation: true, tracks: { none: { trackArtists: { some: {} } } } },
+      where: {
+        compilation: true,
+        tracks: { none: { trackArtists: { some: {} } } },
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
     });
@@ -46,7 +51,12 @@ export class MusicTrackArtistsBackfillService implements OnApplicationBootstrap 
     for (const album of albums) {
       const tracks = await this.prisma.musicTrack.findMany({
         where: { albumId: album.id },
-        select: { id: true, artistCredit: true, artistMbids: true, creditedArtists: true },
+        select: {
+          id: true,
+          artistCredit: true,
+          artistMbids: true,
+          creditedArtists: true,
+        },
       });
       for (const track of tracks) {
         if (parseCreditedArtists(track.creditedArtists).length > 0) continue;
@@ -78,16 +88,26 @@ export class MusicTrackArtistsBackfillService implements OnApplicationBootstrap 
       });
       return mbids.flatMap((mbid) => {
         const row = rows.find((candidate) => candidate.mbid === mbid);
-        return row ? [{ name: row.name, mbid, source: musicBrainz, sourceId: mbid }] : [];
+        return row
+          ? [{ name: row.name, mbid, source: musicBrainz, sourceId: mbid }]
+          : [];
       });
     }
     const credit = track.artistCredit?.trim() ?? '';
     if (mbids.length === 1) {
       return credit === ''
         ? []
-        : [{ name: credit, mbid: mbids[0], source: musicBrainz, sourceId: mbids[0] }];
+        : [
+            {
+              name: credit,
+              mbid: mbids[0],
+              source: musicBrainz,
+              sourceId: mbids[0],
+            },
+          ];
     }
-    if (source === MusicCatalogSource.SPOTIFY && credit.includes(', ')) return [];
+    if (source === MusicCatalogSource.SPOTIFY && credit.includes(', '))
+      return [];
     return wholeCredit(credit, source, null);
   }
 }

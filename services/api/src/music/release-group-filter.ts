@@ -7,6 +7,8 @@ const NON_MUSIC_SECONDARY_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 // Spec 125, REQ-6
-export function isMusicReleaseGroup(secondaryTypes: readonly string[]): boolean {
+export function isMusicReleaseGroup(
+  secondaryTypes: readonly string[],
+): boolean {
   return !secondaryTypes.some((type) => NON_MUSIC_SECONDARY_TYPES.has(type));
 }

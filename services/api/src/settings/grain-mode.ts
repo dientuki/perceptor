@@ -17,5 +17,7 @@ export function resolveEffectiveGrainMode(
 
   // 092-film-grain-optimization: `=== 'true'`, never `!== 'false'` — an
   // absent or hand-edited row must read as off, the `shorts_enabled` idiom.
-  return settingsMap['grain_auto_enabled'] === 'true' ? EffectiveGrainMode.AUTO : EffectiveGrainMode.OFF;
+  return settingsMap['grain_auto_enabled'] === 'true'
+    ? EffectiveGrainMode.AUTO
+    : EffectiveGrainMode.OFF;
 }

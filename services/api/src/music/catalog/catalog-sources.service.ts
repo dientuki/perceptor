@@ -6,7 +6,10 @@ import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { RequestPriority } from '@/clients/request-gate';
 import { SettingsService } from '@/settings/settings.service';
-import { catalogArtistFromMusicBrainz, catalogSummaryFromMusicBrainz } from './from-musicbrainz';
+import {
+  catalogArtistFromMusicBrainz,
+  catalogSummaryFromMusicBrainz,
+} from './from-musicbrainz';
 import {
   CatalogAlbumDetail,
   CatalogAlbumSummary,
@@ -40,7 +43,8 @@ export class CatalogSourcesService {
     ) {
       sources.push(MusicCatalogSource.DISCOGS);
     }
-    if (map['music_catalog_itunes_enabled'] !== 'false') sources.push(MusicCatalogSource.ITUNES);
+    if (map['music_catalog_itunes_enabled'] !== 'false')
+      sources.push(MusicCatalogSource.ITUNES);
     return sources;
   }
 
@@ -49,7 +53,10 @@ export class CatalogSourcesService {
   }
 
   // Spec 140, REQ-4
-  async search(source: MusicCatalogSource, query: string): Promise<CatalogSearchResult> {
+  async search(
+    source: MusicCatalogSource,
+    query: string,
+  ): Promise<CatalogSearchResult> {
     if (source === MusicCatalogSource.MUSICBRAINZ) {
       const [artists, groups] = await Promise.all([
         this.musicBrainz.searchArtists(query),
@@ -75,7 +82,9 @@ export class CatalogSourcesService {
     storefront?: string,
   ): Promise<CatalogArtist> {
     if (source === MusicCatalogSource.MUSICBRAINZ) {
-      return catalogArtistFromMusicBrainz(await this.musicBrainz.artist(sourceId));
+      return catalogArtistFromMusicBrainz(
+        await this.musicBrainz.artist(sourceId),
+      );
     }
     if (source === MusicCatalogSource.ITUNES) {
       return this.itunes.artist(sourceId, priority, storefront);
@@ -90,7 +99,9 @@ export class CatalogSourcesService {
     priority?: RequestPriority,
   ): Promise<CatalogArtist[]> {
     if (source === MusicCatalogSource.MUSICBRAINZ) {
-      return (await this.musicBrainz.searchArtists(name)).map(catalogArtistFromMusicBrainz);
+      return (await this.musicBrainz.searchArtists(name)).map(
+        catalogArtistFromMusicBrainz,
+      );
     }
     return this.external(source).searchArtists(name, priority);
   }

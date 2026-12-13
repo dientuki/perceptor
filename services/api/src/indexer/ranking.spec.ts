@@ -52,7 +52,10 @@ describe('rankTorrentResults', () => {
     const input = [
       release('Show.S01E01.1080p.WEB-DL.x264-GRP'),
       release('Show.S01E01.1080p.WEB-DL.AV1-GRP'),
-      release('Show.S01E01.1080p.WEB-DL.x264-DEAD', { seeders: 0, leechers: 2 }),
+      release('Show.S01E01.1080p.WEB-DL.x264-DEAD', {
+        seeders: 0,
+        leechers: 2,
+      }),
       release('Show.S01E01.1080p.AI.Upscale.WEB-DL.x264-GRP'),
     ];
 
@@ -105,9 +108,9 @@ describe('rankTorrentResults', () => {
   it('lifts a veto whose word belongs to the title being searched', () => {
     const input = [release('Grown.Ups.2010.1080p.BluRay.x264-GRP')];
 
-    expect(
-      rankTorrentResults(input, UNARMED).map((r) => r.candidate),
-    ).toEqual([false]);
+    expect(rankTorrentResults(input, UNARMED).map((r) => r.candidate)).toEqual([
+      false,
+    ]);
     expect(
       rankTorrentResults(input, { ...UNARMED, mediaTitle: 'Grown Ups' }).map(
         (r) => r.candidate,
@@ -118,8 +121,12 @@ describe('rankTorrentResults', () => {
   it('lifts the AI prefix for a title spelled with dotted initials', () => {
     const out = rankTorrentResults(
       [
-        release('A.I.Artificial.Intelligence.2001.1080p.AI.Enhanced.BluRay.x264-GRP'),
-        release('AI.Artificial.Intelligence.2001.1080p.AI.Upscale.BluRay.x264-GRP'),
+        release(
+          'A.I.Artificial.Intelligence.2001.1080p.AI.Enhanced.BluRay.x264-GRP',
+        ),
+        release(
+          'AI.Artificial.Intelligence.2001.1080p.AI.Upscale.BluRay.x264-GRP',
+        ),
       ],
       { ...UNARMED, mediaTitle: 'A.I. Artificial Intelligence' },
     );
@@ -171,13 +178,18 @@ describe('rankTorrentResults', () => {
     const out = rankTorrentResults(
       [
         release('Show.S01E01.1080p.WEB-DL.AV1-GRP'),
-        release('Show.S01E01.1080p.WEB-DL.VP9-GRP', { seeders: 0, leechers: 0 }),
+        release('Show.S01E01.1080p.WEB-DL.VP9-GRP', {
+          seeders: 0,
+          leechers: 0,
+        }),
       ],
       UNARMED,
     );
 
     expect(out).toHaveLength(2);
-    expect(out.every((r) => !r.candidate && r.candidateRank === null)).toBe(true);
+    expect(out.every((r) => !r.candidate && r.candidateRank === null)).toBe(
+      true,
+    );
     expect(rankTorrentResults([], UNARMED)).toEqual([]);
   });
 
@@ -207,7 +219,9 @@ describe('rankTorrentResults', () => {
   it('ranks source above codec, audio and size', () => {
     const titles = ordered(
       [
-        release('Show.S01E01.1080p.WEBRip.x265.TrueHD.Atmos-GRP', { size: 9_000 }),
+        release('Show.S01E01.1080p.WEBRip.x265.TrueHD.Atmos-GRP', {
+          size: 9_000,
+        }),
         release('Show.S01E01.1080p.WEB-DL.x264-GRP', { size: 1 }),
       ],
       UNARMED,
@@ -275,7 +289,10 @@ describe('rankTorrentResults', () => {
       .filter((r) => r.candidate)
       .sort((a, b) => a.candidateRank! - b.candidateRank!);
 
-    expect(candidates.map((r) => r.title)).toEqual([untagged.title, x265.title]);
+    expect(candidates.map((r) => r.title)).toEqual([
+      untagged.title,
+      x265.title,
+    ]);
     expect(candidates.every((r) => r.ranking.codecLabel === 'HEVC')).toBe(true);
     expect(out.find((r) => r.title === x264.title)?.candidate).toBe(false);
   });
@@ -285,14 +302,19 @@ describe('rankTorrentResults', () => {
     const remux = release('Movie.2026.2160p.UHD.BluRay.Remux.x265-GRP', {
       size: 40_000,
     });
-    const bluray = release('Movie.2026.2160p.BluRay.x265-GRP', { size: 30_000 });
+    const bluray = release('Movie.2026.2160p.BluRay.x265-GRP', {
+      size: 30_000,
+    });
 
     const out = rankTorrentResults([avc, remux, bluray], UNARMED);
 
     expect(out.find((r) => r.title === avc.title)?.candidate).toBe(false);
-    expect(out.filter((r) => r.candidate).map((r) => r.title).sort()).toEqual(
-      [remux.title, bluray.title].sort(),
-    );
+    expect(
+      out
+        .filter((r) => r.candidate)
+        .map((r) => r.title)
+        .sort(),
+    ).toEqual([remux.title, bluray.title].sort());
   });
 
   it('labels an untagged 2160p row HEVC and an untagged 1080p row — in one list (AC-26)', () => {
@@ -304,9 +326,7 @@ describe('rankTorrentResults', () => {
     expect(out.find((r) => r.title === uhd.title)?.ranking.codecLabel).toBe(
       'HEVC',
     );
-    expect(out.find((r) => r.title === hd.title)?.ranking.codecLabel).toBe(
-      '—',
-    );
+    expect(out.find((r) => r.title === hd.title)?.ranking.codecLabel).toBe('—');
   });
 
   it('falls back to 1080p rather than emptying the set when every 2160p row is x264 (AC-27)', () => {
@@ -335,9 +355,7 @@ describe('rankTorrentResults', () => {
 
     expect(out.find((r) => r.title === av1.title)?.candidate).toBe(false);
     expect(candidates.map((r) => r.title)).toEqual([honest.title]);
-    expect(candidates.every((r) => r.ranking.codecLabel === 'HEVC')).toBe(
-      true,
-    );
+    expect(candidates.every((r) => r.ranking.codecLabel === 'HEVC')).toBe(true);
   });
 
   it('orders x264, untagged, x265 at 1080p BluRay whatever the sizes (AC-23)', () => {
@@ -372,7 +390,10 @@ describe('rankTorrentResults', () => {
 
     const seeded = release('Show.S01E01.1080p.WEB-DL.x264-C', { seeders: 50 });
     const lean = release('Show.S01E01.1080p.WEB-DL.x264-D', { seeders: 5 });
-    expect(ordered([lean, seeded], UNARMED)).toEqual([seeded.title, lean.title]);
+    expect(ordered([lean, seeded], UNARMED)).toEqual([
+      seeded.title,
+      lean.title,
+    ]);
 
     const fewer = release('Show.S01E01.1080p.WEB-DL.x264-E', { leechers: 1 });
     const more = release('Show.S01E01.1080p.WEB-DL.x264-F', { leechers: 9 });
@@ -380,7 +401,10 @@ describe('rankTorrentResults', () => {
 
     const first = release('Show.S01E01.1080p.WEB-DL.x264-G');
     const second = release('Show.S01E01.1080p.WEB-DL.x264-H');
-    expect(ordered([first, second], UNARMED)).toEqual([first.title, second.title]);
+    expect(ordered([first, second], UNARMED)).toEqual([
+      first.title,
+      second.title,
+    ]);
   });
 
   it('gives candidateRank 1 to the row the comparator sorts first', () => {
@@ -451,12 +475,19 @@ describe('rankTorrentResults', () => {
   });
 
   it('still prefers the language match between two disc sources', () => {
-    const english = release('Movie.2026.1080p.UHD.BluRay.Remux-GRP', { size: 9_000 });
-    const spanish = release('Movie.2026.1080p.UHD.BluRay.Remux.Castellano-GRP', {
-      size: 1_000,
+    const english = release('Movie.2026.1080p.UHD.BluRay.Remux-GRP', {
+      size: 9_000,
     });
+    const spanish = release(
+      'Movie.2026.1080p.UHD.BluRay.Remux.Castellano-GRP',
+      {
+        size: 1_000,
+      },
+    );
 
-    expect(ordered([english, spanish], spanishRequired())[0]).toBe(spanish.title);
+    expect(ordered([english, spanish], spanishRequired())[0]).toBe(
+      spanish.title,
+    );
   });
 
   it('does not match a language token inside a longer word', () => {
@@ -484,9 +515,12 @@ describe('rankTorrentResults', () => {
     const tagged = release('Movie.2014.UHD.BDRemux.2160p.HDR10-GRP', {
       size: 40_000,
     });
-    const untagged = release('Movie.2014.2160p.PROPER.IMAX.REMUX.DV.HDR10-GRP', {
-      size: 90_000,
-    });
+    const untagged = release(
+      'Movie.2014.2160p.PROPER.IMAX.REMUX.DV.HDR10-GRP',
+      {
+        size: 90_000,
+      },
+    );
 
     const out = rankTorrentResults([tagged, untagged], UNARMED);
 
@@ -535,9 +569,9 @@ describe('rankTorrentResults', () => {
       [taggedRemux.title, untaggedRemux.title].sort(),
     );
     expect(candidates).toHaveLength(2);
-    expect(
-      new Set(candidates.map((r) => r.ranking.resolutionTier)),
-    ).toEqual(new Set([5]));
+    expect(new Set(candidates.map((r) => r.ranking.resolutionTier))).toEqual(
+      new Set([5]),
+    );
     expect(candidates.map((r) => r.ranking.sourceRank).sort()).toEqual([8, 8]);
   });
 
@@ -580,8 +614,8 @@ describe('rankTorrentResults', () => {
     expect(
       rankTorrentResults(input, { ...UNARMED, minSourceRank: null }),
     ).toEqual(baseline);
-    expect(
-      rankTorrentResults(input, { ...UNARMED, minSourceRank: 0 }),
-    ).toEqual(baseline);
+    expect(rankTorrentResults(input, { ...UNARMED, minSourceRank: 0 })).toEqual(
+      baseline,
+    );
   });
 });

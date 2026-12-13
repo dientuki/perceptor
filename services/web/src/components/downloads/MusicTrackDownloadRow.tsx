@@ -66,6 +66,11 @@ export default function MusicTrackDownloadRow({
     <tr className="bg-gray-50/50 dark:bg-white/[0.02]">
       <td className="py-2 pr-4 pl-10 text-gray-700 dark:text-gray-300">
         <span>{trackLabel}</span>
+        {track.matchedByHand && (
+          <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-theme-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">
+            {t("handMatched")}
+          </span>
+        )}
         {track.filingHeldUntil && (
           <div className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
             {t("filingHeld", { time: formatTime(track.filingHeldUntil) })}

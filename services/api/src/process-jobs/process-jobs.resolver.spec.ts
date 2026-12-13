@@ -14,7 +14,12 @@ import type { AuthPrincipal } from '@/auth/auth.types';
 // and burn its recovery allowance, and nothing else in the stack would ever
 // notice or log an error.
 describe('ProcessJobsResolver.encodeWorkerStarted', () => {
-  const userPrincipal: AuthPrincipal = { type: 'user', id: 'u1', username: 'alice', jti: 'session-1' };
+  const userPrincipal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
   const servicePrincipal: AuthPrincipal = { type: 'service', name: 'worker' };
 
   const buildResolver = () => {
@@ -38,13 +43,17 @@ describe('ProcessJobsResolver.encodeWorkerStarted', () => {
     }
 
     expect(caught).toBeInstanceOf(UnauthorizedException);
-    expect(caught).toMatchObject({ response: { i18n: { key: ERROR_KEYS.AUTH_UNAUTHENTICATED } } });
+    expect(caught).toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.AUTH_UNAUTHENTICATED } },
+    });
     expect(processJobsService.reconcileOrphanedEncodes).not.toHaveBeenCalled();
   });
 
   it('delegates to the service and returns its count for a service principal', async () => {
     const { resolver, processJobsService } = buildResolver();
-    (processJobsService.reconcileOrphanedEncodes as jest.Mock).mockResolvedValue(3);
+    (
+      processJobsService.reconcileOrphanedEncodes as jest.Mock
+    ).mockResolvedValue(3);
 
     const result = await resolver.encodeWorkerStarted(servicePrincipal);
 

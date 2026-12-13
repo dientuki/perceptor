@@ -16,14 +16,26 @@ export class MusicAlbumResolver {
 
   // Spec 155, REQ-3
   @ResolveField(() => Boolean)
-  async autoAcquire(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
-    return this.newReleases.autoAcquireOf(album.id, principal.type === 'user' ? principal.id : '');
+  async autoAcquire(
+    @Parent() album: MusicAlbum,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return this.newReleases.autoAcquireOf(
+      album.id,
+      principal.type === 'user' ? principal.id : '',
+    );
   }
 
   // Spec 155, REQ-1
   @ResolveField(() => Boolean)
-  async isNewRelease(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
-    return this.newReleases.isNewReleaseFor(album, principal.type === 'user' ? principal.id : '');
+  async isNewRelease(
+    @Parent() album: MusicAlbum,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return this.newReleases.isNewReleaseFor(
+      album,
+      principal.type === 'user' ? principal.id : '',
+    );
   }
 
   @ResolveField(() => MusicArtist)
@@ -32,14 +44,26 @@ export class MusicAlbumResolver {
   }
 
   @ResolveField(() => Boolean)
-  async inLibrary(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
-    return this.library.isAlbumInLibrary(album.id, principal.type === 'user' ? principal.id : '');
+  async inLibrary(
+    @Parent() album: MusicAlbum,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return this.library.isAlbumInLibrary(
+      album.id,
+      principal.type === 'user' ? principal.id : '',
+    );
   }
 
   // Spec 126, REQ-9
   @ResolveField(() => Int)
-  async otherOwners(@Parent() album: MusicAlbum, @CurrentUser() principal: AuthPrincipal) {
-    return this.library.otherAlbumOwners(album.id, principal.type === 'user' ? principal.id : '');
+  async otherOwners(
+    @Parent() album: MusicAlbum,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return this.library.otherAlbumOwners(
+      album.id,
+      principal.type === 'user' ? principal.id : '',
+    );
   }
 
   @ResolveField(() => [MusicTrack])

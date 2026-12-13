@@ -42,8 +42,7 @@ export class MusicCoverReworkService {
       },
     });
     const sum = (
-      counter:
-        'retagged' | 'skippedAdopted' | 'missing' | 'noCover' | 'failed',
+      counter: 'retagged' | 'skippedAdopted' | 'missing' | 'noCover' | 'failed',
     ) => runs.reduce((total, run) => total + run[counter], 0);
     const open = runs.filter((run) => run.status !== 'COMPLETED').length;
 

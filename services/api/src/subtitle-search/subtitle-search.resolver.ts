@@ -171,14 +171,18 @@ export class SubtitleSearchResolver {
     @CurrentUser() principal: AuthPrincipal,
   ) {
     assertService(principal);
-    return this.service.completed(id, {
-      mediaDurationMs,
-      lastChapterStartMs: lastChapterStartMs ?? null,
-      offsetMs,
-      framerateRatio,
-      reference,
-      score,
-    }, variantTag ?? null);
+    return this.service.completed(
+      id,
+      {
+        mediaDurationMs,
+        lastChapterStartMs: lastChapterStartMs ?? null,
+        offsetMs,
+        framerateRatio,
+        reference,
+        score,
+      },
+      variantTag ?? null,
+    );
   }
 
   @AllowService()

@@ -3,7 +3,6 @@ import { Item } from './item.model';
 
 @Resolver(() => Item)
 export class AppResolver {
-  
   @Query(() => String, { name: 'ping' })
   ping(): string {
     return 'pong';

@@ -97,7 +97,11 @@ export class SubtitleSearchRequestService {
     }
 
     // Spec 119, REQ-3
-    const replace = await this.validateReplace(target, wanted, replaceLanguages);
+    const replace = await this.validateReplace(
+      target,
+      wanted,
+      replaceLanguages,
+    );
 
     // Spec 107, REQ-4
     const libraryPath = facts.filePath
@@ -218,9 +222,7 @@ export class SubtitleSearchRequestService {
               wantedVariants: variants ?? Prisma.DbNull,
               // Spec 119, REQ-3
               replaceLanguages:
-                replaceLanguages.length > 0
-                  ? replaceLanguages
-                  : Prisma.DbNull,
+                replaceLanguages.length > 0 ? replaceLanguages : Prisma.DbNull,
               ...(libraryPath === null ? {} : { libraryPath }),
             },
           });
@@ -242,7 +244,9 @@ export class SubtitleSearchRequestService {
   private async resolveWantedVariants(
     target: SubtitleSearchTarget,
   ): Promise<Record<string, string> | null> {
-    const rows = { select: { kind: true, language: { select: { tag: true, iso3: true } } } };
+    const rows = {
+      select: { kind: true, language: { select: { tag: true, iso3: true } } },
+    };
     const select = {
       languages: rows,
       user: { select: { audioVariantDetection: true, languages: rows } },
@@ -285,7 +289,11 @@ export class SubtitleSearchRequestService {
 
     const wanted = new Set<string>();
     for (const userId of userIds) {
-      for (const iso3 of await this.effectiveLanguages(userId, target, showId)) {
+      for (const iso3 of await this.effectiveLanguages(
+        userId,
+        target,
+        showId,
+      )) {
         wanted.add(iso3.toLowerCase());
       }
     }

@@ -7,7 +7,11 @@ import { MusicRetagService } from './music-retag.service';
 import { MusicOwedRetagService } from './music-owed-retag.service';
 import type { MusicCoverService } from './music-cover.service';
 import type { MusicFilingService } from './music-filing.service';
-import { createMusicHarness, MusicHarness, OWNER } from './testing/music-harness';
+import {
+  createMusicHarness,
+  MusicHarness,
+  OWNER,
+} from './testing/music-harness';
 
 // This suite exists because the owed mark is the only memory of a Setting change: a mark
 // cleared while the album is busy leaves its files on the old album artist forever, one that
@@ -35,12 +39,16 @@ describe('MusicOwedRetagService', () => {
       h.acquisition,
       {} as MusicFilingService,
     );
-    sweeper = new MusicOwedRetagService(h.prisma as unknown as PrismaService, retags);
+    sweeper = new MusicOwedRetagService(
+      h.prisma as unknown as PrismaService,
+      retags,
+    );
   });
 
   afterEach(() => h.cleanup());
 
-  const mark = () => Object.assign(h.album, { retagOwedAt: new Date(), retagOwedById: OWNER });
+  const mark = () =>
+    Object.assign(h.album, { retagOwedAt: new Date(), retagOwedById: OWNER });
   const runs = () => h.prisma.rows('musicAlbumRetag');
 
   it('starts the retag of an idle marked album, clears the mark and queues its files', async () => {
@@ -49,7 +57,11 @@ describe('MusicOwedRetagService', () => {
     await sweeper.sweep();
 
     expect(runs()).toHaveLength(1);
-    expect(runs()[0]).toMatchObject({ albumId: h.album.id, requestedById: OWNER, coverOnly: false });
+    expect(runs()[0]).toMatchObject({
+      albumId: h.album.id,
+      requestedById: OWNER,
+      coverOnly: false,
+    });
     expect(h.album.retagOwedAt).toBeNull();
     expect(h.convertQueue.enqueueRetag).toHaveBeenCalledTimes(h.tracks.length);
   });
@@ -82,7 +94,9 @@ describe('MusicOwedRetagService', () => {
 
   it('skips an album removed since it was marked', async () => {
     mark();
-    await (h.prisma as unknown as PrismaService).musicAlbum.delete({ where: { id: h.album.id } });
+    await (h.prisma as unknown as PrismaService).musicAlbum.delete({
+      where: { id: h.album.id },
+    });
 
     await sweeper.sweep();
 
@@ -105,7 +119,10 @@ describe('MusicOwedRetagService', () => {
   // Spec 163, REQ-2 REQ-3 REQ-5 REQ-7
   describe('late identity promotion', () => {
     const lateMark = () =>
-      Object.assign(h.album, { filedWithoutIdentityAt: new Date(), editionMbid: 'mbid-late' });
+      Object.assign(h.album, {
+        filedWithoutIdentityAt: new Date(),
+        editionMbid: 'mbid-late',
+      });
 
     it('promotes a marked album that now has a release and starts its retag in the same tick', async () => {
       lateMark();
@@ -115,11 +132,17 @@ describe('MusicOwedRetagService', () => {
       expect(h.album.filedWithoutIdentityAt).toBeNull();
       expect(h.album.retagOwedAt).toBeNull();
       expect(runs()).toHaveLength(1);
-      expect(runs()[0]).toMatchObject({ albumId: h.album.id, requestedById: OWNER });
+      expect(runs()[0]).toMatchObject({
+        albumId: h.album.id,
+        requestedById: OWNER,
+      });
     });
 
     it('leaves a marked album with no release untouched', async () => {
-      Object.assign(h.album, { filedWithoutIdentityAt: new Date(), editionMbid: null });
+      Object.assign(h.album, {
+        filedWithoutIdentityAt: new Date(),
+        editionMbid: null,
+      });
 
       await sweeper.sweep();
 
@@ -131,7 +154,9 @@ describe('MusicOwedRetagService', () => {
     it('leaves the mark and warns about nothing when the album has no owner', async () => {
       lateMark();
       const prisma = h.prisma as unknown as PrismaService;
-      await prisma.userMusicAlbum.deleteMany({ where: { albumId: h.album.id } });
+      await prisma.userMusicAlbum.deleteMany({
+        where: { albumId: h.album.id },
+      });
       const warn = jest.spyOn(Logger.prototype, 'warn');
 
       await sweeper.sweep();
@@ -145,7 +170,10 @@ describe('MusicOwedRetagService', () => {
 
     it('only clears the mark of an album already owed, keeping who and when', async () => {
       const owedAt = new Date('2026-01-01T00:00:00Z');
-      Object.assign(h.album, { retagOwedAt: owedAt, retagOwedById: 'someone-else' });
+      Object.assign(h.album, {
+        retagOwedAt: owedAt,
+        retagOwedById: 'someone-else',
+      });
       lateMark();
       h.tracks[0].status = 'ENCODING';
 

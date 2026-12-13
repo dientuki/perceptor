@@ -619,3 +619,7 @@ album, as an episode belongs to its season. The `Music` prefix keeps these model
 - **Artist order.** Artists, and Albums sorted by artist, order by the displayed artist name, not
   `sortName`: MusicBrainz writes `Bowie, David` while the other catalogs repeat the name, so the
   list did not read as alphabetical. Changed: REQ-12.
+
+### Spec 164 (2026-12-13)
+
+- **ISRC removed (2026-12-13, spec `164`).** `164` supersedes every passage of this spec that reads, stores, exposes or writes an ISRC: `MusicTrack.isrcs` and the ISRC tag no longer exist, and the matching acceptance criteria no longer apply.

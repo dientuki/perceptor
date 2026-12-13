@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from './users.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -40,7 +44,7 @@ describe('UsersService', () => {
     name: 'Admin',
     isAdmin: true,
     isEnabled: true,
-  } as User;
+  };
 
   const other: User = {
     id: 'other-id',
@@ -48,7 +52,7 @@ describe('UsersService', () => {
     name: 'Other',
     isAdmin: false,
     isEnabled: true,
-  } as User;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -99,7 +103,9 @@ describe('UsersService', () => {
       prisma.user.delete.mockResolvedValue(admin);
 
       await service.remove(admin.id, other.id);
-      expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: admin.id } });
+      expect(prisma.user.delete).toHaveBeenCalledWith({
+        where: { id: admin.id },
+      });
     });
 
     it('allows deleting a non-administrator without checking the admin count', async () => {
@@ -108,13 +114,17 @@ describe('UsersService', () => {
 
       await service.remove(other.id, admin.id);
       expect(prisma.user.count).not.toHaveBeenCalled();
-      expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: other.id } });
+      expect(prisma.user.delete).toHaveBeenCalledWith({
+        where: { id: other.id },
+      });
     });
 
     it('raises NotFoundException for a target id that does not exist', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.remove('missing-id', other.id)).rejects.toThrow(NotFoundException);
+      await expect(service.remove('missing-id', other.id)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(prisma.user.delete).not.toHaveBeenCalled();
     });
 
@@ -133,17 +143,27 @@ describe('UsersService', () => {
     it('hashes a new password instead of writing it in plaintext', async () => {
       prisma.user.update.mockResolvedValue(other);
 
-      await service.update(other.id, { id: other.id, password: 'newpassword' }, admin.id);
+      await service.update(
+        other.id,
+        { id: other.id, password: 'newpassword' },
+        admin.id,
+      );
 
       const writtenData = prisma.user.update.mock.calls[0][0].data;
       expect(writtenData.password).not.toBe('newpassword');
-      expect(await bcrypt.compare('newpassword', writtenData.password)).toBe(true);
+      expect(await bcrypt.compare('newpassword', writtenData.password)).toBe(
+        true,
+      );
     });
 
     it('leaves other fields untouched when no password is given', async () => {
       prisma.user.update.mockResolvedValue(other);
 
-      await service.update(other.id, { id: other.id, name: 'New Name' }, admin.id);
+      await service.update(
+        other.id,
+        { id: other.id, name: 'New Name' },
+        admin.id,
+      );
 
       const writtenData = prisma.user.update.mock.calls[0][0].data;
       expect(writtenData).toEqual({ name: 'New Name' });
@@ -152,7 +172,9 @@ describe('UsersService', () => {
     it('refuses to disable your own account, before touching the database', async () => {
       await expect(
         service.update(admin.id, { id: admin.id, isEnabled: false }, admin.id),
-      ).rejects.toThrow(new BadRequestException('You cannot disable your own user'));
+      ).rejects.toThrow(
+        new BadRequestException('You cannot disable your own user'),
+      );
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
       expect(prisma.user.update).not.toHaveBeenCalled();
       expect(sessionService.revokeAllForUser).not.toHaveBeenCalled();
@@ -165,7 +187,9 @@ describe('UsersService', () => {
 
       await expect(
         service.update(admin.id, { id: admin.id, isEnabled: false }, other.id),
-      ).rejects.toThrow(new BadRequestException('You cannot disable the only administrator'));
+      ).rejects.toThrow(
+        new BadRequestException('You cannot disable the only administrator'),
+      );
       expect(prisma.user.count).toHaveBeenCalledWith({
         where: { isAdmin: true, isEnabled: true },
       });
@@ -176,7 +200,9 @@ describe('UsersService', () => {
     it('checks self-disable before the last-admin check (AC-7 message priority)', async () => {
       await expect(
         service.update(admin.id, { id: admin.id, isEnabled: false }, admin.id),
-      ).rejects.toThrow(new BadRequestException('You cannot disable your own user'));
+      ).rejects.toThrow(
+        new BadRequestException('You cannot disable your own user'),
+      );
       expect(prisma.user.count).not.toHaveBeenCalled();
     });
 
@@ -184,7 +210,11 @@ describe('UsersService', () => {
       prisma.user.findUnique.mockResolvedValue(other);
       prisma.user.update.mockResolvedValue({ ...other, isEnabled: false });
 
-      await service.update(other.id, { id: other.id, isEnabled: false }, admin.id);
+      await service.update(
+        other.id,
+        { id: other.id, isEnabled: false },
+        admin.id,
+      );
 
       expect(prisma.user.count).not.toHaveBeenCalled();
       expect(prisma.user.update).toHaveBeenCalledWith({
@@ -198,21 +228,34 @@ describe('UsersService', () => {
       const secondAdmin: User = { ...admin, id: 'second-admin-id' };
       prisma.user.findUnique.mockResolvedValue(secondAdmin);
       prisma.user.count.mockResolvedValue(2);
-      prisma.user.update.mockResolvedValue({ ...secondAdmin, isEnabled: false });
+      prisma.user.update.mockResolvedValue({
+        ...secondAdmin,
+        isEnabled: false,
+      });
 
-      await service.update(secondAdmin.id, { id: secondAdmin.id, isEnabled: false }, admin.id);
+      await service.update(
+        secondAdmin.id,
+        { id: secondAdmin.id, isEnabled: false },
+        admin.id,
+      );
 
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: secondAdmin.id },
         data: { isEnabled: false },
       });
-      expect(sessionService.revokeAllForUser).toHaveBeenCalledWith(secondAdmin.id);
+      expect(sessionService.revokeAllForUser).toHaveBeenCalledWith(
+        secondAdmin.id,
+      );
     });
 
     it('re-enabling a user runs none of the disable checks and revokes nothing', async () => {
       prisma.user.update.mockResolvedValue({ ...other, isEnabled: true });
 
-      await service.update(other.id, { id: other.id, isEnabled: true }, admin.id);
+      await service.update(
+        other.id,
+        { id: other.id, isEnabled: true },
+        admin.id,
+      );
 
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
       expect(prisma.user.count).not.toHaveBeenCalled();
@@ -222,7 +265,11 @@ describe('UsersService', () => {
     it('an update that never mentions isEnabled runs none of the disable checks and revokes nothing', async () => {
       prisma.user.update.mockResolvedValue(other);
 
-      await service.update(other.id, { id: other.id, name: 'New Name' }, admin.id);
+      await service.update(
+        other.id,
+        { id: other.id, name: 'New Name' },
+        admin.id,
+      );
 
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
       expect(prisma.user.count).not.toHaveBeenCalled();
@@ -233,16 +280,26 @@ describe('UsersService', () => {
       prisma.user.findUnique.mockResolvedValue(admin);
 
       await expect(
-        service.update(other.id, { id: other.id, username: admin.username }, admin.id),
-      ).rejects.toThrow(new ConflictException('That username is already registered'));
+        service.update(
+          other.id,
+          { id: other.id, username: admin.username },
+          admin.id,
+        ),
+      ).rejects.toThrow(
+        new ConflictException('That username is already registered'),
+      );
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
-    it('allows an update whose username matches the target\'s own current username', async () => {
+    it("allows an update whose username matches the target's own current username", async () => {
       prisma.user.findUnique.mockResolvedValue(other);
       prisma.user.update.mockResolvedValue(other);
 
-      await service.update(other.id, { id: other.id, username: other.username }, admin.id);
+      await service.update(
+        other.id,
+        { id: other.id, username: other.username },
+        admin.id,
+      );
 
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: other.id },
@@ -269,7 +326,11 @@ describe('UsersService', () => {
       });
 
       const writtenData = prisma.user.update.mock.calls[0][0].data;
-      expect(Object.keys(writtenData).sort()).toEqual(['name', 'password', 'username']);
+      expect(Object.keys(writtenData).sort()).toEqual([
+        'name',
+        'password',
+        'username',
+      ]);
     });
 
     it('hashes the password instead of writing it in plaintext', async () => {
@@ -284,14 +345,19 @@ describe('UsersService', () => {
 
       const writtenData = prisma.user.update.mock.calls[0][0].data;
       expect(writtenData.password).not.toBe('newpassword');
-      expect(await bcrypt.compare('newpassword', writtenData.password as string)).toBe(true);
+      expect(
+        await bcrypt.compare('newpassword', writtenData.password as string),
+      ).toBe(true);
     });
 
     it('omits password from the update payload entirely when none is given', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.update.mockResolvedValue(other);
 
-      await service.updateProfile(other.id, { name: 'New Name', username: other.username });
+      await service.updateProfile(other.id, {
+        name: 'New Name',
+        username: other.username,
+      });
 
       const writtenData = prisma.user.update.mock.calls[0][0].data;
       expect('password' in writtenData).toBe(false);
@@ -302,7 +368,10 @@ describe('UsersService', () => {
       prisma.user.update.mockResolvedValue(other);
 
       await expect(
-        service.updateProfile(other.id, { name: 'New Name', username: other.username }),
+        service.updateProfile(other.id, {
+          name: 'New Name',
+          username: other.username,
+        }),
       ).resolves.toEqual(other);
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: other.id },
@@ -314,8 +383,13 @@ describe('UsersService', () => {
       prisma.user.findUnique.mockResolvedValue(admin);
 
       await expect(
-        service.updateProfile(other.id, { name: other.name, username: admin.username }),
-      ).rejects.toThrow(new ConflictException('That username is already registered'));
+        service.updateProfile(other.id, {
+          name: other.name,
+          username: admin.username,
+        }),
+      ).rejects.toThrow(
+        new ConflictException('That username is already registered'),
+      );
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
   });
@@ -335,7 +409,9 @@ describe('UsersService', () => {
     });
 
     it('refuses an unsupported locale before writing anything, and leaves the previous value unchanged', async () => {
-      await expect(service.setUiLocale(other.id, 'kl')).rejects.toThrow(BadRequestException);
+      await expect(service.setUiLocale(other.id, 'kl')).rejects.toThrow(
+        BadRequestException,
+      );
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
   });

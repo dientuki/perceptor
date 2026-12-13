@@ -22,7 +22,9 @@ export class ProcessQueueService implements OnModuleDestroy {
   async removeSourceReady(mediaSourceId: number): Promise<void> {
     const removed = await this.queue.remove(`media-source-${mediaSourceId}`);
     if (!removed) {
-      console.log(`ProcessQueueService.removeSourceReady: nothing removed for media-source-${mediaSourceId}`);
+      console.log(
+        `ProcessQueueService.removeSourceReady: nothing removed for media-source-${mediaSourceId}`,
+      );
     }
   }
 

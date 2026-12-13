@@ -5,7 +5,7 @@ import { posterUrl } from './client';
 
 // https://developer.themoviedb.org/reference/movie-popular-list
 export function mapPopularMovies(rows: TmdbMovie[]): MediaSearchResult[] {
-  return rows.map(item => ({
+  return rows.map((item) => ({
     id: item.id,
     title: item.title,
     releaseDate: item.release_date || null,
@@ -19,7 +19,7 @@ export function mapPopularMovies(rows: TmdbMovie[]): MediaSearchResult[] {
 
 // https://developer.themoviedb.org/reference/tv-series-popular-list
 export function mapPopularShows(rows: TmdbShow[]): MediaSearchResult[] {
-  return rows.map(item => ({
+  return rows.map((item) => ({
     id: item.id,
     title: item.name,
     releaseDate: item.first_air_date || null,

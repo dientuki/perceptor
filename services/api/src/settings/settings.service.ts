@@ -52,11 +52,16 @@ export class SettingsService {
     for (const entry of entries) {
       const catalogEntry = getSettingCatalogEntry(entry.key);
       if (!catalogEntry) {
-        throw i18nError.badRequest(ERROR_KEYS.SETTING_NOT_EDITABLE, { key: entry.key });
+        throw i18nError.badRequest(ERROR_KEYS.SETTING_NOT_EDITABLE, {
+          key: entry.key,
+        });
       }
 
       // Spec 140, NFR-6
-      if (MASKED_SETTING_KEYS.has(entry.key) && entry.value === STORED_SETTING_MASK) {
+      if (
+        MASKED_SETTING_KEYS.has(entry.key) &&
+        entry.value === STORED_SETTING_MASK
+      ) {
         continue;
       }
 
@@ -65,28 +70,49 @@ export class SettingsService {
       // rule moves here, per kind. `languages` is the one kind where "" is a
       // legitimate value (the empty list), so it is excluded from this check.
       if (
-        (catalogEntry.kind === 'path' || catalogEntry.kind === 'enum' || catalogEntry.kind === 'int') &&
+        (catalogEntry.kind === 'path' ||
+          catalogEntry.kind === 'enum' ||
+          catalogEntry.kind === 'int') &&
         entry.value === ''
       ) {
-        throw i18nError.badRequest(ERROR_KEYS.VALIDATION_SETTING_VALUE_REQUIRED);
+        throw i18nError.badRequest(
+          ERROR_KEYS.VALIDATION_SETTING_VALUE_REQUIRED,
+        );
       }
 
       if (catalogEntry.kind === 'path') {
-        await this.mediaRootsService.resolveFromRoot(catalogEntry.rootId!, entry.value);
-        normalizedEntries.push({ key: entry.key, value: normalize(entry.value) });
+        await this.mediaRootsService.resolveFromRoot(
+          catalogEntry.rootId!,
+          entry.value,
+        );
+        normalizedEntries.push({
+          key: entry.key,
+          value: normalize(entry.value),
+        });
         continue;
       }
 
-      if (catalogEntry.kind === 'boolean' && entry.value !== 'true' && entry.value !== 'false') {
-        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_BOOLEAN, { key: entry.key });
+      if (
+        catalogEntry.kind === 'boolean' &&
+        entry.value !== 'true' &&
+        entry.value !== 'false'
+      ) {
+        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_BOOLEAN, {
+          key: entry.key,
+        });
       }
 
       if (catalogEntry.kind === 'int' && !/^\d+$/.test(entry.value)) {
-        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_INT, { key: entry.key });
+        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_INT, {
+          key: entry.key,
+        });
       }
 
       // Spec 138, NFR-2
-      if (catalogEntry.kind === 'int' && (catalogEntry.min !== undefined || catalogEntry.max !== undefined)) {
+      if (
+        catalogEntry.kind === 'int' &&
+        (catalogEntry.min !== undefined || catalogEntry.max !== undefined)
+      ) {
         const value = Number(entry.value);
         if (
           (catalogEntry.min !== undefined && value < catalogEntry.min) ||
@@ -100,7 +126,10 @@ export class SettingsService {
         }
       }
 
-      if (catalogEntry.kind === 'enum' && !catalogEntry.options!.includes(entry.value)) {
+      if (
+        catalogEntry.kind === 'enum' &&
+        !catalogEntry.options!.includes(entry.value)
+      ) {
         throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_ENUM, {
           key: entry.key,
           options: catalogEntry.options!.join(', '),
@@ -133,14 +162,18 @@ export class SettingsService {
       }
 
       if (catalogEntry.kind === 'folder_name' && !isFolderName(entry.value)) {
-        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME, { key: entry.key });
+        throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_FOLDER_NAME, {
+          key: entry.key,
+        });
       }
 
       // Spec 154, REQ-5
       if (catalogEntry.kind === 'tag_text') {
         const value = entry.value.trim();
         if (value.length === 0 || value.length > TAG_TEXT_MAX_LENGTH) {
-          throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_ALBUM_ARTIST, { key: entry.key });
+          throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_ALBUM_ARTIST, {
+            key: entry.key,
+          });
         }
         normalizedEntries.push({ key: entry.key, value });
         continue;
@@ -150,7 +183,9 @@ export class SettingsService {
         try {
           new CronTime(entry.value);
         } catch {
-          throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_CRON, { key: entry.key });
+          throw i18nError.badRequest(ERROR_KEYS.SETTING_EXPECTED_CRON, {
+            key: entry.key,
+          });
         }
       }
 
@@ -193,7 +228,8 @@ export class SettingsService {
   // Spec 156, NFR-2
   private async assertDevicesPath(entries: SettingInput[]): Promise<void> {
     const guarded = entries.some(
-      (entry) => entry.key === DEVICES_PATH_KEY || entry.key in LIBRARY_PATH_DEFAULTS,
+      (entry) =>
+        entry.key === DEVICES_PATH_KEY || entry.key in LIBRARY_PATH_DEFAULTS,
     );
     if (!guarded) return;
 
@@ -206,7 +242,9 @@ export class SettingsService {
       pathSettingSegments(stored, key) !== pathSettingSegments(next, key);
 
     const devicesChanged = changes(DEVICES_PATH_KEY);
-    if (overlappingLibraryKeys(next).some((key) => devicesChanged || changes(key))) {
+    if (
+      overlappingLibraryKeys(next).some((key) => devicesChanged || changes(key))
+    ) {
       throw i18nError.badRequest(ERROR_KEYS.SETTING_PATH_DEVICES_OVERLAP);
     }
 
@@ -216,7 +254,9 @@ export class SettingsService {
   }
 
   private async changesAlbumArtist(entries: SettingInput[]): Promise<boolean> {
-    const entry = entries.find((candidate) => candidate.key === COMPILATIONS_ALBUM_ARTIST_KEY);
+    const entry = entries.find(
+      (candidate) => candidate.key === COMPILATIONS_ALBUM_ARTIST_KEY,
+    );
     if (!entry) return false;
     const stored = (await this.getMap())[COMPILATIONS_ALBUM_ARTIST_KEY];
     return entry.value !== (stored ?? DEFAULT_COMPILATIONS_ALBUM_ARTIST);

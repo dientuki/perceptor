@@ -86,9 +86,10 @@ describe('chooseAlbumReleaseGroup', () => {
 
   it('refuses a namesake album by another artist', () => {
     expect(
-      chooseAlbumReleaseGroup({ name: 'Neon Airlines', artistLine: 'LukHash' }, [
-        group({ artistName: 'Someone Else' }),
-      ]),
+      chooseAlbumReleaseGroup(
+        { name: 'Neon Airlines', artistLine: 'LukHash' },
+        [group({ artistName: 'Someone Else' })],
+      ),
     ).toBeNull();
   });
 
@@ -100,7 +101,10 @@ describe('chooseAlbumReleaseGroup', () => {
       ),
     ).toBeNull();
     expect(
-      chooseAlbumReleaseGroup({ name: 'Neon Airlines', artistLine: 'LukHash' }, []),
+      chooseAlbumReleaseGroup(
+        { name: 'Neon Airlines', artistLine: 'LukHash' },
+        [],
+      ),
     ).toBeNull();
   });
 
@@ -108,7 +112,11 @@ describe('chooseAlbumReleaseGroup', () => {
     const query = { name: 'Neon Airlines', artistLine: 'LukHash' };
     const later = group({ mbid: 'b', firstReleaseDate: '2027-01-01' });
     const earlier = group({ mbid: 'a', firstReleaseDate: '2026-11-06' });
-    const ep = group({ mbid: 'e', primaryType: 'EP', firstReleaseDate: '2000' });
+    const ep = group({
+      mbid: 'e',
+      primaryType: 'EP',
+      firstReleaseDate: '2000',
+    });
     const compilation = group({
       mbid: 'c',
       secondaryTypes: ['Compilation'],

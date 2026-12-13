@@ -17,7 +17,9 @@ describe('DownloadsResolver.torrentCompleted', () => {
   };
   const hook: AuthPrincipal = { type: 'service', name: 'torrent' };
   const downloads = {
-    handleHookCompletion: jest.fn().mockResolvedValue('encolado: mediaSource 1'),
+    handleHookCompletion: jest
+      .fn()
+      .mockResolvedValue('encolado: mediaSource 1'),
     handleTorrentCompleted: jest.fn(),
   };
   const resolver = new DownloadsResolver(

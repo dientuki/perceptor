@@ -184,9 +184,10 @@ describe('SpotifyLinkService', () => {
     h = await createMusicHarness();
     embed = {
       album: jest.fn().mockResolvedValue(ALBUM_PAGE),
-      albumPage: jest
-        .fn()
-        .mockResolvedValue({ releaseDate: '2026-11-06', artistId: SPOTIFY_ARTIST_ID }),
+      albumPage: jest.fn().mockResolvedValue({
+        releaseDate: '2026-11-06',
+        artistId: SPOTIFY_ARTIST_ID,
+      }),
       track: jest.fn().mockResolvedValue(ENTRY_A),
       playlist: jest.fn(),
     };
@@ -219,17 +220,21 @@ describe('SpotifyLinkService', () => {
           h.prisma.rows('musicAlbum', { source, sourceId })[0]?.id ?? null,
       ),
       joinAlbum: jest.fn(),
-      addSpotifyAlbum: jest.fn(async (content: CatalogAlbum, _artist: unknown, userId: string) => {
-        const { tracks, genres: _genres, ...data } = content;
-        const album = h.prisma.seed('musicAlbum', {
-          ...data,
-          artistId: h.artist.id,
-          genres: [],
-        });
-        tracks.forEach((track) => h.prisma.seed('musicTrack', { ...track, albumId: album.id }));
-        own(userId, album.id);
-        return { id: album.id };
-      }),
+      addSpotifyAlbum: jest.fn(
+        async (content: CatalogAlbum, _artist: unknown, userId: string) => {
+          const { tracks, genres: _genres, ...data } = content;
+          const album = h.prisma.seed('musicAlbum', {
+            ...data,
+            artistId: h.artist.id,
+            genres: [],
+          });
+          tracks.forEach((track) =>
+            h.prisma.seed('musicTrack', { ...track, albumId: album.id }),
+          );
+          own(userId, album.id);
+          return { id: album.id };
+        },
+      ),
       addAlbum: jest.fn(async (mbid: string, userId: string) => {
         const album =
           h.prisma.rows('musicAlbum', { mbid })[0] ?? registerAlbum();
@@ -287,7 +292,8 @@ describe('SpotifyLinkService', () => {
   // Spec 142, REQ-11 AC-7 AC-8 AC-11
   describe('album link', () => {
     const url = `spotify:album:${ALBUM_ID}`;
-    const spotifyAlbums = () => h.prisma.rows('musicAlbum', { source: 'SPOTIFY' });
+    const spotifyAlbums = () =>
+      h.prisma.rows('musicAlbum', { source: 'SPOTIFY' });
     const seedArtistAlbum = (title: string, durations: number[]) => {
       const artist = h.prisma.seed('musicArtist', { name: 'LukHash' });
       const album = h.prisma.seed('musicAlbum', {
@@ -311,7 +317,10 @@ describe('SpotifyLinkService', () => {
     };
 
     it('registers the embed titles in order, acquires nothing and writes no playlist', async () => {
-      const result = await service.import(`https://open.spotify.com/album/${ALBUM_ID}?si=x`, OWNER);
+      const result = await service.import(
+        `https://open.spotify.com/album/${ALBUM_ID}?si=x`,
+        OWNER,
+      );
 
       expect(result.kind).toBe(SpotifyLinkKind.ALBUM);
       expect(result.playlist).toBeNull();
@@ -323,15 +332,27 @@ describe('SpotifyLinkService', () => {
         firstReleaseDate: '2026-11-06',
         coverOriginalUrl: ALBUM_PAGE.coverUrl,
       });
-      expect(content.tracks.map((t: CatalogTrack) => [t.discNumber, t.position, t.title])).toEqual([
+      expect(
+        content.tracks.map((t: CatalogTrack) => [
+          t.discNumber,
+          t.position,
+          t.title,
+        ]),
+      ).toEqual([
         [1, 1, 'Showdown'],
         [1, 2, 'Pixel Crush'],
       ]);
-      expect(artist).toMatchObject({ source: 'SPOTIFY', sourceId: SPOTIFY_ARTIST_ID });
+      expect(artist).toMatchObject({
+        source: 'SPOTIFY',
+        sourceId: SPOTIFY_ARTIST_ID,
+      });
       // Spec 152, REQ-1 NFR-2 AC-1
       expectNothingAcquired();
       const tracks = h.prisma.rows('musicTrack', { albumId: result.album!.id });
-      expect(tracks.map((track) => track.status)).toEqual(['MISSING', 'MISSING']);
+      expect(tracks.map((track) => track.status)).toEqual([
+        'MISSING',
+        'MISSING',
+      ]);
       expect(h.prisma.rows('userMusicPlaylist')).toHaveLength(0);
     });
 
@@ -342,7 +363,10 @@ describe('SpotifyLinkService', () => {
 
       expect(spotifyAlbums()).toHaveLength(1);
       expect(
-        h.prisma.rows('userMusicAlbum', { userId: OWNER, albumId: spotifyAlbums()[0].id }),
+        h.prisma.rows('userMusicAlbum', {
+          userId: OWNER,
+          albumId: spotifyAlbums()[0].id,
+        }),
       ).toHaveLength(1);
       expectNothingAcquired();
     });
@@ -404,7 +428,10 @@ describe('SpotifyLinkService', () => {
     });
 
     it('does not reuse a deluxe twin', async () => {
-      seedArtistAlbum('Neon Airlines (Deluxe Edition)', [157_000, 189_500, 200_000]);
+      seedArtistAlbum(
+        'Neon Airlines (Deluxe Edition)',
+        [157_000, 189_500, 200_000],
+      );
 
       await service.import(url, OWNER);
 
@@ -414,7 +441,12 @@ describe('SpotifyLinkService', () => {
     // Spec 148, REQ-4
     it('tracksOf reads the disc split without registering anything', async () => {
       catalog.searchAlbums.mockResolvedValue([
-        { sourceId: '500', title: 'Neon Airlines', artistName: 'LukHash', trackCount: 2 },
+        {
+          sourceId: '500',
+          title: 'Neon Airlines',
+          artistName: 'LukHash',
+          trackCount: 2,
+        },
       ]);
       catalog.album.mockResolvedValue({
         artistSourceId: '55',
@@ -436,7 +468,12 @@ describe('SpotifyLinkService', () => {
 
     it('takes the disc split and the artist from the matching Apple collection', async () => {
       catalog.searchAlbums.mockResolvedValue([
-        { sourceId: '500', title: 'Neon Airlines', artistName: 'LukHash', trackCount: 2 },
+        {
+          sourceId: '500',
+          title: 'Neon Airlines',
+          artistName: 'LukHash',
+          trackCount: 2,
+        },
       ]);
       catalog.album.mockResolvedValue({
         artistSourceId: '55',
@@ -451,7 +488,9 @@ describe('SpotifyLinkService', () => {
       await service.import(url, OWNER);
 
       const [content, artist] = registration.addSpotifyAlbum.mock.calls[0];
-      expect(content.tracks.map((t: CatalogTrack) => [t.discNumber, t.title])).toEqual([
+      expect(
+        content.tracks.map((t: CatalogTrack) => [t.discNumber, t.title]),
+      ).toEqual([
         [1, 'Showdown'],
         [2, 'Pixel Crush'],
       ]);
@@ -468,20 +507,38 @@ describe('SpotifyLinkService', () => {
     });
     const musicBrainzHas = (groups: MbReleaseGroup[]) => {
       musicBrainz.searchAlbumReleaseGroups.mockResolvedValue(groups);
-      musicBrainz.editionsOfReleaseGroup.mockImplementation(async (mbid: string) => [
-        { mbid: `${mbid}-release`, trackCount: 2, status: 'Official', date: null, country: null },
-      ]);
+      musicBrainz.editionsOfReleaseGroup.mockImplementation(
+        async (mbid: string) => [
+          {
+            mbid: `${mbid}-release`,
+            trackCount: 2,
+            status: 'Official',
+            date: null,
+            country: null,
+          },
+        ],
+      );
       Object.assign(musicBrainz, {
-        release: jest.fn(async (mbid: string) => ({ mbid, ...twoDiscRelease() })),
+        release: jest.fn(async (mbid: string) => ({
+          mbid,
+          ...twoDiscRelease(),
+        })),
       });
     };
     const discs = () =>
-      registration.addSpotifyAlbum.mock.calls[0][0].tracks.map((t: CatalogTrack) => t.discNumber);
+      registration.addSpotifyAlbum.mock.calls[0][0].tracks.map(
+        (t: CatalogTrack) => t.discNumber,
+      );
 
     it('takes the disc split from one of several releases of one release group', async () => {
       musicBrainzHas([group()]);
       musicBrainz.editionsOfReleaseGroup.mockResolvedValue(
-        ['one', 'two'].map((mbid) => ({ mbid, trackCount: 2, date: null, country: null })),
+        ['one', 'two'].map((mbid) => ({
+          mbid,
+          trackCount: 2,
+          date: null,
+          country: null,
+        })),
       );
 
       await service.import(url, OWNER);
@@ -517,7 +574,9 @@ describe('SpotifyLinkService', () => {
 
       expect(result.kind).toBe(SpotifyLinkKind.TRACK);
       expect(result.track?.recordingMbid).toBe(REC_A);
-      expect(result.album?.id).toBe(h.prisma.rows('musicAlbum', { mbid: RG })[0].id);
+      expect(result.album?.id).toBe(
+        h.prisma.rows('musicAlbum', { mbid: RG })[0].id,
+      );
       expect(downloads()).toHaveLength(1);
       expect(
         h.prisma.rows('spotifyTrackMatch', { spotifyTrackId: TRACK_ID }),
@@ -592,9 +651,14 @@ describe('SpotifyLinkService', () => {
 
       const result = await service.import(url, OWNER);
 
-      expect(registration.registerAppleCollection).toHaveBeenCalledWith('500', 'US', OWNER, {
-        selectCollection: true,
-      });
+      expect(registration.registerAppleCollection).toHaveBeenCalledWith(
+        '500',
+        'US',
+        OWNER,
+        {
+          selectCollection: true,
+        },
+      );
       expect(result.track?.title).toBe('Showdown');
       expect(musicBrainz.searchRecordings).not.toHaveBeenCalled();
       expect(downloads()).toHaveLength(1);

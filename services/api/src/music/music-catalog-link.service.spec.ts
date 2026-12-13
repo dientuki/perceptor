@@ -9,7 +9,14 @@ import { MusicCatalogLinkService } from './music-catalog-link.service';
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
 
 function album(source: MusicCatalogSource, title: string, year: number) {
-  return { source, title, artistName: 'Beckett', year, barcode: null, secondaryTypes: [] };
+  return {
+    source,
+    title,
+    artistName: 'Beckett',
+    year,
+    barcode: null,
+    secondaryTypes: [],
+  };
 }
 
 // This suite exists because a wrong link raises nothing: a namesake's albums
@@ -22,12 +29,20 @@ describe('MusicCatalogLinkService', () => {
     musicArtist: { findUniqueOrThrow: jest.Mock; update: jest.Mock };
     musicArtistCatalogLink: { findUnique: jest.Mock; create: jest.Mock };
   };
-  let catalog: { enabledSources: jest.Mock; searchArtists: jest.Mock; albumsOfArtist: jest.Mock };
+  let catalog: {
+    enabledSources: jest.Mock;
+    searchArtists: jest.Mock;
+    albumsOfArtist: jest.Mock;
+  };
   let musicBrainz: { artistUrlRelations: jest.Mock };
   let theirs: Record<string, ReturnType<typeof album>[]>;
 
   const candidates = (...ids: string[]) =>
-    ids.map((sourceId) => ({ sourceId, name: 'Beckett', sourceUrl: `https://apple/${sourceId}` }));
+    ids.map((sourceId) => ({
+      sourceId,
+      name: 'Beckett',
+      sourceUrl: `https://apple/${sourceId}`,
+    }));
   const both = [album(ITUNES, 'First', 2010), album(ITUNES, 'Second', 2015)];
 
   beforeEach(() => {
@@ -43,14 +58,20 @@ describe('MusicCatalogLinkService', () => {
         }),
         update: jest.fn(),
       },
-      musicArtistCatalogLink: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      musicArtistCatalogLink: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
     };
     catalog = {
       enabledSources: jest.fn().mockResolvedValue([MUSICBRAINZ, ITUNES]),
       searchArtists: jest.fn().mockResolvedValue(candidates('1')),
       albumsOfArtist: jest.fn(async (source: MusicCatalogSource, id: string) =>
         source === MUSICBRAINZ
-          ? [album(MUSICBRAINZ, 'First', 2010), album(MUSICBRAINZ, 'Second', 2015)]
+          ? [
+              album(MUSICBRAINZ, 'First', 2010),
+              album(MUSICBRAINZ, 'Second', 2015),
+            ]
           : (theirs[id] ?? []),
       ),
     };
@@ -62,10 +83,13 @@ describe('MusicCatalogLinkService', () => {
     );
   });
 
-  const written = () => prisma.musicArtistCatalogLink.create.mock.calls.map((call) => call[0].data);
+  const written = () =>
+    prisma.musicArtistCatalogLink.create.mock.calls.map((call) => call[0].data);
 
   it('links through a MusicBrainz URL relationship without searching by name', async () => {
-    musicBrainz.artistUrlRelations.mockResolvedValue([{ source: ITUNES, kind: 'artist', id: '42' }]);
+    musicBrainz.artistUrlRelations.mockResolvedValue([
+      { source: ITUNES, kind: 'artist', id: '42' },
+    ]);
 
     await expect(service.link(7)).resolves.toBe(true);
 
@@ -87,12 +111,18 @@ describe('MusicCatalogLinkService', () => {
     await service.link(7);
 
     expect(written()).toEqual([
-      expect.objectContaining({ sourceId: '1', linkedBy: MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP }),
+      expect.objectContaining({
+        sourceId: '1',
+        linkedBy: MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP,
+      }),
     ]);
   });
 
   it('links nothing on a single shared album, even listed in two editions', async () => {
-    theirs['1'] = [album(ITUNES, 'First', 2010), album(ITUNES, 'First (Deluxe Edition)', 2012)];
+    theirs['1'] = [
+      album(ITUNES, 'First', 2010),
+      album(ITUNES, 'First (Deluxe Edition)', 2012),
+    ];
 
     await service.link(7);
 
@@ -107,14 +137,21 @@ describe('MusicCatalogLinkService', () => {
       mbid: null,
       source: MusicCatalogSource.SPOTIFY,
       catalogLinks: [{ source: MusicCatalogSource.SPOTIFY, sourceId: 'sp-1' }],
-      albums: [{ ...album(MusicCatalogSource.SPOTIFY, 'First', 2010), firstReleaseDate: '2010-01-01' }],
+      albums: [
+        {
+          ...album(MusicCatalogSource.SPOTIFY, 'First', 2010),
+          firstReleaseDate: '2010-01-01',
+        },
+      ],
     });
     catalog.enabledSources.mockResolvedValue([ITUNES]);
     theirs['1'] = [album(ITUNES, 'First', 2010)];
 
     await service.link(7);
 
-    expect(written()).toEqual([expect.objectContaining({ source: ITUNES, sourceId: '1' })]);
+    expect(written()).toEqual([
+      expect.objectContaining({ source: ITUNES, sourceId: '1' }),
+    ]);
   });
 
   it('links nothing when two namesakes both pass', async () => {
@@ -129,7 +166,9 @@ describe('MusicCatalogLinkService', () => {
 
   it('never re-links a candidate another artist holds', async () => {
     theirs['1'] = both;
-    prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({ artistId: 99 });
+    prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
+      artistId: 99,
+    });
 
     await service.link(7);
 
@@ -149,13 +188,19 @@ describe('MusicCatalogLinkService', () => {
 
     await service.link(7);
 
-    expect(written()).toEqual([expect.objectContaining({ source: MUSICBRAINZ, sourceId: 'mb-a' })]);
+    expect(written()).toEqual([
+      expect.objectContaining({ source: MUSICBRAINZ, sourceId: 'mb-a' }),
+    ]);
   });
 
   // Spec 142, REQ-3
   describe('an artist registered from Apple', () => {
     const mbArtists = (...ids: string[]) =>
-      ids.map((sourceId) => ({ sourceId, name: 'Beckett', sourceUrl: `https://mb/${sourceId}` }));
+      ids.map((sourceId) => ({
+        sourceId,
+        name: 'Beckett',
+        sourceUrl: `https://mb/${sourceId}`,
+      }));
     const appleRef = (id: string) => [{ source: ITUNES, kind: 'artist', id }];
 
     beforeEach(() => {

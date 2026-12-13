@@ -1,4 +1,10 @@
-import { mapArtist, mapEdition, mapReleaseDetail, mapUrlRelations, parseCatalogUrl } from './mappers';
+import {
+  mapArtist,
+  mapEdition,
+  mapReleaseDetail,
+  mapUrlRelations,
+  parseCatalogUrl,
+} from './mappers';
 import { MbRawMedium, MbRawRelease, MbRawTrack } from './types';
 import { pickEdition } from '@/music/edition';
 import { catalogAlbumFromMusicBrainz } from '@/music/catalog/from-musicbrainz';
@@ -12,8 +18,18 @@ function tracks(count: number, prefix: string): MbRawTrack[] {
   })) as MbRawTrack[];
 }
 
-function medium(position: number, format: string, count: number, prefix: string): MbRawMedium {
-  return { position, format, 'track-count': count, tracks: tracks(count, prefix) };
+function medium(
+  position: number,
+  format: string,
+  count: number,
+  prefix: string,
+): MbRawMedium {
+  return {
+    position,
+    format,
+    'track-count': count,
+    tracks: tracks(count, prefix),
+  };
 }
 
 const CD_PLUS_DVD: MbRawRelease = {
@@ -79,11 +95,16 @@ describe('video media are ignored by editions', () => {
       ...CD_ONLY,
       media: [medium(1, 'DVD', 5, 'v'), medium(2, 'CD', 3, 'cd')],
     };
-    expect(mapReleaseDetail(release).tracks.map((t) => t.discNumber)).toEqual([2, 2, 2]);
+    expect(mapReleaseDetail(release).tracks.map((t) => t.discNumber)).toEqual([
+      2, 2, 2,
+    ]);
   });
 
   it('treats any format containing Video as video', () => {
-    const release: MbRawRelease = { ...CD_ONLY, media: [medium(1, 'Enhanced Video CD', 4, 'v')] };
+    const release: MbRawRelease = {
+      ...CD_ONLY,
+      media: [medium(1, 'Enhanced Video CD', 4, 'v')],
+    };
     expect(mapEdition(release).trackCount).toBe(0);
     expect(mapReleaseDetail(release).tracks).toHaveLength(0);
   });
@@ -115,7 +136,11 @@ describe('recording disambiguation', () => {
               position: 1,
               title: 'Perfect Strangers',
               length: 300000,
-              recording: { id: 'rec-1', title: 'Perfect Strangers', disambiguation },
+              recording: {
+                id: 'rec-1',
+                title: 'Perfect Strangers',
+                disambiguation,
+              },
             },
           ],
         },
@@ -124,16 +149,23 @@ describe('recording disambiguation', () => {
   }
 
   it('carries the recording disambiguation onto the track', () => {
-    const live = 'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
-    expect(mapReleaseDetail(release(live)).tracks[0].recordingDisambiguation).toBe(live);
+    const live =
+      'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
+    expect(
+      mapReleaseDetail(release(live)).tracks[0].recordingDisambiguation,
+    ).toBe(live);
   });
 
   it('maps an empty disambiguation to null', () => {
-    expect(mapReleaseDetail(release('')).tracks[0].recordingDisambiguation).toBeNull();
+    expect(
+      mapReleaseDetail(release('')).tracks[0].recordingDisambiguation,
+    ).toBeNull();
   });
 
   it('maps an absent disambiguation to null', () => {
-    expect(mapReleaseDetail(release()).tracks[0].recordingDisambiguation).toBeNull();
+    expect(
+      mapReleaseDetail(release()).tracks[0].recordingDisambiguation,
+    ).toBeNull();
   });
 });
 
@@ -142,15 +174,55 @@ describe('recording disambiguation', () => {
 describe('parseCatalogUrl', () => {
   it.each([
     ['https://www.discogs.com/artist/3840', 'DISCOGS', 'artist', '3840'],
-    ['https://www.discogs.com/artist/3840-Radiohead', 'DISCOGS', 'artist', '3840'],
-    ['https://www.discogs.com/es/artist/3840-Radiohead', 'DISCOGS', 'artist', '3840'],
-    ['https://www.discogs.com/master/21491', 'DISCOGS', 'album', 'master:21491'],
-    ['https://discogs.com/release/249504-Title', 'DISCOGS', 'album', 'release:249504'],
-    ['https://music.apple.com/us/artist/radiohead/657515', 'ITUNES', 'artist', '657515'],
+    [
+      'https://www.discogs.com/artist/3840-Radiohead',
+      'DISCOGS',
+      'artist',
+      '3840',
+    ],
+    [
+      'https://www.discogs.com/es/artist/3840-Radiohead',
+      'DISCOGS',
+      'artist',
+      '3840',
+    ],
+    [
+      'https://www.discogs.com/master/21491',
+      'DISCOGS',
+      'album',
+      'master:21491',
+    ],
+    [
+      'https://discogs.com/release/249504-Title',
+      'DISCOGS',
+      'album',
+      'release:249504',
+    ],
+    [
+      'https://music.apple.com/us/artist/radiohead/657515',
+      'ITUNES',
+      'artist',
+      '657515',
+    ],
     ['https://music.apple.com/gb/artist/657515', 'ITUNES', 'artist', '657515'],
-    ['https://music.apple.com/us/album/ok-computer/1097861387?uo=4', 'ITUNES', 'album', '1097861387'],
-    ['https://itunes.apple.com/us/artist/id657515', 'ITUNES', 'artist', '657515'],
-    ['https://itunes.apple.com/jp/album/ok-computer/id1097861387', 'ITUNES', 'album', '1097861387'],
+    [
+      'https://music.apple.com/us/album/ok-computer/1097861387?uo=4',
+      'ITUNES',
+      'album',
+      '1097861387',
+    ],
+    [
+      'https://itunes.apple.com/us/artist/id657515',
+      'ITUNES',
+      'artist',
+      '657515',
+    ],
+    [
+      'https://itunes.apple.com/jp/album/ok-computer/id1097861387',
+      'ITUNES',
+      'album',
+      '1097861387',
+    ],
   ])('reads %s', (url, source, kind, id) => {
     expect(parseCatalogUrl(url)).toEqual({ source, kind, id });
   });
@@ -180,10 +252,17 @@ describe('parseCatalogUrl', () => {
 });
 
 describe('mapArtist name', () => {
-  const base = { id: 'a', name: 'アンティック-珈琲店-', 'sort-name': 'An Cafe', type: 'Group' };
+  const base = {
+    id: 'a',
+    name: 'アンティック-珈琲店-',
+    'sort-name': 'An Cafe',
+    type: 'Group',
+  };
 
   it('keeps a Latin name, accents included', () => {
-    expect(mapArtist({ ...base, name: 'Árbol', 'sort-name': 'Arbol' }).name).toBe('Árbol');
+    expect(
+      mapArtist({ ...base, name: 'Árbol', 'sort-name': 'Arbol' }).name,
+    ).toBe('Árbol');
   });
 
   it('prefers the primary English alias for a non-Latin name', () => {
@@ -196,7 +275,12 @@ describe('mapArtist name', () => {
   });
 
   it('reorders the sort name of a person', () => {
-    const raw = { ...base, name: '宇多田ヒカル', 'sort-name': 'Utada, Hikaru', type: 'Person' };
+    const raw = {
+      ...base,
+      name: '宇多田ヒカル',
+      'sort-name': 'Utada, Hikaru',
+      type: 'Person',
+    };
     expect(mapArtist(raw).name).toBe('Hikaru Utada');
   });
 });
@@ -217,8 +301,15 @@ describe('compilation and track artists', () => {
               title: 'Lips Like Sugar',
               recording: { id: 'r1', title: 'Lips Like Sugar' },
               'artist-credit': [
-                { name: 'Seal', joinphrase: ', ', artist: { id: 'a1', name: 'Seal' } },
-                { name: 'Mikey Dread', artist: { id: 'a2', name: 'Michael Campbell' } },
+                {
+                  name: 'Seal',
+                  joinphrase: ', ',
+                  artist: { id: 'a1', name: 'Seal' },
+                },
+                {
+                  name: 'Mikey Dread',
+                  artist: { id: 'a2', name: 'Michael Campbell' },
+                },
               ],
             },
           ],
@@ -228,29 +319,37 @@ describe('compilation and track artists', () => {
 
     expect(track.artists).toEqual([
       { name: 'Seal', mbid: 'a1', source: 'MUSICBRAINZ', sourceId: 'a1' },
-      { name: 'Mikey Dread', mbid: 'a2', source: 'MUSICBRAINZ', sourceId: 'a2' },
+      {
+        name: 'Mikey Dread',
+        mbid: 'a2',
+        source: 'MUSICBRAINZ',
+        sourceId: 'a2',
+      },
     ]);
   });
 
   it.each([
     ['89ad4ac3-39f7-470e-963a-56509c546377', true],
     ['a74b1b7f-71a5-4011-9441-d0b5e4122711', false],
-  ])('derives the flag from the release group artist %s', (artistMbid, expected) => {
-    const album = catalogAlbumFromMusicBrainz(
-      {
-        mbid: 'g',
-        title: 'x',
-        primaryType: 'Album',
-        secondaryTypes: ['Compilation'],
-        firstReleaseDate: null,
-        year: null,
-        artistMbid,
-        artistName: 'x',
-        genres: [],
-      },
-      { editionMbid: 'e', barcode: null, tracks: [] },
-    );
+  ])(
+    'derives the flag from the release group artist %s',
+    (artistMbid, expected) => {
+      const album = catalogAlbumFromMusicBrainz(
+        {
+          mbid: 'g',
+          title: 'x',
+          primaryType: 'Album',
+          secondaryTypes: ['Compilation'],
+          firstReleaseDate: null,
+          year: null,
+          artistMbid,
+          artistName: 'x',
+          genres: [],
+        },
+        { editionMbid: 'e', barcode: null, tracks: [] },
+      );
 
-    expect(album.compilation).toBe(expected);
-  });
+      expect(album.compilation).toBe(expected);
+    },
+  );
 });

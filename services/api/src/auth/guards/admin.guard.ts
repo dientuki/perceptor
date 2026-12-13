@@ -16,7 +16,8 @@ export class AdminGuard implements CanActivate {
   constructor(private readonly prisma: PrismaService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const principal = GqlExecutionContext.create(context).getContext().req.user as AuthPrincipal;
+    const principal = GqlExecutionContext.create(context).getContext().req
+      .user as AuthPrincipal;
 
     if (principal.type !== 'user') {
       throw i18nError.forbidden(ERROR_KEYS.AUTH_ADMIN_REQUIRED);

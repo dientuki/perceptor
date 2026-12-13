@@ -33,14 +33,22 @@ export function daysBefore(day: string, days: number): string {
 }
 
 // Spec 155, REQ-1
-export function isNewRelease(date: string | null | undefined, today: string): boolean {
+export function isNewRelease(
+  date: string | null | undefined,
+  today: string,
+): boolean {
   if (!date) return false;
   if (PARTIAL_DATE.test(date)) return date >= today.slice(0, date.length);
-  return isFullDay(date) && date >= daysBefore(today, NEW_RELEASE_LOOKBACK_DAYS);
+  return (
+    isFullDay(date) && date >= daysBefore(today, NEW_RELEASE_LOOKBACK_DAYS)
+  );
 }
 
 // Spec 155, REQ-6
-export function isDueRelease(date: string | null | undefined, today: string): boolean {
+export function isDueRelease(
+  date: string | null | undefined,
+  today: string,
+): boolean {
   return (
     isFullDay(date) &&
     date <= daysBefore(today, ACQUIRE_DELAY_DAYS) &&

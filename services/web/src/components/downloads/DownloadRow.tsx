@@ -15,6 +15,7 @@ import type { Download } from "@/types/downloads";
 import DownloadErrorLine from "./DownloadErrorLine";
 import DownloadJobRow from "./DownloadJobRow";
 import DownloadProgressBar from "./DownloadProgressBar";
+import MusicTorrentManualMatch from "./MusicTorrentManualMatch";
 import MusicTrackDownloadRow from "./MusicTrackDownloadRow";
 import SharedMusicTorrentModal, {
   type SharedMusicTorrentAction,
@@ -273,22 +274,27 @@ export default function DownloadRow({
                 />
               </div>
             )}
-          {isMusicTorrent && download.unmatchedFiles.length > 0 && (
-            <details className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
-              <summary className="cursor-pointer max-md:min-h-11 max-md:py-2">
-                {tMusic("unmatchedFiles", {
-                  count: download.unmatchedFiles.length,
-                })}
-              </summary>
-              <ul className="mt-1 space-y-0.5 pl-4">
-                {download.unmatchedFiles.map((file) => (
-                  <li key={file} className="break-all">
-                    {file}
-                  </li>
-                ))}
-              </ul>
-            </details>
+          {isMusicTorrent && download.assignableFiles.length > 0 && (
+            <MusicTorrentManualMatch download={download} />
           )}
+          {isMusicTorrent &&
+            download.assignableFiles.length === 0 &&
+            download.unmatchedFiles.length > 0 && (
+              <details className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
+                <summary className="cursor-pointer max-md:min-h-11 max-md:py-2">
+                  {tMusic("unmatchedFiles", {
+                    count: download.unmatchedFiles.length,
+                  })}
+                </summary>
+                <ul className="mt-1 space-y-0.5 pl-4">
+                  {download.unmatchedFiles.map((file) => (
+                    <li key={file} className="break-all">
+                      {file}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           {download.lastError && (
             <DownloadErrorLine error={download.lastError} />
           )}

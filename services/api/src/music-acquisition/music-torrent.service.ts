@@ -47,7 +47,22 @@ import {
   imageRefusal,
   matchFiles,
   ScannedFile,
+  CueTrack,
 } from './torrent-match';
+import {
+  buildUnmatchedFacts,
+  readUnmatchedFacts,
+  withoutPaths,
+} from './unmatched-facts';
+import {
+  offerableFiles,
+  scannedSharing,
+  sharedTorrentFacts,
+  SharingSource,
+  unmatchedFilesOf,
+} from './music-download.projection';
+import { MusicTorrentFileAssignmentInput } from './dto/music-torrent-file-assignment.input';
+import { effectiveAlbumTitle } from '@/music/album-title';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { MusicFilesService } from './music-files.service';
 import {
@@ -92,6 +107,41 @@ function autoAddedJoin(infoHash: string) {
   return new Error(
     `automatic torrent ${infoHash} already backs another album's download`,
   );
+}
+
+// Spec 131, REQ-8; Spec 165, REQ-5
+function readyRowData(input: {
+  downloadPath: string;
+  storedPath: string;
+  relativePath: string;
+  codec: string | null;
+  durationMs: number | null;
+  cue?: CueTrack;
+}) {
+  return {
+    status: 'READY' as const,
+    progress: 1,
+    relativePath: input.storedPath,
+    audioContainer:
+      extname(input.relativePath).slice(1).toLowerCase().slice(0, 16) || null,
+    audioCodec: input.codec ? input.codec.slice(0, 64) : null,
+    durationMs: input.durationMs,
+    // Spec 141, REQ-3 NFR-2
+    ...(input.cue
+      ? {
+          cueTrackNumber: input.cue.number,
+          cueStartFrame: input.cue.startFrame,
+          cueEndFrame: input.cue.endFrame ?? null,
+        }
+      : {}),
+    // Spec 136, REQ-1a REQ-2
+    sourcePath: relative(normalize(input.downloadPath), input.storedPath)
+      .split(sep)
+      .join('/'),
+    downloadedAt: new Date(),
+    errorKey: null,
+    retryable: false,
+  };
 }
 
 function toScannedFile(file: MusicScannedFileInput): ScannedFile {
@@ -257,6 +307,11 @@ function mergeFolderChoices(
 
 function notAvailable() {
   return i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
+}
+
+// Spec 165, REQ-1
+function manualMatchUnavailable() {
+  return i18nError.conflict(ERROR_KEYS.MUSIC_MANUAL_MATCH_UNAVAILABLE);
 }
 
 function selectionClosed() {
@@ -514,40 +569,25 @@ export class MusicTorrentService implements OnApplicationBootstrap {
           .filter((path) => unmatched.has(path)),
       };
 
+      // Spec 165, NFR-1
+      const unmatchedFileFacts = buildUnmatchedFacts(
+        result.unmatchedFiles,
+        scanned,
+      );
       const matchedRows: number[] = [];
       for (const { trackId, file } of result.matches) {
         const rowId = rowByTrack.get(trackId)!;
         const fact = facts.get(file.relativePath);
         const { count } = await tx.musicTrackDownload.updateMany({
           where: { ...live, id: rowId },
-          data: {
-            status: 'READY',
-            progress: 1,
-            relativePath: stored.get(file.relativePath)!,
-            audioContainer:
-              extname(file.relativePath).slice(1).toLowerCase().slice(0, 16) ||
-              null,
-            audioCodec: fact?.codec ? fact.codec.slice(0, 64) : null,
+          data: readyRowData({
+            downloadPath,
+            storedPath: stored.get(file.relativePath)!,
+            relativePath: file.relativePath,
+            codec: fact?.codec ?? null,
             durationMs: file.durationMs,
-            // Spec 141, REQ-3 NFR-2
-            ...(file.cue
-              ? {
-                  cueTrackNumber: file.cue.number,
-                  cueStartFrame: file.cue.startFrame,
-                  cueEndFrame: file.cue.endFrame ?? null,
-                }
-              : {}),
-            // Spec 136, REQ-1a REQ-2
-            sourcePath: relative(
-              normalize(downloadPath),
-              stored.get(file.relativePath)!,
-            )
-              .split(sep)
-              .join('/'),
-            downloadedAt: new Date(),
-            errorKey: null,
-            retryable: false,
-          },
+            cue: file.cue,
+          }),
         });
         if (count > 0) matchedRows.push(rowId);
       }
@@ -573,12 +613,14 @@ export class MusicTorrentService implements OnApplicationBootstrap {
                 status: 'SCANNED',
                 errorKey: null,
                 unmatchedFiles: result.unmatchedFiles,
+                unmatchedFileFacts,
                 scanStartedAt: null,
               }
             : {
                 status: 'ERROR',
                 errorKey: ERROR_KEYS.MUSIC_TORRENT_NO_MATCH,
                 unmatchedFiles: result.unmatchedFiles,
+                unmatchedFileFacts,
                 scanStartedAt: null,
               },
       });
@@ -1520,6 +1562,218 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       folderAlbums.length === 0 ? undefined : choices,
     );
     return this.acquisition.download(source.id, userId);
+  }
+
+  // Spec 165, REQ-4 REQ-5 REQ-6
+  async assignFiles(
+    sourceId: number,
+    assignments: MusicTorrentFileAssignmentInput[],
+    userId: string,
+  ): Promise<Download> {
+    await this.capabilities.assertMusicEnabled();
+    const source = await this.prisma.mediaSource.findUnique({
+      where: { id: sourceId },
+      select: {
+        kind: true,
+        status: true,
+        errorKey: true,
+        retiredAt: true,
+        downloadPath: true,
+        musicAlbumId: true,
+        musicTorrentId: true,
+      },
+    });
+    if (!source || source.musicAlbumId === null) throw notAvailable();
+    const albumId = source.musicAlbumId;
+    await this.acquisition.assertOwnedAlbum(albumId, userId);
+    if (
+      !TORRENT_KINDS.includes(source.kind) ||
+      source.musicTorrentId === null ||
+      source.downloadPath === null ||
+      source.retiredAt !== null ||
+      !scannedSharing(source)
+    )
+      throw manualMatchUnavailable();
+    if (
+      assignments.length === 0 ||
+      new Set(assignments.map((entry) => entry.path)).size !==
+        assignments.length ||
+      new Set(assignments.map((entry) => entry.trackId)).size !==
+        assignments.length
+    )
+      throw i18nError.badRequest(ERROR_KEYS.MUSIC_MANUAL_MATCH_INVALID);
+    const downloadPath = source.downloadPath;
+    const torrentId = source.musicTorrentId;
+
+    const assigned = await this.prisma.$transaction(async (tx) => {
+      await this.acquisition.lockAlbum(tx, albumId);
+      await this.acquisition.assertNotRetagging(tx, albumId);
+      await this.acquisition.assertNotCleaning(tx, albumId);
+      const current = await tx.mediaSource.findUnique({
+        where: { id: sourceId },
+        select: { status: true, errorKey: true, retiredAt: true },
+      });
+      if (!current || current.retiredAt !== null || !scannedSharing(current))
+        throw manualMatchUnavailable();
+
+      const sharingRows = await tx.mediaSource.findMany({
+        where: { musicTorrentId: torrentId, musicAlbumId: { not: null } },
+        select: {
+          id: true,
+          status: true,
+          errorKey: true,
+          unmatchedFiles: true,
+          unmatchedFileFacts: true,
+          musicAlbum: {
+            select: { id: true, title: true, titleOverride: true },
+          },
+        },
+        orderBy: { id: 'asc' },
+      });
+      const sharing: SharingSource[] = sharingRows.flatMap((row) =>
+        row.musicAlbum === null
+          ? []
+          : [
+              {
+                id: row.id,
+                albumId: row.musicAlbum.id,
+                albumTitle: effectiveAlbumTitle(row.musicAlbum),
+                status: row.status,
+                errorKey: row.errorKey,
+                unmatchedFiles: row.unmatchedFiles,
+                unmatchedFileFacts: row.unmatchedFileFacts,
+              },
+            ],
+      );
+      const torrent = await tx.musicTorrent.findUnique({
+        where: { id: torrentId },
+        select: { folderAlbums: true },
+      });
+      const offered = offerableFiles(
+        sharedTorrentFacts(
+          sourceId,
+          sharing,
+          folderChoicesOf(torrent?.folderAlbums ?? null),
+        ).unmatchedFiles,
+        [
+          ...sharing.filter((row) => row.id === sourceId),
+          ...sharing.filter((row) => row.id !== sourceId),
+        ].map((row) => row.unmatchedFileFacts),
+      );
+      const held = await tx.musicTrackDownload.findMany({
+        where: {
+          mediaSourceId: { in: sharingRows.map((row) => row.id) },
+          discardedAt: null,
+          relativePath: { not: null },
+        },
+        select: { relativePath: true },
+      });
+      const consumed = new Set(held.map((row) => row.relativePath));
+
+      const chosen: {
+        path: string;
+        stored: string;
+        durationMs: number | null;
+      }[] = [];
+      for (const { path } of assignments) {
+        const file = offered.find((entry) => entry.path === path);
+        if (file === undefined)
+          throw i18nError.conflict(
+            ERROR_KEYS.MUSIC_MANUAL_MATCH_FILE_UNAVAILABLE,
+          );
+        const stored = await this.musicFiles.resolveInSource(
+          downloadPath,
+          path,
+        );
+        if (consumed.has(stored))
+          throw i18nError.conflict(
+            ERROR_KEYS.MUSIC_MANUAL_MATCH_FILE_UNAVAILABLE,
+          );
+        chosen.push({ path, stored, durationMs: file.durationMs });
+      }
+
+      const rows = await tx.musicTrackDownload.findMany({
+        where: { mediaSourceId: sourceId, discardedAt: null },
+        select: { id: true, trackId: true, status: true, errorKey: true },
+        orderBy: { id: 'asc' },
+      });
+      const rowIds = assignments.map((entry) => {
+        const row = rows.find(
+          (candidate) =>
+            candidate.trackId === entry.trackId &&
+            candidate.status === 'ERROR' &&
+            candidate.errorKey === ERROR_KEYS.MUSIC_NOT_IN_TORRENT,
+        );
+        if (row === undefined)
+          throw i18nError.conflict(
+            ERROR_KEYS.MUSIC_MANUAL_MATCH_TRACK_UNAVAILABLE,
+          );
+        return row.id;
+      });
+      for (const { path } of chosen)
+        if (!(await this.musicFiles.existsInSource(downloadPath, path)))
+          throw i18nError.conflict(ERROR_KEYS.MUSIC_TORRENT_FILE_GONE);
+
+      for (const [index, file] of chosen.entries()) {
+        const { count } = await tx.musicTrackDownload.updateMany({
+          where: {
+            id: rowIds[index],
+            status: 'ERROR',
+            errorKey: ERROR_KEYS.MUSIC_NOT_IN_TORRENT,
+            discardedAt: null,
+          },
+          data: {
+            ...readyRowData({
+              downloadPath,
+              storedPath: file.stored,
+              relativePath: file.path,
+              codec: null,
+              durationMs: file.durationMs,
+            }),
+            matchedByHand: true,
+          },
+        });
+        if (count !== 1)
+          throw i18nError.conflict(
+            ERROR_KEYS.MUSIC_MANUAL_MATCH_TRACK_UNAVAILABLE,
+          );
+      }
+
+      const paths = chosen.map((file) => file.path);
+      for (const row of sharingRows) {
+        const next = withoutPaths(
+          unmatchedFilesOf(row.unmatchedFiles),
+          readUnmatchedFacts(row.unmatchedFileFacts),
+          paths,
+        );
+        const reopened =
+          row.id === sourceId && current.status === 'ERROR'
+            ? { status: 'SCANNED' as const, errorKey: null }
+            : {};
+        await tx.mediaSource.updateMany({
+          where: { id: row.id },
+          data: {
+            unmatchedFiles: next.unmatchedFiles,
+            ...(row.unmatchedFileFacts === null
+              ? {}
+              : { unmatchedFileFacts: next.unmatchedFileFacts }),
+            ...reopened,
+          },
+        });
+      }
+      return rowIds;
+    });
+
+    for (const rowId of assigned) {
+      if (!(await this.convertQueue.enqueue(rowId))) {
+        this.logger.warn(
+          `music track download ${rowId}: conversion not enqueued, the next api boot retries it`,
+        );
+      }
+    }
+    await this.titleStatus.recomputeMusicAlbum(albumId);
+    await this.cleanup.finishIfDone(sourceId);
+    return this.acquisition.download(sourceId, userId);
   }
 
   // Spec 132, T025 REQ-5

@@ -126,6 +126,12 @@ and "Browse library" are unchanged: they receive a music file the way `127`/`128
         3 s and 2 %) of the track's, **and** either its disc and track number equal the track's or its
         normalized title tag or file-name title scores at least 0.85 against the track's title. When
         the track has no duration, the number and the title must both agree.
+      - Fallback (amendment): after the pass above, when the files left unmatched and the tracks
+        left missing are exactly the same number, a file whose disc and track number **and** title
+        both agree with a missing track is matched to it even though its duration is outside the
+        tolerance, provided the duration is within 10 % of the track's and the pair is the only
+        candidate on both sides. A release that carries edits or other versions of a track (a
+        compilation's Japanese edition) is filed instead of left `not_in_torrent`.
       - Each track takes at most one file and each file at most one track. A file that matches more
         than one track, or a track that more than one file matches equally, is left unmatched on
         both sides: nothing is guessed.

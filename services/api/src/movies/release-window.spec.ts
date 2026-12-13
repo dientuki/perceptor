@@ -27,17 +27,30 @@ function input(overrides: Partial<ReleaseWindowInput>): ReleaseWindowInput {
 
 describe('isReleaseWindowClosed', () => {
   it('keeps a film open when its newest date is exactly 365 UTC days old', () => {
-    expect(isReleaseWindowClosed(input({ theatricalReleaseDate: EXACTLY_365_DAYS_AGO }))).toBe(false);
+    expect(
+      isReleaseWindowClosed(
+        input({ theatricalReleaseDate: EXACTLY_365_DAYS_AGO }),
+      ),
+    ).toBe(false);
   });
 
   it('closes a film when its newest date is 366 UTC days old', () => {
-    expect(isReleaseWindowClosed(input({ theatricalReleaseDate: EXACTLY_366_DAYS_AGO }))).toBe(true);
+    expect(
+      isReleaseWindowClosed(
+        input({ theatricalReleaseDate: EXACTLY_366_DAYS_AGO }),
+      ),
+    ).toBe(true);
   });
 
   it('counts whole UTC days, not elapsed hours, at the boundary', () => {
     const lateInTheDay = new Date('2026-09-26T23:59:59Z');
     expect(
-      isReleaseWindowClosed(input({ theatricalReleaseDate: EXACTLY_365_DAYS_AGO, now: lateInTheDay })),
+      isReleaseWindowClosed(
+        input({
+          theatricalReleaseDate: EXACTLY_365_DAYS_AGO,
+          now: lateInTheDay,
+        }),
+      ),
     ).toBe(false);
   });
 
@@ -54,12 +67,16 @@ describe('isReleaseWindowClosed', () => {
   });
 
   it('keeps a film open when its only date is in the future', () => {
-    expect(isReleaseWindowClosed(input({ earliestReleaseDate: '2027-01-01' }))).toBe(false);
+    expect(
+      isReleaseWindowClosed(input({ earliestReleaseDate: '2027-01-01' })),
+    ).toBe(false);
   });
 
   it('closes a Canceled film even when it has a future date', () => {
     expect(
-      isReleaseWindowClosed(input({ status: 'Canceled', digitalReleaseDate: '2027-01-01' })),
+      isReleaseWindowClosed(
+        input({ status: 'Canceled', digitalReleaseDate: '2027-01-01' }),
+      ),
     ).toBe(true);
   });
 

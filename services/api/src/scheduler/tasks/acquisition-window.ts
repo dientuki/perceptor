@@ -42,7 +42,9 @@ const DATE_FIELD: Record<WindowName, keyof FilmDates> = {
 };
 
 export function startOfUtcDay(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+  );
 }
 
 function resolve(
@@ -77,7 +79,9 @@ export function resolveOpenWindow(
   let floor: number | null = null;
   for (const name of resolved) {
     const date = dates[DATE_FIELD[name]] as Date;
-    const opens = new Date(startOfUtcDay(date).getTime() + WINDOWS[name].offsetDays * DAY_MS);
+    const opens = new Date(
+      startOfUtcDay(date).getTime() + WINDOWS[name].offsetDays * DAY_MS,
+    );
     if (opens.getTime() > now.getTime()) continue;
     if (!openedAt || opens.getTime() < openedAt.getTime()) openedAt = opens;
     const rank = WINDOWS[name].minSourceRank;

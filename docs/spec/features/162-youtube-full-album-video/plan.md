@@ -1,7 +1,7 @@
 ---
 title: YouTube full-album video split — Implementation Plan
-spec_version: 0.2.0
-last_updated: 2026-12-12
+spec_version: 0.4.0
+last_updated: 2026-12-13
 status: Approved
 ---
 
@@ -190,3 +190,110 @@ their changes; dev music files go to `Music-dev`):
    download; `setMusicTrackYoutubeVideo` clearing the segment.
 9. AC-17: a single video in `/music`'s bar.
 10. AC-18: the measurement amendment is present in `spec.md`.
+
+## Amendment 0.4.0 — review table (2026-12-13)
+
+Services touched: `api` and `web` only. `music` and `worker` are unchanged: a reviewed segment is
+an ordinary `{ startMs, endMs }` and reaches the download and the cut through the existing seams.
+`music/plan.md` and `worker/plan.md` get no 0.4.0 section.
+
+### Approach
+
+The read already stops and waits once, in `AWAITING_CONFIRMATION`, and `confirmDurations` already
+claims the row, re-runs the gates and hands segments to `replaceDisc`. 0.4.0 adds a second way to
+stop (`AWAITING_REVIEW`, when REQ-5's count holds and a length does not) and a second way to
+resume (`confirmMusicAlbumDiscVideoSegments`, with the segments the user edited). Both
+confirmations share one private path in `api`, so the order of REQ-7 (gates, then pairing, then
+clean, then write) stays in exactly one place. Nothing new crosses to `music` or `worker`.
+
+Alternative considered: keep failing the read and add a "re-pair with these segments" mutation on a
+`FAILED` row. Rejected: a failed row has no segments stored, and a failure that is really a
+question is the shape `AWAITING_CONFIRMATION` already solved.
+
+The table opens in a modal over the album page, not inline under the disc. A 21-row table with two
+inputs per row does not fit the disc header, and the repo already opens per-album work in modals
+(`TrackCorrectionModal`, `PlaylistEntryCorrectionModal`).
+
+### Order of Work
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 0 | — | 162 0.3.0 implemented (it is) |
+| 1 | `api`: migration, enum, entity fields, mutation and validation, `schema.gql` | `web` retypes the SDL by hand |
+| 2 | `web`: types, action, review modal, states, messages | consumes step 1's SDL |
+| 3 | verify, then the manual pass on `FQBbUNPPfJI` (AC-19, AC-20) | needs both |
+
+Step 2 can start against the frozen delta in `spec.md` while step 1 is in flight. It cannot be
+verified until step 1 lands.
+
+### Contract Freeze
+
+The 0.4.0 additions to `## GraphQL Contract Delta` are frozen. Things an implementer will want to
+change and must not:
+
+- **`toleranceMs` comes from `api`.** `web` must not recompute `max(8 s, 8 %)`: REQ-5's window is
+  provisional (AC-18), and a second copy would drift the day it is measured.
+- **The confirmation sends every row, in order.** It does not send a diff, and does not send only
+  the rows that changed. `api` validates the whole set.
+- **Segments are milliseconds over the wire, whole seconds in the UI.** `web` multiplies by 1000;
+  `api` does not round.
+- **`AWAITING_REVIEW` lives in `YoutubeAlbumImportState`**, beside `AWAITING_CONFIRMATION`, and an
+  album import never reaches it.
+- **Suggestions are not in the contract.** `web` computes them; `api` never sees them.
+- **`confirmMusicAlbumDiscVideoDurations` keeps working unchanged** for `Cortar igual`. The review
+  modal opened from `AWAITING_CONFIRMATION` uses the new mutation.
+
+### Migrations
+
+One migration, `api`'s, `<timestamp>_youtube_disc_video_review`:
+
+1. `YoutubeAlbumImportState` + `AWAITING_REVIEW` (MariaDB enum widen on `youtube_playlist_reads.state`,
+   the enum's only column).
+2. `youtube_playlist_reads` + `segmentsReviewed BOOLEAN NOT NULL DEFAULT false`.
+
+No backfill. Existing `FAILED` reads stay failed. ptor's read 15 (the Subacuático) must be pasted
+again to reach the table, which is fine: AC-19 starts with a paste. Reversible by dropping the
+column and shrinking the enum after deleting `AWAITING_REVIEW` rows.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| A confirmation with overlapping or out-of-order segments is accepted | two tracks share audio, or one is cut backwards and fails late in `worker`; the first case gives no error anywhere | `validateReviewedSegments` in `api`, pure, Article IX test per rule (NFR-5); validation runs before the claim, so a refusal leaves the read in review |
+| Two owners confirm at once | the disc is replaced twice, or with the loser's segments | the claim is one `updateMany` on `state IN (AWAITING_REVIEW, AWAITING_CONFIRMATION)`, and the winner's segments are written in that same update; the loser gets `nothing_to_confirm` |
+| The disc's tracks change between the read and the confirmation (an edition switch, a re-read) | segments paired by position with different tracks | the count is checked against the tracks at confirm time (REQ-19), the gates refuse during a switch; a changed count gets `segments_invalid`, and the user discards and pastes again |
+| A pairing that should go to review still fails | the old behaviour, and the user is stuck | `applyVideo` branches on the pairing's key: count mismatch fails, duration mismatch goes to review; a service test on each branch |
+| `reviewSegments` built from stale `segments` after a confirm | the table shows the proposal, not what was cut | `reviewSegments` is filled only in the two waiting states |
+| `dismiss` or a newer paste leaves an `AWAITING_REVIEW` read behind | the disc shows a review forever | `reads.cancel` already deletes by id whatever the state; `dismiss` widens its state list |
+| `web` polls during review | none today: it polls only while `READING` | keep it that way; the modal is local state until `Cortar` |
+
+### Verification
+
+```bash
+bin/cli api npx tsc --noEmit
+bin/npm api run test
+bin/comments api
+bin/cli api npx prisma migrate status
+bin/cli web npx tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments web
+```
+
+Manual pass, dev stack. **Dev's library is ptor's**, so before step 2 point dev's `path_music` at
+`Music-dev` (it already is since 2026-12-07; check Settings → Música) and register the Subacuático
+album on dev:
+
+1. AC-19: paste `https://www.youtube.com/watch?v=FQBbUNPPfJI` under disc 1. The table shows rows 7,
+   20 and 21 marked; row 7 offers `Mover el inicio de «Rezo Por Vos» +26 s`; applying it sets row
+   8 to `29:03` and clears both marks. `bin/mysql -e 'select state, segments from
+   youtube_playlist_reads order by id desc limit 1'` reads `AWAITING_REVIEW` and the proposal.
+2. AC-24: browser network panel open while editing, no YouTube host until a ▶ is clicked;
+   `docker compose logs music --since 2m` shows no new read.
+3. AC-21/AC-22: `Cortar` with a row marked and no checkbox; a row with start after end. Each
+   refused, the read still `AWAITING_REVIEW`.
+4. AC-20: trim rows 20 and 21 after listening, `Cortar`. Done copy ends `, revisados a mano`;
+   `ffprobe` on tracks 20 and 21 against their catalog durations; `PERCEPTOR_SOURCE` with the
+   chosen range.
+5. AC-23: a no-times video, `Revisar cortes`, edit one start, `Cortar`.
+6. AC-6: re-run with any video whose segment is a minute off: the table, not the error.
+

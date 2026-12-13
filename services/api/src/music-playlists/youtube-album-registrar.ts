@@ -34,7 +34,10 @@ export class YoutubeAlbumRegistrar {
 
   // Registers or reuses the album, owns it for the user and pins each track's video; null when no
   // catalog album qualifies. Acquires nothing.
-  async register(report: YoutubeAlbumReport, userId: string): Promise<number | null> {
+  async register(
+    report: YoutubeAlbumReport,
+    userId: string,
+  ): Promise<number | null> {
     const entries = [...report.entries].sort((a, b) => a.position - b.position);
     const query: AlbumLinkQuery = {
       name: report.albumTitle,
@@ -47,7 +50,10 @@ export class YoutubeAlbumRegistrar {
     return albumId;
   }
 
-  private async registerOrReuse(query: AlbumLinkQuery, userId: string): Promise<number | null> {
+  private async registerOrReuse(
+    query: AlbumLinkQuery,
+    userId: string,
+  ): Promise<number | null> {
     if (query.name.trim() === '' || query.durations.length === 0) return null;
 
     const registeredId = await findRegistered(this.prisma, query);
@@ -64,22 +70,36 @@ export class YoutubeAlbumRegistrar {
       );
       return album.id;
     }
-    const musicBrainz = await findOnMusicBrainz(this.musicBrainz, this.logger, query);
+    const musicBrainz = await findOnMusicBrainz(
+      this.musicBrainz,
+      this.logger,
+      query,
+    );
     if (musicBrainz) {
-      const album = await this.registration.addAlbum(musicBrainz.release.releaseGroupMbid, userId);
+      const album = await this.registration.addAlbum(
+        musicBrainz.release.releaseGroupMbid,
+        userId,
+      );
       return album.id;
     }
     return null;
   }
 
   // An unavailable entry (empty video id) pins nothing but still holds its position.
-  private async pin(albumId: number, entries: YoutubePlaylistEntryInput[]): Promise<void> {
+  private async pin(
+    albumId: number,
+    entries: YoutubePlaylistEntryInput[],
+  ): Promise<void> {
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId },
       select: { id: true },
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
     });
-    for (let index = 0; index < Math.min(entries.length, tracks.length); index++) {
+    for (
+      let index = 0;
+      index < Math.min(entries.length, tracks.length);
+      index++
+    ) {
       const entry = entries[index];
       if (entry.videoId === '') continue;
       await this.acquisition.pinPlaylistVideo(

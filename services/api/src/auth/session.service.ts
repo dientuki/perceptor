@@ -13,7 +13,12 @@ export class SessionService {
 
   async create(userId: string, ttlSeconds: number): Promise<string> {
     const jti = randomUUID();
-    await this.redis.set(`${SESSION_KEY_PREFIX}${jti}`, userId, 'EX', ttlSeconds);
+    await this.redis.set(
+      `${SESSION_KEY_PREFIX}${jti}`,
+      userId,
+      'EX',
+      ttlSeconds,
+    );
 
     const userSessionsKey = `${USER_SESSIONS_KEY_PREFIX}${userId}`;
     await this.redis.sadd(userSessionsKey, jti);
@@ -49,7 +54,9 @@ export class SessionService {
     if (jtis.length === 0) {
       return;
     }
-    await Promise.all(jtis.map((jti) => this.redis.del(`${SESSION_KEY_PREFIX}${jti}`)));
+    await Promise.all(
+      jtis.map((jti) => this.redis.del(`${SESSION_KEY_PREFIX}${jti}`)),
+    );
     await this.redis.del(userSessionsKey);
   }
 }

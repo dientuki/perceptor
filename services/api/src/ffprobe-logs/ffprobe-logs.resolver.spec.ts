@@ -23,13 +23,22 @@ import { FfprobeLogsResolver } from './ffprobe-logs.resolver';
 // right through it. Do not "simplify" this back to method-only.
 describe('FfprobeLogsResolver guard wiring', () => {
   const allowsService = (methodName: keyof FfprobeLogsResolver) =>
-    Reflect.getMetadata(ALLOW_SERVICE_KEY, FfprobeLogsResolver.prototype[methodName]) === true;
+    Reflect.getMetadata(
+      ALLOW_SERVICE_KEY,
+      FfprobeLogsResolver.prototype[methodName],
+    ) === true;
 
   const requiresAdmin = (methodName: keyof FfprobeLogsResolver) => {
-    const classGuards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, FfprobeLogsResolver) ?? [];
+    const classGuards: unknown[] =
+      Reflect.getMetadata(GUARDS_METADATA, FfprobeLogsResolver) ?? [];
     const methodGuards: unknown[] =
-      Reflect.getMetadata(GUARDS_METADATA, FfprobeLogsResolver.prototype[methodName]) ?? [];
-    return classGuards.includes(AdminGuard) || methodGuards.includes(AdminGuard);
+      Reflect.getMetadata(
+        GUARDS_METADATA,
+        FfprobeLogsResolver.prototype[methodName],
+      ) ?? [];
+    return (
+      classGuards.includes(AdminGuard) || methodGuards.includes(AdminGuard)
+    );
   };
 
   it('marks recordFfprobe as service-reachable and not admin-guarded', () => {

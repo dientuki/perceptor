@@ -20,8 +20,10 @@ const row = (
   ...extra,
 });
 
-const status = (downloads: MusicTrackDownloadRow[], filePath: string | null = null) =>
-  deriveMusicTrackStatus({ filePath, downloads });
+const status = (
+  downloads: MusicTrackDownloadRow[],
+  filePath: string | null = null,
+) => deriveMusicTrackStatus({ filePath, downloads });
 
 // A wrong music status is a plausible word on screen and nothing else: an album that reads
 // DOWNLOADED while a track is still MISSING, or MISSING while a track downloads, makes the album
@@ -57,12 +59,19 @@ describe('deriveMusicTrackStatus', () => {
   it('reads a READY or SCANNED row that is not converted yet as ENCODING', () => {
     expect(status([row(1, 'READY', { convertedAt: null })])).toBe('ENCODING');
     expect(
-      status([row(1, 'SCANNED', { relativePath: 'music/1/1.webm', convertedAt: null })]),
+      status([
+        row(1, 'SCANNED', {
+          relativePath: 'music/1/1.webm',
+          convertedAt: null,
+        }),
+      ]),
     ).toBe('ENCODING');
   });
 
   it('reads the same row DOWNLOADED once it is converted', () => {
-    expect(status([row(1, 'READY', { convertedAt: new Date() })])).toBe('DOWNLOADED');
+    expect(status([row(1, 'READY', { convertedAt: new Date() })])).toBe(
+      'DOWNLOADED',
+    );
   });
 
   it('reads the replacement ENCODING over a superseded file', () => {
@@ -84,11 +93,9 @@ describe('deriveMusicTrackStatus', () => {
   });
 
   it('ignores a discarded row, so a discarded track reads MISSING', () => {
-    expect(
-      status([
-        row(1, 'DOWNLOADING', { discardedAt: new Date() }),
-      ]),
-    ).toBe('MISSING');
+    expect(status([row(1, 'DOWNLOADING', { discardedAt: new Date() })])).toBe(
+      'MISSING',
+    );
   });
 
   it('reads the newest live row, not an older one', () => {
@@ -106,25 +113,38 @@ describe('deriveMusicTrackStatus', () => {
 
   it('keeps DOWNLOADED when a correction failed and the superseded file is still there', () => {
     expect(
-      status([
-        row(1, 'READY', { discardedAt: new Date() }),
-        row(2, 'ERROR'),
-      ]),
+      status([row(1, 'READY', { discardedAt: new Date() }), row(2, 'ERROR')]),
     ).toBe('DOWNLOADED');
   });
 
   it('reads COMPLETED for a filed track, over every download row', () => {
     const path = '/library/Artist/Album/01 Song.opus';
     expect(status([], path)).toBe('COMPLETED');
-    for (const source of ['PENDING', 'QUEUED', 'DOWNLOADING', 'PAUSED', 'READY', 'ERROR'] as const) {
+    for (const source of [
+      'PENDING',
+      'QUEUED',
+      'DOWNLOADING',
+      'PAUSED',
+      'READY',
+      'ERROR',
+    ] as const) {
       expect(status([row(1, source)], path)).toBe('COMPLETED');
     }
-    expect(status([row(1, 'READY', { convertedAt: null })], path)).toBe('COMPLETED');
-    expect(status([row(1, 'READY', { discardedAt: new Date() }), row(2, 'ERROR')], path)).toBe('COMPLETED');
+    expect(status([row(1, 'READY', { convertedAt: null })], path)).toBe(
+      'COMPLETED',
+    );
+    expect(
+      status(
+        [row(1, 'READY', { discardedAt: new Date() }), row(2, 'ERROR')],
+        path,
+      ),
+    ).toBe('COMPLETED');
   });
 
   it('keeps a converted track waiting for its filing DOWNLOADED', () => {
-    expect(status([row(1, 'READY', { convertedAt: new Date() })])).toBe('DOWNLOADED');
+    expect(status([row(1, 'READY', { convertedAt: new Date() })])).toBe(
+      'DOWNLOADED',
+    );
   });
 
   it('reads ERROR once the superseded file is gone', () => {
@@ -139,15 +159,26 @@ describe('deriveMusicTrackStatus', () => {
 
 describe('musicDownloadRowStatus', () => {
   it('reads a filed row COMPLETED and an unfiled converted row DOWNLOADED', () => {
-    expect(musicDownloadRowStatus({ status: 'READY', convertedAt: new Date(), filedAt: new Date() })).toBe(
-      'COMPLETED',
-    );
-    expect(musicDownloadRowStatus({ status: 'READY', convertedAt: new Date(), filedAt: null })).toBe('DOWNLOADED');
+    expect(
+      musicDownloadRowStatus({
+        status: 'READY',
+        convertedAt: new Date(),
+        filedAt: new Date(),
+      }),
+    ).toBe('COMPLETED');
+    expect(
+      musicDownloadRowStatus({
+        status: 'READY',
+        convertedAt: new Date(),
+        filedAt: null,
+      }),
+    ).toBe('DOWNLOADED');
   });
 });
 
 describe('deriveMusicAlbumStatus', () => {
-  const album = (...statuses: MediaStatus[]) => deriveMusicAlbumStatus(statuses);
+  const album = (...statuses: MediaStatus[]) =>
+    deriveMusicAlbumStatus(statuses);
 
   it('reads MISSING for an album with no tracks', () => {
     expect(album()).toBe('MISSING');

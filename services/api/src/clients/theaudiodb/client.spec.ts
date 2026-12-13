@@ -8,8 +8,12 @@ const THUMB = 'https://r2.theaudiodb.com/images/media/artist/thumb/abc.jpg';
 class GatedClient extends TheAudioDbClient {
   readonly slept: number[] = [];
 
-  constructor(settings: Record<string, string> = { theaudiodb_api_key: '123' }) {
-    super({ getMap: () => Promise.resolve(settings) } as unknown as SettingsService);
+  constructor(
+    settings: Record<string, string> = { theaudiodb_api_key: '123' },
+  ) {
+    super({
+      getMap: () => Promise.resolve(settings),
+    } as unknown as SettingsService);
   }
 
   protected override sleep(ms: number): Promise<void> {
@@ -66,8 +70,10 @@ describe('TheAudioDbClient', () => {
     expect(url.searchParams.get('i')).toBe(MBID);
   });
 
-  it('puts the Setting\'s key in the path', async () => {
-    await new GatedClient({ theaudiodb_api_key: ' fake-own-key-42 ' }).artist(MBID);
+  it("puts the Setting's key in the path", async () => {
+    await new GatedClient({ theaudiodb_api_key: ' fake-own-key-42 ' }).artist(
+      MBID,
+    );
 
     const [[requested]] = fetchMock.mock.calls as [string][];
     const url = new URL(requested);
@@ -78,10 +84,15 @@ describe('TheAudioDbClient', () => {
     ['empty', { theaudiodb_api_key: '' }],
     ['whitespace', { theaudiodb_api_key: '  ' }],
     ['absent', {}],
-  ])('answers none without any request when the key is %s', async (_label, settings) => {
-    await expect(new GatedClient(settings).artist(MBID)).resolves.toEqual({ kind: 'none' });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+  ])(
+    'answers none without any request when the key is %s',
+    async (_label, settings) => {
+      await expect(new GatedClient(settings).artist(MBID)).resolves.toEqual({
+        kind: 'none',
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it('never puts the key in a failed reason, even when the fetch error echoes the URL', async () => {
     const key = 'fake-own-key-0123456789';
@@ -89,19 +100,25 @@ describe('TheAudioDbClient', () => {
       Promise.reject(new TypeError(`fetch failed for ${url}`)),
     );
 
-    const outcome = await new GatedClient({ theaudiodb_api_key: key }).artist(MBID);
+    const outcome = await new GatedClient({ theaudiodb_api_key: key }).artist(
+      MBID,
+    );
 
     expect(outcome.kind).toBe('failed');
     expect(JSON.stringify(outcome)).not.toContain(key);
   });
 
   it('reads `artists: null` as no entry', async () => {
-    await expect(new GatedClient().artist(MBID)).resolves.toEqual({ kind: 'none' });
+    await expect(new GatedClient().artist(MBID)).resolves.toEqual({
+      kind: 'none',
+    });
   });
 
   it('returns both images when the entry has them', async () => {
     fetchMock.mockResolvedValue(
-      response(200, { artists: [{ strArtistLogo: LOGO, strArtistThumb: THUMB }] }),
+      response(200, {
+        artists: [{ strArtistLogo: LOGO, strArtistThumb: THUMB }],
+      }),
     );
 
     await expect(new GatedClient().artist(MBID)).resolves.toEqual({
@@ -113,7 +130,9 @@ describe('TheAudioDbClient', () => {
 
   it('treats an empty-string or null field as absent', async () => {
     fetchMock.mockResolvedValue(
-      response(200, { artists: [{ strArtistLogo: '', strArtistThumb: THUMB }] }),
+      response(200, {
+        artists: [{ strArtistLogo: '', strArtistThumb: THUMB }],
+      }),
     );
     await expect(new GatedClient().artist(MBID)).resolves.toEqual({
       kind: 'found',
@@ -124,7 +143,9 @@ describe('TheAudioDbClient', () => {
     fetchMock.mockResolvedValue(
       response(200, { artists: [{ strArtistLogo: null, strArtistThumb: '' }] }),
     );
-    await expect(new GatedClient().artist(MBID)).resolves.toEqual({ kind: 'none' });
+    await expect(new GatedClient().artist(MBID)).resolves.toEqual({
+      kind: 'none',
+    });
   });
 
   it('drops a URL that is not https on the allowed image host', async () => {
@@ -132,14 +153,18 @@ describe('TheAudioDbClient', () => {
       response(200, {
         artists: [
           {
-            strArtistLogo: 'https://www.theaudiodb.com/images/media/artist/logo/abc.png',
-            strArtistThumb: 'http://r2.theaudiodb.com/images/media/artist/thumb/abc.jpg',
+            strArtistLogo:
+              'https://www.theaudiodb.com/images/media/artist/logo/abc.png',
+            strArtistThumb:
+              'http://r2.theaudiodb.com/images/media/artist/thumb/abc.jpg',
           },
         ],
       }),
     );
 
-    await expect(new GatedClient().artist(MBID)).resolves.toEqual({ kind: 'none' });
+    await expect(new GatedClient().artist(MBID)).resolves.toEqual({
+      kind: 'none',
+    });
   });
 
   it.each([
@@ -147,21 +172,27 @@ describe('TheAudioDbClient', () => {
     [403, true],
     [429, false],
     [500, false],
-  ])('fails on HTTP %i, flagging a rejected key: %s', async (status, keyRejected) => {
-    fetchMock.mockResolvedValue(response(status, { Message: 'nope' }));
+  ])(
+    'fails on HTTP %i, flagging a rejected key: %s',
+    async (status, keyRejected) => {
+      fetchMock.mockResolvedValue(response(status, { Message: 'nope' }));
 
-    const outcome = await new GatedClient().artist(MBID);
+      const outcome = await new GatedClient().artist(MBID);
 
-    expect(outcome).toEqual({
-      kind: 'failed',
-      reason: expect.stringContaining(`HTTP ${status}`),
-      keyRejected,
-    });
-  });
+      expect(outcome).toEqual({
+        kind: 'failed',
+        reason: expect.stringContaining(`HTTP ${status}`),
+        keyRejected,
+      });
+    },
+  );
 
   it('fails on a timeout', async () => {
     fetchMock.mockRejectedValue(
-      new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+      new DOMException(
+        'The operation was aborted due to timeout',
+        'TimeoutError',
+      ),
     );
 
     await expect(new GatedClient().artist(MBID)).resolves.toEqual({
@@ -177,21 +208,31 @@ describe('TheAudioDbClient', () => {
   ])('fails on %s', async (_label, body) => {
     fetchMock.mockResolvedValue(response(200, body));
 
-    await expect(new GatedClient().artist(MBID)).resolves.toMatchObject({ kind: 'failed' });
+    await expect(new GatedClient().artist(MBID)).resolves.toMatchObject({
+      kind: 'failed',
+    });
   });
 
   it('starts two lookups at least the minimum interval apart, in arrival order', async () => {
     const client = new GatedClient();
 
-    await Promise.all([client.artist(MBID), client.artist('second-mbid'), client.artist('third-mbid')]);
+    await Promise.all([
+      client.artist(MBID),
+      client.artist('second-mbid'),
+      client.artist('third-mbid'),
+    ]);
 
     expect(MIN_START_INTERVAL_MS).toBeGreaterThanOrEqual(2_000);
     expect(starts).toHaveLength(3);
     for (let i = 1; i < starts.length; i++) {
-      expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(MIN_START_INTERVAL_MS);
+      expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(
+        MIN_START_INTERVAL_MS,
+      );
     }
     expect(client.slept.length).toBeGreaterThan(0);
-    const asked = fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams.get('i'));
+    const asked = fetchMock.mock.calls.map(([url]) =>
+      new URL(String(url)).searchParams.get('i'),
+    );
     expect(asked).toEqual([MBID, 'second-mbid', 'third-mbid']);
   });
 

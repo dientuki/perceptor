@@ -29,12 +29,15 @@ function youtubeUrlOf(reference: string): string {
 function failureOf(row: YoutubePlaylistRead): DownloadError | null {
   if (row.state !== 'FAILED' || row.errorKey === null) return null;
   const params = (row.errorParams ?? {}) as Record<string, string>;
-  const template = (MESSAGES_EN as Record<string, string>)[row.errorKey] ?? row.errorKey;
+  const template = MESSAGES_EN[row.errorKey] ?? row.errorKey;
   return {
     stage: 'DOWNLOAD',
     key: row.errorKey,
     params: row.errorParams === null ? null : JSON.stringify(row.errorParams),
-    message: template.replace(/\{(\w+)\}/gu, (whole, name: string) => params[name] ?? whole),
+    message: template.replace(
+      /\{(\w+)\}/gu,
+      (whole, name: string) => params[name] ?? whole,
+    ),
   };
 }
 
@@ -98,12 +101,21 @@ export class YoutubeLinkService {
   }
 
   // Spec 161, REQ-7
-  private async importAlbum(reference: string, userId: string): Promise<YoutubeAlbumImport> {
+  private async importAlbum(
+    reference: string,
+    userId: string,
+  ): Promise<YoutubeAlbumImport> {
     const reading = await this.prisma.youtubePlaylistRead.findFirst({
-      where: { userId, kind: 'ALBUM', state: 'READING', youtubeReference: reference },
+      where: {
+        userId,
+        kind: 'ALBUM',
+        state: 'READING',
+        youtubeReference: reference,
+      },
       orderBy: { id: 'desc' },
     });
-    const row = reading ?? (await this.reads.create(userId, reference, 'ALBUM'));
+    const row =
+      reading ?? (await this.reads.create(userId, reference, 'ALBUM'));
     return this.view(row);
   }
 
@@ -120,10 +132,14 @@ export class YoutubeLinkService {
         read.userId,
       );
       if (albumId === null) {
-        await this.reads.fail(read.id, ERROR_KEYS.MUSIC_YOUTUBE_ALBUM_NO_MATCH, {
-          artist: albumArtist,
-          name: albumTitle,
-        } satisfies Prisma.InputJsonValue);
+        await this.reads.fail(
+          read.id,
+          ERROR_KEYS.MUSIC_YOUTUBE_ALBUM_NO_MATCH,
+          {
+            artist: albumArtist,
+            name: albumTitle,
+          } satisfies Prisma.InputJsonValue,
+        );
         return;
       }
       await this.reads.complete(read.id, { albumId });
@@ -155,4 +171,3 @@ export class YoutubeLinkService {
     };
   }
 }
-

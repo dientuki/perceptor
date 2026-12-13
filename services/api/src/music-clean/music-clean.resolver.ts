@@ -33,7 +33,8 @@ export class MusicCleanResolver {
 
   @ResolveField(() => MusicAlbumClean, {
     nullable: true,
-    description: 'The latest clean of the album, null when it was never cleaned.',
+    description:
+      'The latest clean of the album, null when it was never cleaned.',
   })
   lastClean(@Parent() album: MusicAlbum): Promise<MusicAlbumClean | null> {
     return this.cleans.latest(album.id);

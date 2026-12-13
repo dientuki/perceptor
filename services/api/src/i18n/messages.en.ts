@@ -72,8 +72,7 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_NOT_AVAILABLE]: 'Resource not available for this user',
   [ERROR_KEYS.MUSIC_DISCOGRAPHY_REFRESH_IN_PROGRESS]:
     'A discography refresh for this artist is already running.',
-  [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]:
-    'This album has only one edition.',
+  [ERROR_KEYS.MUSIC_EDITION_UNSUPPORTED]: 'This album has only one edition.',
   [ERROR_KEYS.MUSIC_EDITION_NOT_IN_ALBUM]:
     'That edition does not belong to this album.',
   [ERROR_KEYS.MUSIC_ENRICHMENT_UNSUPPORTED]:
@@ -127,7 +126,8 @@ export const MESSAGES_EN: Record<string, string> = {
     "The file's audio changed while writing the tags; check it by hand.",
   [ERROR_KEYS.MUSIC_RETAG_FAILED]: 'The tags could not be written.',
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
-  [ERROR_KEYS.MUSIC_TITLE_INVALID]: 'The title must be between 1 and 512 characters.',
+  [ERROR_KEYS.MUSIC_TITLE_INVALID]:
+    'The title must be between 1 and 512 characters.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
     'A folder with that name already exists in the library.',
   [ERROR_KEYS.MUSIC_RENAME_REFUSED]:
@@ -187,13 +187,23 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_CUE_IMAGE_UNSUPPORTED]:
     'This torrent holds the disc as a single file that is not FLAC. Only FLAC images can be split: pick another torrent.',
   [ERROR_KEYS.MUSIC_CUE_INVALID]:
-    'This torrent\'s .cue is incomplete or does not match the audio: pick another torrent.',
+    "This torrent's .cue is incomplete or does not match the audio: pick another torrent.",
   [ERROR_KEYS.MUSIC_TORRENT_NO_MATCH]:
     'No file in the torrent matches the album tracks.',
   [ERROR_KEYS.MUSIC_SCAN_FAILED]: 'Reading the torrent files failed.',
   [ERROR_KEYS.MUSIC_SCAN_INTERRUPTED]:
     'Reading the files was interrupted twice in a row.',
   [ERROR_KEYS.MUSIC_NOT_IN_TORRENT]: 'This track is not in the torrent.',
+  [ERROR_KEYS.MUSIC_MANUAL_MATCH_UNAVAILABLE]:
+    'This download does not accept files assigned by hand.',
+  [ERROR_KEYS.MUSIC_MANUAL_MATCH_INVALID]:
+    'Each file and each track can be chosen only once.',
+  [ERROR_KEYS.MUSIC_MANUAL_MATCH_FILE_UNAVAILABLE]:
+    'That file is no longer available to assign.',
+  [ERROR_KEYS.MUSIC_MANUAL_MATCH_TRACK_UNAVAILABLE]:
+    'That track no longer waits for a file.',
+  [ERROR_KEYS.MUSIC_TORRENT_FILE_GONE]:
+    'The file is no longer in the download folder.',
   [ERROR_KEYS.MUSIC_YOUTUBE_ALBUM_NO_MATCH]:
     'We could not find "{name}" by {artist} in the catalogs. Try searching for it by hand.',
   [ERROR_KEYS.MUSIC_YOUTUBE_DISC_TRACK_COUNT_MISMATCH]:
@@ -213,7 +223,11 @@ export const MESSAGES_EN: Record<string, string> = {
     'The video lasts {video} and the disc tracks add up to {tracks}; cutting by duration would not fit.',
   [ERROR_KEYS.MUSIC_YOUTUBE_DISC_NOTHING_TO_CONFIRM]:
     'There is nothing to confirm on this disc; refresh the page.',
-  [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]: 'This album does not have that disc.',
+  // Spec 162, REQ-19
+  [ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID]:
+    'Check cut {position}: it must start before it ends, after the previous one, and inside the video.',
+  [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]:
+    'This album does not have that disc.',
   [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',
   [ERROR_KEYS.TMDB_LIST_INVALID_REFERENCE]: 'Not a TMDB list ID or link.',
   [ERROR_KEYS.TMDB_LIST_UNREADABLE]:

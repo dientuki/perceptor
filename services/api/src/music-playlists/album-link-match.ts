@@ -5,7 +5,10 @@ import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbReleaseGroup } from '@/clients/musicbrainz/types';
 import { CatalogSourcesService } from '@/music/catalog/catalog-sources.service';
-import { normalizeAlbumTitle, normalizeArtistName } from '@/music/catalog/album-match';
+import {
+  normalizeAlbumTitle,
+  normalizeArtistName,
+} from '@/music/catalog/album-match';
 import {
   inPlayingOrder,
   LayoutTrack,
@@ -19,7 +22,10 @@ import {
   ReleaseOfGroup,
   searchableTitle,
 } from '@/music/musicbrainz-releases';
-import { CATALOG_SOURCE_PRIORITY, CatalogAlbumDetail } from '@/music/catalog/types';
+import {
+  CATALOG_SOURCE_PRIORITY,
+  CatalogAlbumDetail,
+} from '@/music/catalog/types';
 import { primaryArtist } from './recording-match';
 
 const MAX_APPLE_CANDIDATES = 5;
@@ -30,7 +36,10 @@ export interface AlbumLinkQuery {
   durations: (number | null)[];
 }
 
-export type MusicBrainzMatch = { release: ReleaseOfGroup; group: MbReleaseGroup };
+export type MusicBrainzMatch = {
+  release: ReleaseOfGroup;
+  group: MbReleaseGroup;
+};
 
 export function sameArtist(name: string, artistLine: string): boolean {
   const theirs = normalizeArtistName(name);
@@ -65,7 +74,8 @@ export async function findRegistered(
     .filter((album) => normalizeAlbumTitle(album.title) === title)
     .sort(
       (a, b) =>
-        CATALOG_SOURCE_PRIORITY.indexOf(a.source) - CATALOG_SOURCE_PRIORITY.indexOf(b.source),
+        CATALOG_SOURCE_PRIORITY.indexOf(a.source) -
+        CATALOG_SOURCE_PRIORITY.indexOf(b.source),
     );
   for (const album of albums) {
     const artist = await prisma.musicArtist.findUnique({
@@ -101,7 +111,8 @@ export async function findOnApple(
         (album) =>
           normalizeAlbumTitle(album.title) === title &&
           sameArtist(album.artistName, query.artistLine) &&
-          (album.trackCount ?? query.durations.length) === query.durations.length,
+          (album.trackCount ?? query.durations.length) ===
+            query.durations.length,
       )
       .slice(0, MAX_APPLE_CANDIDATES);
     for (const candidate of candidates) {
@@ -122,7 +133,8 @@ export async function findOnMusicBrainz(
   query: AlbumLinkQuery,
 ): Promise<MusicBrainzMatch | null> {
   const fits = (release: ReleaseOfGroup) =>
-    sameReleaseTitle(query.name, release.title) && sameDurations(query.durations, release.tracks);
+    sameReleaseTitle(query.name, release.title) &&
+    sameDurations(query.durations, release.tracks);
   try {
     const groups = (
       await musicBrainz.searchAlbumReleaseGroups(
@@ -131,7 +143,8 @@ export async function findOnMusicBrainz(
       )
     ).filter(
       (group) =>
-        sameReleaseTitle(query.name, group.title) && sameArtist(group.artistName, query.artistLine),
+        sameReleaseTitle(query.name, group.title) &&
+        sameArtist(group.artistName, query.artistLine),
     );
     const editions = await editionsWithTrackCount(
       musicBrainz,
@@ -140,18 +153,26 @@ export async function findOnMusicBrainz(
     );
     const artistMbid = groups[0]?.artistMbid;
     const country =
-      editions.length > 1 && artistMbid ? (await musicBrainz.artist(artistMbid)).country : null;
+      editions.length > 1 && artistMbid
+        ? (await musicBrainz.artist(artistMbid)).country
+        : null;
     const originOf = (releaseGroupMbid: string) => ({
-      year: groups.find((group) => group.mbid === releaseGroupMbid)?.year ?? null,
+      year:
+        groups.find((group) => group.mbid === releaseGroupMbid)?.year ?? null,
       country,
     });
     const release = preferredOfOneGroup(
       await preferredReleases(musicBrainz, editions, originOf, fits),
     );
     if (!release) return null;
-    return { release, group: groups.find((g) => g.mbid === release.releaseGroupMbid)! };
+    return {
+      release,
+      group: groups.find((g) => g.mbid === release.releaseGroupMbid)!,
+    };
   } catch (error) {
-    logger.warn(`MusicBrainz not consulted for ${query.name}: ${(error as Error).message}`);
+    logger.warn(
+      `MusicBrainz not consulted for ${query.name}: ${(error as Error).message}`,
+    );
     return null;
   }
 }

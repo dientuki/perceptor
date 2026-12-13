@@ -421,7 +421,9 @@ export class SubtitleEmbedService {
       languageIso3: track.languageIso3,
       // Spec 118, REQ-16
       trackTitle:
-        (track.variantTag ? VARIANT_TRACK_TITLES[track.variantTag] : undefined) ??
+        (track.variantTag
+          ? VARIANT_TRACK_TITLES[track.variantTag]
+          : undefined) ??
         baseTitles.get(track.languageIso3) ??
         track.languageIso3,
       isDefault: track.isDefault ?? false,
@@ -810,9 +812,7 @@ export class SubtitleEmbedService {
               tracks: tracks as unknown as Prisma.InputJsonValue,
               // Spec 119, REQ-5
               replaceLanguages:
-                replaceLanguages.length > 0
-                  ? replaceLanguages
-                  : Prisma.DbNull,
+                replaceLanguages.length > 0 ? replaceLanguages : Prisma.DbNull,
             },
           });
         },
@@ -893,8 +893,10 @@ export class SubtitleEmbedService {
     await this.uploadStaging.removeEmbed(id);
 
     // Spec 108, REQ-3
-    if (row.movieId) void this.libraryProbeQueue.request({ movieId: row.movieId });
-    else if (row.episodeId) void this.libraryProbeQueue.request({ episodeId: row.episodeId });
+    if (row.movieId)
+      void this.libraryProbeQueue.request({ movieId: row.movieId });
+    else if (row.episodeId)
+      void this.libraryProbeQueue.request({ episodeId: row.episodeId });
 
     if (!(await this.notifyMediaServer(row.filePath)) && warningKey === null) {
       await this.prisma.subtitleEmbed.update({

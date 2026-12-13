@@ -18,12 +18,20 @@ describe('iTunes mappers', () => {
     ['the collection artist is Various Artists', collection, true],
     [
       'a track result names Various Artists as the collection artist',
-      { ...collection, artistName: 'Cher', collectionArtistName: 'Various Artists' },
+      {
+        ...collection,
+        artistName: 'Cher',
+        collectionArtistName: 'Various Artists',
+      },
       true,
     ],
     [
       'a single-artist collection is typed Compilation',
-      { ...collection, artistName: 'Howard Shore', collectionType: 'Compilation' },
+      {
+        ...collection,
+        artistName: 'Howard Shore',
+        collectionType: 'Compilation',
+      },
       false,
     ],
   ])('derives the compilation flag when %s', (_label, raw, expected) => {
@@ -42,7 +50,12 @@ describe('iTunes mappers', () => {
     ]);
 
     expect(track.artists).toEqual([
-      { name: 'Calvin Harris & Dua Lipa', mbid: null, source: 'ITUNES', sourceId: '42' },
+      {
+        name: 'Calvin Harris & Dua Lipa',
+        mbid: null,
+        source: 'ITUNES',
+        sourceId: '42',
+      },
     ]);
   });
 });

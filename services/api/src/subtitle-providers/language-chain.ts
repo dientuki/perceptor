@@ -19,7 +19,9 @@ export function effectiveDefault(
   configured: readonly SubtitleProviderKind[],
 ): SubtitleProviderKind | null {
   if (isProviderKind(stored) && configured.includes(stored)) return stored;
-  return SUBTITLE_PROVIDER_KINDS.find((kind) => configured.includes(kind)) ?? null;
+  return (
+    SUBTITLE_PROVIDER_KINDS.find((kind) => configured.includes(kind)) ?? null
+  );
 }
 
 // Spec 121, REQ-7
@@ -45,7 +47,12 @@ export function parseLanguages(
   for (const item of parsed) {
     const tag = (item as { languageTag?: unknown } | null)?.languageTag;
     const provider = (item as { provider?: unknown } | null)?.provider;
-    if (typeof tag !== 'string' || tag === '' || !isProviderKind(provider) || seen.has(tag)) {
+    if (
+      typeof tag !== 'string' ||
+      tag === '' ||
+      !isProviderKind(provider) ||
+      seen.has(tag)
+    ) {
       garbage = true;
       continue;
     }
@@ -68,7 +75,9 @@ export type ChainInput = {
 // Spec 121, REQ-7
 export function chain(input: ChainInput): SubtitleProviderKind[] {
   const languageFor = (tag: string | null | undefined) =>
-    tag ? input.languages.find((entry) => entry.languageTag === tag)?.provider : undefined;
+    tag
+      ? input.languages.find((entry) => entry.languageTag === tag)?.provider
+      : undefined;
 
   const preferred = languageFor(input.variantTag) ?? languageFor(input.baseTag);
 

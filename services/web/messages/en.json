@@ -301,6 +301,11 @@
       "scan_failed": "Reading the torrent's files failed.",
       "scan_interrupted": "Reading the files was interrupted twice in a row.",
       "not_in_torrent": "This track is not in the torrent.",
+      "manual_match_unavailable": "This download does not allow assigning files by hand.",
+      "manual_match_invalid": "Each file and each track can be chosen only once.",
+      "manual_match_file_unavailable": "That file is no longer available to assign.",
+      "manual_match_track_unavailable": "That track is no longer waiting for a file.",
+      "torrent_file_gone": "The file is no longer in the download folder.",
       "albums_required": "Pick at least one album.",
       "albums_source_busy": "Already downloading: {albums}. If you continue, those downloads are deleted and this torrent is used.",
       "invalid_catalog_reference": "Invalid catalog reference.",
@@ -343,7 +348,8 @@
       "youtube_disc_segment_duration_mismatch": "Cut {position} (\"{title}\") lasts {segment} and the track lasts {track}. Nothing was changed.",
       "youtube_disc_track_duration_unknown": "The video has no track times and not every track's duration is known; it cannot be cut.",
       "youtube_disc_video_duration_mismatch": "The video lasts {video} and the disc's tracks add up to {tracks}; cutting by duration would not work.",
-      "youtube_disc_nothing_to_confirm": "There is nothing to confirm on this disc; refresh the page."
+      "youtube_disc_nothing_to_confirm": "There is nothing to confirm on this disc; refresh the page.",
+      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, after the previous one and inside the video."
     },
     "settings": {
       "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
@@ -917,6 +923,16 @@
       "discardErrorDefault": "Could not discard the track.",
       "heldReason": "Queue on hold",
       "unmatchedFiles": "Files with no track ({count})",
+      "handMatched": "Assigned by hand",
+      "assignPlaceholder": "Choose track…",
+      "assignButton": "Assign",
+      "assignTitle": "Assign files to tracks",
+      "assignWarning": "Each file will be filed as the chosen track, without comparing the length.",
+      "assignConfirm": "Assign",
+      "assigning": "Assigning...",
+      "assignCancel": "Cancel",
+      "assignErrorDefault": "Could not assign the files.",
+      "assignedTo": "{file} → {track}",
       "sharedWith": "Shared with: {albums}"
     },
     "musicDiscardModal": {
@@ -2149,7 +2165,26 @@
       "confirmMessage": "This disc's files already in the library are deleted, whatever is in progress is cancelled and each track is downloaded again from the playlist.",
       "confirm": "Replace",
       "confirming": "Replacing…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "reviewCuts": "Review cuts",
+      "reviewTitle": "Some cuts do not match the tracks' durations.",
+      "reviewHint": "Check where each one starts and ends; ▶ plays it on YouTube at that second.",
+      "colTrack": "Track",
+      "colStart": "Start",
+      "colEnd": "End",
+      "colLength": "Length",
+      "colCatalog": "Catalog",
+      "colDifference": "Difference",
+      "playStart": "Listen to the start on YouTube",
+      "playEnd": "Listen to the end on YouTube",
+      "suggestMove": "Move the start of «{next}» {delta} s",
+      "trimEnd": "Trim the end",
+      "trimStart": "Trim the start",
+      "acceptOutOfWindow": "Cut the marked tracks anyway",
+      "acceptOutOfWindowHint": "Those tracks may carry part of the neighbouring one.",
+      "cutReviewed": "Cut",
+      "doneReviewed": ", reviewed by hand",
+      "reviewClose": "Close"
     }
   }
 }

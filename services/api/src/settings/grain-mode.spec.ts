@@ -10,18 +10,28 @@ import { resolveEffectiveGrainMode } from './grain-mode';
 describe('resolveEffectiveGrainMode', () => {
   it('resolves ON outright, regardless of the installation setting', () => {
     expect(resolveEffectiveGrainMode('ON', {})).toBe('ON');
-    expect(resolveEffectiveGrainMode('ON', { grain_auto_enabled: 'true' })).toBe('ON');
-    expect(resolveEffectiveGrainMode('ON', { grain_auto_enabled: 'false' })).toBe('ON');
+    expect(
+      resolveEffectiveGrainMode('ON', { grain_auto_enabled: 'true' }),
+    ).toBe('ON');
+    expect(
+      resolveEffectiveGrainMode('ON', { grain_auto_enabled: 'false' }),
+    ).toBe('ON');
   });
 
   it('resolves OFF outright, regardless of the installation setting', () => {
     expect(resolveEffectiveGrainMode('OFF', {})).toBe('OFF');
-    expect(resolveEffectiveGrainMode('OFF', { grain_auto_enabled: 'true' })).toBe('OFF');
-    expect(resolveEffectiveGrainMode('OFF', { grain_auto_enabled: 'false' })).toBe('OFF');
+    expect(
+      resolveEffectiveGrainMode('OFF', { grain_auto_enabled: 'true' }),
+    ).toBe('OFF');
+    expect(
+      resolveEffectiveGrainMode('OFF', { grain_auto_enabled: 'false' }),
+    ).toBe('OFF');
   });
 
   it('resolves INHERIT to AUTO only when the installation setting reads true', () => {
-    expect(resolveEffectiveGrainMode('INHERIT', { grain_auto_enabled: 'true' })).toBe('AUTO');
+    expect(
+      resolveEffectiveGrainMode('INHERIT', { grain_auto_enabled: 'true' }),
+    ).toBe('AUTO');
   });
 
   it('resolves INHERIT to OFF when the row is absent', () => {
@@ -31,11 +41,15 @@ describe('resolveEffectiveGrainMode', () => {
   });
 
   it('resolves INHERIT to OFF when the row explicitly reads false', () => {
-    expect(resolveEffectiveGrainMode('INHERIT', { grain_auto_enabled: 'false' })).toBe('OFF');
+    expect(
+      resolveEffectiveGrainMode('INHERIT', { grain_auto_enabled: 'false' }),
+    ).toBe('OFF');
   });
 
   it('resolves INHERIT to OFF for a hand-edited, unrecognised row value', () => {
     // Flipping `=== 'true'` to `!== 'false'` makes this case read 'AUTO' too.
-    expect(resolveEffectiveGrainMode('INHERIT', { grain_auto_enabled: 'maybe' })).toBe('OFF');
+    expect(
+      resolveEffectiveGrainMode('INHERIT', { grain_auto_enabled: 'maybe' }),
+    ).toBe('OFF');
   });
 });

@@ -25,7 +25,12 @@ export function splitSpotifyArtistLine(rawLine: string): CatalogTrackArtist[] {
     .split(SPOTIFY_ARTIST_JOIN)
     .map((name) => name.replace(/\s/gu, ' ').trim())
     .filter((name) => name !== '')
-    .map((name) => ({ name, mbid: null, source: MusicCatalogSource.SPOTIFY, sourceId: null }));
+    .map((name) => ({
+      name,
+      mbid: null,
+      source: MusicCatalogSource.SPOTIFY,
+      sourceId: null,
+    }));
 }
 
 // Spec 154, REQ-10
@@ -42,13 +47,17 @@ function optionalString(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-export function parseCreditedArtists(value: Prisma.JsonValue | undefined): CatalogTrackArtist[] {
+export function parseCreditedArtists(
+  value: Prisma.JsonValue | undefined,
+): CatalogTrackArtist[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) return [];
+    if (typeof item !== 'object' || item === null || Array.isArray(item))
+      return [];
     const { name, mbid, source, sourceId } = item;
     if (typeof name !== 'string' || name === '') return [];
-    if (typeof source !== 'string' || !(source in MusicCatalogSource)) return [];
+    if (typeof source !== 'string' || !(source in MusicCatalogSource))
+      return [];
     return [
       {
         name,
@@ -61,7 +70,10 @@ export function parseCreditedArtists(value: Prisma.JsonValue | undefined): Catal
 }
 
 export function isVariousArtistsEntry(entry: CatalogTrackArtist): boolean {
-  return isVariousArtists(entry.mbid) || normalizeArtistName(entry.name) === VARIOUS_ARTISTS_NAME;
+  return (
+    isVariousArtists(entry.mbid) ||
+    normalizeArtistName(entry.name) === VARIOUS_ARTISTS_NAME
+  );
 }
 
 // Spec 154, REQ-11
@@ -71,17 +83,22 @@ export function resolveTrackArtist(
 ): TrackArtistResolution {
   const linked = (source: MusicCatalogSource, sourceId: string) =>
     known.find((artist) =>
-      artist.catalogLinks.some((link) => link.source === source && link.sourceId === sourceId),
+      artist.catalogLinks.some(
+        (link) => link.source === source && link.sourceId === sourceId,
+      ),
     );
   const byId =
     (entry.mbid
       ? (known.find((artist) => artist.mbid === entry.mbid) ??
         linked(MusicCatalogSource.MUSICBRAINZ, entry.mbid))
-      : undefined) ?? (entry.sourceId ? linked(entry.source, entry.sourceId) : undefined);
+      : undefined) ??
+    (entry.sourceId ? linked(entry.source, entry.sourceId) : undefined);
   if (byId) return { outcome: 'found', artistId: byId.id };
 
   const wanted = normalizeArtistName(entry.name);
-  const namesakes = known.filter((artist) => normalizeArtistName(artist.name) === wanted);
+  const namesakes = known.filter(
+    (artist) => normalizeArtistName(artist.name) === wanted,
+  );
   if (namesakes.length > 1) return { outcome: 'ambiguous' };
   return namesakes.length === 1
     ? { outcome: 'found', artistId: namesakes[0].id }

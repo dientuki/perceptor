@@ -19,7 +19,10 @@ import { resolveInfoHash } from './resolve-info-hash';
 // with no error anywhere (`downloads.service.ts::handleTorrentCompleted` matches by hash alone).
 // If it silently returns nothing for a dead link instead of throwing, the click the user made is
 // lost with no feedback at all.
-function expectI18nKey(fn: () => Promise<unknown>, key: ErrorKey): Promise<void> {
+function expectI18nKey(
+  fn: () => Promise<unknown>,
+  key: ErrorKey,
+): Promise<void> {
   return fn().then(
     () => {
       throw new Error('expected fn to reject');
@@ -45,7 +48,9 @@ describe('resolveInfoHash', () => {
     const HASH = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
     fetchSpy = jest.spyOn(global, 'fetch');
 
-    const result = await resolveInfoHash([`magnet:?xt=urn:btih:${HASH}&dn=Test`]);
+    const result = await resolveInfoHash([
+      `magnet:?xt=urn:btih:${HASH}&dn=Test`,
+    ]);
 
     expect(result).toBe(HASH);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -70,18 +75,20 @@ describe('resolveInfoHash', () => {
 
   it('tries the next URL when the first one fails', async () => {
     const HASH = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
-    fetchSpy = jest.spyOn(global, 'fetch').mockImplementation((url: unknown) => {
-      if (String(url).includes('dead')) {
-        return Promise.reject(new Error('ECONNRESET'));
-      }
-      return Promise.resolve({
-        ok: false,
-        status: 301,
-        headers: new Headers({
-          location: `magnet:?xt=urn:btih:${HASH}&dn=Test`,
-        }),
-      } as Response);
-    });
+    fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockImplementation((url: unknown) => {
+        if (String(url).includes('dead')) {
+          return Promise.reject(new Error('ECONNRESET'));
+        }
+        return Promise.resolve({
+          ok: false,
+          status: 301,
+          headers: new Headers({
+            location: `magnet:?xt=urn:btih:${HASH}&dn=Test`,
+          }),
+        } as Response);
+      });
 
     const result = await resolveInfoHash([
       'https://dead.example/download/1.torrent',
@@ -107,6 +114,9 @@ describe('resolveInfoHash', () => {
   });
 
   it('throws INDEXER_NO_INFOHASH when given no URLs at all', async () => {
-    await expectI18nKey(() => resolveInfoHash([]), ERROR_KEYS.INDEXER_NO_INFOHASH);
+    await expectI18nKey(
+      () => resolveInfoHash([]),
+      ERROR_KEYS.INDEXER_NO_INFOHASH,
+    );
   });
 });

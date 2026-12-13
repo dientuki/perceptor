@@ -31,7 +31,11 @@ import {
   sharedTorrentFacts,
   toMusicDownload,
 } from './music-download.projection';
-import { MusicFilesService, musicSourceFolder, segmentNumber } from './music-files.service';
+import {
+  MusicFilesService,
+  musicSourceFolder,
+  segmentNumber,
+} from './music-files.service';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { QbittorrentClient } from '@/clients/torrent/client';
 import {
@@ -731,7 +735,10 @@ export class MusicAcquisitionService {
   // Spec 144, REQ-13
   private async withdrawRetags(albumIds: number[]): Promise<void> {
     const runs = await this.prisma.musicAlbumRetag.findMany({
-      where: { albumId: { in: albumIds }, status: { in: ['QUEUED', 'RUNNING'] } },
+      where: {
+        albumId: { in: albumIds },
+        status: { in: ['QUEUED', 'RUNNING'] },
+      },
       select: { id: true, renameFromFolder: true, renameOutcome: true },
     });
     if (runs.length === 0) return;
@@ -1509,6 +1516,8 @@ export class MusicAcquisitionService {
         status: true,
         releaseTitle: true,
         unmatchedFiles: true,
+        unmatchedFileFacts: true,
+        retiredAt: true,
         musicTorrentId: true,
         musicTorrent: {
           select: {
@@ -1552,6 +1561,7 @@ export class MusicAcquisitionService {
           discNumber: true,
           position: true,
           title: true,
+          durationMs: true,
         },
       }),
       this.prisma.musicTrackDownload.findMany({
@@ -1568,6 +1578,7 @@ export class MusicAcquisitionService {
           convertedAt: true,
           filedAt: true,
           filingHeldAt: true,
+          matchedByHand: true,
         },
       }),
       this.prisma.userMusicAlbum.findMany({
@@ -1609,6 +1620,10 @@ export class MusicAcquisitionService {
         return [
           toMusicDownload({
             source: { ...source, ...fields },
+            sharing:
+              source.musicTorrentId === null
+                ? undefined
+                : sharing.get(source.musicTorrentId)?.sources,
             live: fields.infoHash
               ? live.get(fields.infoHash.toLowerCase())
               : undefined,
@@ -1660,6 +1675,7 @@ export class MusicAcquisitionService {
         status: true,
         errorKey: true,
         unmatchedFiles: true,
+        unmatchedFileFacts: true,
         musicAlbum: {
           select: { id: true, title: true, titleOverride: true },
         },
@@ -1687,6 +1703,7 @@ export class MusicAcquisitionService {
         status: row.status,
         errorKey: row.errorKey,
         unmatchedFiles: row.unmatchedFiles,
+        unmatchedFileFacts: row.unmatchedFileFacts,
       });
       byTorrent.set(row.musicTorrentId, entry);
     }
@@ -2501,10 +2518,7 @@ export class MusicAcquisitionService {
     return { source: await this.ownedSource(row.mediaSourceId, userId, id) };
   }
 
-  async assertOwnedAlbum(
-    albumId: number,
-    userId: string,
-  ): Promise<void> {
+  async assertOwnedAlbum(albumId: number, userId: string): Promise<void> {
     const album = await this.prisma.musicAlbum.findFirst({
       where: { id: albumId, ...ownedAlbumWhere(userId) },
       select: { id: true },

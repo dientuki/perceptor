@@ -44,13 +44,16 @@ describe('MusicCatalogBackfillService', () => {
       },
       musicAlbum: {
         findMany: jest.fn(async ({ where }) =>
-          albums.filter((row) => row.enrichmentCheckedAt === where.enrichmentCheckedAt),
+          albums.filter(
+            (row) => row.enrichmentCheckedAt === where.enrichmentCheckedAt,
+          ),
         ),
       },
     };
     registration = {
       syncDiscography: jest.fn(async (id: number) => {
-        artists.find((row) => row.id === id)!.catalogLinksCheckedAt = new Date();
+        artists.find((row) => row.id === id)!.catalogLinksCheckedAt =
+          new Date();
         return true;
       }),
     };
@@ -101,7 +104,9 @@ describe('MusicCatalogBackfillService', () => {
 
     await service.backfill();
 
-    expect(registration.syncDiscography).toHaveBeenCalledTimes(MAX_CONSECUTIVE_FAILURES);
+    expect(registration.syncDiscography).toHaveBeenCalledTimes(
+      MAX_CONSECUTIVE_FAILURES,
+    );
     expect(enrichment.enrich).not.toHaveBeenCalled();
   });
 
@@ -114,6 +119,8 @@ describe('MusicCatalogBackfillService', () => {
 
     await service.backfill();
 
-    expect(enrichment.enrich).toHaveBeenCalledTimes(MAX_CONSECUTIVE_FAILURES * 2);
+    expect(enrichment.enrich).toHaveBeenCalledTimes(
+      MAX_CONSECUTIVE_FAILURES * 2,
+    );
   });
 });

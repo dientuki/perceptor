@@ -43,7 +43,8 @@ export class MusicServiceResolver {
   @AllowService()
   @Mutation(() => Int, {
     name: 'musicServiceStarted',
-    description: 'Service principal only. Returns how many tracks were requeued (NFR-3).',
+    description:
+      'Service principal only. Returns how many tracks were requeued (NFR-3).',
   })
   musicServiceStarted(
     @CurrentUser() principal: AuthPrincipal,
@@ -58,8 +59,10 @@ export class MusicServiceResolver {
   musicTrackMatched(
     @CurrentUser() principal: AuthPrincipal,
     @Args('id', { type: () => Int }) id: number,
-    @Args('candidates', { type: () => [MusicCandidateInput] }) candidates: MusicCandidateInput[],
-    @Args('chosenVideoId', { type: () => String, nullable: true }) chosenVideoId: string | null,
+    @Args('candidates', { type: () => [MusicCandidateInput] })
+    candidates: MusicCandidateInput[],
+    @Args('chosenVideoId', { type: () => String, nullable: true })
+    chosenVideoId: string | null,
   ): Promise<boolean> {
     assertService(principal);
     return this.reports.matched(id, candidates, chosenVideoId ?? null);
@@ -99,10 +102,14 @@ export class MusicServiceResolver {
     relativePath: string,
     @Args('container', {
       type: () => String,
-      description: 'As yt-dlp reports the downloaded format: `ext` (e.g. webm, m4a).',
+      description:
+        'As yt-dlp reports the downloaded format: `ext` (e.g. webm, m4a).',
     })
     container: string,
-    @Args('codec', { type: () => String, description: "yt-dlp's `acodec` (e.g. opus, mp4a.40.2)." })
+    @Args('codec', {
+      type: () => String,
+      description: "yt-dlp's `acodec` (e.g. opus, mp4a.40.2).",
+    })
     codec: string,
     @Args('bitrateKbps', {
       type: () => Int,
@@ -113,7 +120,14 @@ export class MusicServiceResolver {
     @Args('durationMs', { type: () => Int }) durationMs: number,
   ): Promise<boolean> {
     assertService(principal);
-    return this.reports.downloaded(id, relativePath, container, codec, bitrateKbps ?? null, durationMs);
+    return this.reports.downloaded(
+      id,
+      relativePath,
+      container,
+      codec,
+      bitrateKbps ?? null,
+      durationMs,
+    );
   }
 
   @AllowService()
@@ -144,7 +158,10 @@ export class MusicServiceResolver {
 
   // Spec 127, REQ-8 REQ-13 AC-13
   @AllowService()
-  @Query(() => MusicConvertDetails, { name: 'musicConvertDetails', description: 'Service-only.' })
+  @Query(() => MusicConvertDetails, {
+    name: 'musicConvertDetails',
+    description: 'Service-only.',
+  })
   musicConvertDetails(
     @CurrentUser() principal: AuthPrincipal,
     @Args('id', { type: () => Int }) id: number,
@@ -156,7 +173,8 @@ export class MusicServiceResolver {
   @AllowService()
   @Mutation(() => Boolean, {
     name: 'musicConvertStarted',
-    description: 'Service-only. The worker took the job; the row reads as running.',
+    description:
+      'Service-only. The worker took the job; the row reads as running.',
   })
   musicConvertStarted(
     @CurrentUser() principal: AuthPrincipal,
@@ -170,44 +188,57 @@ export class MusicServiceResolver {
   @AllowService()
   @Mutation(() => Boolean, {
     name: 'musicTrackConverted',
-    description: 'Service-only. The final file is in place and the downloaded one deleted (REQ-9).',
+    description:
+      'Service-only. The final file is in place and the downloaded one deleted (REQ-9).',
   })
   musicTrackConverted(
     @CurrentUser() principal: AuthPrincipal,
     @Args('id', { type: () => Int }) id: number,
     @Args('relativePath', {
       type: () => String,
-      description: 'Relative to the directory of `inputPath` (normally just the file name).',
+      description:
+        'Relative to the directory of `inputPath` (normally just the file name).',
     })
     relativePath: string,
-    @Args('conversion', { type: () => String, description: 'CONVERTED, REMUXED or KEPT.' })
+    @Args('conversion', {
+      type: () => String,
+      description: 'CONVERTED, REMUXED or KEPT.',
+    })
     conversion: string,
     @Args('container', {
       type: () => String,
-      description: "ffprobe's format name of the final file, e.g. ogg, flac, mp3, mov.",
+      description:
+        "ffprobe's format name of the final file, e.g. ogg, flac, mp3, mov.",
     })
     container: string,
-    @Args('codec', { type: () => String, description: "ffprobe's codec_name, e.g. opus, flac, mp3, aac." })
+    @Args('codec', {
+      type: () => String,
+      description: "ffprobe's codec_name, e.g. opus, flac, mp3, aac.",
+    })
     codec: string,
-    @Args('bitrateKbps', { type: () => Int, nullable: true }) bitrateKbps: number | null,
-    @Args('durationMs', { type: () => Int, nullable: true }) durationMs: number | null,
+    @Args('bitrateKbps', { type: () => Int, nullable: true })
+    bitrateKbps: number | null,
+    @Args('durationMs', { type: () => Int, nullable: true })
+    durationMs: number | null,
     @Args('sourceCodec', {
       type: () => String,
       nullable: true,
-      description: 'Codec of the downloaded input, as ffprobe names it (`mp3`, `opus`, `flac`, `aac`, …).',
+      description:
+        'Codec of the downloaded input, as ffprobe names it (`mp3`, `opus`, `flac`, `aac`, …).',
     })
     sourceCodec: string | null,
     @Args('sourceBitrateKbps', {
       type: () => Int,
       nullable: true,
-      description: 'Average bitrate of the downloaded input, kbit/s. Null for a lossless source.',
+      description:
+        'Average bitrate of the downloaded input, kbit/s. Null for a lossless source.',
     })
     sourceBitrateKbps: number | null,
     @Args('sourceBitrateMode', {
       type: () => String,
       nullable: true,
       description:
-        '`CBR` or `VBR` when the input declares it; null when it does not (api applies REQ-3\'s codec default).',
+        "`CBR` or `VBR` when the input declares it; null when it does not (api applies REQ-3's codec default).",
     })
     sourceBitrateMode: string | null,
     @Args('sourceBitDepth', {
@@ -245,7 +276,8 @@ export class MusicServiceResolver {
   @AllowService()
   @Mutation(() => Boolean, {
     name: 'musicConvertFailed',
-    description: 'Service-only. The downloaded file is left untouched (REQ-10).',
+    description:
+      'Service-only. The downloaded file is left untouched (REQ-10).',
   })
   musicConvertFailed(
     @CurrentUser() principal: AuthPrincipal,
@@ -259,7 +291,10 @@ export class MusicServiceResolver {
 
   // Spec 128, REQ-3 REQ-7 REQ-9 REQ-10 NFR-1
   @AllowService()
-  @Query(() => MusicFileDetails, { name: 'musicFileDetails', description: 'Service-only.' })
+  @Query(() => MusicFileDetails, {
+    name: 'musicFileDetails',
+    description: 'Service-only.',
+  })
   musicFileDetails(
     @CurrentUser() principal: AuthPrincipal,
     @Args('id', { type: () => Int }) id: number,
@@ -272,7 +307,8 @@ export class MusicServiceResolver {
   @AllowService()
   @Mutation(() => Boolean, {
     name: 'musicFileStarted',
-    description: 'Service-only. The worker took the filing job; the row reads as running.',
+    description:
+      'Service-only. The worker took the filing job; the row reads as running.',
   })
   musicFileStarted(
     @CurrentUser() principal: AuthPrincipal,
@@ -292,7 +328,10 @@ export class MusicServiceResolver {
   musicTrackFiled(
     @CurrentUser() principal: AuthPrincipal,
     @Args('id', { type: () => Int }) id: number,
-    @Args('relativePath', { type: () => String, description: 'Relative to `outputRoot`, extension included.' })
+    @Args('relativePath', {
+      type: () => String,
+      description: 'Relative to `outputRoot`, extension included.',
+    })
     relativePath: string,
     @Args('adopted', { type: () => Boolean }) adopted: boolean,
   ): Promise<boolean> {
@@ -304,7 +343,8 @@ export class MusicServiceResolver {
   @AllowService()
   @Mutation(() => Boolean, {
     name: 'musicFileFailed',
-    description: 'Service-only. Nothing was written to the library; the converted input is untouched.',
+    description:
+      'Service-only. Nothing was written to the library; the converted input is untouched.',
   })
   musicFileFailed(
     @CurrentUser() principal: AuthPrincipal,
@@ -363,8 +403,10 @@ export class MusicServiceResolver {
     @Args('relativePath', { type: () => String }) relativePath: string,
     @Args('container', { type: () => String }) container: string,
     @Args('codec', { type: () => String }) codec: string,
-    @Args('bitrateKbps', { type: () => Int, nullable: true }) bitrateKbps: number | null,
-    @Args('durationMs', { type: () => Int, nullable: true }) durationMs: number | null,
+    @Args('bitrateKbps', { type: () => Int, nullable: true })
+    bitrateKbps: number | null,
+    @Args('durationMs', { type: () => Int, nullable: true })
+    durationMs: number | null,
   ): Promise<boolean> {
     assertService(principal);
     return this.discVideos.downloaded(

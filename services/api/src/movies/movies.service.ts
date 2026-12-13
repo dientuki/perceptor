@@ -11,7 +11,11 @@ import { MediaSearchResult as MediaSearchResultEntity } from '@/media/entities/m
 import { TmdbClient, posterUrl } from '@/clients/tmdb/client';
 import { TmdbMovie } from '@/clients/tmdb/types';
 import { MEDIA_TYPE } from '@/types/media';
-import { ContentKind as PrismaContentKind, GrainMode as PrismaGrainMode, Prisma } from '@prisma/client';
+import {
+  ContentKind as PrismaContentKind,
+  GrainMode as PrismaGrainMode,
+  Prisma,
+} from '@prisma/client';
 import { isReleaseWindowClosed } from './release-window';
 import { classifyContentKind } from '@/media/content-kind';
 import { QbittorrentClient, TorrentCategory } from '@/clients/torrent/client';
@@ -186,9 +190,9 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 089, REQ-6
-  private withDerivedStatus<T extends { status: import('@prisma/client').MediaStatus }>(
-    movie: T,
-  ): Omit<T, 'status'> & { status: string } {
+  private withDerivedStatus<
+    T extends { status: import('@prisma/client').MediaStatus },
+  >(movie: T): Omit<T, 'status'> & { status: string } {
     return {
       ...movie,
       status: movie.status,
@@ -214,7 +218,8 @@ export class MoviesService implements MediaTypeService {
     // 057-content-kind-classification: the single shared top-up — one
     // `tmdb.details()` call, at most, feeds both derivations below, so a
     // cold registration never pays for two (plan.md § Risks).
-    const { topped, imdbId, detailsRead } = await this.topUpCatalogFacts(cached);
+    const { topped, imdbId, detailsRead } =
+      await this.topUpCatalogFacts(cached);
     const isShort = await this.deriveIsShort(topped);
     const contentKind = await this.deriveContentKind(topped);
 
@@ -244,9 +249,7 @@ export class MoviesService implements MediaTypeService {
             : undefined,
           tmdbStatus: topped.tmdbStatus || undefined,
           // Spec 121, REQ-11
-          ...(detailsRead
-            ? { imdbId, imdbIdCheckedAt: new Date() }
-            : {}),
+          ...(detailsRead ? { imdbId, imdbIdCheckedAt: new Date() } : {}),
           isShort,
           contentKind,
         },
@@ -291,7 +294,10 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 039, REQ-9
-  async findAudioMandatoryFor(userId: string, movieId: number): Promise<boolean> {
+  async findAudioMandatoryFor(
+    userId: string,
+    movieId: number,
+  ): Promise<boolean> {
     const row = await this.prisma.userMovie.findUnique({
       where: { userId_movieId: { userId, movieId } },
     });
@@ -314,7 +320,10 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 137, REQ-5
-  async findAllowMissingOriginalAudioFor(userId: string, movieId: number): Promise<boolean> {
+  async findAllowMissingOriginalAudioFor(
+    userId: string,
+    movieId: number,
+  ): Promise<boolean> {
     const row = await this.prisma.userMovie.findUnique({
       where: { userId_movieId: { userId, movieId } },
     });
@@ -343,7 +352,11 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 109, REQ-15
-  async setAutoAcquireFor(userId: string, movieId: number, autoAcquire: boolean): Promise<boolean> {
+  async setAutoAcquireFor(
+    userId: string,
+    movieId: number,
+    autoAcquire: boolean,
+  ): Promise<boolean> {
     await this.prisma.userMovie.update({
       where: { userId_movieId: { userId, movieId } },
       data: { autoAcquire },
@@ -360,7 +373,10 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 067, NFR-2; Spec 067, NFR-5
-  async remove(id: number, userId: string): Promise<{ deleted: boolean; remainingOwners: number }> {
+  async remove(
+    id: number,
+    userId: string,
+  ): Promise<{ deleted: boolean; remainingOwners: number }> {
     const movie = await this.findOneFromDb(id, userId);
     if (!movie) throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id });
 
@@ -498,7 +514,11 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 057, REQ-8; Spec 057, REQ-1
-  async setContentKind(id: number, userId: string, contentKind: PrismaContentKind) {
+  async setContentKind(
+    id: number,
+    userId: string,
+    contentKind: PrismaContentKind,
+  ) {
     const movie = await this.findOneFromDb(id, userId);
     if (!movie) throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id });
 
@@ -542,7 +562,9 @@ export class MoviesService implements MediaTypeService {
   }
 
   private async getCachedMovie(tmdbId: number): Promise<MediaSearchResult> {
-    const raw = await this.redis.get(this.catalogSearch.cacheKey('movie', tmdbId));
+    const raw = await this.redis.get(
+      this.catalogSearch.cacheKey('movie', tmdbId),
+    );
     if (raw) return JSON.parse(raw) as MediaSearchResult;
 
     const fetched = await this.fetchMovieFromTMDB(tmdbId);
@@ -604,8 +626,7 @@ export class MoviesService implements MediaTypeService {
         };
         imdbId = detail.imdbId ?? null;
         detailsRead = true;
-      } catch {
-      }
+      } catch {}
     }
     if (needsRelease) {
       try {
@@ -617,8 +638,7 @@ export class MoviesService implements MediaTypeService {
           digitalReleaseDate: windows.digital,
           physicalReleaseDate: windows.physical,
         };
-      } catch {
-      }
+      } catch {}
     }
     if (topped !== cached) void this.cacheMovies([topped]);
     return { topped, imdbId, detailsRead };
@@ -635,14 +655,12 @@ export class MoviesService implements MediaTypeService {
     topped: MediaSearchResult,
   ): Promise<PrismaContentKind> {
     try {
-      const isAnimated = (topped.genreIds ?? []).includes(
-        ANIMATION_GENRE_ID,
-      );
+      const isAnimated = (topped.genreIds ?? []).includes(ANIMATION_GENRE_ID);
       if (!isAnimated) {
         return classifyContentKind({
           genreIds: topped.genreIds,
           keywordIds: undefined,
-        }) as unknown as PrismaContentKind;
+        });
       }
 
       let keywordIds = topped.keywordIds;
@@ -651,16 +669,16 @@ export class MoviesService implements MediaTypeService {
           keywordIds = await this.tmdb.keywords(MEDIA_TYPE.MOVIE, topped.id);
           void this.cacheMovies([{ ...topped, keywordIds }]);
         } catch {
-          return 'CGI' as PrismaContentKind;
+          return 'CGI';
         }
       }
 
       return classifyContentKind({
         genreIds: topped.genreIds,
         keywordIds,
-      }) as unknown as PrismaContentKind;
+      });
     } catch {
-      return 'LIVE_ACTION' as PrismaContentKind;
+      return 'LIVE_ACTION';
     }
   }
 
@@ -772,9 +790,7 @@ export class MoviesService implements MediaTypeService {
   }
 
   // Spec 088, REQ-1 REQ-10; Spec 087, REQ-2
-  private buildAttachTarget(
-    movieId: number,
-  ): AttachTarget<MovieAttachTarget> {
+  private buildAttachTarget(movieId: number): AttachTarget<MovieAttachTarget> {
     return {
       column: 'movieId',
 

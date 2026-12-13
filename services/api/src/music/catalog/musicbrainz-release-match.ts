@@ -7,7 +7,9 @@ export interface LayoutTrack {
   durationMs: number | null;
 }
 
-export interface ReleaseCandidate<T extends LayoutTrack = LayoutTrack> extends EditionCandidate {
+export interface ReleaseCandidate<
+  T extends LayoutTrack = LayoutTrack,
+> extends EditionCandidate {
   releaseGroupMbid: string;
   title: string;
   tracks: T[];
@@ -16,11 +18,19 @@ export interface ReleaseCandidate<T extends LayoutTrack = LayoutTrack> extends E
 const LIVE_VENUE = /\s*[([]\s*live\s+(?:in|at|from)\b[^)\]]*[)\]]/gi;
 
 // Spec 142, REQ-23
-export function withoutArtistPrefix(title: string, artistName: string | null | undefined): string {
+export function withoutArtistPrefix(
+  title: string,
+  artistName: string | null | undefined,
+): string {
   const artist = artistName?.trim();
   if (!artist) return title;
-  const escaped = artist.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  const prefix = new RegExp(`^\\s*${escaped}(?:['’]s\\s+|\\s*[-–—:]\\s+)`, 'iu');
+  const escaped = artist
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+  const prefix = new RegExp(
+    `^\\s*${escaped}(?:['’]s\\s+|\\s*[-–—:]\\s+)`,
+    'iu',
+  );
   const rest = title.replace(prefix, '').trim();
   return rest === '' || rest === title.trim() ? title : rest;
 }
@@ -41,13 +51,20 @@ export function sameReleaseTitle(
 }
 
 // Spec 142, REQ-8
-export function withinDurationWindow(mine: number | null, theirs: number | null): boolean {
+export function withinDurationWindow(
+  mine: number | null,
+  theirs: number | null,
+): boolean {
   if (mine === null || theirs === null) return false;
   return Math.abs(mine - theirs) <= Math.max(3_000, mine * 0.02);
 }
 
-export function inPlayingOrder<T extends LayoutTrack>(tracks: readonly T[]): T[] {
-  return [...tracks].sort((a, b) => a.discNumber - b.discNumber || a.position - b.position);
+export function inPlayingOrder<T extends LayoutTrack>(
+  tracks: readonly T[],
+): T[] {
+  return [...tracks].sort(
+    (a, b) => a.discNumber - b.discNumber || a.position - b.position,
+  );
 }
 
 function slot(track: LayoutTrack): string {
@@ -65,7 +82,10 @@ export function matchTracks<A extends LayoutTrack, R extends LayoutTrack>(
 ): [A, R][] {
   const inWindow = ([mine, theirs]: [A, R]) =>
     withinDurationWindow(mine.durationMs, theirs.durationMs);
-  if (album.length === release.length && discCount(album) !== discCount(release)) {
+  if (
+    album.length === release.length &&
+    discCount(album) !== discCount(release)
+  ) {
     const ordered = inPlayingOrder(release);
     return inPlayingOrder(album)
       .map((mine, index): [A, R] => [mine, ordered[index]])
@@ -85,7 +105,8 @@ export function sameDurations(
   durations: readonly (number | null)[],
   tracks: readonly LayoutTrack[],
 ): boolean {
-  if (durations.length === 0 || durations.length !== tracks.length) return false;
+  if (durations.length === 0 || durations.length !== tracks.length)
+    return false;
   return inPlayingOrder(tracks).every((track, index) =>
     withinDurationWindow(durations[index], track.durationMs),
   );
@@ -102,7 +123,11 @@ export function preferredOfOneGroup<R extends ReleaseCandidate>(
 
 // Spec 142, REQ-8 REQ-17 REQ-23; Spec 150, REQ-14
 export function chooseRelease<R extends ReleaseCandidate>(
-  album: { title: string; tracks: readonly LayoutTrack[]; artistName?: string | null },
+  album: {
+    title: string;
+    tracks: readonly LayoutTrack[];
+    artistName?: string | null;
+  },
   releases: readonly R[],
   barcodeHits: ReadonlySet<string> = new Set(),
   origin?: AlbumOrigin,
@@ -114,9 +139,11 @@ export function chooseRelease<R extends ReleaseCandidate>(
     : releases.filter(
         (release) =>
           album.tracks.length > 0 &&
-          (titleKnown || sameReleaseTitle(album.title, release.title, album.artistName)) &&
+          (titleKnown ||
+            sameReleaseTitle(album.title, release.title, album.artistName)) &&
           release.tracks.length === album.tracks.length &&
-          matchTracks(album.tracks, release.tracks).length === album.tracks.length,
+          matchTracks(album.tracks, release.tracks).length ===
+            album.tracks.length,
       );
   return preferredOfOneGroup(candidates, origin);
 }

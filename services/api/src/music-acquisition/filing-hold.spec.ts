@@ -24,7 +24,9 @@ describe('filing hold rule', () => {
     'never holds a %s album',
     (source) => {
       expect(awaitsEnrichment(album({ source }))).toBe(false);
-      expect(isHolding(album({ source, filingHoldSince: null }), T0)).toBe(false);
+      expect(isHolding(album({ source, filingHoldSince: null }), T0)).toBe(
+        false,
+      );
     },
   );
 

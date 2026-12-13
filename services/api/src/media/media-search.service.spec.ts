@@ -60,10 +60,14 @@ describe('MediaSearchService', () => {
     movies = { cacheAndEnrich: jest.fn() };
     shows = { cacheAndEnrich: jest.fn() };
     dispatch = {
-      resolve: jest.fn((type: string) => (type === MEDIA_TYPE.MOVIE ? movies : shows)),
+      resolve: jest.fn((type: string) =>
+        type === MEDIA_TYPE.MOVIE ? movies : shows,
+      ),
     };
     capabilities = {
-      enabledTypes: jest.fn().mockResolvedValue([MEDIA_TYPE.MOVIE, MEDIA_TYPE.SHOW]),
+      enabledTypes: jest
+        .fn()
+        .mockResolvedValue([MEDIA_TYPE.MOVIE, MEDIA_TYPE.SHOW]),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -78,12 +82,16 @@ describe('MediaSearchService', () => {
     service = module.get<MediaSearchService>(MediaSearchService);
   });
 
-  it('hands each per-type service the catalog-only rows to cache, never this caller\'s ownership', async () => {
+  it("hands each per-type service the catalog-only rows to cache, never this caller's ownership", async () => {
     const film = filmRow();
     const series = seriesRow();
     tmdb.searchMulti.mockResolvedValue([film, series]);
-    movies.cacheAndEnrich.mockResolvedValue([{ ...film, mediaId: 5, inLibrary: true }]);
-    shows.cacheAndEnrich.mockResolvedValue([{ ...series, mediaId: null, inLibrary: false }]);
+    movies.cacheAndEnrich.mockResolvedValue([
+      { ...film, mediaId: 5, inLibrary: true },
+    ]);
+    shows.cacheAndEnrich.mockResolvedValue([
+      { ...series, mediaId: null, inLibrary: false },
+    ]);
 
     await service.searchAll('dune', 'user-1');
 
@@ -111,15 +119,23 @@ describe('MediaSearchService', () => {
     // Grouped call receives [first, third] together; regrouping happens
     // internally, but the final order must still be first, second, third.
     movies.cacheAndEnrich.mockImplementation(async (rows) =>
-      rows.map((r: typeof first) => ({ ...r, mediaId: null, inLibrary: false })),
+      rows.map((r: typeof first) => ({
+        ...r,
+        mediaId: null,
+        inLibrary: false,
+      })),
     );
     shows.cacheAndEnrich.mockImplementation(async (rows) =>
-      rows.map((r: typeof second) => ({ ...r, mediaId: null, inLibrary: false })),
+      rows.map((r: typeof second) => ({
+        ...r,
+        mediaId: null,
+        inLibrary: false,
+      })),
     );
 
     const result = await service.searchAll('spider-man', 'user-1');
 
-    expect(result.map(r => r.title)).toEqual(['First', 'Second', 'Third']);
+    expect(result.map((r) => r.title)).toEqual(['First', 'Second', 'Third']);
   });
 
   it('does not confuse a film and a series that share the same TMDB id', async () => {
@@ -130,18 +146,26 @@ describe('MediaSearchService', () => {
     // Only the film is registered by the caller; a lookup keyed on the bare
     // id (rather than `${type}:${id}`) would land this ownership on whichever
     // group happens to be processed/inserted last, or on both.
-    movies.cacheAndEnrich.mockResolvedValue([{ ...film, mediaId: 9, inLibrary: true }]);
-    shows.cacheAndEnrich.mockResolvedValue([{ ...series, mediaId: null, inLibrary: false }]);
+    movies.cacheAndEnrich.mockResolvedValue([
+      { ...film, mediaId: 9, inLibrary: true },
+    ]);
+    shows.cacheAndEnrich.mockResolvedValue([
+      { ...series, mediaId: null, inLibrary: false },
+    ]);
 
     const result = await service.searchAll('42', 'user-1');
 
-    const filmResult = result.find(r => r.type === MEDIA_TYPE.MOVIE);
-    const seriesResult = result.find(r => r.type === MEDIA_TYPE.SHOW);
-    expect(filmResult).toEqual(expect.objectContaining({ mediaId: 9, inLibrary: true }));
-    expect(seriesResult).toEqual(expect.objectContaining({ mediaId: null, inLibrary: false }));
+    const filmResult = result.find((r) => r.type === MEDIA_TYPE.MOVIE);
+    const seriesResult = result.find((r) => r.type === MEDIA_TYPE.SHOW);
+    expect(filmResult).toEqual(
+      expect.objectContaining({ mediaId: 9, inLibrary: true }),
+    );
+    expect(seriesResult).toEqual(
+      expect.objectContaining({ mediaId: null, inLibrary: false }),
+    );
   });
 
-  it('reports another user\'s film and series as not owned by the caller', async () => {
+  it("reports another user's film and series as not owned by the caller", async () => {
     const film = filmRow();
     const series = seriesRow();
     tmdb.searchMulti.mockResolvedValue([film, series]);
@@ -149,8 +173,12 @@ describe('MediaSearchService', () => {
     // Both registered, but by someone other than the caller — cacheAndEnrich
     // itself owns the scoping; this asserts the fan-out surfaces whatever it
     // returns rather than overriding it.
-    movies.cacheAndEnrich.mockResolvedValue([{ ...film, mediaId: 5, inLibrary: false }]);
-    shows.cacheAndEnrich.mockResolvedValue([{ ...series, mediaId: 3, inLibrary: false }]);
+    movies.cacheAndEnrich.mockResolvedValue([
+      { ...film, mediaId: 5, inLibrary: false },
+    ]);
+    shows.cacheAndEnrich.mockResolvedValue([
+      { ...series, mediaId: 3, inLibrary: false },
+    ]);
 
     const result = await service.searchAll('dune', 'user-2');
 
@@ -173,13 +201,15 @@ describe('MediaSearchService', () => {
     const film = filmRow();
     const series = seriesRow();
     tmdb.searchMulti.mockResolvedValue([film, series]);
-    movies.cacheAndEnrich.mockResolvedValue([{ ...film, mediaId: null, inLibrary: false }]);
+    movies.cacheAndEnrich.mockResolvedValue([
+      { ...film, mediaId: null, inLibrary: false },
+    ]);
 
     const result = await service.searchAll('dune', 'user-1');
 
     expect(dispatch.resolve).not.toHaveBeenCalledWith(MEDIA_TYPE.SHOW);
     expect(shows.cacheAndEnrich).not.toHaveBeenCalled();
-    expect(result.map(r => r.type)).toEqual([MEDIA_TYPE.MOVIE]);
+    expect(result.map((r) => r.type)).toEqual([MEDIA_TYPE.MOVIE]);
   });
 
   it('refuses the search when both types are disabled, without contacting the catalog', async () => {

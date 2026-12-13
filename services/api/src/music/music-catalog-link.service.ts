@@ -4,7 +4,12 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { CatalogUrlRef } from '@/clients/musicbrainz/mappers';
-import { normalizeAlbumTitle, normalizeArtistName, sameAlbum, MatchableAlbum } from './catalog/album-match';
+import {
+  normalizeAlbumTitle,
+  normalizeArtistName,
+  sameAlbum,
+  MatchableAlbum,
+} from './catalog/album-match';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { isUniqueViolation, jsonStrings, yearOf } from './rows';
@@ -64,10 +69,14 @@ export class MusicCatalogLinkService {
       },
     });
     const linked = new Set(artist.catalogLinks.map((link) => link.source));
-    let pending = (await this.catalog.enabledSources()).filter((source) => !linked.has(source));
+    let pending = (await this.catalog.enabledSources()).filter(
+      (source) => !linked.has(source),
+    );
     let mbid =
       artist.mbid ??
-      artist.catalogLinks.find((link) => link.source === MusicCatalogSource.MUSICBRAINZ)?.sourceId ??
+      artist.catalogLinks.find(
+        (link) => link.source === MusicCatalogSource.MUSICBRAINZ,
+      )?.sourceId ??
       null;
     let complete = true;
 
@@ -84,7 +93,9 @@ export class MusicCatalogLinkService {
       try {
         mbid = await this.linkByAppleUrl(artist, appleId);
         if (mbid !== null) {
-          pending = pending.filter((source) => source !== MusicCatalogSource.MUSICBRAINZ);
+          pending = pending.filter(
+            (source) => source !== MusicCatalogSource.MUSICBRAINZ,
+          );
         }
       } catch (error) {
         this.logger.warn(
@@ -109,7 +120,8 @@ export class MusicCatalogLinkService {
       }
       const unresolved: MusicCatalogSource[] = [];
       for (const source of pending) {
-        if (!(await this.linkByUrl(artist, source, refs))) unresolved.push(source);
+        if (!(await this.linkByUrl(artist, source, refs)))
+          unresolved.push(source);
       }
       pending = unresolved;
     }
@@ -162,12 +174,19 @@ export class MusicCatalogLinkService {
   }
 
   // Spec 142, REQ-3 NFR-4
-  private async linkByAppleUrl(artist: LinkableArtist, appleId: string): Promise<string | null> {
+  private async linkByAppleUrl(
+    artist: LinkableArtist,
+    appleId: string,
+  ): Promise<string | null> {
     const name = normalizeArtistName(artist.name);
     const namesake = (candidate: { name: string }) =>
       Number(normalizeArtistName(candidate.name) === name);
     const candidates = (
-      await this.catalog.searchArtists(MusicCatalogSource.MUSICBRAINZ, artist.name, 'background')
+      await this.catalog.searchArtists(
+        MusicCatalogSource.MUSICBRAINZ,
+        artist.name,
+        'background',
+      )
     )
       .sort((a, b) => namesake(b) - namesake(a))
       .slice(0, MAX_CANDIDATES);
@@ -181,14 +200,20 @@ export class MusicCatalogLinkService {
         if (isCatalogNotFound(error)) continue;
         throw error;
       }
-      if (refs.some((ref) => ref.source === MusicCatalogSource.ITUNES && ref.id === appleId)) {
+      if (
+        refs.some(
+          (ref) =>
+            ref.source === MusicCatalogSource.ITUNES && ref.id === appleId,
+        )
+      ) {
         pointing.push(candidate);
       }
     }
 
     if (pointing.length !== 1) return null;
     const [{ sourceId, sourceUrl }] = pointing;
-    if (await this.isTaken(MusicCatalogSource.MUSICBRAINZ, sourceId)) return null;
+    if (await this.isTaken(MusicCatalogSource.MUSICBRAINZ, sourceId))
+      return null;
     await this.write(
       artist,
       MusicCatalogSource.MUSICBRAINZ,
@@ -237,7 +262,9 @@ export class MusicCatalogLinkService {
     mbid: string | null,
   ): Promise<MatchableAlbum[]> {
     const registered = artist.albums
-      .filter((album) => isMusicReleaseGroup(jsonStrings(album.secondaryTypes as string[])))
+      .filter((album) =>
+        isMusicReleaseGroup(jsonStrings(album.secondaryTypes as string[])),
+      )
       .map((album) => ({
         source: album.source,
         title: album.title,
@@ -254,8 +281,16 @@ export class MusicCatalogLinkService {
     const listed: MatchableAlbum[] = [];
     for (const { source, sourceId } of discographies) {
       try {
-        const albums = await this.catalog.albumsOfArtist(source, sourceId, 'background');
-        listed.push(...albums.filter((album) => isMusicReleaseGroup(album.secondaryTypes)));
+        const albums = await this.catalog.albumsOfArtist(
+          source,
+          sourceId,
+          'background',
+        );
+        listed.push(
+          ...albums.filter((album) =>
+            isMusicReleaseGroup(album.secondaryTypes),
+          ),
+        );
       } catch (error) {
         if (!isCatalogNotFound(error)) throw error;
       }
@@ -270,13 +305,19 @@ export class MusicCatalogLinkService {
   ): Promise<void> {
     const label = `Artist ${artist.id} (${artist.name}): ${source}`;
     // Spec 142, REQ-22
-    const required = artist.source === MusicCatalogSource.SPOTIFY ? 1 : MIN_MATCHING_ALBUMS;
-    if (new Set(known.map((album) => normalizeAlbumTitle(album.title))).size < required) {
+    const required =
+      artist.source === MusicCatalogSource.SPOTIFY ? 1 : MIN_MATCHING_ALBUMS;
+    if (
+      new Set(known.map((album) => normalizeAlbumTitle(album.title))).size <
+      required
+    ) {
       this.logger.log(`${label} not linked, too few albums to compare`);
       return;
     }
     const name = normalizeArtistName(artist.name);
-    const namesakes = (await this.catalog.searchArtists(source, artist.name, 'background'))
+    const namesakes = (
+      await this.catalog.searchArtists(source, artist.name, 'background')
+    )
       .filter((candidate) => normalizeArtistName(candidate.name) === name)
       .slice(0, MAX_CANDIDATES);
 
@@ -290,13 +331,21 @@ export class MusicCatalogLinkService {
 
     if (passing.length === 1) {
       const [{ sourceId, sourceUrl }] = passing;
-      await this.write(artist, source, sourceId, sourceUrl, MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP);
+      await this.write(
+        artist,
+        source,
+        sourceId,
+        sourceUrl,
+        MusicCatalogLinkReason.DISCOGRAPHY_OVERLAP,
+      );
     } else if (passing.length > 1) {
       this.logger.log(
         `${label} not linked, ambiguous: ${passing.map((candidate) => candidate.sourceId).join(', ')}`,
       );
     } else {
-      this.logger.log(`${label} not linked, no candidate shares ${required} albums`);
+      this.logger.log(
+        `${label} not linked, no candidate shares ${required} albums`,
+      );
     }
   }
 
@@ -307,7 +356,11 @@ export class MusicCatalogLinkService {
   ): Promise<number> {
     let albums: MatchableAlbum[];
     try {
-      albums = await this.catalog.albumsOfArtist(source, sourceId, 'background');
+      albums = await this.catalog.albumsOfArtist(
+        source,
+        sourceId,
+        'background',
+      );
     } catch (error) {
       if (isCatalogNotFound(error)) return 0;
       throw error;
@@ -315,11 +368,15 @@ export class MusicCatalogLinkService {
     const matched = known.filter((mine) =>
       albums.some((theirs) => sameAlbum(mine, theirs, { withinArtist: true })),
     );
-    return new Set(matched.map((album) => normalizeAlbumTitle(album.title))).size;
+    return new Set(matched.map((album) => normalizeAlbumTitle(album.title)))
+      .size;
   }
 
   // Spec 140, NFR-5
-  private async isTaken(source: MusicCatalogSource, sourceId: string): Promise<boolean> {
+  private async isTaken(
+    source: MusicCatalogSource,
+    sourceId: string,
+  ): Promise<boolean> {
     const link = await this.prisma.musicArtistCatalogLink.findUnique({
       where: { source_sourceId: { source, sourceId } },
       select: { artistId: true },
@@ -356,7 +413,10 @@ export class MusicCatalogLinkService {
       artist.mbid === null
     ) {
       try {
-        await this.prisma.musicArtist.update({ where: { id: artist.id }, data: { mbid: sourceId } });
+        await this.prisma.musicArtist.update({
+          where: { id: artist.id },
+          data: { mbid: sourceId },
+        });
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         this.logger.log(

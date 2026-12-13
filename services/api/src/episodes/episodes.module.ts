@@ -7,7 +7,12 @@ import { AcquisitionModule } from '@/acquisition/acquisition.module';
 import { TitleStatusModule } from '@/title-status/title-status.module';
 
 @Module({
-  imports: [SettingsModule, DownloadsModule, AcquisitionModule, TitleStatusModule],
+  imports: [
+    SettingsModule,
+    DownloadsModule,
+    AcquisitionModule,
+    TitleStatusModule,
+  ],
   providers: [EpisodesResolver, EpisodesService],
   exports: [EpisodesService],
 })

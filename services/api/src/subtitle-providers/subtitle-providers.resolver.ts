@@ -41,7 +41,8 @@ export class SubtitleProvidersResolver {
       "Admin only. Clears the provider's credentials and drops its languages (REQ-5, REQ-6).",
   })
   removeSubtitleProvider(
-    @Args('kind', { type: () => SubtitleProviderKind }) kind: SubtitleProviderKind,
+    @Args('kind', { type: () => SubtitleProviderKind })
+    kind: SubtitleProviderKind,
   ): Promise<SubtitleProviderSettings> {
     return this.providers.remove(kind);
   }
@@ -49,7 +50,8 @@ export class SubtitleProvidersResolver {
   @UseGuards(AdminGuard)
   @Mutation(() => SubtitleProviderSettings, {
     name: 'setSubtitleProviderLanguages',
-    description: 'Admin only. Replaces the default and the whole entry set at once.',
+    description:
+      'Admin only. Replaces the default and the whole entry set at once.',
   })
   setSubtitleProviderLanguages(
     @Args('defaultProvider', { type: () => SubtitleProviderKind })

@@ -20,7 +20,8 @@ const UPLOAD_OWNER_KEY_PREFIX = 'upload:owner:';
 const REPLACE_MARKER_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 // Spec 010, NFR-1
-export type UploadTicketTarget = { movieId: number } | { episodeId: number } | { mediaSourceId: number };
+export type UploadTicketTarget =
+  { movieId: number } | { episodeId: number } | { mediaSourceId: number };
 
 // Spec 018, REQ-14
 export class UploadTicketExpiredError extends Error {}
@@ -55,7 +56,11 @@ export class UploadTicketsService {
     private readonly redis: RedisService,
   ) {}
 
-  async mint(userId: string, target: UploadTicketTarget, force = false): Promise<UploadTicket> {
+  async mint(
+    userId: string,
+    target: UploadTicketTarget,
+    force = false,
+  ): Promise<UploadTicket> {
     const jti = randomUUID();
     const payload: UploadTicketPayload = {
       sub: userId,
@@ -69,7 +74,9 @@ export class UploadTicketsService {
       force,
     };
 
-    const token = this.jwtService.sign(payload, { expiresIn: UPLOAD_TICKET_TTL_SECONDS });
+    const token = this.jwtService.sign(payload, {
+      expiresIn: UPLOAD_TICKET_TTL_SECONDS,
+    });
 
     return {
       token,
@@ -78,7 +85,10 @@ export class UploadTicketsService {
   }
 
   // Spec 002, AC-12; Spec 002, AC-11; Spec 027, REQ-7
-  async verifyAndSpend(token: string, target: UploadTicketTarget): Promise<{ userId: string; force: boolean }> {
+  async verifyAndSpend(
+    token: string,
+    target: UploadTicketTarget,
+  ): Promise<{ userId: string; force: boolean }> {
     let payload: DecodedUploadTicket;
     try {
       payload = this.jwtService.verify<DecodedUploadTicket>(token);
@@ -94,13 +104,19 @@ export class UploadTicketsService {
     let kind: 'movie' | 'episode' | 'session';
     if ('movieId' in target) {
       kind = 'movie';
-      matches = payload.movieId !== undefined && Number(payload.movieId) === target.movieId;
+      matches =
+        payload.movieId !== undefined &&
+        Number(payload.movieId) === target.movieId;
     } else if ('episodeId' in target) {
       kind = 'episode';
-      matches = payload.episodeId !== undefined && Number(payload.episodeId) === target.episodeId;
+      matches =
+        payload.episodeId !== undefined &&
+        Number(payload.episodeId) === target.episodeId;
     } else {
       kind = 'session';
-      matches = payload.mediaSourceId !== undefined && Number(payload.mediaSourceId) === target.mediaSourceId;
+      matches =
+        payload.mediaSourceId !== undefined &&
+        Number(payload.mediaSourceId) === target.mediaSourceId;
     }
 
     if (!matches) {
@@ -131,7 +147,13 @@ export class UploadTicketsService {
   }
 
   async markUploadOwner(uploadId: string, userId: string): Promise<void> {
-    await this.redis.set(`${UPLOAD_OWNER_KEY_PREFIX}${uploadId}`, userId, 'EX', REPLACE_MARKER_TTL_SECONDS, 'NX');
+    await this.redis.set(
+      `${UPLOAD_OWNER_KEY_PREFIX}${uploadId}`,
+      userId,
+      'EX',
+      REPLACE_MARKER_TTL_SECONDS,
+      'NX',
+    );
   }
 
   async getUploadOwner(uploadId: string): Promise<string | null> {
@@ -145,7 +167,13 @@ export class UploadTicketsService {
    * metadata (027-replace-completed-media, plan.md § Contract Freeze).
    */
   async markReplaceAuthorised(uploadId: string): Promise<void> {
-    await this.redis.set(`${UPLOAD_REPLACE_KEY_PREFIX}${uploadId}`, '1', 'EX', REPLACE_MARKER_TTL_SECONDS, 'NX');
+    await this.redis.set(
+      `${UPLOAD_REPLACE_KEY_PREFIX}${uploadId}`,
+      '1',
+      'EX',
+      REPLACE_MARKER_TTL_SECONDS,
+      'NX',
+    );
   }
 
   /**
@@ -155,7 +183,9 @@ export class UploadTicketsService {
    * this service itself recorded that it was authorised, never by default.
    */
   async isReplaceAuthorised(uploadId: string): Promise<boolean> {
-    const value = await this.redis.get(`${UPLOAD_REPLACE_KEY_PREFIX}${uploadId}`);
+    const value = await this.redis.get(
+      `${UPLOAD_REPLACE_KEY_PREFIX}${uploadId}`,
+    );
     return value === '1';
   }
 }

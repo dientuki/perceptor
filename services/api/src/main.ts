@@ -38,12 +38,17 @@ async function bootstrap() {
         await prisma.$disconnect();
       }
     } catch (err) {
-      console.error('[bootstrap] Failed to migrate/seed the database:', err instanceof Error ? err.message : err);
+      console.error(
+        '[bootstrap] Failed to migrate/seed the database:',
+        err instanceof Error ? err.message : err,
+      );
       process.exit(1);
     }
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
 
   // Spec 124, NFR-2
   app.use('/graphql', json({ limit: '32mb' }));
@@ -55,30 +60,33 @@ async function bootstrap() {
   app.use(cookieParser());
 
   // Spec 018, REQ-9
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    transform: true,
-    exceptionFactory: (errors: ValidationError[]) => {
-      const firstError = errors[0];
-      const firstMessage = firstError?.constraints
-        ? Object.values(firstError.constraints)[0]
-        : 'Validation failed';
-      const englishMessage = MESSAGES_EN[firstMessage];
-      if (englishMessage !== undefined) {
-        return new BadRequestException({
-          message: englishMessage,
-          i18n: { key: firstMessage as ErrorKey },
-        });
-      }
-      return new BadRequestException(firstMessage);
-    },
-  }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      exceptionFactory: (errors: ValidationError[]) => {
+        const firstError = errors[0];
+        const firstMessage = firstError?.constraints
+          ? Object.values(firstError.constraints)[0]
+          : 'Validation failed';
+        const englishMessage = MESSAGES_EN[firstMessage];
+        if (englishMessage !== undefined) {
+          return new BadRequestException({
+            message: englishMessage,
+            i18n: { key: firstMessage as ErrorKey },
+          });
+        }
+        return new BadRequestException(firstMessage);
+      },
+    }),
+  );
 
   app.enableCors({
     origin: [
       `http://${process.env.DOMAIN}`,
       `https://${process.env.DOMAIN}`,
-      `http://localhost:${process.env.WEB_PORT}`],
+      `http://localhost:${process.env.WEB_PORT}`,
+    ],
     credentials: true,
     exposedHeaders: [
       'Upload-Offset',

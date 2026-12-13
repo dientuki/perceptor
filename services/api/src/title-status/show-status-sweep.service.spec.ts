@@ -37,7 +37,9 @@ describe('ShowStatusSweepService', () => {
 
     expect(prisma.episode.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { releaseDate: { gt: new Date('2026-10-06T10:00:00Z'), lte: now } },
+        where: {
+          releaseDate: { gt: new Date('2026-10-06T10:00:00Z'), lte: now },
+        },
       }),
     );
     expect(titleStatus.recomputeShow).toHaveBeenCalledWith(42);
@@ -67,7 +69,9 @@ describe('ShowStatusSweepService', () => {
       { season: { showId: 1 } },
       { season: { showId: 2 } },
     ]);
-    titleStatus.recomputeShow.mockRejectedValueOnce(new Error('db blip')).mockResolvedValueOnce(undefined);
+    titleStatus.recomputeShow
+      .mockRejectedValueOnce(new Error('db blip'))
+      .mockResolvedValueOnce(undefined);
 
     await expect(service.sweep(new Date())).resolves.toBeUndefined();
 

@@ -1,9 +1,9 @@
 ---
 title: YouTube full-album video split
-spec_version: 0.3.0
+spec_version: 0.4.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-12
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 status: Approved
 services: [api, web, music, worker]
 ---
@@ -85,10 +85,9 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
       - the number of segments equals the disc's track count; otherwise the read fails with
         `error.music.youtube_disc_segment_count_mismatch`;
       - each segment's length is within `max(8 s, 8 %)` of its track's catalog duration (provisional,
-        measured with REQ-4). The first track outside fails the read with
-        `error.music.youtube_disc_segment_duration_mismatch`, naming it. A track with no catalog
-        duration passes this check.
-      A failed pairing replaces, cancels and cleans nothing.
+        measured with REQ-4). A track with no catalog duration passes this check. Since 0.4.0 a
+        segment outside the window no longer fails the read: the read waits for review (REQ-16).
+      A failed pairing, and a pairing waiting for review, replaces, cancels and cleans nothing.
 - [ ] **REQ-6 (No cut points: catalog durations, after a warning)**: When neither source gives a
       run, the read does not fail. It stops in a state that asks the user to confirm and shows a
       warning: the video carries no times, the cuts would come from the catalog durations of the
@@ -150,6 +149,53 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
       unfinished premiere fails it with `error.music.youtube_disc_video_not_vod`. Any other
       failure fails it with `error.music.playlist_unavailable` (retryable by pasting again). A
       block holds the queue as `161` REQ-14 says.
+- [ ] **REQ-16 (Review instead of failing, 0.4.0)**: When REQ-5's count holds but at least one
+      segment is outside its track's window, the read does not fail. It stops in a new state,
+      `AWAITING_REVIEW`, holding the proposed segments as REQ-4 read them, and the disc shows the
+      review table (REQ-17). REQ-5's count mismatch still fails the read: the table never adds,
+      removes or reorders a row. From `AWAITING_CONFIRMATION` (REQ-6), the warning also offers
+      `Revisar cortes`, which opens the same table seeded with the catalog-duration segments; it
+      changes nothing on the server until the user confirms.
+- [ ] **REQ-17 (Review table, 0.4.0)**: The table has one row per track of the disc, in order, with:
+      the position and title; an editable start and end (`M:SS` or `H:MM:SS`, whole seconds); the
+      segment's length; the track's catalog duration; and the difference, marked when it lies
+      outside the track's window. A row's end defaults to the next row's start, the last row's to
+      the video's end. An end set earlier than the next start leaves a gap whose audio goes to no
+      track, as REQ-4's ranges do. Editing one row's start does not move the previous row's end
+      unless the two were contiguous, in which case both move together. The length, difference and
+      marks recompute as the user types, against the window `api` sends per row (`toleranceMs`), so
+      `web` never restates REQ-5's rule. Beside each start and end, a link opens the video at that
+      second in a new tab (`https://www.youtube.com/watch?v=<id>&t=<seconds>s`, `noopener
+      noreferrer`). The link is the user's browser going to YouTube. Perceptor makes no request for
+      it, and the page embeds no player.
+- [ ] **REQ-18 (Suggestions, 0.4.0)**: The table offers fixes per row as buttons. Each fills the row's
+      fields when pressed, nothing is applied on its own, and every suggestion is recomputed from
+      the rows as they stand:
+      - **Move the boundary.** Two contiguous rows N and N+1, at least one of them outside its
+        window (marked), whose differences have opposite signs,
+        where moving their shared boundary by −(N's difference) puts both inside their windows:
+        `Mover el inicio de «{next}» {±}{seconds} s`.
+      - **Trim a surplus.** A row longer than its track by more than its window, when no boundary
+        move applies to it: `Recortar el final` (end = start + track duration) and
+        `Recortar el principio` (start = end − track duration), side by side, because the extra
+        audio (applause, talk, an encore tease) can sit on either side and nothing tells which.
+      - A row shorter than its track with no neighbour to borrow from gets no suggestion: audio that
+        is not in the video cannot be added.
+- [ ] **REQ-19 (Confirm the reviewed segments, 0.4.0)**: `Cortar` sends every row's start and end.
+      `api` validates them before anything else: as many segments as tracks; each start before its
+      end; starts strictly increasing; no segment overlapping the next; every value inside the
+      video. Every segment must also be inside its track's window. When one is not, `web` shows a
+      checkbox, `Cortar igual los temas marcados`, warning that those tracks may carry part of the
+      neighbouring one. The request then carries `acceptOutOfWindow`, and without it `api` refuses
+      with REQ-5's duration key. Then REQ-2's gates run again (`forceAccepted`, 0.2.0) and REQ-7
+      onward proceeds exactly as after a good pairing, with these segments. Any owner may confirm,
+      and the first confirmation wins: a second one answers `youtube_disc_nothing_to_confirm`.
+      `Descartar` drops the read and changes nothing, as in REQ-6.
+- [ ] **REQ-20 (What a reviewed cut records, 0.4.0)**: The read keeps its `segmentSource` (where the
+      starting segments came from) and gains `segmentsReviewed`, true when they were confirmed from
+      the table. The done copy appends `, revisados a mano`. Each track's `youtubeSegmentStartMs`/
+      `EndMs` and `PERCEPTOR_SOURCE` (REQ-12) carry the reviewed segment, so the file itself still
+      records exactly what was cut.
 
 ### Non-Functional & Operational Requirements
 
@@ -175,6 +221,9 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
         hour read as minutes shifts every cut;
       - the pairing checks (REQ-5, REQ-6): one segment off silently files every later track with
         its neighbour's audio;
+      - REQ-19's validation (0.4.0): an overlap or a window check accepted by mistake files two
+        tracks with each other's audio. REQ-18's suggestions are not owed a test: a wrong one leaves
+        its rows marked on screen, and `api` refuses them unless the user ticks the checkbox;
       - the order of REQ-7: a disc cleaned before a pairing that then fails deletes library files
         for nothing;
       - the stream-copy cut boundaries (REQ-9): a repeated or lost packet at every seam.
@@ -201,6 +250,8 @@ enum YoutubeAlbumImportState {
   FAILED
   """162 REQ-6 only: a disc video with no cut points waiting for confirmation. Album imports never read it."""
   AWAITING_CONFIRMATION
+  """162 0.4.0 REQ-16 only: a disc video whose segments disagree with the tracks, waiting for review."""
+  AWAITING_REVIEW
 }
 
 enum YoutubeDiscSegmentSource {
@@ -219,6 +270,31 @@ type MusicAlbumDiscYoutubePlaylist {
   videoDurationMs: Int
   """DISC_VIDEO only, AWAITING_CONFIRMATION: the sum of the disc's catalog durations."""
   tracksDurationMs: Int
+  """
+  DISC_VIDEO only (0.4.0): the proposed segments, one per track in order. Filled in
+  AWAITING_REVIEW (as REQ-4 read them) and AWAITING_CONFIRMATION (by catalog durations); null otherwise.
+  """
+  reviewSegments: [YoutubeDiscSegmentReviewRow!]
+  """DISC_VIDEO only (0.4.0): true when the segments cut were confirmed from the review table."""
+  segmentsReviewed: Boolean!
+}
+
+"""0.4.0, REQ-17."""
+type YoutubeDiscSegmentReviewRow {
+  position: Int!
+  trackTitle: String!
+  """null when the track has no catalog duration; its row is never marked."""
+  trackDurationMs: Int
+  """REQ-5's window for this track, max(8 s, 8 %); null when trackDurationMs is null."""
+  toleranceMs: Int
+  startMs: Int!
+  endMs: Int!
+}
+
+"""0.4.0, REQ-19."""
+input YoutubeDiscSegmentInput {
+  startMs: Int!
+  endMs: Int!
 }
 
 type MusicTrack {
@@ -272,6 +348,12 @@ type Mutation {
   """REQ-6: accept cutting by catalog durations. Any owner. Re-runs REQ-2's checks."""
   confirmMusicAlbumDiscVideoDurations(albumId: Int!, discNumber: Int!): MusicAlbumDiscYoutubePlaylist!
 
+  """
+  0.4.0, REQ-19: cut with these segments, one per track in order. Accepted while the disc's latest
+  read is AWAITING_REVIEW or AWAITING_CONFIRMATION. Any owner. Re-runs REQ-2's checks.
+  """
+  confirmMusicAlbumDiscVideoSegments(albumId: Int!, discNumber: Int!, segments: [YoutubeDiscSegmentInput!]!, acceptOutOfWindow: Boolean = false): MusicAlbumDiscYoutubePlaylist!
+
   """REQ-6 / REQ-13: drop a FAILED or AWAITING_CONFIRMATION disc read. Any owner. Changes no track."""
   dismissMusicAlbumDiscYoutubePlaylist(albumId: Int!, discNumber: Int!): Boolean!
 
@@ -318,6 +400,13 @@ Rules the SDL cannot express:
   `youtube_disc_segment_duration_mismatch` carries `{ position, title, segment, track }` (durations
   formatted `M:SS` by `web` from the ms values in params). `youtube_disc_video_duration_mismatch`
   carries `{ video, tracks }`.
+- **Review rows (0.4.0).** `reviewSegments` is read from the read row's `segments` plus the disc's
+  tracks at query time, so a title fixed meanwhile shows. `toleranceMs` is computed by `api` from
+  REQ-5's rule. `web` formats every value as `M:SS` (`H:MM:SS` from one hour) and parses the same
+  forms back. A field it cannot parse disables `Cortar` and sends nothing. REQ-18's suggestions are
+  computed in `web` from the rows and `toleranceMs`, since they follow every keystroke; `api`
+  trusts none of them and validates the result (REQ-19).
+- **`dismissMusicAlbumDiscYoutubePlaylist`** also drops an `AWAITING_REVIEW` read (0.4.0).
 
 | Condition | HTTP / GraphQL error | Message the user sees |
 | :-- | :-- | :-- |
@@ -332,6 +421,9 @@ Rules the SDL cannot express:
 | No cut points and the durations' sum disagrees with the video (REQ-6) | stored: `error.music.youtube_disc_video_duration_mismatch` (**new**) | `El video dura {video} y los temas del disco suman {tracks}; cortar por duración no daría bien.` |
 | Clean refused or failed an item (REQ-7) | stored: `error.music.youtube_disc_replace_clean_failed` (`161`) | its `161` copy |
 | `confirmMusicAlbumDiscVideoDurations` when the disc's latest read is not `AWAITING_CONFIRMATION` | `ConflictException`, `error.music.youtube_disc_nothing_to_confirm` (**new**) | `No hay nada para confirmar en este disco; actualizá la página.` |
+| `confirmMusicAlbumDiscVideoSegments` when the disc's latest read is neither `AWAITING_REVIEW` nor `AWAITING_CONFIRMATION` (0.4.0) | `ConflictException`, `error.music.youtube_disc_nothing_to_confirm` (existing) | its existing copy |
+| `confirmMusicAlbumDiscVideoSegments` with a wrong count, a start not before its end, starts not increasing, an overlap or a value outside the video (0.4.0, REQ-19) | `BadRequestException`, `error.music.youtube_disc_segments_invalid` (**new**), params `{ position }` | `Revisá el corte {position}: tiene que empezar antes de terminar, después del anterior y dentro del video.` |
+| `confirmMusicAlbumDiscVideoSegments` with a segment outside its window and no `acceptOutOfWindow` (0.4.0, REQ-19) | `BadRequestException`, `error.music.youtube_disc_segment_duration_mismatch` (existing) | its existing copy |
 | `confirm…`/`dismiss…` on an album the caller does not own | `NotFoundException`, `error.music.not_available` (existing) | its existing copy |
 | Video download fails | on every fed track: `126`'s keys (`video_unavailable`, `age_restricted`/`_with_cookies`, `download_failed`), `149`'s hold for blocks | their existing copy on each track row |
 | `music` or `worker` reports on a cancelled read or download | `error.music.download_gone` (existing) | none; abandoned silently |
@@ -347,13 +439,21 @@ cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lad
 ` (por capítulos)`, ` (por la descripción)` or ` (por duración del catálogo)`. Reading:
 `Leyendo el video de YouTube…` with `Actualizar`.
 
+Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de los temas.` /
+`Revisá dónde empieza y termina cada uno; con ▶ lo escuchás en YouTube en ese segundo.`; columns
+`Tema`, `Inicio`, `Fin`, `Dura`, `Catálogo`, `Diferencia`; suggestions
+`Mover el inicio de «{next}» {delta} s`, `Recortar el final`, `Recortar el principio`; out of window,
+`Cortar igual los temas marcados` with `Esos temas pueden llevar parte del de al lado.`; buttons
+`Cortar` and `Descartar`; from the REQ-6 warning, `Revisar cortes`. Done suffix
+`, revisados a mano`.
+
 ## Data Model Changes
 
 | Model | Change | Nullable / default | Backfill needed? |
 | :-- | :-- | :-- | :-- |
 | `YoutubePlaylistReadKind` (`161`) | + `DISC_VIDEO` | — | No |
-| `YoutubeAlbumImportState` (`161`) | + `AWAITING_CONFIRMATION` | — | No |
-| `YoutubePlaylistRead` (`161`) | + `segmentSource` (`YoutubeDiscSegmentSource`), + `segments` (JSON: ordered `{ startMs, endMs }`), + `videoDurationMs`, + `videoTitle`, + `description` (`Text`, REQ-3, kept for re-measuring REQ-4), + `forceAccepted` (0.2.0: whether the paste carried `force`, so the re-run gates of a report or a confirmation know the warning was accepted) | null; `forceAccepted` default `false` | No |
+| `YoutubeAlbumImportState` (`161`) | + `AWAITING_CONFIRMATION`, + `AWAITING_REVIEW` (0.4.0) | — | No |
+| `YoutubePlaylistRead` (`161`) | + `segmentSource` (`YoutubeDiscSegmentSource`), + `segments` (JSON: ordered `{ startMs, endMs }`), + `videoDurationMs`, + `videoTitle`, + `description` (`Text`, REQ-3, kept for re-measuring REQ-4), + `forceAccepted` (0.2.0: whether the paste carried `force`, so the re-run gates of a report or a confirmation know the warning was accepted), + `segmentsReviewed` (0.4.0, REQ-20). Since 0.4.0 `segments` is also written when the read enters `AWAITING_REVIEW` or `AWAITING_CONFIRMATION`, and overwritten by the confirmed ones | null; `forceAccepted` and `segmentsReviewed` default `false` | No |
 | `MusicDiscVideoDownload` | new: `id`, `albumId` (cascade), `discNumber`, `readId` (→ `YoutubePlaylistRead`, `SetNull`), `mediaSourceId` (→ the album's `MediaSource`, cascade), `youtubeVideoId`, `status`, `progress`, `relativePath`, `container`, `codec`, `bitrateKbps`, `durationMs`, `errorKey`, `retryable`, timestamps | all but keys/`status` null | No |
 | `MusicTrackDownload` | + `discVideoDownloadId` (→ `MusicDiscVideoDownload`, `SetNull`): the track is fed by that download (REQ-8) | null | No |
 | `MusicTrackDownload` | + `segmentStartMs`, + `segmentEndMs` (0.2.0): the segment copied onto the row when the video is downloaded, read by `music-convert` and cleared once the cut is recorded, as `141`'s `cueStartFrame`/`cueEndFrame`; the existing `cueTrackNumber` holds the track's position for the `.track-NN` names | null | No |
@@ -376,9 +476,10 @@ cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lad
 - [ ] **AC-5 (Count mismatch, failure path)**: A video whose chapters list 12 segments, pasted under
       a 10-track disc, shows the `youtube_disc_segment_count_mismatch` copy naming 12 and 10. No
       yt-dlp run appears in `music`'s log, and no track, file or video id of the disc changes.
-- [ ] **AC-6 (Duration mismatch, failure path)**: A video whose segment 3 is a minute longer than
-      track 3 shows the `youtube_disc_segment_duration_mismatch` copy naming position 3, and nothing
-      changes.
+- [ ] **AC-6 (Duration mismatch goes to review)**: A video whose segment 3 is a minute longer than
+      track 3 shows the review table with row 3 marked, and nothing changes until a confirmation
+      (`bin/mysql`: no track, file or video id of the disc changed, no yt-dlp run). Amended in 0.4.0;
+      it used to fail the read.
 - [ ] **AC-7 (No times: warning)**: A full-album video with no chapters and no timestamps in the
       description shows the warning with both durations. `Descartar` removes it and changes nothing.
       Pasting again and pressing `Cortar igual` downloads once and files every track, reading
@@ -411,6 +512,27 @@ cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lad
       copy on the disc, and nothing changes.
 - [ ] **AC-17 (Paste bar unchanged)**: Pasting a single video in `/music`'s bar still shows
       `playlist_url_invalid`, and queues no job.
+- [x] **AC-19 (Moved boundary, 0.4.0)**: Pasting `FQBbUNPPfJI` under disc 1 of `El Concierto
+      Subacuático` (album 4042 on ptor) shows the table with rows 7, 20 and 21 marked. Row 7 offers
+      `Mover el inicio de «Rezo Por Vos» +26 s`, and pressing it sets row 8's start to `29:03`,
+      leaving rows 7 and 8 unmarked.
+- [x] **AC-20 (Trimmed surplus, 0.4.0)**: On the same table, rows 20 and 21 offer `Recortar el final`
+      and `Recortar el principio`. After choosing one for each by listening through ▶, no row is
+      marked, `Cortar` files the disc, the done copy ends in `, revisados a mano`, and the files of
+      tracks 20 and 21 last their catalog durations within 1 s. Their `PERCEPTOR_SOURCE` carries the
+      chosen segments.
+- [ ] **AC-21 (Out of window, 0.4.0)**: Leaving one row marked and pressing `Cortar` without the
+      checkbox shows the `youtube_disc_segment_duration_mismatch` copy, and nothing changes. Ticking
+      `Cortar igual los temas marcados` cuts.
+- [ ] **AC-22 (Invalid segments, failure path, 0.4.0)**: A row whose start is after its own end, or
+      before the previous row's end, shows the `youtube_disc_segments_invalid` copy naming it. Sending
+      the same through GraphQL directly gets the same refusal, and nothing changes.
+- [ ] **AC-23 (From the catalog-duration warning, 0.4.0)**: On AC-7's video, `Revisar cortes` opens the
+      table seeded with the catalog durations end to end. Editing one start and pressing `Cortar`
+      files the disc with that start.
+- [x] **AC-24 (No request from the table, 0.4.0)**: While the table is open and edited, `music`'s log
+      shows no new YouTube request, and the page's network panel shows no request to a YouTube host
+      until a ▶ link is clicked.
 - [ ] **AC-18 (Measurement)**: `REQ-4`'s parser and the REQ-5/REQ-6 windows are measured over at least
       10 real full-album video descriptions, and the result is recorded in this spec's Amendments.
 
@@ -423,8 +545,15 @@ cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lad
   glued into one video is refused by the count check.
 - **Pairing by title, skipping a segment, or reordering.** Segments pair by order with every check
   passing, or nothing changes, as `161` pairs by position.
-- **Typing or editing cut points by hand.** The catalog-duration fallback behind a warning (REQ-6)
-  covers a video with no times. A hand editor would be a UI of its own.
+- **Adding, removing or reordering segments in the review table** (0.4.0). The table edits the
+  start and end of each track's segment, nothing else. A count mismatch still fails the read.
+  (Until 0.4.0 this item excluded editing cut points altogether.)
+- **An embedded YouTube player, waveform or audio preview in the table** (0.4.0). The ▶ links send
+  the user to YouTube in their own tab. An embedded player would load YouTube inside Perceptor's
+  page, and a waveform would mean downloading before the cuts are confirmed.
+- **Sub-second editing** (0.4.0). Whole seconds; the stream-copy cut lands on a packet boundary
+  anyway.
+- **Reviewing a disc after it was cut.** Re-cutting a filed disc is pasting the video again.
 - **Using full-album videos from the automatic search.** The `126` matcher keeps scoring one video
   per track. A full-album video is only ever used because an owner pasted it.
 - **Sample-exact cuts of lossy audio.** Stream copy lands on packet boundaries (a few tens of
@@ -454,6 +583,31 @@ cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lad
   `DESCRIPTION`; no contract change. (The first draft of this amendment read the trailing times as
   lengths, which was wrong; the real description shows they are starts.)
 
+### 0.4.0 — 2026-12-13 (found while testing by hand)
+
+- REQ-16 to REQ-20 added: a pairing whose count holds but whose lengths disagree waits for review in
+  a table of editable starts and ends, with suggested fixes, instead of failing. REQ-5 and AC-6
+  amended; the "editing cut points by hand" exclusion narrowed; contract, error table, strings and
+  data model widened (`AWAITING_REVIEW`, `reviewSegments`, `segmentsReviewed`,
+  `confirmMusicAlbumDiscVideoSegments`, `youtube_disc_segments_invalid`).
+- Found on `FQBbUNPPfJI` (Charly García, *El Concierto Subacuático*, 1:23:24), pasted under disc 1 of
+  album 4042 on ptor: read 15 failed with `youtube_disc_segment_duration_mismatch` at position 7
+  (segment 3:32, track 3:58). The description (rule 3, trailing times, 21 lines for 21 tracks)
+  carries two distinct faults that REQ-5 alone could only refuse:
+  - **A start off by 26 s.** `Rezo Por Vos: 28:37` should read about `29:03`. Track 7 is 26 s short
+    and track 8 21 s long. Moving their shared boundary puts both inside their windows
+    (3:58 / 3:58 and 4:44 / 4:49). This is REQ-18's first suggestion.
+  - **Audio that belongs to no track.** Track 20 (`No Toquen`) is 5:32 against 4:01 (+91 s), and
+    the last, track 21, 2:18 against 2:06 (+12 s, outside its 10 s window) because it runs to the
+    end of the video. Its neighbours do not compensate, so shifting a boundary would only move the
+    error onto them. The fix is a gap, which is REQ-18's second suggestion. Which side the surplus
+    sits on is not knowable from lengths, hence both trims and the ▶ links.
+  - Every other segment of that video is within 8 s of its track.
+- Planned the same day (`plan.md`, `api/plan.md`, `web/plan.md` § 0.4.0). Two calls the spec left
+  open were made there: the table opens in a modal over the album page, and REQ-18's suggestions
+  live in `web` with no unit test (NFR-5 narrowed to say why), since `web` has no unit suite and
+  a wrong suggestion is visible, not silent.
+
 ### Measured during implementation — 2026-12-12
 
 - **`youtubei.js` 18.3.0 video read (`music`).** One call, `yt.getInfo(videoId)`. Fields:
@@ -476,3 +630,6 @@ cortes pueden quedar corridos y un tema puede empezar o terminar en el de al lad
   check, 429 or IP block as `musicDiscVideoDownloadFailed` with `error.music.youtube_blocked`
   (`_with_cookies`), and `api` arms `149`'s hold for those two keys instead of failing the fed rows.
   No contract change.
+- **Boundary suggestion needs a marked row (`web`).** Seen by hand on `Wg9rIYnKGxA` (all rows inside
+  their windows): `Mover el inicio de …` appeared with `+0 s` and `±1 s`. REQ-18's move now requires
+  at least one of the two rows to be outside its window. No contract change.
