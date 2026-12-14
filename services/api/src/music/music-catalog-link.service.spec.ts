@@ -4,6 +4,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { itunesError } from '@/clients/itunes/errors';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
+import { VARIOUS_ARTISTS_MBID } from '@/music-acquisition/library-path';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
@@ -295,5 +296,68 @@ describe('MusicCatalogLinkService', () => {
     await service.link(7);
 
     expect(written()).toHaveLength(1);
+  });
+
+  // Spec 140, Amendments 0.5.0: a compilation placeholder has no discography
+  // to compare, and paging MusicBrainz's through the 1.1 s gate held a
+  // playlist import's enrichment for minutes.
+  describe.each([
+    ['its name', { name: 'Various Artists', mbid: null, catalogLinks: [] }],
+    [
+      'its name in another case',
+      { name: 'various  ARTISTS', mbid: null, catalogLinks: [] },
+    ],
+    [
+      'its MusicBrainz id',
+      { name: 'Varios', mbid: VARIOUS_ARTISTS_MBID, catalogLinks: [] },
+    ],
+    [
+      'a stored MusicBrainz link',
+      {
+        name: 'Varios',
+        mbid: null,
+        catalogLinks: [{ source: MUSICBRAINZ, sourceId: VARIOUS_ARTISTS_MBID }],
+      },
+    ],
+  ])('an artist recognised by %s', (_label, artist) => {
+    it('answers complete without asking any catalog', async () => {
+      prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+        id: 189,
+        albums: [],
+        ...artist,
+      });
+
+      await expect(service.link(189)).resolves.toBe(true);
+
+      expect(catalog.enabledSources).not.toHaveBeenCalled();
+      expect(catalog.searchArtists).not.toHaveBeenCalled();
+      expect(catalog.albumsOfArtist).not.toHaveBeenCalled();
+      expect(musicBrainz.artistUrlRelations).not.toHaveBeenCalled();
+      expect(written()).toEqual([]);
+      expect(prisma.musicArtist.update).toHaveBeenCalledWith({
+        where: { id: 189 },
+        data: { catalogLinksCheckedAt: expect.any(Date) },
+      });
+    });
+  });
+
+  it('still compares the discography of an artist whose name merely contains Various', async () => {
+    prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+      id: 8,
+      name: 'Various Cruelties',
+      mbid: null,
+      catalogLinks: [],
+      albums: ['First', 'Second'].map((title) => ({
+        source: ITUNES,
+        title,
+        firstReleaseDate: '2010',
+        barcode: null,
+        secondaryTypes: [],
+      })),
+    });
+
+    await service.link(8);
+
+    expect(catalog.searchArtists).toHaveBeenCalled();
   });
 });
