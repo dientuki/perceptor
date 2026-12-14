@@ -10,9 +10,28 @@ import {
   sameAlbum,
   MatchableAlbum,
 } from './catalog/album-match';
+import { isVariousArtists } from '@/music-acquisition/library-path';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { isUniqueViolation, jsonStrings, yearOf } from './rows';
+
+const VARIOUS_ARTISTS_NAME = normalizeArtistName('Various Artists');
+
+function isVariousArtistsArtist(artist: {
+  name: string;
+  mbid: string | null;
+  catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
+}): boolean {
+  return (
+    isVariousArtists(artist.mbid) ||
+    normalizeArtistName(artist.name) === VARIOUS_ARTISTS_NAME ||
+    artist.catalogLinks.some(
+      (link) =>
+        link.source === MusicCatalogSource.MUSICBRAINZ &&
+        isVariousArtists(link.sourceId),
+    )
+  );
+}
 
 const MAX_CANDIDATES = 5;
 const MIN_MATCHING_ALBUMS = 2;
@@ -68,6 +87,14 @@ export class MusicCatalogLinkService {
         },
       },
     });
+    // Spec 140, Amendments 0.5.0
+    if (isVariousArtistsArtist(artist)) {
+      await this.prisma.musicArtist.update({
+        where: { id: artist.id },
+        data: { catalogLinksCheckedAt: new Date() },
+      });
+      return true;
+    }
     const linked = new Set(artist.catalogLinks.map((link) => link.source));
     let pending = (await this.catalog.enabledSources()).filter(
       (source) => !linked.has(source),

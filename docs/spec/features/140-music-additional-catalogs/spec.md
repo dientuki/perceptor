@@ -1,9 +1,9 @@
 ---
 title: Discogs and Apple Music (iTunes) as music catalogs beside MusicBrainz
-spec_version: 0.4.0
+spec_version: 0.5.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-06
-last_updated: 2026-12-06
+last_updated: 2026-12-14
 status: Implemented
 services: [api, web, worker]
 ---
@@ -382,6 +382,25 @@ What each consumer does with them:
   MBID-keyed). An artist with no MBID has no logo or photo unless a later spec adds a lookup.
 
 ## Amendments
+
+### 0.5.0 — 2026-12-14: *Various Artists* is never linked
+
+REQ-11's name-and-overlap rule compares an artist's albums with each namesake's whole discography.
+*Various Artists* has no discography to compare: the artist is a placeholder for compilations, so no
+namesake can share an album with it and the comparison always ends in "not linked". It still pays
+for it: MusicBrainz's *Various Artists* is paged 100 release groups per request behind the 1.1 s
+gate, and Discogs reads up to five namesakes, and `api` repeats the pass for every compilation it
+enriches (spec `142`, REQ-8). Measured on 2026-12-14: 2,248 MusicBrainz `/release-group` requests
+in 45 minutes (711 answered 503) from artist 189 alone, which held a Spotify playlist import's
+enrichment (spec `157`) until its 10-minute deadline.
+
+`MusicCatalogLinkService.link()` must return at once, without any request to any catalog, for an
+artist that is *Various Artists*: its `mbid` is MusicBrainz's *Various Artists* id, or its
+normalized name equals `various artists`, or a stored MusicBrainz link holds that id. It stamps
+`catalogLinksCheckedAt` and answers complete, so the boot pass does not pick it again. Nothing
+else in REQ-11 changes: a real artist still links by URL, then by overlap. Not covered: the
+repeated pass for a real artist whose link fails (503), the missing page cap on
+`releaseGroupsOfArtist`, and a `link()` gate on `catalogLinksCheckedAt`.
 
 ### 0.4.0 — 2026-12-07: `artistSourceId` is nullable
 
