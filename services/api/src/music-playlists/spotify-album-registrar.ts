@@ -18,6 +18,7 @@ import { splitSpotifyArtistLine } from '@/music/track-artists';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { primaryArtist } from './recording-match';
+import { stripSharedTitleSuffix } from './shared-title-suffix';
 import {
   findOnApple,
   findOnMusicBrainz,
@@ -35,11 +36,14 @@ function tracksOfPage(
   page: EmbedAlbum,
   layout: LayoutTrack[] | null,
 ): CatalogTrack[] {
+  const titles = stripSharedTitleSuffix(
+    page.entries.map((entry) => entry.title),
+  );
   return page.entries.map((entry, index) => ({
     recordingMbid: null,
     discNumber: layout?.[index].discNumber ?? 1,
     position: layout?.[index].position ?? index + 1,
-    title: entry.title,
+    title: titles[index],
     durationMs: entry.durationMs,
     artistCredit: entry.artistLine.replace(/\s/gu, ' '),
     artistMbids: [],
