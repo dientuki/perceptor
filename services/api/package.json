@@ -40,12 +40,12 @@
     "@tus/file-store": "^2.1.2",
     "@tus/server": "^2.4.7",
     "bcrypt": "^6.0.0",
-    "bullmq": "^6.7.12",
+    "bullmq": "^6.7.13",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
     "cron": "^4.4.2",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "graphql": "^16.14.2",
     "ioredis": "^6.1.1",
     "mariadb": "^3.5.5",
@@ -74,12 +74,12 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/passport-jwt": "^4.0.2",
     "@types/supertest": "^7.0.0",
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^17.15.0",
     "jest": "^30.5.2",
@@ -91,7 +91,7 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.0",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
   },
   "jest": {
     "moduleFileExtensions": [
