@@ -25,8 +25,8 @@
     "statuses:recompute": "ts-node -r tsconfig-paths/register scripts/recompute-statuses.ts"
   },
   "dependencies": {
-    "@apollo/server": "^5.5.4",
-    "@as-integrations/express5": "^1.1.2",
+    "@apollo/server": "^6.0.0",
+    "@as-integrations/express5": "^2.0.0",
     "@nestjs/apollo": "^14.2.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
