@@ -295,6 +295,10 @@ function markersOf(
   return new Set(list.filter((m) => hasMarker(normalized, m)));
 }
 
+export function hasVersionMarker(text: string): boolean {
+  return markersOf(text).size > 0;
+}
+
 export function versionMismatch(
   entryTitle: string,
   recordingText: string,
