@@ -328,6 +328,10 @@
       "enrichment_unsupported": "Este álbum no se completa desde MusicBrainz.",
       "enrichment_not_applicable": "La edición elegida ya viene de MusicBrainz.",
       "enrichment_in_progress": "Ya se está buscando este álbum en MusicBrainz.",
+      "musicbrainz_link_invalid": "Ese link no es de un álbum de MusicBrainz. Pegá el link de un release group o de un release.",
+      "musicbrainz_link_not_found": "MusicBrainz no tiene ese álbum.",
+      "musicbrainz_link_no_match": "Ningún release de ese álbum de MusicBrainz coincide con los temas de este álbum.",
+      "musicbrainz_link_taken": "Ese álbum de MusicBrainz ya es otro álbum de la biblioteca.",
       "clean_running": "Ya se están borrando archivos de este álbum.",
       "clean_track_invalid": "Uno de los temas no pertenece a este álbum.",
       "clean_nothing": "No hay archivos de Perceptor para borrar en esta selección.",
@@ -1646,6 +1650,15 @@
     "album": {
       "reenrich": "Volver a buscar en MusicBrainz",
       "reenrichRetagHint": "Para que los archivos ya bajados tomen los datos nuevos, usá \"Actualizar etiquetas\".",
+      "reenrichDialog": {
+        "title": "Volver a buscar en MusicBrainz",
+        "label": "Link de MusicBrainz",
+        "hint": "Dejalo vacío para que Perceptor lo busque solo.",
+        "placeholder": "https://musicbrainz.org/release-group/...",
+        "confirm": "Buscar",
+        "cancel": "Cancelar",
+        "searching": "Buscar…"
+      },
       "tracks": "Temas",
       "disc": "Disco {number}",
       "tracksPending": "La lista de temas todavía no llegó desde el catálogo.",

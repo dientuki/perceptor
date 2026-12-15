@@ -131,7 +131,10 @@ export function chooseRelease<R extends ReleaseCandidate>(
   releases: readonly R[],
   barcodeHits: ReadonlySet<string> = new Set(),
   origin?: AlbumOrigin,
-  { titleKnown = false }: { titleKnown?: boolean } = {},
+  {
+    titleKnown = false,
+    allowExtraTracks = false,
+  }: { titleKnown?: boolean; allowExtraTracks?: boolean } = {},
 ): R | null {
   const byBarcode = releases.filter((release) => barcodeHits.has(release.mbid));
   const candidates = byBarcode.length
@@ -141,7 +144,10 @@ export function chooseRelease<R extends ReleaseCandidate>(
           album.tracks.length > 0 &&
           (titleKnown ||
             sameReleaseTitle(album.title, release.title, album.artistName)) &&
-          release.tracks.length === album.tracks.length &&
+          // Spec 167, REQ-4
+          (allowExtraTracks
+            ? release.tracks.length >= album.tracks.length
+            : release.tracks.length === album.tracks.length) &&
           matchTracks(album.tracks, release.tracks).length ===
             album.tracks.length,
       );

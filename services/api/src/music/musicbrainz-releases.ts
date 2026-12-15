@@ -29,13 +29,19 @@ export async function editionsWithTrackCount(
   musicBrainz: MusicBrainzClient,
   releaseGroupMbids: string[],
   trackCount: number,
+  // Spec 167, REQ-4
+  allowExtraTracks = false,
 ): Promise<EditionOfGroup[]> {
   const editions: EditionOfGroup[] = [];
   for (const releaseGroupMbid of releaseGroupMbids) {
     for (const edition of await musicBrainz.editionsOfReleaseGroup(
       releaseGroupMbid,
     )) {
-      if (edition.trackCount === trackCount)
+      if (
+        allowExtraTracks
+          ? edition.trackCount >= trackCount
+          : edition.trackCount === trackCount
+      )
         editions.push({ ...edition, releaseGroupMbid });
     }
   }

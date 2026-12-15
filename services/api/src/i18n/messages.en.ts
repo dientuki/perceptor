@@ -81,6 +81,14 @@ export const MESSAGES_EN: Record<string, string> = {
     'The selected edition already comes from MusicBrainz.',
   [ERROR_KEYS.MUSIC_ENRICHMENT_IN_PROGRESS]:
     'This album is already being searched on MusicBrainz.',
+  [ERROR_KEYS.MUSIC_MUSICBRAINZ_LINK_INVALID]:
+    'That link is not a MusicBrainz album. Paste the link of a release group or a release.',
+  [ERROR_KEYS.MUSIC_MUSICBRAINZ_LINK_NOT_FOUND]:
+    'MusicBrainz does not have that album.',
+  [ERROR_KEYS.MUSIC_MUSICBRAINZ_LINK_NO_MATCH]:
+    "No release of that MusicBrainz album matches this album's tracks.",
+  [ERROR_KEYS.MUSIC_MUSICBRAINZ_LINK_TAKEN]:
+    'That MusicBrainz album is already another album in the library.',
   [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',
   [ERROR_KEYS.MUSIC_NOT_MATCHED_YET]:
     'This track has not been searched on YouTube Music yet.',

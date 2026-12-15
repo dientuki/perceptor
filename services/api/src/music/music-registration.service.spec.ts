@@ -104,6 +104,13 @@ function p2002(): Prisma.PrismaClientKnownRequestError {
   });
 }
 
+function p2003(): Prisma.PrismaClientKnownRequestError {
+  return new Prisma.PrismaClientKnownRequestError('Foreign key failed', {
+    code: 'P2003',
+    clientVersion: 'test',
+  });
+}
+
 async function flush(): Promise<void> {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 }
@@ -472,6 +479,94 @@ describe('MusicRegistrationService', () => {
         sourceId: ARTIST_MBID,
         linkedBy: 'REGISTRATION',
       });
+    });
+  });
+
+  // Spec 168, NFR-4
+  describe('an album created while its artist is being merged away', () => {
+    beforeEach(() => {
+      musicBrainz.releaseGroup.mockResolvedValue(group(GROUP_NEW));
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        id: 101,
+        mbid: GROUP_NEW,
+        artistId: 8,
+        title: 'x',
+        primaryType: 'Album',
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        editionMbid: 'e',
+        barcode: null,
+        genres: [],
+      });
+    });
+
+    it('lands the album on the survivor after one foreign-key failure', async () => {
+      prisma.musicArtistCatalogLink.findUnique
+        .mockResolvedValueOnce({ artistId: 7 })
+        .mockResolvedValue({ artistId: 8 });
+      prisma.musicAlbum.create.mockRejectedValueOnce(p2003());
+
+      await service.addAlbum(GROUP_NEW, 'user-a');
+
+      const artistIds = prisma.musicAlbum.create.mock.calls.map(
+        ([args]) => args.data.artistId,
+      );
+      expect(artistIds).toEqual([7, 8]);
+    });
+
+    it('rethrows a second foreign-key failure instead of looping', async () => {
+      prisma.musicArtistCatalogLink.findUnique
+        .mockResolvedValueOnce({ artistId: 7 })
+        .mockResolvedValue({ artistId: 8 });
+      prisma.musicAlbum.create.mockRejectedValue(p2003());
+
+      await expect(service.addAlbum(GROUP_NEW, 'user-a')).rejects.toMatchObject(
+        { code: 'P2003' },
+      );
+      expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('rethrows when the artist reference no longer resolves', async () => {
+      prisma.musicArtistCatalogLink.findUnique
+        .mockResolvedValueOnce({ artistId: 7 })
+        .mockResolvedValue(null);
+      prisma.musicAlbum.create.mockRejectedValue(p2003());
+
+      await expect(service.addAlbum(GROUP_NEW, 'user-a')).rejects.toMatchObject(
+        { code: 'P2003' },
+      );
+      expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('rethrows when the caller has no artist reference', async () => {
+      prisma.musicAlbum.create.mockRejectedValue(p2003());
+
+      await expect(
+        service.addSpotifyAlbum(
+          {
+            source: 'SPOTIFY',
+            sourceId: 's1',
+            sourceUrl: null,
+            mbid: GROUP_NEW,
+            editionMbid: null,
+            title: 'x',
+            artistName: 'a',
+            artistSourceId: '1',
+            primaryType: 'Album',
+            secondaryTypes: [],
+            firstReleaseDate: null,
+            barcode: null,
+            coverUrl: null,
+            coverOriginalUrl: null,
+            genres: [],
+            tracks: [],
+          } as never,
+          7,
+          'user-a',
+        ),
+      ).rejects.toMatchObject({ code: 'P2003' });
+      expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-14: `168-music-artist-merge` (code complete; live manual pass on ptor not run)
+
+- `api`: no migration, no GraphQL change (`git diff --stat services/api/src/schema.gql services/api/prisma` empty); `tsc` 0 errors; `NODE_OPTIONS=--experimental-vm-modules jest` in a throwaway `node:24-alpine` container as uid 1000: 236 of 238 suites, 4326 of 4346 tests pass. The two failing suites (`auth/session.service.spec.ts`, `uploads/upload-tickets.service.spec.ts`) are the Redis-backed pair that fail the same way in that container (see `165`); not re-run with the dev stack. `src/music` alone: 94 suites, 1812 tests, all passing. New: `artist-merge-plan.spec.ts` (12), `album-dedup-plan.spec.ts` (35, restored from `150` without its `drops` cases plus one cross-artist case), `music-artist-merge.service.spec.ts` (merge and boot repair), 5 cases in `music-catalog-link.service.spec.ts`, 4 in `music-registration.service.spec.ts`. Each new rule was fault-injected. `comments gate` PASS (4797 locators).
+- The AC-8 rollback tests run over `MusicPrismaFake`'s snapshot rollback, so they prove the service throws and writes the mark inside the transaction, not that MariaDB rolls back.
+- `T005` was blocked once (`createAlbum` carried no catalog id) and resolved with an optional `artistRef`; the Spotify numeric-artist and followed-artist paths pass none and rethrow a `P2003`.
+- Not run: the manual pass on ptor (AC-1 to AC-5, AC-9), which needs the stack upgraded or a copy of its data.
+
 ## 2026-12-13: `165-music-torrent-manual-match` (code complete; AC-2 and AC-10 seen, the rest of the live pass not run)
 
 - `api`: migration `20261213210000_165_music_torrent_manual_match` written by hand (two `ALTER TABLE`s, no DB available, so `migrate status` not run); `tsc` 0 errors; `NODE_OPTIONS=--experimental-vm-modules jest`: 232 of 234 suites, 4237 of 4257 tests pass. The two failing suites (`auth/session.service.spec.ts`, `uploads/upload-tickets.service.spec.ts`) are Redis-backed and time out in the throwaway container; not re-run on a clean tree. New: `unmatched-facts.spec.ts` (5), `music-torrent-manual-match.spec.ts` (20), 14 in `music-download.projection.spec.ts`, 1 in `music-torrent-scan.spec.ts`. `bin/comments api` PASS (4737). `eslint` not clean (existing prettier and `no-unsafe-*` noise, same kind as neighbouring specs).

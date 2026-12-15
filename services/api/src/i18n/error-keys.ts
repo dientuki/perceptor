@@ -57,6 +57,11 @@ export const ERROR_KEYS = {
   MUSIC_ENRICHMENT_UNSUPPORTED: 'error.music.enrichment_unsupported',
   MUSIC_ENRICHMENT_NOT_APPLICABLE: 'error.music.enrichment_not_applicable',
   MUSIC_ENRICHMENT_IN_PROGRESS: 'error.music.enrichment_in_progress',
+  // Spec 167, REQ-2 REQ-3 REQ-5 REQ-6
+  MUSIC_MUSICBRAINZ_LINK_INVALID: 'error.music.musicbrainz_link_invalid',
+  MUSIC_MUSICBRAINZ_LINK_NOT_FOUND: 'error.music.musicbrainz_link_not_found',
+  MUSIC_MUSICBRAINZ_LINK_NO_MATCH: 'error.music.musicbrainz_link_no_match',
+  MUSIC_MUSICBRAINZ_LINK_TAKEN: 'error.music.musicbrainz_link_taken',
   // Spec 140, REQ-7
   MUSIC_INVALID_CATALOG_REFERENCE: 'error.music.invalid_catalog_reference',
   MUSIC_CATALOG_SOURCE_DISABLED: 'error.music.catalog_source_disabled',

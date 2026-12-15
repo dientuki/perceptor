@@ -251,7 +251,40 @@ const MODELS = [
   'youtubePlaylistRead',
   // Spec 162, T006
   'musicDiscVideoDownload',
+  // Spec 168, T003
+  'musicArtistCatalogLink',
+  'musicAlbumEdition',
+  'musicAlbumAlias',
+  'musicTrackArtist',
 ];
+
+// Spec 168, T003
+const UNIQUES: Record<string, string[][]> = {
+  musicDeviceRule: [['deviceId', 'kind', 'targetKey']],
+  userMusicArtist: [['userId', 'artistId']],
+  musicArtistGenre: [['artistId', 'genreId']],
+  musicArtistCatalogLink: [
+    ['artistId', 'source'],
+    ['source', 'sourceId'],
+  ],
+};
+
+// Spec 168, T003
+const ARTIST_CHILDREN = [
+  'musicAlbum',
+  'musicArtistCatalogLink',
+  'userMusicArtist',
+  'musicArtistGenre',
+  'musicDeviceRule',
+  'musicTrackArtist',
+];
+
+// Spec 168, T003
+function generatedKeys(model: string, row: Row): void {
+  if (model === 'musicDeviceRule') {
+    row.targetKey = row.artistId ?? row.albumId ?? row.playlistId ?? 0;
+  }
+}
 
 const isPlainObject = (value: unknown): value is Row =>
   typeof value === 'object' &&
@@ -264,6 +297,8 @@ export class MusicPrismaFake {
     MODELS.map((model) => [model, []]),
   );
   readonly locks: unknown[][] = [];
+  // Spec 168, T003
+  rollback = false;
   private nextId = 1;
   [model: string]: any;
 
@@ -273,6 +308,7 @@ export class MusicPrismaFake {
 
   seed(model: string, data: Row): Row {
     const row = { id: this.nextId++, ...(DEFAULTS[model] ?? {}), ...data };
+    generatedKeys(model, row);
     this.tables[model].push(row);
     return row;
   }
@@ -287,9 +323,42 @@ export class MusicPrismaFake {
   };
 
   $transaction = async (arg: unknown) => {
-    if (typeof arg === 'function') return (arg as (tx: this) => unknown)(this);
-    return Promise.all(arg as Promise<unknown>[]);
+    if (typeof arg !== 'function')
+      return Promise.all(arg as Promise<unknown>[]);
+    // Spec 168, T003
+    if (!this.rollback) return (arg as (tx: this) => unknown)(this);
+    const snapshot = Object.entries(this.tables).map(
+      ([model, rows]) =>
+        [model, rows.map((row) => [row, { ...row }] as [Row, Row])] as const,
+    );
+    try {
+      return await (arg as (tx: this) => unknown)(this);
+    } catch (error) {
+      for (const [model, saved] of snapshot) {
+        this.tables[model] = saved.map(([row, copy]) => {
+          for (const key of Object.keys(row)) delete row[key];
+          return Object.assign(row, copy);
+        });
+      }
+      throw error;
+    }
   };
+
+  // Spec 168, T003
+  private assertUnique(model: string, row: Row): void {
+    for (const columns of UNIQUES[model] ?? []) {
+      const clash = this.tables[model].some(
+        (other) =>
+          other !== row &&
+          columns.every((column) => other[column] === row[column]),
+      );
+      if (clash) {
+        throw new Error(
+          `fake prisma: unique constraint on ${model} (${columns.join(', ')})`,
+        );
+      }
+    }
+  }
 
   private relations(
     model: string,
@@ -423,6 +492,13 @@ export class MusicPrismaFake {
         },
       );
     }
+    // Spec 168, T003
+    if (model === 'musicArtist' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      for (const child of ARTIST_CHILDREN) {
+        this.remove(child, this.rows(child, { artistId: { in: ids } }));
+      }
+    }
     // Spec 156, T006
     if (model === 'musicDevice' && rows.length > 0) {
       const ids = rows.map((row) => row.id);
@@ -433,6 +509,10 @@ export class MusicPrismaFake {
     // Spec 129, Data Model Changes
     if (model === 'musicAlbum' && rows.length > 0) {
       const ids = rows.map((row) => row.id);
+      // Spec 168, T003
+      for (const child of ['userMusicAlbum', 'musicAlbumEdition']) {
+        this.remove(child, this.rows(child, { albumId: { in: ids } }));
+      }
       this.remove(
         'mediaSource',
         this.rows('mediaSource', { musicAlbumId: { in: ids } }),
@@ -486,8 +566,18 @@ export class MusicPrismaFake {
     };
     const findFirst = async ({ where = {}, orderBy, select }: Row = {}) =>
       copy(this.order(this.rows(model, where), orderBy)[0], select);
-    const update = (row: Row, data: Row) =>
+    const update = (row: Row, data: Row) => {
+      const before = { ...row };
       Object.assign(row, data, { updatedAt: new Date() });
+      generatedKeys(model, row);
+      try {
+        this.assertUnique(model, row);
+      } catch (error) {
+        Object.assign(row, before);
+        throw error;
+      }
+      return row;
+    };
     // Spec 151, T006
     const nulls = (data: Row) =>
       Object.fromEntries(

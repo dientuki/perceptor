@@ -328,6 +328,10 @@
       "enrichment_unsupported": "This album is not completed from MusicBrainz.",
       "enrichment_not_applicable": "The chosen edition already comes from MusicBrainz.",
       "enrichment_in_progress": "This album is already being searched on MusicBrainz.",
+      "musicbrainz_link_invalid": "That link is not a MusicBrainz album. Paste the link of a release group or a release.",
+      "musicbrainz_link_not_found": "MusicBrainz does not have that album.",
+      "musicbrainz_link_no_match": "No release of that MusicBrainz album matches this album's tracks.",
+      "musicbrainz_link_taken": "That MusicBrainz album is already another album in the library.",
       "clean_running": "This album's files are already being deleted.",
       "clean_track_invalid": "One of the tracks does not belong to this album.",
       "clean_nothing": "There are no files from Perceptor to delete in this selection.",
@@ -1646,6 +1650,15 @@
     "album": {
       "reenrich": "Search again on MusicBrainz",
       "reenrichRetagHint": "To make already downloaded files take the new data, use \"Update tags\".",
+      "reenrichDialog": {
+        "title": "Search again on MusicBrainz",
+        "label": "MusicBrainz link",
+        "hint": "Leave it empty to let Perceptor search by itself.",
+        "placeholder": "https://musicbrainz.org/release-group/...",
+        "confirm": "Search",
+        "cancel": "Cancel",
+        "searching": "Search…"
+      },
       "tracks": "Tracks",
       "disc": "Disc {number}",
       "tracksPending": "The track list has not arrived from the catalog yet.",
