@@ -1,6 +1,7 @@
 import { innertube } from '../match/search';
 import { youtubePacer, type Pacer } from '../pacing';
 import { PlaylistNotFoundError } from './classify-read-failure';
+import { fillMissingIds } from './fill-missing-ids';
 import type { PlaylistReadResult, ReadItem } from './to-report';
 
 type Person = { name?: string };
@@ -154,7 +155,7 @@ export async function readYoutubePlaylist(
     albumTitle,
     albumArtist,
     albumPage: false,
-    items: nodes.map(toItem),
+    items: await fillMissingIds(reference, nodes.map(toItem), pacer, signal),
     hasMore: page.has_continuation,
   };
 }
