@@ -3461,7 +3461,7 @@ only through a spec:
 
 **New keys.**
 
-- Thrown: `error.music.invalid_youtube_link`, `error.music.not_matched_yet`,
+- Thrown: `error.music.invalid_youtube_link`,
   `error.music.edition_locked` (thrown by `125`'s `setMusicAlbumEdition` while the album has a
   source), `error.music.invalid_cookies` and `error.music.download_gone`.
 - Stored on a track: `error.music.no_match`, `error.music.youtube_blocked`,

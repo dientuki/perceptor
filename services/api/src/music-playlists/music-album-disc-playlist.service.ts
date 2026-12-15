@@ -25,6 +25,7 @@ import { extractDiscVideoSegments } from './disc-video-segments';
 import {
   buildCatalogDurationSegments,
   outOfWindowCount,
+  pairEntriesByTitle,
   pairSegmentsByTitle,
   pairSegmentsWithTracks,
   segmentWindowMs,
@@ -246,7 +247,7 @@ export class MusicAlbumDiscPlaylistService
 
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId, discNumber },
-      select: { id: true },
+      select: { id: true, title: true, titleOverride: true },
       orderBy: { position: 'asc' },
     });
     if (tracks.length === 0) {
@@ -267,9 +268,17 @@ export class MusicAlbumDiscPlaylistService
       await this.reads.fail(read.id, ERROR_KEYS.MUSIC_PLAYLIST_UNAVAILABLE);
       return;
     }
+    const byTitle = pairEntriesByTitle(
+      entries.map((entry) => ({ title: entry.title })),
+      tracks.map((track) => ({
+        title: track.title,
+        titleOverride: track.titleOverride,
+        durationMs: null,
+      })),
+    );
     const pairs: Pair[] = tracks.map((track, index) => ({
       trackId: track.id,
-      videoId: entries[index].videoId,
+      videoId: entries[byTitle?.[index] ?? index].videoId,
       segment: null,
     }));
     await this.replaceDisc(read, albumId, discNumber, pairs);

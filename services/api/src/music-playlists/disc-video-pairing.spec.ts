@@ -3,6 +3,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import {
   buildCatalogDurationSegments,
   outOfWindowCount,
+  pairEntriesByTitle,
   pairSegmentsByTitle,
   pairSegmentsWithTracks,
   segmentWindowMs,
@@ -565,5 +566,36 @@ describe('validateReviewedSegments out of order', () => {
     expect(
       validateReviewedSegments(base.slice(0, 2), tracks, 300 * S, true),
     ).toEqual(invalid(3));
+  });
+});
+
+describe('pairEntriesByTitle', () => {
+  const track = (title: string) => ({
+    title,
+    titleOverride: null,
+    durationMs: null,
+  });
+
+  it('pairs a playlist in another order through a shared prefix', () => {
+    const entries = [
+      { title: '(Soundtrack) Drive' },
+      { title: '(Soundtrack) Hold Me Now' },
+      { title: '(Soundtrack) Your Love' },
+    ];
+    const tracks = [
+      track('Hold Me Now'),
+      track('Your Love (feat. Eve)'),
+      track('Drive'),
+    ];
+    expect(pairEntriesByTitle(entries, tracks)).toEqual([1, 2, 0]);
+  });
+
+  it('gives up when a track matches no entry', () => {
+    expect(
+      pairEntriesByTitle([{ title: 'Drive' }, { title: 'Other' }], [
+        track('Drive'),
+        track('True'),
+      ]),
+    ).toBeNull();
   });
 });

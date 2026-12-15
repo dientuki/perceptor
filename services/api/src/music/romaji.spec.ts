@@ -25,9 +25,9 @@ const ALBUM_4392: [string, string, string][] = [
   ['スイテキ', 'Suiteki', 'Suiteki'],
   ['ハイヨルコントン', 'Haiyoru Konton', 'Haiyoru Konton'],
   ['ソクバク', 'Sokubaku', 'Sokubaku'],
-  ['フレルユビサキ', 'Fureru Yubisaki', 'Fureruyubisaki'],
-  ['ハズムキモチ', 'Hazumu Kimochi', 'Hazumuki Mochi'],
-  ['コドクノソコデ', 'Kodoku no Soko de', 'Kodoku no Sokode'],
+  ['フレルユビサキ', 'Fureru Yubisaki', 'Fureru Yubisaki'],
+  ['ハズムキモチ', 'Hazumu Kimochi', 'Hazumu Kimochi'],
+  ['コドクノソコデ', 'Kodoku no Soko de', 'Kodoku no Soko de'],
   ['アザヤカナヒカリ', 'Asayaka na Hikari', 'Azayaka na Hikari'],
   ['ヨルトアメト', 'Yoru to Ame to', 'Yoru to Ame to'],
   ['コンメイノミチ', 'Konmei no Michi', 'Konmei no Michi'],
@@ -39,20 +39,20 @@ const ALBUM_4392: [string, string, string][] = [
   ['カコトミライト', 'Kako to Mirai to', 'Kako to Mirai to'],
   ['コクウノモン', 'Kokuu no Mon', 'Kokuu no Mon'],
   ['ナミダツウミ', 'Namida Tsuumi', 'Namidatsu Umi'],
-  ['イツカミタアオゾラ', 'Itsuka Mita Aozora', 'Itsukamitaa Ozora'],
+  ['イツカミタアオゾラ', 'Itsuka Mita Aozora', 'Itsuka Mita Aozora'],
   ['ユウキュウヲオモウ', 'Yuukyuu wo Omou', 'Yuukyuu wo Omou'],
   ['カスカナヒカリ', 'Kasuka na Hikari', 'Kasuka na Hikari'],
-  ['チカヅクキョリ', 'Chikaduku Kyori', 'Chikazukukyori'],
+  ['チカヅクキョリ', 'Chikaduku Kyori', 'Chikazuku Kyori'],
   ['キミノソバニ', 'Kimi no Sobani', 'Kimi no Soba ni'],
   ['カイランノヨル', 'Kairan no Yoru', 'Kairan no Yoru'],
-  ['キシムクウキ', 'Kishimu Kuuki', 'Kishimukuuki'],
+  ['キシムクウキ', 'Kishimu Kuuki', 'Kishimu Kuuki'],
   ['トキノハザマニ', 'Toki no Hazama ni', 'Toki no Hazama ni'],
   ['ミエザルアシオト', 'Miezaru Ashioto', 'Miezaru Ashioto'],
   ['シチニノゾム', 'Shichini no Zomu', 'Shichi ni no Zomu'],
   ['クルウハグルマ', 'Kuruuhaguruma', 'Kuruu Haguruma'],
   ['カナシミノハテニ', 'Kanashimi no Hate ni', 'Kanashimi no Hate ni'],
   ['ミチルナゾ', 'Michiru Nazo', 'Michiru Nazo'],
-  ['セマルゼツボウ', 'Semaru Zetsubou', 'Semaruzetsu Bou'],
+  ['セマルゼツボウ', 'Semaru Zetsubou', 'Semaru Zetsubou'],
   ['ココロカサネテ', 'Kokoro Kasanete', 'Kokoro Kasanete'],
   ['テヲトリアッテ', 'Te wo Toriatte', 'Te wo Toriatte'],
 ];
@@ -68,10 +68,10 @@ describe('toRomaji over album 4392', () => {
     expect(toRomaji(title, 'title', tokenizer)).toBe(expected);
   });
 
-  it('matches the video exactly on 27 of the 41 rows', () => {
+  it('matches the video exactly on 33 of the 41 rows', () => {
     expect(ALBUM_4392).toHaveLength(41);
     expect(ALBUM_4392.filter(([, video, ours]) => video === ours)).toHaveLength(
-      27,
+      33,
     );
   });
 

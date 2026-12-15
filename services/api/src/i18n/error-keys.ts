@@ -69,7 +69,6 @@ export const ERROR_KEYS = {
   MUSIC_DISCOGS_UNAUTHORIZED: 'error.music.discogs_unauthorized',
   // Spec 126
   MUSIC_INVALID_YOUTUBE_LINK: 'error.music.invalid_youtube_link',
-  MUSIC_NOT_MATCHED_YET: 'error.music.not_matched_yet',
   MUSIC_EDITION_LOCKED: 'error.music.edition_locked',
   MUSIC_DOWNLOAD_GONE: 'error.music.download_gone',
   MUSIC_INVALID_COOKIES: 'error.music.invalid_cookies',

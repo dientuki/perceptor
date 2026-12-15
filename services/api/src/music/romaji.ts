@@ -160,6 +160,93 @@ function titleWords(
   return words;
 }
 
+const KATAKANA_ONLY = /^[\p{Script=Katakana}ー]{3,}$/u;
+const TRAILING_PARTICLES = new Set(['で', 'に', 'と']);
+const PAST_AUXILIARIES = new Set(['た', 'だ', 'ない']);
+
+function isContentToken(token: IpadicFeatures): boolean {
+  return (
+    token.word_type === 'KNOWN' &&
+    CONTENT_POS.has(token.pos) &&
+    token.pos_detail_1 !== '非自立' &&
+    token.pos_detail_1 !== '接尾'
+  );
+}
+
+// Spec 169, REQ-3
+function leadingWordLength(
+  hiragana: string,
+  tokenize: Tokenizer,
+): { length: number; particle: boolean } | null {
+  for (let length = hiragana.length - 2; length >= 2; length -= 1) {
+    const tokens = tokenize.tokenize(hiragana.slice(0, length));
+    const [head, tail] = tokens;
+    const single =
+      tokens.length === 1 &&
+      length >= 3 &&
+      isContentToken(head) &&
+      head.pos_detail_1 !== '固有名詞';
+    const inflected =
+      tokens.length === 2 &&
+      head.pos === '動詞' &&
+      head.word_type === 'KNOWN' &&
+      tail.pos === '助動詞' &&
+      PAST_AUXILIARIES.has(tail.surface_form);
+    if (!single && !inflected) continue;
+    const next = tokenize.tokenize(hiragana.slice(length))[0];
+    if (
+      next.pos === '接頭詞' ||
+      next.pos_detail_1 === '接尾' ||
+      next.surface_form in PARTICLE_ROMAJI ||
+      next.surface_form === 'な'
+    ) {
+      continue;
+    }
+    return { length, particle: false };
+  }
+  return null;
+}
+
+// Spec 169, REQ-3
+function katakanaWords(piece: string, tokenize: Tokenizer): Word[] | null {
+  const input = toHiragana(piece, { passRomaji: true });
+  const original = toHiragana(piece, {
+    passRomaji: true,
+    convertLongVowelMark: false,
+  });
+  const words: Word[] = [];
+  let cursor = 0;
+  let split = false;
+  while (input.length - cursor >= 4) {
+    const lead = leadingWordLength(input.slice(cursor), tokenize);
+    if (!lead) break;
+    words.push({
+      romaji: kanaToRomaji(original.slice(cursor, cursor + lead.length)),
+      particle: false,
+    });
+    cursor += lead.length;
+    split = true;
+  }
+  let rest = original.slice(cursor);
+  const restInput = input.slice(cursor);
+  const last = restInput.slice(-1);
+  if (TRAILING_PARTICLES.has(last) && restInput.length >= 3) {
+    const stem = tokenize.tokenize(restInput.slice(0, -1));
+    if (stem.length === 1 && isContentToken(stem[0])) {
+      words.push({
+        romaji: kanaToRomaji(rest.slice(0, -1)),
+        particle: false,
+      });
+      rest = last;
+      words.push({ romaji: kanaToRomaji(rest), particle: true });
+      return words;
+    }
+  }
+  if (!split) return null;
+  words.push({ romaji: kanaToRomaji(rest), particle: false });
+  return words;
+}
+
 function artistWords(piece: string, tokenize: Tokenizer): Word[] {
   return tokenize.tokenize(piece).map((token) => ({
     romaji: kanaToRomaji(reading(token)),
@@ -194,6 +281,12 @@ function runWords(
       words.push({ romaji: 'no', particle: true });
     } else if (kind === 'title' && piece === 'ヲ') {
       words.push({ romaji: 'wo', particle: true });
+    } else if (
+      kind === 'title' &&
+      KATAKANA_ONLY.test(piece) &&
+      katakanaWords(piece, tokenize)
+    ) {
+      words.push(...(katakanaWords(piece, tokenize) as Word[]));
     } else {
       words.push(
         ...(kind === 'title'

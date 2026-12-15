@@ -4,7 +4,6 @@ Comparación del 2026-12-14. Artistas de ~/Music (sin Recopilaciones) sin coinci
 
 - Antic Cafe
 - Boa
-- Ceui
 - David Newman
 - Divididos
 - eufonius
@@ -22,7 +21,5 @@ Comparación del 2026-12-14. Artistas de ~/Music (sin Recopilaciones) sin coinci
 - Skay y los seguidores de la Diosa Kali
 - solua
 - Sonic Mayhem
-- The Allman Brothers Band
 - The Black Mages
 - The Seatbelts
-- Yuuki Aira

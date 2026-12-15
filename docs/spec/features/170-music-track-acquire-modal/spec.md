@@ -247,3 +247,6 @@ it (see `plan.md`).
 
 - **0.2.0 (2026-12-15, `/plan-feature`)**: the data model names the column (`MediaSource.musicTrackId`)
   and the kind (`LOCAL_FOLDER`, not `LOCAL_FILE`). No change to the GraphQL contract.
+- **0.3.0 (2026-12-15, user decision)**: a link on a track nothing has matched yet is accepted
+  (`126` 0.1.4 removed `error.music.not_matched_yet`). A playlist pasted on a disc is paired to the
+  tracks by title when every track matches one entry unambiguously, and by position otherwise.

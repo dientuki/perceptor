@@ -139,6 +139,55 @@ export function pairSegmentsByTitle(
   return sameAsOrder ? null : paired;
 }
 
+function containsRun(haystack: string[], needle: string[]): boolean {
+  if (needle.length === 0 || needle.length > haystack.length) return false;
+  for (let i = 0; i + needle.length <= haystack.length; i += 1) {
+    if (needle.every((word, k) => haystack[i + k] === word)) return true;
+  }
+  return false;
+}
+
+// Spec 161, REQ-17
+export function pairEntriesByTitle(
+  entries: { title: string }[],
+  tracks: DiscVideoTrack[],
+): number[] | null {
+  if (entries.length !== tracks.length) return null;
+  const trackWords = tracks.map((t) => {
+    const keys: string[][] = [];
+    for (const raw of [t.title, t.titleOverride]) {
+      const key = titleKey(raw);
+      if (key !== null) keys.push(key.split(' '));
+    }
+    return keys;
+  });
+  const trackOfEntry: number[] = [];
+  for (const entry of entries) {
+    if (isJapanese(entry.title)) return null;
+    const words = normalizeTitle(entry.title).everything.split(' ');
+    let best = 0;
+    let owners: number[] = [];
+    trackWords.forEach((keys, t) => {
+      const len = Math.max(
+        0,
+        ...keys.filter((k) => containsRun(words, k)).map((k) => k.length),
+      );
+      if (len === 0 || len < best) return;
+      if (len > best) owners = [];
+      best = len;
+      owners.push(t);
+    });
+    if (owners.length !== 1) return null;
+    trackOfEntry.push(owners[0]);
+  }
+  if (new Set(trackOfEntry).size !== tracks.length) return null;
+  const entryOfTrack: number[] = [];
+  trackOfEntry.forEach((t, e) => {
+    entryOfTrack[t] = e;
+  });
+  return entryOfTrack;
+}
+
 // Spec 162, REQ-19
 export function validateReviewedSegments(
   segments: TimedSegment[],
