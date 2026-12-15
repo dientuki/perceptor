@@ -19,8 +19,14 @@ updates:
     open-pull-requests-limit: 5
     # @apollo/server 5 peers graphql ^16 and @nestjs/graphql 14 peers typescript ^5 || ^6; the
     # major bump broke `npm ci` twice (100dc74, c5bcfb9). Lift once both upstreams support it.
+    # @apollo/server 6 peers graphql ^17 and @nestjs/apollo 14 peers @apollo/server ^5, so its
+    # major (and @as-integrations/express5 2, which peers it) cannot install either.
     ignore:
       - dependency-name: "graphql"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@apollo/server"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@as-integrations/express5"
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
