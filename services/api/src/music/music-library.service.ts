@@ -11,6 +11,7 @@ import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MbReleaseDetail } from '@/clients/musicbrainz/types';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
+import { parseMusicBrainzLink } from './catalog/musicbrainz-link';
 import {
   enrichClaimKey,
   MusicEnrichmentService,
@@ -819,9 +820,15 @@ export class MusicLibraryService {
   }
 
   // Spec 148, REQ-8
-  async reenrichAlbum(albumId: number, userId: string): Promise<MusicAlbum> {
+  async reenrichAlbum(
+    albumId: number,
+    userId: string,
+    musicBrainzUrl?: string | null,
+  ): Promise<MusicAlbum> {
+    // Spec 167, REQ-2 REQ-9
+    const link = parseMusicBrainzLink(musicBrainzUrl);
     await this.ownedAlbum(albumId, userId);
-    await this.enrichment.reenrich(albumId);
+    await this.enrichment.reenrich(albumId, link);
     return this.loadAlbum(albumId);
   }
 

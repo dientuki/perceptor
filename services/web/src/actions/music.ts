@@ -611,8 +611,8 @@ const REFRESH_MUSIC_ARTIST_MUTATION = `
 
 // Spec 148, REQ-9
 const REENRICH_MUSIC_ALBUM_MUTATION = `
-  mutation ReenrichMusicAlbum($albumId: Int!) {
-    reenrichMusicAlbum(albumId: $albumId) {
+  mutation ReenrichMusicAlbum($albumId: Int!, $musicBrainzUrl: String) {
+    reenrichMusicAlbum(albumId: $albumId, musicBrainzUrl: $musicBrainzUrl) {
       id
     }
   }
@@ -1175,13 +1175,17 @@ export async function refreshMusicArtistAction(
   return { success: true };
 }
 
-// Spec 148, REQ-9
+// Spec 148, REQ-9; Spec 167, REQ-1
 export async function reenrichMusicAlbumAction(
   albumId: string,
+  musicBrainzUrl: string,
 ): Promise<MusicArtistRefreshResult> {
   const result = await runMutation<{
     reenrichMusicAlbum: { id: number } | null;
-  }>(REENRICH_MUSIC_ALBUM_MUTATION, { albumId: Number(albumId) });
+  }>(REENRICH_MUSIC_ALBUM_MUTATION, {
+    albumId: Number(albumId),
+    musicBrainzUrl,
+  });
   if ("error" in result) return result;
   if (!result.data.reenrichMusicAlbum) return connectionFailed();
   revalidatePath(`/music/albums/${albumId}`);

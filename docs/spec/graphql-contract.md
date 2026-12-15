@@ -5318,3 +5318,24 @@ Full SDL and error table: `docs/spec/features/161-youtube-playlist-import/spec.m
   as an entry with `videoId ""`.
 - New keys: `youtube_album_no_match`, `youtube_disc_track_count_mismatch`,
   `youtube_disc_replace_clean_failed`, `album_disc_not_found`.
+
+## 167 — Manual MusicBrainz link for an album's re-enrichment
+
+Full SDL and error table: `docs/spec/features/167-music-musicbrainz-link/spec.md` § GraphQL Contract Delta.
+
+- `reenrichMusicAlbum(albumId: Int!, musicBrainzUrl: String): MusicAlbum!`: the argument is optional
+  and nullable. Absent, `null`, `""` or whitespace only behaves exactly as the call did before.
+- New keys:
+
+  | Key | Exception | What `web` does |
+  | :-- | :-- | :-- |
+  | `error.music.musicbrainz_link_invalid` | `BadRequestException` | Shows it inline, dialog stays open, text kept |
+  | `error.music.musicbrainz_link_not_found` | `BadRequestException` | Same |
+  | `error.music.musicbrainz_link_no_match` | `BadRequestException` | Same |
+  | `error.music.musicbrainz_link_taken` | `ConflictException` | Same |
+
+- Frozen points: `musicBrainzUrl` is a raw string and `api` is its only parser; no fit is an error
+  with a link and a plain return without one; the album's own current release group is never
+  "taken"; no fit never forgets a stored match.
+- `web` builds the prefilled link from the existing `MusicAlbum.mbid`. `worker` and `music` read
+  nothing new.

@@ -239,13 +239,19 @@ export class MusicResolver {
   @Mutation(() => MusicAlbum, {
     name: 'reenrichMusicAlbum',
     description:
-      'Runs MusicBrainz enrichment again for an ITUNES or SPOTIFY album (148 REQ-8). Any owner.',
+      'Runs MusicBrainz enrichment again for an ITUNES or SPOTIFY album (148 REQ-8). Any owner.\nWith musicBrainzUrl, only that release group is searched (167 REQ-4).',
   })
   async reenrichMusicAlbum(
     @Args('albumId', { type: () => Int }) albumId: number,
     @CurrentUser() principal: AuthPrincipal,
+    @Args('musicBrainzUrl', { type: () => String, nullable: true })
+    musicBrainzUrl?: string | null,
   ) {
     await this.capabilities.assertMusicEnabled();
-    return this.library.reenrichAlbum(albumId, callerId(principal));
+    return this.library.reenrichAlbum(
+      albumId,
+      callerId(principal),
+      musicBrainzUrl,
+    );
   }
 }

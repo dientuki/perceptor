@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.20.0
+version: 1.21.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-12
+last_amended: 2026-12-14
 ---
 
 # Perceptor Constitution
@@ -281,7 +281,7 @@ A third, also narrow, and the only write that changes a library file without rep
 A fourth, with the same risk as the third and on music files:
 
 4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
-   (`144-music-album-retag`), in six cases only:
+   (`144-music-album-retag`), in seven cases only:
 
    - the album retag one of the album's owners asks for, which rewrites its tags and cover;
    - one of the album's owners changing or resetting the album's title (`144` v0.2.0), which runs
@@ -297,7 +297,12 @@ A fourth, with the same risk as the third and on music files:
    - the album retag `api` starts by itself, with no user action, once an album that had a track
      filed without its MusicBrainz identity (`163-music-late-enrichment-retag`) holds a release,
      started when the album has no other music work in flight, in the name of the album's
-     earliest owner, and only for an album carrying the stored mark of that filing.
+     earliest owner, and only for an album carrying the stored mark of that filing;
+   - the album retag `api` starts by itself, with no user action, for an album that an automatic
+     artist merge (`168-music-artist-merge`) moved onto another artist row, so its artist tags read
+     the surviving artist. It is started only for an album with at least one track Perceptor filed,
+     when the album has no other music work in flight, in the name of the album's earliest owner.
+     The merge never renames or moves the album's folder.
 
    In every case, the audio is never touched. The retag itself copies, renames and deletes
    nothing; the one rename a title change makes is the seventh exception's, before the retag
@@ -414,7 +419,8 @@ The fourth exception has two checks:
     `music_compilations_album_artist`, written only through `updateSettings`, guarded by
     `AdminGuard`, or by `MusicAlbum.filedWithoutIdentityAt` (`163`), written only when a track's
     tags are built for an album with no MusicBrainz release and promoted only once the album
-    holds one, never for an album with no owner;
+    holds one, or by an artist merge (`168`), written only in the merge's own transaction for an
+    album it moved that has a track with a recorded `filePath`, never for an album with no owner;
 - `grep -rn "writeMusicTags" services/worker/src --include=*.ts` finds callers only in
   `music-file.job.ts` (on its own scratch file) and `music-retag.job.ts`, the one in-place writer of
   a library music file, outside tests.
@@ -521,3 +527,4 @@ reads directly.
 | 1.18.0 | 2026-12-10 | Article XII gains a sixth exception, ratified alongside `156-music-phone-sync`: the device folders under the new `path_devices` folder of the destinations root are not the library. Inside one device's folder the worker may create directories, hardlinks to library music files and `.m3u8` playlists, and remove those same links, playlists and emptied directories when the device's rules no longer cover them. Nothing is removed outside that folder, a symbolic link is never followed or deleted, and no library file is written, renamed or deleted. `path_devices` may never overlap a library folder, so a media server never indexes the device copies. The removal Check names the rebuild job, the fifth exception's "only worker code that removes a path under the destinations root" becomes "only worker code that removes a library file", and the article gains three checks for the sixth. MINOR: a new exception under an existing article. |
 | 1.19.0 | 2026-12-12 | Article XII gains a seventh exception, ratified alongside `144-music-album-retag` v0.2.0 (NFR-7): an owner's change or reset of a music album's title may rename the album's library folder, with one directory `rename` inside the same parent, never replacing an existing path, never across filesystems, with no file inside copied, written or deleted, adopted files moving with their folder untouched. It is atomic, unlike the third and fourth. The fourth exception gains the title change as a fifth case of the album retag, its "In both" (stale since `153`) becomes "In every case", and its "nothing is renamed" now points at the seventh. The article gains three checks for it. This reverses, for this one case, `128`/`154`'s "an album's folder never moves". MINOR: a new exception under an existing article. |
 | 1.20.0 | 2026-12-13 | Article XII's fourth exception widened, ratified alongside `163-music-late-enrichment-retag` (NFR-2): `api` also starts the album retag by itself when an album that had a track filed without its MusicBrainz identity later holds a release, for that album only, in the name of its earliest owner, once it is idle. Same bounds as the owner's retag: audio never touched, adopted files never touched, not atomic, checks before and after. The Check extends the owed-retag sweep's trigger to the stored `filedWithoutIdentityAt` mark. MINOR: a new case of in-place library write under an existing exception. |
+| 1.21.0 | 2026-12-14 | Article XII's fourth exception widened, ratified alongside `168-music-artist-merge` (NFR-3): `api` also starts the album retag by itself for an album an automatic artist merge moved onto the surviving artist row, so the filed tracks' artist tags read the survivor's identity. Only albums with a filed track, only when idle, in the earliest owner's name, through the existing owed-retag mark. The merge moves no folder and the retag touches no audio and no adopted file. The fourth exception's Check names the new mark writer. The article's core is unchanged. |

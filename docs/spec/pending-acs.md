@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-13**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-15**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 57 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **109** de 166 |
-| ACs pendientes | **920** |
-| ACs totales del proyecto | 2117 |
-| ACs verificados | 1197 (57%) |
+| Specs con ACs pendientes | **111** de 168 |
+| ACs pendientes | **936** |
+| ACs totales del proyecto | 2136 |
+| ACs verificados | 1200 (56%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 168 | music-artist-merge | Approved | 6/9 | 1, 2, 3, 4, 5, 9 | **Una instalacion con los duplicados reales.** Codigo completo el 2026-12-14; `ptor` sigue corriendo la imagen anterior y sus cinco pares duplicados (Metallica 108/109 y otros) no se han reparado. Ya probado: AC-6, AC-7 y AC-8 por unit tests sobre `MusicPrismaFake` (el rollback de AC-8 es el del fake, no el de MariaDB), mas NFR-3 con la constitucion v1.21.0. Falta observar en vivo: AC-1 (consulta de nombres duplicados vacia), AC-2, AC-3, AC-4 (retag con `mutagen`), AC-5 (un link de Spotify cae en el sobreviviente) y AC-9 (Various Artists 205/189). |
+| 167 | music-musicbrainz-link | Approved | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 166 | settings-library-usage | Draft | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 165 | music-torrent-manual-match | Implemented | 8/10 | 1, 3, 4, 5, 6, 7, 8, 9 | **Un torrent de musica real escaneado con un tema `not_in_torrent`.** Implementada el 2026-12-13. Vistos en el stack de dev: AC-2 (con un fixture sintetico: dos tonos FLAC, filas insertadas a mano, album 990059) y AC-10 (234 suites, 4257 tests). AC-3 pide un torrent escaneado despues de la feature: los hechos del escaneo solo estan probados por unidad. AC-4 a AC-8 (rechazos: ruta repetida, archivo borrado, tema `READY`, fuente YouTube o subida, no dueno, limpieza en curso) y AC-9 (`torrent_no_match` a `SCANNED`) estan cubiertos por `music-torrent-manual-match.spec.ts` pero no se ejercieron en vivo (hace falta un token de usuario para llamar a la mutation). AC-1 ademas necesita un release desplegado en ptor (*Somewhere Back In Time*). |
 | 164 | remove-music-isrc | Implemented | 4/7 | 1, 2, 5, 7 | **Un token de usuario logueado.** Falta el pase en vivo en el stack dev, con una adquisicion real (AC-1: bajar un album y leer con `ffprobe` que ningun archivo trae `ISRC`), un reetiquetado de un album con `ISRC` previo (AC-2) y re-enriquecer un album contra la linea base `ac5-before.txt` (AC-5: albumes 923, 924 y 990008, tomada antes de la migracion). AC-7 pide ver que un album que nadie reetiqueta conserva su `ISRC`; la 164 no escribe en la biblioteca, pero no se midio. Ya probado: AC-3 (consulta con `isrcs` da `GRAPHQL_VALIDATION_FAILED`, `grep` limpio), AC-4 (client.spec y enrichment.spec) y AC-6 (98 migraciones al dia, sin columna `isrcs`, 510 filas antes y despues). La ausencia del tag en los cuatro formatos y su limpieza en un archivo que ya lo traia estan cubiertas por unit tests del worker (1687 verdes). |
@@ -142,12 +144,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 920 ACs pendientes no son 920 problemas distintos. Se reducen a 44 destrabes, y los dos primeros se llevan el 44%:
+Los 936 ACs pendientes no son 936 problemas distintos. Se reducen a 44 destrabes, y los dos primeros se llevan el 45%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 161 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166 |
+| Sin clasificar | 177 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 168 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |

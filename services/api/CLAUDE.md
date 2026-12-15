@@ -1558,6 +1558,15 @@ Two pure files build the tag values:
 - `MusicAlbumGenre.fromApple` marks Apple's genre. Enrichment and `inheritArtistGenres` replace only unflagged rows; `effectiveFilingGenres()` files the flagged genre plus the top `music_genres_max - 1` others.
 - `MusicEnrichmentService.reenrich(albumId)` runs outside the serial queue under the Redis claim `music:enrich:<albumId>` (600 s TTL); `setEdition()` refuses while it is held (`enrichment_in_progress`). It shares `findMusicBrainz` with the first enrichment, then `replaceMatch` writes in one transaction guarded on `mbid`/`editionSource`/`editionSourceId`. It keeps each track's `artistCredit`, and `run()` skips an album whose `editionSource` is `MUSICBRAINZ`.
 
+- **Manual MusicBrainz link (`167`).** `reenrich(albumId, link)` takes an optional parsed link from
+  `catalog/musicbrainz-link.ts` (`parseMusicBrainzLink`, the only parser: `musicbrainz.org`
+  `/release-group/<mbid>` or `/release/<mbid>`, `""` is no link). With a link, `resolveLinkedGroup`
+  resolves the group (a release through `release()`), refuses one another album holds as `mbid` or
+  alias (`musicbrainz_link_taken`, never the album's own), and `findMusicBrainz` searches only that
+  group. No fitting release throws `musicbrainz_link_no_match` before `replaceMatch`, so a stored
+  match is never forgotten; a unique violation is `_taken`, never retried with `null`; the artist is
+  not linked (`linkMatchedRelease` skipped).
+
 ## Music torrent folder is loose (after `131`/`132`)
 
 A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_downloads`, like a film's `<16 hex>`; it no longer sits under a `music-torrent/` folder. Rows written before the change keep their stored `downloadPath`, and every reader (scan, cleanup, `MusicFilesService.confined()`) uses that stored path, never the name.
