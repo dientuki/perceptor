@@ -393,7 +393,6 @@ user calling them would corrupt live state.
 | `music_enabled` is `false`: the three `acquire*`, `setMusicTrackYoutube`, `musicTrackDownloadRetry`, `musicTrackCandidates` | `ForbiddenException`, `error.media.type_disabled` (`type: "music"`) | `La música está deshabilitada en esta instalación.` |
 | Caller does not hold the album (or the artist, for `acquireMusicArtist`), or the id does not exist | `NotFoundException`, `error.music.not_available` | `Recurso no disponible para este usuario` |
 | `setMusicTrackYoutube` with a string that is neither an 11-character video id nor a YouTube / YouTube Music link carrying one | `BadRequestException`, `error.music.invalid_youtube_link` | `Ese no es un enlace de YouTube válido.` |
-| `setMusicTrackYoutube` on a track never matched (`MISSING`, `QUEUED`) | `BadRequestException`, `error.music.not_matched_yet` | `Este tema todavía no se buscó en YouTube Music.` |
 | `setMusicAlbumEdition` when a download started during the switch (REQ-9) | `ConflictException`, `error.music.edition_locked` | `El álbum empezó a descargarse mientras cambiabas la edición. Probá de nuevo.` |
 | `musicTrackDownloadRetry`/`Discard` on an id that is not a track of a live music source | `NotFoundException`, `error.source.not_found` (existing) | existing copy |
 | Unwind failure during last-owner removal (REQ-10) | existing `067` error | existing copy |
@@ -417,7 +416,7 @@ thrown):
 Consumers:
 
 - `web`'s acquisition buttons show every thrown error as a toast and leave the button usable.
-- `web` keeps the correction dialog open on `invalid_youtube_link` and `not_matched_yet`.
+- `web` keeps the correction dialog open on `invalid_youtube_link`.
 - The edition dialog shows `edition_locked` inline.
 - The Música tab shows `invalid_cookies` inline and keeps showing the previous status.
 - `web` shows the stored keys on the track child in `/downloads` and on the album's track list,
@@ -513,6 +512,13 @@ later Retry. They are dropped with the track.
       spec's Amendments.
 
 ## Amendments
+
+### 0.1.4 (2026-12-15, user decision)
+
+- **A link no longer needs a prior match.** `setMusicTrackYoutube` accepted a link only on a track
+  already searched, so a `MISSING` track of an album never acquired (`170`'s modal offers the link
+  field there) was refused. The guard and `error.music.not_matched_yet` are gone; the link is accepted
+  on any owned track. Changed: REQ-6's refusal row and the correction dialog's error list.
 
 ### 0.1.3 (2026-12-02, user decision)
 

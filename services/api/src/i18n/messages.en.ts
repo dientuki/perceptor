@@ -90,8 +90,6 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_MUSICBRAINZ_LINK_TAKEN]:
     'That MusicBrainz album is already another album in the library.',
   [ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK]: 'That is not a valid YouTube link.',
-  [ERROR_KEYS.MUSIC_NOT_MATCHED_YET]:
-    'This track has not been searched on YouTube Music yet.',
   [ERROR_KEYS.MUSIC_EDITION_LOCKED]:
     'The album started downloading while you switched its edition. Try again.',
   [ERROR_KEYS.MUSIC_DOWNLOAD_GONE]:
