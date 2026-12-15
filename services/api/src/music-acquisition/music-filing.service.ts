@@ -143,6 +143,25 @@ export class MusicFilingService implements OnApplicationBootstrap {
       // Spec 157, REQ-2
       if (await this.filingHold.enqueueOrHold(row.id, albumId)) enqueued += 1;
     }
+    // Spec 170, REQ-9
+    const unconverted = await this.prisma.musicTrackDownload.findMany({
+      where: {
+        status: 'READY',
+        convertedAt: null,
+        discardedAt: null,
+        convertStartedAt: null,
+        relativePath: { not: null },
+        mediaSource: { musicAlbumId: albumId, musicTrackId: { not: null } },
+      },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    for (const row of unconverted) {
+      if (!(await this.convertQueue.enqueue(row.id)))
+        this.logger.warn(
+          `music conversion of row ${row.id} not queued after its clean; the next api boot retries it`,
+        );
+    }
     return enqueued;
   }
 

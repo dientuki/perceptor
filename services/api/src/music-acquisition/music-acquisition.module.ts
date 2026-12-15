@@ -37,6 +37,11 @@ import { MusicReplaceService } from './music-replace.service';
 import { MusicUploadService } from './music-upload.service';
 import { MusicUploadResolver } from './music-upload.resolver';
 import { MusicDiscVideoService } from './music-disc-video.service';
+import { MusicTrackUploadService } from './music-track-upload.service';
+import { MusicTrackUploadResolver } from './music-track-upload.resolver';
+import { UploadTicketsService } from '@/uploads/upload-tickets.service';
+import { AuthModule } from '@/auth/auth.module';
+import { RedisModule } from '@/redis/redis.module';
 import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
 
 // Spec 126, T005 T006 T007 T009; Spec 127, T005; Spec 128, T005 T007 T008; Spec 131, T007 T008 T010
@@ -49,6 +54,9 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     SettingsModule,
     MediaServerModule,
     IndexerSearchModule,
+    // Spec 170, REQ-5
+    AuthModule,
+    RedisModule,
   ],
   providers: [
     MusicAcquisitionResolver,
@@ -87,6 +95,10 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicReplaceService,
     MusicUploadService,
     MusicUploadResolver,
+    // Spec 170, REQ-5 REQ-6
+    UploadTicketsService,
+    MusicTrackUploadService,
+    MusicTrackUploadResolver,
     // Spec 162, T002
     MusicDiscVideoService,
   ],
@@ -102,6 +114,7 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicRetagService,
     MusicTorrentCleanupService,
     MusicReplaceService,
+    MusicTrackUploadService,
   ],
 })
 export class MusicAcquisitionModule {}

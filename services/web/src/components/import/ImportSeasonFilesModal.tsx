@@ -23,6 +23,7 @@ import {
   buildAcquisitionTargetLabel,
   isAcquisitionTargetCompleted,
 } from "@/lib/acquisition-target";
+import { MUSIC_AUDIO_EXTENSIONS } from "@/lib/music-upload";
 import type { AcquisitionTarget } from "@/types/media";
 
 // Spec 147, REQ-4
@@ -89,19 +90,7 @@ const SESSION_EMPTY_KEY = "error.upload.session_empty";
 const SUPERSEDED_KEY = "error.upload.superseded";
 
 // Spec 147, REQ-4
-const MUSIC_EXTENSIONS = [
-  ".flac",
-  ".mp3",
-  ".m4a",
-  ".ogg",
-  ".opus",
-  ".wav",
-  ".ape",
-  ".wv",
-  ".aiff",
-  ".alac",
-  ".cue",
-];
+const MUSIC_EXTENSIONS = [...MUSIC_AUDIO_EXTENSIONS, ".cue"];
 const MUSIC_ACCEPT = MUSIC_EXTENSIONS.join(",");
 const VIDEO_ACCEPT = "video/*,.mkv,.mp4,.avi";
 

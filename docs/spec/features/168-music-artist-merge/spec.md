@@ -150,9 +150,9 @@ retags. The boot pass is idempotent, so it needs no "has run" marker.
 
 ## Acceptance Criteria
 
-- [ ] **AC-1**: On `ptor`, after one boot with this feature, the following query returns no rows:
+- [x] **AC-1**: On `ptor`, after one boot with this feature, the following query returns no rows:
       `select name, count(*) c from music_artists group by name having c > 1;`
-- [ ] **AC-2**: After the repair, "Mi música → Artistas" lists one Metallica. Its page shows both
+- [x] **AC-2**: After the repair, "Mi música → Artistas" lists one Metallica. Its page shows both
       *Garage Inc.* and *S&M*. `music_artist_catalog_links` for that row holds MUSICBRAINZ
       `65f4f0c5-…`, SPOTIFY `2ye2Wgw4gimLv2eAKyk1NB` and DISCOGS `18839`.
 - [ ] **AC-3**: After the repair, the `libraryFolder` of *S&M* and the `filePath` of each of its
@@ -169,7 +169,7 @@ retags. The boot pass is idempotent, so it needs no "has run" marker.
       pair is merged.
 - [x] **AC-8 (failure)**: Given a merge whose transaction fails partway, forced in a test, both
       rows, their albums, follows and links are exactly as before, and no retag is queued.
-- [ ] **AC-9**: Rows 205 and 189, both named *Various Artists*, are merged into one. Each
+- [x] **AC-9**: Rows 205 and 189, both named *Various Artists*, are merged into one. Each
       compilation keeps its `compilation` flag and its folder under the compilations folder.
 
 ## Out of Scope

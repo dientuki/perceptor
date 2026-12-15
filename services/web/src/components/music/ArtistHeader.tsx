@@ -7,6 +7,7 @@ import { artistHeaderCandidates } from "@/lib/artist-image";
 
 type Props = {
   name: string;
+  catalogName?: string | null;
   logoUrl: string | null;
   thumbUrl: string | null;
   actions: ReactNode;
@@ -19,9 +20,10 @@ const CARD_CLASS =
   "rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6";
 const HEADING_CLASS = "text-xl font-semibold text-gray-800 dark:text-white/90";
 
-// Spec 130, REQ-7 REQ-8 AC-2 AC-19 AC-20; Spec 154, REQ-14
+// Spec 130, REQ-7 REQ-8 AC-2 AC-19 AC-20; Spec 154, REQ-14; Spec 169, REQ-6
 export default function ArtistHeader({
   name,
+  catalogName = null,
   logoUrl,
   thumbUrl,
   actions,
@@ -61,7 +63,14 @@ export default function ArtistHeader({
             onExhausted={() => setLogoFailed(true)}
           />
         </div>
-        <h2 className={HEADING_CLASS}>{name}</h2>
+        <div>
+          <h2 className={HEADING_CLASS}>{name}</h2>
+          {catalogName && (
+            <div className="text-theme-sm text-gray-500 dark:text-gray-400">
+              {catalogName}
+            </div>
+          )}
+        </div>
       </div>,
     );
   }
@@ -78,7 +87,14 @@ export default function ArtistHeader({
             onExhausted={() => setThumbFailed(true)}
           />
         </div>
-        <h2 className={HEADING_CLASS}>{name}</h2>
+        <div>
+          <h2 className={HEADING_CLASS}>{name}</h2>
+          {catalogName && (
+            <div className="text-theme-sm text-gray-500 dark:text-gray-400">
+              {catalogName}
+            </div>
+          )}
+        </div>
       </div>,
     );
   }

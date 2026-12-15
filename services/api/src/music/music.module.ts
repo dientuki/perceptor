@@ -33,6 +33,8 @@ import { MusicTrackArtistsBackfillService } from './music-track-artists-backfill
 import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
 import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicArtistMergeService } from './music-artist-merge.service';
+import { MusicReadableNamesService } from './music-readable-names.service';
+import { MusicReadableNamesResolver } from './music-readable-names.resolver';
 
 // Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004; Spec 140, T008 T011 T012 T014
 @Module({
@@ -49,6 +51,9 @@ import { MusicArtistMergeService } from './music-artist-merge.service';
     MusicResolver,
     MusicArtistResolver,
     MusicAlbumResolver,
+    // Spec 169, T006
+    MusicReadableNamesService,
+    MusicReadableNamesResolver,
     MusicTrackResolver,
     MusicSearchService,
     MusicRegistrationService,

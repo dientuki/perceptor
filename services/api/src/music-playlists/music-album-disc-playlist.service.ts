@@ -20,9 +20,12 @@ import {
   YoutubeVideoReadInput,
 } from './entities/youtube-playlist-read.entity';
 import { MusicAlbumDiscYoutubePlaylist } from './entities/music-album-disc-youtube-playlist.entity';
+import { effectiveTrackTitle } from '@/music/readable-names';
 import { extractDiscVideoSegments } from './disc-video-segments';
 import {
   buildCatalogDurationSegments,
+  outOfWindowCount,
+  pairSegmentsByTitle,
   pairSegmentsWithTracks,
   segmentWindowMs,
   validateReviewedSegments,
@@ -33,7 +36,12 @@ import { requireYoutubePlaylistReference } from './youtube-playlist-reference';
 
 type Segment = { startMs: number; endMs: number };
 
-type DiscTrackRow = { id: number; title: string; durationMs: number | null };
+type DiscTrackRow = {
+  id: number;
+  title: string;
+  titleOverride: string | null;
+  durationMs: number | null;
+};
 
 const WAITING_STATES = ['AWAITING_CONFIRMATION', 'AWAITING_REVIEW'] as const;
 
@@ -158,6 +166,7 @@ export class MusicAlbumDiscPlaylistService
             select: {
               id: true,
               title: true,
+              titleOverride: true,
               durationMs: true,
               discNumber: true,
             },
@@ -501,7 +510,12 @@ export class MusicAlbumDiscPlaylistService
 
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId, discNumber },
-      select: { id: true, title: true, durationMs: true },
+      select: {
+        id: true,
+        title: true,
+        titleOverride: true,
+        durationMs: true,
+      },
       orderBy: { position: 'asc' },
     });
     if (tracks.length === 0) {
@@ -524,17 +538,24 @@ export class MusicAlbumDiscPlaylistService
     });
     if (extracted) {
       const pairing = pairSegmentsWithTracks(extracted.segments, tracks);
+      // Spec 162, REQ-21
+      const byTitle = pairSegmentsByTitle(extracted.segments, tracks);
+      const titleWins =
+        byTitle !== null &&
+        outOfWindowCount(byTitle, tracks) <
+          outOfWindowCount(extracted.segments, tracks);
       if (
         !pairing.ok &&
         pairing.key === ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENT_DURATION_MISMATCH
       ) {
-        // Spec 162, REQ-16
+        // Spec 162, REQ-16 REQ-21
+        const kept = titleWins ? byTitle : null;
         await this.prisma.youtubePlaylistRead.updateMany({
           where: { id: read.id, state: 'READING' },
           data: {
             state: 'AWAITING_REVIEW',
             segmentSource: extracted.source,
-            segments: toJson(extracted.segments),
+            segments: toJson(kept ?? extracted.segments),
           },
         });
         return;
@@ -619,7 +640,12 @@ export class MusicAlbumDiscPlaylistService
     }
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId, discNumber },
-      select: { id: true, title: true, durationMs: true },
+      select: {
+        id: true,
+        title: true,
+        titleOverride: true,
+        durationMs: true,
+      },
       orderBy: { position: 'asc' },
     });
     if (tracks.length === 0) {
@@ -672,7 +698,12 @@ export class MusicAlbumDiscPlaylistService
 
     const tracks = await this.prisma.musicTrack.findMany({
       where: { albumId, discNumber },
-      select: { id: true, title: true, durationMs: true },
+      select: {
+        id: true,
+        title: true,
+        titleOverride: true,
+        durationMs: true,
+      },
       orderBy: { position: 'asc' },
     });
     const segments = options.segments;
@@ -747,7 +778,12 @@ export class MusicAlbumDiscPlaylistService
       waiting && row.albumId !== null
         ? await this.prisma.musicTrack.findMany({
             where: { albumId: row.albumId, discNumber: row.discNumber ?? 0 },
-            select: { id: true, title: true, durationMs: true },
+            select: {
+              id: true,
+              title: true,
+              titleOverride: true,
+              durationMs: true,
+            },
             orderBy: { position: 'asc' },
           })
         : [];
@@ -796,7 +832,7 @@ export class MusicAlbumDiscPlaylistService
         ? [
             {
               position: index + 1,
-              trackTitle: track.title,
+              trackTitle: effectiveTrackTitle(track),
               trackDurationMs: track.durationMs,
               toleranceMs:
                 track.durationMs === null

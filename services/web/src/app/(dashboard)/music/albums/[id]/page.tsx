@@ -21,6 +21,7 @@ import EditionButton from "@/components/music/EditionButton";
 import MusicCover from "@/components/music/MusicCover";
 import MusicGenreChips from "@/components/music/MusicGenreChips";
 import MusicTorrentFilesButton from "@/components/music/MusicTorrentFilesButton";
+import ReadableNamesButton from "@/components/music/ReadableNamesButton";
 import ReenrichAlbumButton from "@/components/music/ReenrichAlbumButton";
 import RemoveMusicButton from "@/components/music/RemoveMusicButton";
 import RetagAlbumButton from "@/components/music/RetagAlbumButton";
@@ -205,7 +206,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 <AlbumAcquisitionButtons
                   albumId={album.id}
                   albumTitle={album.catalogTitle}
-                  artistName={album.artist.name}
+                  artistName={album.artist.catalogName}
                   libraryFileCount={album.libraryFileCount}
                   acquisitionInFlight={album.acquisitionInFlight}
                   otherOwners={album.otherOwners}
@@ -283,9 +284,14 @@ export default async function MusicAlbumPage({ params }: PageProps) {
           {album.inLibrary && <DownloadsPanel downloads={albumDownloads} />}
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              {t("album.tracks")}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+                {t("album.tracks")}
+              </h2>
+              {album.inLibrary && album.hasJapaneseNames && (
+                <ReadableNamesButton albumId={album.id} />
+              )}
+            </div>
             <TrackList
               tracks={album.tracks}
               owned={album.inLibrary}

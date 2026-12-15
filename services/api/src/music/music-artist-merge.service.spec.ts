@@ -365,6 +365,32 @@ describe('MusicArtistMergeService', () => {
     });
   });
 
+  // Spec 169, REQ-8
+  it('carries a hand name to the survivor only when it has none', async () => {
+    metallica();
+    Object.assign(mb, { nameOverride: null });
+    Object.assign(spotify, { nameOverride: 'Hand Name' });
+
+    await service.merge(mb.id, spotify.id, 'test');
+
+    expect(prisma.rows('musicArtist', { id: mb.id })[0].nameOverride).toBe(
+      'Hand Name',
+    );
+  });
+
+  // Spec 169, REQ-8
+  it('keeps the survivor hand name over the merged row one', async () => {
+    metallica();
+    Object.assign(mb, { nameOverride: 'Mine' });
+    Object.assign(spotify, { nameOverride: 'Other' });
+
+    await service.merge(mb.id, spotify.id, 'test');
+
+    expect(prisma.rows('musicArtist', { id: mb.id })[0].nameOverride).toBe(
+      'Mine',
+    );
+  });
+
   it('merges two Various Artists rows by name alone', async () => {
     const first = artist({ name: 'Various Artists' });
     const second = artist({ name: 'Various Artists', source: 'SPOTIFY' });

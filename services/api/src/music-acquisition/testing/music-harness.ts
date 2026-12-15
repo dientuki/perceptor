@@ -25,6 +25,8 @@ import { MusicFilesService } from '../music-files.service';
 import { MusicLibraryPathsService } from '../music-library-paths.service';
 import { YoutubeCookiesService } from '../youtube-cookies.service';
 import { MusicUploadService } from '../music-upload.service';
+import { MusicTrackUploadService } from '../music-track-upload.service';
+import { UploadTicketsService } from '@/uploads/upload-tickets.service';
 import { MusicReplaceService } from '../music-replace.service';
 import { MusicTorrentService } from '../music-torrent.service';
 import { MusicFallbackService } from '../music-fallback.service';
@@ -215,6 +217,24 @@ export function createMusicServices(
     replacer,
     convertQueue as unknown as MusicConvertQueueService,
   );
+  // Spec 170, T005
+  const tickets = {
+    mint: jest.fn(async (_user: string, _target: unknown, force = false) => ({
+      token: `ticket-force-${force}`,
+      expiresAt: new Date('2026-12-15T12:00:00Z'),
+    })),
+    isReplaceAuthorised: jest.fn().mockResolvedValue(false),
+  };
+  const trackUploads = new MusicTrackUploadService(
+    asPrisma,
+    capabilities,
+    settingsService,
+    acquisition,
+    files,
+    titleStatus as unknown as TitleStatusService,
+    convertQueue as unknown as MusicConvertQueueService,
+    tickets as unknown as UploadTicketsService,
+  );
   const torrents = new MusicTorrentService(
     asPrisma,
     capabilities,
@@ -255,6 +275,8 @@ export function createMusicServices(
     torrentCleanup,
     replacer,
     uploads,
+    tickets,
+    trackUploads,
   };
 }
 

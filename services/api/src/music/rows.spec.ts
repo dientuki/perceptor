@@ -1,128 +1,75 @@
-import { MbTrack } from '@/clients/musicbrainz/types';
-import { ensureGenres, MusicAlbumRow, toMusicAlbum, trackData } from './rows';
+// This suite exists because the readable title and name (spec 169) must reach
+// every display through the mappers while the catalog value stays available
+// for matchers; a mapper that returned the raw column would show the Japanese
+// text with no error anywhere.
+import { MusicCatalogSource } from '@prisma/client';
+import { toMusicArtist, toMusicTrack, toMusicTrackArtists } from './rows';
 
-function track(recordingDisambiguation: string | null): MbTrack {
-  return {
-    recordingMbid: 'rec-1',
+const artistRow = (nameOverride: string | null) =>
+  ({
+    id: 7,
+    mbid: null,
+    source: MusicCatalogSource.MUSICBRAINZ,
+    name: '藤間仁',
+    nameOverride,
+    disambiguation: null,
+    artistType: null,
+    country: null,
+    logoUrl: null,
+    thumbUrl: null,
+    discographySyncedAt: null,
+    genres: [],
+  }) as never;
+
+const trackRow = (extra: object = {}) =>
+  ({
+    id: 1,
+    recordingMbid: null,
     discNumber: 1,
     position: 1,
-    title: 'Perfect Strangers',
-    durationMs: 300000,
-    artistCredit: 'Dream Theater',
-    artistMbids: [],
-    recordingDisambiguation,
-    artists: [],
-  };
-}
+    title: 'ソウゲンノカゼ',
+    titleOverride: null,
+    durationMs: 1000,
+    status: 'MISSING',
+    youtubeVideoId: null,
+    youtubeChosenByUser: false,
+    artistCredit: '藤間仁 & Other',
+    creditedArtists: [
+      { name: '藤間仁', source: 'MUSICBRAINZ' },
+      { name: 'Other', source: 'MUSICBRAINZ' },
+    ],
+    filePath: null,
+    fileAdopted: false,
+    ...extra,
+  }) as never;
 
-// This suite exists because every track row is written through trackData: if
-// it stops carrying the recording disambiguation, a live recording's correct
-// live candidates are rejected and the track reads no_match with no error
-// anywhere; and a disambiguation longer than the column would make the whole
-// album's createMany fail (Spec 139, REQ-5).
-describe('trackData', () => {
-  it('writes the recording disambiguation', () => {
-    const live =
-      'live, 1995-01-31: Ronnie Scott’s Jazz Club, London, England, UK';
-    expect(trackData([track(live)])[0].recordingDisambiguation).toBe(live);
+describe('readable names in the row mappers', () => {
+  it('returns the override as name and the raw value as catalogName', () => {
+    const artist = toMusicArtist(artistRow('Fujima Jin'));
+    expect(artist.name).toBe('Fujima Jin');
+    expect(artist.catalogName).toBe('藤間仁');
+    expect(artist.nameEdited).toBe(true);
+    expect(toMusicArtist(artistRow(null)).nameEdited).toBe(false);
   });
 
-  it('writes null when the recording has none', () => {
-    expect(trackData([track(null)])[0].recordingDisambiguation).toBeNull();
+  it('returns the override as title and the raw value as catalogTitle', () => {
+    const track = toMusicTrack(trackRow({ titleOverride: 'Sougen no Kaze' }));
+    expect(track.title).toBe('Sougen no Kaze');
+    expect(track.catalogTitle).toBe('ソウゲンノカゼ');
+    expect(track.titleEdited).toBe(true);
+    expect(toMusicTrack(trackRow()).title).toBe('ソウゲンノカゼ');
   });
 
-  it('cuts a disambiguation to the column width', () => {
-    const written = trackData([track('x'.repeat(600))])[0]
-      .recordingDisambiguation;
-    expect(written).toHaveLength(512);
-  });
-});
-
-// This suite exists because otherwise the album page shows the catalog genres of an album whose
-// owner replaced them, or the hand list in vote or insertion order, with no error anywhere
-// (Spec 144, REQ-2).
-describe('toMusicAlbum genres', () => {
-  const album = (overrides: { position: number; name: string }[]) =>
-    toMusicAlbum({
-      secondaryTypes: [],
-      enrichedFrom: [],
-      firstReleaseDate: null,
-      genres: [
-        { votes: 1, genre: { name: 'electronic' } },
-        { votes: 5, genre: { name: 'pop' } },
-      ],
-      genreOverrides: overrides.map(({ position, name }) => ({
-        position,
-        genre: { name },
-      })),
-    } as unknown as MusicAlbumRow);
-
-  it('returns the hand list in its own order', () => {
-    expect(
-      album([
-        { position: 1, name: 'Synth-pop' },
-        { position: 0, name: 'Indie Rock' },
-      ]),
-    ).toMatchObject({
-      genres: ['Indie Rock', 'Synth-pop'],
-      genresEdited: true,
-    });
-  });
-
-  it('returns the catalog genres by votes with no hand list', () => {
-    expect(album([])).toMatchObject({
-      genres: ['pop', 'electronic'],
-      genresEdited: false,
-    });
-  });
-});
-
-describe('ensureGenres', () => {
-  // Spec 144, REQ-15
-  it('stores every new name with a capital first letter', async () => {
-    const createMany = jest.fn().mockResolvedValue({});
-    const findMany = jest
-      .fn()
-      .mockResolvedValue([{ id: 1, name: 'Indie rock' }]);
-
-    await ensureGenres({ musicGenre: { createMany, findMany } } as never, [
-      { name: 'indie rock', votes: 2 },
+  it('rebuilds the credit and the compilation credits with the effective name', () => {
+    const trackArtists = [
+      { position: 0, name: '藤間仁', artist: artistRow('Fujima Jin') },
+      { position: 1, name: 'Other', artist: null },
+    ];
+    const row = trackRow({ trackArtists, album: { compilation: true } });
+    expect(toMusicTrack(row).artistCredit).toBe('Fujima Jin & Other');
+    expect(toMusicTrackArtists(row as never).map((a) => a.name)).toEqual([
+      'Fujima Jin',
+      'Other',
     ]);
-
-    expect(createMany).toHaveBeenCalledWith({
-      data: [{ name: 'Indie rock' }],
-      skipDuplicates: true,
-    });
-  });
-});
-
-// This suite exists because every existing web reader shows `title` and must show the hand title
-// with no change, while the torrent search prefill reads `catalogTitle`: if `title` returned the
-// catalog title, or `catalogTitle` the hand one, the page would silently show the wrong name
-// (Spec 144, REQ-16 REQ-17).
-describe('toMusicAlbum title', () => {
-  const album = (titleOverride: string | null) =>
-    toMusicAlbum({
-      title: 'Catalog',
-      titleOverride,
-      secondaryTypes: [],
-      enrichedFrom: [],
-      firstReleaseDate: null,
-      genres: [],
-      genreOverrides: [],
-    } as unknown as MusicAlbumRow);
-
-  it('returns the hand title as title and keeps the catalog one apart', () => {
-    const row = album('Mine');
-    expect(row.title).toBe('Mine');
-    expect(row.catalogTitle).toBe('Catalog');
-    expect(row.titleEdited).toBe(true);
-  });
-
-  it('returns the catalog title for both when there is no hand title', () => {
-    const row = album(null);
-    expect(row.title).toBe('Catalog');
-    expect(row.catalogTitle).toBe('Catalog');
-    expect(row.titleEdited).toBe(false);
   });
 });

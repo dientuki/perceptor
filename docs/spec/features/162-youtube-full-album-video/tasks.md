@@ -1,6 +1,6 @@
 ---
 title: YouTube full-album video split — Tasks
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 status: In Progress
 ---
 
@@ -42,6 +42,10 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
   owns `music-album-disc-playlist.service.ts`, its resolver and entities, and `schema.gql`; T019
   owns every `web` file of `web/plan.md` § Amendment 0.4.0. They run in order, none `[P]`.
 - `web`: T011 owns everything it touches.
+- 0.5.0 (T020–T022): T020 owns `disc-video-pairing.ts` (+ spec) and `messages.en.ts`; T021 owns
+  `music-album-disc-playlist.service.ts` (+ spec); T022 owns `disc-video-review.ts`,
+  `DiscVideoReviewModal.tsx` and the two `web` catalogs. No file is shared, which is what makes
+  T020 and T022 `[P]`.
 
 ## Tasks
 
@@ -286,6 +290,49 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
       the album page opens the modal with the rows from `reviewSegments`.
       (Code gates green. 2026-12-13: modal render checked in dev on a read forced to `AWAITING_REVIEW` and restored to `DONE`; see T014.)
 
+### Amendment 0.5.0 — a video in another order
+
+No migration and no SDL change (`plan.md` § Amendment 0.5.0, Contract Freeze), so `web` does not
+wait on `api`: T022 may run beside T020/T021.
+
+- [x] **T020** `[api] [P]` Pure pairing and validation (`api/plan.md` § Amendment 0.5.0, step 1 and
+      step 4):
+      - `DiscVideoTrack.titleOverride`; `outOfWindowCount`; `pairSegmentsByTitle`, using
+        `normalizeTitle(...).full` and leaving out every title `isJapanese` judges Japanese (catalog
+        and segment side);
+      - `validateReviewedSegments` checks overlap in start order, naming the later-starting row,
+        and no longer requires increasing starts;
+      - the English text of `MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID` in `src/i18n/messages.en.ts`;
+      - `disc-video-pairing.spec.ts`: every case in the plan's Tests, including the 4392 fixture
+        (43 tracks, `colorless wind ~Short size~` first) with and without readable titles.
+      *Done when:* `bin/npm api run test -- disc-video-pairing` is green with the new cases, and
+      the 4392 case asserts track 42 on 0:00–1:39 and `outOfWindowCount` 0.
+- [x] **T021** `[api]` Wire it into `applyVideo` (`api/plan.md` § Amendment 0.5.0, steps 2–3) → T020:
+      - the `applyVideo` track select gains `titleOverride`;
+      - the duration-mismatch branch stores the title pairing, in track order, when it differs
+        from the order pairing and lowers `outOfWindowCount`; otherwise it stores the order seed,
+        as before; the state is `AWAITING_REVIEW` either way;
+      - `music-album-disc-playlist.service.spec.ts`: a reordered video lands in `AWAITING_REVIEW`
+        with the pinned track's segment at its index and nothing cleaned or queued even when all
+        fit; a pairing that does not lower the count stores the order seed; a readable title pins.
+      *Done when:* `bin/cli api npx tsc --noEmit`, `bin/npm api run test` and `bin/comments api`
+      are green, and `git diff --exit-code services/api/src/schema.gql` reports no change.
+- [x] **T022** `[web] [P]` Out-of-order table (`web/plan.md` § Amendment 0.5.0):
+      - `disc-video-review.ts`: `isReorderedSeed`, `videoOrderOf`, `editBoundary` and the move
+        suggestion by video adjacency (`nextRow`), the `swap` suggestion and its apply;
+      - `DiscVideoReviewModal.tsx`: the notice from the seed, `{n}.º en el video`, the swap button;
+      - `es`/`en`: the notice, the place label, `Intercambiar con «{other}»`, and the 0.5.0
+        `youtube_disc_segments_invalid` copy.
+      *Done when:* `bin/cli web npx tsc --noEmit`, `bin/cli web node scripts/check-messages.mjs`
+      and `bin/comments web` are green, and with a read forced to `AWAITING_REVIEW` whose
+      `segments` put entry 2 before entry 1 in the video (`bin/mysql`), the modal shows the notice
+      and `1.º en el video` on row 2; the read is restored afterwards.
+- [x] **T023** `[docs]` Manual pass 0.5.0: walk `plan.md` § Amendment 0.5.0 → Verification steps
+      1–6 on dev with album 4392 registered, recording the `bin/mysql`/`ffprobe` evidence for
+      AC-25 to AC-29 (AC-28 and AC-29 may rest on T020/T021's tests if no real album shows them;
+      say so in the evidence). → T021, T022
+      *Done when:* each of AC-25 to AC-29 has its evidence noted in T016's line, or a § Blocked row.
+
 ### Closing
 
 - [ ] **T014** `[docs]` Manual pass. Walk `plan.md` § Verification steps 1–10 and § Amendment
@@ -312,6 +359,8 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
       21: …` (`youtube_disc_segments_invalid`, position 21), the modal kept its edits, the read
       stayed `AWAITING_REVIEW` with `segmentsReviewed=0` and the 21 tracks stayed `COMPLETED`.
       AC-6 (0.4.0 form) held twice: a 26 s mismatch went to review, not to `FAILED`.
+      Progress 2026-12-15: AC-21 and AC-23 held (see spec.md § Amendments, `Manual pass 0.4.0 remainder`).
+      Still open: AC-22's GraphQL-direct half, AC-1 to AC-17 beyond AC-6 (a fresh run), AC-18.
 - [x] **T015** `[docs]` Update the root `CLAUDE.md`:
       - **Find release**: a disc's tracks can take segments of one pasted full-album video;
       - **Download**: one `music-disc-video` download feeds the disc's tracks, and the video is
@@ -327,9 +376,15 @@ File ownership inside a service, which is what makes the `[P]` marks safe:
       and that `services/web/CLAUDE.md` names `DiscVideoReviewModal`. → T014
       *Done when:* the three rows and the service file describe the shipped behaviour, and
       `bin/comments` is unaffected.
+- [x] **T024** `[docs]` Root `CLAUDE.md`, 0.5.0: in the **Find release** row's `162` sentence, add
+      that a full-album video in another order is paired by title (catalog or `169` readable title)
+      for the review table only, and that a reviewed segment may sit anywhere in the video. Check
+      `services/api/CLAUDE.md` and `services/web/CLAUDE.md` still name the `disc-video-*` units
+      correctly (`pairSegmentsByTitle`). → T023
+      *Done when:* the row describes the shipped 0.5.0 behaviour and `bin/comments` is unaffected.
 - [ ] **T016** `[docs]` Walk the acceptance criteria in `spec.md`, tick each box with T014's
       evidence, set `status: Implemented` on `spec.md`, `plan.md` and every `<svc>/plan.md`, set
-      this file to `Done`, and run `/pending-acs`. → T014, T015
+      this file to `Done`, and run `/pending-acs`. → T014, T015, T023, T024
       Partial 2026-12-13: AC-19, AC-20 and AC-24 ticked with T014's evidence; the rest wait on
       T012/T013 (AC-18), T014's remaining steps and AC-23. Status flips and `/pending-acs` not done.
       *Done when:* `bin/pending-acs --check` passes, and every unticked AC (if any) has a named

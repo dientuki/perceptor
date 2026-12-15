@@ -1323,3 +1323,10 @@ The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAct
 (hasta las HH:MM)") under the track label while `MusicTrackDownload.filingHeldUntil` is non-null,
 on `/downloads` and on the album page alike. `formatTime(iso)` in `lib/format.ts` is the local
 24-hour `HH:MM`. The track's status and badge are unchanged; null renders the row as before.
+
+Since `169`, the album page's "Temas" heading carries `ReadableNamesButton` (owners, only while
+`album.hasJapaneseNames`), which opens `ReadableNamesModal`: the proposals from
+`getMusicReadableNamesAction`, one editable row per Japanese title or artist, saved through
+`setMusicReadableNamesAction` (an emptied row is sent as `null`; a refusal keeps the rows as edited).
+`title`/`name` are the effective values; `TrackList` and `ArtistHeader` show the catalog value small
+under an edited one, and both torrent searches send `catalogName`, never `name`.

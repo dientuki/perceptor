@@ -119,6 +119,29 @@ describe('MusicTorrentService completion and scan', () => {
     });
   });
 
+  // Spec 170, REQ-5
+  describe('backfill', () => {
+    it('never scans a READY one-track upload source: it has no files to match', async () => {
+      const track = h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'READY',
+        musicAlbumId: h.album.id,
+        musicTrackId: h.tracks[0].id,
+      });
+      const album = h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'READY',
+        musicAlbumId: h.album.id,
+      });
+
+      await expect(h.torrents.backfillScans()).resolves.toBe(1);
+
+      expect(h.convertQueue.enqueueScan).toHaveBeenCalledTimes(1);
+      expect(h.convertQueue.enqueueScan).toHaveBeenCalledWith(album.id);
+      expect(h.convertQueue.enqueueScan).not.toHaveBeenCalledWith(track.id);
+    });
+  });
+
   describe('scan details', () => {
     it('lists only the selected audio and .cue files, relative to the source folder', async () => {
       const { source } = torrentSource('READY');

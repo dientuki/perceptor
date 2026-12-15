@@ -175,6 +175,54 @@ describe('music file tags', () => {
     });
   });
 
+  // Spec 169, REQ-6 REQ-9
+  describe('hand names', () => {
+    it('writes the hand track title, album artist and credit, keeping catalog names without overrides', async () => {
+      const build = () =>
+        buildMusicFileTags(prisma, track, album, musicTagSettings({}), null);
+      expect(await build()).toMatchObject({
+        title: 'One',
+        albumArtist: 'Beckett',
+      });
+
+      track.titleOverride = 'Uno';
+      fake.rows('musicArtist')[0].nameOverride = 'Beck';
+      const tags = await build();
+      expect(tags.title).toBe('Uno');
+      expect(tags.albumArtist).toBe('Beck');
+      expect(tags.artist).toBe('Beck');
+    });
+
+    it('rewrites a linked credited artist inside the credit and the artists list', async () => {
+      const seal = fake.seed('musicArtist', {
+        name: 'Seal',
+        nameOverride: 'Shiru',
+        mbid: null,
+      });
+      track.artistCredit = 'Seal, Mikey Dread';
+      track.creditedArtists = [
+        { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+        { name: 'Mikey Dread', mbid: null, source: 'SPOTIFY', sourceId: null },
+      ];
+      fake.seed('musicTrackArtist', {
+        trackId: track.id,
+        position: 0,
+        name: 'Seal',
+        artistId: seal.id,
+      });
+
+      const tags = await buildMusicFileTags(
+        prisma,
+        track,
+        album,
+        musicTagSettings({}),
+        null,
+      );
+      expect(tags.artist).toBe('Shiru, Mikey Dread');
+      expect(tags.artists).toEqual(['Shiru', 'Mikey Dread']);
+    });
+  });
+
   // Spec 144, REQ-17
   it('writes the hand title as ALBUM and the catalog title when there is none', async () => {
     const build = (row: TaggedAlbum) =>

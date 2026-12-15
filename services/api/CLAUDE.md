@@ -963,6 +963,20 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     an unreachable Redis aborts it with nothing deleted. Stop and Discard write the rows first and
     stop the queue best-effort, which is safe because a report about a paused or discarded row is
     refused. Start while `music_enabled` is off leaves the rows `PAUSED`.
+  - **One-track upload (`170-music-track-acquire-modal`)**: `MusicTrackUploadService.start` opens a
+    `LOCAL_FOLDER` `PENDING` `MediaSource` with `musicAlbumId` **and** `musicTrackId`; `close` runs
+    when tus finishes its one file (no finish mutation), supersedes the track's live rows
+    (`supersedeTrackRows`, shared with `setYoutube`), writes one `READY` row through `ready-row.ts`
+    (`readyRowData`) and enqueues `127`'s conversion, with no duration check. `musicTrackId` is the
+    discriminator against `147`'s album session: every album-session reader (`openMusicSessionWhere`,
+    `MusicUploadService.start`, `SessionService.findOpenMusicSession`, `backfillScans`) must filter
+    `musicTrackId: null`, or `finishMusicAlbumUpload` closes a one-file session as the whole album.
+    A track that holds a library file needs `force` (the ticket's replace marker for an upload) and
+    runs `music-track-replace.ts` (`146`'s clean for that one track, `includeAdopted`), in the same
+    transaction as the new row; the conversion of a replacing upload is enqueued by
+    `MusicFilingService.enqueuePendingForAlbum` once the clean closes. A track-upload row's `retry`
+    goes only to `retryFiling`/`retryConversion`, never the YouTube branch; `hasActiveTorrent`
+    ignores track-upload sources.
   - **Paused conversion (`143-music-conversion-stop`)**: `PAUSED` with a `relativePath` and no
     `convertedAt` means the conversion was stopped, not the download; there is no column for it.
     Stop cancels it (`stopConversion` on the row as it was **before** the write) and Play
@@ -1091,7 +1105,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
 - **Full-album video (`162-youtube-full-album-video`).** A video pasted under a disc is a `DISC_VIDEO`
   read: `disc-video-segments.ts` parses chapters, description start times and ranges (REQ-4),
   `disc-video-pairing.ts` pairs segments with tracks (count first, then `segmentWindowMs`,
-  `max(8 s, 8 %)`) and holds `validateReviewedSegments` (0.4.0). A duration mismatch waits in
+  `max(8 s, 8 %)`) and holds `validateReviewedSegments` (0.4.0; since 0.5.0 it checks overlap in start order, a cut may sit anywhere in the video) and `pairSegmentsByTitle` (0.5.0: a video in another order is paired by catalog or `169` readable title, kept only when it leaves fewer segments outside their windows, and always sent to review). A duration mismatch waits in
   `AWAITING_REVIEW` with the proposal stored; a count mismatch still fails.
   `confirmMusicAlbumDiscVideoSegments` (also accepted from `AWAITING_CONFIRMATION`) validates
   before the claim and shares `confirmWith` with `confirmDurations`; it writes the segments and
@@ -1696,3 +1710,23 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   groups; *Various Artists* groups merge directly, any other pair only through `link()`.
 - **`createAlbum`** takes an optional `artistRef` and retries once on a `P2003` through `findArtistId`;
   the Spotify numeric-artist path and `createFollowed` pass none and rethrow.
+
+## Readable music names (`169-music-readable-track-titles`)
+
+- **Effective vs catalog, for tracks and artists.** `MusicTrack.titleOverride` and
+  `MusicArtist.nameOverride` follow `144` 0.2.0's album pattern. `src/music/readable-names.ts`
+  (`isJapanese`, `effectiveTrackTitle`, `effectiveArtistName`, `effectiveArtistCredit`) and `rows.ts`
+  return the effective value in `title`/`name`/`artistCredit` and the raw one in
+  `catalogTitle`/`catalogName`. Every matcher keeps reading the raw columns: YouTube and torrent search,
+  enrichment, the 142/148 match, 150 dedup, `MusicTrackDownloadDetails`, the 129/161 resolvers. Never
+  read an override in one of them.
+- **Converter.** `music-readable-names.service.ts` (`propose`, `save`) uses `romaji.ts` (wanakana plus
+  kuromoji with IPADIC, `japanese-tokenizer.ts`). The tokenizer is rebuilt on every call and never
+  cached (about 87 MB of heap), and never built when nothing is Japanese. Word splitting is
+  best-effort, so the owner reviews before saving. `藤間仁` reads `Touma Hitoshi`: the dictionary
+  decides, the review fixes it.
+- **Save.** All or nothing under `lockAlbum` and `MusicRetagService.busyReason`. A changed title or a
+  renamed artist marks the albums with a filed, non-adopted track through `oweRetag`
+  (`music-acquisition/owed-retag.ts`, shared with `168`'s merge, which also carries `nameOverride` to
+  the survivor when it has none). Filed files get tags only, never a rename; tracks filed afterwards
+  use the effective names in tags, stems and a new album folder.
