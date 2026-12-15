@@ -32,6 +32,7 @@ import { MusicCompilationResolver } from './music-compilation.resolver';
 import { MusicTrackArtistsBackfillService } from './music-track-artists-backfill.service';
 import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
 import { MusicNewReleasesService } from './music-new-releases.service';
+import { MusicArtistMergeService } from './music-artist-merge.service';
 
 // Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004; Spec 140, T008 T011 T012 T014
 @Module({
@@ -77,6 +78,8 @@ import { MusicNewReleasesService } from './music-new-releases.service';
     MusicCatalogBackfillService,
     // Spec 155, REQ-1 REQ-3
     MusicNewReleasesService,
+    // Spec 168, REQ-1
+    MusicArtistMergeService,
   ],
   exports: [
     MusicBrainzClient,

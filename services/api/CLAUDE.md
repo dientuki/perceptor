@@ -1663,3 +1663,27 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   `acquireFromStoredMatches`, `MusicTorrentService.attachAll` and `MusicUploadService.start`.
 - `MusicTrackDownload.filingHeldUntil` is `holdDeadline` for a held row of a still-holding album
   (`toMusicTrackDownload`), null otherwise.
+
+## Music artist merge (`168-music-artist-merge`)
+
+- **One artist, one row.** `music-artist-merge.service.ts`'s `merge(aId, bId, reason)` folds two
+  `MusicArtist` rows in one transaction and returns `{ merged, survivorId | reason }`; a refusal is
+  logged, never thrown. Survivor order (`artist-merge-plan.ts`'s `pickSurvivor`): MBID, then a
+  `MUSICBRAINZ` source, then more albums, then the lower id. It refuses on differing MBIDs, same-source
+  links with different ids, a held `music:discography:<id>` claim (`discography-claim.ts`) or any album
+  `MusicRetagService.busyReason` reports as busy.
+- **What moves.** Albums, catalog links, follows, genres, track-artist links and device rules move to
+  the survivor; a row both hold is dropped. `MusicDeviceRule.targetKey` is a generated column: never
+  write it, moving `artistId` moves it. Descriptive fields are filled only when empty. Library
+  folders and `filePath` never change.
+- **Retag.** An album that moved and holds a track with a `filePath` gets `retagOwedAt`/`retagOwedById`
+  (earliest owner, `updateMany` guarded on `retagOwedAt: null`); `154`'s sweep does the rest. A pair of
+  the same album under both rows is folded with `album-dedup-plan.ts` (restored from `150`, without
+  its `drops`).
+- **Hooks.** `MusicCatalogLinkService.linkByOverlap` merges when no free candidate passes, exactly one
+  taken candidate passes the overlap and its holder has the same normalized name; `isTaken` returns the
+  holder's `artistId`. The merge service reaches the linker through `useLinker` (set in the linker's
+  `onModuleInit`) to avoid a DI cycle. `onApplicationBootstrap` runs a detached repair over same-name
+  groups; *Various Artists* groups merge directly, any other pair only through `link()`.
+- **`createAlbum`** takes an optional `artistRef` and retries once on a `P2003` through `findArtistId`;
+  the Spotify numeric-artist path and `createFollowed` pass none and rethrow.

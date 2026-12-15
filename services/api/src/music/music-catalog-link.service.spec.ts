@@ -6,6 +6,7 @@ import { itunesError } from '@/clients/itunes/errors';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { VARIOUS_ARTISTS_MBID } from '@/music-acquisition/library-path';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
+import { MusicArtistMergeService } from './music-artist-merge.service';
 
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
 
@@ -27,7 +28,11 @@ function album(source: MusicCatalogSource, title: string, year: number) {
 describe('MusicCatalogLinkService', () => {
   let service: MusicCatalogLinkService;
   let prisma: {
-    musicArtist: { findUniqueOrThrow: jest.Mock; update: jest.Mock };
+    musicArtist: {
+      findUniqueOrThrow: jest.Mock;
+      findUnique: jest.Mock;
+      update: jest.Mock;
+    };
     musicArtistCatalogLink: { findUnique: jest.Mock; create: jest.Mock };
   };
   let catalog: {
@@ -36,6 +41,7 @@ describe('MusicCatalogLinkService', () => {
     albumsOfArtist: jest.Mock;
   };
   let musicBrainz: { artistUrlRelations: jest.Mock };
+  let merges: { merge: jest.Mock };
   let theirs: Record<string, ReturnType<typeof album>[]>;
 
   const candidates = (...ids: string[]) =>
@@ -57,6 +63,7 @@ describe('MusicCatalogLinkService', () => {
           catalogLinks: [{ source: MUSICBRAINZ, sourceId: 'mb-a' }],
           albums: [],
         }),
+        findUnique: jest.fn().mockResolvedValue({ name: 'Beckett' }),
         update: jest.fn(),
       },
       musicArtistCatalogLink: {
@@ -77,10 +84,14 @@ describe('MusicCatalogLinkService', () => {
       ),
     };
     musicBrainz = { artistUrlRelations: jest.fn().mockResolvedValue([]) };
+    merges = {
+      merge: jest.fn().mockResolvedValue({ merged: true, survivorId: 99 }),
+    };
     service = new MusicCatalogLinkService(
       prisma as unknown as PrismaService,
       catalog as unknown as CatalogSourcesService,
       musicBrainz as unknown as MusicBrainzClient,
+      merges as unknown as MusicArtistMergeService,
     );
   });
 
@@ -174,6 +185,74 @@ describe('MusicCatalogLinkService', () => {
     await service.link(7);
 
     expect(written()).toEqual([]);
+  });
+
+  describe('merging a row with the artist that holds its catalog id', () => {
+    // Spec 168, REQ-1
+    it('merges when the one passing candidate is held by a same-named row', async () => {
+      theirs['1'] = both;
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
+        artistId: 99,
+      });
+
+      await expect(service.link(7)).resolves.toBe(true);
+
+      expect(merges.merge).toHaveBeenCalledWith(7, 99, expect.any(String));
+      expect(prisma.musicArtist.update).not.toHaveBeenCalled();
+      expect(written()).toEqual([]);
+    });
+
+    it('does not merge when the holder has another name', async () => {
+      theirs['1'] = both;
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
+        artistId: 99,
+      });
+      prisma.musicArtist.findUnique.mockResolvedValue({ name: 'Other' });
+
+      await service.link(7);
+
+      expect(merges.merge).not.toHaveBeenCalled();
+    });
+
+    it('does not merge when the held candidate fails the overlap test', async () => {
+      theirs['1'] = [album(ITUNES, 'Unrelated', 1999)];
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
+        artistId: 99,
+      });
+
+      await service.link(7);
+
+      expect(merges.merge).not.toHaveBeenCalled();
+    });
+
+    it('logs ambiguous and merges nothing with two passing candidates', async () => {
+      catalog.searchArtists.mockResolvedValue(candidates('1', '2'));
+      theirs['1'] = both;
+      theirs['2'] = both;
+      const log = jest.spyOn(
+        (service as unknown as { logger: { log: () => void } }).logger,
+        'log',
+      );
+
+      await service.link(7);
+
+      expect(merges.merge).not.toHaveBeenCalled();
+      expect(written()).toEqual([]);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('ambiguous'));
+    });
+
+    it('merges nothing when two held candidates pass', async () => {
+      catalog.searchArtists.mockResolvedValue(candidates('1', '2'));
+      theirs['1'] = both;
+      theirs['2'] = both;
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
+        artistId: 99,
+      });
+
+      await service.link(7);
+
+      expect(merges.merge).not.toHaveBeenCalled();
+    });
   });
 
   it('compares an artist with no MBID and no albums through its own catalog discography', async () => {
