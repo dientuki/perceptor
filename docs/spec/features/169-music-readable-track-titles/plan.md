@@ -2,7 +2,7 @@
 title: Readable music track titles and artist names — Implementation Plan
 spec_version: 0.1.0
 last_updated: 2026-12-15
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Readable music track titles and artist names (`plan.md`)
@@ -96,7 +96,7 @@ them until the next retag).
 | Risk | How it fails | Mitigation |
 | :-- | :-- | :-- |
 | A matcher reads the effective value | YouTube, torrent or MusicBrainz searches with romaji and finds nothing or the wrong thing; no error anywhere | matchers read raw Prisma columns and are not touched; the effective value is produced only in the listed display, tag and path sites; an `api` test asserts that `MusicTrackDownloadDetails` and the torrent artist query still carry the catalog values after a save (NFR-3) |
-| `web` sends the effective artist name to a torrent search | the artist page's default query becomes `Fujima Jin` | Contract Freeze above; `web` plan names both call sites |
+| `web` sends the effective artist name to a torrent search | the artist page's default query becomes `Touma Hitoshi` | Contract Freeze above; `web` plan names both call sites |
 | A path or tag site is missed | a file is filed with the Japanese title although the page shows romaji | `music-file-tags.ts` and `music-library-paths.service.ts` are the only two builders the filing and the retag use; a test on each (NFR-3) |
 | The dictionary is kept in memory | about 90 MB of heap held for the life of `api` | the tokenizer is built inside the request and not stored on the service; a test asserts a second call builds it again |
 | The dictionary is missing in the `prod` image | the button answers a 500 | the package is a production dependency and ships its `dict/` folder; the manual pass runs on the `prod` image |

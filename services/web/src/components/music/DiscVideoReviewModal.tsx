@@ -16,10 +16,12 @@ import {
   differenceMs,
   editBoundary,
   isOutOfWindow,
+  isReorderedSeed,
   lengthMs,
   parseRows,
   seedEdits,
   suggestions,
+  videoOrderOf,
 } from "@/lib/disc-video-review";
 import { formatTrackDuration } from "@/lib/music-duration";
 import type { YoutubeDiscSegmentReviewRow } from "@/types/music";
@@ -63,6 +65,8 @@ export default function DiscVideoReviewModal({
   const ready = allParsed(parsed);
   const marked = rows.map((row, index) => isOutOfWindow(row, parsed[index]));
   const anyMarked = marked.some(Boolean);
+  const reordered = useMemo(() => isReorderedSeed(rows), [rows]);
+  const places = videoOrderOf(parsed);
   const offered = useMemo(() => suggestions(rows, parsed), [rows, parsed]);
 
   const canCut = ready && !isPending && (!anyMarked || acceptOutOfWindow);
@@ -166,6 +170,9 @@ export default function DiscVideoReviewModal({
           <p className="mt-1 text-gray-600 dark:text-gray-300">
             {t("reviewHint")}
           </p>
+          {reordered && (
+            <p className="mt-2 text-warning-600">{t("reorderedNotice")}</p>
+          )}
         </div>
         <div className="flex-1 overflow-auto px-6">
           <table className="w-full text-sm">
@@ -193,14 +200,22 @@ export default function DiscVideoReviewModal({
                         : undefined
                     }
                   >
-                    <td className="px-3 py-2 text-gray-500">{row.position}</td>
+                    <td className="px-3 py-2 text-gray-500">
+                      {row.position}
+                      {places[index] !== null &&
+                        places[index] !== index + 1 && (
+                          <span className="block text-theme-sm">
+                            {t("videoPlace", { place: places[index] })}
+                          </span>
+                        )}
+                    </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       <div>{row.trackTitle}</div>
                       {offered[index].length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-2">
                           {offered[index].map((suggestion) => (
                             <Button
-                              key={suggestion.kind}
+                              key={`${suggestion.kind}-${suggestion.kind === "swap" ? suggestion.otherRow : ""}`}
                               size="sm"
                               variant="outline"
                               type="button"
@@ -221,9 +236,11 @@ export default function DiscVideoReviewModal({
                                     next: suggestion.nextTitle,
                                     delta: `${suggestion.deltaMs < 0 ? "-" : "+"}${Math.round(Math.abs(suggestion.deltaMs) / 1000)}`,
                                   })
-                                : suggestion.kind === "trimEnd"
-                                  ? t("trimEnd")
-                                  : t("trimStart")}
+                                : suggestion.kind === "swap"
+                                  ? t("swap", { other: suggestion.otherTitle })
+                                  : suggestion.kind === "trimEnd"
+                                    ? t("trimEnd")
+                                    : t("trimStart")}
                             </Button>
                           ))}
                         </div>

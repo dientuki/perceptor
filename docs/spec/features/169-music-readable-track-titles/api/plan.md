@@ -2,7 +2,7 @@
 title: Readable music track titles and artist names — api slice
 service: api
 last_updated: 2026-12-15
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Readable music track titles and artist names — `api` (`api/plan.md`)

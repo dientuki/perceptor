@@ -91,6 +91,7 @@ describe('MusicAlbumDiscPlaylistService', () => {
         discNumber: 2,
         position,
         title: `Disc2 ${position}`,
+        titleOverride: null,
         durationMs: 200_000,
         filePath: files ? `Soda/Album/2-0${position}.opus` : null,
         youtubeVideoId: `old${position}`,
@@ -401,6 +402,19 @@ describe('MusicAlbumDiscPlaylistService', () => {
         { startMs: 200_000, endMs: 400_000 },
       ];
 
+      // Spec 162, REQ-17
+      it('shows the readable title in a review row when one is set, else the catalog title', async () => {
+        const disc2 = seedDisc2(true);
+        h.track(disc2[0].id).titleOverride = 'Readable One';
+        const read = await paste(true);
+        await reads.reportVideo(read.id, skewed());
+        const [view] = await discs.list(h.album.id);
+        expect(view.reviewSegments?.map((r) => r.trackTitle)).toEqual([
+          'Readable One',
+          'Disc2 2',
+        ]);
+      });
+
       it('waits in AWAITING_REVIEW with the proposal stored, touching nothing, while a count mismatch still fails', async () => {
         const disc2 = seedDisc2(true);
         const read = await paste(true);
@@ -435,6 +449,63 @@ describe('MusicAlbumDiscPlaylistService', () => {
         expect(readOf(next.id).errorKey).toBe(
           'error.music.youtube_disc_segment_count_mismatch',
         );
+      });
+
+      // Spec 162, REQ-21 AC-25 AC-28: a video in another order is stored by title and waits for review.
+      describe('a video in another order', () => {
+        const reorder = (disc2: ReturnType<typeof seedDisc2>) => {
+          h.track(disc2[0].id).durationMs = 100_000;
+          h.track(disc2[1].id).durationMs = 300_000;
+        };
+        const swapped = (first: string, second: string) =>
+          video({
+            chapters: [
+              { title: first, startMs: 0 },
+              { title: second, startMs: 300_000 },
+            ],
+          });
+
+        it('stores the title pairing in track order and waits, cleaning and queueing nothing', async () => {
+          const disc2 = seedDisc2(true);
+          reorder(disc2);
+          const read = await paste(true);
+          await reads.reportVideo(read.id, swapped('Disc2 2', 'Disc2 1'));
+          expect(readOf(read.id).state).toBe('AWAITING_REVIEW');
+          expect(readOf(read.id).segments).toEqual([
+            { startMs: 300_000, endMs: 400_000 },
+            { startMs: 0, endMs: 300_000 },
+          ]);
+          untouched(disc2);
+        });
+
+        it('stores the order seed when the title pairing does not lower the count', async () => {
+          const disc2 = seedDisc2(true);
+          h.track(disc2[0].id).durationMs = 100_000;
+          h.track(disc2[1].id).durationMs = 100_000;
+          const read = await paste(true);
+          await reads.reportVideo(read.id, swapped('Disc2 2', 'Disc2 1'));
+          expect(readOf(read.id).state).toBe('AWAITING_REVIEW');
+          expect(readOf(read.id).segments).toEqual([
+            { startMs: 0, endMs: 300_000 },
+            { startMs: 300_000, endMs: 400_000 },
+          ]);
+          untouched(disc2);
+        });
+
+        it('pins through a readable title when the catalog title is Japanese', async () => {
+          const disc2 = seedDisc2(true);
+          reorder(disc2);
+          h.track(disc2[0].id).title = '日本語の曲';
+          h.track(disc2[0].id).titleOverride = 'Readable One';
+          const read = await paste(true);
+          await reads.reportVideo(read.id, swapped('Disc2 2', 'Readable One'));
+          expect(readOf(read.id).state).toBe('AWAITING_REVIEW');
+          expect(readOf(read.id).segments).toEqual([
+            { startMs: 300_000, endMs: 400_000 },
+            { startMs: 0, endMs: 300_000 },
+          ]);
+          untouched(disc2);
+        });
       });
 
       it('leaves the read waiting when a confirmation is refused', async () => {

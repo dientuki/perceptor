@@ -356,7 +356,7 @@
       "youtube_disc_track_duration_unknown": "El video no trae los tiempos de los temas y no conocemos la duración de todos; no se puede cortar.",
       "youtube_disc_video_duration_mismatch": "El video dura {video} y los temas del disco suman {tracks}; cortar por duración no daría bien.",
       "youtube_disc_nothing_to_confirm": "No hay nada para confirmar en este disco; actualizá la página.",
-      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, después del anterior y dentro del video."
+      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, no pisar otro corte y quedar dentro del video."
     },
     "settings": {
       "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
@@ -2208,6 +2208,9 @@
       "playStart": "Escuchar el inicio en YouTube",
       "playEnd": "Escuchar el fin en YouTube",
       "suggestMove": "Mover el inicio de «{next}» {delta} s",
+      "swap": "Intercambiar con «{other}»",
+      "videoPlace": "{place}.º en el video",
+      "reorderedNotice": "El video tiene los temas en otro orden; revisá los cortes antes de cortar.",
       "trimEnd": "Recortar el final",
       "trimStart": "Recortar el principio",
       "acceptOutOfWindow": "Cortar igual los temas marcados",

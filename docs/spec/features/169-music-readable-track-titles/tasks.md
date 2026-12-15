@@ -1,7 +1,7 @@
 ---
 title: Readable music track titles and artist names — Tasks
 last_updated: 2026-12-15
-status: In Progress      # Draft | In Progress | Done
+status: Done             # Draft | In Progress | Done
 ---
 
 # TASKS: Readable music track titles and artist names (`tasks.md`)
@@ -114,12 +114,12 @@ Everything here consumes the SDL produced by T005 and T006.
         the converter, the dependencies and why the dictionary is never cached);
       - `services/web/CLAUDE.md`, if it lists the music components.
       *Done when:* each file names `169` and says nothing the code contradicts.
-- [ ] **T014** `[docs]` Manual pass (`plan.md` § Verification, steps 1–7) on the dev stack with
+- [x] **T014** `[docs]` Manual pass (`plan.md` § Verification, steps 1–7) on the dev stack with
       album 4392's release group, including step 7 on the `prod` image → T010, T011, T007.
       *Done when:* AC-1 to AC-10 were each observed, with the command or screen noted per AC in
       `docs/spec/history.md`'s 169 entry. Any AC not reachable is moved to the Blocked table with
       its reason.
-- [ ] **T015** `[docs]` Walk the acceptance criteria in `spec.md`, tick each box observed in T014,
+- [x] **T015** `[docs]` Walk the acceptance criteria in `spec.md`, tick each box observed in T014,
       run `bin/pending-acs`, and set `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md`
       and `web/plan.md` → T014, T012, T013.
       *Done when:* `bin/pending-acs --check` passes and every ticked AC has its observation in

@@ -1091,7 +1091,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
 - **Full-album video (`162-youtube-full-album-video`).** A video pasted under a disc is a `DISC_VIDEO`
   read: `disc-video-segments.ts` parses chapters, description start times and ranges (REQ-4),
   `disc-video-pairing.ts` pairs segments with tracks (count first, then `segmentWindowMs`,
-  `max(8 s, 8 %)`) and holds `validateReviewedSegments` (0.4.0). A duration mismatch waits in
+  `max(8 s, 8 %)`) and holds `validateReviewedSegments` (0.4.0; since 0.5.0 it checks overlap in start order, a cut may sit anywhere in the video) and `pairSegmentsByTitle` (0.5.0: a video in another order is paired by catalog or `169` readable title, kept only when it leaves fewer segments outside their windows, and always sent to review). A duration mismatch waits in
   `AWAITING_REVIEW` with the proposal stored; a count mismatch still fails.
   `confirmMusicAlbumDiscVideoSegments` (also accepted from `AWAITING_CONFIRMATION`) validates
   before the claim and shares `confirmWith` with `confirmDurations`; it writes the segments and

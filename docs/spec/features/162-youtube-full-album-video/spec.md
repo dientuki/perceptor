@@ -1,9 +1,9 @@
 ---
 title: YouTube full-album video split
-spec_version: 0.4.0
+spec_version: 0.5.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-12
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 status: Approved
 services: [api, web, music, worker]
 ---
@@ -183,8 +183,8 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
         is not in the video cannot be added.
 - [ ] **REQ-19 (Confirm the reviewed segments, 0.4.0)**: `Cortar` sends every row's start and end.
       `api` validates them before anything else: as many segments as tracks; each start before its
-      end; starts strictly increasing; no segment overlapping the next; every value inside the
-      video. Every segment must also be inside its track's window. When one is not, `web` shows a
+      end; starts strictly increasing (dropped in 0.5.0, REQ-22); no segment overlapping the next
+      (since 0.5.0: no two segments overlapping, in any order); every value inside the video. Every segment must also be inside its track's window. When one is not, `web` shows a
       checkbox, `Cortar igual los temas marcados`, warning that those tracks may carry part of the
       neighbouring one. The request then carries `acceptOutOfWindow`, and without it `api` refuses
       with REQ-5's duration key. Then REQ-2's gates run again (`forceAccepted`, 0.2.0) and REQ-7
@@ -196,6 +196,38 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
       the table. The done copy appends `, revisados a mano`. Each track's `youtubeSegmentStartMs`/
       `EndMs` and `PERCEPTOR_SOURCE` (REQ-12) carry the reviewed segment, so the file itself still
       records exactly what was cut.
+- [ ] **REQ-21 (A video in another order, 0.5.0)**: When REQ-5's count holds but pairing by order
+      leaves at least one segment outside its window, `api` also tries pairing by title:
+      - a segment's title is its chapter's title (REQ-4 rule 1) or its description line's title
+        (rules 2 and 3), after REQ-4's ignored prefix; a segment with an empty title takes part only
+        in the order step below;
+      - a track's titles are its catalog title and, when it has one, its readable title (`169`);
+      - both sides are compared after the title normalization `api` already applies to `129`/`161`
+        entry matching (case, spacing, punctuation, brackets), with no typo tolerance;
+      - a segment is **pinned** to a track when its normalized title equals a title of exactly one
+        track of the disc, and no other segment's title equals a title of that track. A pin holds
+        whether or not the segment fits that track's window; REQ-17's marking shows it if not;
+      - the segments left unpinned pair with the tracks left unpinned by order, each side in its own
+        order (the first unpinned segment with the first unpinned track, and so on).
+      `api` keeps this pairing only when it differs from the order pairing and leaves fewer segments
+      outside their windows than the order pairing does. Then the read waits for review (REQ-16)
+      with the table seeded with it, even when every segment fits, and the table says, above the
+      rows, `El video tiene los temas en otro orden; revisá los cortes antes de cortar.` Otherwise
+      the table is seeded by order, as before. A pairing by title is never cut without the owner's
+      `Cortar`. Building it makes no request outside `api`. On album 4392 the description's
+      `colorless wind ~Short size~` (the first line) equals track 42's catalog title, so track 42 is
+      pinned to 0:00–1:39 without any readable title, and tracks 1 to 41 and 43 take the other 42
+      lines in order; a readable title saved through `169` only adds pins (decided 2026-12-15).
+- [ ] **REQ-22 (Rows may point anywhere in the video, 0.5.0)**: The table keeps one row per track,
+      in track order, but a row's segment may lie anywhere in the video: REQ-19 no longer requires
+      starts that increase with the track order, only that no two segments overlap, in any order.
+      REQ-17's rule that editing a start moves the previous end applies to the two rows whose
+      segments touch in the video, not to adjacent rows. REQ-18's boundary move applies to such
+      touching segments too. A row whose segment was moved out of order shows its place in the video
+      (`3.º en el video`) beside its position.
+- [ ] **REQ-23 (Swap suggestion, 0.5.0)**: REQ-18 gains a suggestion: for two rows both marked, when
+      exchanging their segments puts both inside their windows, `Intercambiar con «{other}»`. It
+      fills both rows when pressed and is recomputed like the others.
 
 ### Non-Functional & Operational Requirements
 
@@ -221,8 +253,14 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
         hour read as minutes shifts every cut;
       - the pairing checks (REQ-5, REQ-6): one segment off silently files every later track with
         its neighbour's audio;
-      - REQ-19's validation (0.4.0): an overlap or a window check accepted by mistake files two
-        tracks with each other's audio. REQ-18's suggestions are not owed a test: a wrong one leaves
+      - REQ-19's validation (0.4.0, widened by REQ-22 in 0.5.0): an overlap or a window check
+        accepted by mistake files two tracks with each other's audio. Out-of-order segments that
+        overlap must be refused as adjacent ones are;
+      - REQ-21's pairing by title (0.5.0): a segment given to two tracks, or a title that matches
+        two tracks pinning either, files the wrong audio under a title. Album 4392's video
+        (`Av44Dsq-zaE`) must pair track 42 with 0:00–1:39 and every other track with its own line,
+        with and without readable titles; a readable title must pin like a catalog one; a pairing
+        that leaves as many segments outside their windows as the order one must not be kept. REQ-18's suggestions are not owed a test: a wrong one leaves
         its rows marked on screen, and `api` refuses them unless the user ticks the checkbox;
       - the order of REQ-7: a disc cleaned before a pairing that then fails deletes library files
         for nothing;
@@ -422,7 +460,7 @@ Rules the SDL cannot express:
 | Clean refused or failed an item (REQ-7) | stored: `error.music.youtube_disc_replace_clean_failed` (`161`) | its `161` copy |
 | `confirmMusicAlbumDiscVideoDurations` when the disc's latest read is not `AWAITING_CONFIRMATION` | `ConflictException`, `error.music.youtube_disc_nothing_to_confirm` (**new**) | `No hay nada para confirmar en este disco; actualizá la página.` |
 | `confirmMusicAlbumDiscVideoSegments` when the disc's latest read is neither `AWAITING_REVIEW` nor `AWAITING_CONFIRMATION` (0.4.0) | `ConflictException`, `error.music.youtube_disc_nothing_to_confirm` (existing) | its existing copy |
-| `confirmMusicAlbumDiscVideoSegments` with a wrong count, a start not before its end, starts not increasing, an overlap or a value outside the video (0.4.0, REQ-19) | `BadRequestException`, `error.music.youtube_disc_segments_invalid` (**new**), params `{ position }` | `Revisá el corte {position}: tiene que empezar antes de terminar, después del anterior y dentro del video.` |
+| `confirmMusicAlbumDiscVideoSegments` with a wrong count, a start not before its end, two segments overlapping in any order or a value outside the video (0.4.0, REQ-19; since 0.5.0, REQ-22, starts need not increase with the track order) | `BadRequestException`, `error.music.youtube_disc_segments_invalid` (**new**), params `{ position }` | `Revisá el corte {position}: tiene que empezar antes de terminar, no pisar otro corte y estar dentro del video.` (0.5.0; was `…después del anterior…`) |
 | `confirmMusicAlbumDiscVideoSegments` with a segment outside its window and no `acceptOutOfWindow` (0.4.0, REQ-19) | `BadRequestException`, `error.music.youtube_disc_segment_duration_mismatch` (existing) | its existing copy |
 | `confirm…`/`dismiss…` on an album the caller does not own | `NotFoundException`, `error.music.not_available` (existing) | its existing copy |
 | Video download fails | on every fed track: `126`'s keys (`video_unavailable`, `age_restricted`/`_with_cookies`, `download_failed`), `149`'s hold for blocks | their existing copy on each track row |
@@ -521,18 +559,36 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
       marked, `Cortar` files the disc, the done copy ends in `, revisados a mano`, and the files of
       tracks 20 and 21 last their catalog durations within 1 s. Their `PERCEPTOR_SOURCE` carries the
       chosen segments.
-- [ ] **AC-21 (Out of window, 0.4.0)**: Leaving one row marked and pressing `Cortar` without the
+- [x] **AC-21 (Out of window, 0.4.0)**: Leaving one row marked and pressing `Cortar` without the
       checkbox shows the `youtube_disc_segment_duration_mismatch` copy, and nothing changes. Ticking
       `Cortar igual los temas marcados` cuts.
 - [ ] **AC-22 (Invalid segments, failure path, 0.4.0)**: A row whose start is after its own end, or
       before the previous row's end, shows the `youtube_disc_segments_invalid` copy naming it. Sending
       the same through GraphQL directly gets the same refusal, and nothing changes.
-- [ ] **AC-23 (From the catalog-duration warning, 0.4.0)**: On AC-7's video, `Revisar cortes` opens the
+- [x] **AC-23 (From the catalog-duration warning, 0.4.0)**: On AC-7's video, `Revisar cortes` opens the
       table seeded with the catalog durations end to end. Editing one start and pressing `Cortar`
       files the disc with that start.
 - [x] **AC-24 (No request from the table, 0.4.0)**: While the table is open and edited, `music`'s log
       shows no new YouTube request, and the page's network panel shows no request to a YouTube host
       until a ▶ link is clicked.
+- [x] **AC-25 (Another order, 0.5.0)**: Pasting `https://www.youtube.com/watch?v=Av44Dsq-zaE` under
+      album 4392's disc opens the table with the notice of REQ-21, track 42
+      (`colorless wind ~Short size~`) on 0:00–1:39 marked `1.º en el video`, track 1 on 1:39–2:43 and
+      no row marked. `Cortar` files the disc, and track 42's file lasts its segment (1:39) within
+      1 s.
+- [ ] **AC-28 (Readable titles pin, 0.5.0)**: On a disc whose catalog titles are all in Japanese,
+      with readable titles saved through `169` that equal the video's lines and the video in another
+      order, the table opens with REQ-21's notice and every row on its own line. With the readable
+      titles removed it opens seeded by order, with the out-of-window rows marked.
+- [ ] **AC-29 (Ambiguous title, failure path, 0.5.0)**: When two tracks of the disc share a
+      normalized title, neither is pinned by it, and a pairing that would not leave fewer segments
+      outside their windows than the order one is not offered: the table opens seeded by order with
+      no notice.
+- [x] **AC-26 (Swap, 0.5.0)**: In AC-25's table, exchanging the segments of tracks 1 and 42 by hand
+      marks both rows and offers `Intercambiar con «…»` on each; pressing it clears both marks.
+- [ ] **AC-27 (Overlap out of order, failure path, 0.5.0)**: Setting track 42 to 0:00–1:45 while
+      track 1 starts at 1:39 shows the `youtube_disc_segments_invalid` copy naming one of them.
+      Sending the same through GraphQL directly gets the same refusal, and nothing changes.
 - [ ] **AC-18 (Measurement)**: `REQ-4`'s parser and the REQ-5/REQ-6 windows are measured over at least
       10 real full-album video descriptions, and the result is recorded in this spec's Amendments.
 
@@ -543,10 +599,13 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
   there.
 - **A video holding several discs, or pairing across discs.** One video replaces one disc. A box set
   glued into one video is refused by the count check.
-- **Pairing by title, skipping a segment, or reordering.** Segments pair by order with every check
-  passing, or nothing changes, as `161` pairs by position.
-- **Adding, removing or reordering segments in the review table** (0.4.0). The table edits the
-  start and end of each track's segment, nothing else. A count mismatch still fails the read.
+- **Skipping a segment, or cutting by title without review.** Segments pair by order, or since
+  0.5.0 by title (REQ-21) for review only, with every check passing, or nothing changes. A title in
+  another script is compared only through a readable title an owner saved (`169`): `api` never
+  transliterates a description line itself, and a title close but not equal never pins.
+- **Adding or removing segments in the review table** (0.4.0). The table edits the start and end
+  of each track's segment, nothing else; since 0.5.0 a segment may sit anywhere in the video
+  (REQ-22). A count mismatch still fails the read.
   (Until 0.4.0 this item excluded editing cut points altogether.)
 - **An embedded YouTube player, waveform or audio preview in the table** (0.4.0). The ▶ links send
   the user to YouTube in their own tab. An embedded player would load YouTube inside Perceptor's
@@ -608,6 +667,26 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
   live in `web` with no unit test (NFR-5 narrowed to say why), since `web` has no unit suite and
   a wrong suggestion is visible, not silent.
 
+### 0.5.0 — 2026-12-15 (found on album 4392)
+
+- REQ-21 to REQ-23 added, REQ-19's validation and its error copy widened, NFR-5, AC-25 to AC-27
+  and two Out of Scope items amended. No SDL change: `confirmMusicAlbumDiscVideoSegments` already
+  sends one segment per track in track order, and only what `api` accepts in it changes.
+- Found on `Av44Dsq-zaE` (*sola Original Soundtrack - Soukyu no Hate*, 1:10:33), meant for disc 1
+  of album 4392 on ptor (43 tracks). The description lists all 43 as `0:00 - Title`, but track 42
+  (`colorless wind ~Short size~`, the opening theme) comes first, then tracks 1 to 41 and 43 in
+  order. The count holds and pairing by order puts every one of the first 42 segments on the
+  wrong track. Before 0.5.0 the review table could not fix it at all: starts had to increase with
+  the track order, so track 42's audio at 0:00 could never be given to it.
+- REQ-21 pairs by title, not by length (decided 2026-12-15). Length alone was measured on 4392 and
+  does not work: most tracks last 1:30 to 2:00, so only 2 of 43 segments fit a single track, and
+  moving one segment gives two valid answers (track 42 or 43). Titles are compared normalized, with
+  no typo tolerance, against the catalog title and, since `169` shipped, the readable title too;
+  `169` REQ-7 is amended in its 0.3.0 for this one use. Until 0.5.0 Out of Scope excluded pairing by
+  title because most of 4392's catalog titles are katakana; the line that pins 4392
+  (`colorless wind ~Short size~`) is Latin in the catalog too.
+- Planned 2026-12-15: `plan.md`, `api/plan.md` and `web/plan.md` § Amendment 0.5.0 (`api` and `web` only; no SDL, no migration).
+
 ### Measured during implementation — 2026-12-12
 
 - **`youtubei.js` 18.3.0 video read (`music`).** One call, `yt.getInfo(videoId)`. Fields:
@@ -633,3 +712,30 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
 - **Boundary suggestion needs a marked row (`web`).** Seen by hand on `Wg9rIYnKGxA` (all rows inside
   their windows): `Mover el inicio de …` appeared with `+0 s` and `±1 s`. REQ-18's move now requires
   at least one of the two rows to be outside its window. No contract change.
+- **Manual pass 0.5.0, dev album 990122 (the 4392 release), 2026-12-15 (`T023`).** AC-25 held:
+  pasting `Av44Dsq-zaE` stored `AWAITING_REVIEW` with entry 42 at `startMs` 0, the notice and
+  `1.º en el video` showed, no row was marked, and `Cortar` made all 43 tracks `COMPLETED` under
+  `Music-dev` (`ffprobe`: track 1 64.02 s, track 42 99.02 s, track 43 98.66 s). AC-25 said track
+  42 lasts its **catalog** duration within 1 s; the file lasts its **segment** (0:00–1:39,
+  99.02 s) while the catalog says 1:43 (102.6 s), 3.5 s apart and inside the window, which is the
+  4 s the table itself shows. The AC now says "its segment", as AC-20 does. AC-26 held (both rows
+  marked, both offered `Swap with «…»`, pressing it cleared both); the exchange was seeded in
+  `youtube_playlist_reads.segments` because typing a boundary moves the touching neighbour's, so
+  the table cannot be hand-swapped one field at a time. AC-27 held in the UI (`Check cut 1: …`,
+  read still `AWAITING_REVIEW`, nothing replaced); the GraphQL repeat was not run, the same
+  `validateReviewedSegments` serves both. AC-28 and AC-29 rest on the service tests: 4392's one
+  Latin line pins by itself.
+- **Readable title in the review table (`api`, found in the manual pass).** The row's
+  `trackTitle` was the catalog title (Japanese), unlike the track list beside it. `reviewRowsOf`
+  now reads `effectiveTrackTitle` (`169` REQ-6); no matcher and no SDL changed.
+- **Manual pass 0.4.0 remainder, 2026-12-15 (`T014`).** AC-21 held on album 990122 (read 8): with
+  row 3 cut 30 s short the row was marked and `Cortar` stayed disabled until the box was ticked;
+  then it cut (`DONE`, `segmentsReviewed=1`, `replacedCount=43`) and track 3 lasts 97.02 s, its 127 s
+  segment minus the 30 s trimmed by hand. The server's own refusal without the box is asserted by
+  `disc-video-pairing.spec.ts` and the service spec; no token was available to call GraphQL directly.
+  AC-23 held on album 990032 (one track, 211 s) with `dQw4w9WgXcQ` (213 s, no chapters or times):
+  the read waited in `AWAITING_CONFIRMATION` (`TRACK_DURATIONS`), `Revisar cortes` seeded 0:00–3:31,
+  a start edited to 0:02 stored `startMs` 2000 and the file lasts 209.02 s. The same video on album
+  990082 (tracks summing 19:10) went to `FAILED` with `youtube_disc_video_duration_mismatch` (video
+  3:33, tracks 19:10): the failure copy of AC-8, though not AC-8's own setup (a video 3 minutes
+  longer). AC-22 and AC-27 stay unticked: their GraphQL-direct half was not run for lack of a token.

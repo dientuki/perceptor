@@ -1,7 +1,7 @@
 ---
 title: YouTube full-album video split — web slice
 service: web
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 status: Approved
 ---
 
@@ -180,3 +180,75 @@ bin/comments web
 
 Never `bin/npm web run build` with the dev stack up.
 
+
+## Amendment 0.5.0 — a video in another order (2026-12-15)
+
+Read `../spec.md` REQ-21 to REQ-23, the 0.5.0 error row and AC-25 to AC-29. Then read `../plan.md`
+§ Amendment 0.5.0, especially why there is no SDL change and how the notice is inferred. Writes
+stay inside `services/web/` and this directory. No type or query changes.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/lib/disc-video-review.ts` | Modified | `isReorderedSeed(rows)`; `videoOrderOf(parsed)`; `editBoundary` and the move suggestion by video adjacency; the swap suggestion |
+| `src/components/music/DiscVideoReviewModal.tsx` | Modified | the notice above the rows; `{n}.º en el video` beside a row's position; the swap button |
+| `messages/es.json`, `messages/en.json` | Modified | the notice, the place label, `Intercambiar con «{other}»`, the new `youtube_disc_segments_invalid` copy |
+
+### Existing code to reuse
+
+- `fieldMs`, `parseRows`, `isOutOfWindow`, `insideWindow`, `differenceMs` and `applySuggestion`, all
+  in the same module. The swap is a new `Suggestion` kind handled by `applySuggestion`, not a
+  second apply path.
+- `formatTrackDuration` for every written field, as today.
+
+### Steps
+
+1. `disc-video-review.ts`:
+   - `isReorderedSeed(rows: ReviewRow[]): boolean`. True when some `rows[i].startMs <
+     rows[i-1].startMs`. Called on `reviewSegments` as received, never on edits.
+   - `videoOrderOf(parsed): (number | null)[]`. Each row's 1-based place when the parsed rows are
+     sorted by start, null while a start does not parse.
+   - `editBoundary` (REQ-22): on a start edit, find the row *j ≠ index* whose current end equals
+     this row's old start, and move *j*'s end with it. On an end edit, find the row whose start
+     equals the old end. Do not look at `index − 1`/`index + 1`. When no row touches, nothing else
+     moves.
+   - `suggestions`, move: iterate over pairs of rows (a, b) where `a.endMs === b.startMs`, whatever
+     their indices. The rest of the rule is unchanged. The `move` suggestion carries `nextRow: b`
+     instead of assuming `row + 1`, and `applySuggestion` writes `b`'s start.
+   - `suggestions`, swap (REQ-23): for every pair of rows both outside their window, when row *a*'s
+     segment fits *b*'s window and *b*'s fits *a*'s, push `{ kind: "swap", row: a, otherRow: b,
+     otherTitle }` on *a* and the mirror on *b*. Swaps do not mark rows as covered, so trims may
+     still show beside them.
+   - `applySuggestion`, swap: exchange both rows' start and end texts.
+2. `DiscVideoReviewModal.tsx`:
+   - the notice `El video tiene los temas en otro orden; revisá los cortes antes de cortar.` above
+     the table when `isReorderedSeed(reviewSegments)`;
+   - beside the position, `{n}.º en el video` when the row's video place differs from its position;
+   - the swap button rendered with the other suggestions.
+3. Messages in both catalogs. Replace the `youtube_disc_segments_invalid` copy with spec 0.5.0's
+   `es` text and an English equivalent. Run `check-messages.mjs`.
+
+### Contract obligations
+
+| Key | Where | Change |
+| :-- | :-- | :-- |
+| `error.music.youtube_disc_segments_invalid` | confirm segments, in the modal | new copy, same `{ position }` |
+| the rest of 0.4.0's table | — | unchanged |
+
+### Tests
+
+`web` has no unit suite, and 0.4.0's reasoning still holds. A wrong notice, place label or swap is
+visible on the row, and `api` validates every confirmation, overlaps in any order included (`api`
+owes that test). No tests owed. Keep the module free of React and `@/` imports (`./music-duration` is its only
+import).
+
+### Done when
+
+```bash
+bin/cli web npx tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments web
+```
+
+Never `bin/npm web run build` with the dev stack up.

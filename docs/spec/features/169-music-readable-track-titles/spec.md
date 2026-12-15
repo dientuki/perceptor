@@ -1,10 +1,10 @@
 ---
 title: Readable music track titles and artist names
-spec_version: 0.1.0
+spec_version: 0.3.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-15
 last_updated: 2026-12-15
-status: Approved         # Draft | Approved | Implemented | Superseded
+status: Implemented      # Draft | Approved | Implemented | Superseded
 services: [api, web]
 ---
 
@@ -62,7 +62,7 @@ table keeps its status.
         `he`, `mo` in lower case and capitalizes every other word (ソウゲンノカゼ →
         `Sougen no Kaze`);
       - for an artist, writes a person's name in the catalog's order, each part capitalized
-        (藤間仁 → `Fujima Jin`);
+        (藤間仁 → `Touma Hitoshi`, the dictionary's reading);
       - leaves every non-Japanese part as it is (`敏感な風景 ~Short size~` →
         `Binkan na Fuukei ~Short size~`).
       Building the proposal makes no request outside `api`.
@@ -85,7 +85,9 @@ table keeps its status.
       `139`, track and artist), the torrent ranking and file match (`131`, `132`), `162`'s pairing,
       `150`'s tracklist comparison, `148`'s MusicBrainz match, `129`/`161`'s entry matching,
       `140`'s catalog linking and `168`'s namesake merge. A readable value never makes a match fail
-      or succeed.
+      or succeed. One exception since 0.3.0: `162` REQ-21 compares a disc video's segment titles with
+      a track's readable title as well as its catalog one, only to seed the review table that the
+      owner confirms by hand.
 - [ ] **REQ-8 (Catalog never overwrites it)**: Enrichment (`142`, `148`), the metadata backfill, a
       discography re-read (`145`), `155`'s tracklist re-read and `168`'s merge never change or
       remove a readable value. A tracklist replaced by an edition switch (`151`) or by `155`
@@ -252,4 +254,20 @@ type Mutation {
 - **Taking names from elsewhere** (a video description, a MusicBrainz translated tracklisting, the
   artist's sort name). The conversion covers the case without any outside source.
 - **Scripts other than Japanese.** Hangul, Cyrillic and the rest count as readable (REQ-1).
-- **Using readable values for matching.** Every matcher keeps the catalog values (REQ-7).
+- **Using readable values for matching.** Every matcher keeps the catalog values (REQ-7), except
+  `162` REQ-21's review seeding (0.3.0).
+
+## Amendments
+
+### 0.2.0 — 2026-12-15 (found by running the converter on real albums)
+
+- REQ-3's example `藤間仁 → Fujima Jin` is `Touma Hitoshi`: the IPADIC reading decides, and the owner's review is what corrects a name.
+- REQ-3's particle list also covers `yo`, `dake` and `yori`; a particle that opens a run after Latin text (`Paradeが生まれる` → `Parade ga Umareru`) is lower case; a word starts after a verb, adjective, auxiliary, adverb or adnominal when a kanji is involved, a hiragana → katakana change of two or more characters is a word break, `ー` repeats the previous vowel, a space separates a converted run from adjacent ASCII letters or digits and follows `!`/`?` before a Japanese run, and `、`/`。` are written `, `/`. `. Measured on album 4392's 41 titles: 27 exactly as in the video, the rest differ by word breaks or the video's own errors (pinned in `romaji.spec.ts`).
+- Known gap, not fixed: REQ-1 stops counting a converted name, so once every name is converted the button is gone and the table cannot be opened to empty a row (AC-7 as written is reachable only while another name is still Japanese, or through GraphQL). A later spec should keep the button while any override exists.
+
+### 0.3.0 — 2026-12-15 (`162` 0.5.0)
+
+- REQ-7 gains one exception: `162` REQ-21 pins a disc video's segment to a track whose readable
+  title equals the segment's title, as it does with the catalog title. The result only seeds
+  `162`'s review table, which nothing cuts without the owner's `Cortar`, so a wrong readable title
+  can at worst seed a row the owner sees marked. Implemented by `162`, not here.

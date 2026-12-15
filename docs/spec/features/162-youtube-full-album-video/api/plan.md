@@ -1,7 +1,7 @@
 ---
 title: YouTube full-album video split — api slice
 service: api
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 status: Approved
 ---
 
@@ -331,3 +331,113 @@ bin/cli api npx prisma migrate status
 
 All green, and `schema.gql` matching `../spec.md`'s 0.4.0 delta.
 
+
+## Amendment 0.5.0 — a video in another order (2026-12-15)
+
+Read `../spec.md` REQ-21 and REQ-22, the 0.5.0 error row and NFR-5. Then read `../plan.md` §
+Amendment 0.5.0, especially *Decisions the spec left to the plan*. Writes stay inside
+`services/api/` and this directory. No migration, no SDL change: `schema.gql` must come out
+byte-identical.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/music-playlists/disc-video-pairing.ts` | Modified | `DiscVideoTrack` gains `titleOverride: string \| null`; new `outOfWindowCount(segments, tracks)` and `pairSegmentsByTitle(segments, tracks)`; `validateReviewedSegments` checks overlap in start order |
+| `src/music-playlists/music-album-disc-playlist.service.ts` | Modified | `applyVideo`'s track select gains `titleOverride`; the review branch tries the title pairing |
+| `src/i18n/messages.en.ts` | Modified | `MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID`'s text: `…it must start before it ends, not overlap another cut and stay inside the video.` |
+
+### Existing code to reuse
+
+- `normalizeTitle(raw).full` from `recording-match.ts` for both sides. Do not write a second
+  normalizer.
+- `isJapanese` from `src/music/readable-names.ts` (`169` REQ-1) to leave Japanese titles out. Do
+  not use `effectiveTrackTitle` here: REQ-21 compares the catalog title **and** the readable one,
+  not only the effective one.
+- `segmentWindowMs` for every window, both in `outOfWindowCount` and in the existing pairing.
+- `DiscVideoSegment` (`disc-video-segments.ts`) already carries `title`, after the channel-prefix
+  strip. That is the segment side of REQ-21. Nothing in the extractor changes.
+- `toJson`, which already drops `title` when it writes the column.
+
+### Steps
+
+1. `disc-video-pairing.ts`:
+   - `outOfWindowCount(segments: TimedSegment[], tracks: DiscVideoTrack[]): number`, index by
+     index. A track with no duration never counts.
+   - `pairSegmentsByTitle(segments: DiscVideoSegment[], tracks: DiscVideoTrack[]): TimedSegment[]
+     | null`, only defined for equal counts:
+     1. per track, a set of keys: `normalizeTitle(title).full` unless `isJapanese(title)`, plus
+        `normalizeTitle(titleOverride).full` when there is an override. Empty keys are dropped.
+     2. per segment, its key the same way (`isJapanese` → no key).
+     3. segment *s* pins track *t* when exactly one track has *s*'s key, that track is *t*, and
+        no other segment's key is in *t*'s set.
+     4. the unpinned segments, in video order, go to the unpinned tracks, in track order.
+     5. return the segments in track order, or `null` when nothing was pinned or the result equals
+        the order pairing.
+   - `validateReviewedSegments`: keep the count, `startMs >= 0`, `endMs <= videoDurationMs` and
+     `startMs < endMs` checks per row in track order. Replace `startMs < previousEnd` with this:
+     sort the indices by `startMs`, and for each sorted neighbour pair where
+     `next.startMs < current.endMs`, refuse with the position (index + 1) of `next`. Gaps stay
+     allowed. The window check after it is unchanged.
+2. `applyVideo`: add `titleOverride: true` to the track select (only this select: the others feed
+   `view` and the confirmations, which never pair by title). In the duration-mismatch branch,
+   before the `updateMany`:
+   - `const byTitle = pairSegmentsByTitle(extracted.segments, tracks)`;
+   - keep it when `byTitle !== null && outOfWindowCount(byTitle, tracks) <
+     outOfWindowCount(extracted.segments, tracks)`;
+   - write `segments: toJson(kept ?? extracted.segments)`. State, guard and `segmentSource` are
+     unchanged. A kept pairing whose segments all fit still goes to `AWAITING_REVIEW` (REQ-21),
+     never to `replaceDisc`.
+3. The clean-pairing branch (`pairing.ok`) is untouched. A video in order never reaches the
+   title pairing.
+4. The English text of the error. Leave the key and params alone.
+
+### Contract obligations
+
+| Key | Raised by | Change |
+| :-- | :-- | :-- |
+| `error.music.youtube_disc_segments_invalid`, `{ position }` | `confirmMusicAlbumDiscVideoSegments` | now also for an overlap between segments that are not adjacent rows; no longer for a start earlier than the previous row's |
+| everything else in 0.4.0's table | — | unchanged |
+
+### Tests
+
+Owed under NFR-5. Extend `disc-video-pairing.spec.ts`:
+
+- `pairSegmentsByTitle`:
+  - pins a segment to the one track whose catalog title matches, and pairs the rest by order;
+  - pins through `titleOverride` when the catalog title is Japanese (AC-28);
+  - never pins through a Japanese catalog title, including a mixed one: `敏感な風景 ~Short size~`
+    against a line `Short size`;
+  - a key shared by two tracks pins neither (AC-29);
+  - a key shared by two segments pins neither;
+  - returns `null` when nothing pins, and when the result equals the order pairing;
+  - every track gets exactly one segment.
+- 4392 fixture. 43 tracks with their catalog titles and durations, and the 43 description lines
+  with the video's order (`colorless wind ~Short size~` first, then tracks 1–41 and 43). Take the
+  titles from `romaji.spec.ts`'s `ALBUM_4392` (the catalog and video columns) and the durations
+  from MusicBrainz release `e5892742-…`, recorded once by hand in the fixture with a header naming
+  the source. The test asserts:
+  - order pairing leaves rows outside their windows;
+  - the title pairing gives track 42 0:00–1:39, and every other track its own line;
+  - `outOfWindowCount` of that pairing is 0;
+  - the same holds with the overrides present.
+- `validateReviewedSegments`:
+  - accepts out-of-order rows that do not overlap;
+  - refuses an out-of-order overlap (AC-27's 0:00–1:45 against 1:39), naming the later-starting
+    row;
+  - still refuses an adjacent overlap, start ≥ end, a value outside the video and a wrong count.
+- `music-album-disc-playlist.service.spec.ts`:
+  - a reordered video lands in `AWAITING_REVIEW` with `segments` in track order (entry for the
+    pinned track first in the video), and nothing is cleaned or queued, even when every segment
+    fits;
+  - a pairing that does not lower the count stores the order seed.
+- Not owed: the English message text.
+
+### Done when
+
+```bash
+bin/cli api npx tsc --noEmit
+bin/npm api run test
+bin/comments api
+git diff --exit-code services/api/src/schema.gql
+```

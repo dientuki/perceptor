@@ -1,7 +1,7 @@
 ---
 title: YouTube full-album video split — Implementation Plan
-spec_version: 0.4.0
-last_updated: 2026-12-13
+spec_version: 0.5.0
+last_updated: 2026-12-15
 status: Approved
 ---
 
@@ -297,3 +297,128 @@ album on dev:
 5. AC-23: a no-times video, `Revisar cortes`, edit one start, `Cortar`.
 6. AC-6: re-run with any video whose segment is a minute off: the table, not the error.
 
+
+## Amendment 0.5.0 — a video in another order (2026-12-15)
+
+Services touched: `api` and `web` only. `music` and `worker` are unchanged: a segment out of track
+order is still an ordinary `{ startMs, endMs }` on its track, and the download and the cut never
+assumed the segments increase. `music/plan.md` and `worker/plan.md` get no 0.5.0 section.
+
+### Approach
+
+Three changes, all on the review path 0.4.0 built:
+
+1. **REQ-21, pairing by title (`api`).** Where `applyVideo` sends a duration mismatch to
+   `AWAITING_REVIEW`, it first tries a second pairing, by title, in one pure function beside
+   `pairSegmentsWithTracks`. When the rule keeps it, the segments are written to the existing
+   `segments` column **in track order** (entry *i* is track *i*'s segment). `reviewRowsOf`,
+   `confirmWith`, `pairsOf` and the cut already read the column that way, so nothing downstream
+   changes.
+2. **REQ-22, out-of-order validation (`api` and `web`).** `validateReviewedSegments` stops
+   requiring increasing starts and checks overlap among the segments sorted by start instead. In
+   `web`, the "move together" rule and the boundary suggestion follow segments that touch in the
+   video, not adjacent rows.
+3. **REQ-23, swap suggestion (`web` only).**
+
+**The SDL does not change** (spec 0.5.0 amendment). `web` needs no flag to show REQ-21's notice,
+because it can tell from the data. REQ-4 only yields runs whose starts strictly increase, so the
+order pairing always seeds rows with increasing starts. Any other pairing of the same segments is
+a permutation that is not the identity, so it must seed at least one row whose start is earlier
+than the previous row's. `web` shows the notice when the **seeded** rows (`reviewSegments` as
+received, not the edits) are not in increasing start order. REQ-6's catalog segments always
+increase, so they never show the notice.
+
+Alternative considered: a `segmentsReordered: Boolean!` field on the disc playlist. Rejected: it
+would be an SDL change for something the data already says, and the spec freezes no SDL change in
+0.5.0.
+
+### Decisions the spec left to the plan
+
+- **The normalizer.** REQ-21 compares titles with `normalizeTitle(raw).full`
+  (`recording-match.ts`, the one `129`/`161` entry matching uses). A title whose `full` is empty
+  never pins.
+- **A title in Japanese script never pins; its readable title may.** `normalizeTitle` keeps only
+  `[a-z0-9]`, so `敏感な風景 ~Short size~` normalizes to `short size`. A description line `Short
+  size`, or another track's `… ~Short size~`, could then pin the wrong track. Any catalog title
+  for which `169`'s `isJapanese` (`src/music/readable-names.ts`) is true is left out of the
+  comparison, and only the track's `titleOverride` stands for it. The same rule applies to a
+  segment title: it is left out when Japanese. This is the spec's Out of Scope item: *a title in
+  another script is compared only through a readable title an owner saved*.
+- **"Fewer outside their windows"** is a count of positions whose segment is outside the track's
+  window (`segmentWindowMs`). A track with no duration never counts. The order pairing's count is
+  at least 1, since that is what put the read here.
+- **Which position REQ-22's overlap refusal names.** Sort the segments by start. For the first
+  pair that overlaps, it names the track position of the one that starts later. AC-27 accepts
+  either one.
+
+### Order of Work
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 0 | — | 162 0.4.0 and 169 implemented (both are) |
+| 1 | `api`: pairing by title, widened validation, error text | `web`'s copy and refusals follow it |
+| 2 | `web`: notice, `N.º en el video`, video-adjacency edits, swap, error copy | no SDL to wait for, so it can run beside step 1 |
+| 3 | verify, then the manual pass on album 4392 (AC-25 to AC-29) | needs both |
+
+Steps 1 and 2 can run in parallel: the only thing they share is the error key's copy, which already
+exists and only changes its text.
+
+### Contract Freeze
+
+- **No SDL change.** No `segmentsReordered` field, no new state, no new argument. If an implementer
+  finds they need one, stop and amend the spec.
+- **`segments` stays in track order** whatever pairing produced it. `web` reads `reviewSegments[i]`
+  as track *i*'s row, and the confirmation still sends one segment per track in track order
+  (REQ-22).
+- **Titles never cross to `web`.** Segment titles are not stored, and `web` does not pair anything.
+  It only shows what `api` seeded.
+- **A pairing by title never skips review**, even when every segment fits (REQ-21). `applyVideo`
+  goes to `replaceDisc` only on a clean order pairing, as before.
+- **`youtube_disc_segments_invalid` keeps its key and `{ position }`.** Only its text changes, in
+  `api`'s English message and `web`'s two catalogs.
+
+### Migrations
+
+None. Reads already `AWAITING_REVIEW` keep the order seed they were written with. A paste after
+the deploy gets REQ-21.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| A pin on a title shared after normalization (`Intro` / `Intro (Live)` when the marker is dropped as noise, two `~Short size~` tracks) | the wrong audio is seeded under a title. If the owner presses `Cortar` without listening, it is filed with no error | the exactly-one-track and exactly-one-segment rules; Japanese catalog titles left out; the table always opens and every pin is a row the owner sees; Article IX tests for each ambiguity |
+| The title pairing is kept when it is no better | the owner sees a reordered table on a video that was in order | keep it only when it differs from the order pairing **and** leaves strictly fewer rows outside their windows; tested |
+| Overlap check still adjacent-only after REQ-22 | two out-of-order segments share audio, accepted silently | sort by start, then check neighbours; tested with an out-of-order overlap (NFR-5) |
+| `web` keeps the adjacent-row propagation | editing track 1's start moves track 0's end, which is nowhere near it in the video | `editBoundary` looks up the row whose segment touches in the video. It is checked by hand in AC-25's table, since `web` has no unit suite |
+| The notice inferred from edits instead of the seed | the notice appears or disappears as the owner types | computed once from `reviewSegments` as received |
+| `applyVideo` selects tracks without `titleOverride` | readable titles silently never pin, and AC-28 fails with no error | the select gains the field; a service test seeds a readable title |
+
+### Verification
+
+```bash
+bin/cli api npx tsc --noEmit
+bin/npm api run test
+bin/comments api
+bin/cli web npx tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments web
+```
+
+Manual pass on the dev stack, with dev's `path_music` on `Music-dev`. Register album 4392's release
+group (MusicBrainz release `e5892742-0564-40fc-be45-ff576212cb42`) on dev, with no readable titles
+saved:
+
+1. AC-25: paste `https://www.youtube.com/watch?v=Av44Dsq-zaE` under disc 1. The table opens with the
+   notice. Track 42 is on 0:00–1:39 with `1.º en el video`, track 1 on 1:39–2:43, and no row is
+   marked. `bin/mysql -e 'select state, segments from youtube_playlist_reads order by id desc limit
+   1'` shows `AWAITING_REVIEW` with entry 42 at `startMs` 0.
+2. AC-26: swap tracks 1 and 42 by hand. Both rows are marked and both offer `Intercambiar con «…»`.
+   Pressing it clears both.
+3. AC-27: set track 42 to 0:00–1:45 and press `Cortar`. The copy names a row, and the read is still
+   `AWAITING_REVIEW`. Repeat through GraphQL with the same segments: same refusal.
+4. AC-25 end: `Cortar`. Track 42's file lasts its catalog duration within 1 s (`ffprobe`).
+5. AC-28: on the same album, save readable titles through `169`, `Descartar`/re-paste on a disc,
+   and check the rows. Then remove them and check that the table falls back to the order seed.
+   4392 alone may not show the difference, because its one Latin line already pins it. The service
+   test for AC-28 is what proves it.
+6. AC-29: covered by the service test. Note that in `pending-acs` if no real album shows it.

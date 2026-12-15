@@ -17,7 +17,14 @@ export type ParsedRow = {
 };
 
 export type Suggestion =
-  | { kind: "move"; row: number; nextTitle: string; deltaMs: number }
+  | {
+      kind: "move";
+      row: number;
+      nextRow: number;
+      nextTitle: string;
+      deltaMs: number;
+    }
+  | { kind: "swap"; row: number; otherRow: number; otherTitle: string }
   | { kind: "trimEnd"; row: number }
   | { kind: "trimStart"; row: number };
 
@@ -75,7 +82,30 @@ export function isOutOfWindow(row: ReviewRow, parsed: ParsedRow): boolean {
   return Math.abs(diff) > row.toleranceMs;
 }
 
-// Spec 162, REQ-17
+// Spec 162, REQ-22
+export function isReorderedSeed(rows: ReviewRow[]): boolean {
+  return rows.some(
+    (row, index) => index > 0 && row.startMs < rows[index - 1].startMs,
+  );
+}
+
+// Spec 162, REQ-22
+export function videoOrderOf(parsed: ParsedRow[]): (number | null)[] {
+  const sorted = parsed
+    .map((row, index) => ({ start: row.startMs, index }))
+    .filter(
+      (entry): entry is { start: number; index: number } =>
+        entry.start !== null,
+    )
+    .sort((x, y) => x.start - y.start || x.index - y.index);
+  const result: (number | null)[] = parsed.map(() => null);
+  sorted.forEach((entry, place) => {
+    result[entry.index] = place + 1;
+  });
+  return result;
+}
+
+// Spec 162, REQ-22
 export function editBoundary(
   rows: ReviewRow[],
   edits: EditRow[],
@@ -86,24 +116,25 @@ export function editBoundary(
   const next = edits.map((edit) => ({ ...edit }));
   if (edge === "start") {
     next[index].startText = text;
-    if (index > 0) {
-      const oldStart = fieldMs(edits[index].startText, rows[index].startMs);
-      const prevEnd = fieldMs(edits[index - 1].endText, rows[index - 1].endMs);
-      if (oldStart !== null && oldStart === prevEnd) {
-        next[index - 1].endText = text;
-      }
+    const oldStart = fieldMs(edits[index].startText, rows[index].startMs);
+    if (oldStart !== null) {
+      const touching = rows.findIndex(
+        (row, other) =>
+          other !== index &&
+          fieldMs(edits[other].endText, row.endMs) === oldStart,
+      );
+      if (touching >= 0) next[touching].endText = text;
     }
   } else {
     next[index].endText = text;
-    if (index < rows.length - 1) {
-      const oldEnd = fieldMs(edits[index].endText, rows[index].endMs);
-      const nextStart = fieldMs(
-        edits[index + 1].startText,
-        rows[index + 1].startMs,
+    const oldEnd = fieldMs(edits[index].endText, rows[index].endMs);
+    if (oldEnd !== null) {
+      const touching = rows.findIndex(
+        (row, other) =>
+          other !== index &&
+          fieldMs(edits[other].startText, row.startMs) === oldEnd,
       );
-      if (oldEnd !== null && oldEnd === nextStart) {
-        next[index + 1].startText = text;
-      }
+      if (touching >= 0) next[touching].startText = text;
     }
   }
   return next;
@@ -123,34 +154,62 @@ export function suggestions(
   if (!allParsed(parsed)) return result;
   const covered = new Set<number>();
 
-  for (let n = 0; n < rows.length - 1; n++) {
+  for (let n = 0; n < rows.length; n++) {
     const a = parsed[n];
-    const b = parsed[n + 1];
     if (a.endMs === null || a.startMs === null) continue;
+    const m = parsed.findIndex(
+      (other, index) => index !== n && other.startMs === a.endMs,
+    );
+    if (m < 0) continue;
+    const b = parsed[m];
     if (b.startMs === null || b.endMs === null) continue;
-    if (a.endMs !== b.startMs) continue;
     const diffA = differenceMs(rows[n], a);
-    const diffB = differenceMs(rows[n + 1], b);
+    const diffB = differenceMs(rows[m], b);
     if (diffA === null || diffB === null) continue;
     if (diffA === 0 || diffB === 0 || diffA > 0 === diffB > 0) continue;
-    if (!isOutOfWindow(rows[n], a) && !isOutOfWindow(rows[n + 1], b)) continue;
+    if (!isOutOfWindow(rows[n], a) && !isOutOfWindow(rows[m], b)) continue;
     const delta = -diffA;
     const boundary = a.endMs + delta;
     if (boundary <= a.startMs || boundary >= b.endMs) continue;
     if (
       !insideWindow(rows[n], boundary - a.startMs) ||
-      !insideWindow(rows[n + 1], b.endMs - boundary)
+      !insideWindow(rows[m], b.endMs - boundary)
     ) {
       continue;
     }
     result[n].push({
       kind: "move",
       row: n,
-      nextTitle: rows[n + 1].trackTitle,
+      nextRow: m,
+      nextTitle: rows[m].trackTitle,
       deltaMs: delta,
     });
     covered.add(n);
-    covered.add(n + 1);
+    covered.add(m);
+  }
+
+  // Spec 162, REQ-23
+  for (let x = 0; x < rows.length; x++) {
+    for (let y = x + 1; y < rows.length; y++) {
+      const a = lengthMs(parsed[x]);
+      const b = lengthMs(parsed[y]);
+      if (a === null || b === null) continue;
+      if (!isOutOfWindow(rows[x], parsed[x])) continue;
+      if (!isOutOfWindow(rows[y], parsed[y])) continue;
+      if (!insideWindow(rows[x], b) || !insideWindow(rows[y], a)) continue;
+      result[x].push({
+        kind: "swap",
+        row: x,
+        otherRow: y,
+        otherTitle: rows[y].trackTitle,
+      });
+      result[y].push({
+        kind: "swap",
+        row: y,
+        otherRow: x,
+        otherTitle: rows[x].trackTitle,
+      });
+    }
   }
 
   rows.forEach((row, index) => {
@@ -178,7 +237,15 @@ export function applySuggestion(
     if (current.endMs === null) return edits;
     const text = formatTrackDuration(current.endMs + suggestion.deltaMs);
     next[suggestion.row].endText = text;
-    next[suggestion.row + 1].startText = text;
+    next[suggestion.nextRow].startText = text;
+    return next;
+  }
+  if (suggestion.kind === "swap") {
+    const other = suggestion.otherRow;
+    next[suggestion.row].startText = edits[other].startText;
+    next[suggestion.row].endText = edits[other].endText;
+    next[other].startText = edits[suggestion.row].startText;
+    next[other].endText = edits[suggestion.row].endText;
     return next;
   }
   if (row.trackDurationMs === null) return edits;

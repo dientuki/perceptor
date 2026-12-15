@@ -238,7 +238,7 @@ export const MESSAGES_EN: Record<string, string> = {
     'There is nothing to confirm on this disc; refresh the page.',
   // Spec 162, REQ-19
   [ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID]:
-    'Check cut {position}: it must start before it ends, after the previous one, and inside the video.',
+    'Check cut {position}: it must start before it ends, not overlap another cut and stay inside the video.',
   [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]:
     'This album does not have that disc.',
   [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',

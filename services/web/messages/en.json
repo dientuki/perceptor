@@ -356,7 +356,7 @@
       "youtube_disc_track_duration_unknown": "The video has no track times and not every track's duration is known; it cannot be cut.",
       "youtube_disc_video_duration_mismatch": "The video lasts {video} and the disc's tracks add up to {tracks}; cutting by duration would not work.",
       "youtube_disc_nothing_to_confirm": "There is nothing to confirm on this disc; refresh the page.",
-      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, after the previous one and inside the video."
+      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, not overlap another cut and stay inside the video."
     },
     "settings": {
       "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
@@ -2208,6 +2208,9 @@
       "playStart": "Listen to the start on YouTube",
       "playEnd": "Listen to the end on YouTube",
       "suggestMove": "Move the start of «{next}» {delta} s",
+      "swap": "Swap with «{other}»",
+      "videoPlace": "Place {place} in the video",
+      "reorderedNotice": "The video has the tracks in a different order; review the cuts before cutting.",
       "trimEnd": "Trim the end",
       "trimStart": "Trim the start",
       "acceptOutOfWindow": "Cut the marked tracks anyway",
