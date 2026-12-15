@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
-import AcquireTrackButton from "@/components/music/AcquireTrackButton";
 import DiscYoutubePlaylistInput from "@/components/music/DiscYoutubePlaylistInput";
-import TrackCorrectionButton from "@/components/music/TrackCorrectionButton";
+import TrackAcquireButton from "@/components/music/TrackAcquireButton";
 import TrackSourceIcon from "@/components/music/TrackSourceIcon";
 import StatusBadge from "@/components/status/StatusBadge";
 import { formatTrackDuration } from "@/lib/music-duration";
@@ -20,19 +19,16 @@ type Props = {
 const TH_CLASS =
   "px-3 py-2 text-left text-theme-sm font-medium text-gray-500 dark:text-gray-400";
 
-// Spec 126, REQ-2
+// Spec 170, REQ-1
 function canAcquire(track: MusicTrack): boolean {
-  return track.status === "MISSING" || track.status === "ERROR";
-}
-
-// Spec 126, REQ-6
-function canCorrect(track: MusicTrack): boolean {
   switch (track.status) {
-    case "DOWNLOADING":
-    case "DOWNLOADED":
-      return track.youtubeVideoId !== null;
+    case "MISSING":
     case "ERROR":
+    case "DOWNLOADED":
+    case "COMPLETED":
       return true;
+    case "DOWNLOADING":
+      return track.youtubeVideoId !== null;
     default:
       return false;
   }
@@ -53,7 +49,7 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16; Spec 169, REQ-6
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16; Spec 169, REQ-6; Spec 170, REQ-1
 export default function TrackList({
   tracks,
   owned,
@@ -165,14 +161,13 @@ export default function TrackList({
                     {owned && (
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap items-start justify-end gap-2">
-                          {canCorrect(track) && (
-                            <TrackCorrectionButton
+                          {canAcquire(track) && (
+                            <TrackAcquireButton
                               trackId={track.id}
                               trackTitle={track.title}
+                              durationMs={track.durationMs}
+                              status={track.status}
                             />
-                          )}
-                          {canAcquire(track) && (
-                            <AcquireTrackButton trackId={track.id} />
                           )}
                         </div>
                       </td>

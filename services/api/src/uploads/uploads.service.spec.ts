@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import {
   mkdtemp,
   mkdir,
@@ -196,6 +197,7 @@ describe('UploadsService.handleUploadFinish (replacement)', () => {
       uploadTickets as any,
       downloads as any,
       titleStatus as any,
+      {} as any,
       {} as any,
     );
 
@@ -531,6 +533,8 @@ describe('UploadsService session branch (season multi-file upload)', () => {
     session: { downloadPath: string | null } | null;
     ownerId?: string | number | null;
     music?: { downloadPath: string } | null;
+    track?: { downloadPath: string } | null;
+    force?: boolean;
   }) {
     const prisma: any = {
       mediaSource: {
@@ -551,12 +555,17 @@ describe('UploadsService session branch (season multi-file upload)', () => {
         ),
       verifyAndSpend: jest
         .fn()
-        .mockResolvedValue({ userId: OWNER_ID, force: false }),
+        .mockResolvedValue({ userId: OWNER_ID, force: options.force ?? false }),
       markUploadOwner: jest.fn().mockResolvedValue(undefined),
+      markReplaceAuthorised: jest.fn().mockResolvedValue(undefined),
     };
+    const musicTrackUploads = { close: jest.fn().mockResolvedValue(undefined) };
     const downloads = { resolveRace: jest.fn() };
     const queue = { addSourceReady: jest.fn() };
     const sessions = {
+      findOpenMusicTrackSession: jest
+        .fn()
+        .mockResolvedValue(options.track ?? null),
       findOpenSeasonSession: jest.fn().mockResolvedValue(options.session),
       findOpenMusicSession: jest.fn().mockResolvedValue(options.music ?? null),
     };
@@ -584,6 +593,7 @@ describe('UploadsService session branch (season multi-file upload)', () => {
       downloads as any,
       titleStatus as any,
       sessions as any,
+      musicTrackUploads as any,
     );
     return {
       service,
@@ -593,6 +603,7 @@ describe('UploadsService session branch (season multi-file upload)', () => {
       sessions,
       uploadTickets,
       titleStatus,
+      musicTrackUploads,
     };
   }
 
@@ -620,6 +631,88 @@ describe('UploadsService session branch (season multi-file upload)', () => {
       () => true,
       () => false,
     );
+
+  // Spec 170, REQ-5 REQ-6 REQ-9
+  describe('one-track music session', () => {
+    const req = () =>
+      new Request('http://x/uploads', {
+        headers: { authorization: 'Bearer t' },
+      });
+
+    it.each(['notes.txt', 'disc.cue'])(
+      'refuses %s with 415 on create, before any byte is stored',
+      async (name) => {
+        const { service, musicTrackUploads } = build({
+          session: null,
+          track: { downloadPath: 'imports/season-7' },
+        });
+        const upload = await stage('up-bad', name);
+
+        await expect(
+          service.onUploadCreate(req(), upload),
+        ).rejects.toMatchObject({
+          status_code: 415,
+          body: expect.stringContaining(ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO),
+        });
+        expect(musicTrackUploads.close).not.toHaveBeenCalled();
+      },
+    );
+
+    it('records the replace marker only when the ticket carried force', async () => {
+      const forced = build({
+        session: null,
+        track: { downloadPath: 'imports/season-7' },
+        force: true,
+      });
+      await forced.service.onUploadCreate(req(), await stage('up-f', 'a.mp3'));
+      expect(forced.uploadTickets.markReplaceAuthorised).toHaveBeenCalledWith(
+        'up-f',
+      );
+
+      const plain = build({
+        session: null,
+        track: { downloadPath: 'imports/season-7' },
+      });
+      await plain.service.onUploadCreate(req(), await stage('up-p', 'a.mp3'));
+      expect(plain.uploadTickets.markReplaceAuthorised).not.toHaveBeenCalled();
+    });
+
+    it('moves the file into the session and closes it with the stored name', async () => {
+      const { service, musicTrackUploads } = build({
+        session: null,
+        track: { downloadPath: 'imports/season-7' },
+      });
+
+      await (service as any).handleUploadFinish(await stage('up-t', 'one.mp3'));
+
+      expect(await readdir(sessionDir)).toEqual(['one.mp3']);
+      expect(musicTrackUploads.close).toHaveBeenCalledWith(
+        SESSION_ID,
+        'up-t',
+        'one.mp3',
+        String(OWNER_ID),
+      );
+    });
+
+    it('answers a closed session as 409 with the key the service raised', async () => {
+      const { service, musicTrackUploads } = build({
+        session: null,
+        track: { downloadPath: 'imports/season-7' },
+      });
+      musicTrackUploads.close.mockRejectedValue(
+        new ConflictException({
+          i18n: { key: ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN },
+        }),
+      );
+
+      await expect(
+        (service as any).handleUploadFinish(await stage('up-c', 'two.mp3')),
+      ).rejects.toMatchObject({
+        status_code: 409,
+        body: expect.stringContaining(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN),
+      });
+    });
+  });
 
   it('refuses a session whose downloadPath escapes the downloads root, before any write', async () => {
     const { service } = build({ session: { downloadPath: outsideRoot } });

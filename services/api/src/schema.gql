@@ -1040,6 +1040,15 @@ type MusicAlbumUploadSession {
   albumId: Int!
 }
 
+type MusicTrackUploadSession {
+  mediaSourceId: Int!
+  trackId: Int!
+
+  """One-time tus ticket for this session, as `UploadTicket.token`."""
+  token: String!
+  expiresAt: DateTime!
+}
+
 """Service principal only (REQ-7)."""
 type MusicTorrentScanDetails {
   mediaSourceId: Int!
@@ -2608,7 +2617,7 @@ type Mutation {
   """
   `youtube` is a video id, a youtube.com/watch, youtu.be or music.youtube.com link.
   """
-  setMusicTrackYoutube(trackId: Int!, youtube: String!): MusicTrack!
+  setMusicTrackYoutube(trackId: Int!, youtube: String!, force: Boolean = false): MusicTrack!
   musicTrackDownloadRetry(id: Int!): Download!
   musicTrackDownloadDiscard(id: Int!): Download!
 
@@ -2787,6 +2796,11 @@ type Mutation {
   Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file was uploaded, and under REQ-10 conditions, with the session left open.
   """
   finishMusicAlbumUpload(mediaSourceId: Int!): MusicAlbum!
+
+  """
+  Opens a one-file upload session for one track and mints its tus ticket (REQ-5). Supersedes an unfinished session of the same track (REQ-12). Refused without force when the track holds a library file (REQ-9).
+  """
+  startMusicTrackUpload(trackId: Int!, force: Boolean = false): MusicTrackUploadSession!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""

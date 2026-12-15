@@ -662,10 +662,10 @@ const REENRICH_MUSIC_ALBUM_MUTATION = `
   }
 `;
 
-// Spec 126, REQ-6
+// Spec 126, REQ-6; Spec 170, REQ-9
 const SET_MUSIC_TRACK_YOUTUBE_MUTATION = `
-  mutation SetMusicTrackYoutube($trackId: Int!, $youtube: String!) {
-    setMusicTrackYoutube(trackId: $trackId, youtube: $youtube) {
+  mutation SetMusicTrackYoutube($trackId: Int!, $youtube: String!, $force: Boolean) {
+    setMusicTrackYoutube(trackId: $trackId, youtube: $youtube, force: $force) {
       ${TRACK_FIELDS}
     }
   }
@@ -1278,16 +1278,18 @@ export async function getMusicTrackCandidatesAction(
   return { candidates: result.data.musicTrackCandidates ?? [] };
 }
 
-// Spec 126, REQ-6
+// Spec 126, REQ-6; Spec 170, REQ-9
 export async function setMusicTrackYoutubeAction(
   trackId: string,
   youtube: string,
+  force = false,
 ): Promise<MusicTrackCorrectionResult> {
   const result = await runMutation<{
     setMusicTrackYoutube: MusicTrack | null;
   }>(SET_MUSIC_TRACK_YOUTUBE_MUTATION, {
     trackId: Number(trackId),
     youtube,
+    force,
   });
   if ("error" in result) return result;
   const track = result.data.setMusicTrackYoutube;

@@ -354,6 +354,62 @@ describe('MusicAcquisitionService', () => {
       });
     });
 
+    // Spec 170, REQ-9
+    describe('on a track that holds a library file', () => {
+      const file = () => {
+        Object.assign(h.track(h.tracks[0].id), {
+          filePath: 'Music/A/01 Track 1.opus',
+          status: 'COMPLETED',
+        });
+      };
+
+      it('refuses without force with track_replace_required and writes nothing', async () => {
+        file();
+
+        expect(
+          await rejectionKey(
+            h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER),
+          ),
+        ).toBe(ERROR_KEYS.MUSIC_TRACK_REPLACE_REQUIRED);
+
+        expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
+        expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
+        expect(h.track(h.tracks[0].id).youtubeVideoId).toBeNull();
+        expect(h.queue.enqueue).not.toHaveBeenCalled();
+      });
+
+      it('with force creates the row and a clean of that track alone, enqueued after commit', async () => {
+        file();
+        Object.assign(h.track(h.tracks[1].id), {
+          filePath: 'Music/A/02 Track 2.opus',
+        });
+
+        await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER, true);
+
+        const row = h.liveOf(h.tracks[0].id);
+        expect(row).toMatchObject({ status: 'QUEUED', videoId: VIDEO });
+        const run = h.prisma.rows('musicAlbumClean')[0];
+        expect(run).toMatchObject({
+          replaceSourceId: row.mediaSourceId,
+          removeAfter: false,
+        });
+        const items = h.prisma.rows('musicAlbumCleanItem');
+        expect(items.map((item) => item.trackId)).toEqual([h.tracks[0].id]);
+        expect(h.convertQueue.enqueueClean).toHaveBeenCalledWith(items[0].id);
+      });
+    });
+
+    it('leaves a track with no library file unchanged by force', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      h.track(h.tracks[0].id).youtubeVideoId = OTHER_VIDEO;
+
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER, true);
+
+      expect(h.prisma.rows('musicAlbumClean')).toHaveLength(0);
+      expect(h.convertQueue.enqueueClean).not.toHaveBeenCalled();
+      expect(h.liveOf(h.tracks[0].id)).toMatchObject({ videoId: VIDEO });
+    });
+
     it('cancels the old row when it is still downloading', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const old = h.liveOf(h.tracks[0].id);
@@ -762,6 +818,36 @@ describe('MusicAcquisitionService', () => {
       expect(fresh).toMatchObject({ status: 'QUEUED', relativePath: null });
       expect(h.queue.enqueue).toHaveBeenCalledWith(fresh.id);
       expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+    });
+
+    // Spec 170, REQ-13
+    it('Retry on a row of a track upload never downloads from YouTube, whatever the error', async () => {
+      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
+      const { row } = await downloaded(0, false);
+      h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'READY',
+        musicAlbumId: h.album.id,
+        musicTrackId: h.tracks[0].id,
+        downloadPath: 'imports/one',
+      });
+      const upload = h.prisma.rows('mediaSource', {
+        musicTrackId: h.tracks[0].id,
+      })[0];
+      Object.assign(row, {
+        mediaSourceId: upload.id,
+        status: 'ERROR',
+        errorKey: ERROR_KEYS.MUSIC_CONVERT_UNREADABLE,
+        retryable: true,
+      });
+      h.queue.enqueue.mockClear();
+      h.convertQueue.enqueue.mockClear();
+
+      await h.acquisition.retry(row.id, OWNER);
+
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+      expect(row.discardedAt).toBeNull();
+      expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
     });
 
     it('Discard cancels a running conversion and deletes its scratch with the downloaded file', async () => {

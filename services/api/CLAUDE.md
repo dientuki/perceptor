@@ -963,6 +963,20 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     an unreachable Redis aborts it with nothing deleted. Stop and Discard write the rows first and
     stop the queue best-effort, which is safe because a report about a paused or discarded row is
     refused. Start while `music_enabled` is off leaves the rows `PAUSED`.
+  - **One-track upload (`170-music-track-acquire-modal`)**: `MusicTrackUploadService.start` opens a
+    `LOCAL_FOLDER` `PENDING` `MediaSource` with `musicAlbumId` **and** `musicTrackId`; `close` runs
+    when tus finishes its one file (no finish mutation), supersedes the track's live rows
+    (`supersedeTrackRows`, shared with `setYoutube`), writes one `READY` row through `ready-row.ts`
+    (`readyRowData`) and enqueues `127`'s conversion, with no duration check. `musicTrackId` is the
+    discriminator against `147`'s album session: every album-session reader (`openMusicSessionWhere`,
+    `MusicUploadService.start`, `SessionService.findOpenMusicSession`, `backfillScans`) must filter
+    `musicTrackId: null`, or `finishMusicAlbumUpload` closes a one-file session as the whole album.
+    A track that holds a library file needs `force` (the ticket's replace marker for an upload) and
+    runs `music-track-replace.ts` (`146`'s clean for that one track, `includeAdopted`), in the same
+    transaction as the new row; the conversion of a replacing upload is enqueued by
+    `MusicFilingService.enqueuePendingForAlbum` once the clean closes. A track-upload row's `retry`
+    goes only to `retryFiling`/`retryConversion`, never the YouTube branch; `hasActiveTorrent`
+    ignores track-upload sources.
   - **Paused conversion (`143-music-conversion-stop`)**: `PAUSED` with a `relativePath` and no
     `convertedAt` means the conversion was stopped, not the download; there is no column for it.
     Stop cancels it (`stopConversion` on the row as it was **before** the write) and Play

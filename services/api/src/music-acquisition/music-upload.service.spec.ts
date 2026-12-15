@@ -99,6 +99,37 @@ describe('MusicUploadService', () => {
     });
   });
 
+  // Spec 170, REQ-5
+  describe('beside a one-track upload session', () => {
+    const trackSession = () =>
+      h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'PENDING',
+        musicAlbumId: h.album.id,
+        musicTrackId: h.tracks[0].id,
+        downloadPath: 'imports/track-session',
+      });
+
+    it('opens its own album session instead of reusing the track one', async () => {
+      const track = trackSession();
+
+      const session = await open();
+
+      expect(session.mediaSourceId).not.toBe(track.id);
+      expect(sessions()).toHaveLength(2);
+    });
+
+    it('refuses to close a track session as an album: the album would be replaced by one file', async () => {
+      const track = trackSession();
+
+      expect(await rejectionKey(h.uploads.finish(track.id, OWNER))).toBe(
+        ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN,
+      );
+      expect(track.status).toBe('PENDING');
+      expect(h.convertQueue.enqueueScan).not.toHaveBeenCalled();
+    });
+  });
+
   // Spec 157, T007
   describe('enrichment priority', () => {
     it('prioritizes the album when the session is created, not when one is reused', async () => {

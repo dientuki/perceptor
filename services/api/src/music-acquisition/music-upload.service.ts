@@ -58,6 +58,8 @@ export class MusicUploadService {
       const open = await tx.mediaSource.findFirst({
         where: {
           musicAlbumId: albumId,
+          // Spec 170, REQ-5
+          musicTrackId: null,
           kind: 'LOCAL_FOLDER',
           status: 'PENDING',
         },

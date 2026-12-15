@@ -143,6 +143,9 @@ export const ERROR_KEYS = {
   // Spec 131
   MUSIC_ALBUM_SOURCE_BUSY: 'error.music.album_source_busy',
   MUSIC_ALBUM_TORRENT_ACTIVE: 'error.music.album_torrent_active',
+  // Spec 170
+  MUSIC_TRACK_REPLACE_REQUIRED: 'error.music.track_replace_required',
+  MUSIC_ALBUM_UPLOAD_OPEN: 'error.music.album_upload_open',
   // Spec 132
   MUSIC_ALBUMS_REQUIRED: 'error.music.albums_required',
   MUSIC_ALBUMS_SOURCE_BUSY: 'error.music.albums_source_busy',

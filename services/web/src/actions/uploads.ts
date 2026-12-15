@@ -279,3 +279,62 @@ export async function finishMusicAlbumUploadAction(
 
   return { success: true };
 }
+
+export type StartMusicTrackUploadResult =
+  | {
+      success: true;
+      mediaSourceId: number;
+      trackId: number;
+      token: string;
+      expiresAt: string;
+      endpoint: string;
+    }
+  | { error: string; errorKey?: string };
+
+// Spec 170, REQ-5 REQ-9 REQ-12
+const START_MUSIC_TRACK_UPLOAD_MUTATION = `
+  mutation StartMusicTrackUpload($trackId: Int!, $force: Boolean) {
+    startMusicTrackUpload(trackId: $trackId, force: $force) {
+      mediaSourceId
+      trackId
+      token
+      expiresAt
+    }
+  }
+`;
+
+export async function startMusicTrackUploadAction(
+  trackId: number,
+  force = false,
+): Promise<StartMusicTrackUploadResult> {
+  const { data, errors } = await fetchGraphQL<{
+    startMusicTrackUpload: {
+      mediaSourceId: number;
+      trackId: number;
+      token: string;
+      expiresAt: string;
+    };
+  }>(START_MUSIC_TRACK_UPLOAD_MUTATION, { trackId, force });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.startMusicTrackUpload) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.ticketMissing") };
+  }
+
+  const endpoint = process.env.PUBLIC_UPLOAD_URL;
+  if (!endpoint) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.endpointNotConfigured") };
+  }
+
+  return {
+    success: true,
+    ...data.startMusicTrackUpload,
+    endpoint: await withRequestScheme(endpoint),
+  };
+}

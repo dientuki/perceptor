@@ -20,6 +20,8 @@ const DEFAULTS: Record<string, Row> = {
     autoAdded: false,
     // Spec 132, T002
     musicTorrentId: null,
+    // Spec 170, REQ-5
+    musicTrackId: null,
   },
   youtubePlaylistRead: {
     state: 'READING',

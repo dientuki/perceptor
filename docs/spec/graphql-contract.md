@@ -5368,3 +5368,34 @@ Full SDL and error table: `docs/spec/features/169-music-readable-track-titles/sp
   `MusicTrackDownloadDetails`) keeps the catalog value, so `web` sends `catalogName`, never `name`,
   to a torrent search. An already filed file gets its tags rewritten by the owed retag and is never
   renamed. `worker` and `music` read nothing new.
+
+## 170 — One acquisition modal per music track, with a file upload
+
+Full SDL and error table: `docs/spec/features/170-music-track-acquire-modal/spec.md` § GraphQL Contract Delta.
+
+- `startMusicTrackUpload(trackId: Int!, force: Boolean = false): MusicTrackUploadSession!` opens a
+  one-file upload session for one track (a `LOCAL_FOLDER` `MediaSource` with `musicAlbumId` and
+  `musicTrackId`) and mints its tus ticket. A second call for the same track deletes the first
+  unfinished session. `MusicTrackUploadSession { mediaSourceId, trackId, token, expiresAt }`; the
+  token lives on the session, so there is no separate ticket mutation.
+- There is no `finish` mutation: the session closes when its one file finishes uploading. tus
+  metadata is `mediaSourceId` and `filename` only, as for `147`; a track session also refuses a
+  non-audio file and a `.cue` with `415`.
+- `setMusicTrackYoutube(trackId, youtube, force: Boolean = false)` gains `force`. `acquireMusicTrack`
+  is unchanged.
+- `force` means what it means everywhere since `087`: the user accepted the replacement warning. For
+  an upload it is carried by the signed ticket's replace marker, not by tus metadata.
+- New keys:
+
+  | Key | Exception | What `web` does |
+  | :-- | :-- | :-- |
+  | `error.music.track_replace_required` | `ConflictException` | Opens the replacement warning; its confirm resends the same action with `force: true` |
+  | `error.music.album_upload_open` | `ConflictException` | Shows it in the modal |
+
+  Existing keys reused: `type_disabled`, `not_available`, `album_torrent_active`, `retag_running`,
+  `clean_running`, `invalid_youtube_link`, `upload_not_audio`, `ticket_expired`,
+  `ticket_wrong_source`, `session_not_open` (a tus `409`: `web` refreshes the page),
+  `convert_unreadable` (stored on the track).
+- Frozen points: an album-level reader (`finishMusicAlbumUpload`, the scan backfill) never sees a
+  track session (`musicTrackId` is null for album sessions only). A replacing upload or pick runs
+  `146`'s clean for that one track before the new file is filed.

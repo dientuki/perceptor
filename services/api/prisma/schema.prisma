@@ -349,9 +349,14 @@ model MediaSource {
   musicTorrentId Int?
   musicTorrent   MusicTorrent? @relation(fields: [musicTorrentId], references: [id], onDelete: SetNull)
 
+  // Spec 170, REQ-5
+  musicTrackId Int?
+  musicTrack   MusicTrack? @relation(fields: [musicTrackId], references: [id], onDelete: Cascade)
+
   @@index([status])
   @@index([movieId])
   @@index([musicAlbumId])
+  @@index([musicTrackId])
   @@index([musicTorrentId])
   @@map("media_sources")
 }
@@ -1041,6 +1046,8 @@ model MusicTrack {
   id                      Int         @id @default(autoincrement())
   albumId                 Int
   album                   MusicAlbum  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  // Spec 170, REQ-5
+  uploadSources           MediaSource[]
   recordingMbid           String?     @db.VarChar(36)
   discNumber              Int
   position                Int

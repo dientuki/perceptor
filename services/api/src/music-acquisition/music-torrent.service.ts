@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { randomBytes } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
-import { extname, join, normalize, relative, sep } from 'node:path';
+import { join } from 'node:path';
 import { Prisma, SourceKind, SourceStatus } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
@@ -65,6 +65,7 @@ import { MusicTorrentFileAssignmentInput } from './dto/music-torrent-file-assign
 import { effectiveAlbumTitle } from '@/music/album-title';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { MusicFilesService } from './music-files.service';
+import { readyRowData } from './ready-row';
 import {
   MusicTorrentCleanupService,
   SCAN_VERDICT_KEYS,
@@ -107,41 +108,6 @@ function autoAddedJoin(infoHash: string) {
   return new Error(
     `automatic torrent ${infoHash} already backs another album's download`,
   );
-}
-
-// Spec 131, REQ-8; Spec 165, REQ-5
-function readyRowData(input: {
-  downloadPath: string;
-  storedPath: string;
-  relativePath: string;
-  codec: string | null;
-  durationMs: number | null;
-  cue?: CueTrack;
-}) {
-  return {
-    status: 'READY' as const,
-    progress: 1,
-    relativePath: input.storedPath,
-    audioContainer:
-      extname(input.relativePath).slice(1).toLowerCase().slice(0, 16) || null,
-    audioCodec: input.codec ? input.codec.slice(0, 64) : null,
-    durationMs: input.durationMs,
-    // Spec 141, REQ-3 NFR-2
-    ...(input.cue
-      ? {
-          cueTrackNumber: input.cue.number,
-          cueStartFrame: input.cue.startFrame,
-          cueEndFrame: input.cue.endFrame ?? null,
-        }
-      : {}),
-    // Spec 136, REQ-1a REQ-2
-    sourcePath: relative(normalize(input.downloadPath), input.storedPath)
-      .split(sep)
-      .join('/'),
-    downloadedAt: new Date(),
-    errorKey: null,
-    retryable: false,
-  };
 }
 
 function toScannedFile(file: MusicScannedFileInput): ScannedFile {
@@ -361,6 +327,8 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     const waiting = await this.prisma.mediaSource.findMany({
       where: {
         musicAlbumId: { not: null },
+        // Spec 170, REQ-5
+        musicTrackId: null,
         kind: { in: MUSIC_SCAN_KINDS },
         status: 'READY',
         scanStartedAt: null,

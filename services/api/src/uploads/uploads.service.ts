@@ -2,8 +2,8 @@ import {
   IN_FLIGHT_ENCODE_STATUSES,
   hasPossession,
 } from '@/pipeline-status/pipeline-status';
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { join, parse } from 'node:path';
+import { ConflictException, Injectable, OnModuleInit } from '@nestjs/common';
+import { basename, join, parse } from 'node:path';
 import { access, mkdir, rename } from 'node:fs/promises';
 import { Server } from '@tus/server';
 import { FileStore } from '@tus/file-store';
@@ -23,6 +23,7 @@ import { DownloadsService } from '@/downloads/downloads.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
 import { SessionService } from './session.service';
 import { isAudioPath, isCuePath } from '@/music-acquisition/torrent-files';
+import { MusicTrackUploadService } from '@/music-acquisition/music-track-upload.service';
 
 const ILLEGAL_CHARS = /[<>:"/\\|?*\x00-\x1F]/g;
 
@@ -79,6 +80,7 @@ export class UploadsService implements OnModuleInit {
     private readonly downloads: DownloadsService,
     private readonly titleStatus: TitleStatusService,
     private readonly sessions: SessionService,
+    private readonly musicTrackUploads: MusicTrackUploadService,
   ) {}
 
   async onModuleInit() {
@@ -147,10 +149,20 @@ export class UploadsService implements OnModuleInit {
         throw new UploadHttpError(400, ERROR_KEYS.UPLOAD_METADATA_INCOMPLETE);
       }
       try {
-        const { userId } = await this.uploadTickets.verifyAndSpend(token, {
-          mediaSourceId,
-        });
+        const { userId, force } = await this.uploadTickets.verifyAndSpend(
+          token,
+          { mediaSourceId },
+        );
         await this.uploadTickets.markUploadOwner(upload.id, userId);
+        // Spec 170, REQ-5 REQ-9
+        const track = await this.sessions.findOpenMusicTrackSession(
+          mediaSourceId,
+          String(userId),
+        );
+        if (track) {
+          this.assertMusicTrackFile(upload.metadata?.filename ?? '');
+          if (force) await this.uploadTickets.markReplaceAuthorised(upload.id);
+        }
         // Spec 147, REQ-4 NFR-5
         const music = await this.sessions.findOpenMusicSession(
           mediaSourceId,
@@ -199,6 +211,13 @@ export class UploadsService implements OnModuleInit {
     return {};
   }
 
+  // Spec 170, REQ-5
+  private assertMusicTrackFile(filename: string): void {
+    if (!isAudioPath(sanitizeFilename(filename))) {
+      throw new UploadHttpError(415, ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO);
+    }
+  }
+
   // Spec 147, REQ-4 NFR-5
   private assertMusicFile(filename: string): void {
     const name = sanitizeFilename(filename);
@@ -243,6 +262,48 @@ export class UploadsService implements OnModuleInit {
       }
 
       const ownerId = await this.uploadTickets.getUploadOwner(upload.id);
+      // Spec 170, REQ-5 REQ-6
+      const trackSession = ownerId
+        ? await this.sessions.findOpenMusicTrackSession(
+            mediaSourceId,
+            String(ownerId),
+          )
+        : null;
+      if (trackSession?.downloadPath && ownerId) {
+        this.assertMusicTrackFile(filename);
+        const trackDir = await this.mediaRoots.resolveFromRoot(
+          'downloads',
+          trackSession.downloadPath,
+        );
+        if (!(await this.mediaRoots.isInsideRoot('downloads', trackDir))) {
+          throw new UploadHttpError(409, ERROR_KEYS.UPLOAD_SESSION_CLOSED);
+        }
+        const stored = await this.moveIntoSession(
+          upload.id,
+          rawPath,
+          trackDir,
+          filename,
+        );
+        try {
+          await this.musicTrackUploads.close(
+            mediaSourceId,
+            upload.id,
+            basename(stored),
+            String(ownerId),
+          );
+        } catch (err) {
+          if (err instanceof ConflictException) {
+            const key = (err.getResponse() as { i18n?: { key?: ErrorKey } })
+              .i18n?.key;
+            if (key) throw new UploadHttpError(409, key);
+          }
+          throw err;
+        }
+        console.log(
+          `[uploads] ${upload.id}: completed -> track session ${mediaSourceId} (${stored})`,
+        );
+        return;
+      }
       let session = ownerId
         ? await this.sessions.findOpenSeasonSession(mediaSourceId, ownerId)
         : null;
