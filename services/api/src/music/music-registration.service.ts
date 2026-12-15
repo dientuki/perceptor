@@ -44,6 +44,7 @@ import {
   ensureGenres,
   ALBUM_GENRE_INCLUDE,
   GENRE_INCLUDE,
+  isForeignKeyViolation,
   isUniqueViolation,
   jsonStrings,
   toMusicAlbum,
@@ -55,6 +56,10 @@ import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { ArtistImagesService } from './artist-images.service';
 import { createArtistRow } from './artist-rows';
+import {
+  DISCOGRAPHY_CLAIM_PREFIX,
+  discographyClaimKey,
+} from './discography-claim';
 import { TrackArtistLinksService } from './track-artist-links.service';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
@@ -203,11 +208,7 @@ function findMatch(
   return matches.sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 
-const DISCOGRAPHY_CLAIM_PREFIX = 'music:discography:';
-
-export function discographyClaimKey(artistId: number): string {
-  return `${DISCOGRAPHY_CLAIM_PREFIX}${artistId}`;
-}
+export { discographyClaimKey };
 
 // Spec 125, REQ-6 REQ-7 REQ-11 NFR-3 NFR-4 NFR-5
 @Injectable()
@@ -386,6 +387,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       {
         ownerIds: [userId],
       },
+      undefined,
+      {
+        source: MusicCatalogSource.MUSICBRAINZ,
+        sourceId: group.artistMbid,
+      },
     );
     return this.loadAlbum(id);
   }
@@ -422,9 +428,13 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       (await this.ensureArtist(
         await fromCatalog(this.catalog.artist(source, album.artistSourceId)),
       ));
-    const { id } = await this.createAlbum(artistId, album, {
-      ownerIds: [userId],
-    });
+    const { id } = await this.createAlbum(
+      artistId,
+      album,
+      { ownerIds: [userId] },
+      undefined,
+      { source, sourceId: album.artistSourceId },
+    );
     return this.loadAlbum(id);
   }
 
@@ -526,6 +536,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           ),
         ),
       },
+      { source, sourceId: detail.artistSourceId },
     );
     return this.loadAlbum(id);
   }
@@ -1462,6 +1473,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     content: CatalogAlbum,
     owners: { ownerIds: string[] } | { followersOf: number },
     apple?: AppleEditions,
+    artistRef?: { source: MusicCatalogSource; sourceId: string },
   ): Promise<{ id: number; created: boolean }> {
     // Spec 150, REQ-4
     const sameId = await this.findSameAlbumId(artistId, content);
@@ -1476,74 +1488,88 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     }
     const genreLinks = await this.ensureGenres(content.genres);
     try {
-      const albumId = await this.prisma.$transaction(async (tx) => {
-        const album = await tx.musicAlbum.create({
-          data: {
-            mbid: content.mbid,
-            source: content.source,
-            sourceId: content.sourceId,
-            sourceUrl: content.sourceUrl,
-            enrichedFrom: [],
-            artistId,
-            title: content.title,
-            primaryType: content.primaryType,
-            secondaryTypes: content.secondaryTypes,
-            firstReleaseDate: content.firstReleaseDate,
-            coverUrl: content.coverUrl,
-            coverOriginalUrl: content.coverOriginalUrl,
-            editionMbid: content.editionMbid,
-            barcode: content.barcode,
-            tracksSyncedAt: new Date(),
-            // Spec 154, REQ-1 REQ-2
-            compilation: content.compilation,
-            // Spec 154, REQ-12
-            creditedArtistsBackfilledAt: new Date(),
-            // Spec 128, NFR-6
-            metadataBackfilledAt: new Date(),
-            // Spec 139, NFR-3
-            disambiguationBackfilledAt: new Date(),
-            tracks: {
-              createMany: {
-                data: trackData(content.tracks),
-                skipDuplicates: true,
+      const write = (ownerArtistId: number) =>
+        this.prisma.$transaction(async (tx) => {
+          const album = await tx.musicAlbum.create({
+            data: {
+              mbid: content.mbid,
+              source: content.source,
+              sourceId: content.sourceId,
+              sourceUrl: content.sourceUrl,
+              enrichedFrom: [],
+              artistId: ownerArtistId,
+              title: content.title,
+              primaryType: content.primaryType,
+              secondaryTypes: content.secondaryTypes,
+              firstReleaseDate: content.firstReleaseDate,
+              coverUrl: content.coverUrl,
+              coverOriginalUrl: content.coverOriginalUrl,
+              editionMbid: content.editionMbid,
+              barcode: content.barcode,
+              tracksSyncedAt: new Date(),
+              // Spec 154, REQ-1 REQ-2
+              compilation: content.compilation,
+              // Spec 154, REQ-12
+              creditedArtistsBackfilledAt: new Date(),
+              // Spec 128, NFR-6
+              metadataBackfilledAt: new Date(),
+              // Spec 139, NFR-3
+              disambiguationBackfilledAt: new Date(),
+              tracks: {
+                createMany: {
+                  data: trackData(content.tracks),
+                  skipDuplicates: true,
+                },
               },
-            },
-            // Spec 148, REQ-5
-            genres: {
-              createMany: {
-                data: genreLinks.map((link) => ({
-                  ...link,
-                  ...(content.source === MusicCatalogSource.ITUNES && {
-                    fromApple: true,
-                  }),
-                })),
+              // Spec 148, REQ-5
+              genres: {
+                createMany: {
+                  data: genreLinks.map((link) => ({
+                    ...link,
+                    ...(content.source === MusicCatalogSource.ITUNES && {
+                      fromApple: true,
+                    }),
+                  })),
+                },
               },
+              // Spec 142, REQ-6 NFR-4
+              ...(apple && {
+                editionSourceId: apple.editionSourceId,
+                editions: { createMany: { data: apple.rows } },
+              }),
             },
-            // Spec 142, REQ-6 NFR-4
-            ...(apple && {
-              editionSourceId: apple.editionSourceId,
-              editions: { createMany: { data: apple.rows } },
-            }),
-          },
-          select: { id: true },
-        });
-        const userIds =
-          'ownerIds' in owners
-            ? owners.ownerIds
-            : (
-                await tx.userMusicArtist.findMany({
-                  where: { artistId: owners.followersOf },
-                  select: { userId: true },
-                })
-              ).map((row) => row.userId);
-        if (userIds.length) {
-          await tx.userMusicAlbum.createMany({
-            data: userIds.map((userId) => ({ userId, albumId: album.id })),
-            skipDuplicates: true,
+            select: { id: true },
           });
-        }
-        return album.id;
-      });
+          const userIds =
+            'ownerIds' in owners
+              ? owners.ownerIds
+              : (
+                  await tx.userMusicArtist.findMany({
+                    where: { artistId: owners.followersOf },
+                    select: { userId: true },
+                  })
+                ).map((row) => row.userId);
+          if (userIds.length) {
+            await tx.userMusicAlbum.createMany({
+              data: userIds.map((userId) => ({ userId, albumId: album.id })),
+              skipDuplicates: true,
+            });
+          }
+          return album.id;
+        });
+      let albumId: number;
+      try {
+        albumId = await write(artistId);
+      } catch (error) {
+        // Spec 168, NFR-4
+        if (!isForeignKeyViolation(error) || !artistRef) throw error;
+        const survivorId = await this.findArtistId(
+          artistRef.source,
+          artistRef.sourceId,
+        );
+        if (survivorId === null) throw error;
+        albumId = await write(survivorId);
+      }
       // Spec 154, REQ-11 REQ-12
       if (content.compilation) await this.trackArtists.link(albumId);
       // Spec 140, REQ-13; Spec 142, REQ-8

@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { MusicCatalogLinkReason, MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
@@ -10,28 +15,11 @@ import {
   sameAlbum,
   MatchableAlbum,
 } from './catalog/album-match';
-import { isVariousArtists } from '@/music-acquisition/library-path';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
+import { MusicArtistMergeService } from './music-artist-merge.service';
+import { isVariousArtistsArtist } from './various-artists-artist';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { isUniqueViolation, jsonStrings, yearOf } from './rows';
-
-const VARIOUS_ARTISTS_NAME = normalizeArtistName('Various Artists');
-
-function isVariousArtistsArtist(artist: {
-  name: string;
-  mbid: string | null;
-  catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
-}): boolean {
-  return (
-    isVariousArtists(artist.mbid) ||
-    normalizeArtistName(artist.name) === VARIOUS_ARTISTS_NAME ||
-    artist.catalogLinks.some(
-      (link) =>
-        link.source === MusicCatalogSource.MUSICBRAINZ &&
-        isVariousArtists(link.sourceId),
-    )
-  );
-}
 
 const MAX_CANDIDATES = 5;
 const MIN_MATCHING_ALBUMS = 2;
@@ -58,14 +46,20 @@ export function isCatalogNotFound(error: unknown): boolean {
 
 // Spec 140, REQ-9 REQ-11 NFR-5
 @Injectable()
-export class MusicCatalogLinkService {
+export class MusicCatalogLinkService implements OnModuleInit {
   private readonly logger = new Logger(MusicCatalogLinkService.name);
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalog: CatalogSourcesService,
     private readonly musicBrainz: MusicBrainzClient,
+    private readonly merges: MusicArtistMergeService,
   ) {}
+
+  // Spec 168, REQ-8
+  onModuleInit(): void {
+    this.merges.useLinker(this);
+  }
 
   async link(artistId: number): Promise<boolean> {
     const artist = await this.prisma.musicArtist.findUniqueOrThrow({
@@ -158,7 +152,8 @@ export class MusicCatalogLinkService {
         const known = await this.knownAlbums(artist, mbid);
         for (const source of pending) {
           try {
-            await this.linkByOverlap(artist, source, known);
+            if ((await this.linkByOverlap(artist, source, known)) === 'merged')
+              return true;
           } catch (error) {
             complete = false;
             this.logger.warn(
@@ -189,7 +184,8 @@ export class MusicCatalogLinkService {
       where: { id: artistId },
       select: { id: true, name: true, mbid: true, source: true },
     });
-    if (await this.isTaken(MusicCatalogSource.MUSICBRAINZ, mbid)) return;
+    if ((await this.isTaken(MusicCatalogSource.MUSICBRAINZ, mbid)) !== null)
+      return;
     await this.write(
       artist,
       MusicCatalogSource.MUSICBRAINZ,
@@ -239,7 +235,7 @@ export class MusicCatalogLinkService {
 
     if (pointing.length !== 1) return null;
     const [{ sourceId, sourceUrl }] = pointing;
-    if (await this.isTaken(MusicCatalogSource.MUSICBRAINZ, sourceId))
+    if ((await this.isTaken(MusicCatalogSource.MUSICBRAINZ, sourceId)) !== null)
       return null;
     await this.write(
       artist,
@@ -257,7 +253,7 @@ export class MusicCatalogLinkService {
     refs: CatalogUrlRef[],
   ): Promise<boolean> {
     for (const ref of refs.filter((candidate) => candidate.source === source)) {
-      if (await this.isTaken(source, ref.id)) {
+      if ((await this.isTaken(source, ref.id)) !== null) {
         this.logger.log(
           `Artist ${artist.id} (${artist.name}): ${source} ${ref.id} already belongs to another artist`,
         );
@@ -329,7 +325,7 @@ export class MusicCatalogLinkService {
     artist: LinkableArtist,
     source: MusicCatalogSource,
     known: MatchableAlbum[],
-  ): Promise<void> {
+  ): Promise<'merged' | void> {
     const label = `Artist ${artist.id} (${artist.name}): ${source}`;
     // Spec 142, REQ-22
     const required =
@@ -349,10 +345,41 @@ export class MusicCatalogLinkService {
       .slice(0, MAX_CANDIDATES);
 
     const passing: { sourceId: string; sourceUrl: string | null }[] = [];
+    const heldPassing: { sourceId: string; holderId: number }[] = [];
     for (const candidate of namesakes) {
-      if (await this.isTaken(source, candidate.sourceId)) continue;
+      const holderId = await this.isTaken(source, candidate.sourceId);
+      if (holderId !== null) {
+        if (
+          holderId !== artist.id &&
+          (await this.overlap(source, candidate.sourceId, known)) >= required
+        ) {
+          heldPassing.push({ sourceId: candidate.sourceId, holderId });
+        }
+        continue;
+      }
       if ((await this.overlap(source, candidate.sourceId, known)) >= required) {
         passing.push(candidate);
+      }
+    }
+
+    // Spec 168, REQ-1
+    if (passing.length === 0 && heldPassing.length === 1) {
+      const [{ sourceId, holderId }] = heldPassing;
+      const holder = await this.prisma.musicArtist.findUnique({
+        where: { id: holderId },
+        select: { name: true },
+      });
+      if (holder !== null && normalizeArtistName(holder.name) === name) {
+        const result = await this.merges.merge(
+          artist.id,
+          holderId,
+          `${source} ${sourceId} overlap`,
+        );
+        if (result.merged) return 'merged';
+      } else {
+        this.logger.log(
+          `${label} ${sourceId} already belongs to artist ${holderId} under another name, not merged`,
+        );
       }
     }
 
@@ -403,12 +430,12 @@ export class MusicCatalogLinkService {
   private async isTaken(
     source: MusicCatalogSource,
     sourceId: string,
-  ): Promise<boolean> {
+  ): Promise<number | null> {
     const link = await this.prisma.musicArtistCatalogLink.findUnique({
       where: { source_sourceId: { source, sourceId } },
       select: { artistId: true },
     });
-    return link !== null;
+    return link?.artistId ?? null;
   }
 
   private async write(

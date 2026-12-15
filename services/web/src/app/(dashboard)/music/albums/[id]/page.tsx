@@ -224,6 +224,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 {(album.source === "ITUNES" || album.source === "SPOTIFY") && (
                   <ReenrichAlbumButton
                     albumId={album.id}
+                    mbid={album.mbid}
                     hasFiledTracks={album.cleanableTrackCount > 0}
                     className="w-full"
                   />

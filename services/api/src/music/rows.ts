@@ -205,6 +205,13 @@ export function isUniqueViolation(error: unknown): boolean {
   );
 }
 
+export function isForeignKeyViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2003'
+  );
+}
+
 // Spec 128, REQ-12 NFR-6
 export async function ensureGenres(
   prisma: Pick<Prisma.TransactionClient, 'musicGenre'>,
