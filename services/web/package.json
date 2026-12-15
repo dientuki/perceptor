@@ -11,12 +11,12 @@
     "format": "biome format --write"
   },
   "dependencies": {
-    "@formatjs/intl-localematcher": "^0.10.3",
+    "@formatjs/intl-localematcher": "^0.10.4",
     "@fullcalendar/react": "^7.1.5",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.90.0",
     "negotiator": "^1.1.0",
-    "next": "16.5.0",
-    "next-intl": "^4.16.3",
+    "next": "16.5.1",
+    "next-intl": "^4.17.2",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
