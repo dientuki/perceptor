@@ -136,6 +136,11 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
   [ERROR_KEYS.MUSIC_TITLE_INVALID]:
     'The title must be between 1 and 512 characters.',
+  [ERROR_KEYS.MUSIC_TRACK_NOT_IN_ALBUM]:
+    'That track is not on this album; refresh the page.',
+  [ERROR_KEYS.MUSIC_ARTIST_NOT_IN_ALBUM]:
+    'That artist is not listed on this album; refresh the page.',
+  [ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG]: '"{name}" is too long.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
     'A folder with that name already exists in the library.',
   [ERROR_KEYS.MUSIC_RENAME_REFUSED]:

@@ -416,7 +416,6 @@ Comparación del 2026-12-14. Canciones sin coincidencia fuzzy (título normaliza
 - Nakaido Reichi/Serial Experiments Lain Soundtrack/12 Lain'S Theme (Reprise).mp3
 - Nakaido Reichi/Serial Experiments Lain Soundtrack/13 Jikuu no Kaze.mp3
 - Nakaido Reichi/Serial Experiments Lain Soundtrack/14 Kazoku no Syouzou.mp3
-- Nightstop/Pursuer/08 Drive-by Stalking (remastered) (feat. Tomas Scott).mp3
 - Nightstop/Superstars On My Stereo/01 Superstars On My Stereo (feat. Tomas Scott).mp3
 - Nightstop/Time Recoil OST/01 Opposing Force.mp3
 - Nightstop/Time Recoil OST/02 The More You Kill.mp3

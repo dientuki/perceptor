@@ -53,7 +53,7 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16; Spec 169, REQ-6
 export default function TrackList({
   tracks,
   owned,
@@ -116,6 +116,11 @@ export default function TrackList({
                     </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       {track.title}
+                      {track.titleEdited && (
+                        <div className="text-theme-sm text-gray-500 dark:text-gray-400">
+                          {track.catalogTitle}
+                        </div>
+                      )}
                       {track.artists.length > 0 ? (
                         <div className="text-theme-sm text-gray-500 dark:text-gray-400">
                           {track.artists.map((credit, index) => (

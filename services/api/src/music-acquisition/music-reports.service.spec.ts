@@ -111,6 +111,33 @@ describe('MusicReportsService', () => {
       });
     });
 
+    // This test exists because of the YouTube match and the filing (Spec 169, REQ-7): `music`
+    // scores candidates on the catalog title and artist, so a romaji override sent here makes
+    // every candidate score low and the track read no_match with no error anywhere.
+    describe('readable names', () => {
+      it('sends the catalog track title and artist names while overrides are set', async () => {
+        Object.assign(h.artist, { nameOverride: 'Toma Jin' });
+        Object.assign(h.tracks[0], {
+          titleOverride: 'Sougen no Kaze',
+          creditedArtists: [
+            { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+          ],
+          artistCredit: 'Seal',
+        });
+        h.album.compilation = true;
+
+        const details = await h.reports.details(row().id);
+
+        expect(details.trackTitle).toBe('Track 1');
+        expect(details.artistName).toBe('Seal');
+
+        h.album.compilation = false;
+        expect((await h.reports.details(row().id)).artistName).toBe(
+          'Soda Stereo',
+        );
+      });
+    });
+
     // Spec 154, REQ-10
     it.each<[string, unknown, string | null, string]>([
       [

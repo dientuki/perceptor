@@ -17,6 +17,10 @@ import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
 import { toMusicTrack } from '@/music/rows';
 import { effectiveAlbumTitle } from '@/music/album-title';
+import {
+  effectiveArtistName,
+  effectiveTrackTitle,
+} from '@/music/readable-names';
 import { MusicTrack } from '@/music/entities/music-track.entity';
 import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
 import {
@@ -1561,6 +1565,7 @@ export class MusicAcquisitionService {
           discNumber: true,
           position: true,
           title: true,
+          titleOverride: true,
           durationMs: true,
         },
       }),
@@ -1595,7 +1600,7 @@ export class MusicAcquisitionService {
       where: {
         id: { in: [...new Set(albums.map((album) => album.artistId))] },
       },
-      select: { id: true, name: true },
+      select: { id: true, name: true, nameOverride: true },
     });
 
     // Spec 144, REQ-17
@@ -1606,7 +1611,8 @@ export class MusicAcquisitionService {
       ]),
     );
     const artistName = new Map(
-      artists.map((artist) => [artist.id, artist.name]),
+      // Spec 169, REQ-6
+      artists.map((artist) => [artist.id, effectiveArtistName(artist)]),
     );
     const owned = new Set(owners.map((owner) => owner.albumId));
     const order = new Map(sourceIds.map((id, index) => [id, index]));
@@ -1629,7 +1635,10 @@ export class MusicAcquisitionService {
               : undefined,
             album,
             artistName: artistName.get(album.artistId) ?? '',
-            tracks: tracks.filter((track) => track.albumId === album.id),
+            tracks: tracks
+              .filter((track) => track.albumId === album.id)
+              // Spec 169, REQ-6
+              .map((track) => ({ ...track, title: effectiveTrackTitle(track) })),
             rows: rows.filter((row) => row.mediaSourceId === source.id),
             owned: owned.has(album.id),
             compressionEnabled: settings['compression_enabled'] !== 'false',
@@ -2311,6 +2320,7 @@ export class MusicAcquisitionService {
         discNumber: true,
         position: true,
         title: true,
+        titleOverride: true,
       },
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
     });

@@ -1696,3 +1696,23 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   groups; *Various Artists* groups merge directly, any other pair only through `link()`.
 - **`createAlbum`** takes an optional `artistRef` and retries once on a `P2003` through `findArtistId`;
   the Spotify numeric-artist path and `createFollowed` pass none and rethrow.
+
+## Readable music names (`169-music-readable-track-titles`)
+
+- **Effective vs catalog, for tracks and artists.** `MusicTrack.titleOverride` and
+  `MusicArtist.nameOverride` follow `144` 0.2.0's album pattern. `src/music/readable-names.ts`
+  (`isJapanese`, `effectiveTrackTitle`, `effectiveArtistName`, `effectiveArtistCredit`) and `rows.ts`
+  return the effective value in `title`/`name`/`artistCredit` and the raw one in
+  `catalogTitle`/`catalogName`. Every matcher keeps reading the raw columns: YouTube and torrent search,
+  enrichment, the 142/148 match, 150 dedup, `MusicTrackDownloadDetails`, the 129/161 resolvers. Never
+  read an override in one of them.
+- **Converter.** `music-readable-names.service.ts` (`propose`, `save`) uses `romaji.ts` (wanakana plus
+  kuromoji with IPADIC, `japanese-tokenizer.ts`). The tokenizer is rebuilt on every call and never
+  cached (about 87 MB of heap), and never built when nothing is Japanese. Word splitting is
+  best-effort, so the owner reviews before saving. `藤間仁` reads `Touma Hitoshi`: the dictionary
+  decides, the review fixes it.
+- **Save.** All or nothing under `lockAlbum` and `MusicRetagService.busyReason`. A changed title or a
+  renamed artist marks the albums with a filed, non-adopted track through `oweRetag`
+  (`music-acquisition/owed-retag.ts`, shared with `168`'s merge, which also carries `nameOverride` to
+  the survivor when it has none). Filed files get tags only, never a rename; tracks filed afterwards
+  use the effective names in tags, stems and a new album folder.

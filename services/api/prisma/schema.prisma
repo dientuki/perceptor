@@ -904,6 +904,8 @@ model MusicArtist {
   source                 MusicCatalogSource @default(MUSICBRAINZ)
   catalogLinksCheckedAt  DateTime?
   name                   String             @db.VarChar(512)
+  // Spec 169, Data Model Changes
+  nameOverride           String?            @db.VarChar(512)
   sortName               String             @db.VarChar(512)
   disambiguation         String?            @db.VarChar(512)
   artistType             String?            @db.VarChar(50)
@@ -1043,6 +1045,8 @@ model MusicTrack {
   discNumber              Int
   position                Int
   title                   String      @db.VarChar(1024)
+  // Spec 169, Data Model Changes
+  titleOverride           String?     @db.VarChar(1024)
   durationMs              Int?
   // Spec 126, REQ-1 REQ-6
   status                  MediaStatus @default(MISSING)

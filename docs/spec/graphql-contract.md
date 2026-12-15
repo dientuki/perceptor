@@ -5339,3 +5339,32 @@ Full SDL and error table: `docs/spec/features/167-music-musicbrainz-link/spec.md
   "taken"; no fit never forgets a stored match.
 - `web` builds the prefilled link from the existing `MusicAlbum.mbid`. `worker` and `music` read
   nothing new.
+
+## 169 — Readable music track titles and artist names
+
+Full SDL and error table: `docs/spec/features/169-music-readable-track-titles/spec.md` § GraphQL Contract Delta.
+
+- `MusicTrack.title` and `MusicArtist.name` now return the **effective** value (the hand one when
+  set, else the catalog's), as `MusicAlbum.title` has since `144` 0.2.0. New read-only fields:
+  `MusicTrack.catalogTitle`/`titleEdited`, `MusicArtist.catalogName`/`nameEdited`,
+  `MusicAlbum.hasJapaneseNames`. `MusicTrack.artistCredit` and each track artist's `name` are the
+  effective ones too.
+- `musicReadableNames(albumId: Int!): MusicReadableNames!` proposes a romaji value for each
+  Japanese track title and artist name, writes nothing, and calls no outside service.
+- `setMusicReadableNames(albumId, tracks: [MusicReadableTrackInput!]!, artists:
+  [MusicReadableArtistInput!]!): MusicAlbum!` saves the owner's reviewed values. Null, empty or
+  equal to the catalog value removes the readable one. All or nothing.
+- New keys:
+
+  | Key | Exception | What `web` does |
+  | :-- | :-- | :-- |
+  | `error.music.track_not_in_album` | `BadRequestException`, `{ trackId }` | Shows it in the table, rows kept as edited |
+  | `error.music.artist_not_in_album` | `BadRequestException`, `{ artistId }` | Same |
+  | `error.music.readable_name_too_long` | `BadRequestException`, `{ name }` | Same |
+
+  A busy album (clean, retag, edition switch, rename) answers `144`'s existing
+  `error.music.retag_busy`.
+- Frozen points: every matcher (YouTube and torrent search, enrichment, catalog match, dedup,
+  `MusicTrackDownloadDetails`) keeps the catalog value, so `web` sends `catalogName`, never `name`,
+  to a torrent search. An already filed file gets its tags rewritten by the owed retag and is never
+  renamed. `worker` and `music` read nothing new.

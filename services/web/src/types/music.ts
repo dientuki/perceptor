@@ -101,6 +101,9 @@ export interface MusicTrack {
   discNumber: number;
   position: number;
   title: string;
+  // Spec 169, REQ-4 REQ-6
+  catalogTitle: string;
+  titleEdited: boolean;
   durationMs: number | null;
   // Spec 126, REQ-1
   status: string;
@@ -166,6 +169,9 @@ export interface MusicArtistAppearance {
 }
 
 export interface MusicArtist extends MusicArtistSummary {
+  // Spec 169, REQ-4 REQ-6
+  catalogName: string;
+  nameEdited: boolean;
   source: MusicCatalogSource;
   catalogLinks: MusicCatalogLink[];
   genres: string[];
@@ -269,6 +275,10 @@ export interface MusicAlbumClean {
 }
 
 export interface MusicAlbum extends MusicAlbumSummary {
+  // Spec 169, REQ-6
+  artist: { id: string; name: string; catalogName: string };
+  // Spec 169, REQ-2
+  hasJapaneseNames: boolean;
   firstReleaseDate: string | null;
   // Spec 155, REQ-1 REQ-3
   autoAcquire: boolean;
@@ -364,6 +374,43 @@ export type MusicAlbumRetagResult = { success: true } | MusicActionError;
 
 // Spec 144, REQ-16
 export type MusicAlbumTitleResult = { success: true } | MusicActionError;
+
+// Spec 169, REQ-3
+export interface MusicReadableTrackProposal {
+  trackId: number;
+  discNumber: number;
+  position: number;
+  catalogTitle: string;
+  proposedTitle: string;
+}
+
+export interface MusicReadableArtistProposal {
+  artistId: number;
+  catalogName: string;
+  proposedName: string;
+}
+
+export interface MusicReadableNames {
+  tracks: MusicReadableTrackProposal[];
+  artists: MusicReadableArtistProposal[];
+}
+
+// Spec 169, REQ-4
+export interface MusicReadableTrackInput {
+  trackId: number;
+  title: string | null;
+}
+
+export interface MusicReadableArtistInput {
+  artistId: number;
+  name: string | null;
+}
+
+export type MusicReadableNamesResult =
+  | { names: MusicReadableNames }
+  | MusicActionError;
+
+export type MusicReadableNamesSaveResult = { success: true } | MusicActionError;
 
 // Spec 146, REQ-1 REQ-2 REQ-11
 export type MusicAlbumCleanResult = { success: true } | MusicActionError;

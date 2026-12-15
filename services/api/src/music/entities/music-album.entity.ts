@@ -38,6 +38,13 @@ export class MusicAlbum {
   })
   titleEdited: boolean;
 
+  // Spec 169, REQ-2
+  @Field(() => Boolean, {
+    description:
+      "REQ-2: a track title or a credited artist's name of this album is Japanese.",
+  })
+  hasJapaneseNames?: boolean;
+
   artistId: number;
 
   @Field(() => String, { nullable: true })

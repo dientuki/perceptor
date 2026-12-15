@@ -3,6 +3,10 @@ import { lstat, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { effectiveAlbumTitle } from '@/music/album-title';
+import {
+  effectiveArtistName,
+  effectiveTrackTitle,
+} from '@/music/readable-names';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SettingsService } from '@/settings/settings.service';
 import { MUSIC_LIBRARY_LAYOUTS } from '@/settings/settings.catalog';
@@ -26,6 +30,7 @@ export type LibraryTrack = {
   discNumber: number;
   position: number;
   title: string;
+  titleOverride?: string | null;
 };
 
 export type TrackPlacement = {
@@ -72,7 +77,7 @@ export class MusicLibraryPathsService {
         titleOverride: true,
         firstReleaseDate: true,
         compilation: true,
-        artist: { select: { name: true } },
+        artist: { select: { name: true, nameOverride: true } },
       },
     });
     if (album.libraryFolder !== null) return album.libraryFolder;
@@ -80,7 +85,8 @@ export class MusicLibraryPathsService {
     const map = await this.settings.getMap();
     const computed = albumFolder({
       layout: this.layoutFrom(map),
-      artistName: album.artist.name,
+      // Spec 169, REQ-9
+      artistName: effectiveArtistName(album.artist),
       compilation: album.compilation,
       // Spec 144, REQ-17 AC-20
       albumTitle: effectiveAlbumTitle(album),
@@ -105,7 +111,7 @@ export class MusicLibraryPathsService {
         libraryFolder: true,
         firstReleaseDate: true,
         compilation: true,
-        artist: { select: { name: true } },
+        artist: { select: { name: true, nameOverride: true } },
       },
     });
     if (album.libraryFolder === null) return null;
@@ -114,7 +120,8 @@ export class MusicLibraryPathsService {
     const map = await this.settings.getMap();
     const computed = albumFolder({
       layout: this.layoutFrom(map),
-      artistName: album.artist.name,
+      // Spec 169, REQ-9
+      artistName: effectiveArtistName(album.artist),
       compilation: album.compilation,
       albumTitle: title,
       year: yearOf(album.firstReleaseDate),
@@ -161,7 +168,11 @@ export class MusicLibraryPathsService {
   ): Promise<TrackPlacement> {
     const map = await this.settings.getMap();
     const numbering = await this.numbering(track, this.layoutFrom(map));
-    const stem = trackStem({ ...numbering, title: track.title });
+    const stem = trackStem({
+      ...numbering,
+      // Spec 169, REQ-6
+      title: effectiveTrackTitle(track),
+    });
     const relativeStem = posix.join(folder, stem);
     return {
       relativeStem,

@@ -319,6 +319,9 @@
       "rename_refused": "No se pudo renombrar la carpeta del álbum; no se cambió nada.",
       "rename_failed": "No se pudo renombrar la carpeta del álbum.",
       "retag_running": "Ya se están actualizando las etiquetas de este álbum.",
+      "track_not_in_album": "Ese tema no es de este álbum; actualizá la página.",
+      "artist_not_in_album": "Ese artista no figura en este álbum; actualizá la página.",
+      "readable_name_too_long": "«{name}» quedó demasiado largo.",
       "retag_busy": "Hay pistas de este álbum en proceso. Esperá a que terminen para actualizar las etiquetas.",
       "retag_unwritable": "No se pudo escribir el archivo.",
       "retag_audio_changed": "El audio del archivo cambió al escribir las etiquetas; revisalo a mano.",
@@ -1925,6 +1928,20 @@
       "DISCOGS": "Discogs",
       "ITUNES": "Apple Music",
       "SPOTIFY": "Spotify"
+    },
+    "readableNames": {
+      "button": "Convertir a legible",
+      "title": "Nombres legibles",
+      "body": "Revisá los nombres legibles propuestos. Reemplazan a los del catálogo en Perceptor y en las etiquetas de los archivos; los valores del catálogo se conservan y se recuperan vaciando el campo.",
+      "loading": "Buscando nombres para convertir...",
+      "empty": "No hay nada para convertir en este álbum.",
+      "tracks": "Temas",
+      "artists": "Artistas",
+      "trackInput": "Título legible de {title}",
+      "artistInput": "Nombre legible de {name}",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando..."
     },
     "retag": {
       "button": "Actualizar etiquetas",

@@ -319,6 +319,9 @@
       "rename_refused": "The album folder could not be renamed; nothing was changed.",
       "rename_failed": "The album folder could not be renamed.",
       "retag_running": "The tags of this album are already being updated.",
+      "track_not_in_album": "That track is not on this album; reload the page.",
+      "artist_not_in_album": "That artist is not listed on this album; reload the page.",
+      "readable_name_too_long": "\"{name}\" became too long.",
       "retag_busy": "Some tracks of this album are still being processed. Wait for them to finish before updating the tags.",
       "retag_unwritable": "The file could not be written.",
       "retag_audio_changed": "The file's audio changed while writing the tags; check it by hand.",
@@ -1925,6 +1928,20 @@
       "DISCOGS": "Discogs",
       "ITUNES": "Apple Music",
       "SPOTIFY": "Spotify"
+    },
+    "readableNames": {
+      "button": "Make readable",
+      "title": "Readable names",
+      "body": "Review the proposed readable names. They replace the catalog's in Perceptor and in the tags of the files; the catalog values are kept and can be restored by emptying a field.",
+      "loading": "Looking for names to convert...",
+      "empty": "There is nothing to convert on this album.",
+      "tracks": "Tracks",
+      "artists": "Artists",
+      "trackInput": "Readable title of {title}",
+      "artistInput": "Readable name of {name}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving..."
     },
     "retag": {
       "button": "Update tags",

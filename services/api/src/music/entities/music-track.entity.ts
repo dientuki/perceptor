@@ -80,6 +80,17 @@ export class MusicTrack {
 
   filePath?: string | null;
 
+  // Spec 169, REQ-4
+  @Field({
+    description: "The catalog's title, whatever the readable title says.",
+  })
+  catalogTitle: string;
+
+  @Field(() => Boolean, {
+    description: 'True while the track has a readable title (REQ-4).',
+  })
+  titleEdited: boolean;
+
   // Spec 154, REQ-10
   @Field(() => [MusicTrackArtist], {
     description:

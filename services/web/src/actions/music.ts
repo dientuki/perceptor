@@ -43,6 +43,11 @@ import type {
   MusicLibraryPage,
   MusicLibraryView,
   MusicNewRelease,
+  MusicReadableArtistInput,
+  MusicReadableNames,
+  MusicReadableNamesResult,
+  MusicReadableNamesSaveResult,
+  MusicReadableTrackInput,
   MusicNewReleasesResult,
   MusicRemovalResult,
   MusicSearchOutcome,
@@ -78,6 +83,8 @@ const TRACK_FIELDS = `
   discNumber
   position
   title
+  catalogTitle
+  titleEdited
   durationMs
   status
   youtubeVideoId
@@ -231,6 +238,8 @@ const MUSIC_ARTIST_QUERY = `
       id
       mbid
       name
+      catalogName
+      nameEdited
       disambiguation
       artistType
       country
@@ -273,6 +282,8 @@ const MUSIC_ALBUM_QUERY = `
   query MusicAlbum($id: Int!) {
     musicAlbum(id: $id) {
       ${ALBUM_SUMMARY_FIELDS}
+      artist { catalogName }
+      hasJapaneseNames
       firstReleaseDate
       autoAcquire
       isNewRelease
@@ -505,6 +516,39 @@ const SET_MUSIC_ALBUM_TITLE_MUTATION = `
     setMusicAlbumTitle(albumId: $albumId, title: $title) {
       id
       title
+    }
+  }
+`;
+
+// Spec 169, REQ-3
+const MUSIC_READABLE_NAMES_QUERY = `
+  query MusicReadableNames($albumId: Int!) {
+    musicReadableNames(albumId: $albumId) {
+      tracks {
+        trackId
+        discNumber
+        position
+        catalogTitle
+        proposedTitle
+      }
+      artists {
+        artistId
+        catalogName
+        proposedName
+      }
+    }
+  }
+`;
+
+// Spec 169, REQ-4
+const SET_MUSIC_READABLE_NAMES_MUTATION = `
+  mutation SetMusicReadableNames(
+    $albumId: Int!
+    $tracks: [MusicReadableTrackInput!]!
+    $artists: [MusicReadableArtistInput!]!
+  ) {
+    setMusicReadableNames(albumId: $albumId, tracks: $tracks, artists: $artists) {
+      id
     }
   }
 `;
@@ -1002,6 +1046,37 @@ export async function setMusicAlbumTitleAction(
   }>(SET_MUSIC_ALBUM_TITLE_MUTATION, { albumId: Number(albumId), title });
   if ("error" in result) return result;
   if (!result.data.setMusicAlbumTitle) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
+}
+
+// Spec 169, REQ-3
+export async function getMusicReadableNamesAction(
+  albumId: string,
+): Promise<MusicReadableNamesResult> {
+  const result = await runMutation<{
+    musicReadableNames: MusicReadableNames | null;
+  }>(MUSIC_READABLE_NAMES_QUERY, { albumId: Number(albumId) });
+  if ("error" in result) return result;
+  if (!result.data.musicReadableNames) return connectionFailed();
+  return { names: result.data.musicReadableNames };
+}
+
+// Spec 169, REQ-4
+export async function setMusicReadableNamesAction(
+  albumId: string,
+  tracks: MusicReadableTrackInput[],
+  artists: MusicReadableArtistInput[],
+): Promise<MusicReadableNamesSaveResult> {
+  const result = await runMutation<{
+    setMusicReadableNames: { id: number } | null;
+  }>(SET_MUSIC_READABLE_NAMES_MUTATION, {
+    albumId: Number(albumId),
+    tracks,
+    artists,
+  });
+  if ("error" in result) return result;
+  if (!result.data.setMusicReadableNames) return connectionFailed();
   revalidatePath("/music", "layout");
   return { success: true };
 }

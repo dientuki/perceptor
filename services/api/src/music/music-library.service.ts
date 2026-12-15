@@ -1,4 +1,9 @@
 import {
+  effectiveArtistName,
+  effectiveTrackTitle,
+  isJapanese,
+} from './readable-names';
+import {
   ConflictException,
   Injectable,
   Logger,
@@ -1132,6 +1137,39 @@ export class MusicLibraryService {
     return rows.map(toMusicAlbum);
   }
 
+  // Spec 169, REQ-2
+  async hasJapaneseNames(albumId: number): Promise<boolean> {
+    const album = await this.prisma.musicAlbum.findUnique({
+      where: { id: albumId },
+      select: {
+        artist: { select: { name: true, nameOverride: true } },
+        tracks: {
+          select: {
+            title: true,
+            titleOverride: true,
+            trackArtists: {
+              select: {
+                artist: { select: { name: true, nameOverride: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!album) return false;
+    return (
+      isJapanese(effectiveArtistName(album.artist)) ||
+      album.tracks.some(
+        (track) =>
+          isJapanese(effectiveTrackTitle(track)) ||
+          track.trackArtists.some(
+            (link) =>
+              link.artist && isJapanese(effectiveArtistName(link.artist)),
+          ),
+      )
+    );
+  }
+
   async tracksOf(albumId: number): Promise<MusicTrack[]> {
     const rows = await this.prisma.musicTrack.findMany({
       where: { albumId },
@@ -1333,7 +1371,7 @@ export class MusicLibraryService {
         titleOverride: true,
         firstReleaseDate: true,
         status: true,
-        artist: { select: { id: true, name: true } },
+        artist: { select: { id: true, name: true, nameOverride: true } },
         users: { where: { userId }, select: { userId: true } },
       },
     });
@@ -1342,7 +1380,8 @@ export class MusicLibraryService {
       ...album,
       title: effectiveAlbumTitle({ title: album.title, titleOverride }),
       artistId: artist.id,
-      artistName: artist.name,
+      // Spec 169, REQ-6
+      artistName: effectiveArtistName(artist),
       inLibrary: users.length > 0,
     }));
   }

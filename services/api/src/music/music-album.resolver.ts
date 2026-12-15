@@ -38,6 +38,12 @@ export class MusicAlbumResolver {
     );
   }
 
+  // Spec 169, REQ-2
+  @ResolveField(() => Boolean)
+  async hasJapaneseNames(@Parent() album: MusicAlbum) {
+    return this.library.hasJapaneseNames(album.id);
+  }
+
   @ResolveField(() => MusicArtist)
   async artist(@Parent() album: MusicAlbum) {
     return this.library.artistOf(album.artistId);

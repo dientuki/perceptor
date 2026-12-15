@@ -28,6 +28,17 @@ export class MusicArtist {
   @Field()
   name: string;
 
+  // Spec 169, REQ-4
+  @Field({
+    description: "The catalog's name, whatever the readable name says.",
+  })
+  catalogName: string;
+
+  @Field(() => Boolean, {
+    description: 'True while the artist has a readable name (REQ-4).',
+  })
+  nameEdited: boolean;
+
   @Field(() => String, { nullable: true })
   disambiguation: string | null;
 
