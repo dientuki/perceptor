@@ -100,6 +100,9 @@ export const ERROR_KEYS = {
   MUSIC_RETAG_FAILED: 'error.music.retag_failed',
   MUSIC_RETAG_INTERRUPTED: 'error.music.retag_interrupted',
   MUSIC_TITLE_INVALID: 'error.music.title_invalid',
+  MUSIC_TRACK_NOT_IN_ALBUM: 'error.music.track_not_in_album',
+  MUSIC_ARTIST_NOT_IN_ALBUM: 'error.music.artist_not_in_album',
+  MUSIC_READABLE_NAME_TOO_LONG: 'error.music.readable_name_too_long',
   MUSIC_RENAME_TARGET_EXISTS: 'error.music.rename_target_exists',
   MUSIC_RENAME_REFUSED: 'error.music.rename_refused',
   MUSIC_RENAME_FAILED: 'error.music.rename_failed',
@@ -140,6 +143,9 @@ export const ERROR_KEYS = {
   // Spec 131
   MUSIC_ALBUM_SOURCE_BUSY: 'error.music.album_source_busy',
   MUSIC_ALBUM_TORRENT_ACTIVE: 'error.music.album_torrent_active',
+  // Spec 170
+  MUSIC_TRACK_REPLACE_REQUIRED: 'error.music.track_replace_required',
+  MUSIC_ALBUM_UPLOAD_OPEN: 'error.music.album_upload_open',
   // Spec 132
   MUSIC_ALBUMS_REQUIRED: 'error.music.albums_required',
   MUSIC_ALBUMS_SOURCE_BUSY: 'error.music.albums_source_busy',

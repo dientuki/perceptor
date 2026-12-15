@@ -17,6 +17,10 @@ import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
 import { toMusicTrack } from '@/music/rows';
 import { effectiveAlbumTitle } from '@/music/album-title';
+import {
+  effectiveArtistName,
+  effectiveTrackTitle,
+} from '@/music/readable-names';
 import { MusicTrack } from '@/music/entities/music-track.entity';
 import { MusicTrackCandidate } from './entities/music-track-candidate.entity';
 import {
@@ -53,6 +57,10 @@ import {
 } from './music-torrent-cleanup.service';
 
 import { hasOpenClean } from './clean-run';
+import {
+  createTrackReplaceRun,
+  enqueueTrackReplaceItems,
+} from './music-track-replace';
 import { MusicFilingHoldService } from './music-filing-hold.service';
 import { MusicDiscVideoService } from './music-disc-video.service';
 import {
@@ -417,6 +425,7 @@ export class MusicAcquisitionService {
     trackId: number,
     youtube: string,
     userId: string,
+    force = false,
   ): Promise<MusicTrack> {
     await this.capabilities.assertMusicEnabled();
     const track = await this.ownedTrack(trackId, userId);
@@ -430,50 +439,59 @@ export class MusicAcquisitionService {
     const matched =
       track.youtubeVideoId !== null ||
       candidateCount > 0 ||
+      // Spec 170, REQ-9
+      track.filePath !== null ||
       MATCHED_STATUSES.includes(track.status);
     if (!matched) throw i18nError.badRequest(ERROR_KEYS.MUSIC_NOT_MATCHED_YET);
 
-    const { superseded, rowId } = await this.prisma.$transaction(async (tx) => {
-      await this.lockAlbum(tx, track.albumId);
-      await this.assertNotRetagging(tx, track.albumId);
-      await this.assertNotCleaning(tx, track.albumId);
-      await this.assertNoActiveTorrent(tx, track.albumId);
-      const sourceId = await this.findOrCreateSource(tx, track.albumId);
-      const live = await tx.musicTrackDownload.findMany({
-        where: { trackId, discardedAt: null },
-        select: CONVERSION_SELECT,
-      });
-      if (live.length > 0) {
-        await tx.musicTrackDownload.updateMany({
-          where: { id: { in: live.map((row) => row.id) } },
-          data: { discardedAt: new Date() },
+    const { superseded, rowId, cleanRun } = await this.prisma.$transaction(
+      async (tx) => {
+        await this.lockAlbum(tx, track.albumId);
+        await this.assertNotRetagging(tx, track.albumId);
+        await this.assertNotCleaning(tx, track.albumId);
+        await this.assertNoActiveTorrent(tx, track.albumId);
+        // Spec 170, REQ-9
+        const held = await tx.musicTrack.findUnique({
+          where: { id: trackId },
+          select: { filePath: true },
         });
-      }
-      await tx.musicTrack.update({
-        where: { id: trackId },
-        data: {
-          youtubeVideoId: videoId,
-          youtubeChosenByUser: true,
-          youtubeFromPlaylist: false,
-          // Spec 162, REQ-9
-          youtubeSegmentStartMs: null,
-          youtubeSegmentEndMs: null,
-        },
-      });
-      const row = await tx.musicTrackDownload.create({
-        data: { mediaSourceId: sourceId, trackId, status: 'QUEUED', videoId },
-        select: { id: true },
-      });
-      return { superseded: live, rowId: row.id };
-    });
+        const replacing = held?.filePath != null;
+        if (replacing && !force) {
+          throw i18nError.conflict(ERROR_KEYS.MUSIC_TRACK_REPLACE_REQUIRED);
+        }
+        const sourceId = await this.findOrCreateSource(tx, track.albumId);
+        const live = await this.supersedeTrackRows(tx, trackId);
+        await tx.musicTrack.update({
+          where: { id: trackId },
+          data: {
+            youtubeVideoId: videoId,
+            youtubeChosenByUser: true,
+            youtubeFromPlaylist: false,
+            // Spec 162, REQ-9
+            youtubeSegmentStartMs: null,
+            youtubeSegmentEndMs: null,
+          },
+        });
+        const row = await tx.musicTrackDownload.create({
+          data: { mediaSourceId: sourceId, trackId, status: 'QUEUED', videoId },
+          select: { id: true },
+        });
+        // Spec 170, REQ-9
+        const cleanRun = replacing
+          ? await createTrackReplaceRun(tx, {
+              albumId: track.albumId,
+              trackId,
+              userId,
+              replaceSourceId: sourceId,
+            })
+          : null;
+        return { superseded: live, rowId: row.id, cleanRun };
+      },
+    );
 
-    for (const old of superseded) {
-      await this.stopRow(old.id, old.status, old.discVideoDownloadId != null);
-      await this.stopConversion(old);
-      await this.stopFiling(old);
-    }
-    await this.settleDiscVideos(superseded);
+    await this.settleSupersededRows(superseded);
     await this.queue.enqueue(rowId);
+    await enqueueTrackReplaceItems(this.convertQueue, cleanRun, this.logger);
     await this.titleStatus.recomputeMusicTrack(trackId);
 
     return toMusicTrack(
@@ -775,6 +793,12 @@ export class MusicAcquisitionService {
       return this.download(source.id, userId);
     if (await this.retryConversion(id, source))
       return this.download(source.id, userId);
+    // Spec 170, REQ-13
+    const owner = await this.prisma.mediaSource.findUnique({
+      where: { id: source.id },
+      select: { musicTrackId: true },
+    });
+    if (owner?.musicTrackId != null) return this.download(source.id, userId);
     // Spec 162, REQ-10
     if (await this.retryDiscVideoRow(id, source))
       return this.download(source.id, userId);
@@ -912,9 +936,17 @@ export class MusicAcquisitionService {
   async activeSource(
     client: Tx | PrismaService,
     albumId: number,
+    // Spec 170, REQ-10
+    albumSourcesOnly = false,
   ): Promise<ActiveMusicSource | null> {
     const row = await client.musicTrackDownload.findFirst({
-      where: { ...ACTIVE_ROW_WHERE, mediaSource: { musicAlbumId: albumId } },
+      where: {
+        ...ACTIVE_ROW_WHERE,
+        mediaSource: {
+          musicAlbumId: albumId,
+          ...(albumSourcesOnly ? { musicTrackId: null } : {}),
+        },
+      },
       select: { mediaSourceId: true },
       orderBy: { id: 'asc' },
     });
@@ -937,7 +969,7 @@ export class MusicAcquisitionService {
     client: Tx | PrismaService,
     albumId: number,
   ): Promise<boolean> {
-    const active = await this.activeSource(client, albumId);
+    const active = await this.activeSource(client, albumId, true);
     return active !== null && active.kind !== MUSIC_SOURCE_KIND;
   }
 
@@ -949,6 +981,48 @@ export class MusicAcquisitionService {
     if (await this.hasActiveTorrent(client, albumId)) {
       throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE);
     }
+  }
+
+  // Spec 170, REQ-9
+  async supersedeTrackRows(tx: Tx, trackId: number): Promise<ConversionRow[]> {
+    const live = await tx.musicTrackDownload.findMany({
+      where: { trackId, discardedAt: null },
+      select: CONVERSION_SELECT,
+    });
+    if (live.length > 0) {
+      await tx.musicTrackDownload.updateMany({
+        where: { id: { in: live.map((row) => row.id) } },
+        data: { discardedAt: new Date() },
+      });
+    }
+    return live;
+  }
+
+  // Spec 170, REQ-9
+  async settleSupersededRows(live: ConversionRow[]): Promise<void> {
+    for (const old of live) {
+      await this.stopRow(old.id, old.status, old.discVideoDownloadId != null);
+      await this.stopConversion(old);
+      await this.stopFiling(old);
+    }
+    await this.settleDiscVideos(live);
+  }
+
+  // Spec 170, REQ-11
+  async assertNoOpenAlbumUpload(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<void> {
+    const open = await client.mediaSource.findFirst({
+      where: {
+        musicAlbumId: albumId,
+        musicTrackId: null,
+        kind: 'LOCAL_FOLDER',
+        status: 'PENDING',
+      },
+      select: { id: true },
+    });
+    if (open) throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_UPLOAD_OPEN);
   }
 
   private async hasSource(
@@ -1561,6 +1635,7 @@ export class MusicAcquisitionService {
           discNumber: true,
           position: true,
           title: true,
+          titleOverride: true,
           durationMs: true,
         },
       }),
@@ -1595,7 +1670,7 @@ export class MusicAcquisitionService {
       where: {
         id: { in: [...new Set(albums.map((album) => album.artistId))] },
       },
-      select: { id: true, name: true },
+      select: { id: true, name: true, nameOverride: true },
     });
 
     // Spec 144, REQ-17
@@ -1606,7 +1681,8 @@ export class MusicAcquisitionService {
       ]),
     );
     const artistName = new Map(
-      artists.map((artist) => [artist.id, artist.name]),
+      // Spec 169, REQ-6
+      artists.map((artist) => [artist.id, effectiveArtistName(artist)]),
     );
     const owned = new Set(owners.map((owner) => owner.albumId));
     const order = new Map(sourceIds.map((id, index) => [id, index]));
@@ -1629,7 +1705,13 @@ export class MusicAcquisitionService {
               : undefined,
             album,
             artistName: artistName.get(album.artistId) ?? '',
-            tracks: tracks.filter((track) => track.albumId === album.id),
+            tracks: tracks
+              .filter((track) => track.albumId === album.id)
+              // Spec 169, REQ-6
+              .map((track) => ({
+                ...track,
+                title: effectiveTrackTitle(track),
+              })),
             rows: rows.filter((row) => row.mediaSourceId === source.id),
             owned: owned.has(album.id),
             compressionEnabled: settings['compression_enabled'] !== 'false',
@@ -2311,6 +2393,7 @@ export class MusicAcquisitionService {
         discNumber: true,
         position: true,
         title: true,
+        titleOverride: true,
       },
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
     });

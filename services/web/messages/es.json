@@ -319,6 +319,9 @@
       "rename_refused": "No se pudo renombrar la carpeta del álbum; no se cambió nada.",
       "rename_failed": "No se pudo renombrar la carpeta del álbum.",
       "retag_running": "Ya se están actualizando las etiquetas de este álbum.",
+      "track_not_in_album": "Ese tema no es de este álbum; actualizá la página.",
+      "artist_not_in_album": "Ese artista no figura en este álbum; actualizá la página.",
+      "readable_name_too_long": "«{name}» quedó demasiado largo.",
       "retag_busy": "Hay pistas de este álbum en proceso. Esperá a que terminen para actualizar las etiquetas.",
       "retag_unwritable": "No se pudo escribir el archivo.",
       "retag_audio_changed": "El audio del archivo cambió al escribir las etiquetas; revisalo a mano.",
@@ -341,6 +344,8 @@
       "clean_interrupted": "El borrado se interrumpió.",
       "album_replace_required": "Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.",
       "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
+      "album_upload_open": "El álbum tiene una subida en curso. Terminala o cancelala antes de cambiar un tema.",
+      "track_replace_required": "El tema ya tiene un archivo en la biblioteca. Se va a borrar para poner el nuevo.",
       "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca.",
       "not_new_release": "Este álbum ya no es un lanzamiento nuevo.",
       "youtube_album_no_match": "No encontramos «{name}» de {artist} en los catálogos. Probá buscarlo a mano.",
@@ -353,7 +358,7 @@
       "youtube_disc_track_duration_unknown": "El video no trae los tiempos de los temas y no conocemos la duración de todos; no se puede cortar.",
       "youtube_disc_video_duration_mismatch": "El video dura {video} y los temas del disco suman {tracks}; cortar por duración no daría bien.",
       "youtube_disc_nothing_to_confirm": "No hay nada para confirmar en este disco; actualizá la página.",
-      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, después del anterior y dentro del video."
+      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, no pisar otro corte y quedar dentro del video."
     },
     "settings": {
       "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
@@ -1722,6 +1727,27 @@
       "accept": "Entendido, descargar",
       "cancel": "Cancelar"
     },
+    "trackAcquire": {
+      "title": "Descargar \"{track}\" ({duration})",
+      "titleNoDuration": "Descargar \"{track}\"",
+      "candidatesHeading": "Elegí un video",
+      "uploadHeading": "Subir un archivo",
+      "uploadHelp": "Usá un archivo de audio que ya tengas para este tema. Se toma como la grabación correcta, sin ninguna verificación.",
+      "uploadChoose": "Elegí un archivo de audio",
+      "uploading": "Subiendo {name}… {percent}%",
+      "cancelUpload": "Cancelar subida",
+      "searchHeading": "Buscar automáticamente",
+      "searchHelp": "Perceptor busca el tema en YouTube Music y descarga la mejor coincidencia.",
+      "searchButton": "Buscar y descargar",
+      "searching": "Iniciando…",
+      "close": "Cerrar",
+      "replaceTitle": "¿Reemplazar el archivo del tema?",
+      "replaceMessage": "<b>{track}</b> ya tiene un archivo en la biblioteca. Si seguís, se borra para siempre y el tema se vuelve a conseguir con lo que elijas. No se puede deshacer.",
+      "replaceUpload": "Archivo: {name}",
+      "replaceVideo": "Video de YouTube: {video}",
+      "replaceSearch": "Búsqueda automática",
+      "errorDefault": "No se pudo cambiar el tema."
+    },
     "correction": {
       "title": "Elegir otro video",
       "subtitle": "Tema: {track}",
@@ -1925,6 +1951,20 @@
       "DISCOGS": "Discogs",
       "ITUNES": "Apple Music",
       "SPOTIFY": "Spotify"
+    },
+    "readableNames": {
+      "button": "Convertir a legible",
+      "title": "Nombres legibles",
+      "body": "Revisá los nombres legibles propuestos. Reemplazan a los del catálogo en Perceptor y en las etiquetas de los archivos; los valores del catálogo se conservan y se recuperan vaciando el campo.",
+      "loading": "Buscando nombres para convertir...",
+      "empty": "No hay nada para convertir en este álbum.",
+      "tracks": "Temas",
+      "artists": "Artistas",
+      "trackInput": "Título legible de {title}",
+      "artistInput": "Nombre legible de {name}",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando..."
     },
     "retag": {
       "button": "Actualizar etiquetas",
@@ -2191,6 +2231,9 @@
       "playStart": "Escuchar el inicio en YouTube",
       "playEnd": "Escuchar el fin en YouTube",
       "suggestMove": "Mover el inicio de «{next}» {delta} s",
+      "swap": "Intercambiar con «{other}»",
+      "videoPlace": "{place}.º en el video",
+      "reorderedNotice": "El video tiene los temas en otro orden; revisá los cortes antes de cortar.",
       "trimEnd": "Recortar el final",
       "trimStart": "Recortar el principio",
       "acceptOutOfWindow": "Cortar igual los temas marcados",

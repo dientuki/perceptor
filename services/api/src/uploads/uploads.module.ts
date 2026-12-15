@@ -13,6 +13,7 @@ import { EpisodesModule } from '@/episodes/episodes.module';
 import { DownloadsModule } from '@/downloads/downloads.module';
 import { TitleStatusModule } from '@/title-status/title-status.module';
 import { SessionService } from './session.service';
+import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
 import { ActiveEmbedGuardModule } from '@/subtitle-embed/active-embed-guard.module';
 
 @Module({
@@ -30,6 +31,8 @@ import { ActiveEmbedGuardModule } from '@/subtitle-embed/active-embed-guard.modu
     TitleStatusModule,
     // Spec 101, REQ-16
     ActiveEmbedGuardModule,
+    // Spec 170, REQ-6
+    MusicAcquisitionModule,
   ],
   controllers: [UploadsController],
   providers: [

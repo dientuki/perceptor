@@ -155,6 +155,23 @@ describe('musicProvenance', () => {
         .provenanceSource,
     ).toBeNull();
   });
+
+  // Spec 170, REQ-7
+  it('names a one-track upload by the bare file name, with the upload provider', () => {
+    const p = musicProvenance(
+      row({
+        kind: 'LOCAL_FOLDER',
+        videoId: null,
+        sourcePath: '01 My Track.mp3',
+        sourceCodec: 'mp3',
+        sourceBitrateKbps: 320,
+        sourceBitrateMode: 'CBR',
+      }),
+    );
+
+    expect(p.provenanceProvider).toBe('upload');
+    expect(p.provenanceSource).toBe('01 My Track.mp3');
+  });
 });
 
 // Spec 162, REQ-12: a cut from a full-album video shares its watch URL with every other track of the

@@ -10,6 +10,12 @@ import { MusicTrack } from './entities/music-track.entity';
 import { MusicTrackArtist } from './entities/music-track-artist.entity';
 import { parseCreditedArtists } from './track-artists';
 import { effectiveAlbumTitle } from './album-title';
+import {
+  effectiveArtistCredit,
+  effectiveArtistName,
+  effectiveTrackTitle,
+  ArtistNames,
+} from './readable-names';
 
 export const GENRE_INCLUDE = {
   genres: { select: { votes: true, genre: { select: { name: true } } } },
@@ -119,7 +125,10 @@ export function toMusicArtist(row: MusicArtistRow): MusicArtist {
     id: row.id,
     mbid: row.mbid,
     source: row.source,
-    name: row.name,
+    // Spec 169, REQ-5 REQ-6
+    name: effectiveArtistName(row),
+    catalogName: row.name,
+    nameEdited: row.nameOverride != null,
     disambiguation: row.disambiguation,
     artistType: row.artistType,
     country: row.country,
@@ -142,24 +151,63 @@ export function toMusicTrackArtists(
         candidate.name === entry.name.slice(0, 512),
     );
     return {
-      name: entry.name,
+      // Spec 169, REQ-6
+      name: link?.artist ? effectiveArtistName(link.artist) : entry.name,
       artist: link?.artist ? toMusicArtist(link.artist) : null,
     };
   });
 }
 
-export function toMusicTrack(row: MusicTrackRow): MusicTrack {
+// Spec 169, REQ-6
+function creditOf(
+  row: MusicTrackRow & {
+    trackArtists?: Pick<
+      TrackArtistsRow['trackArtists'][number],
+      'position' | 'name' | 'artist'
+    >[];
+  },
+): string | null {
+  if (!row.trackArtists || row.trackArtists.length === 0)
+    return row.artistCredit;
+  const credited = parseCreditedArtists(row.creditedArtists).map(
+    (entry, position) => {
+      const link = row.trackArtists?.find(
+        (candidate) =>
+          candidate.position === position &&
+          candidate.name === entry.name.slice(0, 512),
+      );
+      return { name: entry.name, artistId: link?.artist?.id ?? null };
+    },
+  );
+  const byId = new Map<number, ArtistNames>();
+  for (const link of row.trackArtists) {
+    if (link.artist) byId.set(link.artist.id, link.artist);
+  }
+  return effectiveArtistCredit(row.artistCredit, credited, byId);
+}
+
+export function toMusicTrack(
+  row: MusicTrackRow & {
+    trackArtists?: Pick<
+      TrackArtistsRow['trackArtists'][number],
+      'position' | 'name' | 'artist'
+    >[];
+  },
+): MusicTrack {
   return {
     id: row.id,
     recordingMbid: row.recordingMbid,
     discNumber: row.discNumber,
     position: row.position,
-    title: row.title,
+    // Spec 169, REQ-4 REQ-6
+    title: effectiveTrackTitle(row),
+    catalogTitle: row.title,
+    titleEdited: row.titleOverride != null,
     durationMs: row.durationMs,
     status: row.status,
     youtubeVideoId: row.youtubeVideoId,
     youtubeChosenByUser: row.youtubeChosenByUser,
-    artistCredit: row.artistCredit,
+    artistCredit: creditOf(row),
     filePath: row.filePath,
     // Spec 146, REQ-2 REQ-4
     cleanable: row.filePath !== null && !row.fileAdopted,

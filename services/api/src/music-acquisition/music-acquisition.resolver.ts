@@ -59,9 +59,16 @@ export class MusicAcquisitionResolver {
   setMusicTrackYoutube(
     @Args('trackId', { type: () => Int }) trackId: number,
     @Args('youtube', { type: () => String }) youtube: string,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false })
+    force: boolean,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<MusicTrack> {
-    return this.acquisition.setYoutube(trackId, youtube, callerId(principal));
+    return this.acquisition.setYoutube(
+      trackId,
+      youtube,
+      callerId(principal),
+      force ?? false,
+    );
   }
 
   @Mutation(() => Download, { name: 'musicTrackDownloadRetry' })

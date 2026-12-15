@@ -3,6 +3,7 @@ import { MusicCatalogSource, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
+import { oweRetag } from '@/music-acquisition/owed-retag';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { DedupRow, planAlbumDedup } from './album-dedup-plan';
 import {
@@ -62,6 +63,8 @@ const FILL_FIELDS = [
   'artistType',
   'sortName',
   'disambiguation',
+  // Spec 169, REQ-8
+  'nameOverride',
 ] as const;
 
 const CATALOG_ID = { source: true, sourceId: true } as const;
@@ -358,7 +361,7 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
     }
 
     const folded = await this.foldAlbums(tx, survivor.id, albumIds);
-    const owed = await this.owe(tx, albumIds);
+    const owed = await oweRetag(tx, albumIds);
 
     // Spec 168, NFR-1
     const stranded = await tx.musicAlbum.count({
@@ -398,30 +401,6 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
         data: { artistId: survivorId },
       });
     }
-  }
-
-  // Spec 168, REQ-7
-  private async owe(tx: Tx, albumIds: number[]): Promise<number> {
-    if (albumIds.length === 0) return 0;
-    const filed = await tx.musicTrack.findMany({
-      where: { albumId: { in: albumIds }, filePath: { not: null } },
-      select: { albumId: true },
-    });
-    let owed = 0;
-    for (const albumId of new Set(filed.map((track) => track.albumId))) {
-      const owner = await tx.userMusicAlbum.findFirst({
-        where: { albumId },
-        select: { userId: true },
-        orderBy: [{ createdAt: 'asc' }, { userId: 'asc' }],
-      });
-      if (!owner) continue;
-      const { count } = await tx.musicAlbum.updateMany({
-        where: { id: albumId, retagOwedAt: null },
-        data: { retagOwedAt: new Date(), retagOwedById: owner.userId },
-      });
-      owed += count;
-    }
-    return owed;
   }
 
   // Spec 168, REQ-10

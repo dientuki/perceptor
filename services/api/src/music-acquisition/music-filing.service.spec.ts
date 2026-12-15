@@ -509,6 +509,37 @@ describe('MusicFilingService', () => {
     });
   });
 
+  // Spec 170, REQ-9
+  describe('a one-track upload replacing a library file', () => {
+    // This block exists because the upload's conversion is held back while its clean runs: if the
+    // album pass after the clean forgets it, the new file sits READY and never converts, with no
+    // error anywhere until the next api boot.
+    it('enqueues the conversion of an unconverted upload row only once the clean has closed', async () => {
+      const source = h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'READY',
+        musicAlbumId: h.album.id,
+        musicTrackId: h.tracks[0].id,
+        downloadPath: 'imports/one',
+      });
+      const upload = h.prisma.seed('musicTrackDownload', {
+        mediaSourceId: source.id,
+        trackId: h.tracks[0].id,
+        status: 'READY',
+        relativePath: 'imports/one/01.mp3',
+      });
+      const clean = h.prisma.seed('musicAlbumClean', { albumId: h.album.id });
+
+      await filing.enqueuePendingForAlbum(h.album.id);
+      expect(h.convertQueue.enqueue).not.toHaveBeenCalled();
+
+      clean.status = 'COMPLETED';
+      await filing.enqueuePendingForAlbum(h.album.id);
+
+      expect(h.convertQueue.enqueue.mock.calls).toEqual([[upload.id]]);
+    });
+  });
+
   describe('started', () => {
     it('stamps the row once and accepts the repeat', async () => {
       const id = await converted(0);

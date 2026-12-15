@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import { openMusicSessionWhere } from '@/music-acquisition/music-upload-session';
+import {
+  openMusicSessionWhere,
+  openMusicTrackSessionWhere,
+} from '@/music-acquisition/music-upload-session';
 
 @Injectable()
 export class SessionService {
@@ -22,6 +25,13 @@ export class SessionService {
   findOpenMusicSession(mediaSourceId: number, userId: string) {
     return this.prisma.mediaSource.findFirst({
       where: openMusicSessionWhere(mediaSourceId, userId),
+    });
+  }
+
+  // Spec 170, REQ-5
+  findOpenMusicTrackSession(mediaSourceId: number, userId: string) {
+    return this.prisma.mediaSource.findFirst({
+      where: openMusicTrackSessionWhere(mediaSourceId, userId),
     });
   }
 }

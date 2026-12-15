@@ -349,9 +349,14 @@ model MediaSource {
   musicTorrentId Int?
   musicTorrent   MusicTorrent? @relation(fields: [musicTorrentId], references: [id], onDelete: SetNull)
 
+  // Spec 170, REQ-5
+  musicTrackId Int?
+  musicTrack   MusicTrack? @relation(fields: [musicTrackId], references: [id], onDelete: Cascade)
+
   @@index([status])
   @@index([movieId])
   @@index([musicAlbumId])
+  @@index([musicTrackId])
   @@index([musicTorrentId])
   @@map("media_sources")
 }
@@ -904,6 +909,8 @@ model MusicArtist {
   source                 MusicCatalogSource @default(MUSICBRAINZ)
   catalogLinksCheckedAt  DateTime?
   name                   String             @db.VarChar(512)
+  // Spec 169, Data Model Changes
+  nameOverride           String?            @db.VarChar(512)
   sortName               String             @db.VarChar(512)
   disambiguation         String?            @db.VarChar(512)
   artistType             String?            @db.VarChar(50)
@@ -1039,10 +1046,14 @@ model MusicTrack {
   id                      Int         @id @default(autoincrement())
   albumId                 Int
   album                   MusicAlbum  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  // Spec 170, REQ-5
+  uploadSources           MediaSource[]
   recordingMbid           String?     @db.VarChar(36)
   discNumber              Int
   position                Int
   title                   String      @db.VarChar(1024)
+  // Spec 169, Data Model Changes
+  titleOverride           String?     @db.VarChar(1024)
   durationMs              Int?
   // Spec 126, REQ-1 REQ-6
   status                  MediaStatus @default(MISSING)

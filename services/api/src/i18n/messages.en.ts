@@ -136,6 +136,11 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_RETAG_INTERRUPTED]: 'The tag update was interrupted.',
   [ERROR_KEYS.MUSIC_TITLE_INVALID]:
     'The title must be between 1 and 512 characters.',
+  [ERROR_KEYS.MUSIC_TRACK_NOT_IN_ALBUM]:
+    'That track is not on this album; refresh the page.',
+  [ERROR_KEYS.MUSIC_ARTIST_NOT_IN_ALBUM]:
+    'That artist is not listed on this album; refresh the page.',
+  [ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG]: '"{name}" is too long.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
     'A folder with that name already exists in the library.',
   [ERROR_KEYS.MUSIC_RENAME_REFUSED]:
@@ -173,6 +178,10 @@ export const MESSAGES_EN: Record<string, string> = {
     'This album was not found on MusicBrainz.',
   [ERROR_KEYS.MUSIC_ALBUM_SOURCE_BUSY]:
     'This album is already downloading. If you continue, that download is deleted and this torrent is used.',
+  [ERROR_KEYS.MUSIC_TRACK_REPLACE_REQUIRED]:
+    'This track already has a file in the library. If you continue, it is deleted and whatever is in progress for the track is cancelled.',
+  [ERROR_KEYS.MUSIC_ALBUM_UPLOAD_OPEN]:
+    'This album has an upload in progress. Finish or cancel it before choosing a file for one track.',
   [ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED]:
     'This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.',
   [ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO]:
@@ -233,7 +242,7 @@ export const MESSAGES_EN: Record<string, string> = {
     'There is nothing to confirm on this disc; refresh the page.',
   // Spec 162, REQ-19
   [ERROR_KEYS.MUSIC_YOUTUBE_DISC_SEGMENTS_INVALID]:
-    'Check cut {position}: it must start before it ends, after the previous one, and inside the video.',
+    'Check cut {position}: it must start before it ends, not overlap another cut and stay inside the video.',
   [ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND]:
     'This album does not have that disc.',
   [ERROR_KEYS.MUSIC_NOT_NEW_RELEASE]: 'This album is no longer a new release.',

@@ -1,7 +1,11 @@
 import { ERROR_KEYS, ErrorKey } from '@/i18n/error-keys';
+import { isJapanese } from '@/music/readable-names';
+import { normalizeTitle } from './recording-match';
+import type { DiscVideoSegment } from './disc-video-segments';
 
 export interface DiscVideoTrack {
   title: string;
+  titleOverride: string | null;
   durationMs: number | null;
 }
 
@@ -69,6 +73,72 @@ export function pairSegmentsWithTracks(
   };
 }
 
+// Spec 162, REQ-21
+export function outOfWindowCount(
+  segments: TimedSegment[],
+  tracks: DiscVideoTrack[],
+): number {
+  let count = 0;
+  for (let i = 0; i < tracks.length && i < segments.length; i += 1) {
+    const trackMs = tracks[i].durationMs;
+    if (trackMs === null || trackMs <= 0) continue;
+    const segmentMs = segments[i].endMs - segments[i].startMs;
+    if (Math.abs(segmentMs - trackMs) > segmentWindowMs(trackMs)) count += 1;
+  }
+  return count;
+}
+
+function titleKey(raw: string | null): string | null {
+  if (raw === null || isJapanese(raw)) return null;
+  const full = normalizeTitle(raw).full;
+  return full === '' ? null : full;
+}
+
+// Spec 162, REQ-21
+export function pairSegmentsByTitle(
+  segments: DiscVideoSegment[],
+  tracks: DiscVideoTrack[],
+): TimedSegment[] | null {
+  if (segments.length !== tracks.length) return null;
+  const trackKeys = tracks.map((t) => {
+    const keys = new Set<string>();
+    const catalog = titleKey(t.title);
+    if (catalog !== null) keys.add(catalog);
+    const readable = titleKey(t.titleOverride);
+    if (readable !== null) keys.add(readable);
+    return keys;
+  });
+  const segmentKeys = segments.map((s) => titleKey(s.title));
+  const trackOfSegment: (number | null)[] = segments.map(() => null);
+  const segmentOfTrack: (number | null)[] = tracks.map(() => null);
+  segmentKeys.forEach((key, s) => {
+    if (key === null) return;
+    const owners = trackKeys.flatMap((keys, t) => (keys.has(key) ? [t] : []));
+    if (owners.length !== 1) return;
+    const t = owners[0];
+    const rivals = segmentKeys.some(
+      (other, o) => o !== s && other !== null && trackKeys[t].has(other),
+    );
+    if (rivals) return;
+    trackOfSegment[s] = t;
+    segmentOfTrack[t] = s;
+  });
+  if (trackOfSegment.every((t) => t === null)) return null;
+  const freeSegments = segments
+    .map((_, s) => s)
+    .filter((s) => trackOfSegment[s] === null);
+  let next = 0;
+  const paired = tracks.map((_, t) => {
+    const s = segmentOfTrack[t] ?? freeSegments[next++];
+    return { startMs: segments[s].startMs, endMs: segments[s].endMs };
+  });
+  const sameAsOrder = paired.every(
+    (p, i) =>
+      p.startMs === segments[i].startMs && p.endMs === segments[i].endMs,
+  );
+  return sameAsOrder ? null : paired;
+}
+
 // Spec 162, REQ-19
 export function validateReviewedSegments(
   segments: TimedSegment[],
@@ -84,18 +154,19 @@ export function validateReviewedSegments(
   if (segments.length !== tracks.length) {
     return invalid(Math.min(segments.length, tracks.length) + 1);
   }
-  let previousEnd = 0;
   for (let i = 0; i < segments.length; i += 1) {
     const { startMs, endMs } = segments[i];
-    if (
-      startMs < 0 ||
-      endMs > videoDurationMs ||
-      startMs >= endMs ||
-      startMs < previousEnd
-    ) {
+    if (startMs < 0 || endMs > videoDurationMs || startMs >= endMs) {
       return invalid(i + 1);
     }
-    previousEnd = endMs;
+  }
+  const byStart = segments
+    .map((_, i) => i)
+    .sort((a, b) => segments[a].startMs - segments[b].startMs || a - b);
+  for (let k = 1; k < byStart.length; k += 1) {
+    if (segments[byStart[k]].startMs < segments[byStart[k - 1]].endMs) {
+      return invalid(byStart[k] + 1);
+    }
   }
   if (acceptOutOfWindow) {
     return {

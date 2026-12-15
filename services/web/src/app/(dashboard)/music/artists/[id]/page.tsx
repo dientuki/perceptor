@@ -125,6 +125,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
       <ArtistHeader
         empty={emptyHeader}
         name={artist.name}
+        catalogName={artist.nameEdited ? artist.catalogName : null}
         logoUrl={artist.logoUrl}
         thumbUrl={artist.thumbUrl}
         actions={
@@ -140,7 +141,7 @@ export default async function MusicArtistPage({ params }: PageProps) {
             {artist.followed && (
               <SearchArtistTorrentButton
                 artistId={artist.id}
-                artistName={artist.name}
+                artistName={artist.catalogName}
               />
             )}
             {phones && (

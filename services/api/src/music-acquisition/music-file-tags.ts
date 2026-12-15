@@ -12,6 +12,12 @@ import {
 } from '@/settings/compilations-album-artist';
 import { parseCreditedArtists } from '@/music/track-artists';
 import { effectiveAlbumTitle } from '@/music/album-title';
+import {
+  ArtistNames,
+  effectiveArtistCredit,
+  effectiveArtistName,
+  effectiveTrackTitle,
+} from '@/music/readable-names';
 import { MusicFileTags } from './entities/music-file-tags.entity';
 import { musicProvenance } from './provenance';
 
@@ -24,6 +30,7 @@ export type TaggedTrack = {
   discNumber: number;
   position: number;
   title: string;
+  titleOverride?: string | null;
   artistCredit: string | null;
   artistMbids: unknown;
   creditedArtists: Prisma.JsonValue;
@@ -196,7 +203,7 @@ export async function buildMusicFileTags(
 ): Promise<MusicFileTags> {
   const artist = await prisma.musicArtist.findUniqueOrThrow({
     where: { id: album.artistId },
-    select: { id: true, mbid: true, name: true },
+    select: { id: true, mbid: true, name: true, nameOverride: true },
   });
   const siblings = await prisma.musicTrack.findMany({
     where: { albumId: album.id },
@@ -213,12 +220,46 @@ export async function buildMusicFileTags(
   );
   const artistMbids = strings(track.artistMbids);
 
+  // Spec 169, REQ-6 REQ-9
+  const credited = parseCreditedArtists(track.creditedArtists);
+  const links = await prisma.musicTrackArtist.findMany({
+    where: { trackId: track.id },
+    select: { position: true, name: true, artistId: true },
+  });
+  const linkedIds = links.flatMap((link) =>
+    link.artistId === null ? [] : [link.artistId],
+  );
+  const linkedArtists =
+    linkedIds.length === 0
+      ? []
+      : await prisma.musicArtist.findMany({
+          where: { id: { in: linkedIds } },
+          select: { id: true, name: true, nameOverride: true },
+        });
+  const artistsById = new Map<number, ArtistNames>(
+    linkedArtists.map((row) => [row.id, row]),
+  );
+  const creditedWithIds = credited.map((entry, position) => ({
+    name: entry.name,
+    artistId:
+      links.find(
+        (link) =>
+          link.position === position && link.name === entry.name.slice(0, 512),
+      )?.artistId ?? null,
+  }));
+  const credit = effectiveArtistCredit(
+    track.artistCredit,
+    creditedWithIds,
+    artistsById,
+  );
+  const albumArtistName = effectiveArtistName(artist);
+
   return {
-    title: track.title,
-    artist: track.artistCredit || artist.name,
+    title: effectiveTrackTitle(track),
+    artist: credit || albumArtistName,
     albumArtist: album.compilation
       ? settings.compilationsAlbumArtist
-      : artist.name,
+      : albumArtistName,
     // Spec 144, REQ-17
     album: effectiveAlbumTitle(album),
     trackNumber: track.position,
@@ -234,8 +275,12 @@ export async function buildMusicFileTags(
     ),
     compilation: album.compilation,
     // Spec 154, REQ-15
-    artists: parseCreditedArtists(track.creditedArtists).map(
-      (entry) => entry.name,
+    artists: creditedWithIds.map((entry) =>
+      entry.artistId === null
+        ? entry.name
+        : artistsById.has(entry.artistId)
+          ? effectiveArtistName(artistsById.get(entry.artistId)!)
+          : entry.name,
     ),
     recordingMbid: track.recordingMbid,
     releaseMbid: album.editionMbid,

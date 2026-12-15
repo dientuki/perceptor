@@ -319,6 +319,9 @@
       "rename_refused": "The album folder could not be renamed; nothing was changed.",
       "rename_failed": "The album folder could not be renamed.",
       "retag_running": "The tags of this album are already being updated.",
+      "track_not_in_album": "That track is not on this album; reload the page.",
+      "artist_not_in_album": "That artist is not listed on this album; reload the page.",
+      "readable_name_too_long": "\"{name}\" became too long.",
       "retag_busy": "Some tracks of this album are still being processed. Wait for them to finish before updating the tags.",
       "retag_unwritable": "The file could not be written.",
       "retag_audio_changed": "The file's audio changed while writing the tags; check it by hand.",
@@ -341,6 +344,8 @@
       "clean_interrupted": "The deletion was interrupted.",
       "album_replace_required": "This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.",
       "upload_not_audio": "Only audio and .cue files are accepted.",
+      "album_upload_open": "This album has an upload in progress. Finish or cancel it before changing a track.",
+      "track_replace_required": "This track already has a file in the library. It will be deleted to put the new one in.",
       "cover_rework_running": "The library covers are already being redone.",
       "not_new_release": "This album is no longer a new release.",
       "youtube_album_no_match": "We could not find “{name}” by {artist} in the catalogs. Try searching for it by hand.",
@@ -353,7 +358,7 @@
       "youtube_disc_track_duration_unknown": "The video has no track times and not every track's duration is known; it cannot be cut.",
       "youtube_disc_video_duration_mismatch": "The video lasts {video} and the disc's tracks add up to {tracks}; cutting by duration would not work.",
       "youtube_disc_nothing_to_confirm": "There is nothing to confirm on this disc; refresh the page.",
-      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, after the previous one and inside the video."
+      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, not overlap another cut and stay inside the video."
     },
     "settings": {
       "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
@@ -1722,6 +1727,27 @@
       "accept": "I understand, download",
       "cancel": "Cancel"
     },
+    "trackAcquire": {
+      "title": "Download \"{track}\" ({duration})",
+      "titleNoDuration": "Download \"{track}\"",
+      "candidatesHeading": "Choose a video",
+      "uploadHeading": "Upload a file",
+      "uploadHelp": "Use an audio file you already have for this track. It is taken as the right recording, with no check.",
+      "uploadChoose": "Choose an audio file",
+      "uploading": "Uploading {name}… {percent}%",
+      "cancelUpload": "Cancel upload",
+      "searchHeading": "Search automatically",
+      "searchHelp": "Perceptor looks the track up on YouTube Music and downloads the best match.",
+      "searchButton": "Search and download",
+      "searching": "Starting…",
+      "close": "Close",
+      "replaceTitle": "Replace the track's file?",
+      "replaceMessage": "<b>{track}</b> already has a file in the library. If you continue, it is permanently deleted and the track is acquired again from what you provide. This cannot be undone.",
+      "replaceUpload": "File: {name}",
+      "replaceVideo": "YouTube video: {video}",
+      "replaceSearch": "Automatic search",
+      "errorDefault": "Could not change the track."
+    },
     "correction": {
       "title": "Choose another video",
       "subtitle": "Track: {track}",
@@ -1925,6 +1951,20 @@
       "DISCOGS": "Discogs",
       "ITUNES": "Apple Music",
       "SPOTIFY": "Spotify"
+    },
+    "readableNames": {
+      "button": "Make readable",
+      "title": "Readable names",
+      "body": "Review the proposed readable names. They replace the catalog's in Perceptor and in the tags of the files; the catalog values are kept and can be restored by emptying a field.",
+      "loading": "Looking for names to convert...",
+      "empty": "There is nothing to convert on this album.",
+      "tracks": "Tracks",
+      "artists": "Artists",
+      "trackInput": "Readable title of {title}",
+      "artistInput": "Readable name of {name}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving..."
     },
     "retag": {
       "button": "Update tags",
@@ -2191,6 +2231,9 @@
       "playStart": "Listen to the start on YouTube",
       "playEnd": "Listen to the end on YouTube",
       "suggestMove": "Move the start of «{next}» {delta} s",
+      "swap": "Swap with «{other}»",
+      "videoPlace": "Place {place} in the video",
+      "reorderedNotice": "The video has the tracks in a different order; review the cuts before cutting.",
       "trimEnd": "Trim the end",
       "trimStart": "Trim the start",
       "acceptOutOfWindow": "Cut the marked tracks anyway",

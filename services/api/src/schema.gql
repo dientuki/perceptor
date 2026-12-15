@@ -367,6 +367,11 @@ type MusicAlbum {
 
   """True while the album has a hand title (REQ-16)."""
   titleEdited: Boolean!
+
+  """
+  REQ-2: a track title or a credited artist's name of this album is Japanese.
+  """
+  hasJapaneseNames: Boolean!
   primaryType: String
   secondaryTypes: [String!]!
 
@@ -481,6 +486,12 @@ type MusicArtist {
   """Every catalog the artist is linked to, its own source included."""
   catalogLinks: [MusicCatalogLink!]!
   name: String!
+
+  """The catalog's name, whatever the readable name says."""
+  catalogName: String!
+
+  """True while the artist has a readable name (REQ-4)."""
+  nameEdited: Boolean!
   disambiguation: String
   artistType: String
   country: String
@@ -559,6 +570,12 @@ type MusicTrack {
   The track's artist credit as MusicBrainz writes it; null when the catalog has none.
   """
   artistCredit: String
+
+  """The catalog's title, whatever the readable title says."""
+  catalogTitle: String!
+
+  """True while the track has a readable title (REQ-4)."""
+  titleEdited: Boolean!
 
   """
   Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.
@@ -1021,6 +1038,15 @@ type MusicTorrentAlbum {
 type MusicAlbumUploadSession {
   mediaSourceId: Int!
   albumId: Int!
+}
+
+type MusicTrackUploadSession {
+  mediaSourceId: Int!
+  trackId: Int!
+
+  """One-time tus ticket for this session, as `UploadTicket.token`."""
+  token: String!
+  expiresAt: DateTime!
 }
 
 """Service principal only (REQ-7)."""
@@ -1627,6 +1653,25 @@ type MusicEdition {
   trackCount: Int!
   disambiguation: String
   selected: Boolean!
+}
+
+type MusicReadableTrackProposal {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  catalogTitle: String!
+  proposedTitle: String!
+}
+
+type MusicReadableArtistProposal {
+  artistId: Int!
+  catalogName: String!
+  proposedName: String!
+}
+
+type MusicReadableNames {
+  tracks: [MusicReadableTrackProposal!]!
+  artists: [MusicReadableArtistProposal!]!
 }
 
 type MusicPlaylistEntry {
@@ -2378,6 +2423,11 @@ type Query {
   musicAlbumEditions(albumId: Int!): [MusicEdition!]!
 
   """
+  REQ-3. Only the Japanese names, tracks in disc and position order; both lists empty when none.
+  """
+  musicReadableNames(albumId: Int!): MusicReadableNames!
+
+  """
   The caller's playlists, newest first. Entries are not resolved by the list view.
   """
   musicPlaylists: [MusicPlaylist!]!
@@ -2567,7 +2617,7 @@ type Mutation {
   """
   `youtube` is a video id, a youtube.com/watch, youtu.be or music.youtube.com link.
   """
-  setMusicTrackYoutube(trackId: Int!, youtube: String!): MusicTrack!
+  setMusicTrackYoutube(trackId: Int!, youtube: String!, force: Boolean = false): MusicTrack!
   musicTrackDownloadRetry(id: Int!): Download!
   musicTrackDownloadDiscard(id: Int!): Download!
 
@@ -2746,6 +2796,11 @@ type Mutation {
   Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file was uploaded, and under REQ-10 conditions, with the session left open.
   """
   finishMusicAlbumUpload(mediaSourceId: Int!): MusicAlbum!
+
+  """
+  Opens a one-file upload session for one track and mints its tus ticket (REQ-5). Supersedes an unfinished session of the same track (REQ-12). Refused without force when the track holds a library file (REQ-9).
+  """
+  startMusicTrackUpload(trackId: Int!, force: Boolean = false): MusicTrackUploadSession!
   addIndexer(definitionName: String!): ConfiguredIndexer!
 
   """Removes the indexer from Prowlarr. True on success."""
@@ -2929,6 +2984,9 @@ type Mutation {
   With musicBrainzUrl, only that release group is searched (167 REQ-4).
   """
   reenrichMusicAlbum(albumId: Int!, musicBrainzUrl: String): MusicAlbum!
+
+  """REQ-4. Returns the album with its tracks and artists as saved."""
+  setMusicReadableNames(albumId: Int!, tracks: [MusicReadableTrackInput!]!, artists: [MusicReadableArtistInput!]!): MusicAlbum!
 
   """
   Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
@@ -3305,6 +3363,20 @@ enum MusicCleanOutcome {
   MISSING
   REFUSED
   FAILED
+}
+
+input MusicReadableTrackInput {
+  trackId: Int!
+
+  """Null, empty or equal to the catalog title removes the readable title."""
+  title: String
+}
+
+input MusicReadableArtistInput {
+  artistId: Int!
+
+  """Null, empty or equal to the catalog name removes the readable name."""
+  name: String
 }
 
 input YoutubePlaylistReadInput {

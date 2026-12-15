@@ -23,7 +23,7 @@ type Album = {
   titleOverride?: string | null;
   firstReleaseDate: string | null;
   compilation?: boolean;
-  artist: { name: string; mbid: string };
+  artist: { name: string; nameOverride?: string | null; mbid: string };
 };
 
 function fakePrisma(albums: Album[], discs: Record<number, number[]>) {
@@ -228,6 +228,19 @@ describe('MusicLibraryPathsService', () => {
       await expect(service.folderFor(1)).resolves.toBe('Music/Daft Punk/Nueva');
     });
 
+    // Spec 169, REQ-9
+    it('files a new album under the artist hand name, and keeps a stored folder as is', async () => {
+      albums[0].artist.nameOverride = 'Daft Punk (hand)';
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Music/Daft Punk (hand)/discovery',
+      );
+
+      albums[0].libraryFolder = 'Music/Daft Punk/Discovery';
+      await expect(service.folderFor(1)).resolves.toBe(
+        'Music/Daft Punk/Discovery',
+      );
+    });
+
     it('refuses a folder that would go through a symlink pointing outside the root', async () => {
       await expect(service.folderFor(2)).rejects.toBeInstanceOf(
         ForbiddenException,
@@ -389,6 +402,27 @@ describe('MusicLibraryPathsService', () => {
         relativeStem: 'Music/Metallica/SM/2-09 Enter Sandman',
         heldPrefixes: ['2-09 '],
         directory: 'Music/Metallica/SM',
+      });
+    });
+  });
+
+  // Spec 169, REQ-6
+  describe('placement with a hand title', () => {
+    it('names the file by the hand title and keeps the numbering', async () => {
+      await expect(
+        service.placement(
+          {
+            albumId: 3,
+            discNumber: 2,
+            position: 9,
+            title: 'Enter Sandman',
+            titleOverride: 'Entra Arenero',
+          },
+          'Music/Metallica/SM',
+        ),
+      ).resolves.toMatchObject({
+        relativeStem: 'Music/Metallica/SM/2-09 Entra Arenero',
+        heldPrefixes: ['2-09 '],
       });
     });
   });

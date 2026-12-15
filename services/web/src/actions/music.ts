@@ -43,6 +43,11 @@ import type {
   MusicLibraryPage,
   MusicLibraryView,
   MusicNewRelease,
+  MusicReadableArtistInput,
+  MusicReadableNames,
+  MusicReadableNamesResult,
+  MusicReadableNamesSaveResult,
+  MusicReadableTrackInput,
   MusicNewReleasesResult,
   MusicRemovalResult,
   MusicSearchOutcome,
@@ -78,6 +83,8 @@ const TRACK_FIELDS = `
   discNumber
   position
   title
+  catalogTitle
+  titleEdited
   durationMs
   status
   youtubeVideoId
@@ -231,6 +238,8 @@ const MUSIC_ARTIST_QUERY = `
       id
       mbid
       name
+      catalogName
+      nameEdited
       disambiguation
       artistType
       country
@@ -273,6 +282,8 @@ const MUSIC_ALBUM_QUERY = `
   query MusicAlbum($id: Int!) {
     musicAlbum(id: $id) {
       ${ALBUM_SUMMARY_FIELDS}
+      artist { catalogName }
+      hasJapaneseNames
       firstReleaseDate
       autoAcquire
       isNewRelease
@@ -509,6 +520,39 @@ const SET_MUSIC_ALBUM_TITLE_MUTATION = `
   }
 `;
 
+// Spec 169, REQ-3
+const MUSIC_READABLE_NAMES_QUERY = `
+  query MusicReadableNames($albumId: Int!) {
+    musicReadableNames(albumId: $albumId) {
+      tracks {
+        trackId
+        discNumber
+        position
+        catalogTitle
+        proposedTitle
+      }
+      artists {
+        artistId
+        catalogName
+        proposedName
+      }
+    }
+  }
+`;
+
+// Spec 169, REQ-4
+const SET_MUSIC_READABLE_NAMES_MUTATION = `
+  mutation SetMusicReadableNames(
+    $albumId: Int!
+    $tracks: [MusicReadableTrackInput!]!
+    $artists: [MusicReadableArtistInput!]!
+  ) {
+    setMusicReadableNames(albumId: $albumId, tracks: $tracks, artists: $artists) {
+      id
+    }
+  }
+`;
+
 // Spec 154, REQ-4
 const SET_MUSIC_ALBUM_COMPILATION_MUTATION = `
   mutation SetMusicAlbumCompilation($albumId: ID!, $compilation: Boolean!) {
@@ -618,10 +662,10 @@ const REENRICH_MUSIC_ALBUM_MUTATION = `
   }
 `;
 
-// Spec 126, REQ-6
+// Spec 126, REQ-6; Spec 170, REQ-9
 const SET_MUSIC_TRACK_YOUTUBE_MUTATION = `
-  mutation SetMusicTrackYoutube($trackId: Int!, $youtube: String!) {
-    setMusicTrackYoutube(trackId: $trackId, youtube: $youtube) {
+  mutation SetMusicTrackYoutube($trackId: Int!, $youtube: String!, $force: Boolean) {
+    setMusicTrackYoutube(trackId: $trackId, youtube: $youtube, force: $force) {
       ${TRACK_FIELDS}
     }
   }
@@ -1006,6 +1050,37 @@ export async function setMusicAlbumTitleAction(
   return { success: true };
 }
 
+// Spec 169, REQ-3
+export async function getMusicReadableNamesAction(
+  albumId: string,
+): Promise<MusicReadableNamesResult> {
+  const result = await runMutation<{
+    musicReadableNames: MusicReadableNames | null;
+  }>(MUSIC_READABLE_NAMES_QUERY, { albumId: Number(albumId) });
+  if ("error" in result) return result;
+  if (!result.data.musicReadableNames) return connectionFailed();
+  return { names: result.data.musicReadableNames };
+}
+
+// Spec 169, REQ-4
+export async function setMusicReadableNamesAction(
+  albumId: string,
+  tracks: MusicReadableTrackInput[],
+  artists: MusicReadableArtistInput[],
+): Promise<MusicReadableNamesSaveResult> {
+  const result = await runMutation<{
+    setMusicReadableNames: { id: number } | null;
+  }>(SET_MUSIC_READABLE_NAMES_MUTATION, {
+    albumId: Number(albumId),
+    tracks,
+    artists,
+  });
+  if ("error" in result) return result;
+  if (!result.data.setMusicReadableNames) return connectionFailed();
+  revalidatePath("/music", "layout");
+  return { success: true };
+}
+
 // Spec 154, REQ-4 REQ-7
 export async function setMusicAlbumCompilationAction(
   albumId: string,
@@ -1203,16 +1278,18 @@ export async function getMusicTrackCandidatesAction(
   return { candidates: result.data.musicTrackCandidates ?? [] };
 }
 
-// Spec 126, REQ-6
+// Spec 126, REQ-6; Spec 170, REQ-9
 export async function setMusicTrackYoutubeAction(
   trackId: string,
   youtube: string,
+  force = false,
 ): Promise<MusicTrackCorrectionResult> {
   const result = await runMutation<{
     setMusicTrackYoutube: MusicTrack | null;
   }>(SET_MUSIC_TRACK_YOUTUBE_MUTATION, {
     trackId: Number(trackId),
     youtube,
+    force,
   });
   if ("error" in result) return result;
   const track = result.data.setMusicTrackYoutube;
