@@ -90,12 +90,6 @@ export const NOT_MATCHED_ONLY = {
 const ACQUIRABLE: MediaStatus[] = ['MISSING', 'ERROR'];
 const STOPPABLE: SourceStatus[] = ['PENDING', 'QUEUED', 'DOWNLOADING'];
 const UNFINISHED: SourceStatus[] = UNFINISHED_ROW_STATUSES;
-const MATCHED_STATUSES: MediaStatus[] = [
-  'DOWNLOADING',
-  'ENCODING',
-  'DOWNLOADED',
-  'ERROR',
-];
 const CONVERT_IN_PLACE: string[] = [
   ERROR_KEYS.MUSIC_CONVERT_FAILED,
   ERROR_KEYS.MUSIC_CONVERT_INTERRUPTED,
@@ -432,17 +426,6 @@ export class MusicAcquisitionService {
     const videoId = parseYoutubeVideoId(youtube);
     if (videoId === null)
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_INVALID_YOUTUBE_LINK);
-
-    const candidateCount = await this.prisma.musicTrackCandidate.count({
-      where: { trackId },
-    });
-    const matched =
-      track.youtubeVideoId !== null ||
-      candidateCount > 0 ||
-      // Spec 170, REQ-9
-      track.filePath !== null ||
-      MATCHED_STATUSES.includes(track.status);
-    if (!matched) throw i18nError.badRequest(ERROR_KEYS.MUSIC_NOT_MATCHED_YET);
 
     const { superseded, rowId, cleanRun } = await this.prisma.$transaction(
       async (tx) => {

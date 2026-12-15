@@ -305,13 +305,9 @@ describe('MusicAcquisitionService', () => {
       expect(h.track(h.tracks[0].id).youtubeVideoId).toBe(VIDEO);
     });
 
-    it('refuses a correction on a track never matched with not_matched_yet', async () => {
-      await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
-      expect(
-        await rejectionKey(
-          h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER),
-        ),
-      ).toBe(ERROR_KEYS.MUSIC_NOT_MATCHED_YET);
+    it('accepts a link on a track nothing has matched yet', async () => {
+      await h.acquisition.setYoutube(h.tracks[0].id, VIDEO, OWNER);
+      expect(h.track(h.tracks[0].id).youtubeVideoId).toBe(VIDEO);
       expect(h.downloadsOf(h.tracks[0].id)).toHaveLength(1);
     });
   });

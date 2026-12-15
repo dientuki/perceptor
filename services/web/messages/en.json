@@ -263,7 +263,6 @@
       "not_available": "Resource not available for this user",
       "edition_not_in_album": "That edition does not belong to this album.",
       "invalid_youtube_link": "That is not a valid YouTube link.",
-      "not_matched_yet": "This track has not been searched on YouTube Music yet.",
       "edition_locked": "The album started downloading while you switched its edition. Try again.",
       "download_gone": "This track's download no longer exists.",
       "invalid_cookies": "The file is not a valid YouTube cookies.txt.",
