@@ -203,6 +203,36 @@ describe('MusicAlbumDiscPlaylistService', () => {
     expect(h.track(disc2[1].id).filePath).not.toBeNull();
   });
 
+  // Spec 161, AC-22
+  it('takes only its own slice of a playlist that lists the whole album', async () => {
+    const disc2 = seedDisc2(false);
+    await set();
+    const read = h.prisma.rows('youtubePlaylistRead')[0];
+    await reads.report(read.id, entries(['a1', 'a2', 'a3', 'b1', 'b2']));
+
+    expect(readOf(read.id).state).toBe('DONE');
+    expect(readOf(read.id).replacedCount).toBe(2);
+    expect(h.track(disc2[0].id).youtubeVideoId).toBe('b1');
+    expect(h.track(disc2[1].id).youtubeVideoId).toBe('b2');
+    for (const track of disc1())
+      expect(h.track(track.id).youtubeVideoId ?? null).toBeNull();
+  });
+
+  // Spec 161, AC-22
+  it('takes the first disc slice of a whole-album playlist and ignores a hidden video of another disc', async () => {
+    seedDisc2(false);
+    await discs.set(h.album.id, 1, URL, false, OWNER);
+    const [read] = h.prisma.rows('youtubePlaylistRead');
+    await reads.report(read.id, entries(['a1', 'a2', 'a3', 'b1', '']));
+
+    expect(readOf(read.id).state).toBe('DONE');
+    expect(disc1().map((track) => h.track(track.id).youtubeVideoId)).toEqual([
+      'a1',
+      'a2',
+      'a3',
+    ]);
+  });
+
   it('writes the videos and acquires at once when the disc holds no file', async () => {
     const disc2 = seedDisc2(false);
     await set();
@@ -621,6 +651,54 @@ describe('MusicAlbumDiscPlaylistService', () => {
         expect(h.track(track.id).youtubeVideoId).toMatch(/^old/);
         expect(h.track(track.id).youtubeSegmentStartMs ?? null).toBeNull();
       }
+    });
+
+    // Spec 162, AC-30
+    describe('a video holding the whole album', () => {
+      const WHOLE = 1_000_000;
+
+      it('cuts only its own disc out of chapters that cover every disc', async () => {
+        const disc2 = seedDisc2(false);
+        const read = await paste(false);
+        await reads.reportVideo(
+          read.id,
+          video({
+            durationMs: WHOLE,
+            chapters: [0, 1, 2, 3, 4].map((index) => ({
+              title: `Ch ${index + 1}`,
+              startMs: index * 200_000,
+            })),
+          }),
+        );
+        expect(readOf(read.id).state).toBe('DONE');
+        expect(h.track(disc2[0].id)).toMatchObject({
+          youtubeSegmentStartMs: 600_000,
+          youtubeSegmentEndMs: 800_000,
+        });
+        expect(h.track(disc2[1].id)).toMatchObject({
+          youtubeSegmentStartMs: 800_000,
+          youtubeSegmentEndMs: WHOLE,
+        });
+        for (const track of disc1())
+          expect(h.track(track.id).youtubeVideoId ?? null).toBeNull();
+      });
+
+      it('offers the album-wide catalog cut, shows the album total, and pins its own run once confirmed', async () => {
+        const disc2 = seedDisc2(false);
+        const read = await paste(false);
+        await reads.reportVideo(
+          read.id,
+          video({ durationMs: WHOLE, chapters: [] }),
+        );
+        expect(readOf(read.id).state).toBe('AWAITING_CONFIRMATION');
+        const [listed] = await discs.list(h.album.id);
+        expect(listed.tracksDurationMs).toBe(WHOLE);
+
+        await discs.confirmDurations(h.album.id, 2, OWNER);
+        expect(readOf(read.id).state).toBe('DONE');
+        expect(h.track(disc2[0].id).youtubeSegmentStartMs).toBe(600_000);
+        expect(h.track(disc2[1].id).youtubeSegmentEndMs).toBe(WHOLE);
+      });
     });
   });
 });

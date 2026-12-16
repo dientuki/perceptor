@@ -2,6 +2,8 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 
 import {
   buildCatalogDurationSegments,
+  catalogCutForDisc,
+  discRunOffset,
   outOfWindowCount,
   pairEntriesByTitle,
   pairSegmentsByTitle,
@@ -597,5 +599,66 @@ describe('pairEntriesByTitle', () => {
         track('True'),
       ]),
     ).toBeNull();
+  });
+});
+
+// Spec 162, AC-30
+describe('discRunOffset', () => {
+  const album = [1, 1, 1, 2, 2].map((discNumber) => ({ discNumber }));
+
+  it('starts at 0 when the count is the disc', () => {
+    expect(discRunOffset(album, 2, 2)).toBe(0);
+  });
+
+  it('starts after the earlier discs when the count is the whole album', () => {
+    expect(discRunOffset(album, 1, 5)).toBe(0);
+    expect(discRunOffset(album, 2, 5)).toBe(3);
+  });
+
+  it('refuses any other count', () => {
+    expect(discRunOffset(album, 2, 4)).toBeNull();
+  });
+});
+
+// Spec 162, AC-30
+describe('catalogCutForDisc', () => {
+  const track = (discNumber: number, durationMs: number | null) => ({
+    title: 'T',
+    titleOverride: null,
+    durationMs,
+    discNumber,
+  });
+  const album = [track(1, 100 * S), track(1, 100 * S), track(2, 50 * S)];
+
+  it('cuts the disc alone when its own sum fits the video', () => {
+    expect(catalogCutForDisc(album, 2, 50 * S)).toEqual({
+      ok: true,
+      segments: [{ startMs: 0, endMs: 50 * S }],
+      totalMs: 50 * S,
+    });
+  });
+
+  it('takes the disc run of the album-wide cut when only the album sum fits', () => {
+    expect(catalogCutForDisc(album, 2, 250 * S)).toEqual({
+      ok: true,
+      segments: [{ startMs: 200 * S, endMs: 250 * S }],
+      totalMs: 250 * S,
+    });
+  });
+
+  it('keeps the disc error when neither sum fits', () => {
+    expect(catalogCutForDisc(album, 2, 400 * S)).toEqual({
+      ok: false,
+      key: ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_DURATION_MISMATCH,
+      params: { video: '6:40', tracks: '0:50' },
+    });
+  });
+
+  it('keeps the disc error when another disc has no duration', () => {
+    const gap = [track(1, null), track(2, 50 * S)];
+    expect(catalogCutForDisc(gap, 2, 250 * S)).toMatchObject({
+      ok: false,
+      key: ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_DURATION_MISMATCH,
+    });
   });
 });

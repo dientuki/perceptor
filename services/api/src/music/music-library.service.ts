@@ -1,4 +1,8 @@
 import {
+  COMPILATIONS_ALBUM_ARTIST_KEY,
+  DEFAULT_COMPILATIONS_ALBUM_ARTIST,
+} from '@/settings/compilations-album-artist';
+import {
   effectiveArtistName,
   effectiveTrackTitle,
   isJapanese,
@@ -1179,6 +1183,15 @@ export class MusicLibraryService {
     return rows.map(toListedTrack);
   }
 
+  // Spec 154, Amendments 0.2.0
+  async compilationArtistName(): Promise<string> {
+    const row = await this.prisma.setting.findUnique({
+      where: { key: COMPILATIONS_ALBUM_ARTIST_KEY },
+      select: { value: true },
+    });
+    return row?.value.trim() || DEFAULT_COMPILATIONS_ALBUM_ARTIST;
+  }
+
   // Spec 154, REQ-14
   async appearancesOf(
     artistId: number,
@@ -1186,7 +1199,11 @@ export class MusicLibraryService {
   ): Promise<MusicArtistAppearance[]> {
     const linked = { trackArtists: { some: { artistId } } };
     const rows = await this.prisma.musicAlbum.findMany({
-      where: { ...appearanceAlbumWhere(userId), tracks: { some: linked } },
+      where: {
+        ...appearanceAlbumWhere(userId),
+        artistId: { not: artistId },
+        tracks: { some: linked },
+      },
       include: {
         ...ALBUM_GENRE_INCLUDE,
         tracks: {

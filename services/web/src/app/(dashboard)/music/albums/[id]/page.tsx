@@ -101,6 +101,8 @@ export default async function MusicAlbumPage({ params }: PageProps) {
       : null;
 
   const t = await getTranslations("music");
+  // Spec 154, Amendments 0.2.0
+  const albumArtistName = album.compilationArtistName ?? album.artist.name;
   const meta = [
     album.year,
     musicTypeLabel(t, album.primaryType, album.secondaryTypes),
@@ -110,7 +112,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={`${album.artist.name} | ${album.title}`} />
+      <PageBreadcrumb pageTitle={`${albumArtistName} | ${album.title}`} />
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="space-y-8">
           <div className="grid gap-6 md:grid-cols-[minmax(0,16rem)_1fr_auto]">
@@ -135,12 +137,18 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 {album.title}
               </h1>
               <p className="text-gray-600 dark:text-gray-300">
-                <Link
-                  href={`/music/artists/${album.artist.id}`}
-                  className="font-medium text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                >
-                  {album.artist.name}
-                </Link>
+                {album.compilationArtistName !== null ? (
+                  <span className="font-medium">
+                    {album.compilationArtistName}
+                  </span>
+                ) : (
+                  <Link
+                    href={`/music/artists/${album.artist.id}`}
+                    className="font-medium text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                  >
+                    {album.artist.name}
+                  </Link>
+                )}
                 {meta && ` · ${meta}`}
               </p>
               <MusicGenreChips genres={album.genres} linked />
