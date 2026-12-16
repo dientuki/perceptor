@@ -1,9 +1,9 @@
 ---
 title: Music Compilations, Track Artists and "Aparece en"
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-10
-last_updated: 2026-12-10
+last_updated: 2026-12-15
 status: Implemented
 services: [api, web, worker]
 ---
@@ -346,3 +346,20 @@ pre-154 *Various Artists* album (the backfill SQL ran against fixtures only).
   is ignored. A track YouTube Music lists as unavailable cannot be recovered this way.
 - **GraphQL.** `MusicTrackDownloadDetails` gains `compilation: Boolean!`, read by `music`.
 
+**0.2.0 (2026-12-15, after switching a real artist's album to compilation).**
+
+Found on a soundtrack registered under its composer (*DARKER THAN BLACK* under Yoko Kanno), with
+most tracks credited to her and a few to other artists, then switched by hand (REQ-4).
+
+- **REQ-11.** The linker skipped any separated artist resolving to the album's own artist row.
+  For an album registered under *Various Artists* that changed nothing, since `isVariousArtistsEntry`
+  already drops that entry; for a real artist's album switched to compilation it left every track of
+  that artist unlinked (15 of 20 here). Only the *Various Artists* entry is now left out, as REQ-11
+  says; the album's own artist is linked like any other.
+- **REQ-14.** "Aparece en" leaves out the albums whose own artist is the page's artist, so a switched
+  album is not listed twice on that page (once in its type group, once under "Aparece en").
+- **Album artist shown (new).** A compilation's page shows the `music_compilations_album_artist`
+  Setting (REQ-5) as its album artist, in the breadcrumb and under the title, unlinked, instead of the
+  album's artist row; the row itself does not change, so the album stays in that artist's
+  discography. GraphQL: `MusicAlbum.compilationArtistName: String`, the Setting (default
+  `Various Artists`) for a compilation, null otherwise.

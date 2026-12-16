@@ -566,7 +566,7 @@ describe('MusicLibraryService', () => {
 
   // Spec 154, REQ-14
   describe('appearances of an artist', () => {
-    it('reads only the compilations the caller owns, with only the tracks linked to the artist', async () => {
+    it("reads only the compilations the caller owns, not the artist's own, with only the tracks linked to the artist", async () => {
       prisma.musicAlbum.findMany.mockResolvedValue([]);
 
       await service.appearancesOf(7, USER);
@@ -576,6 +576,7 @@ describe('MusicLibraryService', () => {
       expect(args.where).toEqual({
         compilation: true,
         users: { some: { userId: USER } },
+        artistId: { not: 7 },
         tracks: { some: linked },
       });
       expect(args.include.tracks.where).toEqual(linked);

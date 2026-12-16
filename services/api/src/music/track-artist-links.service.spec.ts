@@ -142,13 +142,16 @@ describe('TrackArtistLinksService', () => {
     expect(linked()).toEqual([[2, 'Seal', 2]]);
   });
 
-  it("never links the album's own artist", async () => {
+  it("links the album's own artist when an owner switched a real artist's album to compilation", async () => {
     artists[0] = { id: 1, name: 'Howard Shore', mbid: null, catalogLinks: [] };
     tracks[0].creditedArtists = [entry('Howard Shore'), entry('Enya')];
 
     await service.link(5);
 
-    expect(linked()).toEqual([[1, 'Enya', 2]]);
+    expect(linked()).toEqual([
+      [0, 'Howard Shore', 1],
+      [1, 'Enya', 2],
+    ]);
   });
 
   it('links an ambiguous name to nobody', async () => {
