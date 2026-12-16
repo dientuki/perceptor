@@ -1,6 +1,6 @@
 ---
 title: YouTube full-album video split
-spec_version: 0.5.0
+spec_version: 0.6.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-12
 last_updated: 2026-12-15
@@ -82,7 +82,9 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
       as an amendment, as `126` and `139` measured the scorer.
 - [ ] **REQ-5 (Pairing)**: Segments pair with the disc's tracks by order: segment 1 with the track at
       position 1, and so on. The pairing must hold:
-      - the number of segments equals the disc's track count; otherwise the read fails with
+      - the number of segments equals the disc's track count, or (0.6.0) the whole album's: then
+        the disc takes its own run of segments, after the tracks of every earlier disc in disc and
+        position order, keeping their times in the video; otherwise the read fails with
         `error.music.youtube_disc_segment_count_mismatch`;
       - each segment's length is within `max(8 s, 8 %)` of its track's catalog duration (provisional,
         measured with REQ-4). A track with no catalog duration passes this check. Since 0.4.0 a
@@ -96,7 +98,10 @@ lossy input by time, beside `141`'s FLAC cut). It is written on top of `161`, wh
       - every track of the disc has a catalog duration; otherwise
         `error.music.youtube_disc_track_duration_unknown`;
       - the sum of the durations is within `max(10 s, 2 %)` of the video's length (provisional);
-        otherwise `error.music.youtube_disc_video_duration_mismatch`.
+        when the disc's sum misses but the whole album's fits (0.6.0), the cut is laid over the
+        album's tracks end to end and the disc takes its own run, and the warning names the
+        album's total; otherwise `error.music.youtube_disc_video_duration_mismatch`, naming the
+        disc's sum.
       These checks run before the warning is shown, so the user is never asked to confirm a cut
       that cannot work. Declining (dismissing) changes nothing. Any owner of the album may confirm.
 - [ ] **REQ-7 (Replacement after a good pairing)**: Once paired (REQ-5) or confirmed (REQ-6), the
@@ -580,6 +585,11 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
       with readable titles saved through `169` that equal the video's lines and the video in another
       order, the table opens with REQ-21's notice and every row on its own line. With the readable
       titles removed it opens seeded by order, with the out-of-window rows marked.
+- [ ] **AC-30 (Whole-album video under each disc, 0.6.0)**: On a two-disc album, a video holding
+      both discs, with one chapter (or description time) per track of the album, pasted under
+      `Disco 2` pins disc 2's tracks on their own cuts (disc 2's first track starting where disc
+      1's last ends) and changes nothing on disc 1; with no times at all, the confirmation names
+      the album's total, and confirming pins the same run.
 - [ ] **AC-29 (Ambiguous title, failure path, 0.5.0)**: When two tracks of the disc share a
       normalized title, neither is pinned by it, and a pairing that would not leave fewer segments
       outside their windows than the order one is not offered: the table opens seeded by order with
@@ -597,8 +607,10 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
 - **A full-album video in the `/music` paste bar.** It would mean guessing the album from the
   video's title. The album page already knows which tracks the video holds, so the video is pasted
   there.
-- **A video holding several discs, or pairing across discs.** One video replaces one disc. A box set
-  glued into one video is refused by the count check.
+- **A video holding several discs, or pairing across discs.** One paste replaces one disc. Since
+  0.6.0 a video holding the whole album is pasted under each disc and each takes its own run
+  (REQ-5, REQ-6); any other glued set is refused by the count check. Each disc still downloads the
+  video on its own: one download shared across discs is not done.
 - **Skipping a segment, or cutting by title without review.** Segments pair by order, or since
   0.5.0 by title (REQ-21) for review only, with every check passing, or nothing changes. A title in
   another script is compared only through a readable title an owner saved (`169`): `api` never
@@ -666,6 +678,17 @@ Strings (`es`, 0.4.0): review, `Algunos cortes no coinciden con la duración de 
   open were made there: the table opens in a modal over the album page, and REQ-18's suggestions
   live in `web` with no unit test (NFR-5 narrowed to say why), since `web` has no unit suite and
   a wrong suggestion is visible, not silent.
+
+### 0.6.0 — 2026-12-15 (user decision, after `161` 0.7.0)
+
+- REQ-5 and REQ-6 accept a video holding the whole album: chapters or description times numbering
+  the album's tracks, or with no times an album sum that fits where the disc's does not. Each disc
+  takes its own run, the same rule `161` 0.7.0 gives a whole-album playlist, so the same link is
+  pasted under every disc. `tracksDurationMs` reads the album total for such a cut, recomputed from
+  the catalog rather than stored. AC-30, Out of Scope amended.
+- Each disc downloads the video on its own (`MusicDiscVideoDownload` stays keyed by disc and video):
+  sharing one download across discs would change when the file is removed and how `/downloads`
+  shows it, and was left out on purpose (decided 2026-12-15). `api` only, no SDL, no migration.
 
 ### 0.5.0 — 2026-12-15 (found on album 4392)
 
