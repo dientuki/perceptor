@@ -294,6 +294,7 @@ export function seedMusicAlbum(prisma: MusicPrismaFake) {
       discNumber: 1,
       position,
       title: `Track ${position}`,
+      titleOverride: null,
       durationMs: 200_000,
     }),
   );

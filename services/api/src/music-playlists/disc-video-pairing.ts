@@ -261,3 +261,53 @@ export function buildCatalogDurationSegments(
   }
   return { ok: true, segments };
 }
+
+export interface AlbumDiscTrack extends DiscVideoTrack {
+  discNumber: number;
+}
+
+// Spec 161, REQ-17; Spec 162, REQ-5 REQ-6
+export function discRunOffset(
+  albumTracks: { discNumber: number }[],
+  discNumber: number,
+  itemCount: number,
+): number | null {
+  const discCount = albumTracks.filter(
+    (track) => track.discNumber === discNumber,
+  ).length;
+  if (itemCount === discCount) return 0;
+  if (itemCount !== albumTracks.length) return null;
+  return albumTracks.findIndex((track) => track.discNumber === discNumber);
+}
+
+export type DiscCatalogCut =
+  | { ok: true; segments: TimedSegment[]; totalMs: number }
+  | { ok: false; key: ErrorKey; params: Record<string, string | number> };
+
+function totalOf(tracks: DiscVideoTrack[]): number {
+  return tracks.reduce((sum, track) => sum + (track.durationMs ?? 0), 0);
+}
+
+// Spec 162, REQ-6 AC-30
+export function catalogCutForDisc(
+  albumTracks: AlbumDiscTrack[],
+  discNumber: number,
+  videoDurationMs: number,
+): DiscCatalogCut {
+  const discTracks = albumTracks.filter(
+    (track) => track.discNumber === discNumber,
+  );
+  const disc = buildCatalogDurationSegments(discTracks, videoDurationMs);
+  if (disc.ok) return { ...disc, totalMs: totalOf(discTracks) };
+  if (discTracks.length === albumTracks.length) return disc;
+  const album = buildCatalogDurationSegments(albumTracks, videoDurationMs);
+  if (!album.ok) return disc;
+  const offset = albumTracks.findIndex(
+    (track) => track.discNumber === discNumber,
+  );
+  return {
+    ok: true,
+    segments: album.segments.slice(offset, offset + discTracks.length),
+    totalMs: totalOf(albumTracks),
+  };
+}

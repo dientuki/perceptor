@@ -44,6 +44,12 @@ export class MusicAlbumResolver {
     return this.library.hasJapaneseNames(album.id);
   }
 
+  // Spec 154, Amendments 0.2.0
+  @ResolveField(() => String, { nullable: true })
+  async compilationArtistName(@Parent() album: MusicAlbum) {
+    return album.compilation ? this.library.compilationArtistName() : null;
+  }
+
   @ResolveField(() => MusicArtist)
   async artist(@Parent() album: MusicAlbum) {
     return this.library.artistOf(album.artistId);

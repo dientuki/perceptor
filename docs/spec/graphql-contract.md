@@ -5057,6 +5057,11 @@ rather than the album artist; its type is unchanged. `MusicTrackDownloadDetails.
 Boolean!` (spec 154, Amendments 0.1.2) is the album's stored flag: `music` uses it only to look the
 album up under YouTube's *Various Artists*.
 
+**Amendments 0.2.0.** `MusicAlbum` gains `compilationArtistName: String`: the
+`music_compilations_album_artist` Setting (default `Various Artists`) when `compilation` is true,
+null otherwise. `web` shows it, unlinked, as a compilation's album artist on the album page.
+`MusicArtist.appearsOn` no longer lists an album whose own artist is that artist.
+
 ## 155 — Music new release watch
 
 Owner: `api`. Consumer: `web`. No `worker` or `music` change: the sweep calls the existing album

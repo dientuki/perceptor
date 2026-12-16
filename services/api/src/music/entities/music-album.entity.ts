@@ -112,6 +112,14 @@ export class MusicAlbum {
   })
   compilation: boolean;
 
+  // Spec 154, Amendments 0.2.0
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The album artist a compilation shows and files under (the music_compilations_album_artist Setting). Null when the album is not a compilation.',
+  })
+  compilationArtistName?: string | null;
+
   @Field(() => Int)
   downloadedTrackCount?: number;
 

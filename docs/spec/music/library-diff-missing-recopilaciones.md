@@ -2,7 +2,6 @@
 
 Comparación del 2026-12-14. Carpetas de `~/Music/Recopilaciones` sin coincidencia en `/mnt/perceptor/Music/Recopilaciones`. Formato: carpeta de álbum.
 
-- 50 First Dates
 - Cowboy Bebop Remixes_ Music for Freelanc
 - Cyberia Mix
 - Elfen Lied Single (Be your girl)
@@ -21,14 +20,11 @@ Comparación del 2026-12-14. Carpetas de `~/Music/Recopilaciones` sin coincidenc
 - Paradise kiss Original Soundtrack
 - Resident Evil_ Music from the Original Motion Picture
 - School Of Rock
-- Sucker Punch
 - The Bodyguard_ Original Soundtrack Album
 - The Lord Of The Rings - The Fellowship o
 - The Lord Of The Rings - The Return of th
 - The Lord Of The Rings - The Two Towers
-- The Matrix
 - The Matrix Reloaded
-- The Matrix Revolutions
 - The Rise of the Synths
 - Transformers
 - Transformers - The Movie (20th Anniversary Edition)

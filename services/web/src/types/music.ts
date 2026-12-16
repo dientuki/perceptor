@@ -286,6 +286,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   genres: string[];
   // Spec 154, REQ-1
   compilation: boolean;
+  // Spec 154, Amendments 0.2.0
+  compilationArtistName: string | null;
   editionMbid: string | null;
   // Spec 142, REQ-6
   editionSourceId: string | null;

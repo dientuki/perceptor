@@ -74,7 +74,6 @@ export class TrackArtistLinksService {
         source: true,
         editionSource: true,
         enrichmentCheckedAt: true,
-        artistId: true,
         tracks: {
           select: {
             id: true,
@@ -112,7 +111,6 @@ export class TrackArtistLinksService {
         // Spec 154, REQ-11
         if (isVariousArtistsEntry(entry)) continue;
         const artistId = await this.resolve(entry, known, albumId);
-        if (artistId === album.artistId) continue;
         wanted.push({ position, name: entry.name.slice(0, 512), artistId });
       }
       if (sameRows(track.trackArtists, wanted)) continue;

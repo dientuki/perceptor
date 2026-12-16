@@ -1,9 +1,9 @@
 ---
 title: YouTube playlist import
-spec_version: 0.5.0
+spec_version: 0.7.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-12
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 status: Implemented
 services: [api, web, music]
 ---
@@ -136,8 +136,10 @@ account playlists.
         (`force`, `087`). With nothing to replace it is accepted at once.
       - **Pairing.** The playlist is read by `music` like any other (REQ-3, REQ-4, REQ-5, REQ-14) and
         paired with the disc's tracks by position: entry 1 with the track at position 1 of that
-        disc, and so on. Pairing needs exactly as many entries as the disc has tracks; otherwise the
-        read fails with `error.music.youtube_disc_track_count_mismatch` and **nothing** is replaced,
+        disc, and so on. Pairing needs exactly as many entries as the disc has tracks, or (0.7.0)
+        exactly as many as the whole album has: then the disc takes its own run of entries, after
+        the tracks of every earlier disc in disc and position order, and the rest of the list is
+        ignored (a hidden video outside that run does not fail the disc). Otherwise the read fails with `error.music.youtube_disc_track_count_mismatch` and **nothing** is replaced,
         cancelled or cleaned. There is no duration check and no track is skipped: REQ-11's guard
         does not apply to a disc playlist.
       - **Replace, only after a good read.** Once the read succeeded and the counts match, every
@@ -475,6 +477,9 @@ beside the title, linking to `sourceUrl`.
 - [ ] **AC-17 (Count mismatch, failure path)**: Pasting under a 10-track disc a playlist of 12
       entries shows the `youtube_disc_track_count_mismatch` copy naming 12 and 10, and no track's
       `youtubeVideoId` changes.
+- [ ] **AC-22 (Whole-album playlist under each disc)**: On a two-disc album of 12 + 7 tracks, pasting
+      the album's 19-entry `OLAK5uy_` playlist under `Disco 1` pins entries 1–12 on disc 1 and the
+      same link under `Disco 2` pins entries 13–19 on disc 2; neither paste changes the other disc.
 - [ ] **AC-18 (Disc replacement)**: On a disc with some tracks `COMPLETED` (one of them adopted)
       and one downloading, pasting a playlist opens the replacement confirmation; cancelling it
       changes nothing. Accepting it, once the read is done, the running download is cancelled,
@@ -508,14 +513,33 @@ beside the title, linking to `sourceUrl`.
 - **Automatic Sync of YouTube playlists.** Sync stays manual, as it is for pasted Spotify
   playlists; `159`'s automatic sync is for the linked account's playlists only.
 - **Pairing a disc playlist by title instead of position, or across discs.** One playlist per
-  disc paired by position is what YouTube publishes; a list of a different length is refused
-  (REQ-17) rather than guessed.
+  disc paired by position is what YouTube publishes; a list whose length matches neither the disc
+  nor the whole album is refused (REQ-17) rather than guessed.
 - **Replacing several discs, or the whole album, from one playlist.** One paste replaces one disc;
   a whole-album replacement is `147`'s torrent, magnet or upload.
 - **A generic `importMusicLink` replacing `importSpotifyLink`.** `web` routes by host so the
   existing Spotify mutation stays untouched (NFR-2).
 
 ## Amendments
+
+### 0.7.0 — a whole-album playlist under each disc (user decision, 2026-12-15)
+
+- YouTube publishes one `OLAK5uy_` playlist for a multi-disc album, holding every disc (measured on
+  *The Matrix Reloaded: The Album*, 12 + 7 tracks, 19 entries), so a disc paste read
+  `youtube_disc_track_count_mismatch` and the user had no per-disc list to paste. REQ-17 now also
+  accepts a list with exactly the album's track count: each disc takes its own run of entries, so
+  the same link is pasted under every disc and no new input exists. A truncated read or any other
+  count still fails as before; one paste still replaces one disc. `api` only, no contract change
+  (AC-22).
+
+### 0.6.0 — ids missing from YouTube Music (user decision, 2026-12-15)
+
+- `youtubei.js` returns some playable videos of a playlist with a title and **no id** (measured on
+  `PLOspBXT5KCedw57gIRgToOvi0X41UAIld`, 1 of 13, and `OLAK5uy_laSBKeKKE5XVDyh3P3Cc3SlIarhhkHWOg`, 2 of 9),
+  which `api` then reads as `error.music.playlist_unavailable` for a whole disc. `music` now completes
+  such entries from `yt-dlp --flat-playlist` of the same list (`read/fill-missing-ids.ts`), through the
+  YouTube pacer, taking the id only from the one unused flat entry with the same title (trimmed,
+  case-folded). A failed or ambiguous lookup leaves the entry without id, as before. No contract change.
 
 ### 0.5.0 — measured `youtubei.js` 18.3.0 behaviour (T004, 2026-12-12)
 
