@@ -233,6 +233,59 @@ describe('MusicAlbumDiscPlaylistService', () => {
     ]);
   });
 
+  const timed = (list: [string, number][]): YoutubePlaylistReadInput => ({
+    ...entries(list.map(([id]) => id)),
+    entries: entries(list.map(([id]) => id)).entries.map((entry, index) => ({
+      ...entry,
+      durationMs: list[index][1],
+    })),
+  });
+
+  // Spec 161, AC-23
+  it('skips a short intro video before a whole-album run that fits by duration', async () => {
+    const disc2 = seedDisc2(false);
+    await set();
+    const read = h.prisma.rows('youtubePlaylistRead')[0];
+    await reads.report(
+      read.id,
+      timed([
+        ['intro', 5_000],
+        ['a1', 200_500],
+        ['a2', 199_600],
+        ['a3', 200_000],
+        ['b1', 200_900],
+        ['b2', 199_200],
+      ]),
+    );
+
+    expect(readOf(read.id).state).toBe('DONE');
+    expect(h.track(disc2[0].id).youtubeVideoId).toBe('b1');
+    expect(h.track(disc2[1].id).youtubeVideoId).toBe('b2');
+  });
+
+  // Spec 161, AC-23
+  it('still fails the count when two runs fit equally well', async () => {
+    seedDisc2(false);
+    await set();
+    const read = h.prisma.rows('youtubePlaylistRead')[0];
+    await reads.report(
+      read.id,
+      timed([
+        ['x1', 200_000],
+        ['x2', 200_000],
+        ['x3', 200_000],
+        ['x4', 200_000],
+        ['x5', 200_000],
+        ['x6', 200_000],
+      ]),
+    );
+
+    expect(readOf(read.id).state).toBe('FAILED');
+    expect(readOf(read.id).errorKey).toBe(
+      'error.music.youtube_disc_track_count_mismatch',
+    );
+  });
+
   it('writes the videos and acquires at once when the disc holds no file', async () => {
     const disc2 = seedDisc2(false);
     await set();

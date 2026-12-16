@@ -2,6 +2,7 @@ import { ERROR_KEYS, ErrorKey } from '@/i18n/error-keys';
 import { isJapanese } from '@/music/readable-names';
 import { normalizeTitle } from './recording-match';
 import type { DiscVideoSegment } from './disc-video-segments';
+import { videoFits } from './playlist-video-fit';
 
 export interface DiscVideoTrack {
   title: string;
@@ -278,6 +279,42 @@ export function discRunOffset(
   if (itemCount === discCount) return 0;
   if (itemCount !== albumTracks.length) return null;
   return albumTracks.findIndex((track) => track.discNumber === discNumber);
+}
+
+function fittingStarts(
+  durations: (number | null)[],
+  run: { durationMs: number | null }[],
+): number[] {
+  const starts: number[] = [];
+  for (let start = 0; start + run.length <= durations.length; start += 1) {
+    const fits = run.every((track, index) =>
+      videoFits(durations[start + index], track.durationMs, 'playlist'),
+    );
+    if (fits) starts.push(start);
+  }
+  return starts;
+}
+
+// Spec 161, REQ-17 AC-23
+export function playlistDiscOffset(
+  albumTracks: { discNumber: number; durationMs: number | null }[],
+  discNumber: number,
+  durations: (number | null)[],
+): number | null {
+  const exact = discRunOffset(albumTracks, discNumber, durations.length);
+  if (exact !== null) return exact;
+  const firstOfDisc = albumTracks.findIndex(
+    (track) => track.discNumber === discNumber,
+  );
+  if (firstOfDisc < 0) return null;
+  const albumStarts = fittingStarts(durations, albumTracks);
+  if (albumStarts.length === 1) return albumStarts[0] + firstOfDisc;
+  if (albumStarts.length > 1) return null;
+  const discStarts = fittingStarts(
+    durations,
+    albumTracks.filter((track) => track.discNumber === discNumber),
+  );
+  return discStarts.length === 1 ? discStarts[0] : null;
 }
 
 export type DiscCatalogCut =

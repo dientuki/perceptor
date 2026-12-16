@@ -8,6 +8,7 @@ import {
   pairEntriesByTitle,
   pairSegmentsByTitle,
   pairSegmentsWithTracks,
+  playlistDiscOffset,
   segmentWindowMs,
   validateReviewedSegments,
 } from './disc-video-pairing';
@@ -660,5 +661,52 @@ describe('catalogCutForDisc', () => {
       ok: false,
       key: ERROR_KEYS.MUSIC_YOUTUBE_DISC_VIDEO_DURATION_MISMATCH,
     });
+  });
+});
+
+// Spec 161, AC-23
+describe('playlistDiscOffset', () => {
+  const album = [
+    { discNumber: 1, durationMs: 240 * S },
+    { discNumber: 1, durationMs: 371 * S },
+    { discNumber: 2, durationMs: 374 * S },
+    { discNumber: 2, durationMs: 465 * S },
+  ];
+
+  it('keeps the count rule when the playlist is exactly the disc or the album', () => {
+    expect(playlistDiscOffset(album, 2, [1, 1])).toBe(0);
+    expect(playlistDiscOffset(album, 2, [1, 1, 1, 1])).toBe(2);
+  });
+
+  it('finds the album run after an intro and returns the disc start inside it', () => {
+    const durations = [5 * S, 240 * S, 371 * S, 374 * S, 465 * S];
+    expect(playlistDiscOffset(album, 1, durations)).toBe(1);
+    expect(playlistDiscOffset(album, 2, durations)).toBe(3);
+  });
+
+  it('finds the disc run among unrelated videos', () => {
+    expect(
+      playlistDiscOffset(album, 2, [100 * S, 374 * S, 465 * S, 30 * S, 60 * S]),
+    ).toBe(1);
+  });
+
+  it('refuses a run outside max(3 s, 2 %)', () => {
+    expect(
+      playlistDiscOffset(album, 2, [5 * S, 240 * S, 371 * S, 374 * S, 480 * S]),
+    ).toBeNull();
+  });
+
+  it('refuses when two runs fit', () => {
+    const same = [
+      { discNumber: 1, durationMs: 200 * S },
+      { discNumber: 2, durationMs: 200 * S },
+    ];
+    expect(playlistDiscOffset(same, 2, [200 * S, 200 * S, 200 * S])).toBeNull();
+  });
+
+  it('refuses an entry with no duration', () => {
+    expect(
+      playlistDiscOffset(album, 2, [null, 240 * S, 371 * S, 374 * S, null]),
+    ).toBeNull();
   });
 });

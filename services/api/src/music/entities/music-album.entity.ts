@@ -120,6 +120,14 @@ export class MusicAlbum {
   })
   compilationArtistName?: string | null;
 
+  // Spec 154, Amendments 0.2.0
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'The Various Artists artist row the compilation artist links to, when the caller can open it. Null when the album is not a compilation.',
+  })
+  compilationArtistId?: number | null;
+
   @Field(() => Int)
   downloadedTrackCount?: number;
 
