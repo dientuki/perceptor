@@ -359,7 +359,11 @@ most tracks credited to her and a few to other artists, then switched by hand (R
 - **REQ-14.** "Aparece en" leaves out the albums whose own artist is the page's artist, so a switched
   album is not listed twice on that page (once in its type group, once under "Aparece en").
 - **Album artist shown (new).** A compilation's page shows the `music_compilations_album_artist`
-  Setting (REQ-5) as its album artist, in the breadcrumb and under the title, unlinked, instead of the
+  Setting (REQ-5) as its album artist, in the breadcrumb and under the title, instead of the
   album's artist row; the row itself does not change, so the album stays in that artist's
   discography. GraphQL: `MusicAlbum.compilationArtistName: String`, the Setting (default
-  `Various Artists`) for a compilation, null otherwise.
+  `Various Artists`) for a compilation, null otherwise. The name links to the *Various Artists*
+  artist row (MusicBrainz MBID `89ad4ac3-…`, a MusicBrainz catalog link to it, or that exact name)
+  when the caller can open that row's page; otherwise it is plain text. GraphQL:
+  `MusicAlbum.compilationArtistId: Int`, that row's id, null when the album is not a compilation or
+  no such row is reachable.

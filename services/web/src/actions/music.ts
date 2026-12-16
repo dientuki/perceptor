@@ -301,6 +301,7 @@ const MUSIC_ALBUM_QUERY = `
       titleEdited
       compilation
       compilationArtistName
+      compilationArtistId
       deviceIds
       lastRetag {
         ${RETAG_FIELDS}

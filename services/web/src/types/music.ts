@@ -288,6 +288,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   compilation: boolean;
   // Spec 154, Amendments 0.2.0
   compilationArtistName: string | null;
+  // Spec 154, Amendments 0.2.0
+  compilationArtistId: number | null;
   editionMbid: string | null;
   // Spec 142, REQ-6
   editionSourceId: string | null;

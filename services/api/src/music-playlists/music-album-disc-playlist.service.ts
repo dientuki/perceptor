@@ -25,6 +25,7 @@ import { extractDiscVideoSegments } from './disc-video-segments';
 import {
   catalogCutForDisc,
   discRunOffset,
+  playlistDiscOffset,
   outOfWindowCount,
   pairEntriesByTitle,
   pairSegmentsByTitle,
@@ -249,8 +250,12 @@ export class MusicAlbumDiscPlaylistService
       return;
     }
     const listed = [...report.entries].sort((a, b) => a.position - b.position);
-    // Spec 161, REQ-17 AC-22
-    const offset = discRunOffset(albumTracks, discNumber, listed.length);
+    // Spec 161, REQ-17 AC-22 AC-23
+    const offset = playlistDiscOffset(
+      albumTracks,
+      discNumber,
+      listed.map((entry) => entry.durationMs ?? null),
+    );
     if (report.truncated || offset === null) {
       await this.reads.fail(
         read.id,
