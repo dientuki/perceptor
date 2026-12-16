@@ -1,3 +1,4 @@
+import { listedArtistWhere } from './ownership';
 import { MusicLibraryService } from './music-library.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
@@ -580,6 +581,25 @@ describe('MusicLibraryService', () => {
         tracks: { some: linked },
       });
       expect(args.include.tracks.where).toEqual(linked);
+    });
+  });
+
+  // Spec 154, Amendments 0.2.0
+  describe('compilation artist link', () => {
+    it('links to the Various Artists row only when the caller can open it', async () => {
+      prisma.musicArtist.findFirst.mockResolvedValue({ id: 205 });
+
+      await expect(service.compilationArtistId(USER)).resolves.toBe(205);
+
+      const where = prisma.musicArtist.findFirst.mock.calls[0][0].where;
+      expect(where.AND[0].OR).toContainEqual({
+        mbid: '89ad4ac3-39f7-470e-963a-56509c546377',
+      });
+      expect(where.AND[1]).toEqual(listedArtistWhere(USER));
+    });
+
+    it('answers null when no such row is reachable', async () => {
+      await expect(service.compilationArtistId(USER)).resolves.toBeNull();
     });
   });
 

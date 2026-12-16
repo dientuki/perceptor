@@ -35,6 +35,7 @@ import { MusicReplaceService } from '@/music-acquisition/music-replace.service';
 import { createCleanRun } from '@/music-acquisition/clean-run';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
 import { TitleStatusService } from '@/title-status/title-status.service';
+import { VARIOUS_ARTISTS_MBID } from '@/music-acquisition/library-path';
 import {
   MUSIC_TRACK_FILE_SELECT,
   MusicTrackFileFacts,
@@ -1190,6 +1191,34 @@ export class MusicLibraryService {
       select: { value: true },
     });
     return row?.value.trim() || DEFAULT_COMPILATIONS_ALBUM_ARTIST;
+  }
+
+  // Spec 154, Amendments 0.2.0
+  async compilationArtistId(userId: string): Promise<number | null> {
+    const row = await this.prisma.musicArtist.findFirst({
+      where: {
+        AND: [
+          {
+            OR: [
+              { mbid: VARIOUS_ARTISTS_MBID },
+              { name: 'Various Artists' },
+              {
+                catalogLinks: {
+                  some: {
+                    source: MusicCatalogSource.MUSICBRAINZ,
+                    sourceId: VARIOUS_ARTISTS_MBID,
+                  },
+                },
+              },
+            ],
+          },
+          listedArtistWhere(userId),
+        ],
+      },
+      orderBy: { id: 'asc' },
+      select: { id: true },
+    });
+    return row?.id ?? null;
   }
 
   // Spec 154, REQ-14

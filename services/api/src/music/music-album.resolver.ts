@@ -50,6 +50,19 @@ export class MusicAlbumResolver {
     return album.compilation ? this.library.compilationArtistName() : null;
   }
 
+  // Spec 154, Amendments 0.2.0
+  @ResolveField(() => Int, { nullable: true })
+  async compilationArtistId(
+    @Parent() album: MusicAlbum,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    return album.compilation
+      ? this.library.compilationArtistId(
+          principal.type === 'user' ? principal.id : '',
+        )
+      : null;
+  }
+
   @ResolveField(() => MusicArtist)
   async artist(@Parent() album: MusicAlbum) {
     return this.library.artistOf(album.artistId);

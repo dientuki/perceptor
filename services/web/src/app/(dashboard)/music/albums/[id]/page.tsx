@@ -103,6 +103,10 @@ export default async function MusicAlbumPage({ params }: PageProps) {
   const t = await getTranslations("music");
   // Spec 154, Amendments 0.2.0
   const albumArtistName = album.compilationArtistName ?? album.artist.name;
+  const albumArtistId =
+    album.compilationArtistName !== null
+      ? album.compilationArtistId
+      : album.artist.id;
   const meta = [
     album.year,
     musicTypeLabel(t, album.primaryType, album.secondaryTypes),
@@ -137,17 +141,15 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 {album.title}
               </h1>
               <p className="text-gray-600 dark:text-gray-300">
-                {album.compilationArtistName !== null ? (
-                  <span className="font-medium">
-                    {album.compilationArtistName}
-                  </span>
-                ) : (
+                {albumArtistId !== null ? (
                   <Link
-                    href={`/music/artists/${album.artist.id}`}
+                    href={`/music/artists/${albumArtistId}`}
                     className="font-medium text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
                   >
-                    {album.artist.name}
+                    {albumArtistName}
                   </Link>
+                ) : (
+                  <span className="font-medium">{albumArtistName}</span>
                 )}
                 {meta && ` · ${meta}`}
               </p>

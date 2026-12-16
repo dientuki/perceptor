@@ -1,9 +1,9 @@
 ---
 title: YouTube playlist import
-spec_version: 0.7.0
+spec_version: 0.8.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-12
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 status: Implemented
 services: [api, web, music]
 ---
@@ -139,7 +139,12 @@ account playlists.
         disc, and so on. Pairing needs exactly as many entries as the disc has tracks, or (0.7.0)
         exactly as many as the whole album has: then the disc takes its own run of entries, after
         the tracks of every earlier disc in disc and position order, and the rest of the list is
-        ignored (a hidden video outside that run does not fail the disc). Otherwise the read fails with `error.music.youtube_disc_track_count_mismatch` and **nothing** is replaced,
+        ignored (a hidden video outside that run does not fail the disc). With any other count
+        (0.8.0), the list is searched for a contiguous run of entries whose durations each fit
+        their track within REQ-11's playlist window, `max(3 s, 2 %)`: first a run as long as the
+        whole album (the disc then takes its part of it), else a run as long as the disc. Exactly
+        one such run is taken; none, or more than one, is refused as before, and an entry with no
+        duration fits nothing. Otherwise the read fails with `error.music.youtube_disc_track_count_mismatch` and **nothing** is replaced,
         cancelled or cleaned. There is no duration check and no track is skipped: REQ-11's guard
         does not apply to a disc playlist.
       - **Replace, only after a good read.** Once the read succeeded and the counts match, every
@@ -480,6 +485,11 @@ beside the title, linking to `sourceUrl`.
 - [ ] **AC-22 (Whole-album playlist under each disc)**: On a two-disc album of 12 + 7 tracks, pasting
       the album's 19-entry `OLAK5uy_` playlist under `Disco 1` pins entries 1–12 on disc 1 and the
       same link under `Disco 2` pins entries 13–19 on disc 2; neither paste changes the other disc.
+- [ ] **AC-23 (Extra videos around the album run)**: On *Vivo acá* (13 + 9 tracks), pasting
+      `PLQjqJ7yoMDJ7TA-IzlRT_jUKJ05NfXqBC` (23 entries, the first a 5 s "Vivo Aca (CD 1 & 2)"
+      video) under `Disco 1` pins entries 2–14 on disc 1 and under `Disco 2` pins entries 15–23 on
+      disc 2; a list where two runs fit equally still shows the `youtube_disc_track_count_mismatch`
+      copy and changes nothing.
 - [ ] **AC-18 (Disc replacement)**: On a disc with some tracks `COMPLETED` (one of them adopted)
       and one downloading, pasting a playlist opens the replacement confirmation; cancelling it
       changes nothing. Accepting it, once the read is done, the running download is cancelled,
@@ -514,13 +524,24 @@ beside the title, linking to `sourceUrl`.
   playlists; `159`'s automatic sync is for the linked account's playlists only.
 - **Pairing a disc playlist by title instead of position, or across discs.** One playlist per
   disc paired by position is what YouTube publishes; a list whose length matches neither the disc
-  nor the whole album is refused (REQ-17) rather than guessed.
+  nor the whole album, and holds no single run that fits by duration, is refused (REQ-17) rather
+  than guessed.
 - **Replacing several discs, or the whole album, from one playlist.** One paste replaces one disc;
   a whole-album replacement is `147`'s torrent, magnet or upload.
 - **A generic `importMusicLink` replacing `importSpotifyLink`.** `web` routes by host so the
   existing Spotify mutation stays untouched (NFR-2).
 
 ## Amendments
+
+### 0.8.0 — a run found by duration among extra videos (user decision, 2026-12-16)
+
+- A user playlist for *Vivo acá* (13 + 9 tracks, `PLQjqJ7yoMDJ7TA-IzlRT_jUKJ05NfXqBC`) holds 23
+  entries: a 5 s cover video first, then the 22 tracks in order, each within 1 s of the catalog.
+  Neither count of 0.7.0 matched, so both discs failed with `youtube_disc_track_count_mismatch`.
+  REQ-17 now, when the count matches neither, looks for one contiguous run that fits by duration
+  (REQ-11's playlist window), album-long first, then disc-long, and takes it only when it is the
+  only one. An exact count keeps 0.7.0's rule with no duration check. `api` only, no contract
+  change; `music` already reports each entry's `durationMs` (AC-23).
 
 ### 0.7.0 — a whole-album playlist under each disc (user decision, 2026-12-15)
 
