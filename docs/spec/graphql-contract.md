@@ -5473,3 +5473,37 @@ Full SDL and error table: `docs/spec/features/173-music-track-edit/spec.md` § G
   after (null or absent when it kept its name). A refused rename (taken target, link, other folder)
   finishes as a success with `renamedTo` null; there is no new error key. `MusicTrack.filePath`
   follows the rename.
+
+## Music album cover (`174-music-album-cover`)
+
+```graphql
+type MusicAlbum {
+  """Since 174, `/music/albums/<id>/cover?v=<uploadedAt epoch ms>` while an upload exists."""
+  coverUrl: String
+  coverUploaded: Boolean!
+}
+
+input MusicAlbumCoverInput {
+  contentBase64: String!      # at most 15 MiB decoded; JPEG, PNG or WebP
+}
+
+type Query {
+  """The uploaded cover as a base64 JPEG whose side is at most `size` (100-3000, clamped), or null."""
+  musicAlbumUploadedCover(albumId: Int!, size: Int!): String
+}
+
+type Mutation {
+  """Owner only. `cover: null` resets to the automatic cover. Marks the album owed a retag."""
+  setMusicAlbumCover(albumId: Int!, cover: MusicAlbumCoverInput): MusicAlbum!
+}
+```
+
+| Condition | Error | Params |
+| :-- | :-- | :-- |
+| caller does not own the album | `error.music.not_available` | |
+| music disabled | `error.media.type_disabled` | |
+| not a JPEG, PNG or WebP, or bad base64 | `error.music.cover_not_image` | |
+| over 15 MiB | `error.music.cover_too_large` | |
+| sides differ by more than 5 px | `error.music.cover_not_square` | `width`, `height` |
+| shorter side under 150 px | `error.music.cover_too_small` | `side` |
+

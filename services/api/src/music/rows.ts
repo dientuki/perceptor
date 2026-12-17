@@ -35,6 +35,8 @@ export const ALBUM_GENRE_INCLUDE = {
   genreOverrides: {
     select: { position: true, genre: { select: { name: true } } },
   },
+  // Spec 174, REQ-12
+  coverUpload: { select: { uploadedAt: true } },
 } as const;
 
 // Spec 154, REQ-10; Spec 173, REQ-5
@@ -116,7 +118,10 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     secondaryTypes: jsonStrings(row.secondaryTypes),
     firstReleaseDate: row.firstReleaseDate,
     year: yearOf(row.firstReleaseDate),
-    coverUrl: row.coverUrl,
+    coverUrl: row.coverUpload
+      ? `/music/albums/${row.id}/cover?v=${row.coverUpload.uploadedAt.getTime()}`
+      : row.coverUrl,
+    coverUploaded: row.coverUpload != null,
     genres:
       edited.length > 0
         ? edited.map((link) => link.genre.name)

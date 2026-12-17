@@ -23,6 +23,16 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-17: `174-music-album-cover` 0.1.0 (T001 to T014 done, T015 blocked; AC-7, AC-8 and AC-9 on tests, the rest unseen)
+
+- `api`: migration `20261217175404_music_album_cover` applied (107 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 253 suites, 4698 tests passed; `bin/comments api` PASS (5210); `bin/audit api` PASS; `bin/build prod api` exit 0. `sharp` ^0.35.6 added.
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1820 keys); `bin/comments web` PASS (986). `biome check` on the nine touched files clean; `bin/npm web run lint` reports 137 errors repo-wide, none in them. No web tests owed. `bin/npm web run build` not run (dev stack up).
+- `schema.gql` diff is the spec's delta (`setMusicAlbumCover`, `musicAlbumUploadedCover`, `MusicAlbumCoverInput`, `MusicAlbum.coverUploaded`, `coverUrl` doc).
+- Constitution v1.24.0 (Article XII, fourth exception: eighth case and Check name `setMusicAlbumCover`); `graphql-contract.md` gained the `174` section.
+- The REQ-9 audit found one path that dropped an upload: `150`'s fold deleted the merged-away album and cascaded its upload away. The fold now moves the most recent upload to a survivor that has none (two cases in `music-artist-merge.service.spec.ts`).
+- `bin/npm api run lint` runs `eslint --fix` over the tree; one run reformatted 13 unrelated files, reverted by hand. Eslint on the feature's files is clean except in `music-prisma.fake.ts` and `music-artist-merge.service.spec.ts`, where the untyped shared fake already failed.
+- Not seen live: the Apple lookup against the real iTunes API, a filed track's picture size, the upload dialog, the route's `image/jpeg` for an owner and 404 for a non-owner, the retag sweep and the library rework (AC-1 to AC-6, AC-10 to AC-12). T015 needs a signed-in owner.
+
 ## 2026-12-17: `173-music-track-edit` 0.2.0 (T001 to T022 done; seen live: pencil, modal, search, save, reset, title rename and taken target; AC-1 to AC-14 otherwise on tests)
 
 - `api`: migrations `20261217162443_music_track_artist_overrides` and `20261217173411_music_track_file_rename_owed` applied (106 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 247 suites, 4662 tests passed; `bin/comments api` PASS (5166).

@@ -187,7 +187,9 @@ function summaryOfDetail(detail: CatalogAlbumDetail): CatalogAlbumSummary {
 }
 
 // https://musicbrainz.org/doc/Release_Country
-function storefrontOf(country: string | null | undefined): string | null {
+export function storefrontOf(
+  country: string | null | undefined,
+): string | null {
   return country && /^[A-WYZ][A-Z]$/.test(country) ? country : null;
 }
 

@@ -367,8 +367,12 @@ describe('MusicArtistMergeService', () => {
 
     await service.merge(mb.id, spotify.id, 'test');
 
-    expect(prisma.rows('musicTrackArtistOverride', { id: kept.id })[0]).toMatchObject({ artistId: other.id, position: 0 });
-    expect(prisma.rows('musicTrackArtistOverride', { id: moving.id })[0]).toMatchObject({ artistId: mb.id, position: 1 });
+    expect(
+      prisma.rows('musicTrackArtistOverride', { id: kept.id })[0],
+    ).toMatchObject({ artistId: other.id, position: 0 });
+    expect(
+      prisma.rows('musicTrackArtistOverride', { id: moving.id })[0],
+    ).toMatchObject({ artistId: mb.id, position: 1 });
   });
 
   // Spec 173, REQ-8
@@ -531,6 +535,39 @@ describe('MusicArtistMergeService', () => {
       expect(
         prisma.rows('userMusicAlbum').map((row) => [row.userId, row.albumId]),
       ).toEqual([['u1', kept.id]]);
+    });
+
+    // Spec 174, REQ-9
+    it('moves the folded album upload to the survivor, which keeps its own when it has one', async () => {
+      metallica();
+      const kept = sameAlbum(mb.id, 'MUSICBRAINZ', 'mb-album');
+      const folded = sameAlbum(spotify.id, 'SPOTIFY', 'sp-album');
+      prisma.seed('musicAlbumCoverUpload', {
+        albumId: folded.id,
+        uploadedAt: new Date('2026-02-01'),
+      });
+
+      await service.merge(mb.id, spotify.id, 'test');
+
+      expect(
+        prisma.rows('musicAlbumCoverUpload').map((row) => row.albumId),
+      ).toEqual([kept.id]);
+    });
+
+    it('keeps the survivor own upload and drops the folded one', async () => {
+      metallica();
+      const kept = sameAlbum(mb.id, 'MUSICBRAINZ', 'mb-album');
+      const folded = sameAlbum(spotify.id, 'SPOTIFY', 'sp-album');
+      prisma.seed('musicAlbumCoverUpload', { albumId: kept.id, tag: 'own' });
+      prisma.seed('musicAlbumCoverUpload', { albumId: folded.id, tag: 'gone' });
+
+      await service.merge(mb.id, spotify.id, 'test');
+
+      expect(
+        prisma
+          .rows('musicAlbumCoverUpload')
+          .map((row) => [row.albumId, row.tag]),
+      ).toEqual([[kept.id, 'own']]);
     });
 
     it('leaves a pair that already shared the surviving artist for the album fold of 150', async () => {

@@ -312,6 +312,7 @@ const MUSIC_ALBUM_QUERY = `
       titleEdited
       compilation
       compilationLocked
+      coverUploaded
       compilationArtistName
       compilationArtistId
       deviceIds

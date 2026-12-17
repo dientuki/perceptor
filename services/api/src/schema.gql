@@ -383,7 +383,14 @@ type MusicAlbum {
   """
   firstReleaseDate: String
   year: Int
+
+  """
+  The album's cover. Since 174, when the album has an uploaded cover (REQ-9), this is a same-origin relative path served by web (`/music/albums/<id>/cover?v=<uploadedAt epoch ms>`), not a catalog URL.
+  """
   coverUrl: String
+
+  """True while the album has an uploaded cover (REQ-12)."""
+  coverUploaded: Boolean!
   genres: [String!]!
 
   """True while the album has a hand genre list (REQ-1)."""
@@ -2509,6 +2516,11 @@ type Query {
   musicArtistChoices(query: String!): [MusicArtist!]!
 
   """
+  REQ-12: the album's uploaded cover as a base64 JPEG whose side is at most `size` (100–3000, clamped), or null when the album has none. Same ownership rule as `musicAlbum`.
+  """
+  musicAlbumUploadedCover(albumId: Int!, size: Int!): String
+
+  """
   The caller's playlists, newest first. Entries are not resolved by the list view.
   """
   musicPlaylists: [MusicPlaylist!]!
@@ -3095,6 +3107,11 @@ type Mutation {
   setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
 
   """
+  REQ-8/REQ-10/REQ-11: sets the album's uploaded cover, or resets it to the automatic cover with `cover: null`. Marks the album owed a retag when it holds a filed, non-adopted track.
+  """
+  setMusicAlbumCover(albumId: Int!, cover: MusicAlbumCoverInput): MusicAlbum!
+
+  """
   Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album holds a filed file (REQ-7). Returns the album.
   """
   setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
@@ -3488,6 +3505,13 @@ input MusicTrackArtistInput {
   A plain name kept from the catalog credit (REQ-2), 1 to 512 characters.
   """
   name: String
+}
+
+input MusicAlbumCoverInput {
+  """
+  The picture's bytes, base64-encoded, as picked. At most 15 MiB decoded (REQ-8).
+  """
+  contentBase64: String!
 }
 
 input YoutubePlaylistReadInput {

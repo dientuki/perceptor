@@ -296,6 +296,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   compilation: boolean;
   // Spec 171, REQ-14
   compilationLocked: boolean;
+  // Spec 174, REQ-12
+  coverUploaded: boolean;
   // Spec 154, Amendments 0.2.0
   compilationArtistName: string | null;
   // Spec 154, Amendments 0.2.0

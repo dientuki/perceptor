@@ -63,8 +63,18 @@ export class MusicAlbum {
   @Field(() => Int, { nullable: true })
   year: number | null;
 
-  @Field(() => String, { nullable: true })
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The album's cover. Since 174, when the album has an uploaded cover (REQ-9), this is a same-origin relative path served by web (`/music/albums/<id>/cover?v=<uploadedAt epoch ms>`), not a catalog URL.",
+  })
   coverUrl: string | null;
+
+  // Spec 174, REQ-12
+  @Field(() => Boolean, {
+    description: 'True while the album has an uploaded cover (REQ-12).',
+  })
+  coverUploaded: boolean;
 
   @Field(() => [String])
   genres: string[];
@@ -131,7 +141,7 @@ export class MusicAlbum {
   // Spec 171, REQ-14
   @Field(() => Boolean, {
     description:
-      'True when the album artist is the catalog\'s Various Artists (REQ-14): the album cannot be unmarked as a compilation.',
+      "True when the album artist is the catalog's Various Artists (REQ-14): the album cannot be unmarked as a compilation.",
   })
   compilationLocked?: boolean;
 

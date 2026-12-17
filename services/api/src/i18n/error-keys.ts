@@ -112,6 +112,11 @@ export const ERROR_KEYS = {
   MUSIC_RENAME_FAILED: 'error.music.rename_failed',
   // Spec 153, REQ-11
   MUSIC_COVER_REWORK_RUNNING: 'error.music.cover_rework_running',
+  // Spec 174, REQ-8
+  MUSIC_COVER_NOT_IMAGE: 'error.music.cover_not_image',
+  MUSIC_COVER_TOO_LARGE: 'error.music.cover_too_large',
+  MUSIC_COVER_NOT_SQUARE: 'error.music.cover_not_square',
+  MUSIC_COVER_TOO_SMALL: 'error.music.cover_too_small',
   // Spec 146, REQ-7 REQ-9
   MUSIC_CLEAN_RUNNING: 'error.music.clean_running',
   MUSIC_CLEAN_TRACK_INVALID: 'error.music.clean_track_invalid',

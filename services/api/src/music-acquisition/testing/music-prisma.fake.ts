@@ -265,6 +265,8 @@ const MODELS = [
   'musicTrackArtist',
   // Spec 173, T004
   'musicTrackArtistOverride',
+  // Spec 174, T009
+  'musicAlbumCoverUpload',
 ];
 
 // Spec 168, T003
@@ -536,6 +538,11 @@ export class MusicPrismaFake {
     // Spec 129, Data Model Changes
     if (model === 'musicAlbum' && rows.length > 0) {
       const ids = rows.map((row) => row.id);
+      // Spec 174, T009
+      this.remove(
+        'musicAlbumCoverUpload',
+        this.rows('musicAlbumCoverUpload', { albumId: { in: ids } }),
+      );
       // Spec 168, T003
       for (const child of ['userMusicAlbum', 'musicAlbumEdition']) {
         this.remove(child, this.rows(child, { albumId: { in: ids } }));

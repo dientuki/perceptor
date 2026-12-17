@@ -1,6 +1,6 @@
 ---
 title: Perceptor Constitution
-version: 1.23.0
+version: 1.24.0
 ratified_at: 2026-08-09
 last_amended: 2026-12-17
 ---
@@ -281,7 +281,7 @@ A third, also narrow, and the only write that changes a library file without rep
 A fourth, with the same risk as the third and on music files:
 
 4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
-   (`144-music-album-retag`), in seven cases only:
+   (`144-music-album-retag`), in eight cases only:
 
    - the album retag one of the album's owners asks for, which rewrites its tags and cover;
    - one of the album's owners changing or resetting the album's title (`144` v0.2.0), which runs
@@ -303,7 +303,12 @@ A fourth, with the same risk as the third and on music files:
      artist merge (`168-music-artist-merge`) moved onto another artist row, so its artist tags read
      the surviving artist. It is started only for an album with at least one track Perceptor filed,
      when the album has no other music work in flight, in the name of the album's earliest owner.
-     The merge never renames or moves the album's folder.
+     The merge never renames or moves the album's folder;
+   - one of the album's owners uploading or resetting the album's own cover
+     (`174-music-album-cover`), which marks the album owed a retag in that owner's name and lets
+     the owed-retag sweep rewrite the embedded front cover (and the other tags) once the album has
+     no other music work in flight. It marks only an album holding at least one track Perceptor
+     filed, never one with only adopted files.
 
    In every case, the audio is never touched. The retag itself copies, renames and deletes
    nothing; the one rename a title change makes is the seventh exception's, before the retag
@@ -432,6 +437,8 @@ The fourth exception has two checks:
   - `setMusicReadableNames` (`169`) and `setMusicTrackDetails` (`173`), which refuse a caller who
     does not own the album and mark only an album holding a filed, non-adopted track whose title or
     artists changed;
+  - `setMusicAlbumCover` (`174`), which refuses a caller who does not own the album and marks only an
+    album holding a filed, non-adopted track;
   - the owed-retag sweep, which acts only on albums marked either by a changed
     `music_compilations_album_artist`, written only through `updateSettings`, guarded by
     `AdminGuard`, or by `MusicAlbum.filedWithoutIdentityAt` (`163`), written only when a track's
@@ -556,3 +563,4 @@ reads directly.
 | 1.22.1 | 2026-12-17 | Article XII's fifth exception, Check only, ratified alongside `172-music-disc-upload` (spec Amendment 0.2.0, item 4): the list of entry points that create clean items now also names `161`'s `setMusicAlbumDiscYoutubePlaylist`, `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload` closed by `finishMusicAlbumUpload`. The first three already created items and were missing from the list; the fourth is new. No new kind of library deletion, and the exception's text is unchanged. PATCH. |
 | 1.22.2 | 2026-12-17 | Article XII's fourth exception, Check only, ratified alongside `173-music-track-edit` (NFR-2): the list of paths that create retag items now also names `169`'s `setMusicReadableNames`, which already did and was missing, and `173`'s `setMusicTrackDetails`, which is new. Both refuse a non-owner and owe a retag only for a filed, non-adopted track whose tags change. No new kind of in-place library write, and the exception's text is unchanged. PATCH. |
 | 1.23.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `173-music-track-edit` v0.2.0 (NFR-2b): an owner's save or reset of a music track's title may rename that one filed, not adopted, track file inside its own folder, keeping its number prefix and extension, after the tags are written and the audio verified unchanged, never replacing a path and never across filesystems. This replaces "track file names never change". The exception gains two checks. MINOR: a widened exception. |
+| 1.24.0 | 2026-12-17 | Article XII's fourth exception widened, ratified alongside `174-music-album-cover` (NFR-1): an album owner's upload or reset of the album's own cover (`setMusicAlbumCover`) marks the album owed a retag in that owner's name, and the owed-retag sweep rewrites its filed tracks' embedded cover and tags in place, only for an album holding a filed, non-adopted track. The exception's case list goes from seven to eight and its Check names `setMusicAlbumCover`. MINOR: a widened exception. |

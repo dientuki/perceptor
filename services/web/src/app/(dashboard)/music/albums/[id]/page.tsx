@@ -13,6 +13,7 @@ import AcquireAlbumButton from "@/components/music/AcquireAlbumButton";
 import AlbumAcquisitionButtons from "@/components/music/AlbumAcquisitionButtons";
 import AlbumAutoAcquireCheck from "@/components/music/AlbumAutoAcquireCheck";
 import AlbumCleanStatus from "@/components/music/AlbumCleanStatus";
+import AlbumCoverButton from "@/components/music/AlbumCoverButton";
 import AlbumRetagStatus from "@/components/music/AlbumRetagStatus";
 import CatalogSourceBadge from "@/components/music/CatalogSourceBadge";
 import CleanAlbumButton from "@/components/music/CleanAlbumButton";
@@ -244,6 +245,15 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
+                <AlbumCoverButton
+                  albumId={album.id}
+                  coverUploaded={album.coverUploaded}
+                  busy={
+                    album.lastRetag?.status === "QUEUED" ||
+                    album.lastRetag?.status === "RUNNING"
+                  }
+                  className="w-full"
+                />
                 <RetagAlbumButton
                   albumId={album.id}
                   artistId={album.artist.id}

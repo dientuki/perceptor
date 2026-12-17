@@ -5,12 +5,14 @@ import { TitleStatusModule } from '@/title-status/title-status.module';
 import { SettingsModule } from '@/settings/settings.module';
 import { MediaCapabilitiesModule } from '@/media/media-capabilities.module';
 import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
+import { APPLE_COVER_RESOLVER } from '@/music-acquisition/music-cover.service';
 import { MUSIC_ENRICHMENT_PRIORITY } from '@/music-acquisition/enrichment-priority';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { FanartClient } from '@/clients/fanart/client';
 import { TheAudioDbClient } from '@/clients/theaudiodb/client';
 import { DiscogsClient } from '@/clients/discogs/client';
 import { ItunesClient } from '@/clients/itunes/client';
+import { AppleCoverService } from './catalog/apple-cover.service';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicResolver } from './music.resolver';
 import { MusicArtistResolver } from './music-artist.resolver';
@@ -21,6 +23,8 @@ import { MusicRegistrationService } from './music-registration.service';
 import { MusicLibraryService } from './music-library.service';
 import { MusicAlbumGenresService } from './music-album-genres.service';
 import { MusicAlbumGenresResolver } from './music-album-genres.resolver';
+import { MusicAlbumCoverService } from './music-album-cover.service';
+import { MusicAlbumCoverResolver } from './music-album-cover.resolver';
 import { MusicMetadataBackfillService } from './music-metadata-backfill.service';
 import { MusicDisambiguationBackfillService } from './music-disambiguation-backfill.service';
 import { ArtistImagesService } from './artist-images.service';
@@ -66,6 +70,8 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     // Spec 144, T007
     MusicAlbumGenresService,
     MusicAlbumGenresResolver,
+    MusicAlbumCoverService,
+    MusicAlbumCoverResolver,
     MusicMetadataBackfillService,
     MusicDisambiguationBackfillService,
     FanartClient,
@@ -74,6 +80,10 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     DiscogsClient,
     ItunesClient,
     CatalogSourcesService,
+    // Spec 174, T005
+    AppleCoverService,
+    // Spec 174, REQ-2
+    { provide: APPLE_COVER_RESOLVER, useExisting: AppleCoverService },
     MusicCatalogLinkService,
     MusicEnrichmentService,
     // Spec 157, T006
@@ -96,6 +106,7 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     MusicRegistrationService,
     ArtistImagesService,
     CatalogSourcesService,
+    AppleCoverService,
     // Spec 145, REQ-11
     MusicLibraryService,
   ],

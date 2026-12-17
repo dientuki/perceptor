@@ -155,6 +155,13 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_RENAME_FAILED]: 'The album folder could not be renamed.',
   [ERROR_KEYS.MUSIC_COVER_REWORK_RUNNING]:
     "The library's covers are already being redone.",
+  [ERROR_KEYS.MUSIC_COVER_NOT_IMAGE]:
+    'The file is not a JPEG, PNG or WebP image.',
+  [ERROR_KEYS.MUSIC_COVER_TOO_LARGE]: 'The image is larger than 15 MB.',
+  [ERROR_KEYS.MUSIC_COVER_NOT_SQUARE]:
+    'The cover must be square (the image is {width} × {height}).',
+  [ERROR_KEYS.MUSIC_COVER_TOO_SMALL]:
+    'The cover must be at least 150 × 150 px (the image is {side} px).',
   [ERROR_KEYS.MUSIC_CLEAN_RUNNING]:
     "This album's files are already being deleted.",
   [ERROR_KEYS.MUSIC_CLEAN_TRACK_INVALID]:

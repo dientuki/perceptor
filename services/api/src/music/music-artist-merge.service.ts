@@ -503,6 +503,25 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
       }
     }
 
+    // Spec 174, REQ-9
+    if (
+      !(await tx.musicAlbumCoverUpload.findUnique({
+        where: { albumId: survivor.id },
+      }))
+    ) {
+      const [upload] = await tx.musicAlbumCoverUpload.findMany({
+        where: { albumId: { in: ids(folded) } },
+        orderBy: { uploadedAt: 'desc' },
+        take: 1,
+      });
+      if (upload) {
+        await tx.musicAlbumCoverUpload.update({
+          where: { id: upload.id },
+          data: { albumId: survivor.id },
+        });
+      }
+    }
+
     await tx.musicAlbum.deleteMany({
       where: { id: { in: ids(folded) } },
     });

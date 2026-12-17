@@ -913,6 +913,7 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
   first, errors inline, the entries stay on screen) and `RemovePlaylistButton` (its confirmation says
   albums and downloads stay). `DiscographyPendingNotice` takes an optional `message` and doubles as
   the "still syncing" notice. Refresh is manual, never polled.
+- **Uploaded cover** (`174`). `MusicCover` renders a `/`-relative `src` `unoptimized` (the image optimizer fetches without the user's cookies); `app/(dashboard)/music/albums/[id]/cover/route.ts` answers `image/jpeg` from `musicAlbumUploadedCover(id, 500)` (404 for a non-numeric id, no cover or any error) and is what `MusicAlbum.coverUrl` points at when an upload exists. `AlbumCoverButton` (owner column of the album page) pre-checks size, squareness and the 150 px minimum in the browser, sends the file base64 through `actions/music-album-cover.ts`, shows a keyed API error inline and keeps the dialog open, and offers a confirmed reset while `coverUploaded`.
 - **Covers.** Spotify covers come from several CDN hosts, so `MusicCover` takes `unoptimized` for
   them instead of listing hosts in `images.remotePatterns`.
 - **Entry rows.** `PlaylistEntryRow` picks one variant: removed from library (the album without a

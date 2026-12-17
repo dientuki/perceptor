@@ -988,6 +988,9 @@ model MusicAlbum {
   filedWithoutIdentityAt      DateTime?
   // Spec 154, REQ-12
   creditedArtistsBackfilledAt DateTime?
+  // Spec 174, Data Model Changes
+  appleCoverUrl               String?             @db.VarChar(1000)
+  appleCoverCheckedAt         DateTime?
   createdAt                   DateTime            @default(now())
   updatedAt                   DateTime            @updatedAt
 
@@ -1009,10 +1012,26 @@ model MusicAlbum {
   aliases              MusicAlbumAlias[]
   // Spec 156, Data Model Changes
   deviceRules          MusicDeviceRule[]
+  // Spec 174, Data Model Changes
+  coverUpload          MusicAlbumCoverUpload?
 
   @@unique([source, sourceId])
   @@index([artistId])
   @@map("music_albums")
+}
+
+// Spec 174, Data Model Changes
+model MusicAlbumCoverUpload {
+  id           Int        @id @default(autoincrement())
+  albumId      Int        @unique
+  album        MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  bytes        Bytes      @db.MediumBlob
+  width        Int
+  height       Int
+  uploadedById String
+  uploadedAt   DateTime   @default(now())
+
+  @@map("music_album_cover_uploads")
 }
 
 // Spec 142, REQ-6 REQ-7 NFR-4
