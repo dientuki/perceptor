@@ -1298,7 +1298,7 @@ The album page's acquisition control is `AlbumAcquisitionButtons`, which reuses 
 
 ## Music compilations (`154-music-compilations-album-artist`)
 
-The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAction` and falls back to the stored value on a refusal. The artist page has the "Aparece en" group and hides "Quitar" unless followed or some album is `inLibrary`; `ArtistHeader`'s `empty` drops the card for an appearance-only artist with nothing to show. `music_compilations_album_artist` is sent even when blank so `api` can refuse it.
+The album page's `CompilationToggle` (owners) calls `setMusicAlbumCompilationAction`, holds no optimistic value (it reads `compilation`, which changes only once the move succeeded), is disabled while `lastRetag` is `QUEUED`/`RUNNING` (`busy`) and, with `compilationLocked` and `compilation`, shows the Various Artists hint; `compilation_locked`/`rename_target_exists` show inline (`171`). `AlbumRetagStatus` words a `COMPILATION` rename as a move (`music.retag.moveTo*`, `moveRefused`, `moveFailed`). The artist page has the "Aparece en" group and hides "Quitar" unless followed or some album is `inLibrary`; `ArtistHeader`'s `empty` drops the card for an appearance-only artist with nothing to show. `music_compilations_album_artist` is sent even when blank so `api` can refuse it.
 
 ## Music new releases (`155-music-new-release-watch`)
 

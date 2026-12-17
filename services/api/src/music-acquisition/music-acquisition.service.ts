@@ -250,7 +250,12 @@ export class MusicAcquisitionService {
     // Spec 144, REQ-12
     await this.assertNotRetagging(this.prisma, albumId);
     await this.assertNotCleaning(this.prisma, albumId);
-    await this.adoptHeld(albumId, null);
+    // Spec 172, REQ-9
+    const busy = await this.busyDiscs(this.prisma, albumId);
+    await this.adoptHeld(
+      albumId,
+      busy.size === 0 ? null : await this.trackIdsOutsideDiscs(albumId, busy),
+    );
     const { sourceId } = await this.acquire(
       albumId,
       null,
@@ -266,7 +271,9 @@ export class MusicAcquisitionService {
     await this.assertNoActiveTorrent(this.prisma, track.albumId);
     // Spec 144, REQ-12
     await this.assertNotRetagging(this.prisma, track.albumId);
-    await this.assertNotCleaning(this.prisma, track.albumId);
+    // Spec 172, REQ-10 REQ-16
+    await this.assertNotCleaning(this.prisma, track.albumId, track.discNumber);
+    await this.assertDiscFree(this.prisma, track.albumId, track.discNumber);
     await this.adoptHeld(track.albumId, [trackId]);
     const { sourceId } = await this.acquire(track.albumId, [trackId], true);
     return this.download(sourceId!, userId);
@@ -282,7 +289,10 @@ export class MusicAcquisitionService {
     await this.assertOwnedAlbum(albumId, userId);
     await this.assertNoActiveTorrent(this.prisma, albumId);
     await this.assertNotRetagging(this.prisma, albumId);
-    await this.assertNotCleaning(this.prisma, albumId);
+    // Spec 172, REQ-16
+    if (await this.isCleaningTracks(this.prisma, albumId, trackIds)) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
+    }
     const { sourceId } = await this.acquire(albumId, trackIds, true);
     return this.download(sourceId!, userId);
   }
@@ -431,7 +441,9 @@ export class MusicAcquisitionService {
       async (tx) => {
         await this.lockAlbum(tx, track.albumId);
         await this.assertNotRetagging(tx, track.albumId);
-        await this.assertNotCleaning(tx, track.albumId);
+        // Spec 172, REQ-10 REQ-16
+        await this.assertNotCleaning(tx, track.albumId, track.discNumber);
+        await this.assertDiscFree(tx, track.albumId, track.discNumber);
         await this.assertNoActiveTorrent(tx, track.albumId);
         // Spec 170, REQ-9
         const held = await tx.musicTrack.findUnique({
@@ -894,15 +906,22 @@ export class MusicAcquisitionService {
   async assertNotCleaning(
     client: Tx | PrismaService,
     albumId: number,
+    // Spec 172, REQ-16
+    discNumber?: number,
   ): Promise<void> {
-    if (await this.isCleaning(client, albumId)) {
+    if (await this.isCleaning(client, albumId, discNumber)) {
       throw i18nError.conflict(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
     }
   }
 
   // Spec 146, REQ-7; Spec 147, REQ-8
-  isCleaning(client: Tx | PrismaService, albumId: number): Promise<boolean> {
-    return hasOpenClean(client, albumId);
+  isCleaning(
+    client: Tx | PrismaService,
+    albumId: number,
+    // Spec 172, REQ-16
+    discNumber?: number,
+  ): Promise<boolean> {
+    return hasOpenClean(client, albumId, discNumber);
   }
 
   // Spec 126, REQ-9; Spec 131, REQ-13
@@ -927,6 +946,8 @@ export class MusicAcquisitionService {
         ...ACTIVE_ROW_WHERE,
         mediaSource: {
           musicAlbumId: albumId,
+          // Spec 172, REQ-9
+          musicDiscNumber: null,
           ...(albumSourcesOnly ? { musicTrackId: null } : {}),
         },
       },
@@ -1000,12 +1021,100 @@ export class MusicAcquisitionService {
       where: {
         musicAlbumId: albumId,
         musicTrackId: null,
+        // Spec 172, REQ-10
+        musicDiscNumber: null,
         kind: 'LOCAL_FOLDER',
         status: 'PENDING',
       },
       select: { id: true },
     });
     if (open) throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_UPLOAD_OPEN);
+  }
+
+  // Spec 172, REQ-10 REQ-16
+  async isCleaningTracks(
+    client: Tx | PrismaService,
+    albumId: number,
+    trackIds: number[] | null,
+  ): Promise<boolean> {
+    if (trackIds === null) return this.isCleaning(client, albumId);
+    const tracks = await client.musicTrack.findMany({
+      where: { albumId, id: { in: trackIds } },
+      select: { discNumber: true },
+    });
+    for (const disc of new Set(tracks.map((track) => track.discNumber))) {
+      if (await this.isCleaning(client, albumId, disc)) return true;
+    }
+    return false;
+  }
+
+  // Spec 172, REQ-9 REQ-10
+  async busyDiscs(
+    client: Tx | PrismaService,
+    albumId: number,
+  ): Promise<Set<number>> {
+    const discSources = await client.mediaSource.findMany({
+      where: { musicAlbumId: albumId, musicDiscNumber: { not: null } },
+      select: { id: true, musicDiscNumber: true, kind: true, status: true },
+    });
+    const activeRows = await client.musicTrackDownload.findMany({
+      where: {
+        ...ACTIVE_ROW_WHERE,
+        mediaSourceId: { in: discSources.map((source) => source.id) },
+      },
+      select: { mediaSourceId: true },
+    });
+    const working = new Set(activeRows.map((row) => row.mediaSourceId));
+    const discs = new Set<number>();
+    for (const source of discSources) {
+      const open =
+        source.kind === 'LOCAL_FOLDER' && source.status === 'PENDING';
+      if (open || working.has(source.id)) discs.add(source.musicDiscNumber!);
+    }
+    return discs;
+  }
+
+  // Spec 172, REQ-9
+  private async trackIdsOutsideDiscs(
+    albumId: number,
+    discs: Set<number>,
+  ): Promise<number[]> {
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId, discNumber: { notIn: [...discs] } },
+      select: { id: true },
+    });
+    return tracks.map((track) => track.id);
+  }
+
+  // Spec 172, REQ-10
+  async assertDiscFree(
+    client: Tx | PrismaService,
+    albumId: number,
+    discNumber: number,
+  ): Promise<void> {
+    const session = await client.mediaSource.findFirst({
+      where: {
+        musicAlbumId: albumId,
+        musicDiscNumber: discNumber,
+        kind: 'LOCAL_FOLDER',
+        status: 'PENDING',
+      },
+      select: { id: true },
+    });
+    const working = session
+      ? null
+      : await client.musicTrackDownload.findFirst({
+          where: {
+            ...ACTIVE_ROW_WHERE,
+            mediaSource: { musicAlbumId: albumId, musicDiscNumber: discNumber },
+          },
+          select: { id: true },
+        });
+    if (session || working) {
+      throw i18nError.conflict(ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN, {
+        disc: discNumber,
+      });
+    }
   }
 
   private async hasSource(
@@ -1576,6 +1685,7 @@ export class MusicAcquisitionService {
         unmatchedFileFacts: true,
         retiredAt: true,
         musicTorrentId: true,
+        musicDiscNumber: true,
         musicTorrent: {
           select: {
             infoHash: true,
@@ -1816,11 +1926,16 @@ export class MusicAcquisitionService {
           return { sourceId: null, created: [] };
         }
         // Spec 146, REQ-7
-        if (await this.isCleaning(tx, albumId)) {
+        if (await this.isCleaningTracks(tx, albumId, trackIds)) {
           if (always) throw i18nError.conflict(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
           return { sourceId: null, created: [] };
         }
         const active = await this.activeSource(tx, albumId);
+        // Spec 172, REQ-9 REQ-10
+        const busy =
+          trackIds === null
+            ? await this.busyDiscs(tx, albumId)
+            : new Set<number>();
         if (active !== null && active.kind !== MUSIC_SOURCE_KIND) {
           if (always)
             throw i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE);
@@ -1828,7 +1943,14 @@ export class MusicAcquisitionService {
         }
         const tracks = await tx.musicTrack.findMany({
           where:
-            trackIds === null ? { albumId } : { albumId, id: { in: trackIds } },
+            trackIds === null
+              ? {
+                  albumId,
+                  ...(busy.size === 0
+                    ? {}
+                    : { discNumber: { notIn: [...busy] } }),
+                }
+              : { albumId, id: { in: trackIds } },
           select: {
             id: true,
             youtubeChosenByUser: true,

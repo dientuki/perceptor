@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.21.0
+version: 1.22.1
 ratified_at: 2026-08-09
-last_amended: 2026-12-14
+last_amended: 2026-12-17
 ---
 
 # Perceptor Constitution
@@ -287,7 +287,8 @@ A fourth, with the same risk as the third and on music files:
    - one of the album's owners changing or resetting the album's title (`144` v0.2.0), which runs
      that same album retag once the seventh exception's folder rename has succeeded;
    - one of the album's owners switching whether the album is a compilation
-     (`154-music-compilations-album-artist`), which runs that same album retag;
+     (`154-music-compilations-album-artist`), which runs that same album retag, once the seventh
+     exception's folder move has succeeded when the album has a library folder (`171`);
    - an administrator changing the compilation album artist in Settings → Música (also `154`),
      which runs that same album retag for every compilation, started by `api` when each album has
      no other music work in flight;
@@ -351,20 +352,26 @@ A sixth, which writes no library file at all:
 
 A seventh, the only rename of a library folder:
 
-7. **A music album's library folder may be renamed** (`144-music-album-retag` v0.2.0), only by
-   the title change one of the album's owners asks for, or its reset to the catalog title. It is
-   one `rename` of the directory recorded as the album's library folder, to a new name **inside
-   the same parent**. It never replaces an existing path, never crosses filesystems (an `EXDEV` is
+7. **A music album's library folder may be renamed** (`144-music-album-retag` v0.2.0), in two
+   cases only: the title change one of the album's owners asks for, or its reset to the catalog
+   title, and the compilation switch one of them asks for (`171-music-compilation-folder-move`).
+   It is one `rename` of the directory recorded as the album's library folder. A title change
+   renames it to a new name **inside the same parent**. A compilation switch moves it to a
+   different parent, only between `music_compilations_folder` and the album artist's folder, both
+   direct children of the music folder, keeping the folder's own name; it may create that missing
+   parent directory with one `mkdir`, and never removes a parent, even an emptied one. It never replaces an existing path, never crosses filesystems (an `EXDEV` is
    a failure, never a copy), and no file inside is copied, opened, written or deleted: every file
    keeps its bytes and its inode. Everything in the folder goes with it, adopted files included,
-   because they change only the name of the folder that holds them. Track file names never change,
-   and an album never moves to another parent folder.
+   because they change only the name or the parent of the folder that holds them. Track file names
+   never change, and an album never moves to another parent folder except in the compilation
+   switch's case.
 
    Unlike the third and fourth exceptions, this write is atomic: the folder exists under exactly
    one of its two names at every instant. Before renaming, the worker checks that the source is a
    directory and not a symbolic link, that source and target resolve inside the music folder under
-   the library root with the same parent, and that the target does not exist. A failed check
-   renames nothing, and a failed rename is reported and never retried with a further write.
+   the library root with the same parent (for a compilation switch: that each parent resolves to
+   a direct child of the music folder and the last segment is unchanged), and that the target does
+   not exist. A failed check renames nothing, and a failed rename is reported and never retried with a further write.
 
 Everything else in the library stays write-only: no other file, folder or sidecar is ever removed.
 
@@ -428,9 +435,11 @@ The fourth exception has two checks:
 The fifth exception has four checks:
 
 - clean items are created only by `cleanMusicAlbum`, by `147`'s replace path behind
-  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`, and by an accepted
-  `setMusicAlbumEdition` (`151-music-edition-switch-replace`); each refuses a caller who does not own
-  the album;
+  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`, by an accepted
+  `setMusicAlbumEdition` (`151-music-edition-switch-replace`), and by the disc- and track-scoped
+  entry points that reach the same replace or clean path: `161`'s `setMusicAlbumDiscYoutubePlaylist`,
+  `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload`
+  (closed by `finishMusicAlbumUpload`); each refuses a caller who does not own the album;
 - an item for an adopted track (`fileAdopted: true`) is created only by the replace path or by an
   edition switch, only with `force: true`, and is marked `allowAdopted`; `cleanMusicAlbum` never
   creates one;
@@ -453,15 +462,16 @@ The sixth exception has three checks:
 
 The seventh exception has three checks:
 
-- rename work is created only by `setMusicAlbumTitle`, which refuses a caller who does not own
-  the album;
+- rename work is created only by `setMusicAlbumTitle` and `setMusicAlbumCompilation`, which refuse
+  a caller who does not own the album;
 - `grep -rn "rename(" services/worker/src --include=*.ts` finds a rename of a directory under the
   library root only in `music-album-rename.job.ts`; every other `rename` there moves a file, never
   a directory (a delivery into the library, a scratch file renamed into place, or the first
   exception's remux);
 - that job's tests run against a real `mkdtemp` tree and fail when it replaces an existing target,
   follows or renames a symbolic link, renames a path outside the music folder, or changes the
-  parent folder.
+  parent folder of a title change, nests a compilation move's parent deeper than one level, or
+  changes the moved folder's last segment.
 
 ## Article XIII — No credential in an image
 
@@ -528,3 +538,5 @@ reads directly.
 | 1.19.0 | 2026-12-12 | Article XII gains a seventh exception, ratified alongside `144-music-album-retag` v0.2.0 (NFR-7): an owner's change or reset of a music album's title may rename the album's library folder, with one directory `rename` inside the same parent, never replacing an existing path, never across filesystems, with no file inside copied, written or deleted, adopted files moving with their folder untouched. It is atomic, unlike the third and fourth. The fourth exception gains the title change as a fifth case of the album retag, its "In both" (stale since `153`) becomes "In every case", and its "nothing is renamed" now points at the seventh. The article gains three checks for it. This reverses, for this one case, `128`/`154`'s "an album's folder never moves". MINOR: a new exception under an existing article. |
 | 1.20.0 | 2026-12-13 | Article XII's fourth exception widened, ratified alongside `163-music-late-enrichment-retag` (NFR-2): `api` also starts the album retag by itself when an album that had a track filed without its MusicBrainz identity later holds a release, for that album only, in the name of its earliest owner, once it is idle. Same bounds as the owner's retag: audio never touched, adopted files never touched, not atomic, checks before and after. The Check extends the owed-retag sweep's trigger to the stored `filedWithoutIdentityAt` mark. MINOR: a new case of in-place library write under an existing exception. |
 | 1.21.0 | 2026-12-14 | Article XII's fourth exception widened, ratified alongside `168-music-artist-merge` (NFR-3): `api` also starts the album retag by itself for an album an automatic artist merge moved onto the surviving artist row, so the filed tracks' artist tags read the survivor's identity. Only albums with a filed track, only when idle, in the earliest owner's name, through the existing owed-retag mark. The merge moves no folder and the retag touches no audio and no adopted file. The fourth exception's Check names the new mark writer. The article's core is unchanged. |
+| 1.22.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `171-music-compilation-folder-move` (NFR-1): an owner's compilation switch may also rename a music album's library folder to a different parent, only between `music_compilations_folder` and the album artist's folder (both direct children of the music folder), keeping the folder's own name. Still one directory `rename`, never replacing a path, never across filesystems, no file inside touched; it may create the missing parent with one `mkdir` and never removes a parent. `setMusicAlbumCompilation` becomes the second creator of rename work, the job stays the one place that renames a library folder, and the fourth exception's compilation-switch case runs after that move. MINOR: a widened exception. |
+| 1.22.1 | 2026-12-17 | Article XII's fifth exception, Check only, ratified alongside `172-music-disc-upload` (spec Amendment 0.2.0, item 4): the list of entry points that create clean items now also names `161`'s `setMusicAlbumDiscYoutubePlaylist`, `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload` closed by `finishMusicAlbumUpload`. The first three already created items and were missing from the list; the fourth is new. No new kind of library deletion, and the exception's text is unchanged. PATCH. |

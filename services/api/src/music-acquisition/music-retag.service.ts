@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { posix } from 'node:path';
 import {
   MediaStatus,
+  MusicAlbumRenameKind,
   MusicAlbumRenameOutcome,
   MusicAlbumRetagStatus,
   MusicRetagOutcome,
@@ -57,6 +58,9 @@ type RetagOrigin = {
 
 // Spec 144, REQ-19 REQ-21
 export type RenameFacts = {
+  // Spec 171, REQ-1
+  kind?: MusicAlbumRenameKind;
+  toCompilation?: boolean | null;
   fromTitle: string;
   toTitle: string | null;
   fromFolder: string;
@@ -66,6 +70,8 @@ export type RenameFacts = {
 export type RenameStart = { busy: ErrorKey } | { retagId: number };
 
 const RENAME_COLUMNS = (rename: RenameFacts) => ({
+  renameKind: rename.kind ?? 'TITLE',
+  renameToCompilation: rename.toCompilation ?? null,
   renameFromTitle: rename.fromTitle,
   renameToTitle: rename.toTitle,
   renameFromFolder: rename.fromFolder,
@@ -90,6 +96,9 @@ function reason(err: unknown): string {
 export class MusicRetagService {
   private readonly logger = new Logger(MusicRetagService.name);
   private creatingRework = false;
+  private compilationMoved:
+    | ((albumId: number) => Promise<void>)
+    | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -101,6 +110,11 @@ export class MusicRetagService {
     private readonly acquisition: MusicAcquisitionService,
     private readonly filing: MusicFilingService,
   ) {}
+
+  // Spec 171, REQ-10
+  onCompilationMoved(listener: (albumId: number) => Promise<void>): void {
+    this.compilationMoved = listener;
+  }
 
   async latest(albumId: number): Promise<MusicAlbumRetag | null> {
     const run = await this.prisma.musicAlbumRetag.findFirst({
@@ -156,6 +170,8 @@ export class MusicRetagService {
               toTitle: run.renameToTitle ?? catalog?.title ?? '',
               outcome: run.renameOutcome,
               reasonKey: run.renameReasonKey,
+              kind: run.renameKind,
+              toCompilation: run.renameToCompilation,
             },
     };
   }
@@ -308,6 +324,9 @@ export class MusicRetagService {
       outputRoot: await this.roots.resolveFromRoot(LIBRARY, '.'),
       fromRelative: run.renameFromFolder,
       toRelative: run.renameToFolder,
+      // Spec 171, REQ-4 NFR-2
+      moveParent: run.renameKind === 'COMPILATION',
+      musicRelative: posix.dirname(posix.dirname(run.renameFromFolder)),
     };
   }
 
@@ -351,16 +370,36 @@ export class MusicRetagService {
           run.renameToFolder!,
         );
       }
+      // Spec 171, REQ-7
       await tx.musicAlbum.update({
         where: { id: run.albumId },
-        data: { titleOverride: run.renameToTitle },
+        data:
+          run.renameKind === 'COMPILATION'
+            ? { compilation: run.renameToCompilation === true }
+            : { titleOverride: run.renameToTitle },
       });
       return this.createItems(tx, retagId, run.albumId, run);
     });
     if (itemIds === null) return true;
+    // Spec 171, REQ-10
+    if (run.renameKind === 'COMPILATION' && run.renameToCompilation === true) {
+      await this.notifyCompilationMoved(run.albumId);
+    }
     for (const id of itemIds) await this.enqueue(id);
     if (itemIds.length === 0) await this.afterRun(retagId);
     return true;
+  }
+
+  // Spec 171, REQ-10
+  private async notifyCompilationMoved(albumId: number): Promise<void> {
+    if (this.compilationMoved === null) return;
+    try {
+      await this.compilationMoved(albumId);
+    } catch (err) {
+      this.logger.warn(
+        `album ${albumId}: track artists not linked after the move: ${reason(err)}`,
+      );
+    }
   }
 
   // Spec 144, REQ-19 AC-14
@@ -704,6 +743,8 @@ export class MusicRetagService {
         coverReworkId: true,
         renameOutcome: true,
         renameToFolder: true,
+        renameFromFolder: true,
+        renameKind: true,
       },
     });
     if (!run) return;
@@ -712,7 +753,23 @@ export class MusicRetagService {
     }
     await this.filing.dropCoverIfIdle(run.albumId);
     // Spec 144, REQ-22
-    if (run.renameOutcome === 'RENAMED' && run.renameToFolder !== null) {
+    if (
+      run.renameOutcome === 'RENAMED' &&
+      run.renameToFolder !== null &&
+      run.renameKind === 'COMPILATION' &&
+      run.renameFromFolder !== null
+    ) {
+      // Spec 171, REQ-11
+      for (const folder of [run.renameFromFolder, run.renameToFolder]) {
+        await this.filing.notifyFolder(
+          posix.dirname(folder),
+          `album ${run.albumId}`,
+        );
+      }
+    } else if (
+      run.renameOutcome === 'RENAMED' &&
+      run.renameToFolder !== null
+    ) {
       await this.filing.notifyFolder(
         posix.dirname(run.renameToFolder),
         `album ${run.albumId}`,

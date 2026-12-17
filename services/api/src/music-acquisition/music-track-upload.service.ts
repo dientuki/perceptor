@@ -47,7 +47,7 @@ export class MusicTrackUploadService {
     await this.capabilities.assertMusicEnabled();
     const track = await this.prisma.musicTrack.findUnique({
       where: { id: trackId },
-      select: { id: true, albumId: true },
+      select: { id: true, albumId: true, discNumber: true },
     });
     if (!track) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
     await this.acquisition.assertOwnedAlbum(track.albumId, userId);
@@ -62,7 +62,17 @@ export class MusicTrackUploadService {
       await this.acquisition.lockAlbum(tx, track.albumId);
       await this.acquisition.assertNoActiveTorrent(tx, track.albumId);
       await this.acquisition.assertNotRetagging(tx, track.albumId);
-      await this.acquisition.assertNotCleaning(tx, track.albumId);
+      // Spec 172, REQ-10 REQ-16
+      await this.acquisition.assertNotCleaning(
+        tx,
+        track.albumId,
+        track.discNumber,
+      );
+      await this.acquisition.assertDiscFree(
+        tx,
+        track.albumId,
+        track.discNumber,
+      );
       await this.acquisition.assertNoOpenAlbumUpload(tx, track.albumId);
       const held = await tx.musicTrack.findUnique({
         where: { id: trackId },
@@ -174,11 +184,15 @@ export class MusicTrackUploadService {
         await this.acquisition.lockAlbum(tx, albumId);
         await this.acquisition.assertNoActiveTorrent(tx, albumId);
         await this.acquisition.assertNotRetagging(tx, albumId);
-        await this.acquisition.assertNotCleaning(tx, albumId);
         const held = await tx.musicTrack.findUnique({
           where: { id: trackId },
-          select: { filePath: true },
+          select: { filePath: true, discNumber: true },
         });
+        // Spec 172, REQ-16
+        await this.acquisition.assertNotCleaning(tx, albumId, held?.discNumber);
+        if (held) {
+          await this.acquisition.assertDiscFree(tx, albumId, held.discNumber);
+        }
         const replacing = held?.filePath != null;
         if (replacing && !authorised) {
           throw i18nError.conflict(ERROR_KEYS.MUSIC_TRACK_REPLACE_REQUIRED);

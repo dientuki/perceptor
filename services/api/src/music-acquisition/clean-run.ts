@@ -73,13 +73,27 @@ export async function createCleanRun(
   return { run, itemIds: items.map((item) => item.id) };
 }
 
-// Spec 147, REQ-8
+// Spec 147, REQ-8; Spec 172, REQ-16
 export async function hasOpenClean(
   client: Pick<Prisma.TransactionClient, 'musicAlbumClean'>,
   albumId: number,
+  discNumber?: number,
 ): Promise<boolean> {
+  const touchesDisc: Prisma.MusicAlbumCleanWhereInput[] =
+    discNumber === undefined
+      ? []
+      : [
+          { removeAfter: true },
+          { switchAfter: true },
+          { replaceSource: { musicDiscNumber: null, musicTrackId: null } },
+          { items: { some: { track: { discNumber } } } },
+        ];
   const open = await client.musicAlbumClean.count({
-    where: { albumId, status: { in: ['QUEUED', 'RUNNING'] } },
+    where: {
+      albumId,
+      status: { in: ['QUEUED', 'RUNNING'] },
+      ...(discNumber === undefined ? {} : { OR: touchesDisc }),
+    },
   });
   return open > 0;
 }

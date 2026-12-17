@@ -18,6 +18,7 @@ const POLL_MS = 4000;
 // Spec 144, REQ-9
 export default function AlbumRetagStatus({ retag }: Props) {
   const t = useTranslations("music.retag.status");
+  const tMove = useTranslations("music.retag");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const monthFirst = useDateMonthFirst();
@@ -48,6 +49,14 @@ export default function AlbumRetagStatus({ retag }: Props) {
 
   const { rename } = retag;
   const showCounters = !(rename && retag.total === 0);
+  // Spec 171, REQ-8
+  const isMove = rename?.kind === "COMPILATION";
+  const moveFailure =
+    rename?.reasonKey === "error.music.rename_refused"
+      ? tMove("moveRefused")
+      : rename?.reasonKey === "error.music.rename_failed"
+        ? tMove("moveFailed")
+        : null;
 
   return (
     <section className="space-y-2 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800">
@@ -56,20 +65,33 @@ export default function AlbumRetagStatus({ retag }: Props) {
       </h2>
       {rename && (
         <div className="space-y-1">
-          <p className="break-words text-gray-700 dark:text-gray-300">
-            {t("renameArrow", { from: rename.fromTitle, to: rename.toTitle })}
-          </p>
+          {isMove ? (
+            <p className="break-words text-gray-700 dark:text-gray-300">
+              {tMove("moveTo", {
+                destination: tMove(
+                  rename.toCompilation ? "moveToCompilations" : "moveToArtist",
+                ),
+              })}
+            </p>
+          ) : (
+            <p className="break-words text-gray-700 dark:text-gray-300">
+              {t("renameArrow", { from: rename.fromTitle, to: rename.toTitle })}
+            </p>
+          )}
           {rename.outcome === null && (
-            <p className="text-gray-700 dark:text-gray-300">{t("renaming")}</p>
+            <p className="text-gray-700 dark:text-gray-300">
+              {isMove ? tMove("movePending") : t("renaming")}
+            </p>
           )}
           {rename.outcome === "FAILED" && (
             <p role="alert" className="text-error-500">
-              {translateErrorKey(
-                tErrors,
-                rename.reasonKey ?? undefined,
-                undefined,
-                t("failureGeneric"),
-              )}
+              {(isMove && moveFailure) ||
+                translateErrorKey(
+                  tErrors,
+                  rename.reasonKey ?? undefined,
+                  undefined,
+                  isMove ? tMove("moveFailed") : t("failureGeneric"),
+                )}
             </p>
           )}
         </div>

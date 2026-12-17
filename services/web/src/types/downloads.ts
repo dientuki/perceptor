@@ -94,6 +94,8 @@ export interface Download {
   musicAlbumId: number | null;
   musicAlbumTitle: string | null;
   musicArtistName: string | null;
+  // Spec 172, REQ-14
+  discNumber: number | null;
   musicTracks: MusicTrackDownload[];
   // Spec 131, REQ-6 REQ-8
   awaitingFileSelection: boolean;

@@ -139,6 +139,8 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_ARTIST_NOT_IN_ALBUM]:
     'That artist is not listed on this album; refresh the page.',
   [ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG]: '"{name}" is too long.',
+  [ERROR_KEYS.MUSIC_COMPILATION_LOCKED]:
+    'This album is by Various Artists in the catalog: it cannot be unmarked as a compilation.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
     'A folder with that name already exists in the library.',
   [ERROR_KEYS.MUSIC_RENAME_REFUSED]:
@@ -180,6 +182,8 @@ export const MESSAGES_EN: Record<string, string> = {
     'This track already has a file in the library. If you continue, it is deleted and whatever is in progress for the track is cancelled.',
   [ERROR_KEYS.MUSIC_ALBUM_UPLOAD_OPEN]:
     'This album has an upload in progress. Finish or cancel it before choosing a file for one track.',
+  [ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN]:
+    'Disc {disc} has an upload in progress. Finish or cancel it before changing it.',
   [ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED]:
     'This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.',
   [ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO]:

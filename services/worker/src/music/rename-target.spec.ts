@@ -3,7 +3,7 @@
 // temp tree; nothing in fs is mocked.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkRenameTarget } from './rename-target';
@@ -114,5 +114,119 @@ describe('checkRenameTarget', () => {
     await mkdir(join(base, 'Elsewhere'));
     await symlink(join(base, 'Elsewhere'), join(root, TO));
     expect((await checkRenameTarget(root, FROM, TO)).status).toBe('refused');
+  });
+});
+
+// Spec 171, AC-11 NFR-5
+describe('checkRenameTarget in move mode', () => {
+  const MUSIC = 'Music';
+  const A = 'Music/Recopilaciones/Mixtape';
+  const B = 'Music/Artist/Mixtape';
+  const move = { musicRelative: MUSIC };
+  let lib: string;
+
+  beforeEach(async () => {
+    lib = base;
+    await mkdir(join(lib, A), { recursive: true });
+  });
+
+  it('accepts a move into a missing parent and asks for it to be created', async () => {
+    const real = join(lib, 'Music');
+    expect(await checkRenameTarget(lib, A, B, move)).toEqual({
+      status: 'ok',
+      from: join(real, 'Recopilaciones/Mixtape'),
+      to: join(real, 'Artist/Mixtape'),
+      createParent: join(real, 'Artist'),
+    });
+  });
+
+  it('accepts a move into an existing parent without creating it', async () => {
+    await mkdir(join(lib, 'Music/Artist'));
+    const result = await checkRenameTarget(lib, A, B, move);
+    expect(result).toEqual({
+      status: 'ok',
+      from: join(lib, A),
+      to: join(lib, B),
+    });
+  });
+
+  it('refuses a parent change without move mode', async () => {
+    expect((await checkRenameTarget(lib, A, B)).status).toBe('refused');
+  });
+
+  it('refuses an existing target', async () => {
+    await mkdir(join(lib, B), { recursive: true });
+    expect((await checkRenameTarget(lib, A, B, move)).status).toBe('refused');
+  });
+
+  it('refuses a source that is a symbolic link', async () => {
+    await mkdir(join(base, 'Elsewhere'));
+    await rm(join(lib, A), { recursive: true });
+    await symlink(join(base, 'Elsewhere'), join(lib, A));
+    expect((await checkRenameTarget(lib, A, B, move)).status).toBe('refused');
+  });
+
+  it('refuses a target parent that is a planted symbolic link outside the music folder', async () => {
+    await mkdir(join(base, 'Elsewhere'));
+    await symlink(join(base, 'Elsewhere'), join(lib, 'Music/Artist'));
+    expect((await checkRenameTarget(lib, A, B, move)).status).toBe('refused');
+  });
+
+  it('refuses a source parent that is a symbolic link', async () => {
+    await mkdir(join(base, 'Elsewhere/Mixtape'), { recursive: true });
+    await rm(join(lib, 'Music/Recopilaciones'), { recursive: true });
+    await symlink(join(base, 'Elsewhere'), join(lib, 'Music/Recopilaciones'));
+    expect((await checkRenameTarget(lib, A, B, move)).status).toBe('refused');
+  });
+
+  it('refuses a target parent nested two levels down', async () => {
+    expect((await checkRenameTarget(lib, A, 'Music/Artist/Deep/Mixtape', move)).status).toBe(
+      'refused',
+    );
+  });
+
+  it('refuses a source parent nested two levels down', async () => {
+    await mkdir(join(lib, 'Music/Recopilaciones/Deep/Mixtape'), { recursive: true });
+    expect(
+      (await checkRenameTarget(lib, 'Music/Recopilaciones/Deep/Mixtape', B, move)).status,
+    ).toBe('refused');
+  });
+
+  it('refuses a target directly in the music folder', async () => {
+    expect((await checkRenameTarget(lib, A, 'Music/Mixtape', move)).status).toBe('refused');
+  });
+
+  it('refuses a changed last segment', async () => {
+    expect((await checkRenameTarget(lib, A, 'Music/Artist/Other', move)).status).toBe('refused');
+  });
+
+  it('refuses a musicRelative outside outputRoot', async () => {
+    expect((await checkRenameTarget(lib, A, B, { musicRelative: '../Music' })).status).toBe(
+      'refused',
+    );
+    expect((await checkRenameTarget(lib, A, B, { musicRelative: join(lib, 'Music') })).status).toBe(
+      'refused',
+    );
+  });
+
+  it('refuses a musicRelative that is a symbolic link', async () => {
+    await rename(join(lib, 'Music'), join(lib, 'RealMusic'));
+    await symlink(join(lib, 'RealMusic'), join(lib, 'Music'));
+    expect((await checkRenameTarget(lib, A, B, move)).status).toBe('refused');
+  });
+
+  it('refuses a musicRelative that does not match the paths', async () => {
+    expect((await checkRenameTarget(lib, A, B, { musicRelative: 'Other' })).status).toBe('refused');
+  });
+
+  it('reports done when the source is gone and the target directory is present', async () => {
+    await mkdir(join(lib, B), { recursive: true });
+    await rm(join(lib, A), { recursive: true });
+    expect(await checkRenameTarget(lib, A, B, move)).toEqual({ status: 'done' });
+  });
+
+  it('refuses when the source is gone and the target is absent', async () => {
+    await rm(join(lib, A), { recursive: true });
+    expect((await checkRenameTarget(lib, A, B, move)).status).toBe('refused');
   });
 });

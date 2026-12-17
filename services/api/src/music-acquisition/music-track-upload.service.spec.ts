@@ -88,6 +88,12 @@ describe('MusicTrackUploadService', () => {
         downloadPath: 'imports/album-session',
       });
       const clean = h.prisma.seed('musicAlbumClean', { albumId: album });
+      // Spec 172, REQ-16
+      h.prisma.seed('musicAlbumCleanItem', {
+        cleanId: clean.id,
+        trackId: trackId(),
+        relativePath: 'a.flac',
+      });
       const retag = h.prisma.seed('musicAlbumRetag', {
         albumId: album,
         status: 'RUNNING',

@@ -201,7 +201,12 @@ export type MusicRetagOutcome = "RETAGGED" | "MISSING" | "FAILED" | "NO_COVER";
 // Spec 144, REQ-21
 export type MusicAlbumRenameOutcome = "RENAMED" | "UNCHANGED" | "FAILED";
 
+export type MusicAlbumRenameKind = "TITLE" | "COMPILATION";
+
 export interface MusicAlbumRename {
+  // Spec 171, REQ-1
+  kind: MusicAlbumRenameKind;
+  toCompilation: boolean | null;
   fromTitle: string;
   toTitle: string;
   outcome: MusicAlbumRenameOutcome | null;
@@ -286,6 +291,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   genres: string[];
   // Spec 154, REQ-1
   compilation: boolean;
+  // Spec 171, REQ-14
+  compilationLocked: boolean;
   // Spec 154, Amendments 0.2.0
   compilationArtistName: string | null;
   // Spec 154, Amendments 0.2.0
@@ -316,6 +323,16 @@ export interface MusicAlbum extends MusicAlbumSummary {
   deviceIds: number[];
   // Spec 161, REQ-18
   discYoutubePlaylists: MusicAlbumDiscYoutubePlaylist[];
+  // Spec 172, REQ-3
+  discCounts: MusicAlbumDiscCounts[];
+}
+
+// Spec 172, REQ-3 REQ-10
+export interface MusicAlbumDiscCounts {
+  discNumber: number;
+  libraryFileCount: number;
+  acquisitionInFlight: boolean;
+  openUploadSessionId: number | null;
 }
 
 export interface MusicEdition {

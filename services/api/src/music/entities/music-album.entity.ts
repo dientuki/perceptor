@@ -128,6 +128,13 @@ export class MusicAlbum {
   })
   compilationArtistId?: number | null;
 
+  // Spec 171, REQ-14
+  @Field(() => Boolean, {
+    description:
+      'True when the album artist is the catalog\'s Various Artists (REQ-14): the album cannot be unmarked as a compilation.',
+  })
+  compilationLocked?: boolean;
+
   @Field(() => Int)
   downloadedTrackCount?: number;
 

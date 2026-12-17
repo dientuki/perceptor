@@ -59,11 +59,21 @@ export interface AlbumFolderInput {
   compilationsFolder: string;
 }
 
-// Spec 128, REQ-3 REQ-4 REQ-5; Spec 154, REQ-3
-export function albumFolder(input: AlbumFolderInput): string {
-  const artist = input.compilation
+// Spec 171, REQ-2 REQ-3
+export function albumParentSegment(
+  input: Pick<
+    AlbumFolderInput,
+    'compilation' | 'compilationsFolder' | 'artistName'
+  >,
+): string {
+  return input.compilation
     ? safeSegment(input.compilationsFolder)
     : safeSegment(input.artistName);
+}
+
+// Spec 128, REQ-3 REQ-4 REQ-5; Spec 154, REQ-3
+export function albumFolder(input: AlbumFolderInput): string {
+  const artist = albumParentSegment(input);
   const withYear = input.layout !== 'perceptor' && input.year !== null;
   const yearSuffix = withYear ? ` (${input.year})` : '';
   const album = safeSegment(

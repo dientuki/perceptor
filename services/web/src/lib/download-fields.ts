@@ -49,6 +49,7 @@ export const DOWNLOAD_FIELDS = `
   musicAlbumId
   musicAlbumTitle
   musicArtistName
+  discNumber
   musicTracks {
     id
     trackId

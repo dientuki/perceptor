@@ -97,6 +97,8 @@ describe('MusicLibraryService', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       musicTrackDownload: { count: jest.fn().mockResolvedValue(0) },
+      // Spec 172, REQ-11
+      mediaSource: { count: jest.fn().mockResolvedValue(0) },
       musicDevice: { updateMany: jest.fn() },
       musicDeviceRule: {
         findMany: jest.fn().mockResolvedValue([]),

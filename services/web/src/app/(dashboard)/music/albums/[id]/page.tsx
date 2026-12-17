@@ -132,7 +132,11 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 <CompilationToggle
                   albumId={album.id}
                   compilation={album.compilation}
-                  hasLibraryFile={album.libraryFileCount > 0}
+                  locked={album.compilationLocked}
+                  busy={
+                    album.lastRetag?.status === "QUEUED" ||
+                    album.lastRetag?.status === "RUNNING"
+                  }
                 />
               )}
             </div>
@@ -308,6 +312,9 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               albumArtist={album.artist.name}
               albumId={album.id}
               discPlaylists={album.discYoutubePlaylists}
+              albumTitle={album.catalogTitle}
+              discCounts={album.discCounts}
+              otherOwners={album.otherOwners}
             />
           </section>
         </div>

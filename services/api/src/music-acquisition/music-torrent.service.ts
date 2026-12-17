@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Cron, CronExpression, Interval } from '@nestjs/schedule';
 import { randomBytes } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -95,6 +95,8 @@ type ScanSource = {
   infoHash: string | null;
   musicAlbumId: number;
   musicTorrentId: number | null;
+  // Spec 172, REQ-6
+  musicDiscNumber: number | null;
   downloadPath: string | null;
   scanStartedAt: Date | null;
 };
@@ -524,7 +526,13 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       const matched = matchFiles(
         entries.filter((entry) => !contested.has(entry)),
         tracks.filter((track) => rowByTrack.has(track.id)),
-        { discCount: new Set(tracks.map((track) => track.discNumber)).size },
+        {
+          // Spec 172, REQ-6
+          discCount:
+            source.musicDiscNumber === null
+              ? new Set(tracks.map((track) => track.discNumber)).size
+              : 1,
+        },
       );
       const unmatched = new Set([
         ...matched.unmatchedFiles,
@@ -782,6 +790,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         downloadPath: true,
         scanStartedAt: true,
         musicTorrentId: true,
+        musicDiscNumber: true,
         musicTorrent: { select: { infoHash: true } },
       },
     });
@@ -1907,42 +1916,62 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       await this.titleStatus.recomputeMusicAlbum(albumId);
   }
 
+  // Spec 131, REQ-6
+  @Interval(5000)
+  async pollPendingMetadata(): Promise<void> {
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      await this.checkPendingMetadata(new Date());
+    } catch (err) {
+      this.logger.error(
+        `music torrents: metadata poll failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    } finally {
+      this.ticking = false;
+    }
+  }
+
+  private async checkPendingMetadata(now: Date): Promise<void> {
+    const pending = (await this.prisma.mediaSource.findMany({
+      where: {
+        musicAlbumId: { not: null },
+        kind: { in: TORRENT_KINDS },
+        status: 'PENDING',
+        musicTorrentId: { not: null },
+      },
+      select: TORRENT_SOURCE_SELECT,
+      orderBy: { id: 'asc' },
+    })) as SelectedTorrentSource[];
+    const byTorrent = new Map<
+      number,
+      { torrent: LiveTorrent; sources: TorrentSource[] }
+    >();
+    for (const source of pending) {
+      const torrent = liveTorrent(source);
+      if (!torrent || torrent.awaitingFileSelection) continue;
+      const group = byTorrent.get(torrent.id) ?? { torrent, sources: [] };
+      group.sources.push(toTorrentSource(source));
+      byTorrent.set(torrent.id, group);
+    }
+    for (const { torrent, sources } of byTorrent.values()) {
+      try {
+        await this.checkMetadata(torrent, sources, now);
+      } catch (err) {
+        this.logger.error(
+          `music torrent ${torrent.id}: metadata check failed: ${describeTorrentClientFailure(err)}`,
+        );
+      }
+    }
+  }
+
   // Spec 131, REQ-4 REQ-6 REQ-11; Spec 132, REQ-3
   @Cron(CronExpression.EVERY_MINUTE)
   async tick(now: Date = new Date()): Promise<void> {
     if (this.ticking) return;
     this.ticking = true;
     try {
-      const pending = (await this.prisma.mediaSource.findMany({
-        where: {
-          musicAlbumId: { not: null },
-          kind: { in: TORRENT_KINDS },
-          status: 'PENDING',
-          musicTorrentId: { not: null },
-        },
-        select: TORRENT_SOURCE_SELECT,
-        orderBy: { id: 'asc' },
-      })) as SelectedTorrentSource[];
-      const byTorrent = new Map<
-        number,
-        { torrent: LiveTorrent; sources: TorrentSource[] }
-      >();
-      for (const source of pending) {
-        const torrent = liveTorrent(source);
-        if (!torrent || torrent.awaitingFileSelection) continue;
-        const group = byTorrent.get(torrent.id) ?? { torrent, sources: [] };
-        group.sources.push(toTorrentSource(source));
-        byTorrent.set(torrent.id, group);
-      }
-      for (const { torrent, sources } of byTorrent.values()) {
-        try {
-          await this.checkMetadata(torrent, sources, now);
-        } catch (err) {
-          this.logger.error(
-            `music torrent ${torrent.id}: metadata check failed: ${describeTorrentClientFailure(err)}`,
-          );
-        }
-      }
+      await this.checkPendingMetadata(now);
       await this.syncProgress();
       // Spec 131, REQ-10
       await this.fallback.sweep(now);

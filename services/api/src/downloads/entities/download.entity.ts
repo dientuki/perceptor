@@ -86,6 +86,14 @@ export class Download {
   @Field(() => Int, { nullable: true })
   musicAlbumId?: number;
 
+  // Spec 172, REQ-14
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Since 172: the disc a disc upload covers; null for any other source.',
+  })
+  discNumber?: number | null;
+
   @Field({ nullable: true })
   musicAlbumTitle?: string;
 

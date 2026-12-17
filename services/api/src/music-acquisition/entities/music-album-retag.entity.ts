@@ -6,6 +6,7 @@ import {
   registerEnumType,
 } from '@nestjs/graphql';
 import {
+  MusicAlbumRenameKind,
   MusicAlbumRenameOutcome,
   MusicAlbumRetagStatus,
   MusicRetagOutcome,
@@ -15,6 +16,7 @@ import { MusicFileTags } from './music-file-tags.entity';
 registerEnumType(MusicAlbumRetagStatus, { name: 'MusicAlbumRetagStatus' });
 registerEnumType(MusicRetagOutcome, { name: 'MusicRetagOutcome' });
 registerEnumType(MusicAlbumRenameOutcome, { name: 'MusicAlbumRenameOutcome' });
+registerEnumType(MusicAlbumRenameKind, { name: 'MusicAlbumRenameKind' });
 
 // Spec 144, REQ-9
 @ObjectType()
@@ -52,6 +54,20 @@ export class MusicAlbumRename {
 
   @Field(() => String, { nullable: true })
   reasonKey: string | null;
+
+  // Spec 171, REQ-1
+  @Field(() => MusicAlbumRenameKind, {
+    description:
+      'TITLE for a title change (144), COMPILATION for a compilation switch (REQ-1).',
+  })
+  kind: MusicAlbumRenameKind;
+
+  // Spec 171, REQ-1
+  @Field(() => Boolean, {
+    nullable: true,
+    description: 'The flag the switch asked for; null for a TITLE rename.',
+  })
+  toCompilation: boolean | null;
 }
 
 // Spec 144, REQ-9
@@ -127,6 +143,19 @@ export class MusicAlbumRenameDetails {
 
   @Field({ description: 'Same parent, recomputed last segment.' })
   toRelative: string;
+
+  // Spec 171, REQ-4
+  @Field({
+    description: 'The music folder, relative to outputRoot (path_music).',
+  })
+  musicRelative: string;
+
+  // Spec 171, NFR-2
+  @Field({
+    description:
+      "True when the parent may change (a COMPILATION move, NFR-2); false keeps 144's same-parent check.",
+  })
+  moveParent: boolean;
 }
 
 // Spec 144, REQ-6 REQ-7

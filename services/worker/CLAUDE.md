@@ -785,6 +785,11 @@ writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `k
 music root, same parent, source a real directory and not a link, target absent or the same `dev`+`ino`;
 source gone with the target present is already done), then does one `rename`. An `EXDEV` or any other
 failure reports `FAILED` and copies nothing; it never retries and opens, writes and deletes no file.
+Since `171`, `musicAlbumRename` also returns `musicRelative` and `moveParent`: with `moveParent` the check
+(`checkMove`) lets the parent change only between two direct children of the music folder, requires the same
+last segment and real, non-link parents, and may return `createParent`, which the job makes with one
+non-recursive `mkdir` (`EEXIST` tolerated, re-checked with `lstat` + `realpath`) before the `rename`; it never
+removes a parent. `moveParent: false` keeps the same-parent check unchanged.
 
 Since `153`, a `coverOnly` item writes only the front cover (`music_tag.py`'s `coverOnly` mode keeps
 every other frame, comment, atom and non-front picture). The picture is chosen by `chooseCover`: the

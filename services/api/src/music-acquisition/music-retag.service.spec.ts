@@ -493,6 +493,8 @@ describe('MusicRetagService', () => {
         outputRoot: h.libraryRoot,
         fromRelative: FROM,
         toRelative: TO,
+        moveParent: false,
+        musicRelative: 'Music',
       });
       expect(run(id).status).toBe('RUNNING');
     });
@@ -671,6 +673,153 @@ describe('MusicRetagService', () => {
       await h.acquisition.unwindForAlbums([h.album.id]);
 
       expect(h.convertQueue.withdrawAlbumRename).toHaveBeenCalledWith(id);
+    });
+  });
+
+  // These tests exist because a compilation switch moves the album to another parent folder and
+  // stores the flag only when the move is reported (Spec 171, REQ-7 REQ-10 REQ-11): a flag stored
+  // before the move leaves files saying one thing under a folder saying the other; a failed move
+  // that still stores it does the same; a title overwritten by the move's null `toTitle` silently
+  // drops the owner's hand title; a media server told of only one parent keeps listing the old
+  // folder. None of those raises an error anywhere.
+  describe('compilation move', () => {
+    const FROM = 'Music/Recopilaciones/Album';
+    const TO = 'Music/A/Album';
+
+    const startMove = (toCompilation = false) =>
+      h.prisma
+        .$transaction((tx: never) =>
+          retags.startRename(tx, h.album.id, OWNER, {
+            kind: 'COMPILATION',
+            toCompilation,
+            fromTitle: 'Old',
+            toTitle: null,
+            fromFolder: FROM,
+            toFolder: TO,
+          }),
+        )
+        .then((result) => (result as { retagId: number }).retagId);
+
+    beforeEach(() => {
+      Object.assign(h.album, {
+        libraryFolder: FROM,
+        compilation: true,
+        titleOverride: 'Hand title',
+      });
+      Object.assign(h.tracks[0], { filePath: `${FROM}/01.flac` });
+      Object.assign(h.tracks[1], {
+        filePath: `${FROM}/02.mp3`,
+        fileAdopted: true,
+      });
+      Object.assign(h.tracks[2], { filePath: `${FROM}/Disc 2/03.flac` });
+    });
+
+    const albumRow = () => h.prisma.rows('musicAlbum', { id: h.album.id })[0];
+    const run = (id: number) => h.prisma.rows('musicAlbumRetag', { id })[0];
+
+    it('claims the move with the music folder two levels above the album', async () => {
+      const id = await startMove();
+
+      expect(await retags.claimRename(id)).toMatchObject({
+        moveParent: true,
+        musicRelative: 'Music',
+        fromRelative: FROM,
+        toRelative: TO,
+      });
+      expect(await retags.latest(h.album.id)).toMatchObject({
+        rename: { kind: 'COMPILATION', toCompilation: false },
+      });
+    });
+
+    it('stores the flag and every moved path on RENAMED, leaving the hand title', async () => {
+      const id = await startMove(false);
+
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(albumRow()).toMatchObject({
+        libraryFolder: TO,
+        compilation: false,
+        titleOverride: 'Hand title',
+      });
+      expect(h.track(h.tracks[0].id).filePath).toBe(`${TO}/01.flac`);
+      expect(h.track(h.tracks[1].id).filePath).toBe(`${TO}/02.mp3`);
+      expect(h.track(h.tracks[2].id).filePath).toBe(`${TO}/Disc 2/03.flac`);
+      expect(items()).toHaveLength(2);
+    });
+
+    it('stores nothing when the move failed', async () => {
+      const id = await startMove(false);
+
+      await retags.renamed(id, 'FAILED', ERROR_KEYS.MUSIC_RENAME_REFUSED);
+
+      expect(albumRow()).toMatchObject({
+        libraryFolder: FROM,
+        compilation: true,
+      });
+      expect(h.track(h.tracks[0].id).filePath).toBe(`${FROM}/01.flac`);
+      expect(items()).toHaveLength(0);
+      expect(filing.notifyFolder).not.toHaveBeenCalled();
+    });
+
+    it('notifies the media server of both parent folders', async () => {
+      const id = await startMove(false);
+      await retags.renamed(id, 'RENAMED', null);
+
+      for (const item of items())
+        await retags.finished(item.id, 'RETAGGED', null);
+
+      expect(filing.notifyFolder.mock.calls).toEqual([
+        ['Music/Recopilaciones', `album ${h.album.id}`],
+        ['Music/A', `album ${h.album.id}`],
+      ]);
+    });
+
+    it('completes an album holding only adopted files with no tag item', async () => {
+      h.tracks.forEach((track) => (track.fileAdopted = true));
+      const id = await startMove(false);
+
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(run(id).status).toBe('COMPLETED');
+      expect(items()).toHaveLength(0);
+      expect(albumRow()).toMatchObject({ libraryFolder: TO, compilation: false });
+      expect(filing.notifyFolder).toHaveBeenCalledTimes(2);
+    });
+
+    it('settles a worker restart through the done path without a second rewrite', async () => {
+      const id = await startMove(false);
+      await retags.claimRename(id);
+      await retags.renamed(id, 'RENAMED', null);
+      Object.assign(h.tracks[0], { filePath: `${TO}/changed-afterwards.flac` });
+
+      await retags.claimRename(id).catch(() => undefined);
+      await expect(retags.renamed(id, 'RENAMED', null)).resolves.toBe(true);
+
+      expect(items()).toHaveLength(2);
+      expect(h.track(h.tracks[0].id).filePath).toBe(
+        `${TO}/changed-afterwards.flac`,
+      );
+    });
+
+    it('links the track artists once the move marks the album a compilation', async () => {
+      const linked = jest.fn().mockResolvedValue(undefined);
+      retags.onCompilationMoved(linked);
+      Object.assign(h.album, { compilation: false });
+      const id = await startMove(true);
+
+      await retags.renamed(id, 'RENAMED', null);
+      await retags.renamed(id, 'RENAMED', null);
+
+      expect(albumRow().compilation).toBe(true);
+      expect(linked.mock.calls).toEqual([[h.album.id]]);
+    });
+
+    it('never fails the report when the artist linking throws', async () => {
+      retags.onCompilationMoved(jest.fn().mockRejectedValue(new Error('down')));
+      const id = await startMove(true);
+
+      await expect(retags.renamed(id, 'RENAMED', null)).resolves.toBe(true);
+      expect(albumRow().compilation).toBe(true);
     });
   });
 });

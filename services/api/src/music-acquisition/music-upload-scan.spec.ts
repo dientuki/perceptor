@@ -147,4 +147,58 @@ describe('MusicTorrentService on an upload session', () => {
       ERROR_KEYS.MUSIC_TORRENT_SELECTION_CLOSED,
     );
   });
+
+  // Spec 172, REQ-6: a disc upload is scanned as one disc, so the album's second disc must not make
+  // the matcher expect disc numbers in names that never carried one.
+  describe('a disc upload of a two-disc album', () => {
+    const seedDisc2 = () => {
+      const tracks = Array.from({ length: 12 }, (_, index) =>
+        h.prisma.seed('musicTrack', {
+          albumId: h.album.id,
+          discNumber: 2,
+          position: index + 1,
+          title: `Disc two song ${index + 1}`,
+          titleOverride: null,
+          durationMs: 200_000,
+        }),
+      );
+      const source = h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'READY',
+        musicAlbumId: h.album.id,
+        musicDiscNumber: 2,
+        downloadPath: `imports/disc-${h.album.id}`,
+        updatedAt: new Date(),
+      });
+      const rows = tracks.map((track) =>
+        h.prisma.seed('musicTrackDownload', {
+          mediaSourceId: source.id,
+          trackId: track.id,
+          status: 'DOWNLOADING',
+          progress: 1,
+        }),
+      );
+      return { tracks, source, rows };
+    };
+
+    it('matches untagged 01..12 files to the twelve tracks of its disc and none of the other disc', async () => {
+      const { tracks, source, rows } = seedDisc2();
+      const files = tracks.map((_, index) =>
+        flac(`${String(index + 1).padStart(2, '0')} Song.flac`, index + 1),
+      );
+      for (const file of files)
+        await h.writeDownloaded(join(source.downloadPath, file.relativePath));
+
+      await h.torrents.scanned(source.id, files);
+
+      expect(rows.map((row) => row.status)).toEqual(rows.map(() => 'READY'));
+      expect(source.status).toBe('SCANNED');
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(12);
+      expect(
+        h.prisma
+          .rows('musicTrackDownload')
+          .some((row) => h.tracks.some((track) => track.id === row.trackId)),
+      ).toBe(false);
+    });
+  });
 });

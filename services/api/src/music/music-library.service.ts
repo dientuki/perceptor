@@ -1,3 +1,4 @@
+import { isVariousArtistsArtist } from './various-artists-artist';
 import {
   COMPILATIONS_ALBUM_ARTIST_KEY,
   DEFAULT_COMPILATIONS_ALBUM_ARTIST,
@@ -1191,6 +1192,24 @@ export class MusicLibraryService {
       select: { value: true },
     });
     return row?.value.trim() || DEFAULT_COMPILATIONS_ALBUM_ARTIST;
+  }
+
+  // Spec 171, REQ-14
+  async isCompilationLocked(albumId: number): Promise<boolean> {
+    const album = await this.prisma.musicAlbum.findUnique({
+      where: { id: albumId },
+      select: {
+        artist: {
+          select: {
+            name: true,
+            mbid: true,
+            source: true,
+            catalogLinks: { select: { source: true, sourceId: true } },
+          },
+        },
+      },
+    });
+    return album !== null && isVariousArtistsArtist(album.artist);
   }
 
   // Spec 154, Amendments 0.2.0
