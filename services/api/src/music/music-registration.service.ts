@@ -516,12 +516,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     const artistId =
       registeredArtistId ??
       (await this.ensureArtist(
-        await this.catalog.artist(
-          source,
-          detail.artistSourceId,
-          priority,
-          storefront,
-        ),
+        await this.appleArtistOf(detail, priority, storefront),
       ));
     const { id } = await this.createAlbum(
       artistId,
@@ -539,6 +534,37 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       { source, sourceId: detail.artistSourceId },
     );
     return this.loadAlbum(id);
+  }
+
+  // Spec 142, REQ-8
+  private async appleArtistOf(
+    detail: CatalogAlbumDetail,
+    priority?: RequestPriority,
+    storefront?: string,
+  ): Promise<CatalogArtist> {
+    try {
+      return await this.catalog.artist(
+        MusicCatalogSource.ITUNES,
+        detail.artistSourceId,
+        priority,
+        storefront,
+      );
+    } catch (error) {
+      if (!isCatalogNotFound(error) || detail.artistName.trim() === '')
+        throw error;
+      return {
+        source: MusicCatalogSource.ITUNES,
+        sourceId: detail.artistSourceId,
+        sourceUrl: null,
+        mbid: null,
+        name: detail.artistName,
+        sortName: detail.artistName,
+        disambiguation: null,
+        artistType: null,
+        country: null,
+        genres: [],
+      };
+    }
   }
 
   private async editionGroupOf(
