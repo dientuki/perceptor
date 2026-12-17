@@ -282,7 +282,7 @@ export default function DiscYoutubePlaylistInput({
       <form onSubmit={handleSubmit} className="space-y-2">
         <label
           htmlFor={inputId}
-          className="block text-theme-sm font-medium text-gray-700 dark:text-gray-300"
+          className="sr-only"
         >
           {t("label")}
         </label>

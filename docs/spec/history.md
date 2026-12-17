@@ -23,6 +23,15 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-17: `172-music-disc-upload` 0.2.0 (T001 to T018 done; AC-1 seen live, the rest on tests and the owner's 5-disc pass)
+
+- `api`: migration `20261217144608_media_source_music_disc_number` applied (104 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 245 suites, 4602 tests passed before the status fix below, then `music-download.projection.spec.ts` 33 passed (two new cases fail with the rule removed). `schema.gql` diff is the spec's additions only. Every new case was fault-injected.
+- `web`: `tsc` 0 errors; `bin/comments web` PASS (954). `bin/npm web run build` not run (dev stack up).
+- Constitution v1.22.1 (Article XII exception 5, Check only).
+- Live pass by the owner on a 5-disc album: each disc's upload worked. It surfaced two defects, both fixed: the button sat on its own line without text, and the five disc rows all read ERROR for one failed track (the row status was the album's; a disc source now derives it from its own tracks, REQ-14). The disc playlist label is now screen-reader only.
+- `bin/comments api` fails on one `Spec 131, REQ-6:` comment that predates 172; `bin/npm api run lint` (`eslint --fix`) reformats unrelated files and was not used after the first batch.
+- Not seen live: AC-2 to AC-16 individually (AC-15 and AC-16 on tests only).
+
 ## 2026-12-17: `171-music-compilation-folder-move` 0.1.0 (T001 to T013 done; AC-4, AC-5 and AC-11 seen live, the rest on tests)
 
 - `api`: migration `20261217130327_171_music_compilation_folder_move` applied (103 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 244 suites, 4558 tests passed. `schema.gql` diff is the spec's delta (`MusicAlbumRenameKind`, `MusicAlbumRename.kind`/`toCompilation`, `MusicAlbumRenameDetails.musicRelative`/`moveParent`, `MusicAlbum.compilationLocked`); it also carries `compilationArtistName`/`compilationArtistId`, uncommitted from `154`'s amendments.

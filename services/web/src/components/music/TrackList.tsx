@@ -91,26 +91,31 @@ export default function TrackList({
               {t("disc", { number: disc })}
             </h3>
           )}
-          {owned && multiDisc && (
-            <DiscUploadButton
-              albumId={albumId}
-              albumTitle={albumTitle}
-              artistName={albumArtist}
-              discNumber={disc}
-              counts={
-                discCounts.find((item) => item.discNumber === disc) ?? null
-              }
-              otherOwners={otherOwners}
-            />
-          )}
           {owned && (
-            <DiscYoutubePlaylistInput
-              albumId={albumId}
-              discNumber={disc}
-              playlist={
-                discPlaylists.find((item) => item.discNumber === disc) ?? null
-              }
-            />
+            <div className="flex items-end gap-2">
+              {multiDisc && (
+                <DiscUploadButton
+                  albumId={albumId}
+                  albumTitle={albumTitle}
+                  artistName={albumArtist}
+                  discNumber={disc}
+                  counts={
+                    discCounts.find((item) => item.discNumber === disc) ?? null
+                  }
+                  otherOwners={otherOwners}
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <DiscYoutubePlaylistInput
+                  albumId={albumId}
+                  discNumber={disc}
+                  playlist={
+                    discPlaylists.find((item) => item.discNumber === disc) ??
+                    null
+                  }
+                />
+              </div>
+            </div>
           )}
           <div className="overflow-x-auto">
             <table className="w-full">

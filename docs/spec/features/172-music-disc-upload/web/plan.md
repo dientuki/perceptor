@@ -2,7 +2,7 @@
 title: Upload files for one disc of a music album — web slice
 service: web
 last_updated: 2026-12-17
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Upload files for one disc of a music album — `web` (`web/plan.md`)

@@ -2074,6 +2074,7 @@
       "title": "Importar archivos del álbum",
       "description": "Elegí los archivos de audio (y las hojas .cue) de <b>{target}</b>. Se suben por la red — podés pausar y reanudar todo el lote si se corta. El álbum se reemplaza cuando cerrás la sesión.",
       "retryFinish": "Volver a intentar cerrar",
+      "discButton": "Subir archivos",
       "discTitle": "Subir archivos al disco {number}",
       "discDescription": "Elegí los archivos de audio (y las hojas .cue) del disco {number} de <b>{target}</b>. Se suben por la red — podés pausar y reanudar todo el lote si se corta. El disco se reemplaza cuando cerrás la sesión."
     },

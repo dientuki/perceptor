@@ -1,6 +1,6 @@
 "use client";
 
-import { FileAudio } from "lucide-react";
+import { FileVideo } from "lucide-react";
 import { useTranslations } from "next-intl";
 import ImportSeasonFilesModal from "@/components/import/ImportSeasonFilesModal";
 import Button from "@/components/ui/button/Button";
@@ -26,6 +26,7 @@ export default function DiscUploadButton({
   otherOwners,
 }: Props) {
   const t = useTranslations("shows.seasonAccordion");
+  const tUpload = useTranslations("music.upload");
   const modal = useModal();
 
   return (
@@ -33,10 +34,12 @@ export default function DiscUploadButton({
       <Button
         size="sm"
         variant="outline"
+        className="shrink-0"
         title={t("importFileButtonTitle")}
         onClick={modal.openModal}
       >
-        <FileAudio size={16} />
+        <FileVideo size={16} />
+        {tUpload("discButton")}
       </Button>
       <ImportSeasonFilesModal
         isOpen={modal.isOpen}

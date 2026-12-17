@@ -2074,6 +2074,7 @@
       "title": "Import album files",
       "description": "Choose the audio files (and .cue sheets) for <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The album is replaced when you close the session.",
       "retryFinish": "Try closing again",
+      "discButton": "Upload files",
       "discTitle": "Upload files to disc {number}",
       "discDescription": "Choose the audio files (and .cue sheets) for disc {number} of <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The disc is replaced when you close the session."
     },

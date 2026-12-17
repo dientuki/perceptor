@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **114** de 171 |
-| ACs pendientes | **972** |
-| ACs totales del proyecto | 2185 |
-| ACs verificados | 1213 (56%) |
+| Specs con ACs pendientes | **116** de 173 |
+| ACs pendientes | **999** |
+| ACs totales del proyecto | 2213 |
+| ACs verificados | 1214 (55%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 173 | music-track-edit | Approved | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 172 | music-disc-upload | Implemented | 15/16 | 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | AC-1 visto en vivo. El dueño subió un álbum de 5 discos y cada subida funcionó (cubre AC-2 y AC-4 en parte, sin tildar). Todos los casos de fallo y AC-15/AC-16 (limpieza por disco) están cubiertos por tests con fault injection, sin pasada manual. |
 | 171 | music-compilation-folder-move | Implemented | 11/14 | 1, 2, 3, 6, 7, 8, 9, 10, 12, 13, 14 | **Un álbum con archivos reales en el dev, leído con `ffprobe`, y un media server.** Implementada el 2026-12-17 (api: 244 suites, 4558 tests; worker: 1709 tests; web: `tsc` y mensajes limpios). Visto en vivo en el dev, en el álbum 990016: ida y vuelta entre `Recopilaciones/` y la carpeta del artista con los mismos inodos (AC-2, AC-1 sin carpeta padre nueva), destino ocupado (AC-4), destino creado tras encolar (AC-5) y el interruptor bloqueado del 924 (AC-12, solo la página). Sin ver: los tags tras el movimiento, la creación del padre faltante, las dos notificaciones al media server (AC-9, no hay uno configurado), el reinicio tras el `rename` (AC-10), la mutación enviada a mano y el bloqueo de Apple/Discogs, el álbum 4479 (AC-13), AC-3, AC-6/7/8/14; todos cubiertos por tests. |
 | 170 | music-track-acquire-modal | Approved | 16/16 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 169 | music-readable-track-titles | Implemented | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **Un tema filado y un reetiquetado sobre el album 4392.** Implementada el 2026-12-15 (api: 241 suites, 4453 tests; web: `tsc` y mensajes limpios). Visto en vivo en el dev, en el album 990122 (el 4392 registrado) y en cinco albumes de prueba: la tabla propone solo los titulos japoneses, la conversion de los 41 titulos y de `藤間仁` queda guardada con el del catalogo intacto, y la pagina del album muestra el legible con el del catalogo chico debajo y sin boton (AC-1, AC-2 y AC-3 en su mecanismo; no se tildaron porque faltan la peticion saliente de AC-2 y `/downloads` y la pagina del artista de AC-3). Sin observar: AC-4 (el log de `music` solo dice `no_match`, sin los terminos), AC-5 y AC-6 (ningun tema filado: el unico intento termino `ERROR`/`no_match`), AC-8, AC-9 (un reetiquetado corriendo), AC-10 (una llamada GraphQL con un id ajeno) y la imagen `prod` con el diccionario de kuromoji. **AC-7 tiene un hueco de diseño:** al convertir todo, el boton desaparece y no se puede vaciar una fila desde la pagina; queda anotado en el Amendments 0.2.0 del spec. Debajo, probado por unit test: el vaciado, los albumes marcados al renombrar un artista, el rechazo sin escritura y que los matchers conserven el catalogo. |
@@ -147,12 +149,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 972 ACs pendientes no son 972 problemas distintos. Se reducen a 47 destrabes, y los dos primeros se llevan el 44%:
+Los 999 ACs pendientes no son 999 problemas distintos. Se reducen a 47 destrabes, y los dos primeros se llevan el 46%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 187 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170 |
+| Sin clasificar | 214 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172, 173 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
