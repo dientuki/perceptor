@@ -66,6 +66,15 @@ describe('toMusicDownload', () => {
     ]);
   });
 
+  // Spec 172, REQ-14
+  it('reads the disc of a disc upload source and null for every other source', () => {
+    const disc = view([]);
+    disc.source = { ...disc.source, musicDiscNumber: 2 };
+
+    expect(toMusicDownload(disc).discNumber).toBe(2);
+    expect(toMusicDownload(view([])).discNumber).toBeNull();
+  });
+
   it('leaves downloadProgress undefined when no track is live', () => {
     expect(toMusicDownload(view([])).downloadProgress).toBeUndefined();
   });

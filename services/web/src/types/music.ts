@@ -323,6 +323,16 @@ export interface MusicAlbum extends MusicAlbumSummary {
   deviceIds: number[];
   // Spec 161, REQ-18
   discYoutubePlaylists: MusicAlbumDiscYoutubePlaylist[];
+  // Spec 172, REQ-3
+  discCounts: MusicAlbumDiscCounts[];
+}
+
+// Spec 172, REQ-3 REQ-10
+export interface MusicAlbumDiscCounts {
+  discNumber: number;
+  libraryFileCount: number;
+  acquisitionInFlight: boolean;
+  openUploadSessionId: number | null;
 }
 
 export interface MusicEdition {

@@ -311,6 +311,8 @@ model MediaSource {
   // Spec 126, REQ-2
   musicAlbumId Int?
   musicAlbum   MusicAlbum? @relation(fields: [musicAlbumId], references: [id], onDelete: Cascade)
+  // Spec 172, REQ-1
+  musicDiscNumber Int?
 
   sourceFiles             SourceFile[]
   musicTrackDownloads     MusicTrackDownload[]

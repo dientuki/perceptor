@@ -1420,6 +1420,161 @@ describe('MusicAcquisitionService', () => {
     });
   });
 
+  // Spec 172, REQ-9 REQ-10: a disc source is not the album's source, so the album-wide gates must
+  // stop reading it as one while the disc's own gate refuses what it covers.
+  describe('disc upload source', () => {
+    const discSource = (discNumber: number, rowStatus: string | null) => {
+      const source = h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: rowStatus === null ? 'PENDING' : 'SCANNED',
+        musicAlbumId: h.album.id,
+        musicDiscNumber: discNumber,
+        downloadPath: `imports/disc-${discNumber}`,
+      });
+      if (rowStatus !== null)
+        h.prisma.seed('musicTrackDownload', {
+          mediaSourceId: source.id,
+          trackId: h.tracks[0].id,
+          status: rowStatus,
+          progress: 0,
+          discardedAt: null,
+          filedAt: null,
+        });
+      return source;
+    };
+    const free = (disc: number) =>
+      h.acquisition.assertDiscFree(h.prisma as never, h.album.id, disc);
+
+    it('is not the album source: an active disc source leaves the album gates quiet', async () => {
+      discSource(2, 'DOWNLOADING');
+
+      expect(
+        await h.acquisition.activeSource(h.prisma as never, h.album.id),
+      ).toBeNull();
+      await expect(
+        h.acquisition.assertNoActiveTorrent(h.prisma as never, h.album.id),
+      ).resolves.toBeUndefined();
+    });
+
+    it('refuses its own disc with disc_upload_open and leaves the other disc free', async () => {
+      discSource(2, 'DOWNLOADING');
+
+      expect(await rejectionKey(free(2))).toBe(
+        ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN,
+      );
+      await expect(free(1)).resolves.toBeUndefined();
+    });
+
+    it('refuses its disc while the session is open, and not once it is empty of work', async () => {
+      const open = discSource(2, null);
+
+      expect(await rejectionKey(free(2))).toBe(
+        ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN,
+      );
+      await expect(free(1)).resolves.toBeUndefined();
+
+      open.status = 'SCANNED';
+      await expect(free(2)).resolves.toBeUndefined();
+    });
+
+    it('does not read an open disc session as the open album session', async () => {
+      discSource(2, null);
+
+      await expect(
+        h.acquisition.assertNoOpenAlbumUpload(h.prisma as never, h.album.id),
+      ).resolves.toBeUndefined();
+    });
+
+    it('lets the album Descargar leave out a missing disc 2 track while its session is open', async () => {
+      Object.assign(h.tracks[2], { discNumber: 2, position: 1 });
+      discSource(2, null);
+
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+      expect(h.liveOf(h.tracks[0].id)).toBeDefined();
+      expect(h.downloadsOf(h.tracks[2].id)).toHaveLength(0);
+    });
+
+    // Spec 172, REQ-9 REQ-10: tracks[2] sits on disc 2, working under a disc source.
+    describe('with disc 2 working', () => {
+      beforeEach(() => {
+        Object.assign(h.tracks[2], { discNumber: 2, position: 1 });
+        const source = discSource(2, null);
+        source.status = 'SCANNED';
+        h.prisma.seed('musicTrackDownload', {
+          mediaSourceId: source.id,
+          trackId: h.tracks[2].id,
+          status: 'DOWNLOADING',
+          progress: 0,
+          discardedAt: null,
+          filedAt: null,
+        });
+        h.track(h.tracks[2].id).status = 'DOWNLOADING';
+      });
+
+      it('accepts disc 1 acquireTrack and refuses disc 2 with disc_upload_open', async () => {
+        await expect(
+          h.acquisition.acquireTrack(h.tracks[0].id, OWNER),
+        ).resolves.toBeDefined();
+
+        expect(
+          await rejectionKey(h.acquisition.acquireTrack(h.tracks[2].id, OWNER)),
+        ).toBe(ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN);
+      });
+
+      it('refuses a disc 2 YouTube link and accepts one on disc 1', async () => {
+        const link = 'https://youtu.be/dQw4w9WgXcQ';
+
+        expect(
+          await rejectionKey(
+            h.acquisition.setYoutube(h.tracks[2].id, link, OWNER),
+          ),
+        ).toBe(ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN);
+        await expect(
+          h.acquisition.setYoutube(h.tracks[0].id, link, OWNER),
+        ).resolves.toBeDefined();
+      });
+
+      it('lets the album Descargar skip disc 2 instead of refusing or touching it', async () => {
+        await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+        expect(h.liveOf(h.tracks[0].id)).toBeDefined();
+        expect(h.liveOf(h.tracks[1].id)).toBeDefined();
+        const disc2Rows = h.prisma.rows('musicTrackDownload', {
+          trackId: h.tracks[2].id,
+        });
+        expect(disc2Rows).toHaveLength(1);
+        expect(disc2Rows[0].mediaSourceId).toBe(
+          h.prisma.rows('mediaSource', { musicDiscNumber: 2 })[0].id,
+        );
+      });
+
+      it('lets disc 1 work through a clean that touches only disc 2', async () => {
+        const run = h.prisma.seed('musicAlbumClean', {
+          albumId: h.album.id,
+          status: 'RUNNING',
+          removeAfter: false,
+          switchAfter: false,
+          replaceSourceId: null,
+        });
+        h.prisma.seed('musicAlbumCleanItem', {
+          cleanId: run.id,
+          trackId: h.tracks[2].id,
+          relativePath: 'a.flac',
+        });
+
+        await expect(
+          h.acquisition.acquireTracks(h.album.id, [h.tracks[0].id], OWNER),
+        ).resolves.toBeDefined();
+        expect(
+          await rejectionKey(
+            h.acquisition.acquireTracks(h.album.id, [h.tracks[2].id], OWNER),
+          ),
+        ).toBe(ERROR_KEYS.MUSIC_CLEAN_RUNNING);
+      });
+    });
+  });
+
   describe('edition lock', () => {
     it('refuses while the album has a source, locking the album row first, and allows it once deleted', async () => {
       await expect(

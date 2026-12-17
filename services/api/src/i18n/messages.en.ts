@@ -182,6 +182,8 @@ export const MESSAGES_EN: Record<string, string> = {
     'This track already has a file in the library. If you continue, it is deleted and whatever is in progress for the track is cancelled.',
   [ERROR_KEYS.MUSIC_ALBUM_UPLOAD_OPEN]:
     'This album has an upload in progress. Finish or cancel it before choosing a file for one track.',
+  [ERROR_KEYS.MUSIC_DISC_UPLOAD_OPEN]:
+    'Disc {disc} has an upload in progress. Finish or cancel it before changing it.',
   [ERROR_KEYS.MUSIC_ALBUM_REPLACE_REQUIRED]:
     'This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.',
   [ERROR_KEYS.MUSIC_UPLOAD_NOT_AUDIO]:

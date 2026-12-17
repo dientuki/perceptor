@@ -146,6 +146,8 @@ export const ERROR_KEYS = {
   // Spec 170
   MUSIC_TRACK_REPLACE_REQUIRED: 'error.music.track_replace_required',
   MUSIC_ALBUM_UPLOAD_OPEN: 'error.music.album_upload_open',
+  // Spec 172
+  MUSIC_DISC_UPLOAD_OPEN: 'error.music.disc_upload_open',
   // Spec 132
   MUSIC_ALBUMS_REQUIRED: 'error.music.albums_required',
   MUSIC_ALBUMS_SOURCE_BUSY: 'error.music.albums_source_busy',

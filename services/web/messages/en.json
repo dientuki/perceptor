@@ -345,6 +345,7 @@
       "album_replace_required": "This album already has {files} files in the library. If you continue, they are deleted and whatever is in progress is cancelled.",
       "upload_not_audio": "Only audio and .cue files are accepted.",
       "album_upload_open": "This album has an upload in progress. Finish or cancel it before changing a track.",
+      "disc_upload_open": "Disc {disc} has an upload in progress. Finish or cancel it before changing it.",
       "track_replace_required": "This track already has a file in the library. It will be deleted to put the new one in.",
       "cover_rework_running": "The library covers are already being redone.",
       "not_new_release": "This album is no longer a new release.",
@@ -921,6 +922,7 @@
     },
     "music": {
       "label": "{artist} — {album}",
+      "discLabel": "Disc {number}",
       "tracksProgress": "{done} of {total}",
       "expand": "Show tracks",
       "collapse": "Hide tracks",
@@ -2063,12 +2065,17 @@
       "confirm": "Replace album",
       "title": "Replace the album?",
       "discWarning": "Disc <b>{target}</b> has {files, plural, one {# file} other {# files}} in the library. If you continue, they are deleted permanently and each track is downloaded again from the playlist. This cannot be undone.",
-      "discWarningNoFiles": "Replacing disc <b>{target}</b> downloads each track again from the playlist."
+      "discWarningNoFiles": "Replacing disc <b>{target}</b> downloads each track again from the playlist.",
+      "discUploadTitle": "Replace disc {number}",
+      "discUploadWarning": "{files, plural, one {# file} other {# files}} of this disc already in the library will be deleted and whatever is in progress on it is cancelled. This cannot be undone.",
+      "discUploadWarningNoFiles": "Whatever is in progress on this disc is cancelled."
     },
     "upload": {
       "title": "Import album files",
       "description": "Choose the audio files (and .cue sheets) for <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The album is replaced when you close the session.",
-      "retryFinish": "Try closing again"
+      "retryFinish": "Try closing again",
+      "discTitle": "Upload files to disc {number}",
+      "discDescription": "Choose the audio files (and .cue sheets) for disc {number} of <b>{target}</b>. They upload over the network — you can pause and resume the whole batch if it drops. The disc is replaced when you close the session."
     },
     "compilation": {
       "label": "Compilation",

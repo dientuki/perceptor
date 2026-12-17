@@ -1,6 +1,6 @@
 ---
 title: Perceptor Constitution
-version: 1.22.0
+version: 1.22.1
 ratified_at: 2026-08-09
 last_amended: 2026-12-17
 ---
@@ -435,9 +435,11 @@ The fourth exception has two checks:
 The fifth exception has four checks:
 
 - clean items are created only by `cleanMusicAlbum`, by `147`'s replace path behind
-  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`, and by an accepted
-  `setMusicAlbumEdition` (`151-music-edition-switch-replace`); each refuses a caller who does not own
-  the album;
+  `addTorrentToMusicAlbum`, `addMagnetToMusicAlbum` and `startMusicAlbumUpload`, by an accepted
+  `setMusicAlbumEdition` (`151-music-edition-switch-replace`), and by the disc- and track-scoped
+  entry points that reach the same replace or clean path: `161`'s `setMusicAlbumDiscYoutubePlaylist`,
+  `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload`
+  (closed by `finishMusicAlbumUpload`); each refuses a caller who does not own the album;
 - an item for an adopted track (`fileAdopted: true`) is created only by the replace path or by an
   edition switch, only with `force: true`, and is marked `allowAdopted`; `cleanMusicAlbum` never
   creates one;
@@ -537,3 +539,4 @@ reads directly.
 | 1.20.0 | 2026-12-13 | Article XII's fourth exception widened, ratified alongside `163-music-late-enrichment-retag` (NFR-2): `api` also starts the album retag by itself when an album that had a track filed without its MusicBrainz identity later holds a release, for that album only, in the name of its earliest owner, once it is idle. Same bounds as the owner's retag: audio never touched, adopted files never touched, not atomic, checks before and after. The Check extends the owed-retag sweep's trigger to the stored `filedWithoutIdentityAt` mark. MINOR: a new case of in-place library write under an existing exception. |
 | 1.21.0 | 2026-12-14 | Article XII's fourth exception widened, ratified alongside `168-music-artist-merge` (NFR-3): `api` also starts the album retag by itself for an album an automatic artist merge moved onto the surviving artist row, so the filed tracks' artist tags read the survivor's identity. Only albums with a filed track, only when idle, in the earliest owner's name, through the existing owed-retag mark. The merge moves no folder and the retag touches no audio and no adopted file. The fourth exception's Check names the new mark writer. The article's core is unchanged. |
 | 1.22.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `171-music-compilation-folder-move` (NFR-1): an owner's compilation switch may also rename a music album's library folder to a different parent, only between `music_compilations_folder` and the album artist's folder (both direct children of the music folder), keeping the folder's own name. Still one directory `rename`, never replacing a path, never across filesystems, no file inside touched; it may create the missing parent with one `mkdir` and never removes a parent. `setMusicAlbumCompilation` becomes the second creator of rename work, the job stays the one place that renames a library folder, and the fourth exception's compilation-switch case runs after that move. MINOR: a widened exception. |
+| 1.22.1 | 2026-12-17 | Article XII's fifth exception, Check only, ratified alongside `172-music-disc-upload` (spec Amendment 0.2.0, item 4): the list of entry points that create clean items now also names `161`'s `setMusicAlbumDiscYoutubePlaylist`, `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload` closed by `finishMusicAlbumUpload`. The first three already created items and were missing from the list; the fourth is new. No new kind of library deletion, and the exception's text is unchanged. PATCH. |

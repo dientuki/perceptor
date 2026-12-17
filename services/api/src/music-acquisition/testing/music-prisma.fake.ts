@@ -22,6 +22,8 @@ const DEFAULTS: Record<string, Row> = {
     musicTorrentId: null,
     // Spec 170, REQ-5
     musicTrackId: null,
+    // Spec 172, T002
+    musicDiscNumber: null,
   },
   youtubePlaylistRead: {
     state: 'READING',
@@ -401,6 +403,22 @@ export class MusicPrismaFake {
         this.rows('musicAlbum', { id: row.musicAlbumId, ...filter }).length > 0
       );
     }
+    // Spec 172, T003
+    if (model === 'musicAlbumClean' && field === 'replaceSource') {
+      return (
+        this.rows('mediaSource', { id: row.replaceSourceId, ...filter })
+          .length > 0
+      );
+    }
+    if (model === 'musicAlbumClean' && field === 'items') {
+      return (
+        this.rows('musicAlbumCleanItem', { cleanId: row.id, ...filter.some })
+          .length > 0
+      );
+    }
+    if (model === 'musicAlbumCleanItem' && field === 'track') {
+      return this.rows('musicTrack', { id: row.trackId, ...filter }).length > 0;
+    }
     // Spec 131, T003
     if (model === 'musicTrackDownload' && field === 'mediaSource') {
       return (
@@ -435,6 +453,8 @@ export class MusicPrismaFake {
         if (related !== undefined) return related;
         return Object.entries(condition).every(([op, value]) => {
           if (op === 'in') return (value as unknown[]).includes(row[field]);
+          // Spec 172, T008
+          if (op === 'notIn') return !(value as unknown[]).includes(row[field]);
           if (op === 'not')
             return value === null || value === Prisma.DbNull
               ? row[field] !== null

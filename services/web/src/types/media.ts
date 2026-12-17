@@ -84,6 +84,8 @@ export type AcquisitionTarget =
       libraryFileCount: number;
       acquisitionInFlight: boolean;
       otherOwners: number;
+      // Spec 172, REQ-2
+      discNumber?: number;
     };
 
 // Spec 147: the targets of the video search modal, which has no album case

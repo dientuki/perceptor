@@ -28,6 +28,8 @@ export type ReplaceInput = {
   newSourceId: number;
   userId: string;
   rowStatus: 'QUEUED' | 'DOWNLOADING';
+  // Spec 172, REQ-5
+  trackIds?: number[];
 };
 
 // Spec 147, REQ-6 REQ-8 REQ-11 REQ-12
@@ -58,7 +60,34 @@ export class MusicReplaceService {
     const busy = await this.prisma.musicTrack.count({
       where: { albumId, status: { in: BUSY_TRACK }, ...subset },
     });
-    return { files, inFlight: live > 0 || busy > 0 };
+    // Spec 172, REQ-11
+    const discSession =
+      trackIds === undefined
+        ? await this.prisma.mediaSource.count({
+            where: {
+              musicAlbumId: albumId,
+              musicDiscNumber: { not: null },
+              kind: 'LOCAL_FOLDER',
+              status: 'PENDING',
+            },
+          })
+        : 0;
+    return { files, inFlight: live > 0 || busy > 0 || discSession > 0 };
+  }
+
+  // Spec 172, REQ-16
+  private async assertNotCleaningDiscs(
+    client: Parameters<MusicAcquisitionService['assertNotCleaning']>[0],
+    albumId: number,
+    trackIds: number[],
+  ): Promise<void> {
+    const tracks = await client.musicTrack.findMany({
+      where: { albumId, id: { in: trackIds } },
+      select: { discNumber: true },
+    });
+    for (const disc of new Set(tracks.map((track) => track.discNumber))) {
+      await this.acquisition.assertNotCleaning(client, albumId, disc);
+    }
   }
 
   // Spec 147, REQ-7 REQ-10
@@ -68,7 +97,11 @@ export class MusicReplaceService {
     trackIds?: number[],
   ): Promise<void> {
     await this.acquisition.assertNotRetagging(this.prisma, albumId);
-    await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    if (trackIds === undefined) {
+      await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    } else {
+      await this.assertNotCleaningDiscs(this.prisma, albumId, trackIds);
+    }
     if (force) return;
     const { files, inFlight } = await this.counts(albumId, trackIds);
     if (files > 0 || inFlight) {
@@ -81,22 +114,37 @@ export class MusicReplaceService {
 
   // Spec 147, REQ-6 REQ-11 REQ-12
   async replace(input: ReplaceInput): Promise<void> {
-    const { albumId, newSourceId, userId, rowStatus } = input;
+    const { albumId, newSourceId, userId, rowStatus, trackIds } = input;
     await this.acquisition.assertNotRetagging(this.prisma, albumId);
-    await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    if (trackIds === undefined) {
+      await this.acquisition.assertNotCleaning(this.prisma, albumId);
+      const others = await this.prisma.mediaSource.findMany({
+        where: { musicAlbumId: albumId, id: { not: newSourceId } },
+        select: { id: true, musicAlbumId: true, downloadPath: true },
+      });
+      await this.acquisition.unwind(others as MusicSource[]);
+    } else {
+      await this.assertNotCleaningDiscs(this.prisma, albumId, trackIds);
+    }
 
-    const others = await this.prisma.mediaSource.findMany({
-      where: { musicAlbumId: albumId, id: { not: newSourceId } },
-      select: { id: true, musicAlbumId: true, downloadPath: true },
-    });
-    await this.acquisition.unwind(others as MusicSource[]);
-
+    let superseded: Awaited<
+      ReturnType<MusicAcquisitionService['discardLiveRows']>
+    > = [];
     const created = await this.prisma.$transaction(async (tx) => {
       await this.acquisition.lockAlbum(tx, albumId);
       await this.acquisition.assertNotRetagging(tx, albumId);
-      await this.acquisition.assertNotCleaning(tx, albumId);
+      if (trackIds === undefined) {
+        await this.acquisition.assertNotCleaning(tx, albumId);
+      } else {
+        await this.assertNotCleaningDiscs(tx, albumId, trackIds);
+        // Spec 172, REQ-5
+        superseded = await this.acquisition.discardLiveRows(tx, trackIds);
+      }
       const tracks = await tx.musicTrack.findMany({
-        where: { albumId },
+        where: {
+          albumId,
+          ...(trackIds === undefined ? {} : { id: { in: trackIds } }),
+        },
         select: { id: true },
       });
       const live = await tx.musicTrackDownload.findMany({
@@ -119,7 +167,7 @@ export class MusicReplaceService {
       return createCleanRun(tx, {
         albumId,
         userId,
-        trackIds: null,
+        trackIds: trackIds ?? null,
         removeAfter: false,
         replaceSourceId: newSourceId,
         includeAdopted: true,
@@ -128,6 +176,7 @@ export class MusicReplaceService {
       });
     });
 
+    await this.acquisition.stopSuperseded(superseded);
     if (created) {
       for (const id of created.itemIds) {
         if (!(await this.convertQueue.enqueueClean(id))) {

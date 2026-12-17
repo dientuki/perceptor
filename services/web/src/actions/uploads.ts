@@ -209,6 +209,47 @@ export async function startMusicAlbumUploadAction(
   return { success: true, ...data.startMusicAlbumUpload };
 }
 
+// Spec 172, REQ-1 REQ-3
+const START_MUSIC_DISC_UPLOAD_MUTATION = `
+  mutation StartMusicDiscUpload($albumId: Int!, $discNumber: Int!, $force: Boolean) {
+    startMusicDiscUpload(albumId: $albumId, discNumber: $discNumber, force: $force) {
+      mediaSourceId
+      albumId
+      discNumber
+    }
+  }
+`;
+
+export async function startMusicDiscUploadAction(
+  albumId: number,
+  discNumber: number,
+  force = false,
+): Promise<StartMusicAlbumUploadResult> {
+  const { data, errors } = await fetchGraphQL<{
+    startMusicDiscUpload: {
+      mediaSourceId: number;
+      albumId: number;
+      discNumber: number | null;
+    };
+  }>(START_MUSIC_DISC_UPLOAD_MUTATION, { albumId, discNumber, force });
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return await toActionError(errors[0]);
+  }
+
+  if (!data?.startMusicDiscUpload) {
+    const t = await getTranslations("errors");
+    return { error: t("upload.ticketMissing") };
+  }
+
+  return {
+    success: true,
+    mediaSourceId: data.startMusicDiscUpload.mediaSourceId,
+    albumId: data.startMusicDiscUpload.albumId,
+  };
+}
+
 // Spec 147, NFR-3
 const CREATE_MUSIC_ALBUM_UPLOAD_TICKET_MUTATION = `
   mutation CreateMusicAlbumUploadTicket($mediaSourceId: Int!) {

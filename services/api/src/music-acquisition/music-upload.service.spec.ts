@@ -35,7 +35,7 @@ describe('MusicUploadService', () => {
   const sessions = () =>
     h.prisma.rows('mediaSource', { musicAlbumId: h.album.id });
   const open = async (force = false) =>
-    h.uploads.start(h.album.id, force, OWNER);
+    h.uploads.start(h.album.id, null, force, OWNER);
   const upload = async (session: { mediaSourceId: number }, name: string) => {
     const source = h.prisma.rows('mediaSource', {
       id: session.mediaSourceId,
@@ -51,6 +51,7 @@ describe('MusicUploadService', () => {
       expect(session).toEqual({
         mediaSourceId: source.id,
         albumId: h.album.id,
+        discNumber: null,
       });
       expect(source).toMatchObject({ kind: 'LOCAL_FOLDER', status: 'PENDING' });
       expect(existsSync(join(h.downloadsRoot, source.downloadPath))).toBe(true);
@@ -67,7 +68,7 @@ describe('MusicUploadService', () => {
 
     it('refuses an album the caller does not own', async () => {
       expect(
-        await rejectionKey(h.uploads.start(h.album.id, false, STRANGER)),
+        await rejectionKey(h.uploads.start(h.album.id, null, false, STRANGER)),
       ).toBe(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
       expect(sessions()).toHaveLength(0);
     });

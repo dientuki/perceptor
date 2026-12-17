@@ -312,6 +312,12 @@ const MUSIC_ALBUM_QUERY = `
       cleanableTrackCount
       libraryFileCount
       acquisitionInFlight
+      discCounts {
+        discNumber
+        libraryFileCount
+        acquisitionInFlight
+        openUploadSessionId
+      }
       lastClean {
         ${CLEAN_FIELDS}
       }

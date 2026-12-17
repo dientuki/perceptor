@@ -95,6 +95,8 @@ type ScanSource = {
   infoHash: string | null;
   musicAlbumId: number;
   musicTorrentId: number | null;
+  // Spec 172, REQ-6
+  musicDiscNumber: number | null;
   downloadPath: string | null;
   scanStartedAt: Date | null;
 };
@@ -524,7 +526,13 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       const matched = matchFiles(
         entries.filter((entry) => !contested.has(entry)),
         tracks.filter((track) => rowByTrack.has(track.id)),
-        { discCount: new Set(tracks.map((track) => track.discNumber)).size },
+        {
+          // Spec 172, REQ-6
+          discCount:
+            source.musicDiscNumber === null
+              ? new Set(tracks.map((track) => track.discNumber)).size
+              : 1,
+        },
       );
       const unmatched = new Set([
         ...matched.unmatchedFiles,
@@ -782,6 +790,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
         downloadPath: true,
         scanStartedAt: true,
         musicTorrentId: true,
+        musicDiscNumber: true,
         musicTorrent: { select: { infoHash: true } },
       },
     });

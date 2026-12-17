@@ -345,6 +345,7 @@
       "album_replace_required": "Este álbum ya tiene {files} archivos en la biblioteca. Si seguís, se borran y se cancela lo que esté en curso.",
       "upload_not_audio": "Solo se aceptan archivos de audio y .cue.",
       "album_upload_open": "El álbum tiene una subida en curso. Terminala o cancelala antes de cambiar un tema.",
+      "disc_upload_open": "El disco {disc} tiene una subida en curso. Terminala o cancelala antes de cambiarlo.",
       "track_replace_required": "El tema ya tiene un archivo en la biblioteca. Se va a borrar para poner el nuevo.",
       "cover_rework_running": "Ya se están rehaciendo las portadas de la biblioteca.",
       "not_new_release": "Este álbum ya no es un lanzamiento nuevo.",
@@ -921,6 +922,7 @@
     },
     "music": {
       "label": "{artist} — {album}",
+      "discLabel": "Disco {number}",
       "tracksProgress": "{done} de {total}",
       "expand": "Ver temas",
       "collapse": "Ocultar temas",
@@ -2063,12 +2065,17 @@
       "confirm": "Reemplazar álbum",
       "title": "¿Reemplazar el álbum?",
       "discWarning": "El disco <b>{target}</b> tiene {files, plural, one {# archivo} other {# archivos}} en la biblioteca. Si seguís, se borran de forma permanente y cada tema se vuelve a bajar desde la playlist. No se puede deshacer.",
-      "discWarningNoFiles": "Al reemplazar el disco <b>{target}</b> cada tema se vuelve a bajar desde la playlist."
+      "discWarningNoFiles": "Al reemplazar el disco <b>{target}</b> cada tema se vuelve a bajar desde la playlist.",
+      "discUploadTitle": "Reemplazar el disco {number}",
+      "discUploadWarning": "Se borran {files, plural, one {# archivo} other {# archivos}} de este disco que ya están en la biblioteca y se cancela lo que esté en curso en él. No se puede deshacer.",
+      "discUploadWarningNoFiles": "Se cancela lo que esté en curso en este disco."
     },
     "upload": {
       "title": "Importar archivos del álbum",
       "description": "Elegí los archivos de audio (y las hojas .cue) de <b>{target}</b>. Se suben por la red — podés pausar y reanudar todo el lote si se corta. El álbum se reemplaza cuando cerrás la sesión.",
-      "retryFinish": "Volver a intentar cerrar"
+      "retryFinish": "Volver a intentar cerrar",
+      "discTitle": "Subir archivos al disco {number}",
+      "discDescription": "Elegí los archivos de audio (y las hojas .cue) del disco {number} de <b>{target}</b>. Se suben por la red — podés pausar y reanudar todo el lote si se corta. El disco se reemplaza cuando cerrás la sesión."
     },
     "compilation": {
       "label": "Es una recopilación",

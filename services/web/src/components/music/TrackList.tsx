@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
+import DiscUploadButton from "@/components/music/DiscUploadButton";
 import DiscYoutubePlaylistInput from "@/components/music/DiscYoutubePlaylistInput";
 import TrackAcquireButton from "@/components/music/TrackAcquireButton";
 import TrackSourceIcon from "@/components/music/TrackSourceIcon";
 import StatusBadge from "@/components/status/StatusBadge";
 import { formatTrackDuration } from "@/lib/music-duration";
-import type { MusicAlbumDiscYoutubePlaylist, MusicTrack } from "@/types/music";
+import type {
+  MusicAlbumDiscCounts,
+  MusicAlbumDiscYoutubePlaylist,
+  MusicTrack,
+} from "@/types/music";
 
 type Props = {
   tracks: MusicTrack[];
@@ -14,6 +19,9 @@ type Props = {
   albumArtist: string;
   albumId: string;
   discPlaylists: MusicAlbumDiscYoutubePlaylist[];
+  albumTitle: string;
+  discCounts: MusicAlbumDiscCounts[];
+  otherOwners: number;
 };
 
 const TH_CLASS =
@@ -49,13 +57,16 @@ function groupByDisc(tracks: MusicTrack[]): [number, MusicTrack[]][] {
     ]);
 }
 
-// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16; Spec 169, REQ-6; Spec 170, REQ-1
+// Spec 125, REQ-9 REQ-14; Spec 126, REQ-1 REQ-2 REQ-6; Spec 128, REQ-12; Spec 131, REQ-2; Spec 154, REQ-10 REQ-11; Spec 161, REQ-16; Spec 169, REQ-6; Spec 170, REQ-1; Spec 172, REQ-1
 export default function TrackList({
   tracks,
   owned,
   albumArtist,
   albumId,
   discPlaylists,
+  albumTitle,
+  discCounts,
+  otherOwners,
 }: Props) {
   const t = useTranslations("music.album");
   const tAcquisition = useTranslations("music.acquisition");
@@ -79,6 +90,18 @@ export default function TrackList({
             <h3 className="font-semibold text-gray-800 dark:text-white/90">
               {t("disc", { number: disc })}
             </h3>
+          )}
+          {owned && multiDisc && (
+            <DiscUploadButton
+              albumId={albumId}
+              albumTitle={albumTitle}
+              artistName={albumArtist}
+              discNumber={disc}
+              counts={
+                discCounts.find((item) => item.discNumber === disc) ?? null
+              }
+              otherOwners={otherOwners}
+            />
           )}
           {owned && (
             <DiscYoutubePlaylistInput

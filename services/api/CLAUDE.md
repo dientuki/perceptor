@@ -977,6 +977,18 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     `MusicFilingService.enqueuePendingForAlbum` once the clean closes. A track-upload row's `retry`
     goes only to `retryFiling`/`retryConversion`, never the YouTube branch; `hasActiveTorrent`
     ignores track-upload sources.
+  - **Disc upload (`172-music-disc-upload`)**: `MusicUploadService.start(albumId, discNumber | null, …)`
+    opens a `LOCAL_FOLDER` `PENDING` source with `musicAlbumId` and `musicDiscNumber` set;
+    `musicDiscNumber` is the disc-session discriminator beside `musicTrackId`, so every album-session
+    reader (`activeSource`, `assertNoOpenAlbumUpload`, the open-session lookup) filters
+    `musicDiscNumber: null` and a disc session never reads as the album's. `finishMusicAlbumUpload`
+    on a disc session calls `MusicReplaceService.replace` with that disc's `trackIds`
+    (`discardLiveRows` + `stopSuperseded`, never the album-wide `unwind`). Gates are per disc:
+    `hasOpenClean(client, albumId, discNumber?)` counts a clean only when it touches the disc
+    (an item on it, `removeAfter`, `switchAfter` or an album-scoped replace), and
+    `assertDiscFree` refuses `disc_upload_open` on an open disc session or a disc source with an
+    active row; `acquire` with no track ids skips tracks of a busy disc. `scanned` passes
+    `discCount: 1` for a disc source.
   - **Paused conversion (`143-music-conversion-stop`)**: `PAUSED` with a `relativePath` and no
     `convertedAt` means the conversion was stopped, not the download; there is no column for it.
     Stop cancels it (`stopConversion` on the row as it was **before** the write) and Play

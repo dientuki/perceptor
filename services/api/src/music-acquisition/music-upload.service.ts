@@ -16,6 +16,7 @@ import { MusicAlbum } from '@/music/entities/music-album.entity';
 import { MusicAcquisitionService } from './music-acquisition.service';
 import { MusicFilesService } from './music-files.service';
 import { MusicReplaceService } from './music-replace.service';
+import { MusicAlbumDiscCounts } from './entities/music-album-disc-counts.entity';
 import { MusicAlbumUploadSession } from './entities/music-album-upload-session.entity';
 import { openMusicSessionWhere } from './music-upload-session';
 import { isAudioPath, isCuePath } from './torrent-files';
@@ -40,12 +41,20 @@ export class MusicUploadService {
   // Spec 147, REQ-12 REQ-13
   async start(
     albumId: number,
+    // Spec 172, REQ-1
+    discNumber: number | null,
     force: boolean,
     userId: string,
   ): Promise<MusicAlbumUploadSession> {
     await this.capabilities.assertMusicEnabled();
     await this.assertOwned(albumId, userId);
-    await this.replacer.assertAccepted(albumId, force);
+    if (discNumber === null) {
+      await this.replacer.assertAccepted(albumId, force);
+    } else {
+      const trackIds = await this.discTrackIds(albumId, discNumber);
+      await this.assertDiscGates(albumId);
+      await this.replacer.assertAccepted(albumId, force, trackIds);
+    }
 
     const config = await this.settings.getMap();
     const downloadPath = join(
@@ -60,6 +69,8 @@ export class MusicUploadService {
           musicAlbumId: albumId,
           // Spec 170, REQ-5
           musicTrackId: null,
+          // Spec 172, REQ-10
+          musicDiscNumber: discNumber,
           kind: 'LOCAL_FOLDER',
           status: 'PENDING',
         },
@@ -72,6 +83,7 @@ export class MusicUploadService {
           kind: 'LOCAL_FOLDER',
           status: 'PENDING',
           musicAlbumId: albumId,
+          musicDiscNumber: discNumber,
           downloadPath,
         },
         select: { id: true },
@@ -91,7 +103,7 @@ export class MusicUploadService {
     }
     // Spec 157, REQ-3
     if (opened.created) this.acquisition.prioritizeEnrichment(albumId);
-    return { mediaSourceId: opened.id, albumId };
+    return { mediaSourceId: opened.id, albumId, discNumber };
   }
 
   // Spec 147, REQ-5 REQ-6 REQ-10 REQ-12
@@ -99,14 +111,30 @@ export class MusicUploadService {
     await this.capabilities.assertMusicEnabled();
     const session = await this.prisma.mediaSource.findFirst({
       where: openMusicSessionWhere(mediaSourceId, userId),
-      select: { id: true, musicAlbumId: true, downloadPath: true },
+      select: {
+        id: true,
+        musicAlbumId: true,
+        downloadPath: true,
+        musicDiscNumber: true,
+      },
     });
     if (!session || session.musicAlbumId === null || !session.downloadPath) {
       throw i18nError.conflict(ERROR_KEYS.UPLOAD_SESSION_NOT_OPEN);
     }
     const albumId = session.musicAlbumId;
-    await this.acquisition.assertNotRetagging(this.prisma, albumId);
-    await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    // Spec 172, REQ-5 REQ-11 REQ-12
+    const discNumber = session.musicDiscNumber;
+    const discTrackIds =
+      discNumber === null
+        ? undefined
+        : await this.discTrackIds(albumId, discNumber);
+    if (discTrackIds === undefined) {
+      await this.acquisition.assertNotRetagging(this.prisma, albumId);
+      await this.acquisition.assertNotCleaning(this.prisma, albumId);
+    } else {
+      await this.assertDiscGates(albumId);
+      await this.replacer.assertAccepted(albumId, true, discTrackIds);
+    }
 
     const folder = await this.files.sourceDir(session.downloadPath);
     const entries = await readdir(folder, { withFileTypes: true }).catch(
@@ -133,6 +161,7 @@ export class MusicUploadService {
         newSourceId: mediaSourceId,
         userId,
         rowStatus: 'DOWNLOADING',
+        trackIds: discTrackIds,
       });
     } catch (err) {
       await this.prisma.mediaSource.updateMany({
@@ -153,6 +182,73 @@ export class MusicUploadService {
         include: ALBUM_GENRE_INCLUDE,
       }),
     );
+  }
+
+  // Spec 172, REQ-3 REQ-10
+  async discCounts(
+    albumId: number,
+    userId: string,
+  ): Promise<MusicAlbumDiscCounts[]> {
+    const owned = await this.prisma.musicAlbum.findFirst({
+      where: { id: albumId, ...ownedAlbumWhere(userId) },
+      select: { id: true },
+    });
+    if (!owned) return [];
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId },
+      select: { id: true, discNumber: true },
+    });
+    const byDisc = new Map<number, number[]>();
+    for (const track of tracks) {
+      byDisc.set(track.discNumber, [
+        ...(byDisc.get(track.discNumber) ?? []),
+        track.id,
+      ]);
+    }
+    const sessions = await this.prisma.mediaSource.findMany({
+      where: {
+        musicAlbumId: albumId,
+        musicDiscNumber: { not: null },
+        kind: 'LOCAL_FOLDER',
+        status: 'PENDING',
+      },
+      select: { id: true, musicDiscNumber: true },
+      orderBy: { id: 'asc' },
+    });
+    const result: MusicAlbumDiscCounts[] = [];
+    for (const disc of [...byDisc.keys()].sort((a, b) => a - b)) {
+      const counts = await this.replacer.counts(albumId, byDisc.get(disc));
+      result.push({
+        discNumber: disc,
+        libraryFileCount: counts.files,
+        acquisitionInFlight: counts.inFlight,
+        openUploadSessionId:
+          sessions.find((session) => session.musicDiscNumber === disc)?.id ??
+          null,
+      });
+    }
+    return result;
+  }
+
+  // Spec 172, REQ-12
+  private async discTrackIds(
+    albumId: number,
+    discNumber: number,
+  ): Promise<number[]> {
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId, discNumber },
+      select: { id: true },
+    });
+    if (tracks.length === 0) {
+      throw i18nError.badRequest(ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND);
+    }
+    return tracks.map((track) => track.id);
+  }
+
+  // Spec 172, REQ-11
+  private async assertDiscGates(albumId: number): Promise<void> {
+    await this.acquisition.assertNoActiveTorrent(this.prisma, albumId);
+    await this.acquisition.assertNoOpenAlbumUpload(this.prisma, albumId);
   }
 
   private async assertOwned(albumId: number, userId: string): Promise<void> {

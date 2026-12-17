@@ -191,11 +191,15 @@ export default function DownloadRow({
     }
   };
 
+  const musicLabel = tMusic("label", {
+    artist: download.musicArtistName ?? "",
+    album: download.musicAlbumTitle ?? "",
+  });
+  // Spec 172, REQ-14
   const displayName = isMusic
-    ? tMusic("label", {
-        artist: download.musicArtistName ?? "",
-        album: download.musicAlbumTitle ?? "",
-      })
+    ? download.discNumber != null
+      ? `${musicLabel} · ${tMusic("discLabel", { number: download.discNumber })}`
+      : musicLabel
     : download.seasonNumber != null && download.showTitle
       ? `${download.showTitle} ${tSeason("seasonLabel", { number: download.seasonNumber })}`
       : download.label;
