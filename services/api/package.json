@@ -57,6 +57,7 @@
     "prisma": "^7.9.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "sharp": "^0.35.6",
     "wanakana": "5.3.1"
   },
   "overrides": {

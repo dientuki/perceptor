@@ -52,6 +52,7 @@ describe('MusicAlbumTitleService', () => {
         notifyAlbum: jest.fn(),
         notifyFolder: jest.fn(),
       } as unknown as MusicFilingService,
+      h.libraryPaths,
     );
     titles = new MusicAlbumTitleService(
       h.prisma as unknown as PrismaService,

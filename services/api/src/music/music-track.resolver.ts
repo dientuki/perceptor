@@ -70,11 +70,30 @@ export class MusicTrackResolver {
   // Spec 154, REQ-10
   @ResolveField(() => [MusicTrackArtist], {
     description:
-      'Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.',
+      'Separated artists of the track, credit order (REQ-10). The hand list while one is stored (173 REQ-5).',
   })
   async artists(@Parent() track: MusicTrack) {
     if (track.artists !== undefined) return track.artists;
     return this.library.trackArtistsOf(track.id);
+  }
+
+  // Spec 173, REQ-5
+  @ResolveField(() => Boolean, {
+    description: 'True while the track has a hand artist list (REQ-5).',
+  })
+  async artistsEdited(@Parent() track: MusicTrack) {
+    if (track.artistsEdited !== undefined) return track.artistsEdited;
+    return this.library.trackArtistsEdited(track.id);
+  }
+
+  // Spec 173, REQ-2 REQ-6
+  @ResolveField(() => [MusicTrackArtist], {
+    description:
+      "The catalog's separated credits, whatever the hand list says (REQ-2, REQ-6). On a compilation, `154`'s links. On any other album, each separated credit, linked to the album artist's row when its name equals that row's catalog name (case-insensitive), a plain name otherwise. A track with no separated credit yields the album artist alone.",
+  })
+  async catalogArtists(@Parent() track: MusicTrack) {
+    if (track.catalogArtists !== undefined) return track.catalogArtists;
+    return this.library.catalogArtistsOf(track.id);
   }
 
   // Spec 128, REQ-13

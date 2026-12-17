@@ -1,6 +1,9 @@
-import { SourceStatus } from '@prisma/client';
+import { MediaStatus, SourceStatus } from '@prisma/client';
 import { MESSAGES_EN } from '@/i18n/messages.en';
-import { musicDownloadRowStatus } from '@/pipeline-status/music-status';
+import {
+  deriveMusicAlbumStatus,
+  musicDownloadRowStatus,
+} from '@/pipeline-status/music-status';
 import { Download } from '@/downloads/entities/download.entity';
 import { DownloadError } from '@/downloads/entities/download-error.entity';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -317,7 +320,13 @@ export function toMusicDownload(view: MusicSourceView): Download {
     downloadSpeed: view.live?.dlspeed,
     label: `${view.artistName} — ${view.album.title}`,
     owned: view.owned,
-    status: view.album.status,
+    // Spec 172, REQ-14
+    status:
+      view.source.musicDiscNumber == null
+        ? view.album.status
+        : deriveMusicAlbumStatus(
+            children.map((child) => child.status as MediaStatus),
+          ),
     downloadProgress:
       torrentLive !== undefined
         ? torrentLive.progress * 100

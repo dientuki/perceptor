@@ -29,6 +29,16 @@ const DEFAULT_EDITION_MARKER =
   /\b(deluxe|remaster(ed)?|expanded|anniversary|bonus tracks?|edition|version|mix\s*\/\s*master)\b/i;
 const OTHER_RECORDING =
   /\b(instrumentals?|acoustic|live|remix(es|ed)?|karaoke|demos?)\b/i;
+// Spec 150, REQ-16
+const LEADING_BRACKET = /^\s*\[([^[\]]+)\]\s*(?=\S)/;
+// Spec 150, REQ-16
+const DASHED_SUFFIX = /\s+[-–—]\s*([^-–—]*?)\s*[-–—]\s*$/;
+// Spec 150, REQ-16
+const SOUNDTRACK_PHRASE =
+  /\boriginal\s+(?:(?:game|video game|motion picture)\s+)?soundtrack\b/gi;
+// Spec 150, REQ-16
+const APOSTROPHE_BREAK =
+  /(?<=\p{L})['’](?=\p{L})(?!(?:s|t|d|m|ll|re|ve)(?![\p{L}\p{N}]))/giu;
 
 function fold(value: string): string {
   const words = value
@@ -52,18 +62,35 @@ function stripDecorations(title: string): string {
     .replace(RELEASE_SUFFIX, '')
     .replace(BRACKETED, (group: string, round?: string, square?: string) => {
       const inner = round ?? square ?? '';
+      const rest = inner.replace(SOUNDTRACK_PHRASE, ' ');
+      if (rest !== inner) {
+        const kept = rest.replace(/^[\s\-–—:,]+|[\s\-–—:,]+$/g, '');
+        return kept === '' ||
+          (EDITION_MARKER.test(kept) && !OTHER_RECORDING.test(kept))
+          ? ' '
+          : ` ${kept} `;
+      }
       return EDITION_MARKER.test(inner) && !OTHER_RECORDING.test(inner)
         ? ' '
         : group;
     })
+    .replace(LEADING_BRACKET, '$1 ')
+    .replace(DASHED_SUFFIX, (group: string, inner: string) =>
+      EDITION_MARKER.test(inner) && !OTHER_RECORDING.test(inner) ? ' ' : group,
+    )
     .trim()
     .replace(SOUNDTRACK_SUFFIX, '')
+    .replace(SOUNDTRACK_PHRASE, ' ')
     .trim();
   return stripped === '' ? title : stripped;
 }
 
+function foldTitle(title: string): string {
+  return fold(title.replace(APOSTROPHE_BREAK, ' '));
+}
+
 export function normalizeAlbumTitle(title: string): string {
-  return fold(stripDecorations(title));
+  return foldTitle(stripDecorations(title));
 }
 
 // Spec 142, REQ-6
@@ -80,7 +107,7 @@ function withoutTranslation(title: string): string | null {
     /\p{L}/u.test(suffix) &&
     !/[\p{Script=Latin}\p{N}]/u.test(suffix) &&
     !MEANINGFUL_NON_LATIN.test(suffix.trim());
-  return translated ? fold(base) : null;
+  return translated ? foldTitle(base) : null;
 }
 
 // Spec 140, REQ-5

@@ -1,3 +1,6 @@
+import { i18nError } from '@/i18n/i18n-error';
+import { ERROR_KEYS } from '@/i18n/error-keys';
+
 // Spec 169, REQ-1
 const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
@@ -49,4 +52,22 @@ export function effectiveArtistCredit(
     cursor = at + entry.name.length;
   }
   return rebuilt + credit.slice(cursor);
+}
+
+export const MAX_TITLE = 1024;
+
+// Spec 169, REQ-4
+export function normalized(
+  raw: string | null | undefined,
+  catalog: string,
+  max: number,
+): string | null {
+  const value = (raw ?? '').trim();
+  if (value === '' || value === catalog) return null;
+  if ([...value].length > max) {
+    throw i18nError.badRequest(ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG, {
+      name: catalog,
+    });
+  }
+  return value;
 }

@@ -7,6 +7,7 @@ import { MusicRetagService } from './music-retag.service';
 import { MusicRetagResolver } from './music-retag.resolver';
 import type { MusicCoverService } from './music-cover.service';
 import type { MusicFilingService } from './music-filing.service';
+
 import {
   createMusicHarness,
   MusicHarness,
@@ -63,6 +64,7 @@ describe('MusicRetagService', () => {
       h.convertQueue as unknown as MusicConvertQueueService,
       h.acquisition,
       filing as unknown as MusicFilingService,
+      h.libraryPaths,
     );
   });
 
@@ -380,6 +382,89 @@ describe('MusicRetagService', () => {
         resolver.stageMusicRetagCover(1, { type: 'user', id: OWNER } as never),
       ).toThrow();
       expect(cover.stage).not.toHaveBeenCalled();
+    });
+  });
+
+  // These tests exist because the retag item now also renames a file (Spec 173, REQ-11): a rename
+  // sent for an adopted file moves the user's own file; a reported path outside the folder or with
+  // another extension stored as filePath points the album at nothing; a flag never cleared makes
+  // every later retag recompute the rename; a device folder not rebuilt keeps the old name.
+  describe('rename with the retag', () => {
+    beforeEach(() => {
+      Object.assign(h.tracks[0], {
+        filePath: 'Music/A/01 Old.flac',
+        titleOverride: 'New: Name',
+        fileRenameOwed: true,
+      });
+      h.tracks[1].fileAdopted = true;
+      h.tracks[2].fileAdopted = true;
+    });
+
+    const claimed = async () => {
+      await start();
+      return retags.claim(items()[0].id);
+    };
+
+    it('sends renameTo only for a track whose rename is owed', async () => {
+      expect((await claimed()).renameTo).toBe('Music/A/01 New Name.flac');
+    });
+
+    it('sends no renameTo when it is not owed', async () => {
+      h.tracks[0].fileRenameOwed = false;
+      expect((await claimed()).renameTo).toBeNull();
+    });
+
+    it('sends no renameTo for an adopted file', async () => {
+      await start();
+      h.tracks[0].fileAdopted = true;
+
+      expect((await retags.claim(items()[0].id)).renameTo).toBeNull();
+    });
+
+    it('stores the new path and clears the flag', async () => {
+      const details = await claimed();
+
+      await retags.finished(items()[0].id, 'RETAGGED', null, details.renameTo);
+
+      expect(h.tracks[0]).toMatchObject({
+        filePath: 'Music/A/01 New Name.flac',
+        fileRenameOwed: false,
+      });
+    });
+
+    it('keeps the path and clears the flag when the worker kept the name', async () => {
+      await claimed();
+
+      await retags.finished(items()[0].id, 'RETAGGED', null, null);
+
+      expect(h.tracks[0]).toMatchObject({
+        filePath: 'Music/A/01 Old.flac',
+        fileRenameOwed: false,
+      });
+    });
+
+    it.each([
+      ['another folder', 'Music/B/01 X.flac'],
+      ['another extension', 'Music/A/01 X.mp3'],
+      ['a parent escape', 'Music/A/../01 X.flac'],
+    ])('ignores a reported path in %s', async (_name, path) => {
+      await claimed();
+
+      await retags.finished(items()[0].id, 'RETAGGED', null, path);
+
+      expect(h.tracks[0].filePath).toBe('Music/A/01 Old.flac');
+      expect(h.tracks[0].fileRenameOwed).toBe(false);
+    });
+
+    it('keeps the flag when the item failed', async () => {
+      await claimed();
+
+      await retags.finished(items()[0].id, 'FAILED', 'x', 'Music/A/01 X.flac');
+
+      expect(h.tracks[0]).toMatchObject({
+        filePath: 'Music/A/01 Old.flac',
+        fileRenameOwed: true,
+      });
     });
   });
 

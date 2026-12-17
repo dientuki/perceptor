@@ -1,8 +1,8 @@
 ---
 title: Music album de-duplication and library normalization — api slice
 service: api
-last_updated: 2026-12-09
-status: Implemented
+last_updated: 2026-12-17
+status: Implemented   # 0.4.0 implemented 2026-12-17; AC-13 and AC-16 not verified
 ---
 
 # PLAN: Music album de-duplication and library normalization — `api` (`api/plan.md`)
@@ -282,3 +282,197 @@ bin/cli api npx prisma migrate status
 The typecheck reports 0 errors, the suite is green with the four suites above, `bin/comments api`
 is clean, and the migration status is up to date with one new migration. `git diff
 services/api/src/schema.gql` is empty.
+
+---
+
+## 0.4.0 — iTunes collections of one record
+
+Scope: REQ-15 (registration), REQ-16 (title normalization), REQ-17/REQ-18 (temporary boot pass),
+NFR-5's new cases and NFR-6 (measurement gate). There is no SDL change, no migration and no other
+service. Read `../plan.md` § 0.4.0 first: the order and the NFR-6 gate are there.
+
+**Precondition.** `174`'s uncommitted work touches `music-registration.service.ts`, `music.module.ts`
+and `music-artist-merge.service.spec.ts`. It must be committed before this slice starts. If it is
+not, stop and report.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `services/api/src/music/music-registration.service.ts` | Modified | REQ-15 branch in `findSameAlbumId`, which now returns `{ id, kind }`; `createAlbum` writes editions for `kind: 'EDITION'`; the edition-append half of `joinAppleAlbum` extracted into `appendAppleEditions` |
+| `services/api/src/music/music-registration.service.spec.ts` | Modified | REQ-15 cases |
+| `services/api/src/music/catalog/album-match.ts` | Modified | REQ-16's four rules, in the album-title path only |
+| `services/api/src/music/catalog/album-match.spec.ts` | Modified (create if missing) | REQ-16 cases |
+| `services/api/src/music/catalog/editions.spec.ts` | Modified | the three `Knockin'` collections share one `editionKey` |
+| `services/api/src/music/album-dedup-plan.ts` | Modified | `planAlbumDedup(rows, options?)` with an Apple mode |
+| `services/api/src/music/album-dedup-plan.spec.ts` | Modified | Apple-mode cases; the existing cases unchanged |
+| `services/api/src/music/music-album-fold.service.ts` | New | `loadRows(tx, artistId, options)` and `fold(tx, survivor, folded, mode)`, moved from `music-artist-merge.service.ts` |
+| `services/api/src/music/music-artist-merge.service.ts` | Modified | calls `MusicAlbumFoldService` instead of its own private copies; no behaviour change |
+| `services/api/src/music/music-apple-dedup.service.ts` | New | REQ-17's boot pass |
+| `services/api/src/music/music-apple-dedup.service.spec.ts` | New | marker, claim, transaction and alias behaviour |
+| `services/api/src/music/music.module.ts` | Modified | provide `MusicAlbumFoldService` and `MusicAppleDedupService` |
+| `docs/spec/features/150-music-album-dedup/nfr-6-measurement.md` | New | NFR-6's reviewed list (AC-19) |
+
+### Existing code to reuse
+
+- **`catalog/tracklist-match.ts`.** `sameTracklist(a, b)` is REQ-1's rule with no source check.
+  Call it directly in the Apple branch. **Do not** change `sameRelease`, which keeps
+  `a.source !== b.source` (REQ-3).
+- **`catalog/editions.ts`.**
+  - `editionKey` is the REQ-16 grouping key the pass links by.
+  - `editionsInOrder(group, country)` is `142` REQ-16's order, used for the survivor with nothing
+    touched.
+  - Do not write a second order.
+- **`MusicRegistrationService.joinAppleAlbum`.** Its second half (the `taken` set, the `rows` built
+  with `editionRow`, the own-edition fill-in, `musicAlbumEdition.createMany({ skipDuplicates })`)
+  is exactly "append these collections as editions of this album". Extract it and call it from both
+  places.
+- **`MusicArtistMergeService.loadRows`/`fold`** (`168`). These are the live fold: owners,
+  `SpotifyTrackMatch` by playing order, the delete, and aliases with the `taken` filter across
+  `MusicAlbum` and `MusicAlbumEdition`. Move them. Do not copy them.
+- **`planAlbumDedup`** (`album-dedup-plan.ts`). It already has the union-find, the skip reasons
+  (`in_flight`, `two_started`, `two_touched`, `match_unplaceable`) and the anchored/touched rules of
+  REQ-11/REQ-12. Add a mode to it. Do not write a second planner.
+- **`music-acquisition/music-source-activity.ts`'s `ACTIVE_ROW_WHERE`**, plus retag and clean in
+  `QUEUED`/`RUNNING`: the `busy` fact the merge does not need and the pass does.
+- **The 0.1.0 pass in git** (`git show dd66ca27^:services/api/src/music/music-album-dedup.service.ts`).
+  Use it as the model for the boot shape, the claim loop, the per-group transaction, the log lines
+  and the marker. Copy the shape, not its planner or fold.
+- **`MusicEnrichmentService.adoptMusicBrainz(albumId)`** (REQ-14). Call it after the transaction,
+  never inside.
+- **`MusicRegistrationService.claimDiscography`/`discographyClaimKey`.** The per-artist claim
+  (NFR-2); release it in a `finally`.
+
+### Steps
+
+1. **REQ-15 at registration.**
+   - Extract `appendAppleEditions(target: { id, sourceId, title, firstReleaseDate, editions, trackCount }, group: CatalogAlbumSummary[] | EditionRow[])`
+     out of `joinAppleAlbum`. `joinAppleAlbum` calls it with the same arguments, and its spec must
+     stay green.
+   - `findSameAlbumId(artistId, content)` returns `{ id, kind: 'EDITION' | 'ALIAS' } | null`. When
+     `content.source === ITUNES`, it first looks among the loaded rows with `source === ITUNES` and
+     `tracks.length === content.tracks.length` for `sameTracklist(content.tracks, row.tracks)`. A
+     hit returns `{ id, kind: 'EDITION' }`. The existing branches follow unchanged and return
+     `kind: 'ALIAS'`. Load each row's `editions` in the same `findMany`.
+   - In `createAlbum`, `kind: 'EDITION'` calls `appendAppleEditions(row, apple?.rows ?? [editionRow of content])`
+     instead of `joinAlbum`, links owners as today, and logs
+     `Album ITUNES:<id> joined album <id> as an edition by tracklist`. `kind: 'ALIAS'` keeps today's
+     path.
+   - Nothing changes the existing row's `tracks`, `editionSourceId` or `editionSource`.
+2. **REQ-16 normalization** (`album-match.ts`).
+   - Add the four rules to the path `normalizeAlbumTitle` takes, in this order, before the existing
+     `stripDecorations` steps:
+     1. unwrap `^\s*[\[(]([^\])]*)[\])]` keeping the inner text;
+     2. drop a trailing `\s+-[^-]*\b(<EDITION_MARKER words>)\b[^-]*-\s*$`;
+     3. remove the phrase `original (game |video game |motion picture )?soundtrack` wherever it
+        stands. Inside a bracket, keep the rest of the bracket's text. Change `EDITION_MARKER`'s
+        `original…soundtrack` arm so it no longer drops the whole bracket;
+     4. replace an apostrophe (`'` or `’`) between two letters with a space, unless the letters
+        after it are `s|t|d|m|ll|re|ve` followed by a non-letter or the end.
+   - **`fold()` is not edited.** Apply rule 4 to the title before `fold` runs, so
+     `normalizeArtistName` keeps today's output.
+   - `withoutTranslation` and `hasEditionMarker` read `stripDecorations`. Check that their specs
+     stay green; if one moves, stop and report rather than adjusting it.
+3. **NFR-6 measurement (gate before step 2 merges).**
+   - Export, per artist, every album's `artistId, source, sourceId, title, primaryType,
+     secondaryTypes, firstReleaseDate, barcode, trackCount`:
+     - from this installation: `bin/mysql -B -e "…" > <scratchpad>/dev.tsv`;
+     - from `ptor`: a read-only `select` through `docker exec` on ptor's `db` container.
+       Never write to it.
+   - A throwaway script (in the scratchpad, not committed) loads the old `album-match.ts` (from
+     `git show HEAD:`) and the new one. Per artist, it lists:
+     - every `editionKey` group whose membership changes;
+     - every `sameAlbum(…, { withinArtist: true })` pair that appears or disappears.
+   - Write the list to `nfr-6-measurement.md`. **Stop and report to the author.** Only an explicit
+     OK lets step 2 merge.
+4. **Extract the fold.**
+   - `MusicAlbumFoldService` (`@Injectable`, Prisma only) gets `loadRows(tx, artistId, { busy })`
+     and `fold(tx, survivor, folded, mode)` moved verbatim from `MusicArtistMergeService`, with the
+     `AlbumRow` type exported.
+   - `busy: false` keeps today's merge reading. `busy: true` fills `busy` from `ACTIVE_ROW_WHERE`
+     and open retags or cleans.
+   - `mode: 'aliases'` is today's behaviour. Run `music-artist-merge.service.spec.ts` unchanged; it
+     must pass before step 5.
+5. **Apple mode in the planner.**
+   - `planAlbumDedup(rows, { mode: 'apple', country })`:
+     - Links only pairs where both rows are `ITUNES`, by `sameTracklist` or an equal `editionKey`
+       (built from `title`, `primaryType`, `secondaryTypes`; add `secondaryTypes` to `DedupRow`).
+     - No same-catalog refusal in this mode.
+     - Order before `groupRows`: anchored, then playlist matches, then `editionsInOrder` over each
+       row's own edition (storefront, date, track count) with the stored `country`, then oldest.
+     - `skipReason` is unchanged.
+   - The default mode (no options) is the merge's: unchanged.
+6. **Apple mode in the fold** (`fold(…, 'editions')`):
+   - re-point every `MusicAlbumEdition` of the folded rows to the survivor (`updateMany`) before the
+     delete;
+   - add an edition row for a folded row's own `(ITUNES, sourceId)` when no edition holds it, built
+     from the row's stored title, date and track count with storefront `US`;
+   - move owners and playlist matches as in `'aliases'` mode;
+   - delete the folded rows;
+   - re-create the folded rows' aliases on the survivor. Record every folded `mbid` that differs
+     from the survivor's as a `MUSICBRAINZ` alias, the same-tracklist row's first (insertion order
+     gives the lowest id);
+   - never write the survivor's `mbid`, `tracks`, `editionSourceId` or `editionSource`.
+7. **`MusicAppleDedupService`** (REQ-17).
+   - `onApplicationBootstrap` starts `run()` detached. `run()` returns early, logging, when the
+     `music_album_apple_dedup_done_at` setting exists.
+   - For each artist that has at least two `ITUNES` rows: `claimDiscography`; a refusal counts as
+     skipped. Then `loadRows(tx, artistId, { busy: true })` and
+     `planAlbumDedup(rows, { mode: 'apple', country: artist.country })`.
+   - Each fold runs in one `$transaction`. After it commits, call `adoptMusicBrainz(survivorId)`
+     when the survivor has no `mbid` and an alias was written for it; log a throw.
+   - Log per NFR-4. Release the claim in `finally`.
+   - Upsert the marker only when no artist was skipped, no group was `in_flight` and nothing threw.
+   - Add `// Spec 150, REQ-17 REQ-18` so the removal later finds it.
+8. **Module.** Provide both new services in `music.module.ts`.
+
+### Tests
+
+Owed under Article IX, because every case below fails silently:
+
+- **`album-match.spec.ts` / `editions.spec.ts`** (REQ-16):
+  - the three `Knockin'` titles give one `editionKey`;
+  - `Tank! the! Best!` in both spellings gives one key;
+  - `Heaven's`, `Don't`, `I'll`, `You're` and `We've` normalize as before;
+  - `X (Original Motion Picture Soundtrack)` equals `X`;
+  - `X (Original Soundtrack Vol. 2)` keeps `vol 2` (or `volume 2`);
+  - `normalizeArtistName("Sinéad O'Connor")` is unchanged.
+
+  Each must fail when its rule is removed.
+- **`music-registration.service.spec.ts`** (REQ-15):
+  - two iTunes collections with one tracklist and different Apple artists end as one row with two
+    editions;
+  - two MusicBrainz rows with one tracklist stay two;
+  - an iTunes DJ mix (same titles, durations outside the window) stays its own row;
+  - the existing row's `tracks` and `editionSourceId` are unchanged after the join.
+- **`album-dedup-plan.spec.ts`** (Apple mode):
+  - a non-iTunes row is never grouped;
+  - two started rows are skipped;
+  - the untouched survivor is `editionsInOrder`'s first;
+  - the default mode still refuses same-catalog links.
+- **`music-apple-dedup.service.spec.ts`**:
+  - a fold leaves the survivor with every folded collection as an edition and the folded `mbid` as
+    an alias;
+  - a re-run of the discography sync after a fold creates no row;
+  - a held claim skips the artist and writes no marker;
+  - a second run with the marker present changes nothing;
+  - `adoptMusicBrainz` is called only after the commit.
+- **`music-artist-merge.service.spec.ts`** runs unchanged after the extraction. That is the test
+  of step 4.
+
+Not owed: module wiring and log wording, which the manual pass reviews. The NFR-6 script is not
+committed.
+
+### Done when
+
+```bash
+bin/cli api npx --no tsc --noEmit
+bin/npm api test
+bin/comments api
+bin/cli api npx prisma migrate status
+```
+
+The typecheck reports 0 errors, the suite is green including the unchanged merge spec,
+`bin/comments api` is clean, the migration status reports no new migration, and
+`git diff services/api/src/schema.gql` is empty. `nfr-6-measurement.md` exists and carries the
+author's OK.

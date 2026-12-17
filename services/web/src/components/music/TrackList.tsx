@@ -4,6 +4,7 @@ import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import DiscUploadButton from "@/components/music/DiscUploadButton";
 import DiscYoutubePlaylistInput from "@/components/music/DiscYoutubePlaylistInput";
 import TrackAcquireButton from "@/components/music/TrackAcquireButton";
+import TrackEditButton from "@/components/music/TrackEditButton";
 import TrackSourceIcon from "@/components/music/TrackSourceIcon";
 import StatusBadge from "@/components/status/StatusBadge";
 import { formatTrackDuration } from "@/lib/music-duration";
@@ -91,24 +92,27 @@ export default function TrackList({
               {t("disc", { number: disc })}
             </h3>
           )}
-          {owned && multiDisc && (
-            <DiscUploadButton
-              albumId={albumId}
-              albumTitle={albumTitle}
-              artistName={albumArtist}
-              discNumber={disc}
-              counts={
-                discCounts.find((item) => item.discNumber === disc) ?? null
-              }
-              otherOwners={otherOwners}
-            />
-          )}
           {owned && (
             <DiscYoutubePlaylistInput
               albumId={albumId}
               discNumber={disc}
               playlist={
                 discPlaylists.find((item) => item.discNumber === disc) ?? null
+              }
+              leading={
+                multiDisc ? (
+                  <DiscUploadButton
+                    albumId={albumId}
+                    albumTitle={albumTitle}
+                    artistName={albumArtist}
+                    discNumber={disc}
+                    counts={
+                      discCounts.find((item) => item.discNumber === disc) ??
+                      null
+                    }
+                    otherOwners={otherOwners}
+                  />
+                ) : undefined
               }
             />
           )}
@@ -117,6 +121,7 @@ export default function TrackList({
               <thead className="border-b border-gray-200 dark:border-gray-800">
                 <tr>
                   <th className={`${TH_CLASS} w-12`}>{t("position")}</th>
+                  <th className={`${TH_CLASS} w-px`} />
                   <th className={TH_CLASS}>{t("title")}</th>
                   <th className={`${TH_CLASS} w-36`}>
                     {tAcquisition("statusHeader")}
@@ -132,6 +137,10 @@ export default function TrackList({
                   <tr key={track.id}>
                     <td className="px-3 py-2 text-gray-500 tabular-nums dark:text-gray-400">
                       {track.position}
+                    </td>
+                    {/* Spec 173, REQ-1 */}
+                    <td className="px-1 py-2">
+                      {owned && <TrackEditButton track={track} />}
                     </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       {track.title}

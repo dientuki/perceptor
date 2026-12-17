@@ -935,6 +935,8 @@ model MusicArtist {
   trackArtists MusicTrackArtist[]
   // Spec 156, Data Model Changes
   deviceRules  MusicDeviceRule[]
+  // Spec 173, Data Model Changes
+  trackArtistOverrides MusicTrackArtistOverride[]
 
   @@map("music_artists")
 }
@@ -986,6 +988,9 @@ model MusicAlbum {
   filedWithoutIdentityAt      DateTime?
   // Spec 154, REQ-12
   creditedArtistsBackfilledAt DateTime?
+  // Spec 174, Data Model Changes
+  appleCoverUrl               String?             @db.VarChar(1000)
+  appleCoverCheckedAt         DateTime?
   createdAt                   DateTime            @default(now())
   updatedAt                   DateTime            @updatedAt
 
@@ -1007,10 +1012,26 @@ model MusicAlbum {
   aliases              MusicAlbumAlias[]
   // Spec 156, Data Model Changes
   deviceRules          MusicDeviceRule[]
+  // Spec 174, Data Model Changes
+  coverUpload          MusicAlbumCoverUpload?
 
   @@unique([source, sourceId])
   @@index([artistId])
   @@map("music_albums")
+}
+
+// Spec 174, Data Model Changes
+model MusicAlbumCoverUpload {
+  id           Int        @id @default(autoincrement())
+  albumId      Int        @unique
+  album        MusicAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  bytes        Bytes      @db.MediumBlob
+  width        Int
+  height       Int
+  uploadedById String
+  uploadedAt   DateTime   @default(now())
+
+  @@map("music_album_cover_uploads")
 }
 
 // Spec 142, REQ-6 REQ-7 NFR-4
@@ -1076,6 +1097,8 @@ model MusicTrack {
   sourceTrackId           String?     @db.VarChar(64)
   // Spec 144, REQ-8
   fileAdopted             Boolean     @default(false)
+  // Spec 173, REQ-11
+  fileRenameOwed          Boolean     @default(false)
   // Spec 154, REQ-10
   creditedArtists         Json        @default("[]")
 
@@ -1090,6 +1113,8 @@ model MusicTrack {
   youtubeMatches YoutubeVideoMatch[]
   // Spec 154, REQ-11
   trackArtists   MusicTrackArtist[]
+  // Spec 173, Data Model Changes
+  artistOverrides MusicTrackArtistOverride[]
 
   @@unique([albumId, discNumber, position])
   @@map("music_tracks")
@@ -1108,6 +1133,21 @@ model MusicTrackArtist {
   @@unique([trackId, position])
   @@index([artistId])
   @@map("music_track_artists")
+}
+
+// Spec 173, Data Model Changes
+model MusicTrackArtistOverride {
+  id       Int          @id @default(autoincrement())
+  trackId  Int
+  track    MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position Int
+  artistId Int?
+  artist   MusicArtist? @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  name     String?      @db.VarChar(512)
+
+  @@unique([trackId, position])
+  @@index([artistId])
+  @@map("music_track_artist_overrides")
 }
 
 // Spec 125, REQ-10

@@ -4,7 +4,7 @@ spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-17
 last_updated: 2026-12-17
-status: Approved         # Draft | Approved | Implemented | Superseded
+status: Implemented
 services: [api, web]
 ---
 
@@ -241,7 +241,7 @@ No existing row is a disc upload, so the column needs no backfill.
 
 ## Acceptance Criteria
 
-- [ ] **AC-1**: On a 2-disc album an owner sees an import-files button under `Disco 1` and under
+- [x] **AC-1**: On a 2-disc album an owner sees an import-files button under `Disco 1` and under
       `Disco 2`; on a 1-disc album no disc upload button is shown and `147`'s album button still is.
 - [ ] **AC-2**: Given a 2-disc album with disc 1 fully `COMPLETED` and disc 2 `MISSING` (12 tracks),
       uploading 12 FLAC files numbered `01`–`12` under `Disco 2` opens with no warning, and closing it

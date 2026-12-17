@@ -13,6 +13,7 @@ export interface DeviceTrackRow {
   filePath: string | null;
   album: { id: number; artistId: number; users: { userId: string }[] };
   trackArtists: { artistId: number | null }[];
+  artistOverrides?: { artistId: number | null }[];
 }
 
 export interface DevicePlaylistRow {
@@ -48,6 +49,14 @@ export interface DeviceTargets {
   totalBytes: number;
 }
 
+// Spec 173, REQ-5
+function effectiveArtistIds(track: DeviceTrackRow): (number | null)[] {
+  const hand = track.artistOverrides ?? [];
+  return (hand.length > 0 ? hand : track.trackArtists).map(
+    (credit) => credit.artistId,
+  );
+}
+
 // Spec 156, REQ-4
 function coveredByLibraryRule(
   rule: DeviceRuleRow,
@@ -63,7 +72,7 @@ function coveredByLibraryRule(
     case 'ARTIST':
       return (
         track.album.artistId === rule.artistId ||
-        track.trackArtists.some((credit) => credit.artistId === rule.artistId)
+        effectiveArtistIds(track).some((id) => id === rule.artistId)
       );
     case 'PLAYLIST':
       return false;

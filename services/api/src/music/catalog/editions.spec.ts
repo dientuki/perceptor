@@ -199,4 +199,21 @@ describe('Apple edition grouping', () => {
       expect(picked([edition('1000'), edition('999')])).toBe('999');
     });
   });
+
+  // Spec 150, REQ-16
+  it('groups the three Knockin collections as one edition group', () => {
+    const knockin = [
+      "COWBOY BEBOP Knockin'on heaven's door Original Soundtrack FUTURE BLUES",
+      "COWBOY BEBOP - Knockin' on Heaven's Door (Original Motion Picture Soundtrack - Future Blues)",
+      "[COWBOY BEBOP Knockin'on heaven's door] Original Soundtrack FUTURE BLUES -limited edition-",
+    ].map((title) => collection(title));
+    expect(titles(knockin)).toHaveLength(1);
+  });
+
+  // Spec 150, REQ-16
+  it('keeps Heaven and a contraction-free neighbour apart', () => {
+    expect(
+      titles([collection("Heaven's Door"), collection('Heaven Door')]),
+    ).toHaveLength(2);
+  });
 });

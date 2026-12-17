@@ -1,6 +1,15 @@
 import { MusicCatalogSource } from '@prisma/client';
 import { normalizeBarcode, sameAlbum } from './catalog/album-match';
-import { sameRelease, TracklistTrack } from './catalog/tracklist-match';
+import {
+  editionKey,
+  EditionCandidate,
+  editionsInOrder,
+} from './catalog/editions';
+import {
+  sameRelease,
+  sameTracklist,
+  TracklistTrack,
+} from './catalog/tracklist-match';
 import { CATALOG_SOURCE_PRIORITY } from './catalog/types';
 
 export interface DedupTrack extends TracklistTrack {
@@ -13,6 +22,10 @@ export interface DedupRow {
   sourceId: string;
   title: string;
   primaryType: string | null;
+  // Spec 150, T017
+  secondaryTypes?: readonly string[];
+  firstReleaseDate?: string | null;
+  storefront?: string | null;
   year: number | null;
   barcode: string | null;
   createdAt: Date;
@@ -89,6 +102,33 @@ interface Link {
   typeMismatch: number;
 }
 
+export interface DedupOptions {
+  mode: 'apple';
+  country: string | null;
+}
+
+// Spec 150, REQ-17
+function appleLinkOf(
+  rows: readonly DedupRow[],
+  first: number,
+  second: number,
+): Link | null {
+  const a = rows[first];
+  const b = rows[second];
+  if (
+    a.source !== MusicCatalogSource.ITUNES ||
+    b.source !== MusicCatalogSource.ITUNES
+  ) {
+    return null;
+  }
+  const sameKey =
+    editionKey({ ...a, secondaryTypes: a.secondaryTypes ?? [] }) ===
+    editionKey({ ...b, secondaryTypes: b.secondaryTypes ?? [] });
+  const heard = sameTracklist(a.tracks, b.tracks);
+  if (!sameKey && !heard) return null;
+  return { first, second, weakness: heard ? 0 : 1, typeMismatch: 0 };
+}
+
 // Spec 168, REQ-10
 function linkOf(
   rows: readonly DedupRow[],
@@ -121,11 +161,14 @@ function linkOf(
 // Spec 168, REQ-10
 function groupRows<R extends DedupRow>(
   rows: readonly R[],
+  apple = false,
 ): { groups: R[][]; refused: R[][] } {
   const links: Link[] = [];
   for (let first = 0; first < rows.length; first++) {
     for (let second = first + 1; second < rows.length; second++) {
-      const link = linkOf(rows, first, second);
+      const link = apple
+        ? appleLinkOf(rows, first, second)
+        : linkOf(rows, first, second);
       if (link) links.push(link);
     }
   }
@@ -147,7 +190,10 @@ function groupRows<R extends DedupRow>(
     const keptMembers = members.get(kept)!;
     const joinedMembers = members.get(joined)!;
     const sources = new Set(keptMembers.map((index) => rows[index].source));
-    if (joinedMembers.some((index) => sources.has(rows[index].source))) {
+    if (
+      !apple &&
+      joinedMembers.some((index) => sources.has(rows[index].source))
+    ) {
       refusedLinks.push(link);
       continue;
     }
@@ -189,11 +235,49 @@ function skipReason(group: readonly DedupRow[]): DedupSkipReason | null {
   return null;
 }
 
+// Spec 150, REQ-17
+function byAppleSurvival<R extends DedupRow>(
+  group: readonly R[],
+  country: string | null,
+): R[] {
+  const rank = new Map<R, number>(
+    editionsInOrder<EditionCandidate & { row: R }>(
+      group.map((row) => ({
+        row,
+        sourceId: row.sourceId,
+        title: row.title,
+        primaryType: row.primaryType,
+        secondaryTypes: [...(row.secondaryTypes ?? [])],
+        firstReleaseDate: row.firstReleaseDate ?? null,
+        artistName: '',
+        artistSourceId: null,
+        storefront: row.storefront ?? undefined,
+        trackCount: row.tracks.length,
+      })),
+      country,
+    ).map((candidate, index) => [candidate.row, index]),
+  );
+  return [...group].sort(
+    (a, b) =>
+      Number(isAnchored(b)) - Number(isAnchored(a)) ||
+      Number(hasMatches(b)) - Number(hasMatches(a)) ||
+      rank.get(a)! - rank.get(b)! ||
+      a.createdAt.getTime() - b.createdAt.getTime() ||
+      a.id - b.id,
+  );
+}
+
 // Spec 168, REQ-10
 export function planAlbumDedup<R extends DedupRow>(
   rows: readonly R[],
+  options?: DedupOptions,
 ): DedupPlan<R> {
-  const { groups, refused } = groupRows([...rows].sort(bySurvival));
+  const apple = options?.mode === 'apple';
+  const grouped = groupRows([...rows].sort(bySurvival), apple);
+  const refused = grouped.refused;
+  const groups = apple
+    ? grouped.groups.map((group) => byAppleSurvival(group, options.country))
+    : grouped.groups;
   const plan: DedupPlan<R> = {
     folds: [],
     skips: refused.map((pair) => ({ rows: pair, reason: 'same_catalog' })),

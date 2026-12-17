@@ -27,6 +27,8 @@ import {
   MusicRetagItemDetails,
 } from './entities/music-album-retag.entity';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
+import { MusicLibraryPathsService } from './music-library-paths.service';
+import { renamedStem } from './library-path';
 
 const LIBRARY = 'library';
 const ORPHAN_ALLOWANCE = 1;
@@ -109,6 +111,7 @@ export class MusicRetagService {
     private readonly convertQueue: MusicConvertQueueService,
     private readonly acquisition: MusicAcquisitionService,
     private readonly filing: MusicFilingService,
+    private readonly paths: MusicLibraryPathsService,
   ) {}
 
   // Spec 171, REQ-10
@@ -501,6 +504,10 @@ export class MusicRetagService {
 
     const tagSettings = musicTagSettings(await this.settings.getMap());
     const { coverSize, coverQuality } = tagSettings;
+    const renameTo =
+      track.fileRenameOwed && !track.fileAdopted && !run.coverOnly
+        ? await this.renameTarget(track, album.libraryFolder)
+        : null;
     // Spec 153, REQ-7 NFR-4
     const coverPath = run.coverOnly
       ? null
@@ -521,7 +528,34 @@ export class MusicRetagService {
       ),
       coverQuality,
       coverOnly: run.coverOnly,
+      renameTo,
     };
+  }
+
+  // Spec 173, REQ-11
+  private async renameTarget(
+    track: {
+      albumId: number;
+      discNumber: number;
+      position: number;
+      title: string;
+      titleOverride: string | null;
+      filePath: string | null;
+    },
+    folder: string | null,
+  ): Promise<string | null> {
+    if (track.filePath === null) return null;
+    const placement = await this.paths.placement(track, folder ?? '');
+    const dir = posix.dirname(track.filePath);
+    const extension = posix.extname(track.filePath);
+    const stem = posix.basename(track.filePath, extension);
+    const next = renamedStem(
+      stem,
+      track.titleOverride ?? track.title,
+      placement.heldPrefixes,
+    );
+    if (next === null) return null;
+    return posix.join(dir, `${next}${extension}`);
   }
 
   // Spec 153, REQ-7 NFR-4
@@ -574,20 +608,51 @@ export class MusicRetagService {
     id: number,
     outcome: MusicRetagOutcome,
     reasonKey: string | null,
+    renamedTo: string | null = null,
   ): Promise<boolean> {
     const item = await this.prisma.musicAlbumRetagItem.findUnique({
       where: { id },
     });
     if (!item) throw gone();
     if (item.outcome !== null) return true;
+    // Spec 173, REQ-11
+    const track = await this.prisma.musicTrack.findUnique({
+      where: { id: item.trackId },
+      select: { filePath: true, fileAdopted: true },
+    });
+    const run = await this.prisma.musicAlbumRetag.findUnique({
+      where: { id: item.retagId },
+      select: { coverOnly: true },
+    });
+    const accepted =
+      track?.filePath != null &&
+      !track.fileAdopted &&
+      outcome !== 'FAILED' &&
+      renamedTo !== null &&
+      this.sameFolderAndExtension(track.filePath, renamedTo);
     await this.settle(
       id,
       outcome,
       outcome === 'FAILED'
         ? reasonKey?.slice(0, 100) || ERROR_KEYS.MUSIC_RETAG_FAILED
         : null,
+      {
+        trackId: item.trackId,
+        renamedTo: accepted ? renamedTo : null,
+        clearOwed: outcome !== 'FAILED' && run?.coverOnly === false,
+      },
     );
     return true;
+  }
+
+  // Spec 173, REQ-11
+  private sameFolderAndExtension(current: string, next: string): boolean {
+    if (next === current || next.split('/').includes('..')) return false;
+    return (
+      posix.dirname(next) === posix.dirname(current) &&
+      posix.extname(next) === posix.extname(current) &&
+      posix.basename(next, posix.extname(next)) !== ''
+    );
   }
 
   // Spec 144, NFR-4
@@ -687,6 +752,7 @@ export class MusicRetagService {
     id: number,
     outcome: MusicRetagOutcome,
     reasonKey: string | null,
+    rename?: { trackId: number; renamedTo: string | null; clearOwed: boolean },
   ): Promise<void> {
     const completed = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.musicAlbumRetagItem.updateMany({
@@ -696,8 +762,27 @@ export class MusicRetagService {
       if (count === 0) return null;
       const item = await tx.musicAlbumRetagItem.findUniqueOrThrow({
         where: { id },
-        select: { retagId: true },
+        select: { retagId: true, trackId: true },
       });
+      // Spec 173, REQ-11
+      if (rename && (rename.renamedTo !== null || rename.clearOwed)) {
+        await tx.musicTrack.update({
+          where: { id: rename.trackId },
+          data: {
+            fileRenameOwed: false,
+            ...(rename.renamedTo !== null
+              ? { filePath: rename.renamedTo }
+              : {}),
+          },
+        });
+        if (rename.renamedTo !== null) {
+          const owner = await tx.musicTrack.findUnique({
+            where: { id: rename.trackId },
+            select: { albumId: true },
+          });
+          if (owner) await oweDeviceRebuilds(tx, { albumIds: [owner.albumId] });
+        }
+      }
       await tx.musicAlbumRetag.update({
         where: { id: item.retagId },
         data: {

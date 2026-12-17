@@ -1,10 +1,10 @@
 ---
 title: Music album de-duplication and library normalization
-spec_version: 0.2.1
+spec_version: 0.4.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-09
-last_updated: 2026-12-09
-status: Implemented
+last_updated: 2026-12-17
+status: Implemented   # 0.4.0 implemented 2026-12-17; AC-13 and AC-16 not verified
 services: [api]
 ---
 
@@ -63,7 +63,10 @@ boot without wiping anything a user has started.
 - [ ] **REQ-3 (Existing rules kept)**: An equal barcode, and an equal normalized title under the
       existing year rule, must still mean the same album. Two rows from the same catalog must still
       never be the same album (MusicBrainz release groups, iTunes collections and Discogs ids stay
-      distinct), and REQ-1 and REQ-2 never join two rows of one catalog.
+      distinct), and REQ-1 and REQ-2 never join two rows of one catalog. The one exception is
+      iTunes (0.4.0): REQ-15 makes two iTunes collections with one tracklist editions of one album,
+      and REQ-16 widens the title normalization `142`'s edition grouping reads. MusicBrainz and
+      Discogs rows still never join a row of their own catalog.
 - [ ] **REQ-4 (One rule on every registration path)**: Every path that registers an album must reuse
       an existing row of the same artist that REQ-1 to REQ-3 call the same album instead of creating
       a second one: a discography fetch or re-read (`140`, `142`, `145`), an add from search
@@ -145,6 +148,57 @@ boot without wiping anything a user has started.
       (`148` REQ-8) on such an album. When no release of the group passes, the album keeps no
       match and the outcome is logged, as an enrichment with no match is today. A Discogs album is
       never enriched from MusicBrainz, so a Discogs survivor only keeps the alias.
+- [ ] **REQ-15 (Apple collections with one tracklist are one album)** (0.4.0): Two iTunes
+      collections registered for the same artist row must be editions of one album (`142` REQ-6, a
+      `MusicAlbumEdition` of the album, never a second `MusicAlbum`) when their tracklists are the
+      same under REQ-1, whatever their titles and whatever Apple artist each collection names.
+      Apple files one record under more than one of its artists (`Cowboy Bebop Tank! The! Best!`
+      under Yoko Kanno, `272956503`, and `COWBOY BEBOP Tank! the! Best!` under SEATBELTS,
+      `674472463`), so `142`'s edition key, which carries the Apple artist, keeps them apart today.
+      This applies on every path REQ-4 lists: before a path creates a row for an iTunes collection,
+      it compares the collection's tracks with the stored tracks of every iTunes row of that artist
+      with the same track count, and a match adds the collection (with the rest of its `142`
+      edition group) as editions of that row instead. The existing row keeps its current edition
+      and its tracks; nothing is switched (`151`). REQ-1's duration window is what keeps a DJ mix
+      or a live recording apart from its studio album, and AC-13 still holds.
+- [ ] **REQ-16 (Wider title normalization)** (0.4.0): The album-title normalization
+      (`normalizeAlbumTitle`, which `142`'s edition key reads) must also:
+      - unwrap a bracketed part at the start of the title, keeping its text
+        (`[COWBOY BEBOP Knockin'on heaven's door] Original Soundtrack…` reads as
+        `COWBOY BEBOP Knockin'on heaven's door Original Soundtrack…`);
+      - drop an edition marker written between dashes at the end of the title, as it already drops
+        one inside brackets (`… FUTURE BLUES -limited edition-`);
+      - drop the phrase `original [game | video game | motion picture] soundtrack` wherever it stands,
+        and inside brackets keep the rest of the bracketed text instead of dropping the whole part
+        (`(Original Motion Picture Soundtrack - Future Blues)` keeps `Future Blues`);
+      - read an apostrophe between two letters as a word break, unless what follows is an English
+        contraction ending (`s`, `t`, `d`, `m`, `ll`, `re`, `ve`) at the end of the word:
+        `Knockin'on` reads as `knockin on`, `Heaven's` still reads as `heavens`.
+      With these, the three `Knockin' on Heaven's Door` collections (`489778026`, 18 tracks;
+      `1521444530` and `1869537396`, 24 tracks) share one edition key and are one album with three
+      editions. Since every matcher that reads `normalizeAlbumTitle` changes with it (`140`'s
+      `sameAlbum`, `142`/`148`'s release match, `145`'s re-read, the Apple cover match, REQ-3 here),
+      NFR-6 gates this requirement.
+- [ ] **REQ-17 (One-time normalization of Apple duplicates at boot)** (0.4.0): On the first `api`
+      boot after 0.4.0 ships, a background pass must group each artist's iTunes rows that REQ-15
+      (same tracklist) or REQ-16 (one edition key under `142` REQ-6, whatever the track counts)
+      call one album, and fold each group into one survivor:
+      - REQ-8's rules hold (after migrations and seed, never delaying healthy, artist by artist,
+        retried whole on the next boot until it finishes, idempotent), with its own done marker;
+      - REQ-11, REQ-12 and NFR-2 to NFR-4 apply as they did to REQ-8's pass, and only iTunes rows
+        are ever grouped;
+      - the survivor is the one row a user has touched (REQ-11); with none touched, the row whose
+        collection `142` REQ-16 would pick as the default edition of the group, then the oldest row;
+      - each folded row's collection becomes an edition of the survivor (not an alias), with its
+        storefront, title, date and track count;
+      - owners and playlist entry matches move as in REQ-9;
+      - the folded rows' aliases move to the survivor. A survivor with no MusicBrainz match takes
+        the match of a folded row with the same tracklist (REQ-1); any other MusicBrainz match a
+        folded row held is recorded as an alias of the survivor (REQ-6);
+      - then the folded rows are deleted. The survivor's current edition and tracks never change.
+- [ ] **REQ-18 (Temporary)** (0.4.0): REQ-17's pass ships in a release candidate and is removed,
+      as its own change, before the next final release is cut, as REQ-13 did for REQ-8's. REQ-15
+      and REQ-16 stay.
 
 ### Non-Functional & Operational Requirements
 
@@ -175,6 +229,18 @@ boot without wiping anything a user has started.
         outside the duration window through.
       The year rule's change in direction (REQ-1 ignores years, REQ-3 keeps the old rule for title
       matches) is covered by a case built from `ptor`'s `The Nexus` (MusicBrainz 2013, iTunes 2012).
+      Since 0.4.0, tests must also fail when:
+      - REQ-15 joins two MusicBrainz rows or two Discogs rows;
+      - REQ-15 joins an iTunes album with its DJ mix (AC-13's pair) or a live recording;
+      - REQ-15 creates a second row for a collection whose Apple artist differs from the first's;
+      - REQ-16 splits a contraction (`Heaven's` reads as `heaven s`, `Don't` as `don t`);
+      - REQ-17 groups a non-iTunes row, loses a folded row's MusicBrainz match or alias, or changes
+        the survivor's current edition or tracks.
+- [ ] **NFR-6 (Measure REQ-16 before it lands)** (0.4.0): Before REQ-16 is implemented, the old and
+      the new normalization must be run over a copy of `ptor`'s catalog and of this installation's,
+      listing every `142` edition group and every `sameAlbum` pair the change creates or splits. The
+      author reviews the list; an unwanted join narrows REQ-16 by amendment, never by a silent
+      exception in code.
 
 ## GraphQL Contract Delta
 
@@ -198,6 +264,7 @@ third row needs no change there.
 | `MusicAlbumAlias` (new) | `source MusicCatalogSource`, `sourceId String`, `albumId Int` → `MusicAlbum` (cascade on delete), unique on `(source, sourceId)` | not null | No: rows are written by REQ-4 and REQ-9 |
 | `MusicAlbum` | relation `aliases MusicAlbumAlias[]` | — | No |
 | `Setting` (state, outside the catalog) | `music_album_dedup_done_at`, written once when every artist finished; until then each boot runs the whole pass again, which is idempotent | absent until the pass finishes | No |
+| `Setting` (state, outside the catalog, 0.4.0) | `music_album_apple_dedup_done_at`, REQ-17's done marker, same behaviour; left in place and inert once REQ-18 removes the pass | absent until the pass finishes | No |
 
 A catalog id in `MusicAlbumAlias` must never also be the `(source, sourceId)` of a `MusicAlbum` row
 or of a `MusicAlbumEdition`. The plan decides how a lookup reads the three together.
@@ -240,8 +307,28 @@ or of a `MusicAlbumEdition`. The plan decides how a lookup reads the three toget
       with MusicBrainz row 1760 folded into it; and `Terminator the Second` is one row, the iTunes
       row 1745, with MusicBrainz row 1750 folded into it. Both survivors then carry a MusicBrainz
       `mbid` and ISRCs, which `matchMusicBrainz` could not find by title before this feature.
-- [x] **AC-13**: The Protomen's `Act III: This City Made Us` and `Act III: This City Made Us (DJ Mix)`
+- [ ] **AC-13**: The Protomen's `Act III: This City Made Us` and `Act III: This City Made Us (DJ Mix)`
       (rows 1743 and 1746, both iTunes) stay two rows: REQ-1 never joins two rows of one catalog.
+      Since 0.4.0 they still stay two rows: their durations differ, so REQ-15 does not join them,
+      and REQ-17's pass leaves them apart on a copy of `ptor`.
+- [x] **AC-14** (0.4.0): On this installation, after the first boot with 0.4.0, The Seatbelts'
+      artist page (`/music/artists/990010`) lists `Tank! the! Best!` once. Its album lists both
+      collections `1521448872` and `1522249883` as editions and carries the MusicBrainz release group
+      `ea45e38c-6882-30e2-b58b-a85945c700b6`, which only folded row 990135 held before.
+- [x] **AC-15** (0.4.0): On the same page, `Knockin' on Heaven's Door … Future Blues` is listed
+      once, with the three collections `489778026`, `1521444530` and `1869537396` as editions, and
+      the log shows one fold line naming the two folded rows among 990126, 990130 and 990139.
+- [ ] **AC-16** (0.4.0): Removing The Seatbelts and following it again registers each of those two
+      albums once, through the registration path (REQ-15, REQ-16), with no pass involved.
+- [x] **AC-17** (0.4.0): Adding `Cowboy Bebop Tank! The! Best!` (`1522249883`) from an iTunes search
+      result while the SEATBELTS collection is registered returns that existing row (same `id`) and
+      adds no row.
+- [x] **AC-18 (failure)** (0.4.0): Given two iTunes rows of one album that each hold a downloaded
+      track, REQ-17's pass leaves both and logs the group and the reason. A second boot after the
+      pass finished logs that it already ran and changes no row.
+- [x] **AC-19** (0.4.0): NFR-6's list for this installation exists and was reviewed before REQ-16
+      was implemented (`nfr-6-measurement.md`). `ptor` was not measured: the author skipped it on
+      2026-12-17, because measuring it meant starting another installation's database.
 
 ## Verification (2026-12-09)
 
@@ -290,12 +377,43 @@ changes: REQ-1 to REQ-7 and REQ-14 (shared tracklist match, aliases, registratio
 the discography) stay in force. REQ-8 to REQ-12 and their acceptance criteria no longer apply as
 running code. The `music_album_dedup_done_at` setting row is left in place and inert.
 
+### 0.4.0 — iTunes collections of one record (2026-12-17)
+
+Found on this installation's The Seatbelts (artist 990010, registered 2026-12-17, after 0.3.0): two
+albums are listed more than once, every row from iTunes.
+
+- `Tank! the! Best!` is two rows (990131, collection `1521448872`; 990135, `1522249883`). Both have
+  12 tracks with the same titles and durations. Their titles normalize the same, but Apple files
+  the first under SEATBELTS (`674472463`) and the second under Yoko Kanno (`272956503`), and `142`'s
+  edition key carries the Apple artist.
+- `Knockin' on Heaven's Door … Future Blues` is three rows (990126, `489778026`, 18 tracks; 990130,
+  `1521444530`, 24 tracks; 990139, `1869537396`, 24 tracks). 990130 and 990139 have one tracklist.
+  The three titles normalize to three different keys, because of a leading bracketed part, a
+  `-limited edition-` suffix, the soundtrack phrase inside a bracket that also holds `Future Blues`,
+  and `Knockin'on` written with no space.
+
+Neither 0.1.0 mechanism applies: REQ-1 never compares two rows of one catalog (REQ-3, and Out of
+Scope), and `142` groups editions by title and Apple artist only. The author decided to open that
+door for iTunes alone, as editions of one album rather than aliases (REQ-15). MusicBrainz and
+Discogs stay closed, for the reasons in Out of Scope. The author also decided that the 18-track
+original and the 24-track reissue are one album, which needs a wider title normalization (REQ-16).
+Since that normalization feeds every catalog matcher, NFR-6 requires measuring its effect before it
+lands. Rows already registered are folded by a new temporary boot pass (REQ-17, REQ-18), Apple rows
+only, under 0.1.0's safety rules. REQ-3 and NFR-5 changed; REQ-15 to REQ-18, NFR-6, AC-14 to AC-19
+and a done-marker setting are new. No contract change and no schema change beyond the setting row.
+
 ## Out of Scope
 
-- **Folding two rows of one catalog.** MusicBrainz holds real duplicate release groups (`Club` ×2,
-  `Da Funk (Schoolboy remix)` ×2), but most same-catalog rows with one tracklist are distinct works
-  (`Discovery` / `Interstella 5555`, a remaster, a drumless edition). Telling them apart needs data
-  the catalogs do not give; correcting MusicBrainz is the fix.
+- **Folding two rows of one catalog**, except iTunes since 0.4.0 (REQ-15, REQ-17). MusicBrainz
+  holds real duplicate release groups (`Club` ×2, `Da Funk (Schoolboy remix)` ×2), but most
+  same-catalog rows with one tracklist are distinct works (`Discovery` / `Interstella 5555`, a
+  remaster, a drumless edition). Telling them apart needs data the catalogs do not give;
+  correcting MusicBrainz is the fix. iTunes is different because `142` already models its
+  collections of one record as editions of one album, so joining them adds an edition and deletes
+  no distinct work. A remaster with the same tracklist becomes an edition, which is what `142`
+  already does when its title matches.
+- **Joining iTunes collections by a partial tracklist.** Two collections with different track
+  counts are one album only through REQ-16's title key, never by comparing part of their tracks.
 - **Discogs' 10-page cap.** It no longer matters for the discography (REQ-5), and search reads
   Discogs separately.
 - **A UI to review or undo a fold.** The pass logs every change (NFR-4); a fold that should not have

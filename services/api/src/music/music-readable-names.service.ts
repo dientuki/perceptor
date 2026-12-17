@@ -12,6 +12,8 @@ import {
   effectiveArtistName,
   effectiveTrackTitle,
   isJapanese,
+  MAX_TITLE,
+  normalized,
 } from './readable-names';
 import { toRomaji } from './romaji';
 import { buildTokenizer } from './japanese-tokenizer';
@@ -22,24 +24,7 @@ import {
   MusicReadableTrackInput,
 } from './dto/music-readable-names.input';
 
-const MAX_TITLE = 1024;
 const MAX_NAME = 512;
-
-// Spec 169, REQ-4
-function normalized(
-  raw: string | null | undefined,
-  catalog: string,
-  max: number,
-): string | null {
-  const value = (raw ?? '').trim();
-  if (value === '' || value === catalog) return null;
-  if ([...value].length > max) {
-    throw i18nError.badRequest(ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG, {
-      name: catalog,
-    });
-  }
-  return value;
-}
 
 // Spec 169, REQ-3 REQ-4 REQ-5 REQ-9 REQ-10
 @Injectable()
@@ -243,7 +228,18 @@ export class MusicReadableNamesService {
             where: { trackId: { in: tracks.map((track) => track.id) } },
             select: { artistId: true },
           });
+    // Spec 173, REQ-10
+    const hand =
+      tracks.length === 0
+        ? []
+        : await this.prisma.musicTrackArtistOverride.findMany({
+            where: { trackId: { in: tracks.map((track) => track.id) } },
+            select: { artistId: true },
+          });
     const artistIds = new Set<number>([album.artistId]);
+    for (const row of hand) {
+      if (row.artistId !== null) artistIds.add(row.artistId);
+    }
     for (const credit of credits) {
       if (credit.artistId !== null) artistIds.add(credit.artistId);
     }

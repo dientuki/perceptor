@@ -1,8 +1,8 @@
 ---
 title: Music album de-duplication and library normalization — Implementation Plan
-spec_version: 0.2.1
-last_updated: 2026-12-09
-status: Implemented
+spec_version: 0.4.0
+last_updated: 2026-12-17
+status: Implemented   # 0.4.0 implemented 2026-12-17; AC-13 and AC-16 not verified
 ---
 
 # PLAN: Music album de-duplication and library normalization (`plan.md`)
@@ -159,3 +159,146 @@ anything during this pass):
 
 AC-7 and AC-8 are covered by unit tests (two touched rows, an in-flight row, a MusicBrainz client
 that throws during REQ-14's match) rather than by staging those states by hand.
+
+---
+
+## 0.4.0 — iTunes collections of one record (REQ-15 to REQ-18, NFR-6)
+
+Everything above describes 0.1.0 to 0.3.0 as shipped. This section is the plan for 0.4.0 only. It
+is still `api` alone, with no SDL change and no migration.
+
+### Approach
+
+Three pieces, each built on a seam that already exists. Nothing introduces a second way to do
+something.
+
+- **REQ-15 sits in `findSameAlbumId`, the check that `createAlbum` already runs.** `createAlbum`
+  is still the one funnel every registration path ends in. Today `findSameAlbumId` drops every row
+  holding the incoming catalog (`holdsCatalog`), so an iTunes row never meets an iTunes collection.
+  0.4.0 adds a first branch for `content.source === ITUNES`:
+  - among the artist's rows whose `source` is `ITUNES`, find one with the same track count where
+    `sameTracklist(content.tracks, row.tracks)` holds;
+  - the existing cross-catalog branch runs unchanged after it.
+
+  On that kind of match, `createAlbum` must add the incoming collection group as **editions** of the
+  row, not record it as aliases. The edition-append half of `joinAppleAlbum` (the `taken` set, the
+  `editionRow` list, the own-edition fill-in, `createMany … skipDuplicates`) moves to one private
+  helper. `joinAppleAlbum` and the new branch both call it. `findSameAlbumId` returns the kind of
+  match (`EDITION` or `ALIAS`) beside the id, so `createAlbum` knows which writer to call.
+- **REQ-16 is a change to `normalizeAlbumTitle` in `catalog/album-match.ts`, nowhere else.**
+  - The four new rules go into `stripDecorations`, or a new step used only by
+    `normalizeAlbumTitle`: unwrap a leading bracketed part, drop a trailing `-<edition marker>-`,
+    remove the soundtrack phrase anywhere while keeping the rest of its bracket, and split on an
+    apostrophe between letters.
+  - **`fold` itself does not change.** `normalizeArtistName` uses it too, and the spec only covers
+    album titles. Splitting `O'Connor` in artist names would move `140`'s artist linking and
+    `168`'s merge, which no measurement covered.
+  - `142`'s `editionKey` and `150`'s `trackTitleKey` both call `normalizeAlbumTitle`, so they pick
+    the change up with no edit. Track titles therefore follow the same rules, on both sides of every
+    comparison.
+- **REQ-17 reuses `168`'s fold, not the deleted `0.1.0` pass.** `MusicArtistMergeService` already
+  holds:
+  - `planAlbumDedup` (pure, `album-dedup-plan.ts`);
+  - `loadRows`, which reads the touched facts (REQ-11);
+  - `fold`, which moves owners and playlist matches, deletes, and records aliases.
+
+  0.4.0 does three things with that code:
+  - It moves `loadRows` and `fold` out of the merge service into a shared provider
+    (`MusicAlbumFoldService`), with no behaviour change for `168`. Its spec must stay green
+    untouched.
+  - It gives the planner and the fold an Apple mode:
+    - links only between two `ITUNES` rows, by `sameTracklist` or an equal `editionKey`;
+    - no same-catalog refusal;
+    - its own survivor order;
+    - `busy` read from `ACTIVE_ROW_WHERE` and the open retag or clean (the merge passes `false`);
+    - folded collections become editions of the survivor;
+    - folded MusicBrainz matches always become aliases, the same-tracklist one first.
+  - It adds a boot service, `MusicAppleDedupService`. It takes the shape of the `0.1.0` pass from git
+    (`dd66ca27^:services/api/src/music/music-album-dedup.service.ts`): detached
+    `onApplicationBootstrap`, one `running` promise, the per-artist `claimDiscography`, one
+    transaction per group, NFR-4's log lines and a done marker.
+
+  The alternative was to bring back `MusicAlbumDedupService` and its own planner from git. It was
+  rejected: `168` already rewrote that planner and fold as the live code, and a second copy would
+  drift from it (Article X).
+
+**MusicBrainz after a fold.** The 0.2.0 decision stands. The fold never copies `mbid`, ISRCs or
+credits. It records the folded rows' MusicBrainz release groups as `MUSICBRAINZ` aliases (the
+same-tracklist row's first, so `knownGroupOf`'s "lowest id" picks it). After the transaction commits,
+it calls `MusicEnrichmentService.adoptMusicBrainz(survivorId)`, which matches inside that known group
+(REQ-14).
+
+**Survivor with nothing touched (REQ-17).** The pass orders each group by `editionsInOrder`
+(`catalog/editions.ts`), the same function `142` REQ-16 uses. The candidates are built from each
+row's own `MusicAlbumEdition` (storefront, date, track count). The artist country comes from
+`MusicArtist.country` as stored: **never** `artistCountry()`, which may call MusicBrainz, and NFR-1
+allows only REQ-14's call during a pass. Ties go to the oldest row.
+
+### Order of Work
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 0 | — | **Commit `174` first.** Its uncommitted work touches `music-registration.service.ts`, `music.module.ts` and `music-artist-merge.service.spec.ts`, all of which 0.4.0 edits. Working on top of an uncommitted feature mixes two diffs that `/implement` verifies separately. |
+| 1 | `api` — REQ-15 at registration | It stops new duplicates before anything cleans the old ones; otherwise a re-read during the pass recreates what it folds. It does not depend on REQ-16. |
+| 2 | `api` — REQ-16 normalization + its tests | The pass groups by `editionKey`, so the key must be final first. |
+| 3 | measurement (NFR-6) — **gate** | Run the old and new normalization over this installation's catalog and a `ptor` copy, and list every edition group and `sameAlbum` pair created or split. **The author reviews before step 2 merges.** An unwanted join means amending REQ-16, never an exception in code. |
+| 4 | `api` — extract the fold, then the Apple mode, then `MusicAppleDedupService` | Last: it uses 1's rule, 2's key and 3's sign-off. |
+
+Steps 1 and 2 touch different files and can run in parallel. Step 4 waits for the gate in step 3.
+
+### Contract Freeze
+
+No SDL change (`spec.md` § GraphQL Contract Delta, unchanged by 0.4.0). Things an implementer will
+be tempted to change and must not:
+
+- **REQ-3's same-catalog refusal for MusicBrainz and Discogs.** The Apple mode is a separate mode.
+  The cross-catalog mode (`168`'s merge) still refuses two rows of one catalog, and so does
+  `sameRelease`. Do not drop `a.source !== b.source` from `sameRelease`. Call `sameTracklist`
+  directly in the Apple branch.
+- **`fold` in `album-match.ts`.** It stays as it is (see Approach). The apostrophe rule lives only
+  in the album-title path.
+- **Switching the survivor's edition.** REQ-15 and REQ-17 add editions and never touch `tracks`,
+  `editionSourceId` or `editionSource`. Switching is `151`'s replace, and it deletes files.
+- **Writing a folded iTunes collection as an alias.** It becomes an edition. An alias would hide it
+  from the edition picker and from `findCollectionAlbumId`'s edition lookup.
+
+### Migrations
+
+None. `music_album_apple_dedup_done_at` is a `settings` row written by the pass with an upsert,
+outside `settings.catalog.ts` and outside the seed, like `music_album_dedup_done_at`.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| REQ-16 joins two different albums anywhere in the library | Unwrapping brackets or dropping the soundtrack phrase gives two distinct records one `editionKey`. They become editions of one album, or `sameAlbum` folds them across catalogs, with no error | NFR-6's list is reviewed before step 2 merges (AC-19). Tests use real shapes: `X (Original Motion Picture Soundtrack)` against `X`, and `X (Original Soundtrack Vol. 2)` must keep its volume. |
+| The apostrophe rule breaks a contraction | `Don't` against `Dont` stops matching, so a pair `142` grouped before splits silently | The contraction list (`s t d m ll re ve`) is the spec's. A test asserts `Heaven's`, `Don't`, `I'll`, `You're` and `We've` normalize as before. The NFR-6 list also shows every group that splits. |
+| REQ-15 joins a DJ mix or a live record to its studio album | One edition too many; the user can switch editions and lose the other record from the artist page | `sameTracklist` needs title **and** duration within `max(3 s, 2 %)` on 90 % of tracks. AC-13's pair (rows 1743/1746 on `ptor`) is a test fixture and a checked row on the `ptor` copy. |
+| A folded collection's edition is lost | Deleting the folded row cascades its `MusicAlbumEdition` rows, so the survivor never lists that collection, and the next re-read registers it as a new row | Inside the fold transaction, the folded rows' edition rows are re-pointed (`updateMany albumId`) before the delete. Its own `(ITUNES, sourceId)` becomes an edition when no row holds it. A test re-runs the discography sync after a fold and asserts no new row. |
+| `168`'s merge changes behaviour after the extraction | An artist merge folds differently, with no error | The extraction is a pure move with the mode defaulting to cross-catalog. `music-artist-merge.service.spec.ts` runs unchanged and green. |
+| A MusicBrainz match is lost | Folded 990135 holds `ea45e38c…` and survivor 990131 holds none. Deleting 990135 frees the `mbid` with nowhere to go | The `mbid` is recorded as an alias in the same transaction; `adoptMusicBrainz` runs after the commit (AC-14). A test asserts the alias exists after the fold. |
+| The pass calls MusicBrainz for the survivor choice | NFR-1 is broken and the 1.1 s gate slows the whole boot pass | The stored `MusicArtist.country` is used, never `artistCountry()`. |
+| A search add of the Yoko Kanno collection creates a second artist | `registerAppleCollection` resolves the album's Apple artist (`272956503`), not SEATBELTS, so REQ-15 (per artist row) never sees the SEATBELTS row | Accepted: REQ-15 is scoped to one artist row. AC-17 holds once the collection is already an edition (after a discography fetch or the pass), because `findCollectionAlbumId` reads editions first. Joining across artist rows is `168`'s job, not this spec's. |
+
+### Verification
+
+```bash
+bin/cli api npx --no tsc --noEmit
+bin/npm api test
+bin/comments api
+bin/cli api npx prisma migrate status
+```
+
+Manual pass on this installation's dev stack. It acquires nothing. Dev music goes to `Music-dev`,
+but the pass never touches files anyway.
+
+1. Before: `bin/mysql -e "select id,source,sourceId,title from music_albums where artistId=990010 and (title like '%Knockin%' or title like '%Tank%the%')"` lists 990126, 990130, 990131, 990135 and 990139.
+2. `docker compose restart api`, then `docker compose logs -f api` until the Apple pass logs its fold lines and the done marker.
+3. The same query now lists one `Tank! the! Best!` row and one `Knockin' … Future Blues` row. `select albumId,sourceId from music_album_editions where albumId in (<survivors>)` lists the two and the three collections (AC-14, AC-15). `select * from music_album_aliases where albumId=<Tank survivor>` holds `ea45e38c-…`, and the survivor's `mbid` is set once enrichment ran.
+4. `docker compose restart api` again: the log says the Apple pass already ran (AC-18).
+5. Remove The Seatbelts as the only follower and follow it again. Each album is registered once (AC-16).
+6. From search, add `Cowboy Bebop Tank! The! Best!` (`1522249883`). It returns the existing row (AC-17).
+
+On a `ptor` copy in an isolated MariaDB, Redis and `api` (as in 0.1.0's verification), check that
+rows 1743 and 1746 are both still present (AC-13). Keep NFR-6's list beside the spec (AC-19). AC-18's
+failure case (two started rows) is a unit test.

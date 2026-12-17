@@ -1,7 +1,7 @@
 ---
 title: Music album de-duplication and library normalization — Tasks
-last_updated: 2026-12-09
-status: Done
+last_updated: 2026-12-17
+status: Done            # T001-T022 closed; T020 and AC-16 skipped by the author
 ---
 
 # TASKS: Music album de-duplication and library normalization (`tasks.md`)
@@ -202,12 +202,106 @@ deletes rows.
       *Done when:* the statuses read as above, and `docs/spec/pending-acs.md` lists any AC left open
       with its blocker. → T010, T011
 
+### Group 5 — 0.4.0: registration and normalization
+
+Precondition (checked 2026-12-17): `174`'s work is committed, so no file this group touches carries
+another feature's uncommitted diff.
+
+- [x] **T013** `[api] [P]` REQ-15 at registration (`api/plan.md` § 0.4.0 step 1), in
+      `music-registration.service.ts`:
+      - extract `appendAppleEditions` from `joinAppleAlbum`;
+      - `findSameAlbumId` returns `{ id, kind }` with the iTunes `sameTracklist` branch first;
+      - `createAlbum` appends editions for `kind: 'EDITION'`.
+
+      Add the four REQ-15 cases to `music-registration.service.spec.ts`.
+      *Done when:* `bin/npm api test -- music-registration` is green with the four new cases, each
+      verified to fail with its rule removed, and the existing `joinAppleAlbum` cases pass unchanged.
+- [x] **T014** `[api] [P]` REQ-16 in `catalog/album-match.ts` (`api/plan.md` step 2): the four
+      rules in the album-title path only, `fold()` untouched, plus the cases in `album-match.spec.ts`
+      and `editions.spec.ts`.
+      *Done when:* `bin/npm api test -- album-match editions` is green. The three `Knockin'` titles
+      share one `editionKey`, the contraction cases and `normalizeArtistName("Sinéad O'Connor")` are
+      unchanged, and each case fails with its rule removed. **Not committed until T015 is signed
+      off.**
+- [x] **T015** `[docs]` NFR-6 measurement (`api/plan.md` step 3), run by the orchestrator:
+      - export both catalogs: this installation through `bin/mysql -B`, and `ptor` through a
+        read-only `select` via `docker exec` on its `db` container;
+      - run a scratchpad script comparing `git show HEAD:…/album-match.ts` with T014's version;
+      - write the changed `editionKey` groups and the `sameAlbum` pairs that appear or disappear,
+        per artist, to `nfr-6-measurement.md`.
+
+      **Then stop and ask the author.**
+      *Done when:* `nfr-6-measurement.md` exists, lists both installations' changes, and records the
+      author's OK (AC-19). An unwanted join sends REQ-16 back to an amendment, not to T014. → T014
+- [x] **T016** `[api] [P]` Move `loadRows`/`fold` from `music-artist-merge.service.ts` into a new
+      `music-album-fold.service.ts` (`MusicAlbumFoldService`), with `loadRows(…, { busy })` and
+      `fold(…, mode)` where `'aliases'`/`busy: false` is today's behaviour. Provide it in
+      `music.module.ts` (`api/plan.md` step 4).
+      *Done when:* `bin/npm api test -- music-artist-merge` passes with
+      `music-artist-merge.service.spec.ts` unchanged (`git diff` on it is empty), and the
+      typecheck is clean.
+
+### Group 6 — 0.4.0: the Apple boot pass
+
+- [x] **T017** `[api]` Apple mode (`api/plan.md` steps 5 and 6):
+      - `planAlbumDedup(rows, { mode: 'apple', country })`, with `secondaryTypes` added to
+        `DedupRow`;
+      - `fold(…, 'editions')`: re-point the editions before the delete, add the folded row's own
+        edition, and record folded `mbid`s as aliases with the same-tracklist one first.
+
+      Add the Apple-mode cases to `album-dedup-plan.spec.ts`.
+      *Done when:* `bin/npm api test -- album-dedup-plan music-artist-merge` is green; the default
+      mode's existing cases and the merge spec are unchanged. → T015, T016
+- [x] **T018** `[api]` Create `music-apple-dedup.service.ts` (`MusicAppleDedupService`, REQ-17,
+      `// Spec 150, REQ-17 REQ-18`) and its spec, and provide it in `music.module.ts`
+      (`api/plan.md` steps 7 and 8). The marker is `music_album_apple_dedup_done_at`;
+      `adoptMusicBrainz` is called after the commit.
+      *Done when:* `bin/cli api npx --no tsc --noEmit` reports 0 errors, `bin/npm api test` is
+      green with the new suite (fold to editions plus alias, no new row on re-sync, held claim
+      writes no marker, second run is a no-op, two started rows skipped: AC-18's failure case),
+      `bin/comments api` is clean, and `git diff services/api/src/schema.gql` is empty.
+      → T013, T017
+
+### Group 7 — 0.4.0: verification and docs
+
+- [x] **T019** `[docs]` Manual pass on this installation's dev stack (`plan.md` § 0.4.0
+      Verification, steps 1 to 6). Acquire nothing.
+      *Done when:* the results are recorded for AC-14 (one Tank row, two editions, `ea45e38c-…`
+      alias then `mbid`), AC-15 (one Knockin' row, three editions), AC-16 (unfollow and re-follow
+      registers each once), AC-17 (a search add of `1522249883` returns the existing id) and
+      AC-18 (a second boot logs that the pass already ran). → T018
+      **AC-16 skipped by the author (2026-12-17); results in `verification-0.4.0.md`.**
+- [x] **T020** `[docs] [P]` On a `ptor` copy in an isolated MariaDB, Redis and `api`, boot with
+      0.4.0 and check AC-13.
+      *Done when:* rows 1743 and 1746 are both present after the Apple pass's log line for The
+      Protomen, and the log's fold count is recorded. → T018
+      **Skipped by the author (2026-12-17): no `ptor` copy was made; AC-13 stays unticked.**
+- [x] **T021** `[docs] [P]` Update the affected docs:
+      - **Root `CLAUDE.md`**, "Register title in DB" row: a `Since 150 0.4.0` sentence (two Apple
+        collections of one artist with one tracklist are one album with editions; a wider album-title
+        normalization; a temporary boot pass folds existing Apple duplicates).
+      - **`services/api/CLAUDE.md`**, `music/`: `MusicAlbumFoldService` shared with `168`,
+        `MusicAppleDedupService` marked temporary (REQ-18), and the REQ-16 rules, noting that
+        `normalizeArtistName` is untouched.
+      - **`docs/spec/history.md`**: an entry with the measured test and typecheck counts.
+
+      *Done when:* each file names `150` 0.4.0 and `bin/comments api` passes. → T018
+- [x] **T022** `[docs]` Walk AC-13 to AC-19 with T015, T019 and T020's results and tick each
+      verified box. Set `status: Implemented` on `spec.md`, `plan.md` and `api/plan.md`, and set
+      this file to `status: Done`. Run `/pending-acs`.
+      *Done when:* the statuses read as above, and `docs/spec/pending-acs.md` lists any AC left
+      open with its blocker. → T019, T020, T021
+
 ## Not in this feature
 
 REQ-13's removal of the boot pass is its own change, made before the final `v0.9.0` is cut, after at
 least one release candidate carrying it has run on `ptor`. It deletes `music-album-dedup.service.ts`,
 `album-dedup-plan.ts` and their specs, and their docs lines. It keeps everything else: the alias
 table, the tracklist rule, REQ-7 and REQ-14.
+
+REQ-18's removal of the Apple pass works the same way: its own change, before the next final release
+is cut. It deletes `music-apple-dedup.service.ts` and its spec, the Apple mode's `busy: true` path if
+nothing else uses it, and their docs lines. It keeps REQ-15, REQ-16 and `MusicAlbumFoldService`.
 
 ## Blocked
 

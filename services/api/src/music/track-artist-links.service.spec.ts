@@ -45,6 +45,8 @@ describe('TrackArtistLinksService', () => {
   let tracks: { id: number; creditedArtists: unknown }[];
   let artists: Artist[];
   let links: Link[];
+  let overrides: { trackId: number; position: number; artistId: number }[];
+  let overrideCalls: jest.Mock;
   let writes: number;
   let create: jest.Mock;
   let images: { lookup: jest.Mock };
@@ -65,6 +67,8 @@ describe('TrackArtistLinksService', () => {
       { id: 10, creditedArtists: [entry('Seal'), entry('Mikey Dread')] },
     ];
     links = [];
+    overrides = [{ trackId: 10, position: 0, artistId: 1 }];
+    overrideCalls = jest.fn();
     writes = 0;
     create = jest.fn(({ data }) => {
       const id = artists.length + 1;
@@ -92,6 +96,12 @@ describe('TrackArtistLinksService', () => {
           writes += 1;
           links.push(...data);
         }),
+      },
+      musicTrackArtistOverride: {
+        findMany: overrideCalls,
+        deleteMany: overrideCalls,
+        createMany: overrideCalls,
+        update: overrideCalls,
       },
       $transaction: jest.fn((fn) => fn(prisma)),
     };
@@ -212,6 +222,19 @@ describe('TrackArtistLinksService', () => {
     const before = writes;
     await service.link(5);
     expect(writes).toBe(before);
+  });
+
+  // Spec 173, REQ-6
+  it('leaves the hand rows of a track alone while it relinks the catalog credits', async () => {
+    await service.link(5);
+    await service.link(5);
+
+    expect(overrideCalls).not.toHaveBeenCalled();
+    expect(overrides).toEqual([{ trackId: 10, position: 0, artistId: 1 }]);
+    expect(linked()).toEqual([
+      [0, 'Seal', 2],
+      [1, 'Mikey Dread', 3],
+    ]);
   });
 
   it('does not fail its caller', async () => {

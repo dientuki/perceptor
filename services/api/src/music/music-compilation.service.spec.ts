@@ -43,6 +43,7 @@ describe('MusicCompilationService', () => {
       h.convertQueue as unknown as MusicConvertQueueService,
       h.acquisition,
       {} as MusicFilingService,
+      {} as MusicLibraryPathsService,
     );
     service = new MusicCompilationService(
       h.prisma as unknown as PrismaService,

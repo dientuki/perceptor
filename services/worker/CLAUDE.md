@@ -780,6 +780,14 @@ XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before 
 writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and
 `keepCoverWhenNone` are for this job only; the filing leaves both off.
 
+Since `173` 0.2.0 the same job renames one file: when the item carries `renameTo` (never for a
+cover-only item) it calls `music/track-rename.ts`'s `renameTrackFile` only after the audio hash check
+passed. It does one `rename` inside the file's own folder with the same extension, only for a regular
+file that is not a link and whose target is absent; anything else (an `EXDEV` too) keeps the name and the
+item still finishes `RETAGGED`. `renamedTo` is reported only when the path changed. A source gone with the
+target present is a rename done before a crash: the retag runs on the target. Never replaces a path
+(constitution Article XII, exception 7).
+
 `jobs/music-album-rename.job.ts` is the only directory renamer (constitution Article XII, exception 7;
 `144` 0.2.0). It runs on `music-convert`, checks with `music/rename-target.ts` (real paths inside the
 music root, same parent, source a real directory and not a link, target absent or the same `dev`+`ino`;

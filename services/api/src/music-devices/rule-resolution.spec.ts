@@ -17,11 +17,13 @@ const track = (
   owners: string[],
   filePath: string | null,
   credits: number[] = [],
+  hand: (number | null)[] = [],
 ): DeviceTrackRow => ({
   id,
   filePath,
   album: { id: albumId, artistId, users: owners.map((userId) => ({ userId })) },
   trackArtists: credits.map((credit) => ({ artistId: credit })),
+  artistOverrides: hand.map((artistId) => ({ artistId })),
 });
 
 const TRACKS: DeviceTrackRow[] = [
@@ -94,6 +96,31 @@ describe('resolveDeviceTargets', () => {
       'Band/First/02 Two.flac',
       'Recopilaciones/Hits/02 Guest.mp3',
     ]);
+  });
+
+  // Spec 173, REQ-5
+  it('matches an ARTIST rule through a hand artist and ignores a replaced catalog link', async () => {
+    const tracks = [
+      track(20, 30, 5, [USER_A], 'Music/Other/A/01 Hand.flac', [], [7]),
+      track(21, 31, 5, [USER_A], 'Music/Other/B/01 Replaced.flac', [8], [null]),
+      track(22, 32, 5, [USER_A], 'Music/Other/C/01 Plain.flac', [8]),
+    ];
+    const paths = async (artistId: number) =>
+      (
+        await resolveDeviceTargets(
+          {
+            userId: USER_A,
+            pathMusic: 'Music',
+            rules: [rule('ARTIST', artistId)],
+            tracks,
+            playlists: [],
+            matches: [],
+          },
+          async () => 1,
+        )
+      ).files.map((file) => file.devicePath);
+    expect(await paths(7)).toEqual(['Other/A/01 Hand.flac']);
+    expect(await paths(8)).toEqual(['Other/C/01 Plain.flac']);
   });
 
   it('covers with ALBUM that album only, and nothing when the user does not own it', async () => {

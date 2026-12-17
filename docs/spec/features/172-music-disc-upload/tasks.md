@@ -1,7 +1,7 @@
 ---
 title: Upload files for one disc of a music album — Tasks
 last_updated: 2026-12-17
-status: In Progress      # Draft | In Progress | Done
+status: Done
 ---
 
 # TASKS: Upload files for one disc of a music album (`tasks.md`)
@@ -106,19 +106,19 @@ Everything here consumes the contract produced by T009.
       `discNumber` and its label, and every `es`/`en` string of the spec including
       `error.music.disc_upload_open` (`web/plan.md` steps 1–2, 7) → T009.
       *Done when:* `tsc --noEmit` passes and `messages/es.json` holds the spec's copy verbatim.
-- [ ] **T012** `[web]` Scope `ImportSeasonFilesModal` to a disc: a `musicAlbum` target with
+- [x] **T012** `[web]` Scope `ImportSeasonFilesModal` to a disc: a `musicAlbum` target with
       `discNumber` starts through `startMusicDiscUploadAction`, titles itself
       `Subir archivos al disco {number}` and warns through `AlbumReplaceWarning`'s new `discUpload`
       variant; every refusal inline with the modal open (`web/plan.md` step 3) → T011.
       *Done when:* `tsc --noEmit` passes and, against the dev stack, opening the modal for a disc
       with files shows the disc warning, and accepting it opens a session (`/downloads` lists it
       `PENDING`).
-- [ ] **T013** `[web]` Add `DiscUploadButton` and render it in `TrackList` beside
+- [x] **T013** `[web]` Add `DiscUploadButton` and render it in `TrackList` beside
       `DiscYoutubePlaylistInput` for owners of a multi-disc album only; pass `discCounts` and
       `otherOwners` from the album page (`web/plan.md` steps 4–5) → T012.
       *Done when:* a two-disc album shows the button under each `Disco N` and a one-disc album shows
       none (AC-1).
-- [ ] **T014** `[web] [P]` Show the disc on `/downloads`: `DownloadRow`'s music label appends
+- [x] **T014** `[web] [P]` Show the disc on `/downloads`: `DownloadRow`'s music label appends
       `Disco {number}` when `discNumber` is set (`web/plan.md` step 6) → T011.
       *Done when:* a disc upload row reads `{artist} — {album} · Disco 2`, any other music row is
       unchanged.
@@ -128,7 +128,7 @@ Everything here consumes the contract produced by T009.
 
 ### Group 3 — verification and docs
 
-- [ ] **T016** `[docs]` Manual pass of `plan.md` § Verification on a two-disc album in the dev
+- [x] **T016** `[docs]` Manual pass of `plan.md` § Verification on a two-disc album in the dev
       library (`Music-dev`), recording per AC what was seen: AC-1 to AC-16 → T010, T015.
       *Done when:* every AC has an observed result or a named blocker in the report.
 - [x] **T017** `[docs]` Update `CLAUDE.md`s: the root pipeline table's Find release, Download and
@@ -139,7 +139,7 @@ Everything here consumes the contract produced by T009.
       → T016.
       *Done when:* each file names `172` where its behaviour changed and no sentence there
       contradicts the spec.
-- [ ] **T018** `[docs]` Walk the acceptance criteria in `spec.md`, tick each verified box, append a
+- [x] **T018** `[docs]` Walk the acceptance criteria in `spec.md`, tick each verified box, append a
       `docs/spec/history.md` entry (typecheck/test counts, the migration, the contract diff), set
       `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md`, `web/plan.md` and `status: Done`
       here → T001, T016, T017.

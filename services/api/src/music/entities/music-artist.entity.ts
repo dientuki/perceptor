@@ -89,7 +89,7 @@ export class MusicArtist {
   // Spec 154, REQ-14
   @Field(() => [MusicArtistAppearance], {
     description:
-      'Compilations the caller owns with a track linked to this artist (REQ-14).',
+      "Albums the caller owns, not by this artist, with a track linked to it: a compilation's catalog link (`154`) or a hand entry on any album (REQ-10).",
   })
   appearsOn?: MusicArtistAppearance[];
 }

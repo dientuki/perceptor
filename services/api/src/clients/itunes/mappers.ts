@@ -12,6 +12,7 @@ import { ItunesRawResult } from './types';
 const SITE = 'https://music.apple.com/us';
 const RELEASE_SUFFIX = /\s+-\s+(single|ep)\s*$/i;
 const ARTWORK_SIZE = /\/100x100bb(\.\w+)$/;
+const ANY_ARTWORK_SIZE = /\/\d+x\d+bb(\.\w+)$/;
 const VARIOUS_ARTISTS = 'Various Artists';
 const NON_MUSIC_GENRES: Record<string, string> = {
   'spoken word': 'Spokenword',
@@ -36,6 +37,11 @@ function artwork(value: string | undefined, size: number): string | null {
   return url === null
     ? null
     : url.replace(ARTWORK_SIZE, `/${size}x${size}bb$1`);
+}
+
+// Spec 174, REQ-1
+export function artworkAtSide(url: string, side: number): string {
+  return url.replace(ANY_ARTWORK_SIZE, `/${side}x${side}bb$1`);
 }
 
 function releaseDate(value: string | undefined): string | null {

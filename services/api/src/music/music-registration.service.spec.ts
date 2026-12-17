@@ -2253,6 +2253,114 @@ describe('MusicRegistrationService', () => {
       expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
       expect(ownerships()).toEqual(['user-b:42']);
     });
+
+    // Spec 150, REQ-15 AC-17
+    describe('iTunes collections with one tracklist (0.4.0)', () => {
+      const songs = (count: number, scale = 1) =>
+        Array.from({ length: count }, (_, index) =>
+          track(
+            `Song ${index + 1}`,
+            Math.round((200_000 + index * 10_000) * scale),
+            index + 1,
+          ),
+        );
+      const collection = (sourceId: string, extra: Row = {}) =>
+        apple(sourceId, 'COWBOY BEBOP Greatest Hits', 345_000, {
+          primaryType: 'Album',
+          artistSourceId: '99',
+          trackCount: 3,
+          tracks: songs(3),
+          ...extra,
+        });
+      const stored = (extra: Row = {}) =>
+        held(42, 'ITUNES', '700', 'Tank! The! Best!', {
+          primaryType: 'Album',
+          tracks: songs(3),
+          editions: [],
+          ...extra,
+        });
+      const editionIds = () =>
+        prisma.musicAlbumEdition.createMany.mock.calls.flatMap(([{ data }]) =>
+          data.map((row: Row) => `${row.sourceId}>${row.albumId}`),
+        );
+
+      beforeEach(() => {
+        prisma.musicAlbumEdition.createMany.mockResolvedValue({ count: 0 });
+        prisma.musicAlbum.findUniqueOrThrow.mockImplementation(
+          async ({ where }) => {
+            const row = albums.find((a) => a.id === where.id)!;
+            return {
+              ...row,
+              editions: row.editions ?? [],
+              _count: { tracks: row.tracks.length },
+              genres: [],
+            };
+          },
+        );
+      });
+
+      it('adds a collection with the tracklist of another Apple artist as an edition of that row', async () => {
+        albums = [stored()];
+        listing = [collection('900')];
+
+        await expect(addApple()).resolves.toMatchObject({ id: 42 });
+
+        expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+        expect(editionIds().sort()).toEqual(['700>42', '900>42']);
+        expect(ownerships()).toEqual(['user-b:42']);
+      });
+
+      it('never joins two rows of a catalog other than iTunes', async () => {
+        albums = [
+          held(42, 'MUSICBRAINZ', GROUP_HELD, 'Tank! the! Best!', {
+            primaryType: 'Album',
+            tracks: songs(3),
+          }),
+        ];
+        musicBrainz.releaseGroup.mockResolvedValue({
+          ...group(GROUP_NEW),
+          title: 'Tank! the! Best!',
+          primaryType: 'Album',
+        });
+        musicBrainz.release.mockImplementation(async (mbid: string) => ({
+          ...release(mbid, GROUP_NEW),
+          tracks: songs(3).map((t) => ({
+            ...release('x', 'y').tracks[0],
+            ...t,
+          })),
+        }));
+
+        const album = await service.addAlbum(GROUP_NEW, 'user-b');
+
+        expect(album.id).not.toBe(42);
+        expect(prisma.musicAlbumEdition.createMany).not.toHaveBeenCalled();
+      });
+
+      it('keeps a collection whose durations fall outside the window as its own row', async () => {
+        albums = [stored()];
+        listing = [collection('900', { tracks: songs(3, 1.5) })];
+
+        const album = await addApple();
+
+        expect(album.id).not.toBe(42);
+        expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(1);
+        expect(editionIds()).not.toContain('900>42');
+      });
+
+      it('leaves the tracks and the current edition of the existing row alone', async () => {
+        albums = [stored({ editionSourceId: '700' })];
+        listing = [collection('900')];
+
+        await addApple();
+
+        const writes = prisma.musicAlbum.updateMany.mock.calls.flatMap(
+          ([args]) => Object.keys(args.data),
+        );
+        expect(writes).not.toContain('editionSourceId');
+        expect(albums[0].tracks).toEqual(songs(3));
+        expect(albums[0].editionSourceId).toBe('700');
+      });
+    });
   });
 
   // Spec 140, REQ-7 REQ-8 REQ-10 AC-8 AC-11

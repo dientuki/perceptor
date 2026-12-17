@@ -5433,3 +5433,77 @@ Full SDL and error table: `docs/spec/features/171-music-compilation-folder-move/
   `retag_busy`, and the outcome `reasonKey`s `rename_refused`/`rename_failed`, which `web` words as
   a move when `kind` is `COMPILATION` (`music.retag.moveRefused`, `music.retag.moveFailed`).
 - Frozen point: a worker that reads `moveParent: false` runs `144`'s check unchanged.
+
+## 173 — Edit a music track's title and artists by hand
+
+Full SDL and error table: `docs/spec/features/173-music-track-edit/spec.md` § GraphQL Contract Delta.
+
+- `MusicTrack.artists` and `artistCredit` now return the **effective** artists while a hand list is
+  stored (otherwise what they returned before); a hand list fills `artists` on any album, not only
+  a compilation. New read-only fields: `MusicTrack.artistsEdited: Boolean!` and
+  `MusicTrack.catalogArtists: [MusicTrackArtist!]!` (the catalog's credits whatever the hand list
+  says; on a non-compilation each credit is linked to the album artist's row when the names are
+  equal case-insensitively, otherwise a plain name; no credit yields the album artist alone).
+- `MusicArtist.appearsOn` keeps its type and now covers a hand entry on any album, not only a
+  compilation's catalog link.
+- `input MusicTrackArtistInput { artistId: Int, name: String }`, exactly one set.
+- `musicArtistChoices(query: String!): [MusicArtist!]!` searches every registered artist,
+  installation-wide: at most 20, exact match first, under 2 characters returns `[]`.
+- `setMusicTrackDetails(trackId: Int!, title: String, artists: [MusicTrackArtistInput!]): MusicTrack!`
+  saves both at once, all or nothing. `title` follows `169`; `artists: null` resets to the catalog,
+  otherwise 1 to 10 entries in order.
+- New keys:
+
+  | Key | Exception | What `web` does |
+  | :-- | :-- | :-- |
+  | `error.music.track_artists_count` | `BadRequestException` | Shows it in the modal, fields kept |
+  | `error.music.track_artist_invalid` | `BadRequestException` | Same |
+  | `error.music.artist_not_found` | `BadRequestException`, `{ artistId }` | Same |
+  | `error.music.track_artist_duplicate` | `BadRequestException` | Same |
+
+  A busy album answers `144`'s existing `error.music.retag_busy`; an unknown track answers
+  `error.music.not_found`, and the modal closes and the page refreshes.
+- Frozen points: every matcher keeps the catalog value; the YouTube match uses the first hand
+  entry's catalog name inside the unchanged `MusicTrackDownloadDetails` payload, so `music` and
+  `worker` read nothing new. A filed file gets its tags through the owed retag.
+- Amendment 0.2.0: a title change on a filed, not adopted, track also renames its file (constitution
+  1.23.0). `MusicRetagItemDetails.renameTo: String` (nullable, the full relative path `api` computed;
+  null when no rename is owed) is read by the `worker`'s `music-retag` job, and
+  `musicRetagItemFinished(id, outcome, reasonKey, renamedTo: String)` takes the path the file holds
+  after (null or absent when it kept its name). A refused rename (taken target, link, other folder)
+  finishes as a success with `renamedTo` null; there is no new error key. `MusicTrack.filePath`
+  follows the rename.
+
+## Music album cover (`174-music-album-cover`)
+
+```graphql
+type MusicAlbum {
+  """Since 174, `/music/albums/<id>/cover?v=<uploadedAt epoch ms>` while an upload exists."""
+  coverUrl: String
+  coverUploaded: Boolean!
+}
+
+input MusicAlbumCoverInput {
+  contentBase64: String!      # at most 15 MiB decoded; JPEG, PNG or WebP
+}
+
+type Query {
+  """The uploaded cover as a base64 JPEG whose side is at most `size` (100-3000, clamped), or null."""
+  musicAlbumUploadedCover(albumId: Int!, size: Int!): String
+}
+
+type Mutation {
+  """Owner only. `cover: null` resets to the automatic cover. Marks the album owed a retag."""
+  setMusicAlbumCover(albumId: Int!, cover: MusicAlbumCoverInput): MusicAlbum!
+}
+```
+
+| Condition | Error | Params |
+| :-- | :-- | :-- |
+| caller does not own the album | `error.music.not_available` | |
+| music disabled | `error.media.type_disabled` | |
+| not a JPEG, PNG or WebP, or bad base64 | `error.music.cover_not_image` | |
+| over 15 MiB | `error.music.cover_too_large` | |
+| sides differ by more than 5 px | `error.music.cover_not_square` | `width`, `height` |
+| shorter side under 150 px | `error.music.cover_too_small` | `side` |
+
