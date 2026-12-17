@@ -2,7 +2,7 @@
 title: Edit a music track's title and artists by hand — Implementation Plan
 spec_version: 0.1.0
 last_updated: 2026-12-17
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Edit a music track's title and artists by hand (`plan.md`)

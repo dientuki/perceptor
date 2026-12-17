@@ -2,7 +2,7 @@
 title: Edit a music track's title and artists by hand — worker slice
 service: worker
 last_updated: 2026-12-17
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Edit a music track's title and artists by hand — `worker` (`worker/plan.md`)

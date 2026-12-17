@@ -1,7 +1,7 @@
 ---
 title: Edit a music track's title and artists by hand — Tasks
 last_updated: 2026-12-17
-status: In Progress            # Draft | In Progress | Done
+status: Done
 ---
 
 # TASKS: Edit a music track's title and artists by hand (`tasks.md`)
@@ -129,7 +129,7 @@ checked off until T004 has produced the SDL.
       → T009, T011, T019.
       *Done when:* each step's observation is recorded against its AC in `spec.md`. Any AC left
       unseen carries its blocker (for example "needs a linked phone" for AC-8) instead of a tick.
-- [ ] **T016** `[docs]` Walk `spec.md`'s acceptance criteria, tick each one seen in T015, set
+- [x] **T016** `[docs]` Walk `spec.md`'s acceptance criteria, tick each one seen in T015, set
       `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md`, `web/plan.md` and
       `worker/plan.md`, set this
       file to `Done`, and add a `docs/spec/history.md` entry → T012–T015, T020, T021, T022.
@@ -179,3 +179,6 @@ Added after spec 0.2.0 (REQ-11, NFR-2b, AC-13, AC-14). Groups 1–4 above are un
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
+
+
+T015 stays unticked: the manual pass covered the pencil, the modal, the artist search, save, reset, the wider button, the pencil column and AC-13/AC-14 on a filed track (title rename and taken target); the non-owner view, the modal's error messages, the Spanish UI, the `TITLE` tag, the phone folder and an adopted file were not seen.

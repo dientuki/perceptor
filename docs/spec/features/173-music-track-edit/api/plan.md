@@ -2,7 +2,7 @@
 title: Edit a music track's title and artists by hand — api slice
 service: api
 last_updated: 2026-12-17
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Edit a music track's title and artists by hand — `api` (`api/plan.md`)

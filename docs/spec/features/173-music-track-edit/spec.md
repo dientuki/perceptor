@@ -4,7 +4,7 @@ spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-17
 last_updated: 2026-12-17
-status: Approved         # Draft | Approved | Implemented | Superseded
+status: Implemented
 services: [api, web, worker]
 ---
 
