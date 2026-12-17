@@ -131,6 +131,8 @@ const RETAG_FIELDS = `
   startedAt
   finishedAt
   rename {
+    kind
+    toCompilation
     fromTitle
     toTitle
     outcome
@@ -300,6 +302,7 @@ const MUSIC_ALBUM_QUERY = `
       catalogTitle
       titleEdited
       compilation
+      compilationLocked
       compilationArtistName
       compilationArtistId
       deviceIds
@@ -309,6 +312,12 @@ const MUSIC_ALBUM_QUERY = `
       cleanableTrackCount
       libraryFileCount
       acquisitionInFlight
+      discCounts {
+        discNumber
+        libraryFileCount
+        acquisitionInFlight
+        openUploadSessionId
+      }
       lastClean {
         ${CLEAN_FIELDS}
       }

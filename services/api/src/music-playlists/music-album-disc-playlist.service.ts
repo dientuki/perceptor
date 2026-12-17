@@ -198,6 +198,8 @@ export class MusicAlbumDiscPlaylistService
       throw i18nError.badRequest(ERROR_KEYS.MUSIC_ALBUM_DISC_NOT_FOUND);
     }
     await this.acquisition.assertNoActiveTorrent(this.prisma, albumId);
+    // Spec 172, REQ-10
+    await this.acquisition.assertDiscFree(this.prisma, albumId, discNumber);
     await this.replacer.assertAccepted(
       albumId,
       force,
@@ -471,7 +473,12 @@ export class MusicAlbumDiscPlaylistService
     if (!owned) throw i18nError.notFound(ERROR_KEYS.MUSIC_NOT_AVAILABLE);
     await this.acquisition.assertNoActiveTorrent(client, albumId);
     await this.acquisition.assertNotRetagging(client, albumId);
-    await this.acquisition.assertNotCleaning(client, albumId);
+    // Spec 172, REQ-10 REQ-16
+    const disc = read.discNumber ?? undefined;
+    await this.acquisition.assertNotCleaning(client, albumId, disc);
+    if (disc !== undefined) {
+      await this.acquisition.assertDiscFree(client, albumId, disc);
+    }
   }
 
   private async failWith(readId: number, error: unknown): Promise<void> {

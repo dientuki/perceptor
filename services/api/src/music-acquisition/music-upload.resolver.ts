@@ -9,6 +9,7 @@ import {
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicAlbum } from '@/music/entities/music-album.entity';
+import { MusicAlbumDiscCounts } from './entities/music-album-disc-counts.entity';
 import { MusicAlbumUploadSession } from './entities/music-album-upload-session.entity';
 import { MusicUploadService } from './music-upload.service';
 import { MusicReplaceService } from './music-replace.service';
@@ -36,7 +37,33 @@ export class MusicUploadResolver {
     force: boolean,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<MusicAlbumUploadSession> {
-    return this.uploads.start(albumId, force ?? false, callerId(principal));
+    return this.uploads.start(
+      albumId,
+      null,
+      force ?? false,
+      callerId(principal),
+    );
+  }
+
+  // Spec 172, REQ-1
+  @Mutation(() => MusicAlbumUploadSession, {
+    name: 'startMusicDiscUpload',
+    description:
+      'Opens an upload session for one disc (REQ-1 to REQ-4). Returns the open one when the disc already has one (REQ-10). Refused without force when the disc holds files or work in flight.',
+  })
+  startMusicDiscUpload(
+    @Args('albumId', { type: () => Int }) albumId: number,
+    @Args('discNumber', { type: () => Int }) discNumber: number,
+    @Args('force', { type: () => Boolean, nullable: true, defaultValue: false })
+    force: boolean,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<MusicAlbumUploadSession> {
+    return this.uploads.start(
+      albumId,
+      discNumber,
+      force ?? false,
+      callerId(principal),
+    );
   }
 
   @Mutation(() => MusicAlbum, {
@@ -65,5 +92,17 @@ export class MusicUploadResolver {
   })
   async acquisitionInFlight(@Parent() album: MusicAlbum): Promise<boolean> {
     return (await this.replacer.counts(album.id)).inFlight;
+  }
+
+  // Spec 172, REQ-3 REQ-10
+  @ResolveField(() => [MusicAlbumDiscCounts], {
+    description:
+      'Since 172: one entry per disc, ascending. Owners only, like libraryFileCount.',
+  })
+  discCounts(
+    @Parent() album: MusicAlbum,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<MusicAlbumDiscCounts[]> {
+    return this.uploads.discCounts(album.id, callerId(principal));
   }
 }

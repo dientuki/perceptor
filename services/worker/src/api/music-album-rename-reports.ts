@@ -6,6 +6,8 @@ export interface MusicAlbumRenameDetails {
   outputRoot: string;
   fromRelative: string;
   toRelative: string;
+  musicRelative: string;
+  moveParent: boolean;
 }
 
 // The worker never sends UNCHANGED: api settles a same-name rename itself.
@@ -21,6 +23,8 @@ export function musicAlbumRename(retagId: number): Promise<MusicAlbumRenameDetai
           outputRoot
           fromRelative
           toRelative
+          musicRelative
+          moveParent
         }
       }`,
       { retagId },

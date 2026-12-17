@@ -324,6 +324,9 @@ type Download {
   retiredAt: DateTime
   jobs: [DownloadJob!]!
   musicAlbumId: Int
+
+  """Since 172: the disc a disc upload covers; null for any other source."""
+  discNumber: Int
   musicAlbumTitle: String
   musicArtistName: String
 
@@ -403,6 +406,21 @@ type MusicAlbum {
 
   """True when the album files as a compilation (REQ-1)."""
   compilation: Boolean!
+
+  """
+  The album artist a compilation shows and files under (the music_compilations_album_artist Setting). Null when the album is not a compilation.
+  """
+  compilationArtistName: String
+
+  """
+  The Various Artists artist row the compilation artist links to, when the caller can open it. Null when the album is not a compilation.
+  """
+  compilationArtistId: Int
+
+  """
+  True when the album artist is the catalog's Various Artists (REQ-14): the album cannot be unmarked as a compilation.
+  """
+  compilationLocked: Boolean!
   downloadedTrackCount: Int!
 
   """
@@ -427,6 +445,11 @@ type MusicAlbum {
   True while the album has an acquisition in flight that a replace would cancel (REQ-7).
   """
   acquisitionInFlight: Boolean!
+
+  """
+  Since 172: one entry per disc, ascending. Owners only, like libraryFileCount.
+  """
+  discCounts: [MusicAlbumDiscCounts!]!
 
   """The latest clean of the album, null when it was never cleaned."""
   lastClean: MusicAlbumClean
@@ -838,12 +861,25 @@ type MusicAlbumRename {
   """Null while the rename has not run."""
   outcome: MusicAlbumRenameOutcome
   reasonKey: String
+
+  """
+  TITLE for a title change (144), COMPILATION for a compilation switch (REQ-1).
+  """
+  kind: MusicAlbumRenameKind!
+
+  """The flag the switch asked for; null for a TITLE rename."""
+  toCompilation: Boolean
 }
 
 enum MusicAlbumRenameOutcome {
   RENAMED
   UNCHANGED
   FAILED
+}
+
+enum MusicAlbumRenameKind {
+  TITLE
+  COMPILATION
 }
 
 type MusicAlbumRetag {
@@ -889,6 +925,14 @@ type MusicAlbumRenameDetails {
 
   """Same parent, recomputed last segment."""
   toRelative: String!
+
+  """The music folder, relative to outputRoot (path_music)."""
+  musicRelative: String!
+
+  """
+  True when the parent may change (a COMPILATION move, NFR-2); false keeps 144's same-parent check.
+  """
+  moveParent: Boolean!
 }
 
 """
@@ -1035,9 +1079,27 @@ type MusicTorrentAlbum {
   scanned: Boolean!
 }
 
+type MusicAlbumDiscCounts {
+  discNumber: Int!
+
+  """Tracks of the disc holding a library file, filed or adopted (REQ-3)."""
+  libraryFileCount: Int!
+
+  """True while a track of the disc has an acquisition in flight (REQ-3)."""
+  acquisitionInFlight: Boolean!
+
+  """The open disc upload session of this disc, if any (REQ-10)."""
+  openUploadSessionId: Int
+}
+
 type MusicAlbumUploadSession {
   mediaSourceId: Int!
   albumId: Int!
+
+  """
+  Since 172: the disc a disc session covers; null for 147's album session.
+  """
+  discNumber: Int
 }
 
 type MusicTrackUploadSession {
@@ -2791,6 +2853,11 @@ type Mutation {
   Opens an upload session for the album (REQ-4). Same force rule as the torrent and magnet mutations.
   """
   startMusicAlbumUpload(albumId: Int!, force: Boolean = false): MusicAlbumUploadSession!
+
+  """
+  Opens an upload session for one disc (REQ-1 to REQ-4). Returns the open one when the disc already has one (REQ-10). Refused without force when the disc holds files or work in flight.
+  """
+  startMusicDiscUpload(albumId: Int!, discNumber: Int!, force: Boolean = false): MusicAlbumUploadSession!
 
   """
   Closes it, replaces the album (REQ-6, REQ-12) and starts the scan (REQ-5). Refused when no file was uploaded, and under REQ-10 conditions, with the session left open.

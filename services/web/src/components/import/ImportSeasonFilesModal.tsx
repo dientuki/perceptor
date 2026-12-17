@@ -12,6 +12,7 @@ import {
   finishMusicAlbumUploadAction,
   finishSeasonUploadAction,
   startMusicAlbumUploadAction,
+  startMusicDiscUploadAction,
   startSeasonUploadAction,
 } from "@/actions/uploads";
 import Label from "@/components/form/Label";
@@ -424,7 +425,13 @@ export default function ImportSeasonFilesModal({
     setError(null);
     const started =
       target.kind === "musicAlbum"
-        ? await startMusicAlbumUploadAction(Number(target.albumId), force)
+        ? target.discNumber != null
+          ? await startMusicDiscUploadAction(
+              Number(target.albumId),
+              target.discNumber,
+              force,
+            )
+          : await startMusicAlbumUploadAction(Number(target.albumId), force)
         : await startSeasonUploadAction(Number(target.season.id), force);
     if ("error" in started) {
       if (started.errorKey && ALREADY_COMPLETED_KEYS.has(started.errorKey)) {
@@ -560,14 +567,24 @@ export default function ImportSeasonFilesModal({
         <div className="px-2 pr-14">
           <h4 className="mb-2 text-2xl font-semibold text-gray-800 dark:text-white/90 flex items-center gap-2">
             <TitleIcon className="size-6 text-blue-500" />
-            {target.kind === "musicAlbum" ? tMusicUpload("title") : t("title")}
+            {target.kind === "musicAlbum"
+              ? target.discNumber != null
+                ? tMusicUpload("discTitle", { number: target.discNumber })
+                : tMusicUpload("title")
+              : t("title")}
           </h4>
           <p className="mb-6 text-gray-500 dark:text-gray-400 lg:mb-7">
             {target.kind === "musicAlbum"
-              ? tMusicUpload.rich("description", {
-                  target: targetLabel,
-                  b: bold,
-                })
+              ? target.discNumber != null
+                ? tMusicUpload.rich("discDescription", {
+                    number: target.discNumber,
+                    target: targetLabel,
+                    b: bold,
+                  })
+                : tMusicUpload.rich("description", {
+                    target: targetLabel,
+                    b: bold,
+                  })
               : t.rich("description", { target: targetLabel, b: bold })}
           </p>
         </div>
@@ -581,6 +598,8 @@ export default function ImportSeasonFilesModal({
                   files={target.libraryFileCount}
                   inFlight={target.acquisitionInFlight}
                   otherOwners={target.otherOwners}
+                  variant={target.discNumber != null ? "discUpload" : undefined}
+                  discNumber={target.discNumber}
                 />
               ) : (
                 <ReplaceWarning target={targetLabel} />

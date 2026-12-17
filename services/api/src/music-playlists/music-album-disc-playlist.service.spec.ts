@@ -754,4 +754,109 @@ describe('MusicAlbumDiscPlaylistService', () => {
       });
     });
   });
+  // Spec 172, REQ-10 REQ-16: a disc read must be judged by its own disc. A gate that answers for the
+  // whole album refuses disc 1's read while disc 2 is being replaced (the read fails with the old
+  // videos still in place), and a gate that ignores a whole-album clean writes videos over files
+  // that are being deleted. Neither shows anywhere but a failed read.
+  describe('disc-scoped gates', () => {
+    const disc2Replace = () => {
+      const session = h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'READY',
+        musicAlbumId: h.album.id,
+        musicDiscNumber: 2,
+        downloadPath: 'imports/disc-2',
+      });
+      const run = h.prisma.seed('musicAlbumClean', {
+        albumId: h.album.id,
+        status: 'RUNNING',
+        removeAfter: false,
+        switchAfter: false,
+        replaceSourceId: session.id,
+      });
+      return { session, run };
+    };
+    const withItems = (runId: number, trackIds: number[]) =>
+      trackIds.forEach((trackId) =>
+        h.prisma.seed('musicAlbumCleanItem', {
+          cleanId: runId,
+          trackId,
+          relativePath: 'a.opus',
+        }),
+      );
+    const pasteDisc1 = () => discs.set(h.album.id, 1, URL, false, OWNER);
+    const disc1Entries = () => entries(['n1', 'n2', 'n3']);
+
+    it('applies a disc 1 read reported while disc 2 replace clean is RUNNING', async () => {
+      const disc2 = seedDisc2(true);
+      const { run } = disc2Replace();
+      withItems(
+        run.id,
+        disc2.map((track) => track.id),
+      );
+      await pasteDisc1();
+      const read = h.prisma.rows('youtubePlaylistRead')[0];
+
+      await reads.report(read.id, disc1Entries());
+
+      expect(readOf(read.id).state).toBe('DONE');
+      expect(h.liveOf(h.tracks[0].id).videoId).toBe('n1');
+      expect(h.prisma.rows('musicAlbumClean')).toHaveLength(1);
+    });
+
+    it('refuses a disc 2 paste while disc 2 clean is running', async () => {
+      const disc2 = seedDisc2(false);
+      const { run } = disc2Replace();
+      withItems(
+        run.id,
+        disc2.map((track) => track.id),
+      );
+
+      expect(await rejectionKey(set(true))).toBe('error.music.clean_running');
+      expect(h.prisma.rows('youtubePlaylistRead')).toHaveLength(0);
+    });
+
+    it('refuses a disc 1 paste, and fails its read, while a whole-album clean is open', async () => {
+      seedDisc2(false);
+      await pasteDisc1();
+      const read = h.prisma.rows('youtubePlaylistRead')[0];
+      h.prisma.seed('musicAlbumClean', {
+        albumId: h.album.id,
+        status: 'RUNNING',
+        removeAfter: true,
+        switchAfter: false,
+        replaceSourceId: null,
+      });
+
+      await reads.report(read.id, disc1Entries());
+
+      expect(readOf(read.id).state).toBe('FAILED');
+      expect(readOf(read.id).errorKey).toBe('error.music.clean_running');
+      expect(await rejectionKey(pasteDisc1())).toBe(
+        'error.music.clean_running',
+      );
+    });
+
+    it('refuses a paste on a disc with an open upload session and fails its read when one opens later', async () => {
+      seedDisc2(false);
+      await pasteDisc1();
+      const read = h.prisma.rows('youtubePlaylistRead')[0];
+      h.prisma.seed('mediaSource', {
+        kind: 'LOCAL_FOLDER',
+        status: 'PENDING',
+        musicAlbumId: h.album.id,
+        musicDiscNumber: 1,
+        downloadPath: 'imports/disc-1',
+      });
+
+      await reads.report(read.id, disc1Entries());
+
+      expect(readOf(read.id).state).toBe('FAILED');
+      expect(readOf(read.id).errorKey).toBe('error.music.disc_upload_open');
+      expect(await rejectionKey(pasteDisc1())).toBe(
+        'error.music.disc_upload_open',
+      );
+      expect(await set(true).then((view) => view.state)).toBe('READING');
+    });
+  });
 });

@@ -311,6 +311,8 @@ model MediaSource {
   // Spec 126, REQ-2
   musicAlbumId Int?
   musicAlbum   MusicAlbum? @relation(fields: [musicAlbumId], references: [id], onDelete: Cascade)
+  // Spec 172, REQ-1
+  musicDiscNumber Int?
 
   sourceFiles             SourceFile[]
   musicTrackDownloads     MusicTrackDownload[]
@@ -1177,6 +1179,12 @@ enum MusicAlbumRenameOutcome {
   FAILED
 }
 
+// Spec 171, Data Model Changes
+enum MusicAlbumRenameKind {
+  TITLE
+  COMPILATION
+}
+
 // Spec 144, REQ-9 REQ-10
 enum MusicRetagOutcome {
   RETAGGED
@@ -1235,6 +1243,9 @@ model MusicAlbumRetag {
   renameToFolder   String?                  @db.VarChar(1000)
   renameOutcome    MusicAlbumRenameOutcome?
   renameReasonKey  String?                  @db.VarChar(100)
+  // Spec 171, Data Model Changes
+  renameKind       MusicAlbumRenameKind     @default(TITLE)
+  renameToCompilation Boolean?
 
   items MusicAlbumRetagItem[]
 

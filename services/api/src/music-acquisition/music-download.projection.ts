@@ -77,6 +77,8 @@ export type MusicSourceView = {
     // Spec 165, REQ-1
     retiredAt?: Date | null;
     musicTorrentId?: number | null;
+    // Spec 172, REQ-14
+    musicDiscNumber?: number | null;
     unmatchedFileFacts?: unknown;
   } & Partial<MusicTorrentSourceFields>;
   // Spec 165, REQ-2
@@ -332,6 +334,8 @@ export function toMusicDownload(view: MusicSourceView): Download {
     retiredAt: null,
     jobs: [],
     musicAlbumId: view.album.id,
+    // Spec 172, REQ-14
+    discNumber: view.source.musicDiscNumber ?? null,
     musicAlbumTitle: view.album.title,
     musicArtistName: view.artistName,
     musicTracks: children,

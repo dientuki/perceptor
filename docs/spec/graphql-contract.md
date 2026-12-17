@@ -5406,3 +5406,30 @@ Full SDL and error table: `docs/spec/features/170-music-track-acquire-modal/spec
 - Frozen points: an album-level reader (`finishMusicAlbumUpload`, the scan backfill) never sees a
   track session (`musicTrackId` is null for album sessions only). A replacing upload or pick runs
   `146`'s clean for that one track before the new file is filed.
+
+## 171 — Music compilation switch moves the album folder
+
+Full SDL and error table: `docs/spec/features/171-music-compilation-folder-move/spec.md` § GraphQL Contract Delta.
+
+- `enum MusicAlbumRenameKind { TITLE COMPILATION }`. `MusicAlbumRename` gains `kind:
+  MusicAlbumRenameKind!` (`TITLE` for `144`'s title change) and `toCompilation: Boolean` (the flag a
+  switch asked for; null for a `TITLE` rename). For a `COMPILATION` move `fromTitle` and `toTitle`
+  both hold the album's current effective title.
+- `MusicAlbumRenameDetails` (worker only) gains `musicRelative: String!` (the music folder, relative
+  to `outputRoot`) and `moveParent: Boolean!` (true for a `COMPILATION` move; false keeps `144`'s
+  same-parent check).
+- `MusicAlbum.compilationLocked: Boolean!` is true when the album artist is the catalog's *Various
+  Artists* in any catalog: the album cannot be unmarked.
+- `setMusicAlbumCompilation(albumId, compilation)` keeps its signature. On an album with a library
+  folder the flag changes only once the move succeeds, so `web` reads `lastRetag`. With no library
+  folder the flag is stored at once.
+- New key:
+
+  | Key | Exception | What `web` does |
+  | :-- | :-- | :-- |
+  | `error.music.compilation_locked` | `ConflictException` | Shows it inline; the checkbox returns to the stored value |
+
+  Existing keys reused: `rename_target_exists` (shown inline beside the switch), `retag_running`,
+  `retag_busy`, and the outcome `reasonKey`s `rename_refused`/`rename_failed`, which `web` words as
+  a move when `kind` is `COMPILATION` (`music.retag.moveRefused`, `music.retag.moveFailed`).
+- Frozen point: a worker that reads `moveParent: false` runs `144`'s check unchanged.

@@ -72,6 +72,7 @@ export class MusicAlbumTitleService {
     }
     const started = await this.prisma.$transaction((tx) =>
       this.retags.startRename(tx, albumId, userId, {
+        kind: 'TITLE',
         fromTitle: current,
         toTitle: resolved,
         fromFolder: rename.from,
@@ -102,6 +103,7 @@ export class MusicAlbumTitleService {
         coverOnly: false,
         coverReworkId: null,
         rename: {
+          kind: 'TITLE',
           fromTitle: current,
           toTitle: resolved,
           fromFolder: folder,

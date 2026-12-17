@@ -30,7 +30,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 });
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Job } from 'bullmq';
@@ -131,5 +131,80 @@ describe('handleMusicAlbumRename', () => {
   it('discards a malformed payload without calling api', async () => {
     await handleMusicAlbumRename(job({ retagId: 'x' }));
     expect(h.details).not.toHaveBeenCalled();
+  });
+});
+
+// Spec 171, AC-11 REQ-4 REQ-5
+describe('handleMusicAlbumRename in move mode', () => {
+  const A = 'Music/Recopilaciones/Mixtape';
+  const B = 'Music/Artist/Mixtape';
+  let lib: string;
+
+  beforeEach(async () => {
+    lib = base;
+    await rm(join(root, FROM), { recursive: true });
+    await mkdir(join(lib, A, 'Disc 2'), { recursive: true });
+    for (const f of FILES) await writeFile(join(lib, A, f), f);
+    h.details.mockResolvedValue({
+      retagId: ID,
+      outputRoot: lib,
+      fromRelative: A,
+      toRelative: B,
+      musicRelative: 'Music',
+      moveParent: true,
+    });
+  });
+
+  it('creates the missing parent, renames once, keeps inodes and the emptied parent', async () => {
+    const before = FILES.map((f) => statSync(join(lib, A, f)).ino);
+    await handleMusicAlbumRename(job({ retagId: ID }));
+
+    expect(h.renameCalls).toBe(1);
+    expect(existsSync(join(lib, A))).toBe(false);
+    expect(FILES.map((f) => statSync(join(lib, B, f)).ino)).toEqual(before);
+    expect(existsSync(join(lib, 'Music/Recopilaciones'))).toBe(true);
+    expect(h.finished).toHaveBeenCalledExactlyOnceWith(ID, 'RENAMED', null);
+  });
+
+  it('moves into an existing parent', async () => {
+    await mkdir(join(lib, 'Music/Artist'));
+    await handleMusicAlbumRename(job({ retagId: ID }));
+    expect(existsSync(join(lib, B, 'cover.jpg'))).toBe(true);
+    expect(h.finished).toHaveBeenCalledExactlyOnceWith(ID, 'RENAMED', null);
+  });
+
+  it('refuses an occupied target without creating or renaming anything', async () => {
+    await mkdir(join(lib, B), { recursive: true });
+    await handleMusicAlbumRename(job({ retagId: ID }));
+    expect(h.renameCalls).toBe(0);
+    expect(existsSync(join(lib, A, 'cover.jpg'))).toBe(true);
+    expect(h.finished).toHaveBeenCalledExactlyOnceWith(ID, 'FAILED', 'error.music.rename_refused');
+  });
+
+  it('refuses a planted symbolic link parent and creates nothing outside', async () => {
+    await mkdir(join(base, 'Elsewhere'));
+    await symlink(join(base, 'Elsewhere'), join(lib, 'Music/Artist'));
+    await handleMusicAlbumRename(job({ retagId: ID }));
+    expect(h.renameCalls).toBe(0);
+    expect(readdirSync(join(base, 'Elsewhere'))).toEqual([]);
+    expect(h.finished).toHaveBeenCalledExactlyOnceWith(ID, 'FAILED', 'error.music.rename_refused');
+  });
+
+  it('keeps the created parent and reports rename_failed when the rename fails', async () => {
+    h.failRename = Object.assign(new Error('cross-device'), { code: 'EXDEV' });
+    await handleMusicAlbumRename(job({ retagId: ID }));
+
+    expect(existsSync(join(lib, 'Music/Artist'))).toBe(true);
+    expect(existsSync(join(lib, A, 'cover.jpg'))).toBe(true);
+    expect(existsSync(join(lib, B))).toBe(false);
+    expect(h.finished).toHaveBeenCalledExactlyOnceWith(ID, 'FAILED', 'error.music.rename_failed');
+  });
+
+  it('reports RENAMED on replay when the source is gone and the target is there', async () => {
+    await handleMusicAlbumRename(job({ retagId: ID }));
+    h.finished.mockClear();
+    await handleMusicAlbumRename(job({ retagId: ID }));
+    expect(h.renameCalls).toBe(1);
+    expect(h.finished).toHaveBeenCalledExactlyOnceWith(ID, 'RENAMED', null);
   });
 });
