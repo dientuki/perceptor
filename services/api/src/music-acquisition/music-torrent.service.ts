@@ -2122,11 +2122,27 @@ export class MusicTorrentService implements OnApplicationBootstrap {
     }
 
     const finished = new Set<number>();
+    const resumed = new Set<string>();
     for (const source of started) {
       const hash = source.musicTorrent?.infoHash;
       if (!hash) continue;
       const torrent = live.get(hash.toLowerCase());
       if (!torrent) continue;
+      if (
+        torrent.state === 'PAUSED' &&
+        torrent.progress < 1 &&
+        !resumed.has(hash)
+      ) {
+        resumed.add(hash);
+        try {
+          await this.qbittorrent.start(hash);
+        } catch (err) {
+          this.logger.warn(
+            `music torrent ${source.musicTorrentId}: resume failed: ${describeTorrentClientFailure(err)}`,
+          );
+        }
+        continue;
+      }
       if (torrent.progress >= 1 && torrent.state !== 'ERROR') {
         finished.add(source.musicTorrentId!);
         continue;
