@@ -1,4 +1,9 @@
-import { MatchableAlbum, sameAlbum } from './album-match';
+import {
+  MatchableAlbum,
+  normalizeAlbumTitle,
+  normalizeArtistName,
+  sameAlbum,
+} from './album-match';
 
 function musicBrainz(
   title: string,
@@ -202,5 +207,100 @@ describe('sameAlbum', () => {
         artistName: 'Collective Soul',
       }),
     ).toBe(false);
+  });
+});
+
+// This suite exists because the wider title normalization feeds every album
+// matcher and edition key: a rule too loose joins two different records into
+// one album, a rule too tight (or one that splits a contraction) leaves the
+// same record registered twice, with no error either way (Spec 150, REQ-16
+// AC-15). The Knockin' and Tank! titles are the ones Apple answered for The
+// Seatbelts on 2026-12-17.
+describe('normalizeAlbumTitle (Spec 150, REQ-16)', () => {
+  const knockin = [
+    "COWBOY BEBOP Knockin'on heaven's door Original Soundtrack FUTURE BLUES",
+    "COWBOY BEBOP - Knockin' on Heaven's Door (Original Motion Picture Soundtrack - Future Blues)",
+    "[COWBOY BEBOP Knockin'on heaven's door] Original Soundtrack FUTURE BLUES -limited edition-",
+  ];
+
+  it('reads the three Knockin titles as one', () => {
+    for (const title of knockin) {
+      expect(normalizeAlbumTitle(title)).toBe(
+        'cowboy bebop knockin on heavens door future blues',
+      );
+    }
+  });
+
+  it('reads both Tank! spellings as one', () => {
+    expect(normalizeAlbumTitle('COWBOY BEBOP Tank! the! Best!')).toBe(
+      'cowboy bebop tank the best',
+    );
+    expect(normalizeAlbumTitle('Cowboy Bebop Tank! The! Best!')).toBe(
+      'cowboy bebop tank the best',
+    );
+  });
+
+  it('drops an edition marker written between dashes at the end', () => {
+    expect(normalizeAlbumTitle('Future Blues -limited edition-')).toBe(
+      'future blues',
+    );
+    expect(normalizeAlbumTitle('Future Blues - Deluxe Edition -')).toBe(
+      'future blues',
+    );
+  });
+
+  it('keeps dashed text that is not an edition marker', () => {
+    expect(normalizeAlbumTitle('Future -Blues-')).toBe('future blues');
+    expect(normalizeAlbumTitle('Album -Live-')).toBe('album live');
+  });
+
+  it('drops the original soundtrack phrase wherever it stands', () => {
+    expect(normalizeAlbumTitle('Cowboy Bebop Original Soundtrack Vol 1')).toBe(
+      'cowboy bebop volume 1',
+    );
+    expect(
+      normalizeAlbumTitle('The Cover Up (Original Motion Picture Soundtrack)'),
+    ).toBe(normalizeAlbumTitle('The Cover Up'));
+  });
+
+  it('keeps the rest of a bracket that holds the soundtrack phrase', () => {
+    expect(normalizeAlbumTitle('Heat (Original Soundtrack Vol. 2)')).toBe(
+      'heat volume 2',
+    );
+    expect(
+      normalizeAlbumTitle(
+        'X (Original Motion Picture Soundtrack - Future Blues)',
+      ),
+    ).toBe('x future blues');
+  });
+
+  it('keeps an English contraction as one word', () => {
+    expect(normalizeAlbumTitle("Heaven's Door")).toBe('heavens door');
+    expect(normalizeAlbumTitle("Don't Stop")).toBe('dont stop');
+    expect(normalizeAlbumTitle("I'll Be There")).toBe('ill be there');
+    expect(normalizeAlbumTitle("You're Mine")).toBe('youre mine');
+    expect(normalizeAlbumTitle("We've Come")).toBe('weve come');
+    expect(normalizeAlbumTitle("I'd Rather")).toBe('id rather');
+    expect(normalizeAlbumTitle("I'm Here")).toBe('im here');
+  });
+
+  it('breaks an apostrophe between two letters that is not a contraction', () => {
+    expect(normalizeAlbumTitle("Knockin'on")).toBe('knockin on');
+    expect(normalizeAlbumTitle("Knockin' on")).toBe('knockin on');
+  });
+
+  it('leaves artist names exactly as they were', () => {
+    expect(normalizeArtistName("Sinéad O'Connor")).toBe('sinead oconnor');
+  });
+
+  it('matches the three Knockin collections as one album inside the artist', () => {
+    const apple = (title: string): MatchableAlbum => ({
+      source: 'ITUNES',
+      title,
+      artistName: 'SEATBELTS',
+      year: null,
+      barcode: null,
+    });
+    expect(sameAlbum(apple(knockin[0]), apple(knockin[2]), within)).toBe(true);
   });
 });

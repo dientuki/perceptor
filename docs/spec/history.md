@@ -23,6 +23,14 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-17: `150-music-album-dedup` 0.4.0 (T013 to T019 and T021 done; T020 skipped, T022 open; AC-14, AC-15, AC-18 and AC-19 seen, AC-16 and AC-17 on tests)
+
+- `api`: no migration; `tsc` 0 errors; `bin/npm api test`: 255 suites, 4737 tests passed; `bin/comments api` PASS (5244); `git diff services/api/src/schema.gql` empty.
+- Live on this installation's dev stack: the boot pass folded 990139 and 990126 into 990130 (three Knockin' editions) and 990135 into 990131 (two Tank editions, `ea45e38c-...` alias, survivor `mbid` set); the next boot logged "already ran". The first boot run failed with a `PrismaClientValidationError` the in-memory fake had accepted (full edition rows in a `where.OR`); the marker was correctly not written, the fix and a shape-guard test followed, and the second run folded.
+- NFR-6: measured on this installation only (`ptor` skipped by the author's decision); the single change is the three Knockin' collections sharing one `editionKey`; the author's OK is in `nfr-6-measurement.md`.
+- `bin/npm api run lint` again ran `eslint --fix` over the tree (11 unrelated files reformatted and a load-bearing `as MergeArtist` removed, a typecheck error); reverted by hand and logged as debt in the repo-health note. Same behaviour recorded under `174` above.
+- Not seen: AC-13 (needs a `ptor` copy), AC-16 (unfollow and follow again) and AC-17 (a search add of `1522249883`).
+
 ## 2026-12-17: `174-music-album-cover` 0.1.0 (T001 to T014 done, T015 blocked; AC-7, AC-8 and AC-9 on tests, the rest unseen)
 
 - `api`: migration `20261217175404_music_album_cover` applied (107 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 253 suites, 4698 tests passed; `bin/comments api` PASS (5210); `bin/audit api` PASS; `bin/build prod api` exit 0. `sharp` ^0.35.6 added.

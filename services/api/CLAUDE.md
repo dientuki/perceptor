@@ -1626,6 +1626,27 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
 - **The dedup boot pass is gone** (REQ-13, `150` 0.3.0): `MusicAlbumDedupService` and
   `album-dedup-plan.ts` were removed once it had run. The `music_album_dedup_done_at` setting row, if
   present, is inert. `catalog/tracklist-match.ts` and the alias logic stay.
+- **iTunes collections of one record are editions** (REQ-15, `150` 0.4.0). `findSameAlbumId` returns
+  `{ id, kind }`: for an `ITUNES` collection it first looks for an `ITUNES` row of the artist with the
+  same tracklist and answers `EDITION`, and `createAlbum` then appends the collection as an edition
+  (`appendAppleEditions`, shared with `joinAppleAlbum`) without touching the row's tracks or
+  `editionSourceId`. Every other pair still answers `ALIAS`. MusicBrainz and Discogs rows of one catalog
+  stay unjoinable.
+- **Album-title normalization** (REQ-16): `normalizeAlbumTitle` unwraps a leading bracket, drops a
+  trailing `-edition marker-`, removes "original [game|video game|motion picture] soundtrack" anywhere
+  and reads an apostrophe between letters as a word break unless it is a contraction (`s|t|d|m|ll|re|ve`).
+  `fold()` and `normalizeArtistName` are untouched, so artist keys do not move.
+- **`MusicAlbumFoldService`** (`music/music-album-fold.service.ts`) holds `loadRows`/`fold`, shared by
+  `168`'s artist merge (`'aliases'`, never `busy`) and the Apple pass (`'editions'`: the folded row's
+  editions and own collection move to the survivor, its `mbid` becomes an alias, the survivor's tracks,
+  `mbid` and edition never change). Any `where: { OR }` built from its ids must hold only
+  `{ source, sourceId }` pairs.
+- **`MusicAppleDedupService` is temporary** (REQ-17/REQ-18): a boot pass guarded by the
+  `music_album_apple_dedup_done_at` Setting; it plans with `planAlbumDedup(rows, { mode: 'apple', country })`
+  (the stored artist country, never a MusicBrainz call), skips an artist whose discography claim is held
+  and a group with a started or in-flight album, and writes the marker only when nothing was left
+  unfinished. Remove it, its spec and the Apple mode before the next final release; keep REQ-15, REQ-16 and
+  `MusicAlbumFoldService`.
 
 ## Music edition switch replaces the album (`151-music-edition-switch-replace`)
 

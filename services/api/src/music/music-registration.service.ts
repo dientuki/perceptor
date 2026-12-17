@@ -74,7 +74,7 @@ import {
   normalizeArtistName,
   normalizeBarcode,
 } from './catalog/album-match';
-import { sameRelease } from './catalog/tracklist-match';
+import { sameRelease, sameTracklist } from './catalog/tracklist-match';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 
 export const DISCOGRAPHY_CLAIM_TTL_SECONDS = 60 * 10;
@@ -165,7 +165,12 @@ export interface AppleCollectionOptions {
 }
 
 // Spec 142, REQ-5 REQ-7
-function editionRow(summary: CatalogAlbumSummary, trackCount?: number) {
+type EditionSource = Pick<
+  CatalogAlbumSummary,
+  'sourceId' | 'storefront' | 'title' | 'firstReleaseDate' | 'trackCount'
+>;
+
+function editionRow(summary: EditionSource, trackCount?: number) {
   return {
     source: MusicCatalogSource.ITUNES,
     sourceId: summary.sourceId,
@@ -972,12 +977,46 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         ...album.editions.map((row) => row.sourceId),
       ]),
     );
+    await this.appendAppleEditions(
+      {
+        id: target.id,
+        sourceId: target.sourceId,
+        title: target.title,
+        firstReleaseDate: target.firstReleaseDate,
+        editions: target.editions,
+        trackCount: target._count.tracks,
+      },
+      group,
+      taken,
+    );
+    return [
+      target.id,
+      ...holders
+        .filter((album) => album.id !== target.id)
+        .map((album) => album.id),
+    ];
+  }
+
+  // Spec 150, REQ-15
+  private async appendAppleEditions(
+    target: {
+      id: number;
+      sourceId: string;
+      title: string;
+      firstReleaseDate: string | null;
+      editions: { sourceId: string }[];
+      trackCount: number;
+    },
+    group: EditionSource[],
+    taken: Set<string>,
+  ): Promise<void> {
+    const source = MusicCatalogSource.ITUNES;
     const rows = group
       .filter((summary) => !taken.has(summary.sourceId))
       .map((s) => editionRow(s));
     if (!target.editions.some((row) => row.sourceId === target.sourceId)) {
       const own = group.find((summary) => summary.sourceId === target.sourceId);
-      if (own) rows.push(editionRow(own, target._count.tracks));
+      if (own) rows.push(editionRow(own, target.trackCount));
       else if (rows.length > 0) {
         rows.push({
           source,
@@ -985,7 +1024,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           storefront: DEFAULT_STOREFRONT,
           title: target.title,
           releaseDate: target.firstReleaseDate,
-          trackCount: target._count.tracks,
+          trackCount: target.trackCount,
         });
       }
     }
@@ -995,12 +1034,6 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         skipDuplicates: true,
       });
     }
-    return [
-      target.id,
-      ...holders
-        .filter((album) => album.id !== target.id)
-        .map((album) => album.id),
-    ];
   }
 
   // Spec 142, NFR-4
@@ -1353,11 +1386,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     }
   }
 
-  // Spec 150, REQ-3 REQ-4
+  // Spec 150, REQ-3 REQ-4 REQ-15
   private async findSameAlbumId(
     artistId: number,
     content: CatalogAlbum,
-  ): Promise<number | null> {
+  ): Promise<{ id: number; kind: 'EDITION' | 'ALIAS' } | null> {
     const rows = await this.prisma.musicAlbum.findMany({
       where: { artistId },
       select: {
@@ -1371,6 +1404,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         firstReleaseDate: true,
         barcode: true,
         aliases: { select: { source: true } },
+        editions: { select: { sourceId: true } },
         tracks: {
           select: {
             title: true,
@@ -1382,6 +1416,17 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       },
       orderBy: { id: 'asc' },
     });
+    // Spec 150, REQ-15
+    if (content.source === MusicCatalogSource.ITUNES) {
+      const sibling = rows.find(
+        (row) =>
+          row.source === MusicCatalogSource.ITUNES &&
+          row.sourceId !== content.sourceId &&
+          row.tracks.length === content.tracks.length &&
+          sameTracklist(content.tracks, row.tracks),
+      );
+      if (sibling) return { id: sibling.id, kind: 'EDITION' };
+    }
     const candidates = rows.filter((row) => !holdsCatalog(row, content.source));
     const byTracklist = candidates
       .filter((row) => sameRelease(content, row))
@@ -1390,7 +1435,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           Number(b.primaryType === content.primaryType) -
           Number(a.primaryType === content.primaryType),
       )[0];
-    if (byTracklist) return byTracklist.id;
+    if (byTracklist) return { id: byTracklist.id, kind: 'ALIAS' };
     // Spec 150, REQ-3 REQ-4
     const barcode = normalizeBarcode(content.barcode);
     const sameShape = candidates.filter(
@@ -1407,7 +1452,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       })),
       { ...content, artistName: '', year: yearOf(content.firstReleaseDate) },
     );
-    return byTitle?.id ?? null;
+    return byTitle ? { id: byTitle.id, kind: 'ALIAS' } : null;
   }
 
   // Spec 150, REQ-6
@@ -1504,8 +1549,53 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     artistRef?: { source: MusicCatalogSource; sourceId: string },
   ): Promise<{ id: number; created: boolean }> {
     // Spec 150, REQ-4
-    const sameId = await this.findSameAlbumId(artistId, content);
-    if (sameId !== null) {
+    const same = await this.findSameAlbumId(artistId, content);
+    if (same !== null) {
+      if (same.kind === 'EDITION') {
+        // Spec 150, REQ-15
+        const target = await this.prisma.musicAlbum.findUniqueOrThrow({
+          where: { id: same.id },
+          select: {
+            sourceId: true,
+            title: true,
+            firstReleaseDate: true,
+            editions: { select: { sourceId: true } },
+            _count: { select: { tracks: true } },
+          },
+        });
+        const group: EditionSource[] = apple
+          ? apple.rows.map((row) => ({
+              sourceId: row.sourceId,
+              storefront: row.storefront,
+              title: row.title,
+              firstReleaseDate: row.releaseDate,
+              trackCount: row.trackCount || undefined,
+            }))
+          : [content];
+        await this.appendAppleEditions(
+          {
+            id: same.id,
+            sourceId: target.sourceId,
+            title: target.title,
+            firstReleaseDate: target.firstReleaseDate,
+            editions: target.editions,
+            trackCount: target._count.tracks,
+          },
+          group,
+          new Set([
+            target.sourceId,
+            ...target.editions.map((row) => row.sourceId),
+          ]),
+        );
+        if ('ownerIds' in owners) {
+          await this.linkOwners(same.id, owners.ownerIds);
+        }
+        this.logger.log(
+          `Album ITUNES:${content.sourceId} joined album ${same.id} as an edition by tracklist`,
+        );
+        return { id: same.id, created: false };
+      }
+      const sameId = same.id;
       await this.joinAlbum(sameId, apple?.rows ?? [content]);
       // Spec 145, REQ-6
       if ('ownerIds' in owners) await this.linkOwners(sameId, owners.ownerIds);

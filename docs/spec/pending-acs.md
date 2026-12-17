@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **118** de 174 |
-| ACs pendientes | **1016** |
+| ACs pendientes | **1012** |
 | ACs totales del proyecto | 2233 |
-| ACs verificados | 1217 (55%) |
+| ACs verificados | 1221 (55%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -50,7 +50,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 154 | music-compilations-album-artist | Implemented | 9/13 | 1, 2, 3, 3b, 4, 4b, 5b, 5c, 6 | **Una corrida de pipeline.** Corrida parcial hecha (2026-12-10): *50 First Dates* con 5 de 13 temas archivados, etiquetas Opus leidas, retag por setting con reinicio de `api`. Falta: albumes de Apple (AC-1, AC-2, AC-3b), *Smash* y los 8 temas `no_match` (AC-3), un archivo adoptado (AC-4), un tema que se archive despues del guardado (AC-4b), un segundo usuario (AC-5b), MP3 en vivo (AC-5c) y un album *Various Artists* previo a la migracion (AC-6). Todo eso esta cubierto por tests unitarios. |
 | 153 | music-cover-quality-rework | Implemented | 1/13 | 13 | **Una corrida de pipeline.** Falta bajar un segundo album mientras corre el rework y ver que espera en `ENCODING` y despues se archiva. La pasada del 2026-12-10 bajo un solo album a pedido; AC-1 a AC-12 observados ahi. |
 | 152 | spotify-album-link-register-only | Implemented | 1/7 | 7 | **Un bloqueo real de YouTube.** AC-7 pide la cola `music` en `PAUSED` por un bloqueo, que no se puede provocar a pedido. AC-1 a AC-6 se vieron en dev (2026-12-10, `Music-dev`); la mitad unitaria de AC-7 pasa (el link de album resuelve con una descarga retenida en `PAUSED`). |
-| 150 | music-album-dedup | Approved | 6/19 | 14, 15, 16, 17, 18, 19 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 150 | music-album-dedup | Implemented | 2/19 | 13, 16 | **Una instalacion con los duplicados reales.** 0.4.0 implementada el 2026-12-17 (api 255 suites, 4737 tests; AC-14, 15, 17, 18 y 19 vistos en el dev, ver `verification-0.4.0.md`). AC-13 (re-ticked a falso porque el texto cambio): su mitad 0.1.0 se vio en `ptor`, pero la pasada Apple nunca corrio sobre una copia de `ptor` (`ptor-db-1` esta detenido y el autor salteo medirlo); los casos de unit lo cubren. AC-16: dejar de seguir y volver a seguir a The Seatbelts borra sus albumes del dev y cambia los ids; el autor lo salteo. Su camino de registro esta cubierto por los cuatro casos de REQ-15 y los de REQ-16. |
 | 149 | music-youtube-pacing-cookies | Implemented | 1/11 | 4 | **Material de YouTube a mano.** AC-4 pide un `cookies.txt` que YouTube rechace (vencido o falso), subido por el usuario en Settings → Música. El resto se vio en dev con cookies reales; la mitad unitaria de la 4 está verde (`music-track.job.spec.ts`). |
 | 148 | apple-album-musicbrainz-editions | Implemented | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
 | 147 | music-album-replace | Implemented | 14/16 | 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **Un album descartable con archivos y subir archivos desde el browser.** Implementada el 2026-12-09. `api` y `web` compilan y sus specs pasan (3573 tests en `api`). Prueba viva en el album 615 (Ghostlights), con dos archivos falsos en `Music-dev` (uno adoptado) y magnets falsos, ya limpiado: el aviso conto 2 archivos; confirmar borro ambos (el adoptado con `allowAdopted=1`), dejo la carpeta y la fila de la descarga nueva sobrevivio a la limpieza (AC-2 salvo que el torrent nunca completo); con un torrent en curso el aviso sumo la frase del trabajo en curso y confirmar saco el hash viejo de qBittorrent y agrego el nuevo (AC-3 salvo la carpeta de descargas, que un magnet falso no crea). El 2026-12-09 el usuario subio de verdad un disco FLAC con su `.cue` (Avantasia, Moonglow CD 1, album 775): cerrar la sesion reemplazo el album, el escaneo corto y archivo 12 de 12 temas (AC-5); la subida tambien borro los 11 temas del CD 2 del mismo album, porque el reemplazo es de album entero (un reemplazo parcial seria otra spec). Sin observar: la subida de archivos sueltos, el rechazo de un `.jpg`, reemplazo con retag corriendo, symlink, qBittorrent caido y cola pausada; falta tambien la subida de temporada de dos archivos que `web/plan.md` pide como regresion. |
@@ -151,12 +151,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1016 ACs pendientes no son 1016 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
+Los 1012 ACs pendientes no son 1012 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 208 | 094, 095, 096, 097, 100, 121, 150, 158, 159, 160, 162, 166, 167, 170, 172 |
+| Sin clasificar | 202 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -191,12 +191,12 @@ Los 1016 ACs pendientes no son 1016 problemas distintos. Se reducen a 48 destrab
 | Un host arm64 / GHCR | 5 | 083 |
 | Un reemplazo forzado (`force`) en una instalacion real | 5 | 089 |
 | Material de YouTube a mano | 5 | 139, 149 |
+| Una instalacion con los duplicados reales | 5 | 150, 168 |
 | Tres cosas distintas, ninguna la sesion | 4 | 062 |
 | Un segundo usuario, y decisiones del duenio | 4 | 078 |
 | Sujetos que el indexer no devuelve | 3 | 036 |
 | La UI de GitHub | 3 | 085 |
 | Un release con el formato pedido | 3 | 136 |
-| Una instalacion con los duplicados reales | 3 | 168 |
 | Dos peliculas que esta biblioteca no tiene | 2 | 075 |
 | Pasada en vivo con un archivo real | 2 | 115 |
 | Una biblioteca vacia | 1 | 007 |
