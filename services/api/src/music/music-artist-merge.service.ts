@@ -334,6 +334,8 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
       data: { artistId: survivor.id },
     });
 
+    await this.moveTrackArtistOverrides(tx, survivor.id, merged.id);
+
     const rules = await tx.musicDeviceRule.findMany({
       where: { kind: 'ARTIST', artistId: { in: [survivor.id, merged.id] } },
     });
@@ -382,6 +384,42 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
       owed,
       deviceIds: [...new Set(rules.map((rule) => rule.deviceId))],
     };
+  }
+
+  // Spec 173, REQ-8
+  private async moveTrackArtistOverrides(
+    tx: Tx,
+    survivorId: number,
+    mergedId: number,
+  ): Promise<void> {
+    const touched = await tx.musicTrackArtistOverride.findMany({
+      where: { artistId: mergedId },
+      select: { trackId: true },
+    });
+    for (const trackId of new Set(touched.map((row) => row.trackId))) {
+      const rows = (
+        await tx.musicTrackArtistOverride.findMany({ where: { trackId } })
+      ).sort((a, b) => a.position - b.position);
+      const seen = new Set<number>();
+      const keep: typeof rows = [];
+      for (const row of rows) {
+        const artistId = row.artistId === mergedId ? survivorId : row.artistId;
+        if (artistId !== null && seen.has(artistId)) {
+          await tx.musicTrackArtistOverride.deleteMany({
+            where: { id: row.id },
+          });
+          continue;
+        }
+        if (artistId !== null) seen.add(artistId);
+        keep.push({ ...row, artistId });
+      }
+      for (const [position, row] of keep.entries()) {
+        await tx.musicTrackArtistOverride.updateMany({
+          where: { id: row.id },
+          data: { artistId: row.artistId, position },
+        });
+      }
+    }
   }
 
   private async dropAndMove<T>(

@@ -359,7 +359,11 @@
       "youtube_disc_track_duration_unknown": "The video has no track times and not every track's duration is known; it cannot be cut.",
       "youtube_disc_video_duration_mismatch": "The video lasts {video} and the disc's tracks add up to {tracks}; cutting by duration would not work.",
       "youtube_disc_nothing_to_confirm": "There is nothing to confirm on this disc; refresh the page.",
-      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, not overlap another cut and stay inside the video."
+      "youtube_disc_segments_invalid": "Check cut {position}: it must start before it ends, not overlap another cut and stay inside the video.",
+      "track_artists_count": "Choose between 1 and 10 artists.",
+      "track_artist_invalid": "The list has an invalid artist; refresh the page.",
+      "artist_not_found": "That artist is no longer in Perceptor; choose another.",
+      "track_artist_duplicate": "That artist is already in the list."
     },
     "settings": {
       "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
@@ -2255,6 +2259,21 @@
       "cutReviewed": "Cut",
       "doneReviewed": ", reviewed by hand",
       "reviewClose": "Close"
+    },
+    "trackEdit": {
+      "editTrack": "Edit track",
+      "title": "Title",
+      "catalogTitle": "Original: {title}",
+      "artists": "Artists",
+      "searchArtist": "Search artist…",
+      "noResults": "No artist matches",
+      "moveUp": "Move {artist} up",
+      "moveDown": "Move {artist} down",
+      "removeArtist": "Remove {artist}",
+      "reset": "Back to original",
+      "resetConfirm": "Go back to the catalog title and artists?",
+      "save": "Save",
+      "cancel": "Cancel"
     }
   }
 }

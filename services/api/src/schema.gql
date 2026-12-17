@@ -540,7 +540,7 @@ type MusicArtist {
   albums: [MusicAlbum!]!
 
   """
-  Compilations the caller owns with a track linked to this artist (REQ-14).
+  Albums the caller owns, not by this artist, with a track linked to it: a compilation's catalog link (`154`) or a hand entry on any album (REQ-10).
   """
   appearsOn: [MusicArtistAppearance!]!
 
@@ -601,9 +601,17 @@ type MusicTrack {
   titleEdited: Boolean!
 
   """
-  Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.
+  Separated artists of the track, credit order (REQ-10). The hand list while one is stored (173 REQ-5).
   """
   artists: [MusicTrackArtist!]!
+
+  """True while the track has a hand artist list (REQ-5)."""
+  artistsEdited: Boolean!
+
+  """
+  The catalog's separated credits, whatever the hand list says (REQ-2, REQ-6). On a compilation, `154`'s links. On any other album, each separated credit, linked to the album artist's row when its name equals that row's catalog name (case-insensitive), a plain name otherwise. A track with no separated credit yields the album artist alone.
+  """
+  catalogArtists: [MusicTrackArtist!]!
 
   """
   True when the track holds a file Perceptor filed (not adopted): a clean would delete it.
@@ -2490,6 +2498,11 @@ type Query {
   musicReadableNames(albumId: Int!): MusicReadableNames!
 
   """
+  REQ-3. At most 20, exact name match first. Fewer than 2 characters returns an empty list.
+  """
+  musicArtistChoices(query: String!): [MusicArtist!]!
+
+  """
   The caller's playlists, newest first. Entries are not resolved by the list view.
   """
   musicPlaylists: [MusicPlaylist!]!
@@ -3056,6 +3069,11 @@ type Mutation {
   setMusicReadableNames(albumId: Int!, tracks: [MusicReadableTrackInput!]!, artists: [MusicReadableArtistInput!]!): MusicAlbum!
 
   """
+  REQ-4, REQ-5, REQ-6. Saves both fields at once. `title` follows setMusicReadableNames: null, empty or equal to the catalog title removes the hand title. `artists` null removes the hand list (REQ-6); otherwise 1 to 10 entries, stored in the given order.
+  """
+  setMusicTrackDetails(trackId: Int!, title: String, artists: [MusicTrackArtistInput!]): MusicTrack!
+
+  """
   Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
   """
   setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
@@ -3443,6 +3461,16 @@ input MusicReadableArtistInput {
   artistId: Int!
 
   """Null, empty or equal to the catalog name removes the readable name."""
+  name: String
+}
+
+input MusicTrackArtistInput {
+  """An artist row. Exactly one of artistId and name is set."""
+  artistId: Int
+
+  """
+  A plain name kept from the catalog credit (REQ-2), 1 to 512 characters.
+  """
   name: String
 }
 

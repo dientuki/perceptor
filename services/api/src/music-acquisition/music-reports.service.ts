@@ -54,16 +54,26 @@ function clamp(value: number, min: number, max: number): number {
 
 // Spec 154, REQ-10
 function matchingArtist(
-  track: { creditedArtists: Prisma.JsonValue; artistCredit: string | null },
+  track: {
+    creditedArtists: Prisma.JsonValue;
+    artistCredit: string | null;
+    handArtist?: string | null;
+  },
   albumArtist: string,
 ): string {
+  // Spec 173, REQ-9
+  if (track.handArtist) return track.handArtist;
   const [first] = parseCreditedArtists(track.creditedArtists);
   return first?.name || track.artistCredit?.trim() || albumArtist;
 }
 
 // Spec 139, REQ-16
 function trackArtistFor(
-  track: { creditedArtists: Prisma.JsonValue; artistCredit: string | null },
+  track: {
+    creditedArtists: Prisma.JsonValue;
+    artistCredit: string | null;
+    handArtist?: string | null;
+  },
   albumArtist: string,
 ): string | null {
   const name = matchingArtist(track, albumArtist).trim();
@@ -121,16 +131,34 @@ export class MusicReportsService {
       where: { id: album.artistId },
     });
 
+    // Spec 173, REQ-9
+    const handRows = await this.prisma.musicTrackArtistOverride.findMany({
+      where: { trackId: track.id },
+      select: { position: true, name: true, artistId: true },
+    });
+    const firstHand = [...handRows].sort((a, b) => a.position - b.position)[0];
+    const handArtistRow =
+      firstHand?.artistId == null
+        ? null
+        : await this.prisma.musicArtist.findUnique({
+            where: { id: firstHand.artistId },
+            select: { name: true },
+          });
+    const handArtist = firstHand
+      ? (handArtistRow?.name ?? firstHand.name)
+      : null;
+    const matched = { ...track, handArtist };
+
     return {
       id,
       // Spec 154, REQ-3 REQ-10
       artistName: album.compilation
-        ? matchingArtist(track, artist.name)
+        ? matchingArtist(matched, artist.name)
         : artist.name,
       // Spec 139, REQ-16
       trackArtistName: album.compilation
         ? null
-        : trackArtistFor(track, artist.name),
+        : trackArtistFor(matched, artist.name),
       albumTitle: album.title,
       compilation: album.compilation,
       trackTitle: track.title,

@@ -139,6 +139,13 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_ARTIST_NOT_IN_ALBUM]:
     'That artist is not listed on this album; refresh the page.',
   [ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG]: '"{name}" is too long.',
+  [ERROR_KEYS.MUSIC_TRACK_ARTISTS_COUNT]: 'Choose between 1 and 10 artists.',
+  [ERROR_KEYS.MUSIC_TRACK_ARTIST_INVALID]:
+    'The list holds an invalid artist; refresh the page.',
+  [ERROR_KEYS.MUSIC_ARTIST_NOT_FOUND]:
+    'That artist is no longer in Perceptor; choose another.',
+  [ERROR_KEYS.MUSIC_TRACK_ARTIST_DUPLICATE]:
+    'That artist is already in the list.',
   [ERROR_KEYS.MUSIC_COMPILATION_LOCKED]:
     'This album is by Various Artists in the catalog: it cannot be unmarked as a compilation.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:

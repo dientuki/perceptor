@@ -4,6 +4,7 @@ import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import DiscUploadButton from "@/components/music/DiscUploadButton";
 import DiscYoutubePlaylistInput from "@/components/music/DiscYoutubePlaylistInput";
 import TrackAcquireButton from "@/components/music/TrackAcquireButton";
+import TrackEditButton from "@/components/music/TrackEditButton";
 import TrackSourceIcon from "@/components/music/TrackSourceIcon";
 import StatusBadge from "@/components/status/StatusBadge";
 import { formatTrackDuration } from "@/lib/music-duration";
@@ -187,6 +188,7 @@ export default function TrackList({
                     {owned && (
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap items-start justify-end gap-2">
+                          <TrackEditButton track={track} />
                           {canAcquire(track) && (
                             <TrackAcquireButton
                               trackId={track.id}

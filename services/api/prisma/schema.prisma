@@ -935,6 +935,8 @@ model MusicArtist {
   trackArtists MusicTrackArtist[]
   // Spec 156, Data Model Changes
   deviceRules  MusicDeviceRule[]
+  // Spec 173, Data Model Changes
+  trackArtistOverrides MusicTrackArtistOverride[]
 
   @@map("music_artists")
 }
@@ -1090,6 +1092,8 @@ model MusicTrack {
   youtubeMatches YoutubeVideoMatch[]
   // Spec 154, REQ-11
   trackArtists   MusicTrackArtist[]
+  // Spec 173, Data Model Changes
+  artistOverrides MusicTrackArtistOverride[]
 
   @@unique([albumId, discNumber, position])
   @@map("music_tracks")
@@ -1108,6 +1112,21 @@ model MusicTrackArtist {
   @@unique([trackId, position])
   @@index([artistId])
   @@map("music_track_artists")
+}
+
+// Spec 173, Data Model Changes
+model MusicTrackArtistOverride {
+  id       Int          @id @default(autoincrement())
+  trackId  Int
+  track    MusicTrack   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position Int
+  artistId Int?
+  artist   MusicArtist? @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  name     String?      @db.VarChar(512)
+
+  @@unique([trackId, position])
+  @@index([artistId])
+  @@map("music_track_artist_overrides")
 }
 
 // Spec 125, REQ-10

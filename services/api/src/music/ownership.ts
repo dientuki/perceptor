@@ -28,12 +28,44 @@ export function appearanceAlbumWhere(
   return { compilation: true, ...ownedAlbumWhere(userId) };
 }
 
-// Spec 154, REQ-13
+// Spec 173, REQ-10
 export function appearanceArtistWhere(
   userId: string,
 ): Prisma.MusicArtistWhereInput {
   return {
-    trackArtists: { some: { track: { album: appearanceAlbumWhere(userId) } } },
+    OR: [
+      {
+        trackArtists: {
+          some: {
+            track: {
+              artistOverrides: { none: {} },
+              album: appearanceAlbumWhere(userId),
+            },
+          },
+        },
+      },
+      {
+        trackArtistOverrides: {
+          some: { track: { album: ownedAlbumWhere(userId) } },
+        },
+      },
+    ],
+  };
+}
+
+// Spec 173, REQ-10
+export function appearanceTrackWhere(
+  artistId: number,
+): Prisma.MusicTrackWhereInput {
+  return {
+    OR: [
+      {
+        artistOverrides: { none: {} },
+        album: { compilation: true },
+        trackArtists: { some: { artistId } },
+      },
+      { artistOverrides: { some: { artistId } } },
+    ],
   };
 }
 

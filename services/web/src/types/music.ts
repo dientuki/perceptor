@@ -122,6 +122,9 @@ export interface MusicTrack {
   artistCredit: string | null;
   // Spec 154, REQ-10
   artists: MusicTrackArtist[];
+  // Spec 173, REQ-2 REQ-5
+  artistsEdited: boolean;
+  catalogArtists: MusicTrackArtist[];
   // Spec 126, REQ-2; Spec 131, REQ-2
   source: string | null;
   // Spec 146, REQ-2 REQ-4
@@ -392,6 +395,28 @@ export type MusicAlbumCompilationResult = { success: true } | MusicActionError;
 
 // Spec 144, REQ-5
 export type MusicAlbumRetagResult = { success: true } | MusicActionError;
+
+// Spec 173, REQ-3
+export interface MusicArtistChoice {
+  id: string;
+  name: string;
+  catalogName: string;
+  disambiguation: string | null;
+  thumbUrl: string | null;
+}
+
+// Spec 173, REQ-5
+export interface MusicTrackArtistInput {
+  artistId?: number;
+  name?: string;
+}
+
+// Spec 173, REQ-4 REQ-5 REQ-6
+export type MusicTrackDetailsResult = { success: true } | MusicActionError;
+
+export type MusicArtistChoicesResult =
+  | { choices: MusicArtistChoice[] }
+  | MusicActionError;
 
 // Spec 144, REQ-16
 export type MusicAlbumTitleResult = { success: true } | MusicActionError;

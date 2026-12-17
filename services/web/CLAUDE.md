@@ -1330,3 +1330,10 @@ Since `169`, the album page's "Temas" heading carries `ReadableNamesButton` (own
 `setMusicReadableNamesAction` (an emptied row is sent as `null`; a refusal keeps the rows as edited).
 `title`/`name` are the effective values; `TrackList` and `ArtistHeader` show the catalog value small
 under an edited one, and both torrent searches send `catalogName`, never `name`.
+
+Since `173`, each track row's owner cell starts with `TrackEditButton` (a pencil), which opens
+`TrackEditModal`: the title, the artists as chips (reorder arrows, remove, "Volver al original"),
+and a debounced search (250 ms, 2 characters) through `getMusicArtistChoicesAction`, saved with
+`setMusicTrackDetailsAction`. A refusal stays inside the modal with the fields kept; `not_found` closes
+it and refreshes. `TRACK_FIELDS` carries `artistsEdited` and `catalogArtists`.
+

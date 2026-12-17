@@ -347,6 +347,57 @@ describe('MusicArtistMergeService', () => {
     );
   });
 
+  // Spec 173, REQ-8
+  it('rewrites hand track-artist entries naming the merged row to the survivor', async () => {
+    metallica();
+    const other = artist({ name: 'Other' });
+    const song = track(album(spotify.id).id, 1);
+    const kept = prisma.seed('musicTrackArtistOverride', {
+      trackId: song.id,
+      position: 0,
+      artistId: other.id,
+      name: null,
+    });
+    const moving = prisma.seed('musicTrackArtistOverride', {
+      trackId: song.id,
+      position: 1,
+      artistId: spotify.id,
+      name: null,
+    });
+
+    await service.merge(mb.id, spotify.id, 'test');
+
+    expect(prisma.rows('musicTrackArtistOverride', { id: kept.id })[0]).toMatchObject({ artistId: other.id, position: 0 });
+    expect(prisma.rows('musicTrackArtistOverride', { id: moving.id })[0]).toMatchObject({ artistId: mb.id, position: 1 });
+  });
+
+  // Spec 173, REQ-8
+  it('keeps an entry the merge repeats once and renumbers the positions', async () => {
+    metallica();
+    const other = artist({ name: 'Other' });
+    const song = track(album(spotify.id).id, 1);
+    const at = (position: number, artistId: number) =>
+      prisma.seed('musicTrackArtistOverride', {
+        trackId: song.id,
+        position,
+        artistId,
+        name: null,
+      });
+    at(0, mb.id);
+    at(1, other.id);
+    at(2, spotify.id);
+
+    await service.merge(mb.id, spotify.id, 'test');
+
+    const rows = rowsOf('musicTrackArtistOverride').sort(
+      (a: Row, b: Row) => a.position - b.position,
+    );
+    expect(rows.map((r: Row) => [r.position, r.artistId])).toEqual([
+      [0, mb.id],
+      [1, other.id],
+    ]);
+  });
+
   it('fills empty descriptive fields of the survivor and never overwrites its own', async () => {
     metallica();
     Object.assign(mb, { country: 'US', logoUrl: null });

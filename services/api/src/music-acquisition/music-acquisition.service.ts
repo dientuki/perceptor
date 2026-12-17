@@ -15,7 +15,7 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
-import { toMusicTrack } from '@/music/rows';
+import { TRACK_ARTISTS_INCLUDE, toMusicTrack } from '@/music/rows';
 import { effectiveAlbumTitle } from '@/music/album-title';
 import {
   effectiveArtistName,
@@ -492,6 +492,7 @@ export class MusicAcquisitionService {
     return toMusicTrack(
       await this.prisma.musicTrack.findUniqueOrThrow({
         where: { id: trackId },
+        include: TRACK_ARTISTS_INCLUDE,
       }),
     );
   }

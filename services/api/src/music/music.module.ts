@@ -35,6 +35,8 @@ import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicArtistMergeService } from './music-artist-merge.service';
 import { MusicReadableNamesService } from './music-readable-names.service';
 import { MusicReadableNamesResolver } from './music-readable-names.resolver';
+import { MusicTrackDetailsService } from './music-track-details.service';
+import { MusicTrackDetailsResolver } from './music-track-details.resolver';
 
 // Spec 125, T006; Spec 126, T010; Spec 128, T010; Spec 129, T007; Spec 130, T007; Spec 139, T004; Spec 140, T008 T011 T012 T014
 @Module({
@@ -54,6 +56,9 @@ import { MusicReadableNamesResolver } from './music-readable-names.resolver';
     // Spec 169, T006
     MusicReadableNamesService,
     MusicReadableNamesResolver,
+    // Spec 173, T004
+    MusicTrackDetailsService,
+    MusicTrackDetailsResolver,
     MusicTrackResolver,
     MusicSearchService,
     MusicRegistrationService,

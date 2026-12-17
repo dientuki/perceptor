@@ -359,7 +359,11 @@
       "youtube_disc_track_duration_unknown": "El video no trae los tiempos de los temas y no conocemos la duración de todos; no se puede cortar.",
       "youtube_disc_video_duration_mismatch": "El video dura {video} y los temas del disco suman {tracks}; cortar por duración no daría bien.",
       "youtube_disc_nothing_to_confirm": "No hay nada para confirmar en este disco; actualizá la página.",
-      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, no pisar otro corte y quedar dentro del video."
+      "youtube_disc_segments_invalid": "Revisá el corte {position}: tiene que empezar antes de terminar, no pisar otro corte y quedar dentro del video.",
+      "track_artists_count": "Elegí entre 1 y 10 artistas.",
+      "track_artist_invalid": "Hay un artista inválido en la lista; actualizá la página.",
+      "artist_not_found": "Ese artista ya no está en Perceptor; elegí otro.",
+      "track_artist_duplicate": "Ese artista ya está en la lista."
     },
     "settings": {
       "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
@@ -2255,6 +2259,21 @@
       "cutReviewed": "Cortar",
       "doneReviewed": ", revisados a mano",
       "reviewClose": "Cerrar"
+    },
+    "trackEdit": {
+      "editTrack": "Editar tema",
+      "title": "Título",
+      "catalogTitle": "Original: {title}",
+      "artists": "Artistas",
+      "searchArtist": "Buscar artista…",
+      "noResults": "Ningún artista coincide",
+      "moveUp": "Subir a {artist}",
+      "moveDown": "Bajar a {artist}",
+      "removeArtist": "Quitar a {artist}",
+      "reset": "Volver al original",
+      "resetConfirm": "¿Volver al título y los artistas del catálogo?",
+      "save": "Guardar",
+      "cancel": "Cancelar"
     }
   }
 }

@@ -263,6 +263,8 @@ const MODELS = [
   'musicAlbumEdition',
   'musicAlbumAlias',
   'musicTrackArtist',
+  // Spec 173, T004
+  'musicTrackArtistOverride',
 ];
 
 // Spec 168, T003

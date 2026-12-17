@@ -75,7 +75,7 @@ describe('toMusicDownload', () => {
     expect(toMusicDownload(view([])).discNumber).toBeNull();
   });
 
-  // Spec 172, REQ-14: five disc sources of one album must not all read ERROR for one failed track
+  // Spec 172, REQ-14
   it('reads the status of a disc source from its own tracks, not from the album', () => {
     const disc = view([row(1, 'READY', 1), row(2, 'READY', 1)]);
     disc.album = { ...disc.album, status: 'ERROR' };

@@ -223,6 +223,74 @@ describe('music file tags', () => {
     });
   });
 
+  // Spec 173, REQ-5
+  describe('hand artists', () => {
+    it('writes ARTIST, ARTISTS and the MBIDs from the hand list on a non-compilation, keeping a plain name', async () => {
+      const nanase = fake.seed('musicArtist', {
+        name: 'Hikaru Nanase',
+        nameOverride: 'Nanase Hikaru',
+        mbid: 'mbid-nanase',
+      });
+      const noMbid = fake.seed('musicArtist', { name: 'Seal', mbid: null });
+      track.artistCredit = 'Beckett';
+      track.creditedArtists = [
+        { name: 'Beckett', mbid: null, source: 'SPOTIFY', sourceId: null },
+      ];
+      track.artistMbids = ['mbid-catalog'];
+      fake.seed('musicTrackArtistOverride', {
+        trackId: track.id,
+        position: 1,
+        artistId: noMbid.id,
+        name: null,
+      });
+      fake.seed('musicTrackArtistOverride', {
+        trackId: track.id,
+        position: 0,
+        artistId: nanase.id,
+        name: null,
+      });
+      fake.seed('musicTrackArtistOverride', {
+        trackId: track.id,
+        position: 2,
+        artistId: null,
+        name: 'Plain Name',
+      });
+
+      const tags = await buildMusicFileTags(
+        prisma,
+        track,
+        album,
+        musicTagSettings({}),
+        null,
+      );
+
+      expect(tags.artist).toBe('Nanase Hikaru, Seal, Plain Name');
+      expect(tags.artists).toEqual(['Nanase Hikaru', 'Seal', 'Plain Name']);
+      expect(tags.artistMbids).toEqual(['mbid-nanase']);
+    });
+
+    it('does not fall back to the album artist MBID when no hand entry has one', async () => {
+      fake.rows('musicArtist')[0].mbid = 'mbid-album';
+      fake.seed('musicTrackArtistOverride', {
+        trackId: track.id,
+        position: 0,
+        artistId: null,
+        name: 'Plain Name',
+      });
+
+      const tags = await buildMusicFileTags(
+        prisma,
+        track,
+        album,
+        musicTagSettings({}),
+        null,
+      );
+
+      expect(tags.artistMbids).toEqual([]);
+      expect(tags.albumArtistMbid).toBe('mbid-album');
+    });
+  });
+
   // Spec 144, REQ-17
   it('writes the hand title as ALBUM and the catalog title when there is none', async () => {
     const build = (row: TaggedAlbum) =>

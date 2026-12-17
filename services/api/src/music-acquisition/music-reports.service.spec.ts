@@ -259,6 +259,65 @@ describe('MusicReportsService', () => {
       expect(details.trackArtistName).toBeNull();
     });
 
+    // This test exists because of the YouTube match (Spec 173, REQ-9): the scorer needs the first
+    // hand artist's catalog name, and sending the readable name or ignoring the hand list makes
+    // every candidate score low or match the wrong artist with no error anywhere.
+    describe('hand artists', () => {
+      const seedHand = () => {
+        const hand = h.prisma.seed('musicArtist', {
+          name: 'Hikaru Nanase',
+          nameOverride: 'Nanase Hikaru',
+        });
+        const second = h.prisma.seed('musicArtist', { name: 'Seal' });
+        h.prisma.seed('musicTrackArtistOverride', {
+          trackId: h.tracks[0].id,
+          position: 1,
+          artistId: second.id,
+          name: null,
+        });
+        h.prisma.seed('musicTrackArtistOverride', {
+          trackId: h.tracks[0].id,
+          position: 0,
+          artistId: hand.id,
+          name: null,
+        });
+      };
+
+      it('sends the first hand entry catalog name as trackArtistName on a non-compilation', async () => {
+        seedHand();
+
+        const details = await h.reports.details(row().id);
+
+        expect(details.trackArtistName).toBe('Hikaru Nanase');
+        expect(details.artistName).toBe('Soda Stereo');
+      });
+
+      it('sends the first hand entry catalog name as artistName on a compilation', async () => {
+        seedHand();
+        h.album.compilation = true;
+
+        const details = await h.reports.details(row().id);
+
+        expect(details.artistName).toBe('Hikaru Nanase');
+        expect(details.trackArtistName).toBeNull();
+      });
+
+      it('sends a plain-name first entry, and null when it equals the album artist', async () => {
+        h.prisma.seed('musicTrackArtistOverride', {
+          trackId: h.tracks[0].id,
+          position: 0,
+          artistId: null,
+          name: 'Plain Name',
+        });
+        expect((await h.reports.details(row().id)).trackArtistName).toBe(
+          'Plain Name',
+        );
+
+        h.prisma.rows('musicTrackArtistOverride')[0].name = 'soda stereo';
+        expect((await h.reports.details(row().id)).trackArtistName).toBeNull();
+      });
+    });
+
     it('pauses a queued row and answers download_gone while music is off', async () => {
       h.settings.music_enabled = 'false';
 

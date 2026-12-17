@@ -94,9 +94,22 @@ export class MusicTrack {
   // Spec 154, REQ-10
   @Field(() => [MusicTrackArtist], {
     description:
-      'Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.',
+      'Separated artists of the track, credit order (REQ-10). The hand list while one is stored (173 REQ-5).',
   })
   artists?: MusicTrackArtist[];
+
+  // Spec 173, REQ-5
+  @Field(() => Boolean, {
+    description: 'True while the track has a hand artist list (REQ-5).',
+  })
+  artistsEdited?: boolean;
+
+  // Spec 173, REQ-2 REQ-6
+  @Field(() => [MusicTrackArtist], {
+    description:
+      "The catalog's separated credits, whatever the hand list says (REQ-2, REQ-6). On a compilation, `154`'s links. On any other album, each separated credit, linked to the album artist's row when its name equals that row's catalog name (case-insensitive), a plain name otherwise. A track with no separated credit yields the album artist alone.",
+  })
+  catalogArtists?: MusicTrackArtist[];
 
   // Spec 146, REQ-2 REQ-4
   @Field({

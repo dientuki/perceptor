@@ -1750,3 +1750,19 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   (`music-acquisition/owed-retag.ts`, shared with `168`'s merge, which also carries `nameOverride` to
   the survivor when it has none). Filed files get tags only, never a rename; tracks filed afterwards
   use the effective names in tags, stems and a new album folder.
+
+## Hand track title and artists (`173-music-track-edit`)
+
+- **Effective credits.** `src/music/track-credits.ts` (`effectiveCredits`, `catalogCredits`) is the one
+  place that decides a track's credits: the `MusicTrackArtistOverride` rows while any exist, else the
+  catalog's (`154` links on a compilation, none otherwise). `rows.ts`, the file tags, the YouTube
+  payload, device rules and `appearsOn` read it. The hand rows live in their own table so
+  `TrackArtistLinksService.link()`, which rewrites `MusicTrackArtist` on every run, cannot wipe them.
+- **Matchers.** The YouTube match reads the first hand entry's catalog name (`MusicArtist.name`,
+  never `nameOverride`); `MusicTrackDownloadDetails` keeps its shape.
+- **Save.** `music-track-details.service.ts` (`setMusicTrackDetails`, `musicArtistChoices`): all or
+  nothing under `lockAlbum` and `busyReason`; `oweRetag` only for a filed, non-adopted track whose
+  title or artists changed, `oweDeviceRebuilds` only when the artist ids changed. `writeEdition`/`155`
+  delete the rows by cascade, the `168` merge repoints them (`moveTrackArtistOverrides`), and
+  `dropUnheldArtist` counts them.
+

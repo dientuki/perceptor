@@ -1,6 +1,6 @@
 ---
 title: Perceptor Constitution
-version: 1.22.1
+version: 1.22.2
 ratified_at: 2026-08-09
 last_amended: 2026-12-17
 ---
@@ -422,6 +422,9 @@ The fourth exception has two checks:
   - `retagMusicAlbum`, which refuses a caller who does not own the album;
   - `setMusicAlbumCompilation`, which refuses a caller who does not own the album;
   - `startMusicCoverRework`, guarded by `AdminGuard`, whose items are all cover-only;
+  - `setMusicReadableNames` (`169`) and `setMusicTrackDetails` (`173`), which refuse a caller who
+    does not own the album and mark only an album holding a filed, non-adopted track whose title or
+    artists changed;
   - the owed-retag sweep, which acts only on albums marked either by a changed
     `music_compilations_album_artist`, written only through `updateSettings`, guarded by
     `AdminGuard`, or by `MusicAlbum.filedWithoutIdentityAt` (`163`), written only when a track's
@@ -540,3 +543,4 @@ reads directly.
 | 1.21.0 | 2026-12-14 | Article XII's fourth exception widened, ratified alongside `168-music-artist-merge` (NFR-3): `api` also starts the album retag by itself for an album an automatic artist merge moved onto the surviving artist row, so the filed tracks' artist tags read the survivor's identity. Only albums with a filed track, only when idle, in the earliest owner's name, through the existing owed-retag mark. The merge moves no folder and the retag touches no audio and no adopted file. The fourth exception's Check names the new mark writer. The article's core is unchanged. |
 | 1.22.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `171-music-compilation-folder-move` (NFR-1): an owner's compilation switch may also rename a music album's library folder to a different parent, only between `music_compilations_folder` and the album artist's folder (both direct children of the music folder), keeping the folder's own name. Still one directory `rename`, never replacing a path, never across filesystems, no file inside touched; it may create the missing parent with one `mkdir` and never removes a parent. `setMusicAlbumCompilation` becomes the second creator of rename work, the job stays the one place that renames a library folder, and the fourth exception's compilation-switch case runs after that move. MINOR: a widened exception. |
 | 1.22.1 | 2026-12-17 | Article XII's fifth exception, Check only, ratified alongside `172-music-disc-upload` (spec Amendment 0.2.0, item 4): the list of entry points that create clean items now also names `161`'s `setMusicAlbumDiscYoutubePlaylist`, `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload` closed by `finishMusicAlbumUpload`. The first three already created items and were missing from the list; the fourth is new. No new kind of library deletion, and the exception's text is unchanged. PATCH. |
+| 1.22.2 | 2026-12-17 | Article XII's fourth exception, Check only, ratified alongside `173-music-track-edit` (NFR-2): the list of paths that create retag items now also names `169`'s `setMusicReadableNames`, which already did and was missing, and `173`'s `setMusicTrackDetails`, which is new. Both refuse a non-owner and owe a retag only for a filed, non-adopted track whose tags change. No new kind of in-place library write, and the exception's text is unchanged. PATCH. |
