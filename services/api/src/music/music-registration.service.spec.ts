@@ -751,6 +751,85 @@ describe('MusicRegistrationService', () => {
     );
   });
 
+  // Spec 142, REQ-8: Apple gives some Various Artists albums an artist id its own lookup does not resolve
+  describe('an Apple collection whose artist the catalog cannot look up', () => {
+    const appleAlbum = (artistName: string) => ({
+      source: 'ITUNES',
+      sourceId: '254632798',
+      sourceUrl: null,
+      mbid: null,
+      editionMbid: null,
+      title: 'Transformers: The Movie (Original Motion Picture Soundtrack)',
+      primaryType: 'Album',
+      secondaryTypes: ['Compilation'],
+      firstReleaseDate: '1986-08-08',
+      barcode: null,
+      coverUrl: null,
+      coverOriginalUrl: null,
+      genres: [],
+      artistName,
+      artistSourceId: '80204262',
+      compilation: true,
+      tracks: [
+        {
+          recordingMbid: null,
+          discNumber: 1,
+          position: 1,
+          title: 'Autobot/Decepticon Battle',
+          durationMs: 1000,
+          artistCredit: 'Vince DiCola',
+          artistMbids: [],
+          artists: [],
+          recordingDisambiguation: null,
+        },
+      ],
+    });
+
+    beforeEach(() => {
+      prisma.musicAlbum.create.mockResolvedValue({ id: 300 });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        ...ARTIST_ROW,
+        secondaryTypes: [],
+        enrichedFrom: [],
+        firstReleaseDate: '1986-08-08',
+      });
+    });
+
+    it('registers the artist from the album when Apple does not know the id', async () => {
+      catalog.album.mockResolvedValue(appleAlbum('Various Artists'));
+      catalog.artist.mockRejectedValue(itunesError('not_found'));
+
+      await service.registerAppleCollection('254632798', 'US', 'user-a');
+
+      expect(prisma.musicArtist.create.mock.calls[0][0].data.name).toBe(
+        'Various Artists',
+      );
+      expect(prisma.musicAlbum.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('still refuses when the album names no artist to fall back on', async () => {
+      catalog.album.mockResolvedValue(appleAlbum(' '));
+      catalog.artist.mockRejectedValue(itunesError('not_found'));
+
+      await expect(
+        service.registerAppleCollection('254632798', 'US', 'user-a'),
+      ).rejects.toBeDefined();
+
+      expect(prisma.musicAlbum.create).not.toHaveBeenCalled();
+    });
+
+    it('does not hide an unavailable catalog behind the fallback', async () => {
+      catalog.album.mockResolvedValue(appleAlbum('Various Artists'));
+      catalog.artist.mockRejectedValue(itunesError('unavailable'));
+
+      await expect(
+        service.registerAppleCollection('254632798', 'US', 'user-a'),
+      ).rejects.toBeDefined();
+
+      expect(prisma.musicArtist.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('addArtist on an already-synced artist', () => {
     it('links the caller to its music albums only and starts no fetch', async () => {
       prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
