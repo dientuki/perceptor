@@ -1,11 +1,11 @@
 ---
 title: Edit a music track's title and artists by hand
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-17
 last_updated: 2026-12-17
 status: Approved         # Draft | Approved | Implemented | Superseded
-services: [api, web]
+services: [api, web, worker]
 ---
 
 # SPEC: Edit a music track's title and artists by hand (`spec.md`)
@@ -100,11 +100,19 @@ pipeline table.
       compilation-only for catalog links. Wherever a track has a hand list, its hand entries replace
       its catalog links in both places: an artist removed by hand from every track of an owned album
       stops being listed through that album.
-- [ ] **REQ-11 (Already filed: tags, never paths)**: A file Perceptor already filed keeps its name
-      and folder; nothing is renamed (constitution Article XII). Saving or resetting a track that
-      holds a filed, not adopted, file sets the album's owed-retag mark (`154`, as `169` REQ-9
-      does), so its tags follow once the album is idle. Only what is filed afterwards uses the new
-      title in its file name. An adopted file is never touched (`128`).
+- [ ] **REQ-11 (Already filed: tags, and the file's name follows the title)**: Saving or resetting
+      a track that holds a filed, not adopted, file sets the album's owed-retag mark (`154`, as
+      `169` REQ-9 does), so its tags follow once the album is idle. When the save or reset changes
+      the track's effective title, the same pass also renames that file, inside its own folder and
+      keeping its extension, to the name filing would give it now: the track-number prefix the file
+      already has, then the new title, cleaned by the same rules as every filed name (the films'
+      rule plus `#`, and the same length cap). A change of artists alone renames nothing. The
+      rename never replaces an existing path: when the target name is taken, or equals the current
+      one, the file keeps its name, its tags still follow and nothing is reported as an error. The
+      track's stored path follows the rename in the same write that records it, so the album page,
+      the device folders (`156`) and the next clean find the file. The album folder and every other
+      file are untouched. An adopted file is never touched (`128`). What is filed afterwards uses
+      the new title in its name, as before. (Amended in 0.2.0: 0.1.0 kept the name.)
 - [ ] **REQ-12 (Same refusals as a hand title)**: Saving or resetting is refused while the album has
       a clean, retag, edition switch or folder rename running, with the refusal `144`'s
       `setMusicAlbumTitle` gives. Opening the modal and searching artists are never refused.
@@ -117,6 +125,13 @@ pipeline table.
       writers names `173`'s save and reset. The same PATCH names `169`'s `setMusicReadableNames`,
       which already sets the mark and is missing from that list. No new kind of library write, so
       the exception's text is unchanged.
+- [ ] **NFR-2b (Constitution, Article XII, MINOR)**: Article XII's seventh exception, which says
+      track file names never change, is widened: one filed, not adopted, track file may be renamed
+      inside its own folder, only by an owner's title save or reset, with one `rename` that never
+      replaces a path and never crosses filesystems, after checking that the source is a regular
+      file and not a link and that source and target resolve inside the album's library folder.
+      The fourth exception's Check names `setMusicTrackDetails` as the creator of that rename work.
+      This is constitution 1.23.0 (MINOR); NFR-2's PATCH 1.22.2 is already in.
 - [ ] **NFR-3 (Search cost)**: REQ-3's search is one database query per request, behind the same
       authentication as every music query. `web` waits 250 ms after the last keystroke and does not
       search under 2 characters.
@@ -126,7 +141,8 @@ pipeline table.
       and deduplicates entries, an album removal keeps a hand-named artist row), REQ-11 (the mark is
       set only for a filed, not adopted, track), REQ-9 (the first hand entry's catalog name reaches `artistName`/`trackArtistName`) and REQ-10 (a
       non-compilation album appears under a hand-named artist's "Aparece en" and a removed one
-      stops listing).
+      stops listing), and REQ-11's name rule (the prefix is kept, the characters are cleaned as
+      filing cleans them, a taken or equal target keeps the name, an adopted file is never renamed).
 
 ## GraphQL Contract Delta
 
@@ -197,11 +213,37 @@ type Mutation {
 A save is all or nothing: on any refusal, neither the title nor the artists changed. If
 `not_found` was the error, the modal closes and the page refreshes.
 
+### Amendment 0.2.0 delta (REQ-11)
+
+```graphql
+type MusicRetagItemDetails {
+  """
+  The track's new path relative to `outputRoot`, same folder and extension, or null to keep the
+  name (173 REQ-11). The worker renames after the tags are written.
+  """
+  renameTo: String
+}
+
+type Mutation {
+  """
+  `renamedTo` is the relative path the file holds when the item finished: the new one after a
+  rename, null when the name was kept (173 REQ-11).
+  """
+  musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String, renamedTo: String): Boolean!
+}
+```
+
+`api` stores `MusicTrack.filePath` from `renamedTo` when it is set. A rename that fails or is
+refused (the target exists, a link, outside the folder) finishes the item as a success with
+`renamedTo` null and the tags written; no new error key.
+
 ## Data Model Changes
 
 | Model | Change | Nullable / default | Backfill needed? |
 | :-- | :-- | :-- | :-- |
 | `MusicTrackArtistOverride` (**new**, `music_track_artist_overrides`) | `id`, `trackId` → `MusicTrack` (cascade), `position Int`, `artistId Int?` → `MusicArtist` (cascade), `name String? @db.VarChar(512)`; unique `(trackId, position)`, index on `artistId`. A track has hand artists exactly while it has rows here | `artistId` or `name`, exactly one set | No |
+
+| `MusicTrack.fileRenameOwed` (**new**, 0.2.0) | `Boolean`; true from a title save or reset on a filed, not adopted, track until the retag item that renames its file finishes | default `false` | No |
 
 `MusicTrack.titleOverride` (`169`) is reused unchanged.
 
@@ -218,8 +260,8 @@ A save is all or nothing: on any refusal, neither the title nor the artists chan
 - [ ] **AC-4**: Changing track 19's title to `Idea (TV Size)` and saving shows it, with `Idea (TVsize)`
       smaller under it, and `titleEdited: true`.
 - [ ] **AC-5**: Given track 19 already filed, saving marks the album for a retag. Once the retag
-      runs, the file's `TITLE`, `ARTIST` and `ARTISTS` tags read the hand values and its path is
-      unchanged.
+      runs, the file's `TITLE`, `ARTIST` and `ARTISTS` tags read the hand values. When only the
+      artists changed, its path is unchanged.
 - [ ] **AC-6**: "Actualizar discografía" (`145`) and "Volver a buscar en MusicBrainz" (`148`) leave
       track 19's hand title and artists as saved.
 - [ ] **AC-7**: "Volver al original" shows the catalog title and credit again, with `titleEdited`
@@ -237,6 +279,13 @@ A save is all or nothing: on any refusal, neither the title nor the artists chan
 - [ ] **AC-12 (failure)**: `setMusicTrackDetails` sent through GraphQL with `artists: []`, with an
       `artistId` that does not exist, or by a user who does not own the album, is refused with its
       key, and nothing changed.
+- [ ] **AC-13**: Given track 19 filed as `19 Idea.opus`, changing its title to `Idea: Opening/TV`
+      and saving renames it, once the album is idle, to a name with the unsafe characters cleaned as
+      filing cleans them (for example `19 Idea OpeningTV.opus`), in the same folder. The album
+      page, the file's `TITLE` tag and the stored path all agree, and a phone folder (`156`) still
+      lists it.
+- [ ] **AC-14 (failure)**: With a file already named as the target, or an adopted file, saving the
+      title keeps the file's name and still rewrites its tags; no file is replaced or lost.
 
 ## Out of Scope
 
@@ -245,9 +294,21 @@ A save is all or nothing: on any refusal, neither the title nor the artists chan
   later spec can add catalog search to the same modal.
 - **Editing several tracks at once.** One track per modal. `169`'s table remains the bulk path for
   Japanese names.
-- **Renaming files or folders already filed.** Tags only (REQ-11), as in `169`.
+- **Renaming an album folder, or a file because only the artists changed.** REQ-11 renames a track
+  file only for a title change; an album's folder changes only through `144`'s and `171`'s own paths.
 - **Editing the album artist.** The album's own artist decides its library folder. Changing it would
   move folders, which needs its own Article XII exception.
 - **Editing an artist's name from this modal.** An artist's readable name stays `169`'s, on the
   artist row, for every user.
 - **Other track fields** (number, disc, duration, MusicBrainz recording). The catalog decides them.
+
+## Amendments
+
+### 0.2.0 — 2026-12-17
+
+The owner asked that a title change also rename the filed file, keeping the character cleaning.
+REQ-11 changes from "tags only" to "tags, and the name follows the title". This needs a widened
+Article XII exception (NFR-2b), the `worker` (the retag item gains `renameTo`, the finish report
+gains `renamedTo`), AC-13 and AC-14, and a new plan and tasks. The spec is back to Draft until
+re-approved (Article VIII); `plan.md`, `api/plan.md`, `web/plan.md` and `tasks.md` need updating and
+a `worker/plan.md` is new.

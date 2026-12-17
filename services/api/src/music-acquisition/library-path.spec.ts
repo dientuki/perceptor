@@ -3,6 +3,7 @@ import {
   heldPrefixes,
   MusicLibraryLayout,
   padWidthFor,
+  renamedStem,
   safeSegment,
   trackStem,
 } from './library-path';
@@ -324,6 +325,36 @@ describe('library-path', () => {
       });
       expect(stem.startsWith('2-09 - ')).toBe(true);
       expect(bytes(stem) + 8).toBeLessThanOrEqual(255);
+    });
+  });
+  // Spec 173, REQ-11
+  describe('renamedStem', () => {
+    const prefixes = ['19 '];
+
+    it('cleans the title as filing does and keeps the held prefix', () => {
+      expect(renamedStem('19 Idea', 'Idea: Opening/TV #2', prefixes)).toBe(
+        '19 Idea OpeningTV 2',
+      );
+    });
+
+    it('keeps the disc folder of a disc_folders stem', () => {
+      expect(renamedStem('Disc 2/05 - Old', 'New', ['05 - '])).toBe(
+        'Disc 2/05 - New',
+      );
+    });
+
+    it('applies the filing length cap to the title', () => {
+      const out = renamedStem('19 Idea', 'ñ'.repeat(200), prefixes)!;
+      expect(bytes(`${out}.opus`)).toBeLessThanOrEqual(255);
+      expect(out.startsWith('19 ')).toBe(true);
+    });
+
+    it('returns null when the cleaned name equals the current stem', () => {
+      expect(renamedStem('19 Idea', 'Idea?', prefixes)).toBeNull();
+    });
+
+    it('returns null for a renumbered track whose stem no longer starts with a held prefix', () => {
+      expect(renamedStem('07 Idea', 'Other', prefixes)).toBeNull();
     });
   });
 });

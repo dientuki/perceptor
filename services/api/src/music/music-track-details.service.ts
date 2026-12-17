@@ -117,7 +117,12 @@ export class MusicTrackDetailsService {
 
       const current = await tx.musicTrack.findUniqueOrThrow({
         where: { id: track.id },
-        select: { titleOverride: true, filePath: true, fileAdopted: true },
+        select: {
+          titleOverride: true,
+          title: true,
+          filePath: true,
+          fileAdopted: true,
+        },
       });
       const handRows = await tx.musicTrackArtistOverride.findMany({
         where: { trackId: track.id },
@@ -140,9 +145,20 @@ export class MusicTrackDetailsService {
       const titleChanged = current.titleOverride !== titleOverride;
       const artistsChanged = !sameEntries(handRows, entries ?? []);
       if (titleChanged) {
+        // Spec 173, REQ-11
+        const effectiveChanged =
+          (current.titleOverride ?? current.title) !==
+          (titleOverride ?? current.title);
         await tx.musicTrack.update({
           where: { id: track.id },
-          data: { titleOverride },
+          data: {
+            titleOverride,
+            ...(effectiveChanged &&
+            current.filePath !== null &&
+            !current.fileAdopted
+              ? { fileRenameOwed: true }
+              : {}),
+          },
         });
       }
       if (artistsChanged) {

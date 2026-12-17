@@ -146,3 +146,41 @@ soundtrack with a filed track, and a second artist registered by another user:
 9. AC-7: "Volver al original" restores both values and owes a retag; AC-10's listings are gone.
 10. AC-9/AC-12: save during a retag, and send `setMusicTrackDetails` by hand with `artists: []`,
     with an unknown `artistId` and as a non-owner. Each is refused and changes nothing.
+
+## Amendment 0.2.0 — the file's name follows the title (spec REQ-11, NFR-2b, AC-13, AC-14)
+
+**Approach.** The rename rides the retag item that already exists, so there is no new queue, job or
+mark on the album. `setMusicTrackDetails` sets `MusicTrack.fileRenameOwed` beside `oweRetag` when the
+effective title changed on a filed, not adopted, track. When the retag item is claimed, `api` computes
+`renameTo` (the file's own number prefix, found with `heldPrefixes`, plus the new title through
+`safeSegment`, same folder, same extension) and sends it with the item. The `worker` writes the tags,
+verifies the audio hash, then renames, and reports `renamedTo`. `api` stores the new `filePath`,
+clears the flag and owes a device rebuild. Rejected alternative: a separate `music-track-rename` job
+(a second queue item per track, a second claim/finish protocol, two writes to race the retag).
+
+**Order.** `api` first (migration, name helper, claim, finish, SDL), then `worker`; the `worker`
+cannot be checked off before `api` serves `renameTo`. `web` is untouched. The constitution MINOR
+(1.23.0) lands with the `api` task that produces the SDL, before the `worker` writes.
+
+**Contract Freeze.** `MusicRetagItemDetails.renameTo` and `musicRetagItemFinished(…, renamedTo)` are
+frozen as in spec § Amendment 0.2.0 delta. Do not add a new error key: a refused rename finishes the
+item as a success with `renamedTo` null.
+
+**Migration.** One column, `MusicTrack.fileRenameOwed Boolean @default(false)`; no backfill, a track
+saved before 0.2.0 never renames.
+
+**Risks (silent).**
+- The worker renames, then dies before reporting: `api` still holds the old path and the next claim
+  reads the file as missing. Mitigation: when the source is missing and `renameTo` exists as a regular
+  file, the worker continues from it and reports `renamedTo` (as the album rename's `done` case does).
+- A renamed file leaves a device folder pointing at the old name until its rebuild: `api` owes the
+  rebuild in the same call that stores the new path.
+- A title that cleans to the current stem, or a taken target, must finish as success with no rename and
+  must still clear `fileRenameOwed`, or every later retag recomputes it.
+- The track-number prefix may differ from the stem's (a renumbered track): when the stem does not start
+  with a held prefix, send no rename.
+
+**Verification.** `bin/npm worker run test` and `bin/cli worker npx --no -- tsc --noEmit` join the api
+gate; the manual pass adds AC-13 (title with `:` and `/` on a filed track in `Music-dev`) and AC-14 (a
+taken target name, an adopted file).
+

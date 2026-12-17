@@ -5465,4 +5465,11 @@ Full SDL and error table: `docs/spec/features/173-music-track-edit/spec.md` § G
   `error.music.not_found`, and the modal closes and the page refreshes.
 - Frozen points: every matcher keeps the catalog value; the YouTube match uses the first hand
   entry's catalog name inside the unchanged `MusicTrackDownloadDetails` payload, so `music` and
-  `worker` read nothing new. A filed file gets its tags through the owed retag and is never renamed.
+  `worker` read nothing new. A filed file gets its tags through the owed retag.
+- Amendment 0.2.0: a title change on a filed, not adopted, track also renames its file (constitution
+  1.23.0). `MusicRetagItemDetails.renameTo: String` (nullable, the full relative path `api` computed;
+  null when no rename is owed) is read by the `worker`'s `music-retag` job, and
+  `musicRetagItemFinished(id, outcome, reasonKey, renamedTo: String)` takes the path the file holds
+  after (null or absent when it kept its name). A refused rename (taken target, link, other folder)
+  finishes as a success with `renamedTo` null; there is no new error key. `MusicTrack.filePath`
+  follows the rename.

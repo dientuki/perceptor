@@ -267,6 +267,34 @@ describe('MusicTrackDetailsService', () => {
     });
   });
 
+  // Spec 173, REQ-11
+  describe('file rename owed', () => {
+    it('is owed for a filed, non-adopted track whose effective title changed', async () => {
+      const { t } = setup({ filePath: 'a.flac' });
+      await service.save(t.id, 'Changed', null, 'owner');
+      expect(t.fileRenameOwed).toBe(true);
+    });
+
+    it('is owed on a reset that returns the catalog title', async () => {
+      const { t } = setup({ filePath: 'a.flac', titleOverride: 'Hand' });
+      await service.save(t.id, '', null, 'owner');
+      expect(t.fileRenameOwed).toBe(true);
+    });
+
+    it('is not owed for an artists-only change, an adopted file or an unfiled track', async () => {
+      const one = artist({ name: 'One' });
+      const filed = setup({ filePath: 'a.flac' });
+      await service.save(filed.t.id, null, [{ artistId: one.id }], 'owner');
+      const adopted = setup({ filePath: 'b.flac', fileAdopted: true });
+      await service.save(adopted.t.id, 'Changed', null, 'owner');
+      const unfiled = setup();
+      await service.save(unfiled.t.id, 'Changed', null, 'owner');
+      expect(
+        [filed.t, adopted.t, unfiled.t].map((row) => row.fileRenameOwed),
+      ).toEqual([undefined, undefined, undefined]);
+    });
+  });
+
   describe('device rebuild', () => {
     it('is owed only when the artist ids changed', async () => {
       const { a, t } = setup();

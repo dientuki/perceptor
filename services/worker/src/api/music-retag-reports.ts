@@ -10,6 +10,7 @@ export interface MusicRetagItemDetails {
   coverSize: number;
   coverQuality: number;
   coverOnly: boolean;
+  renameTo?: string | null;
   tags: MusicFileTags;
 }
 
@@ -28,6 +29,7 @@ export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
           coverSize
           coverQuality
           coverOnly
+          renameTo
           tags {
             title
             artist
@@ -81,18 +83,19 @@ export function musicRetagItemStarted(id: number): Promise<boolean> {
   });
 }
 
-// Spec 144, REQ-9 REQ-10
+// Spec 144, REQ-9 REQ-10; Spec 173, REQ-11
 export function musicRetagItemFinished(
   id: number,
   outcome: MusicRetagOutcome,
   reasonKey: string | null,
+  renamedTo: string | null = null,
 ): Promise<boolean> {
   return deliverReport(`musicRetagItemFinished(${id})`, async () => {
     const data = await fetchGraphQL<{ musicRetagItemFinished: boolean }>(
-      `mutation ($id: Int!, $outcome: MusicRetagOutcome!, $reasonKey: String) {
-        musicRetagItemFinished(id: $id, outcome: $outcome, reasonKey: $reasonKey)
+      `mutation ($id: Int!, $outcome: MusicRetagOutcome!, $reasonKey: String, $renamedTo: String) {
+        musicRetagItemFinished(id: $id, outcome: $outcome, reasonKey: $reasonKey, renamedTo: $renamedTo)
       }`,
-      { id, outcome, reasonKey },
+      { id, outcome, reasonKey, renamedTo },
     );
     return data.musicRetagItemFinished;
   });

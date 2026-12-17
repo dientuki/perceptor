@@ -207,3 +207,33 @@ bin/cli api npx prisma migrate status
 ```
 
 All green, and `src/schema.gql` matching `../spec.md`'s delta.
+
+## Amendment 0.2.0 — steps for REQ-11 (the file's name follows the title)
+
+Files: `prisma/schema.prisma` and one migration `<ts>_music_track_file_rename_owed`;
+`src/music-acquisition/library-path.ts` (+ spec); `music-retag.service.ts` (+ spec);
+`music-retag.resolver.ts`; `entities` for `MusicRetagItemDetails`; `music/music-track-details.service.ts`
+(+ spec); `src/schema.gql`.
+
+14. Add `MusicTrack.fileRenameOwed Boolean @default(false)` and its migration.
+15. In `library-path.ts` add `renamedStem(currentStem, title, layout…)`: returns the new stem, or null
+    when no prefix from `heldPrefixes` starts `currentStem`, or the cleaned result equals the current
+    stem. It reuses `safeSegment` and the title budget exactly as `trackStem` does, so the character
+    cleaning is the filing one.
+16. In `music-track-details.service.ts`, inside the existing transaction, set `fileRenameOwed` true
+    when the effective title changed and the track has `filePath` and not `fileAdopted`.
+17. In `music-retag.service.ts` `claim()`: when `track.fileRenameOwed` and not adopted, compute
+    `renameTo` (dir + `renamedStem` + the file's extension) and return it in the details, else null.
+    The `MusicRetagItemDetails` entity and the resolver gain `renameTo`.
+18. `finished(id, outcome, reasonKey, renamedTo)`: validate `renamedTo` is in the file's own folder
+    with the same extension, then in one transaction update `filePath`, clear `fileRenameOwed`, and call
+    `oweDeviceRebuilds`. Clear the flag on every non-FAILED outcome, with or without a rename. The
+    mutation takes `renamedTo: String` optional.
+19. Regenerate `schema.gql`; it must match spec § Amendment 0.2.0 delta.
+
+Tests owed: `library-path.spec.ts` (cleaning of `: / #`, the length cap, prefix kept, equal stem null,
+renumbered stem null); `music-retag.service.spec.ts` (claim sends `renameTo` only when owed and not
+adopted; finish stores the path, clears the flag and owes a rebuild; a `renamedTo` outside the folder
+is ignored); `music-track-details.service.spec.ts` (the flag is set only for a filed, not adopted
+track whose title changed). Not owed: the resolver argument wiring.
+

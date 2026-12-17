@@ -1765,4 +1765,11 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   title or artists changed, `oweDeviceRebuilds` only when the artist ids changed. `writeEdition`/`155`
   delete the rows by cascade, the `168` merge repoints them (`moveTrackArtistOverrides`), and
   `dropUnheldArtist` counts them.
+- **File rename (0.2.0).** A title save or reset on a filed, non-adopted track also sets
+  `MusicTrack.fileRenameOwed`. `MusicRetagService.claim` then sends `renameTo` (built by
+  `renamedStem` in `music-acquisition/library-path.ts`, which keeps the held number prefix and
+  cleans the title as filing does, `: / #` deleted, length capped; null when equal or no prefix
+  matches), never for a cover-only item. `finished(…, renamedTo)` accepts only the same folder and
+  extension, stores `filePath`, clears the flag on every non-FAILED outcome and owes the device
+  rebuild in `settle`'s transaction. A refused rename is a success with `renamedTo` null.
 

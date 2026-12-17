@@ -38,7 +38,8 @@ vi.mock('../music/cover', async (importOriginal) => ({
 }));
 
 import { createHash } from 'node:crypto';
-import { appendFile, chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Job } from 'bullmq';
@@ -210,6 +211,88 @@ describe('handleMusicRetag', () => {
   it('discards a malformed payload', async () => {
     await handleMusicRetag(asJob({}));
     expect(h.item).not.toHaveBeenCalled();
+  });
+});
+
+// Spec 173, REQ-11 NFR-2b AC-13 AC-14
+describe('handleMusicRetag, rename', () => {
+  const NEW = 'Music/Beckett/Caller on the Line/01 Renamed.flac';
+
+  beforeEach(() => {
+    h.item.mockResolvedValue(details({ renameTo: NEW }));
+  });
+
+  it('renames only after the audio hash check passes and reports renamedTo', async () => {
+    hashes(MD5_A, MD5_A);
+    h.tags.mockImplementation(async () => {
+      expect(existsSync(file)).toBe(true);
+      expect(existsSync(join(library, NEW))).toBe(false);
+    });
+    await run();
+    expect(existsSync(file)).toBe(false);
+    expect(existsSync(join(library, NEW))).toBe(true);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW);
+  });
+
+  it('does not rename when the audio hash changed', async () => {
+    hashes(MD5_A, MD5_B);
+    await run();
+    expect(existsSync(file)).toBe(true);
+    expect(existsSync(join(library, NEW))).toBe(false);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_audio_changed');
+  });
+
+  it('does not rename in cover-only mode', async () => {
+    h.item.mockResolvedValue(details({ renameTo: NEW, coverOnly: true }));
+    h.cover.mockResolvedValue({ path: '/tmp/prepared.jpg', temporary: false });
+    h.extract.mockResolvedValue({ path: join(dir, 'e.jpg'), temporary: false, width: 1000, height: 1000 });
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(existsSync(file)).toBe(true);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+  });
+
+  it('reports success with no renamedTo when the target is taken', async () => {
+    await writeFile(join(library, NEW), 'someone else');
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(await readFile(join(library, NEW), 'utf8')).toBe('someone else');
+    expect(existsSync(file)).toBe(true);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+  });
+
+  it('reports success with no renamedTo when renameTo is in another folder', async () => {
+    h.item.mockResolvedValue(details({ renameTo: 'Music/Beckett/Elsewhere/01 Intro.flac' }));
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(existsSync(file)).toBe(true);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+  });
+
+  it('reports success with no renamedTo when the source is a link', async () => {
+    const outside = join(dir, 'outside.flac');
+    await writeFile(outside, BYTES);
+    await rm(file);
+    await symlink(outside, file);
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(existsSync(join(library, NEW))).toBe(false);
+    expect(h.finished).not.toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW);
+  });
+
+  it('recovers a rename done before a crash: retags the target and reports renamedTo', async () => {
+    await rename(file, join(library, NEW));
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(h.tags.mock.calls[0]![0].path).toBe(join(library, NEW));
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW);
+  });
+
+  it('reports MISSING when neither the source nor the target exists', async () => {
+    await rm(file);
+    await run();
+    expect(h.tags).not.toHaveBeenCalled();
+    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null);
   });
 });
 

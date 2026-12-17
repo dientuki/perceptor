@@ -133,3 +133,20 @@ export function trackStem(input: TrackStemInput): string {
 export function heldPrefixes(input: TrackNumberInput): string[] {
   return [numberPrefix(input).prefix];
 }
+
+// Spec 173, REQ-11
+export function renamedStem(
+  currentStem: string,
+  title: string,
+  prefixes: string[],
+): string | null {
+  const slash = currentStem.lastIndexOf('/');
+  const dir = currentStem.slice(0, slash + 1);
+  const base = currentStem.slice(slash + 1);
+  const prefix = prefixes.find((candidate) => base.startsWith(candidate));
+  if (prefix === undefined) return null;
+  const titleBudget =
+    MAX_SEGMENT_BYTES - EXTENSION_RESERVE_BYTES - utf8Bytes(prefix);
+  const next = `${dir}${prefix}${safeSegment(title, titleBudget)}`;
+  return next === currentStem ? null : next;
+}

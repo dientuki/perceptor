@@ -1078,6 +1078,8 @@ model MusicTrack {
   sourceTrackId           String?     @db.VarChar(64)
   // Spec 144, REQ-8
   fileAdopted             Boolean     @default(false)
+  // Spec 173, REQ-11
+  fileRenameOwed          Boolean     @default(false)
   // Spec 154, REQ-10
   creditedArtists         Json        @default("[]")
 

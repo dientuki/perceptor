@@ -121,6 +121,7 @@ export default function TrackList({
               <thead className="border-b border-gray-200 dark:border-gray-800">
                 <tr>
                   <th className={`${TH_CLASS} w-12`}>{t("position")}</th>
+                  <th className={`${TH_CLASS} w-px`} />
                   <th className={TH_CLASS}>{t("title")}</th>
                   <th className={`${TH_CLASS} w-36`}>
                     {tAcquisition("statusHeader")}
@@ -136,6 +137,10 @@ export default function TrackList({
                   <tr key={track.id}>
                     <td className="px-3 py-2 text-gray-500 tabular-nums dark:text-gray-400">
                       {track.position}
+                    </td>
+                    {/* Spec 173, REQ-1 */}
+                    <td className="px-1 py-2">
+                      {owned && <TrackEditButton track={track} />}
                     </td>
                     <td className="px-3 py-2 text-gray-800 dark:text-white/90">
                       {track.title}
@@ -188,7 +193,6 @@ export default function TrackList({
                     {owned && (
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap items-start justify-end gap-2">
-                          <TrackEditButton track={track} />
                           {canAcquire(track) && (
                             <TrackAcquireButton
                               trackId={track.id}

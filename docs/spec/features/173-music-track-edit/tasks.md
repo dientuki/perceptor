@@ -15,7 +15,7 @@ status: In Progress            # Draft | In Progress | Done
 | `[P]` | May run in parallel with the other `[P]` tasks in the same group. |
 | `→ Tnnn` | Blocked by that task. |
 
-`music` and `worker` are not touched (`plan.md` § Approach). Outside the dev stack, `api`'s
+`music` is not touched. `worker` joins in Group 5 (spec 0.2.0, REQ-11). Outside the dev stack, `api`'s
 typecheck and tests run from a throwaway `node:24-alpine` container as uid 1000, with
 `services/api` bind-mounted and `NODE_OPTIONS=--experimental-vm-modules` (memory
 `measuring-without-dev-stack`).
@@ -91,13 +91,13 @@ touches.
 The contract is frozen (`spec.md` Approved), so T010 can be written alongside Group 2. It cannot be
 checked off until T004 has produced the SDL.
 
-- [ ] **T010** `[web]` Retype `MusicTrack.artistsEdited`/`catalogArtists`, the input and the
+- [x] **T010** `[web]` Retype `MusicTrack.artistsEdited`/`catalogArtists`, the input and the
       result types in `src/types/music.ts`; extend `TRACK_FIELDS`; add
       `getMusicArtistChoicesAction` and `setMusicTrackDetailsAction` to `src/actions/music.ts`
       (`web/plan.md` steps 1–2) → T004.
       *Done when:* `bin/cli web npx --no -- tsc --noEmit` passes and the album page still renders
       with the extended `TRACK_FIELDS` (no GraphQL error in `docker compose logs web`).
-- [ ] **T011** `[web]` Write `TrackEditButton.tsx` and `TrackEditModal.tsx`, render the pencil
+- [x] **T011** `[web]` Write `TrackEditButton.tsx` and `TrackEditModal.tsx`, render the pencil
       first in `TrackList.tsx`'s owner cell, and add `music.trackEdit.*` plus the four
       `errors.music.*` keys to both catalogs (`web/plan.md` steps 3–5; spec REQ-1, REQ-2, REQ-6,
       § error table) → T010.
@@ -125,14 +125,55 @@ checked off until T004 has produced the SDL.
       (`track-credits.ts`, `music-track-details.*`, `TrackEditModal`) → T009, T011.
       *Done when:* the three files mention `173` where its modules live.
 - [ ] **T015** `[docs]` Manual pass on the dev stack, `plan.md` § Verification steps 1–10, which
-      reaches AC-1 through AC-12 → T009, T011.
+      reaches AC-1 through AC-14, with AC-13 and AC-14 on a filed track in `Music-dev`
+      → T009, T011, T019.
       *Done when:* each step's observation is recorded against its AC in `spec.md`. Any AC left
       unseen carries its blocker (for example "needs a linked phone" for AC-8) instead of a tick.
 - [ ] **T016** `[docs]` Walk `spec.md`'s acceptance criteria, tick each one seen in T015, set
-      `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md` and `web/plan.md`, set this
-      file to `Done`, and add a `docs/spec/history.md` entry → T012, T013, T014, T015.
+      `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md`, `web/plan.md` and
+      `worker/plan.md`, set this
+      file to `Done`, and add a `docs/spec/history.md` entry → T012–T015, T020, T021, T022.
       *Done when:* those files carry the statuses, and `bin/pending-acs --check` is clean after
       `bin/pending-acs`.
+
+### Group 5 — Amendment 0.2.0: the file's name follows the title
+
+Added after spec 0.2.0 (REQ-11, NFR-2b, AC-13, AC-14). Groups 1–4 above are unchanged.
+
+- [x] **T017** `[api]` Add `MusicTrack.fileRenameOwed Boolean @default(false)` with its migration
+      `<ts>_music_track_file_rename_owed`, and `renamedStem` in `src/music-acquisition/library-path.ts`
+      with its spec cases (`api/plan.md` Amendment steps 14–15).
+      *Done when:* `prisma migrate status` is clean, `tsc --noEmit` passes, and the `library-path`
+      spec shows `: / #` cleaned as filing cleans them, the length cap, the prefix kept, and null for
+      an equal or renumbered stem.
+- [x] **T018** `[api]` Set the flag in `music-track-details.service.ts`, send `renameTo` from
+      `MusicRetagService.claim`, take `renamedTo` in `finished` (store `filePath`, clear the flag, owe
+      the device rebuild in one transaction), add the entity and resolver fields, and regenerate
+      `schema.gql` (`api/plan.md` steps 16–19) → T017.
+      *Done when:* the three specs the plan names pass (flag only for a filed, not adopted track
+      whose title changed; `renameTo` only when owed; finish stores the path, clears the flag, owes
+      the rebuild and ignores a path outside the folder), and `schema.gql` matches spec §
+      Amendment 0.2.0 delta.
+- [x] **T019** `[worker]` Write `src/music/track-rename.ts` and its spec, extend
+      `music-retag-reports.ts` and `music-retag.job.ts` (`worker/plan.md` steps 1–4) → T018.
+      *Done when:* `bin/cli worker npx --no -- tsc --noEmit`, `bin/npm worker run test` and
+      `bin/comments worker` are green, and the specs show a rename only after the audio hash check,
+      a refusal (link, other folder, taken target) reporting success with no `renamedTo`, and the
+      crash-recovery case.
+- [x] **T020** `[docs] [P]` Constitution 1.23.0 (MINOR; spec NFR-2b): widen Article XII's seventh
+      exception so one filed, not adopted, track file may be renamed inside its own folder by an
+      owner's title save or reset, and replace "Track file names never change" accordingly. Add the
+      checks and a changelog row → T018.
+      *Done when:* `docs/constitution.md` carries 1.23.0, the widened text and the row.
+- [x] **T021** `[docs] [P]` Add the 0.2.0 delta (`MusicRetagItemDetails.renameTo`,
+      `musicRetagItemFinished(…, renamedTo)`, and that a refused rename is a success) to the 173
+      section of `docs/spec/graphql-contract.md` → T018.
+      *Done when:* the section matches spec § Amendment 0.2.0 delta.
+- [x] **T022** `[docs]` Update `services/worker/CLAUDE.md` (the retag job renames after the hash
+      check), `services/api/CLAUDE.md` (`fileRenameOwed`, `renamedStem`, claim and finish) and the
+      root `CLAUDE.md`'s `173` text and its Transcode cell (a title change renames the file) → T019.
+      *Done when:* the three files describe the rename, and the old "never a rename" for a hand title
+      no longer appears under `173`.
 
 ## Blocked
 

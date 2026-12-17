@@ -96,10 +96,17 @@ export class MusicRetagResolver {
     outcome: MusicRetagOutcome,
     @Args('reasonKey', { type: () => String, nullable: true })
     reasonKey: string | null | undefined,
+    @Args('renamedTo', {
+      type: () => String,
+      nullable: true,
+      description:
+        '`renamedTo` is the relative path the file holds when the item finished: the new one after a\nrename, null when the name was kept (173 REQ-11).',
+    })
+    renamedTo: string | null | undefined,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<boolean> {
     requireService(principal);
-    return this.retags.finished(id, outcome, reasonKey ?? null);
+    return this.retags.finished(id, outcome, reasonKey ?? null, renamedTo ?? null);
   }
 
   // Spec 144, REQ-19 NFR-8

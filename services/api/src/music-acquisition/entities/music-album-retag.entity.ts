@@ -192,4 +192,12 @@ export class MusicRetagItemDetails {
       'True: write only the cover; `tags` is ignored and every existing tag is kept (REQ-6).\nFor a cover-only item `coverPath` is always null; the worker asks for one with\n`stageMusicRetagCover` only when it needs it (REQ-7).',
   })
   coverOnly: boolean;
+
+  // Spec 173, REQ-11
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The track's new path relative to `outputRoot`, same folder and extension, or null to keep the\nname (173 REQ-11). The worker renames after the tags are written.",
+  })
+  renameTo: string | null;
 }

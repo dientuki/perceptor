@@ -1,6 +1,6 @@
 ---
 title: Perceptor Constitution
-version: 1.22.2
+version: 1.23.0
 ratified_at: 2026-08-09
 last_amended: 2026-12-17
 ---
@@ -362,9 +362,16 @@ A seventh, the only rename of a library folder:
    parent directory with one `mkdir`, and never removes a parent, even an emptied one. It never replaces an existing path, never crosses filesystems (an `EXDEV` is
    a failure, never a copy), and no file inside is copied, opened, written or deleted: every file
    keeps its bytes and its inode. Everything in the folder goes with it, adopted files included,
-   because they change only the name or the parent of the folder that holds them. Track file names
-   never change, and an album never moves to another parent folder except in the compilation
-   switch's case.
+   because they change only the name or the parent of the folder that holds them. An album never
+   moves to another parent folder except in the compilation switch's case, and a track file's name
+   changes only in the one case below.
+
+   **One filed track file may be renamed** (`173-music-track-edit` v0.2.0), only when an owner
+   saves or resets that track's title. It is one `rename` of that one file, inside its own folder,
+   to the same name with the same number prefix and extension and the cleaned new title. It never
+   replaces an existing path, never crosses filesystems (an `EXDEV` keeps the old name), never
+   touches an adopted file, and runs only after the file's tags are written and its audio packets
+   are verified unchanged. A refused rename keeps the old name and is not an error.
 
    Unlike the third and fourth exceptions, this write is atomic: the folder exists under exactly
    one of its two names at every instant. Before renaming, the worker checks that the source is a
@@ -466,7 +473,11 @@ The sixth exception has three checks:
 The seventh exception has three checks:
 
 - rename work is created only by `setMusicAlbumTitle` and `setMusicAlbumCompilation`, which refuse
-  a caller who does not own the album;
+  a caller who does not own the album, and, for a track file, only by `setMusicTrackDetails`, which
+  refuses a non-owner and marks only a filed, not adopted, track;
+- the worker renames a track file only in `music-retag.job.ts` through `track-rename.ts`, after the
+  audio hash check, and its tests run against a real `mkdtemp` tree and fail when it replaces an
+  existing target, follows a symbolic link, or leaves the file's folder or extension;
 - `grep -rn "rename(" services/worker/src --include=*.ts` finds a rename of a directory under the
   library root only in `music-album-rename.job.ts`; every other `rename` there moves a file, never
   a directory (a delivery into the library, a scratch file renamed into place, or the first
@@ -544,3 +555,4 @@ reads directly.
 | 1.22.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `171-music-compilation-folder-move` (NFR-1): an owner's compilation switch may also rename a music album's library folder to a different parent, only between `music_compilations_folder` and the album artist's folder (both direct children of the music folder), keeping the folder's own name. Still one directory `rename`, never replacing a path, never across filesystems, no file inside touched; it may create the missing parent with one `mkdir` and never removes a parent. `setMusicAlbumCompilation` becomes the second creator of rename work, the job stays the one place that renames a library folder, and the fourth exception's compilation-switch case runs after that move. MINOR: a widened exception. |
 | 1.22.1 | 2026-12-17 | Article XII's fifth exception, Check only, ratified alongside `172-music-disc-upload` (spec Amendment 0.2.0, item 4): the list of entry points that create clean items now also names `161`'s `setMusicAlbumDiscYoutubePlaylist`, `170`'s `startMusicTrackUpload` and `setMusicTrackYoutube`, and `172`'s `startMusicDiscUpload` closed by `finishMusicAlbumUpload`. The first three already created items and were missing from the list; the fourth is new. No new kind of library deletion, and the exception's text is unchanged. PATCH. |
 | 1.22.2 | 2026-12-17 | Article XII's fourth exception, Check only, ratified alongside `173-music-track-edit` (NFR-2): the list of paths that create retag items now also names `169`'s `setMusicReadableNames`, which already did and was missing, and `173`'s `setMusicTrackDetails`, which is new. Both refuse a non-owner and owe a retag only for a filed, non-adopted track whose tags change. No new kind of in-place library write, and the exception's text is unchanged. PATCH. |
+| 1.23.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `173-music-track-edit` v0.2.0 (NFR-2b): an owner's save or reset of a music track's title may rename that one filed, not adopted, track file inside its own folder, keeping its number prefix and extension, after the tags are written and the audio verified unchanged, never replacing a path and never across filesystems. This replaces "track file names never change". The exception gains two checks. MINOR: a widened exception. |

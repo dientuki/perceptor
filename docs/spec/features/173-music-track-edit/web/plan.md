@@ -134,3 +134,8 @@ bin/comments web
 
 All green, and the manual pass in `../plan.md` § Verification steps 1–3, 9 and 10 seen in the
 browser.
+
+## Amendment 0.2.0
+
+No change. REQ-11's rename is entirely `api` and `worker`; the modal and its copy are untouched, and
+the album page already reads `filePath`-independent fields.

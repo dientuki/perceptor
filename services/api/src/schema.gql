@@ -961,6 +961,12 @@ type MusicRetagItemDetails {
   `stageMusicRetagCover` only when it needs it (REQ-7).
   """
   coverOnly: Boolean!
+
+  """
+  The track's new path relative to `outputRoot`, same folder and extension, or null to keep the
+  name (173 REQ-11). The worker renames after the tags are written.
+  """
+  renameTo: String
 }
 
 type MusicCoverRework {
@@ -2818,7 +2824,17 @@ type Mutation {
   """
   stageMusicRetagCover(id: Int!): String
   musicRetagItemStarted(id: Int!): Boolean!
-  musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
+  musicRetagItemFinished(
+    id: Int!
+    outcome: MusicRetagOutcome!
+    reasonKey: String
+
+    """
+    `renamedTo` is the relative path the file holds when the item finished: the new one after a
+    rename, null when the name was kept (173 REQ-11).
+    """
+    renamedTo: String
+  ): Boolean!
   musicAlbumRenamed(retagId: Int!, outcome: MusicAlbumRenameOutcome!, reasonKey: String): Boolean!
 
   """
