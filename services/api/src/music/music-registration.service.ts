@@ -536,7 +536,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     return this.loadAlbum(id);
   }
 
-  // Spec 142, REQ-8: Apple may give an album an artist id its own lookup does not resolve
+  // Spec 142, REQ-8
   private async appleArtistOf(
     detail: CatalogAlbumDetail,
     priority?: RequestPriority,
