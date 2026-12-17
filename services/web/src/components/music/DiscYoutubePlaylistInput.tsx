@@ -2,7 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useEffect, useState, useTransition } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useState,
+  useTransition,
+} from "react";
 import {
   confirmMusicAlbumDiscVideoDurationsAction,
   dismissMusicAlbumDiscYoutubePlaylistAction,
@@ -25,6 +31,7 @@ type Props = {
   albumId: string;
   discNumber: number;
   playlist: MusicAlbumDiscYoutubePlaylist | null;
+  leading?: ReactNode;
 };
 
 type PendingReplace = { files: number; inFlight: boolean };
@@ -37,6 +44,7 @@ export default function DiscYoutubePlaylistInput({
   albumId,
   discNumber,
   playlist,
+  leading,
 }: Props) {
   const t = useTranslations("music.discPlaylist");
   const tErrors = useTranslations("errors");
@@ -280,13 +288,11 @@ export default function DiscYoutubePlaylistInput({
   return (
     <div className="space-y-2">
       <form onSubmit={handleSubmit} className="space-y-2">
-        <label
-          htmlFor={inputId}
-          className="sr-only"
-        >
+        <label htmlFor={inputId} className="sr-only">
           {t("label")}
         </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {leading}
           <input
             id={inputId}
             type="url"
