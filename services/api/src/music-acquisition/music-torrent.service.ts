@@ -1916,8 +1916,7 @@ export class MusicTorrentService implements OnApplicationBootstrap {
       await this.titleStatus.recomputeMusicAlbum(albumId);
   }
 
-  // Spec 131, REQ-6: a magnet waits stopped for its file selection, so the
-  // metadata check runs often rather than once a minute.
+  // Spec 131, REQ-6
   @Interval(5000)
   async pollPendingMetadata(): Promise<void> {
     if (this.ticking) return;
