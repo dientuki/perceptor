@@ -1507,6 +1507,14 @@ Two pure files build the tag values:
   one reader for display and library writes (`toMusicAlbum`, library view, calendar, `/downloads`, the tag
   builder, `MusicLibraryPathsService.folderFor`). Every catalog reader keeps `MusicAlbum.title`; the
   specs of enrichment and `music-reports` prove it.
+- Since `171`, `MusicLibraryPathsService.movedFolder(albumId, compilation)` gives `{ from, to, musicRelative }` for a
+  compilation switch: only the parent changes (`albumParentSegment()` in `library-path.ts`, `reuseExisting` for the
+  artist folder), the last segment stays; `musicRelative` is the grandparent of `libraryFolder`. The switch is a
+  retag with `renameKind: COMPILATION`/`renameToCompilation`; `MusicRetagService.renamed` stores `compilation`
+  (not `titleOverride`) in the same transaction as `moveStoredPaths`, `afterRun` notifies both parents, and
+  `onCompilationMoved` (registered by `MusicCompilationService.onModuleInit`, to avoid a module cycle) links the
+  track artists. `MusicAlbum.compilationLocked` (`isVariousArtistsArtist`, now with Discogs `194`/`Various`)
+  makes `set(…, false)` answer `compilation_locked`; an occupied target answers `rename_target_exists`.
 - `MusicLibraryPathsService.renamedFolder` recomputes only the last segment with the current layout;
   `targetTaken` treats the same `dev`+`ino` as free (case-only change).
 - `MusicAlbumTitleService.set` decides: reset, equal, unfiled (stored at once, no retag), same segment

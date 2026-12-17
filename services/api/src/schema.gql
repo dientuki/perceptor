@@ -403,6 +403,21 @@ type MusicAlbum {
 
   """True when the album files as a compilation (REQ-1)."""
   compilation: Boolean!
+
+  """
+  The album artist a compilation shows and files under (the music_compilations_album_artist Setting). Null when the album is not a compilation.
+  """
+  compilationArtistName: String
+
+  """
+  The Various Artists artist row the compilation artist links to, when the caller can open it. Null when the album is not a compilation.
+  """
+  compilationArtistId: Int
+
+  """
+  True when the album artist is the catalog's Various Artists (REQ-14): the album cannot be unmarked as a compilation.
+  """
+  compilationLocked: Boolean!
   downloadedTrackCount: Int!
 
   """
@@ -838,12 +853,25 @@ type MusicAlbumRename {
   """Null while the rename has not run."""
   outcome: MusicAlbumRenameOutcome
   reasonKey: String
+
+  """
+  TITLE for a title change (144), COMPILATION for a compilation switch (REQ-1).
+  """
+  kind: MusicAlbumRenameKind!
+
+  """The flag the switch asked for; null for a TITLE rename."""
+  toCompilation: Boolean
 }
 
 enum MusicAlbumRenameOutcome {
   RENAMED
   UNCHANGED
   FAILED
+}
+
+enum MusicAlbumRenameKind {
+  TITLE
+  COMPILATION
 }
 
 type MusicAlbumRetag {
@@ -889,6 +917,14 @@ type MusicAlbumRenameDetails {
 
   """Same parent, recomputed last segment."""
   toRelative: String!
+
+  """The music folder, relative to outputRoot (path_music)."""
+  musicRelative: String!
+
+  """
+  True when the parent may change (a COMPILATION move, NFR-2); false keeps 144's same-parent check.
+  """
+  moveParent: Boolean!
 }
 
 """

@@ -155,6 +155,9 @@ const DEFAULTS: Record<string, Row> = {
     renameToFolder: null,
     renameOutcome: null,
     renameReasonKey: null,
+    // Spec 171, Data Model Changes
+    renameKind: 'TITLE',
+    renameToCompilation: null,
   },
   musicAlbumRetagItem: {
     outcome: null,

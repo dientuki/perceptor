@@ -23,6 +23,15 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-17: `171-music-compilation-folder-move` 0.1.0 (T001 to T013 done; AC-4, AC-5 and AC-11 seen live, the rest on tests)
+
+- `api`: migration `20261217130327_171_music_compilation_folder_move` applied (103 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 244 suites, 4558 tests passed. `schema.gql` diff is the spec's delta (`MusicAlbumRenameKind`, `MusicAlbumRename.kind`/`toCompilation`, `MusicAlbumRenameDetails.musicRelative`/`moveParent`, `MusicAlbum.compilationLocked`); it also carries `compilationArtistName`/`compilationArtistId`, uncommitted from `154`'s amendments.
+- `worker`: `tsc` 0 errors; `bin/npm worker run test`: 92 files, 1709 passed, 1 skipped. Fault injection (nested parent and changed last segment allowed) failed 3 tests, restored.
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1776 keys); `bin/comments` PASS (7009). `bin/npm web run lint` reports 134 errors repo-wide, none in the touched files (136 before). No web tests owed.
+- Constitution v1.22.0 (Article XII, seventh exception); `graphql-contract.md` gained the `171` section.
+- Live pass on dev (`Music-dev`, album 990016, 3 files): marking moved `Dance With the Dead/Blackout` to `Recopilaciones/Blackout` and unmarking moved it back, inodes unchanged, the other albums in the artist folder untouched, flag and `libraryFolder` stored only after each move (AC-2, AC-1 without a missing parent). A hand-made target gave the inline `rename_target_exists` with nothing written (AC-4). With `worker` stopped and the target made after queuing, the retag ended `FAILED`/`rename_refused`, no items, flag and folder unchanged (AC-5). Album 924 (*Various Artists*) shows the switch greyed with the hint (AC-12, page half).
+- Not seen: tags after a move (no `ffprobe` read), the missing-parent `mkdir` live, the media server notifications (none configured), the kill-after-rename replay, the hand-sent `compilation_locked`, an Apple/Discogs lock, album 4479 and the pre-171 fix cycle. All are covered by unit tests.
+
 ## 2026-12-15: `162-youtube-full-album-video` 0.5.0 (a video in another order; T020 to T024 done, AC-25 to AC-27 seen, AC-28 and AC-29 on tests only)
 
 - `api`: no migration, no SDL change (`git diff --exit-code src/schema.gql` clean); `tsc` 0 errors; `bin/npm api test`: 241 suites, 4469 tests passed (new: `pairSegmentsByTitle`, `outOfWindowCount`, out-of-order `validateReviewedSegments`, the 4392 fixture with and without readable titles, three `applyVideo` cases, one review-title case); `bin/comments api` PASS (4886).

@@ -1,7 +1,7 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-15**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+Medido el **2026-12-17**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
 `## Acceptance Criteria`; las 57 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **112** de 169 |
-| ACs pendientes | **942** |
-| ACs totales del proyecto | 2152 |
-| ACs verificados | 1210 (56%) |
+| Specs con ACs pendientes | **114** de 171 |
+| ACs pendientes | **972** |
+| ACs totales del proyecto | 2185 |
+| ACs verificados | 1213 (56%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 171 | music-compilation-folder-move | Implemented | 11/14 | 1, 2, 3, 6, 7, 8, 9, 10, 12, 13, 14 | **Un álbum con archivos reales en el dev, leído con `ffprobe`, y un media server.** Implementada el 2026-12-17 (api: 244 suites, 4558 tests; worker: 1709 tests; web: `tsc` y mensajes limpios). Visto en vivo en el dev, en el álbum 990016: ida y vuelta entre `Recopilaciones/` y la carpeta del artista con los mismos inodos (AC-2, AC-1 sin carpeta padre nueva), destino ocupado (AC-4), destino creado tras encolar (AC-5) y el interruptor bloqueado del 924 (AC-12, solo la página). Sin ver: los tags tras el movimiento, la creación del padre faltante, las dos notificaciones al media server (AC-9, no hay uno configurado), el reinicio tras el `rename` (AC-10), la mutación enviada a mano y el bloqueo de Apple/Discogs, el álbum 4479 (AC-13), AC-3, AC-6/7/8/14; todos cubiertos por tests. |
+| 170 | music-track-acquire-modal | Approved | 16/16 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 169 | music-readable-track-titles | Implemented | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **Un tema filado y un reetiquetado sobre el album 4392.** Implementada el 2026-12-15 (api: 241 suites, 4453 tests; web: `tsc` y mensajes limpios). Visto en vivo en el dev, en el album 990122 (el 4392 registrado) y en cinco albumes de prueba: la tabla propone solo los titulos japoneses, la conversion de los 41 titulos y de `藤間仁` queda guardada con el del catalogo intacto, y la pagina del album muestra el legible con el del catalogo chico debajo y sin boton (AC-1, AC-2 y AC-3 en su mecanismo; no se tildaron porque faltan la peticion saliente de AC-2 y `/downloads` y la pagina del artista de AC-3). Sin observar: AC-4 (el log de `music` solo dice `no_match`, sin los terminos), AC-5 y AC-6 (ningun tema filado: el unico intento termino `ERROR`/`no_match`), AC-8, AC-9 (un reetiquetado corriendo), AC-10 (una llamada GraphQL con un id ajeno) y la imagen `prod` con el diccionario de kuromoji. **AC-7 tiene un hueco de diseño:** al convertir todo, el boton desaparece y no se puede vaciar una fila desde la pagina; queda anotado en el Amendments 0.2.0 del spec. Debajo, probado por unit test: el vaciado, los albumes marcados al renombrar un artista, el rechazo sin escritura y que los matchers conserven el catalogo. |
 | 168 | music-artist-merge | Approved | 3/9 | 3, 4, 5 | **Una instalacion con los duplicados reales.** Observado en `ptor` el 2026-12-15: los cinco pares se unieron al arrancar la `api` (99←286, 108←109, 122←123, 184←183, 205←189), la consulta de nombres repetidos sale vacia, Metallica 108 tiene *Garage Inc.* y *S&M* con sus tres enlaces, no quedan albumes huerfanos y no queda ningun `retagOwedAt`. Ya probado: AC-1, AC-2, AC-6, AC-7, AC-8, AC-9 y NFR-3. Falta: AC-3 (sin valor previo de `libraryFolder`/`filePath` para comparar; hoy `Music/Metallica/S&M`), AC-4 (leer las etiquetas de un tema de *S&M* con `mutagen`) y AC-5 (pegar un link de Spotify de Metallica y ver que cae en la fila 108). |
 | 167 | music-musicbrainz-link | Approved | 8/11 | 1, 2, 3, 4, 5, 8, 9, 10 | **[OBS PENDIENTE DE ESCRIBIR]** |
@@ -35,8 +37,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 165 | music-torrent-manual-match | Implemented | 8/10 | 1, 3, 4, 5, 6, 7, 8, 9 | **Un torrent de musica real escaneado con un tema `not_in_torrent`.** Implementada el 2026-12-13. Vistos en el stack de dev: AC-2 (con un fixture sintetico: dos tonos FLAC, filas insertadas a mano, album 990059) y AC-10 (234 suites, 4257 tests). AC-3 pide un torrent escaneado despues de la feature: los hechos del escaneo solo estan probados por unidad. AC-4 a AC-8 (rechazos: ruta repetida, archivo borrado, tema `READY`, fuente YouTube o subida, no dueno, limpieza en curso) y AC-9 (`torrent_no_match` a `SCANNED`) estan cubiertos por `music-torrent-manual-match.spec.ts` pero no se ejercieron en vivo (hace falta un token de usuario para llamar a la mutation). AC-1 ademas necesita un release desplegado en ptor (*Somewhere Back In Time*). |
 | 164 | remove-music-isrc | Implemented | 4/7 | 1, 2, 5, 7 | **Un token de usuario logueado.** Falta el pase en vivo en el stack dev, con una adquisicion real (AC-1: bajar un album y leer con `ffprobe` que ningun archivo trae `ISRC`), un reetiquetado de un album con `ISRC` previo (AC-2) y re-enriquecer un album contra la linea base `ac5-before.txt` (AC-5: albumes 923, 924 y 990008, tomada antes de la migracion). AC-7 pide ver que un album que nadie reetiqueta conserva su `ISRC`; la 164 no escribe en la biblioteca, pero no se midio. Ya probado: AC-3 (consulta con `isrcs` da `GRAPHQL_VALIDATION_FAILED`, `grep` limpio), AC-4 (client.spec y enrichment.spec) y AC-6 (98 migraciones al dia, sin columna `isrcs`, 510 filas antes y despues). La ausencia del tag en los cuatro formatos y su limpieza en un archivo que ya lo traia estan cubiertas por unit tests del worker (1687 verdes). |
 | 163 | music-late-enrichment-retag | Implemented | 4/9 | 1, 5, 6, 8 | **Un token de usuario logueado.** Falta el pase en vivo en el stack dev: bloquear `musicbrainz.org` en `api`, bajar un album Apple o Spotify, esperar los 10 minutos de la 157 y desbloquear. Ya probado en unit tests (4254 verdes, 13 nuevos): la marca al armar los tags, la promocion en el barrido, el album sin dueño, el sin release y la limpieza por reetiquetado completo (AC-2, 3, 4, 7). AC-1 y AC-5 necesitan archivos y ffprobe reales; AC-6 pide ademas reiniciar `api` con la limpieza en curso; AC-8 no tiene test propio: se apoya en que la 144 ya no crea items para pistas adoptadas. |
-| 162 | youtube-full-album-video | Approved | 22/29 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 22, 28, 29, 27, 18 | Closed by the dev passes of 2026-12-13 and 2026-12-15: AC-19, 20, 21, 23, 24 (0.4.0) and AC-25, 26 (0.5.0, albums 990122 and 990032). AC-22 and AC-27: the table's refusal was seen, but the GraphQL-direct half needs a user token that no script here had. AC-28 and AC-29 rest on service tests only (4392's one Latin line pins by itself). AC-1 to AC-17 beyond AC-6 and AC-18 (measurement, T012/T013) wait on T014's remaining manual runs. |
-| 161 | youtube-playlist-import | Implemented | 20/21 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20, 21, 19 | **Un token de usuario logueado y una lista de YouTube real.** El código está completo y pasa `tsc`, los tests y los gates de comentarios; AC-16 se vio en vivo el 2026-12-12 con la lista de disco 1 de Ghostlights (solo cambió ese disco). AC-15 casi: el reemplazo, los 13 `youtubeChosenByUser` y la ausencia de búsquedas en `music` están, pero el álbum tiene tres discos y no se vieron los textos de la UI. Falta pegar un álbum `OLAK5uy_`, una playlist `PL…` y una lista con otro tamaño, y medir las reglas de limpieza de REQ-10 contra ellas. |
+| 162 | youtube-full-album-video | Approved | 23/30 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 22, 28, 30, 29, 27, 18 | Closed by the dev passes of 2026-12-13 and 2026-12-15: AC-19, 20, 21, 23, 24 (0.4.0) and AC-25, 26 (0.5.0, albums 990122 and 990032). AC-22 and AC-27: the table's refusal was seen, but the GraphQL-direct half needs a user token that no script here had. AC-28 and AC-29 rest on service tests only (4392's one Latin line pins by itself). AC-1 to AC-17 beyond AC-6 and AC-18 (measurement, T012/T013) wait on T014's remaining manual runs. |
+| 161 | youtube-playlist-import | Implemented | 22/23 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 22, 23, 18, 20, 21, 19 | **Un token de usuario logueado y una lista de YouTube real.** El código está completo y pasa `tsc`, los tests y los gates de comentarios; AC-16 se vio en vivo el 2026-12-12 con la lista de disco 1 de Ghostlights (solo cambió ese disco). AC-15 casi: el reemplazo, los 13 `youtubeChosenByUser` y la ausencia de búsquedas en `music` están, pero el álbum tiene tres discos y no se vieron los textos de la UI. Falta pegar un álbum `OLAK5uy_`, una playlist `PL…` y una lista con otro tamaño, y medir las reglas de limpieza de REQ-10 contra ellas. |
 | 160 | spotify-library-acquire | Approved | 15/15 | 1, 2, 3, 4, 4b, 5, 6, 7, 7b, 8, 9, 10, 11, 12, 13 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 159 | spotify-library-import | Approved | 19/19 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 158 | spotify-account-link | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **[OBS PENDIENTE DE ESCRIBIR]** |
@@ -145,12 +147,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 942 ACs pendientes no son 942 problemas distintos. Se reducen a 46 destrabes, y los dos primeros se llevan el 44%:
+Los 972 ACs pendientes no son 972 problemas distintos. Se reducen a 47 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 170 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167 |
+| Sin clasificar | 187 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -158,8 +160,8 @@ Los 942 ACs pendientes no son 942 problemas distintos. Se reducen a 46 destrabes
 | Stack vivo con servidor de medios | 31 | 107, 108 |
 | Un token de usuario logueado | 27 | 037, 039, 093, 157, 163, 164 |
 | Un stack corriendo este checkout | 23 | 116, 122, 124 |
+| Un token de usuario logueado y una lista de YouTube real | 22 | 161 |
 | Un segundo usuario | 20 | 042, 071, 126, 129, 137 |
-| Un token de usuario logueado y una lista de YouTube real | 20 | 161 |
 | Adquisiciones reales | 18 | 073, 076 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |
 | Un album descartable con archivos y subir archivos desde el browser | 14 | 147 |
@@ -167,6 +169,7 @@ Los 942 ACs pendientes no son 942 problemas distintos. Se reducen a 46 destrabes
 | Plex (descartado) | 12 | 072 |
 | Reconfigurar el api en vivo | 11 | 130 |
 | Un album de la biblioteca de produccion | 11 | 148 |
+| Un álbum con archivos reales en el dev, leído con `ffprobe`, y un media server | 11 | 171 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
 | Un tema filado y un reetiquetado sobre el album 4392 | 10 | 169 |

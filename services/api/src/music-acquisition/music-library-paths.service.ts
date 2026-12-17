@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { lstat, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
@@ -12,6 +12,7 @@ import { SettingsService } from '@/settings/settings.service';
 import { MUSIC_LIBRARY_LAYOUTS } from '@/settings/settings.catalog';
 import {
   albumFolder,
+  albumParentSegment,
   heldPrefixes,
   MusicLibraryLayout,
   padWidthFor,
@@ -61,6 +62,8 @@ function isLayout(value: string | undefined): value is MusicLibraryLayout {
 // Spec 128, REQ-6 REQ-10 REQ-13 NFR-7
 @Injectable()
 export class MusicLibraryPathsService {
+  private readonly logger = new Logger(MusicLibraryPathsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
@@ -130,6 +133,42 @@ export class MusicLibraryPathsService {
     });
     const to = posix.join(posix.dirname(from), posix.basename(computed));
     return to === from ? null : { from, to };
+  }
+
+  // Spec 171, REQ-2 REQ-3 REQ-13
+  async movedFolder(
+    albumId: number,
+    compilation: boolean,
+  ): Promise<{ from: string; to: string; musicRelative: string } | null> {
+    const album = await this.prisma.musicAlbum.findUniqueOrThrow({
+      where: { id: albumId },
+      select: {
+        libraryFolder: true,
+        artist: { select: { name: true, nameOverride: true } },
+      },
+    });
+    if (album.libraryFolder === null) return null;
+
+    const from = posix.normalize(album.libraryFolder);
+    const musicRelative = posix.dirname(posix.dirname(from));
+    if (segmentsOf(from).length < 3) {
+      this.logger.warn(
+        `album ${albumId}: library folder "${from}" has no music/parent/album shape, not moved`,
+      );
+      return { from, to: from, musicRelative };
+    }
+    const map = await this.settings.getMap();
+    const parent = albumParentSegment({
+      compilation,
+      // Spec 169, REQ-9
+      artistName: effectiveArtistName(album.artist),
+      compilationsFolder:
+        map.music_compilations_folder || DEFAULT_COMPILATIONS_FOLDER,
+    });
+    const to = await this.reuseExisting(musicRelative, [parent]).then(
+      (folder) => posix.join(folder, posix.basename(from)),
+    );
+    return { from, to, musicRelative };
   }
 
   // Spec 144, REQ-19 NFR-8

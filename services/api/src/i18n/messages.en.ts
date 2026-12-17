@@ -139,6 +139,8 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_ARTIST_NOT_IN_ALBUM]:
     'That artist is not listed on this album; refresh the page.',
   [ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG]: '"{name}" is too long.',
+  [ERROR_KEYS.MUSIC_COMPILATION_LOCKED]:
+    'This album is by Various Artists in the catalog: it cannot be unmarked as a compilation.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
     'A folder with that name already exists in the library.',
   [ERROR_KEYS.MUSIC_RENAME_REFUSED]:

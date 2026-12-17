@@ -9,18 +9,19 @@ import Switch from "@/components/form/switch/Switch";
 type Props = {
   albumId: string;
   compilation: boolean;
-  hasLibraryFile: boolean;
+  locked: boolean;
+  busy: boolean;
 };
 
-// Spec 154, REQ-4 REQ-8 AC-8
+// Spec 154, REQ-4 REQ-8 AC-8; Spec 171, REQ-7 REQ-14
 export default function CompilationToggle({
   albumId,
   compilation,
-  hasLibraryFile,
+  locked,
+  busy,
 }: Props) {
   const t = useTranslations("music.compilation");
   const router = useRouter();
-  const [value, setValue] = useState(compilation);
   const [switchKey, setSwitchKey] = useState(0);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,6 @@ export default function CompilationToggle({
           setSwitchKey((key) => key + 1);
           return;
         }
-        setValue(next);
         router.refresh();
       } catch (err) {
         console.error("Error al cambiar la recopilación:", err);
@@ -48,15 +48,15 @@ export default function CompilationToggle({
   return (
     <div className="space-y-2">
       <Switch
-        key={switchKey}
+        key={`${compilation}-${switchKey}`}
         label={t("label")}
-        defaultChecked={value}
-        disabled={pending}
+        defaultChecked={compilation}
+        disabled={pending || busy || (locked && compilation)}
         onChange={handleChange}
       />
-      {hasLibraryFile && (
+      {locked && compilation && (
         <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-          {t("folderNote")}
+          {t("lockedHint")}
         </p>
       )}
       {error && (

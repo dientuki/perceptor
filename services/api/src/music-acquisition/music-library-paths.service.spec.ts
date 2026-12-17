@@ -427,6 +427,112 @@ describe('MusicLibraryPathsService', () => {
     });
   });
 
+  // Spec 171, REQ-2 REQ-3 REQ-13 AC-3: a wrong target either splits an artist into two
+  // folders that differ by case or moves an album to the wrong place, silently.
+  describe('movedFolder', () => {
+    const album = (over: Partial<Album>) => {
+      Object.assign(albums[0], {
+        artist: { name: 'Daft Punk', mbid: 'daft-punk' },
+        ...over,
+      });
+      return albums[0].id;
+    };
+
+    it('moves a compilation out of the compilations folder to the artist', async () => {
+      const id = album({
+        libraryFolder: 'Music/Recopilaciones/Discovery',
+      });
+
+      await expect(service.movedFolder(id, false)).resolves.toEqual({
+        from: 'Music/Recopilaciones/Discovery',
+        to: 'Music/Daft Punk/Discovery',
+        musicRelative: 'Music',
+      });
+    });
+
+    it('moves an artist album into the compilations folder', async () => {
+      const id = album({ libraryFolder: 'Music/Daft Punk/Discovery' });
+
+      await expect(service.movedFolder(id, true)).resolves.toEqual({
+        from: 'Music/Daft Punk/Discovery',
+        to: 'Music/Recopilaciones/Discovery',
+        musicRelative: 'Music',
+      });
+    });
+
+    it.each([
+      'Discovery',
+      'Discovery (2001)',
+      'Discovery (2001) - extra',
+    ])('keeps the stored last segment %s whatever the layout', async (last) => {
+      for (const layout of ['perceptor', 'album_year', 'disc_folders']) {
+        settings.music_library_layout = layout;
+        const id = album({ libraryFolder: `Music/Recopilaciones/${last}` });
+
+        const moved = await service.movedFolder(id, false);
+
+        expect(moved?.to).toBe(`Music/Daft Punk/${last}`);
+      }
+    });
+
+    it('reuses an existing artist folder whatever its case', async () => {
+      const id = album({
+        libraryFolder: 'Music/Recopilaciones/Discovery',
+        artist: { name: 'DAFT PUNK', mbid: 'daft-punk' },
+      });
+
+      const moved = await service.movedFolder(id, false);
+
+      expect(moved?.to).toBe('Music/Daft Punk/Discovery');
+    });
+
+    it('uses the artist name as written when no folder exists yet', async () => {
+      const id = album({
+        libraryFolder: 'Music/Recopilaciones/Discovery',
+        artist: { name: 'Brand New Band', mbid: 'bnb' },
+      });
+
+      const moved = await service.movedFolder(id, false);
+
+      expect(moved?.to).toBe('Music/Brand New Band/Discovery');
+    });
+
+    it('answers the same folder when the parent already matches', async () => {
+      const id = album({ libraryFolder: 'Music/daft punk/Discovery' });
+
+      const moved = await service.movedFolder(id, false);
+
+      expect(moved?.to).toBe('Music/Daft Punk/Discovery');
+      const same = await service.movedFolder(
+        album({ libraryFolder: 'Music/Daft Punk/Discovery' }),
+        false,
+      );
+      expect(same?.to).toBe(same?.from);
+    });
+
+    it('takes the music folder from the stored path, not from path_music', async () => {
+      settings.path_music = 'Elsewhere';
+      const id = album({ libraryFolder: 'Old Music/Recopilaciones/Discovery' });
+
+      await expect(service.movedFolder(id, false)).resolves.toMatchObject({
+        to: 'Old Music/Daft Punk/Discovery',
+        musicRelative: 'Old Music',
+      });
+    });
+
+    it('does not move a folder with fewer than three segments', async () => {
+      const id = album({ libraryFolder: 'Discovery' });
+
+      const moved = await service.movedFolder(id, true);
+
+      expect(moved?.to).toBe(moved?.from);
+    });
+
+    it('answers null for an album with no library folder', async () => {
+      await expect(service.movedFolder(1, true)).resolves.toBeNull();
+    });
+  });
+
   describe('hostPath', () => {
     it('maps a stored library path to the host side', async () => {
       await expect(

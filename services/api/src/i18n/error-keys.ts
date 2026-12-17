@@ -102,6 +102,7 @@ export const ERROR_KEYS = {
   MUSIC_TRACK_NOT_IN_ALBUM: 'error.music.track_not_in_album',
   MUSIC_ARTIST_NOT_IN_ALBUM: 'error.music.artist_not_in_album',
   MUSIC_READABLE_NAME_TOO_LONG: 'error.music.readable_name_too_long',
+  MUSIC_COMPILATION_LOCKED: 'error.music.compilation_locked',
   MUSIC_RENAME_TARGET_EXISTS: 'error.music.rename_target_exists',
   MUSIC_RENAME_REFUSED: 'error.music.rename_refused',
   MUSIC_RENAME_FAILED: 'error.music.rename_failed',
