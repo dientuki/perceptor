@@ -15,7 +15,8 @@ import {
   ALBUM_GENRE_INCLUDE,
   isUniqueViolation,
   MusicAlbumRow,
-  MusicTrackRow,
+  CreditedRow,
+  TRACK_ARTISTS_INCLUDE,
   toMusicAlbum,
   toMusicTrack,
 } from '@/music/rows';
@@ -115,7 +116,7 @@ type MatchRow = {
 
 type EntryContext = {
   matches: Map<string, MatchRow>;
-  tracks: Map<number, MusicTrackRow>;
+  tracks: Map<number, CreditedRow>;
   albums: Map<number, MusicAlbumRow>;
   ownedAlbumIds: Set<number>;
   marks: Set<string>;
@@ -815,9 +816,10 @@ export class MusicPlaylistsService {
       ]),
     ];
     const matches = keyed.map(([, match]) => match);
-    const tracks: MusicTrackRow[] = matches.length
+    const tracks: CreditedRow[] = matches.length
       ? await this.prisma.musicTrack.findMany({
           where: { id: { in: matches.map((match) => match.trackId) } },
+          include: TRACK_ARTISTS_INCLUDE,
         })
       : [];
     const albumIds = [...new Set(tracks.map((track) => track.albumId))];

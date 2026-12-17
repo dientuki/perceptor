@@ -1429,6 +1429,8 @@ The filing state lives on `MusicTrackDownload` (`fileStartedAt`, `fileOrphanCoun
 
 - **Paths.** `music-acquisition/library-path.ts` is the pure rule (`safeSegment` = the worker's films' sanitize plus `#`, copied because `api` cannot import the worker; `albumFolder`, `trackStem`, `heldPrefixes`, `padWidthFor`, `VARIOUS_ARTISTS_MBID`). `MusicLibraryPathsService` reads the library only through `MediaRootsService.resolveFromRoot('library', …)`: `folderFor` returns `MusicAlbum.libraryFolder` verbatim once set, else `path_music` + the layout's folder, reusing an existing directory per segment case-insensitively; `fixFolder` writes it first-writer-wins; `heldFile` lists the track's folder for a regular audio file whose name starts with a held prefix; an outside-pointing symlink throws `ForbiddenException`. The worker gets every path; it knows no layout.
 - **Lifecycle.** `MusicConversionService.converted()` enqueues `music-file` (`music-convert` queue, job id `music-file-<id>`). `MusicFilingService` answers the worker: `details` (guard `{ status: 'READY', convertedAt: { not: null }, filedAt: null, discardedAt: null }`, no `music_enabled` check, reads `music_cover_size`/`music_genres_max` once (a missing or out-of-range stored value reads as the default), cuts the genres at the max and returns `coverSize`, stages the cover through `MusicCoverService`), `started`, `filed` (validates `relativePath` under the album folder, writes `filedAt` and `filePath` in one transaction, then deletes the converted input — the worker never does — then recomputes, drops the staged cover and notifies the media server once per album when nothing of it is in flight, never for an adoption) and `failed`. `download_gone` is `i18nError.gone`, like `126`/`127`.
+- **Cover chain** (`174`). `MusicCoverService.stage(album, n)` now takes candidates in this order and uses the pure `cover-pick.ts`: the album's `MusicAlbumCoverUpload` (staged as `<albumId>-upload-<uploadedAt ms>.<ext>`, returned unmeasured, stale upload files deleted), Apple through `AppleCoverService.resolve(albumId)` (`music/catalog/apple-cover.service.ts`: stored `appleCoverUrl`; Apple Music disabled means no request and no write; a "none found" younger than 30 days (`appleCoverCheckedAt`) is not asked again; an `ITUNES` album's own URL, a held ITUNES edition or alias, a UPC answered by exactly one collection, else `searchAlbums` through the pure `apple-cover-match.ts`; a transport failure writes nothing) rewritten to side `n` with `artworkAtSide`, then the Cover Art Archive release and release group from `neededTier(n)` downward, then the album's own `coverOriginalUrl` for `SPOTIFY`/`DISCOGS`. The first candidate whose measured side reaches `n` wins, else the largest fetched; staged files are named by measured side (`<albumId>-<side>.jpg`), reuse takes the smallest staged side at or above `n`, and `drop()` deletes every `<albumId>-*`. `142` REQ-10's `ownFirst` is gone. `AppleCoverService` is reached through the `APPLE_COVER_RESOLVER` token and `ModuleRef` because `MusicModule` already imports `MusicAcquisitionModule`.
+- **Uploaded cover** (`174`). `MusicAlbumCoverService` (`music/music-album-cover.service.ts`, `setMusicAlbumCover`, `musicAlbumUploadedCover`) checks music is enabled and the caller owns the album, validates with `cover-image.ts` (`sharp`: JPEG, PNG or WebP by content, at most 15 MiB, sides within 5 px, shorter side at least 150, a 1 to 5 px skew cropped centred; `validateUpload` returns a reason that the service maps to `error.music.cover_not_image`/`cover_too_large`/`cover_not_square`/`cover_too_small`), upserts or deletes the row and calls `oweRetag(tx, [albumId], userId)` in one transaction (`oweRetag` now enforces the filed, non-adopted guard itself and takes an optional requester), then drops the staged covers. `rows.ts` reads the row through `ALBUM_GENRE_INCLUDE` and sets `coverUrl`/`coverUploaded`. `music-artist-merge.service.ts` moves a folded album's upload onto a survivor that has none.
 - **Cover tiers** (`138`). `MusicCoverService.stage(album, n)` picks `neededTier(n)` (the smallest of `250`/`500`/`1200` ≥ n, else `original` = CAA `front`), reuses a staged `<albumId>-<tier>.jpg` of that tier or larger, else tries the release from the needed tier downward, then the release group the same way; a file is named after the tier actually fetched; since spec `138` 0.1.1 an in-process `missedTiers` map remembers, per album until `drop`, the needed tier that could not be fetched, so later tracks reuse the smaller staged file (or null) without asking CAA again, and only an N needing a larger tier fetches again; since 0.1.2, when every candidate misses, the largest staged cover below the needed tier is used before `null`. `drop()` deletes every tier plus the legacy `<albumId>.jpg`. `SettingCatalogEntry` carries optional `min`/`max` for `int` settings; `updateMany` refuses outside them with `error.setting.out_of_range` `{ key, min, max }` before writing anything.
 - **Adoption.** `MusicAcquisitionService.adoptHeld` runs before `acquire()` in the three triggers: a held track gets `filePath` and reads `COMPLETED`, with no download row. A `ForbiddenException` refuses the trigger; any other read error is logged and treated as not held.
 - **Retry and stop.** Retry on `file_failed`/`file_interrupted` puts the same row back to filing (`retryFiling`); `file_input_missing` downloads again. Discard, a correction and Delete/`unwindForAlbums` withdraw a waiting filing or publish `music-convert:cancel` for a running one, strictly before touching disk. Nothing in `api` touches a library file (Article XII).
@@ -1624,6 +1626,27 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
 - **The dedup boot pass is gone** (REQ-13, `150` 0.3.0): `MusicAlbumDedupService` and
   `album-dedup-plan.ts` were removed once it had run. The `music_album_dedup_done_at` setting row, if
   present, is inert. `catalog/tracklist-match.ts` and the alias logic stay.
+- **iTunes collections of one record are editions** (REQ-15, `150` 0.4.0). `findSameAlbumId` returns
+  `{ id, kind }`: for an `ITUNES` collection it first looks for an `ITUNES` row of the artist with the
+  same tracklist and answers `EDITION`, and `createAlbum` then appends the collection as an edition
+  (`appendAppleEditions`, shared with `joinAppleAlbum`) without touching the row's tracks or
+  `editionSourceId`. Every other pair still answers `ALIAS`. MusicBrainz and Discogs rows of one catalog
+  stay unjoinable.
+- **Album-title normalization** (REQ-16): `normalizeAlbumTitle` unwraps a leading bracket, drops a
+  trailing `-edition marker-`, removes "original [game|video game|motion picture] soundtrack" anywhere
+  and reads an apostrophe between letters as a word break unless it is a contraction (`s|t|d|m|ll|re|ve`).
+  `fold()` and `normalizeArtistName` are untouched, so artist keys do not move.
+- **`MusicAlbumFoldService`** (`music/music-album-fold.service.ts`) holds `loadRows`/`fold`, shared by
+  `168`'s artist merge (`'aliases'`, never `busy`) and the Apple pass (`'editions'`: the folded row's
+  editions and own collection move to the survivor, its `mbid` becomes an alias, the survivor's tracks,
+  `mbid` and edition never change). Any `where: { OR }` built from its ids must hold only
+  `{ source, sourceId }` pairs.
+- **`MusicAppleDedupService` is temporary** (REQ-17/REQ-18): a boot pass guarded by the
+  `music_album_apple_dedup_done_at` Setting; it plans with `planAlbumDedup(rows, { mode: 'apple', country })`
+  (the stored artist country, never a MusicBrainz call), skips an artist whose discography claim is held
+  and a group with a started or in-flight album, and writes the marker only when nothing was left
+  unfinished. Remove it, its spec and the Apple mode before the next final release; keep REQ-15, REQ-16 and
+  `MusicAlbumFoldService`.
 
 ## Music edition switch replaces the album (`151-music-edition-switch-replace`)
 
@@ -1750,3 +1773,26 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   (`music-acquisition/owed-retag.ts`, shared with `168`'s merge, which also carries `nameOverride` to
   the survivor when it has none). Filed files get tags only, never a rename; tracks filed afterwards
   use the effective names in tags, stems and a new album folder.
+
+## Hand track title and artists (`173-music-track-edit`)
+
+- **Effective credits.** `src/music/track-credits.ts` (`effectiveCredits`, `catalogCredits`) is the one
+  place that decides a track's credits: the `MusicTrackArtistOverride` rows while any exist, else the
+  catalog's (`154` links on a compilation, none otherwise). `rows.ts`, the file tags, the YouTube
+  payload, device rules and `appearsOn` read it. The hand rows live in their own table so
+  `TrackArtistLinksService.link()`, which rewrites `MusicTrackArtist` on every run, cannot wipe them.
+- **Matchers.** The YouTube match reads the first hand entry's catalog name (`MusicArtist.name`,
+  never `nameOverride`); `MusicTrackDownloadDetails` keeps its shape.
+- **Save.** `music-track-details.service.ts` (`setMusicTrackDetails`, `musicArtistChoices`): all or
+  nothing under `lockAlbum` and `busyReason`; `oweRetag` only for a filed, non-adopted track whose
+  title or artists changed, `oweDeviceRebuilds` only when the artist ids changed. `writeEdition`/`155`
+  delete the rows by cascade, the `168` merge repoints them (`moveTrackArtistOverrides`), and
+  `dropUnheldArtist` counts them.
+- **File rename (0.2.0).** A title save or reset on a filed, non-adopted track also sets
+  `MusicTrack.fileRenameOwed`. `MusicRetagService.claim` then sends `renameTo` (built by
+  `renamedStem` in `music-acquisition/library-path.ts`, which keeps the held number prefix and
+  cleans the title as filing does, `: / #` deleted, length capped; null when equal or no prefix
+  matches), never for a cover-only item. `finished(…, renamedTo)` accepts only the same folder and
+  extension, stores `filePath`, clears the flag on every non-FAILED outcome and owes the device
+  rebuild in `settle`'s transaction. A refused rename is a success with `renamedTo` null.
+

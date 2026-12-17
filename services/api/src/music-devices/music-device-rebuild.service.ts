@@ -355,6 +355,7 @@ export class MusicDeviceRebuildService implements OnApplicationBootstrap {
               },
             },
             trackArtists: { select: { artistId: true } },
+            artistOverrides: { select: { artistId: true } },
           },
         })
       : [];

@@ -18,6 +18,7 @@ import {
   effectiveArtistName,
   effectiveTrackTitle,
 } from '@/music/readable-names';
+import { CREDIT_JOIN, effectiveCredits } from '@/music/track-credits';
 import { MusicFileTags } from './entities/music-file-tags.entity';
 import { musicProvenance } from './provenance';
 
@@ -254,9 +255,39 @@ export async function buildMusicFileTags(
   );
   const albumArtistName = effectiveArtistName(artist);
 
+  // Spec 173, REQ-5
+  const handRows = await prisma.musicTrackArtistOverride.findMany({
+    where: { trackId: track.id },
+    select: { position: true, name: true, artistId: true },
+  });
+  const handIds = handRows.flatMap((row) =>
+    row.artistId === null ? [] : [row.artistId],
+  );
+  const handArtists =
+    handIds.length === 0
+      ? []
+      : await prisma.musicArtist.findMany({
+          where: { id: { in: handIds } },
+          select: { id: true, name: true, nameOverride: true, mbid: true },
+        });
+  const hand =
+    handRows.length === 0
+      ? null
+      : effectiveCredits({
+          creditedArtists: track.creditedArtists,
+          trackArtists: [],
+          artistOverrides: handRows.map((row) => ({
+            position: row.position,
+            name: row.name,
+            artist: handArtists.find((a) => a.id === row.artistId) ?? null,
+          })),
+        });
+
   return {
     title: effectiveTrackTitle(track),
-    artist: credit || albumArtistName,
+    artist: hand
+      ? hand.map((entry) => entry.name).join(CREDIT_JOIN)
+      : credit || albumArtistName,
     albumArtist: album.compilation
       ? settings.compilationsAlbumArtist
       : albumArtistName,
@@ -275,19 +306,22 @@ export async function buildMusicFileTags(
     ),
     compilation: album.compilation,
     // Spec 154, REQ-15
-    artists: creditedWithIds.map((entry) =>
-      entry.artistId === null
-        ? entry.name
-        : artistsById.has(entry.artistId)
-          ? effectiveArtistName(artistsById.get(entry.artistId)!)
-          : entry.name,
-    ),
+    artists: hand
+      ? hand.map((entry) => entry.name)
+      : creditedWithIds.map((entry) =>
+          entry.artistId === null
+            ? entry.name
+            : artistsById.has(entry.artistId)
+              ? effectiveArtistName(artistsById.get(entry.artistId)!)
+              : entry.name,
+        ),
     recordingMbid: track.recordingMbid,
     releaseMbid: album.editionMbid,
     releaseGroupMbid: album.mbid,
     // Spec 140, REQ-16
-    artistMbids:
-      artistMbids.length > 0
+    artistMbids: hand
+      ? hand.flatMap((entry) => (entry.artist?.mbid ? [entry.artist.mbid] : []))
+      : artistMbids.length > 0
         ? artistMbids
         : artist.mbid === null
           ? []

@@ -102,12 +102,21 @@ export const ERROR_KEYS = {
   MUSIC_TRACK_NOT_IN_ALBUM: 'error.music.track_not_in_album',
   MUSIC_ARTIST_NOT_IN_ALBUM: 'error.music.artist_not_in_album',
   MUSIC_READABLE_NAME_TOO_LONG: 'error.music.readable_name_too_long',
+  MUSIC_TRACK_ARTISTS_COUNT: 'error.music.track_artists_count',
+  MUSIC_TRACK_ARTIST_INVALID: 'error.music.track_artist_invalid',
+  MUSIC_ARTIST_NOT_FOUND: 'error.music.artist_not_found',
+  MUSIC_TRACK_ARTIST_DUPLICATE: 'error.music.track_artist_duplicate',
   MUSIC_COMPILATION_LOCKED: 'error.music.compilation_locked',
   MUSIC_RENAME_TARGET_EXISTS: 'error.music.rename_target_exists',
   MUSIC_RENAME_REFUSED: 'error.music.rename_refused',
   MUSIC_RENAME_FAILED: 'error.music.rename_failed',
   // Spec 153, REQ-11
   MUSIC_COVER_REWORK_RUNNING: 'error.music.cover_rework_running',
+  // Spec 174, REQ-8
+  MUSIC_COVER_NOT_IMAGE: 'error.music.cover_not_image',
+  MUSIC_COVER_TOO_LARGE: 'error.music.cover_too_large',
+  MUSIC_COVER_NOT_SQUARE: 'error.music.cover_not_square',
+  MUSIC_COVER_TOO_SMALL: 'error.music.cover_too_small',
   // Spec 146, REQ-7 REQ-9
   MUSIC_CLEAN_RUNNING: 'error.music.clean_running',
   MUSIC_CLEAN_TRACK_INVALID: 'error.music.clean_track_invalid',

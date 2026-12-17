@@ -326,3 +326,107 @@ describe('planAlbumDedup across artist rows', () => {
     expect(result.skips).toEqual([]);
   });
 });
+
+// These cases exist because Apple mode folds rows that share one catalog:
+// the default planner refuses that on purpose, so a mode that groups too much
+// merges two different records, and one that groups too little leaves the
+// duplicates of one Apple record in the library with no error anywhere
+// (Spec 150, REQ-17).
+describe('planAlbumDedup Apple mode', () => {
+  const apple = { mode: 'apple' as const, country: 'US' };
+  const run = (...rows: DedupRow[]) => planAlbumDedup(rows, apple);
+  const deluxe = (overrides: Partial<DedupRow> = {}) => ({
+    tracks: tracks([...SONGS, ['Bonus', 100_000]]),
+    ...overrides,
+  });
+
+  it('folds two iTunes rows that carry one tracklist under different titles', () => {
+    const result = run(
+      row(1, ITUNES, { title: 'The Nexus' }),
+      row(2, ITUNES, { title: 'Cosmic Dance', year: 2020 }),
+    );
+
+    expect(folds(result)).toEqual([{ survivor: 1, folded: [2] }]);
+  });
+
+  it('folds iTunes rows of different lengths that share one edition key', () => {
+    const result = run(
+      row(1, ITUNES, deluxe({ title: 'The Nexus (Deluxe Edition)' })),
+      row(2, ITUNES, { tracks: tracks(OTHER_SONGS) }),
+    );
+
+    expect(folds(result)).toEqual([{ survivor: 1, folded: [2] }]);
+  });
+
+  it('keeps iTunes rows of different titles and tracklists apart', () => {
+    const result = run(
+      row(1, ITUNES),
+      row(2, ITUNES, { title: 'Trinity', tracks: tracks(OTHER_SONGS) }),
+    );
+
+    expect(result.folds).toEqual([]);
+    expect(result.skips).toEqual([]);
+  });
+
+  it('keeps a compilation apart from the studio album of the same title', () => {
+    const result = run(
+      row(1, ITUNES, { secondaryTypes: [], tracks: tracks(OTHER_SONGS) }),
+      row(2, ITUNES, {
+        secondaryTypes: ['Compilation'],
+        tracks: tracks(SONGS),
+      }),
+    );
+
+    expect(result.folds).toEqual([]);
+  });
+
+  it('never groups a row of another catalog, even with the same tracklist', () => {
+    const result = run(row(1, ITUNES), row(2, MUSICBRAINZ));
+
+    expect(result.folds).toEqual([]);
+    expect(result.skips).toEqual([]);
+  });
+
+  it('picks the touched row as survivor over the better edition', () => {
+    const result = run(
+      row(1, ITUNES, { firstReleaseDate: '2013-01-01', storefront: 'US' }),
+      row(2, ITUNES, { started: true, firstReleaseDate: '2020-01-01' }),
+    );
+
+    expect(folds(result)).toEqual([{ survivor: 2, folded: [1] }]);
+  });
+
+  it('with nothing touched picks the default edition, not the oldest row', () => {
+    const result = run(
+      row(1, ITUNES, { storefront: 'GB', firstReleaseDate: '2013-01-01' }),
+      row(2, ITUNES, { storefront: 'US', firstReleaseDate: '2013-01-01' }),
+    );
+
+    expect(folds(result)).toEqual([{ survivor: 2, folded: [1] }]);
+  });
+
+  it('with an equal edition falls back to the oldest row', () => {
+    const result = run(
+      row(2, ITUNES, { storefront: 'US', firstReleaseDate: '2013-01-01' }),
+      row(1, ITUNES, { storefront: 'US', firstReleaseDate: '2013-01-01' }),
+    );
+
+    expect(folds(result)).toEqual([{ survivor: 1, folded: [2] }]);
+  });
+
+  it('refuses a group where two rows hold a started track, logging no fold', () => {
+    const result = run(
+      row(1, ITUNES, { started: true }),
+      row(2, ITUNES, { started: true }),
+    );
+
+    expect(result.folds).toEqual([]);
+    expect(skips(result)).toEqual([{ reason: 'two_started', ids: [1, 2] }]);
+  });
+
+  it('leaves a group with work in flight', () => {
+    const result = run(row(1, ITUNES), row(2, ITUNES, { busy: true }));
+
+    expect(skips(result)).toEqual([{ reason: 'in_flight', ids: [1, 2] }]);
+  });
+});

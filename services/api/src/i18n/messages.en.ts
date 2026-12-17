@@ -139,6 +139,13 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_ARTIST_NOT_IN_ALBUM]:
     'That artist is not listed on this album; refresh the page.',
   [ERROR_KEYS.MUSIC_READABLE_NAME_TOO_LONG]: '"{name}" is too long.',
+  [ERROR_KEYS.MUSIC_TRACK_ARTISTS_COUNT]: 'Choose between 1 and 10 artists.',
+  [ERROR_KEYS.MUSIC_TRACK_ARTIST_INVALID]:
+    'The list holds an invalid artist; refresh the page.',
+  [ERROR_KEYS.MUSIC_ARTIST_NOT_FOUND]:
+    'That artist is no longer in Perceptor; choose another.',
+  [ERROR_KEYS.MUSIC_TRACK_ARTIST_DUPLICATE]:
+    'That artist is already in the list.',
   [ERROR_KEYS.MUSIC_COMPILATION_LOCKED]:
     'This album is by Various Artists in the catalog: it cannot be unmarked as a compilation.',
   [ERROR_KEYS.MUSIC_RENAME_TARGET_EXISTS]:
@@ -148,6 +155,13 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_RENAME_FAILED]: 'The album folder could not be renamed.',
   [ERROR_KEYS.MUSIC_COVER_REWORK_RUNNING]:
     "The library's covers are already being redone.",
+  [ERROR_KEYS.MUSIC_COVER_NOT_IMAGE]:
+    'The file is not a JPEG, PNG or WebP image.',
+  [ERROR_KEYS.MUSIC_COVER_TOO_LARGE]: 'The image is larger than 15 MB.',
+  [ERROR_KEYS.MUSIC_COVER_NOT_SQUARE]:
+    'The cover must be square (the image is {width} × {height}).',
+  [ERROR_KEYS.MUSIC_COVER_TOO_SMALL]:
+    'The cover must be at least 150 × 150 px (the image is {side} px).',
   [ERROR_KEYS.MUSIC_CLEAN_RUNNING]:
     "This album's files are already being deleted.",
   [ERROR_KEYS.MUSIC_CLEAN_TRACK_INVALID]:

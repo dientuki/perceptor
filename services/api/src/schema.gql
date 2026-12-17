@@ -383,7 +383,14 @@ type MusicAlbum {
   """
   firstReleaseDate: String
   year: Int
+
+  """
+  The album's cover. Since 174, when the album has an uploaded cover (REQ-9), this is a same-origin relative path served by web (`/music/albums/<id>/cover?v=<uploadedAt epoch ms>`), not a catalog URL.
+  """
   coverUrl: String
+
+  """True while the album has an uploaded cover (REQ-12)."""
+  coverUploaded: Boolean!
   genres: [String!]!
 
   """True while the album has a hand genre list (REQ-1)."""
@@ -540,7 +547,7 @@ type MusicArtist {
   albums: [MusicAlbum!]!
 
   """
-  Compilations the caller owns with a track linked to this artist (REQ-14).
+  Albums the caller owns, not by this artist, with a track linked to it: a compilation's catalog link (`154`) or a hand entry on any album (REQ-10).
   """
   appearsOn: [MusicArtistAppearance!]!
 
@@ -601,9 +608,17 @@ type MusicTrack {
   titleEdited: Boolean!
 
   """
-  Separated artists of the track, credit order (REQ-10). Empty for a track of a non-compilation or with no credit.
+  Separated artists of the track, credit order (REQ-10). The hand list while one is stored (173 REQ-5).
   """
   artists: [MusicTrackArtist!]!
+
+  """True while the track has a hand artist list (REQ-5)."""
+  artistsEdited: Boolean!
+
+  """
+  The catalog's separated credits, whatever the hand list says (REQ-2, REQ-6). On a compilation, `154`'s links. On any other album, each separated credit, linked to the album artist's row when its name equals that row's catalog name (case-insensitive), a plain name otherwise. A track with no separated credit yields the album artist alone.
+  """
+  catalogArtists: [MusicTrackArtist!]!
 
   """
   True when the track holds a file Perceptor filed (not adopted): a clean would delete it.
@@ -953,6 +968,12 @@ type MusicRetagItemDetails {
   `stageMusicRetagCover` only when it needs it (REQ-7).
   """
   coverOnly: Boolean!
+
+  """
+  The track's new path relative to `outputRoot`, same folder and extension, or null to keep the
+  name (173 REQ-11). The worker renames after the tags are written.
+  """
+  renameTo: String
 }
 
 type MusicCoverRework {
@@ -2490,6 +2511,16 @@ type Query {
   musicReadableNames(albumId: Int!): MusicReadableNames!
 
   """
+  REQ-3. At most 20, exact name match first. Fewer than 2 characters returns an empty list.
+  """
+  musicArtistChoices(query: String!): [MusicArtist!]!
+
+  """
+  REQ-12: the album's uploaded cover as a base64 JPEG whose side is at most `size` (100–3000, clamped), or null when the album has none. Same ownership rule as `musicAlbum`.
+  """
+  musicAlbumUploadedCover(albumId: Int!, size: Int!): String
+
+  """
   The caller's playlists, newest first. Entries are not resolved by the list view.
   """
   musicPlaylists: [MusicPlaylist!]!
@@ -2805,7 +2836,17 @@ type Mutation {
   """
   stageMusicRetagCover(id: Int!): String
   musicRetagItemStarted(id: Int!): Boolean!
-  musicRetagItemFinished(id: Int!, outcome: MusicRetagOutcome!, reasonKey: String): Boolean!
+  musicRetagItemFinished(
+    id: Int!
+    outcome: MusicRetagOutcome!
+    reasonKey: String
+
+    """
+    `renamedTo` is the relative path the file holds when the item finished: the new one after a
+    rename, null when the name was kept (173 REQ-11).
+    """
+    renamedTo: String
+  ): Boolean!
   musicAlbumRenamed(retagId: Int!, outcome: MusicAlbumRenameOutcome!, reasonKey: String): Boolean!
 
   """
@@ -3056,9 +3097,19 @@ type Mutation {
   setMusicReadableNames(albumId: Int!, tracks: [MusicReadableTrackInput!]!, artists: [MusicReadableArtistInput!]!): MusicAlbum!
 
   """
+  REQ-4, REQ-5, REQ-6. Saves both fields at once. `title` follows setMusicReadableNames: null, empty or equal to the catalog title removes the hand title. `artists` null removes the hand list (REQ-6); otherwise 1 to 10 entries, stored in the given order.
+  """
+  setMusicTrackDetails(trackId: Int!, title: String, artists: [MusicTrackArtistInput!]): MusicTrack!
+
+  """
   Null restores the catalog genres (REQ-4). Returns the album with its effective genres.
   """
   setMusicAlbumGenres(albumId: Int!, genres: [String!]): MusicAlbum!
+
+  """
+  REQ-8/REQ-10/REQ-11: sets the album's uploaded cover, or resets it to the automatic cover with `cover: null`. Marks the album owed a retag when it holds a filed, non-adopted track.
+  """
+  setMusicAlbumCover(albumId: Int!, cover: MusicAlbumCoverInput): MusicAlbum!
 
   """
   Marks or unmarks an owned album as a compilation (REQ-4). Starts a retag when the album holds a filed file (REQ-7). Returns the album.
@@ -3444,6 +3495,23 @@ input MusicReadableArtistInput {
 
   """Null, empty or equal to the catalog name removes the readable name."""
   name: String
+}
+
+input MusicTrackArtistInput {
+  """An artist row. Exactly one of artistId and name is set."""
+  artistId: Int
+
+  """
+  A plain name kept from the catalog credit (REQ-2), 1 to 512 characters.
+  """
+  name: String
+}
+
+input MusicAlbumCoverInput {
+  """
+  The picture's bytes, base64-encoded, as picked. At most 15 MiB decoded (REQ-8).
+  """
+  contentBase64: String!
 }
 
 input YoutubePlaylistReadInput {

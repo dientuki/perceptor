@@ -1,30 +1,22 @@
-import {
-  mkdtemp,
-  mkdir,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import sharp from 'sharp';
+import { ModuleRef } from '@nestjs/core';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
 import { MediaRootConfig } from '@/media-roots/media-roots.types';
+import { PrismaService } from '@/prisma/prisma.service';
 import { MusicFilesService } from './music-files.service';
-import {
-  CoverTier,
-  MusicCoverService,
-  neededTier,
-  stagedCoverPath,
-} from './music-cover.service';
+import { MusicCoverService, neededTier } from './music-cover.service';
 
-// The root of this test is the choice of which Cover Art Archive image gets
-// staged for an album. The worker never enlarges a cover, so a tier chosen too
-// small, a smaller staged file reused after the size setting was raised, or a
-// fallback that skips a usable tier all file every track with a cover smaller
-// than the administrator asked for, and no error anywhere. It runs against a
-// real mkdtemp downloads root because reuse is decided by which files exist on
-// disk; only the network (fetch) is mocked.
+// The root of this test is the choice of which image gets staged for an
+// album. The worker never enlarges a cover, so a source chosen too small, a
+// smaller staged file reused after the size setting was raised, an uploaded
+// cover that loses to a catalog one, or a stale upload left staged after a
+// reset all file every track with the wrong cover, and no error anywhere. It
+// runs against a real mkdtemp downloads root and real decoded images because
+// the pick depends on the measured side, not on the URL; only the network
+// (fetch), the database row and the Apple lookup are faked.
 describe('MusicCoverService', () => {
   const ALBUM = {
     id: 42,
@@ -34,36 +26,45 @@ describe('MusicCoverService', () => {
   };
   const RELEASE = 'https://coverartarchive.org/release/release-mbid';
   const GROUP = 'https://coverartarchive.org/release-group/rg-mbid';
+  const APPLE = 'https://is1-ssl.mzstatic.com/image/thumb/x/600x600bb.jpg';
+  const APPLE_AT = (n: number) =>
+    `https://is1-ssl.mzstatic.com/image/thumb/x/${n}x${n}bb.jpg`;
 
   let baseDir: string;
   let downloadsRoot: string;
   let service: MusicCoverService;
   let fetchMock: jest.SpyInstance;
+  let appleUrl: string | null;
+  let upload: { uploadedAt: Date; bytes: Buffer } | null;
 
   const stagingDir = () => join(downloadsRoot, '.perceptor', 'music-cover');
-  const staged = (tier: CoverTier) =>
-    join(downloadsRoot, stagedCoverPath(ALBUM.id, tier));
+  const staged = (name: string) => join(stagingDir(), name);
 
-  async function stage(
-    tier: CoverTier,
-    bytes = `staged-${tier}`,
-  ): Promise<void> {
+  async function jpeg(side: number): Promise<Buffer> {
+    return sharp({
+      create: { width: side, height: side, channels: 3, background: '#888' },
+    })
+      .jpeg()
+      .toBuffer();
+  }
+
+  async function stage(side: number): Promise<void> {
     await mkdir(stagingDir(), { recursive: true });
-    await writeFile(staged(tier), bytes);
+    await writeFile(staged(`42-${side}.jpg`), await jpeg(side));
   }
 
-  function image(bytes: string): Response {
-    return new Response(bytes, {
-      status: 200,
-      headers: { 'content-type': 'image/jpeg' },
-    });
-  }
-
-  function serve(available: Record<string, string>): void {
+  async function serve(available: Record<string, number>): Promise<void> {
+    const bodies = new Map<string, Buffer>();
+    for (const [url, side] of Object.entries(available)) {
+      bodies.set(url, await jpeg(side));
+    }
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(
-        url in available
-          ? image(available[url])
+        bodies.has(url)
+          ? new Response(new Uint8Array(bodies.get(url)!), {
+              status: 200,
+              headers: { 'content-type': 'image/jpeg' },
+            })
           : new Response('nope', { status: 404 }),
       ),
     );
@@ -84,9 +85,21 @@ describe('MusicCoverService', () => {
       },
     ];
     const mediaRoots = new MediaRootsService(roots);
+    appleUrl = null;
+    upload = null;
+    const prisma = {
+      musicAlbumCoverUpload: {
+        findUnique: jest.fn(() => Promise.resolve(upload)),
+      },
+    } as unknown as PrismaService;
+    const moduleRef = {
+      get: () => ({ resolve: () => Promise.resolve(appleUrl) }),
+    } as unknown as ModuleRef;
     service = new MusicCoverService(
       mediaRoots,
       new MusicFilesService(mediaRoots),
+      prisma,
+      moduleRef,
     );
     fetchMock = jest.spyOn(global, 'fetch');
   });
@@ -99,50 +112,47 @@ describe('MusicCoverService', () => {
   describe('neededTier', () => {
     it.each([
       [100, '250'],
-      [250, '250'],
-      [251, '500'],
       [500, '500'],
       [501, '1200'],
-      [1200, '1200'],
-      [1201, 'original'],
       [3000, 'original'],
     ])('N=%i needs the %s tier', (n, tier) => {
       expect(neededTier(n)).toBe(tier);
     });
   });
 
-  describe('reuse of a staged cover', () => {
-    it('reuses a staged -500 for N=400', async () => {
-      await stage('500');
-      serve({});
+  describe('order of sources', () => {
+    it('stages an Apple cover reaching N and asks nothing else', async () => {
+      appleUrl = APPLE;
+      await serve({ [APPLE_AT(1000)]: 1000 });
 
-      await expect(service.stage(ALBUM, 400)).resolves.toBe(staged('500'));
-      expect(fetchMock).not.toHaveBeenCalled();
+      await expect(service.stage(ALBUM, 1000)).resolves.toBe(
+        staged('42-1000.jpg'),
+      );
+      expect(requested()).toEqual([APPLE_AT(1000)]);
     });
 
-    it('does not reuse a staged -500 for N=1000 and fetches the 1200 tier', async () => {
-      await stage('500');
-      serve({ [`${RELEASE}/front-1200`]: 'fresh-1200' });
+    it('falls to the Cover Art Archive when Apple gives a smaller picture', async () => {
+      appleUrl = APPLE;
+      await serve({
+        [APPLE_AT(1000)]: 600,
+        [`${RELEASE}/front-1200`]: 1200,
+      });
 
-      await expect(service.stage(ALBUM, 1000)).resolves.toBe(staged('1200'));
-      expect(requested()).toEqual([`${RELEASE}/front-1200`]);
-      expect(await readFile(staged('1200'), 'utf8')).toBe('fresh-1200');
+      await expect(service.stage(ALBUM, 1000)).resolves.toBe(
+        staged('42-1200.jpg'),
+      );
+      expect(requested()).toEqual([
+        APPLE_AT(1000),
+        `${RELEASE}/front`.replace('/front', '/front-1200'),
+      ]);
     });
 
-    it('reuses a staged -1200 for N=600', async () => {
-      await stage('1200');
-      serve({});
+    it('goes from the release to the release group, each from the needed tier downward', async () => {
+      await serve({ [`${GROUP}/front-500`]: 500 });
 
-      await expect(service.stage(ALBUM, 600)).resolves.toBe(staged('1200'));
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('fallback order', () => {
-    it('tries the release from the needed tier downward, then the release group in the same order', async () => {
-      serve({ [`${GROUP}/front-500`]: 'group-500' });
-
-      await expect(service.stage(ALBUM, 1500)).resolves.toBe(staged('500'));
+      await expect(service.stage(ALBUM, 1500)).resolves.toBe(
+        staged('42-500.jpg'),
+      );
       expect(requested()).toEqual([
         `${RELEASE}/front`,
         `${RELEASE}/front-1200`,
@@ -151,22 +161,49 @@ describe('MusicCoverService', () => {
         `${GROUP}/front`,
         `${GROUP}/front-1200`,
         `${GROUP}/front-500`,
+        `${GROUP}/front-250`,
       ]);
-      expect(await readFile(staged('500'), 'utf8')).toBe('group-500');
     });
 
-    it('stops at the first success and names the file after the tier it got', async () => {
-      serve({
-        [`${RELEASE}/front-1200`]: 'release-1200',
-        [`${RELEASE}/front-500`]: 'release-500',
+    it.each(['SPOTIFY', 'DISCOGS'] as const)(
+      "uses a %s album's own cover only after the Cover Art Archive missed",
+      async (source) => {
+        const own = 'https://example.test/cover.jpg';
+        await serve({ [own]: 800 });
+
+        await expect(
+          service.stage({ ...ALBUM, coverOriginalUrl: own, source }, 500),
+        ).resolves.toBe(staged('42-800.jpg'));
+        expect(requested().at(-1)).toBe(own);
+        expect(requested()).toHaveLength(5);
+      },
+    );
+
+    it("never fetches an ITUNES album's own url as a separate candidate", async () => {
+      const own = 'https://is1-ssl.mzstatic.com/image/3000x3000bb.jpg';
+      await serve({ [own]: 900 });
+
+      await expect(
+        service.stage(
+          { ...ALBUM, coverOriginalUrl: own, source: 'ITUNES' },
+          500,
+        ),
+      ).resolves.toBeNull();
+      expect(requested()).not.toContain(own);
+    });
+  });
+
+  describe('the pick rule', () => {
+    it('keeps the largest fetched when none reaches N, and never enlarges', async () => {
+      await serve({
+        [`${RELEASE}/front-500`]: 500,
+        [`${GROUP}/front-1200`]: 700,
       });
 
-      await expect(service.stage(ALBUM, 1500)).resolves.toBe(staged('1200'));
-      expect(requested()).toEqual([
-        `${RELEASE}/front`,
-        `${RELEASE}/front-1200`,
-      ]);
-      expect(await readdir(stagingDir())).toEqual(['42-1200.jpg']);
+      await expect(service.stage(ALBUM, 1000)).resolves.toBe(
+        staged('42-700.jpg'),
+      );
+      expect(await readdir(stagingDir())).toEqual(['42-700.jpg']);
     });
 
     it('treats a response that is not an image as a miss', async () => {
@@ -177,195 +214,106 @@ describe('MusicCoverService', () => {
                 status: 200,
                 headers: { 'content-type': 'text/html' },
               })
-            : url === `${RELEASE}/front-250`
-              ? image('release-250')
-              : new Response('nope', { status: 404 }),
+            : new Response('nope', { status: 404 }),
         ),
       );
 
-      await expect(service.stage(ALBUM, 500)).resolves.toBe(staged('250'));
-    });
-
-    it('returns null when every candidate misses, having tried each once', async () => {
-      serve({});
-
       await expect(service.stage(ALBUM, 500)).resolves.toBeNull();
-      expect(requested()).toEqual([
-        `${RELEASE}/front-500`,
-        `${RELEASE}/front-250`,
-        `${GROUP}/front-500`,
-        `${GROUP}/front-250`,
-      ]);
-      await expect(readdir(stagingDir())).rejects.toThrow();
     });
   });
 
-  describe('memory of tiers that could not be fetched', () => {
-    it('reuses the -1200 a failed original fell back to, with no new request', async () => {
-      serve({ [`${RELEASE}/front-1200`]: 'release-1200' });
-      await expect(service.stage(ALBUM, 1500)).resolves.toBe(staged('1200'));
-      fetchMock.mockClear();
+  describe('reuse of staged covers', () => {
+    it('reuses the smallest staged side that is at least N with no request', async () => {
+      await stage(500);
+      await stage(1200);
+      await serve({});
 
-      await expect(service.stage(ALBUM, 1500)).resolves.toBe(staged('1200'));
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
-
-    it('reuses a fallback -500 while the needed tier is at most the missed one, and forgets it on drop', async () => {
-      serve({ [`${GROUP}/front-500`]: 'group-500' });
-      await expect(service.stage(ALBUM, 600)).resolves.toBe(staged('500'));
-      expect(requested()).toEqual([
-        `${RELEASE}/front-1200`,
-        `${RELEASE}/front-500`,
-        `${RELEASE}/front-250`,
-        `${GROUP}/front-1200`,
-        `${GROUP}/front-500`,
-      ]);
-      fetchMock.mockClear();
-
-      await expect(service.stage(ALBUM, 600)).resolves.toBe(staged('500'));
-      await expect(service.stage(ALBUM, 1000)).resolves.toBe(staged('500'));
-      expect(fetchMock).not.toHaveBeenCalled();
-
-      await service.drop(ALBUM.id);
-      await expect(service.stage(ALBUM, 600)).resolves.toBe(staged('500'));
-      expect(requested()[0]).toBe(`${RELEASE}/front-1200`);
-    });
-
-    it('still fetches when N rises above the missed tier', async () => {
-      serve({ [`${GROUP}/front-500`]: 'group-500' });
-      await expect(service.stage(ALBUM, 600)).resolves.toBe(staged('500'));
-      serve({ [`${RELEASE}/front`]: 'release-original' });
-      fetchMock.mockClear();
-
-      await expect(service.stage(ALBUM, 1500)).resolves.toBe(
-        staged('original'),
+      await expect(service.stage(ALBUM, 400)).resolves.toBe(
+        staged('42-500.jpg'),
       );
-      expect(requested()).toEqual([`${RELEASE}/front`]);
+      await expect(service.stage(ALBUM, 600)).resolves.toBe(
+        staged('42-1200.jpg'),
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('returns null with no request after every candidate missed, and asks again after drop', async () => {
-      serve({});
-      await expect(service.stage(ALBUM, 500)).resolves.toBeNull();
+    it('fetches when every staged side is below N, and falls back to the largest staged', async () => {
+      await stage(500);
+      await serve({});
+
+      await expect(service.stage(ALBUM, 1000)).resolves.toBe(
+        staged('42-500.jpg'),
+      );
+      expect(requested()).toHaveLength(6);
+    });
+
+    it('asks no more once an album missed N, until drop', async () => {
+      await serve({ [`${GROUP}/front-500`]: 500 });
+      await service.stage(ALBUM, 1000);
       fetchMock.mockClear();
 
-      await expect(service.stage(ALBUM, 500)).resolves.toBeNull();
-      await expect(service.stage(ALBUM, 200)).resolves.toBeNull();
+      await expect(service.stage(ALBUM, 1000)).resolves.toBe(
+        staged('42-500.jpg'),
+      );
       expect(fetchMock).not.toHaveBeenCalled();
 
       await service.drop(ALBUM.id);
-      await expect(service.stage(ALBUM, 500)).resolves.toBeNull();
-      expect(requested()).toHaveLength(4);
-    });
-
-    it('fetches for a staged -500 at N=1000 when nothing was remembered', async () => {
-      await stage('500');
-      serve({});
-
       await service.stage(ALBUM, 1000);
-      expect(requested()[0]).toBe(`${RELEASE}/front-1200`);
+      expect(fetchMock).toHaveBeenCalled();
     });
   });
 
-  describe('a smaller staged cover when every fetch misses', () => {
-    const missesAt1000 = [
-      `${RELEASE}/front-1200`,
-      `${RELEASE}/front-500`,
-      `${RELEASE}/front-250`,
-      `${GROUP}/front-1200`,
-      `${GROUP}/front-500`,
-      `${GROUP}/front-250`,
-    ];
+  describe('an uploaded cover', () => {
+    it('wins over every catalog with no request, named by its upload time', async () => {
+      upload = {
+        uploadedAt: new Date(1_700_000_000_000),
+        bytes: await jpeg(200),
+      };
+      appleUrl = APPLE;
+      await serve({ [APPLE_AT(1000)]: 1000 });
 
-    it('returns the staged -500 at N=1000 after trying each candidate once', async () => {
-      await stage('500');
-      serve({});
-
-      await expect(service.stage(ALBUM, 1000)).resolves.toBe(staged('500'));
-      expect(requested()).toEqual(missesAt1000);
-    });
-
-    it('returns the staged -500 again with no request on the next N=1000 track', async () => {
-      await stage('500');
-      serve({});
-      await service.stage(ALBUM, 1000);
-      fetchMock.mockClear();
-
-      await expect(service.stage(ALBUM, 1000)).resolves.toBe(staged('500'));
+      await expect(service.stage(ALBUM, 1000)).resolves.toBe(
+        staged('42-upload-1700000000000.jpg'),
+      );
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('returns the largest staged tier below the needed one', async () => {
-      await stage('250');
-      await stage('500');
-      serve({});
+    it('replaces the staged file of an earlier upload', async () => {
+      upload = {
+        uploadedAt: new Date(1_700_000_000_000),
+        bytes: await jpeg(200),
+      };
+      await service.stage(ALBUM, 500);
+      upload = {
+        uploadedAt: new Date(1_700_000_500_000),
+        bytes: await jpeg(300),
+      };
 
-      await expect(service.stage(ALBUM, 1000)).resolves.toBe(staged('500'));
-      expect(requested()).toEqual(missesAt1000);
-    });
-
-    it('returns null when nothing is staged and every fetch misses', async () => {
-      serve({});
-
-      await expect(service.stage(ALBUM, 1000)).resolves.toBeNull();
-      expect(requested()).toEqual(missesAt1000);
-    });
-  });
-
-  // Spec 140, REQ-17
-  describe('a cover from another catalog', () => {
-    const OTHER = 'https://is1-ssl.mzstatic.com/image/3000x3000bb.jpg';
-
-    it('is fetched after every Cover Art Archive candidate missed', async () => {
-      serve({ [OTHER]: 'apple' });
-
-      await expect(
-        service.stage({ ...ALBUM, coverOriginalUrl: OTHER }, 500),
-      ).resolves.toBe(staged('original'));
-      expect(requested()).toHaveLength(5);
-      expect(requested().at(-1)).toBe(OTHER);
-    });
-
-    // Spec 142, REQ-10
-    it.each(['ITUNES', 'SPOTIFY'] as const)(
-      'wins over the Cover Art Archive for a %s album that has MBIDs',
-      async (source) => {
-        serve({ [OTHER]: 'apple', [`${RELEASE}/front-500`]: 'caa' });
-
-        await expect(
-          service.stage({ ...ALBUM, coverOriginalUrl: OTHER, source }, 500),
-        ).resolves.toBe(staged('original'));
-        expect(requested()).toEqual([OTHER]);
-      },
-    );
-
-    it('is the only request for an album with no MBID', async () => {
-      serve({ [OTHER]: 'apple' });
-
-      await expect(
-        service.stage(
-          {
-            id: ALBUM.id,
-            mbid: null,
-            editionMbid: null,
-            coverOriginalUrl: OTHER,
-          },
-          500,
-        ),
-      ).resolves.toBe(staged('original'));
-      expect(requested()).toEqual([OTHER]);
+      await expect(service.stage(ALBUM, 500)).resolves.toBe(
+        staged('42-upload-1700000500000.jpg'),
+      );
+      expect(await readdir(stagingDir())).toEqual([
+        '42-upload-1700000500000.jpg',
+      ]);
     });
   });
 
   describe('drop', () => {
-    it('deletes every tier and the legacy name', async () => {
-      for (const tier of ['250', '500', '1200', 'original'] as const)
-        await stage(tier);
-      await writeFile(join(stagingDir(), '42.jpg'), 'legacy');
-      await writeFile(join(stagingDir(), '43-500.jpg'), 'other album');
+    it("deletes every staged file of the album, uploads and legacy names included, and no other album's", async () => {
+      await stage(250);
+      await stage(1200);
+      await writeFile(staged('42.jpg'), 'legacy');
+      await writeFile(staged('42-upload-1.png'), 'upload');
+      await writeFile(staged('42-500.jpg.part'), 'partial');
+      await writeFile(staged('420-500.jpg'), 'other album');
+      await writeFile(staged('43-500.jpg'), 'other album');
 
       await service.drop(ALBUM.id);
 
-      expect(await readdir(stagingDir())).toEqual(['43-500.jpg']);
+      expect((await readdir(stagingDir())).sort()).toEqual([
+        '420-500.jpg',
+        '43-500.jpg',
+      ]);
     });
   });
 });

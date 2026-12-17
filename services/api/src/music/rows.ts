@@ -9,6 +9,14 @@ import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
 import { MusicTrackArtist } from './entities/music-track-artist.entity';
 import { parseCreditedArtists } from './track-artists';
+import {
+  CREDIT_JOIN,
+  CreditEntry,
+  catalogCredits,
+  effectiveCredits,
+  findTrackArtistLink,
+  hasHandCredits,
+} from './track-credits';
 import { effectiveAlbumTitle } from './album-title';
 import {
   effectiveArtistCredit,
@@ -27,12 +35,20 @@ export const ALBUM_GENRE_INCLUDE = {
   genreOverrides: {
     select: { position: true, genre: { select: { name: true } } },
   },
+  // Spec 174, REQ-12
+  coverUpload: { select: { uploadedAt: true } },
 } as const;
 
-// Spec 154, REQ-10
+// Spec 154, REQ-10; Spec 173, REQ-5
 export const TRACK_ARTISTS_INCLUDE = {
-  album: { select: { compilation: true } },
+  album: {
+    select: { compilation: true, artist: { include: GENRE_INCLUDE } },
+  },
   trackArtists: {
+    select: { position: true, name: true, artist: { include: GENRE_INCLUDE } },
+  },
+  artistOverrides: {
+    orderBy: { position: 'asc' },
     select: { position: true, name: true, artist: { include: GENRE_INCLUDE } },
   },
 } as const;
@@ -102,7 +118,10 @@ export function toMusicAlbum(row: MusicAlbumRow): MusicAlbum {
     secondaryTypes: jsonStrings(row.secondaryTypes),
     firstReleaseDate: row.firstReleaseDate,
     year: yearOf(row.firstReleaseDate),
-    coverUrl: row.coverUrl,
+    coverUrl: row.coverUpload
+      ? `/music/albums/${row.id}/cover?v=${row.coverUpload.uploadedAt.getTime()}`
+      : row.coverUrl,
+    coverUploaded: row.coverUpload != null,
     genres:
       edited.length > 0
         ? edited.map((link) => link.genre.name)
@@ -139,45 +158,73 @@ export function toMusicArtist(row: MusicArtistRow): MusicArtist {
   };
 }
 
-// Spec 154, REQ-10 REQ-11
-export function toMusicTrackArtists(
-  row: Pick<TrackArtistsRow, 'creditedArtists' | 'album' | 'trackArtists'>,
-): MusicTrackArtist[] {
-  if (!row.album?.compilation) return [];
-  return parseCreditedArtists(row.creditedArtists).map((entry, position) => {
-    const link = row.trackArtists.find(
-      (candidate) =>
-        candidate.position === position &&
-        candidate.name === entry.name.slice(0, 512),
-    );
-    return {
-      // Spec 169, REQ-6
-      name: link?.artist ? effectiveArtistName(link.artist) : entry.name,
-      artist: link?.artist ? toMusicArtist(link.artist) : null,
-    };
-  });
+function toTrackArtist(entry: CreditEntry<MusicArtistRow>): MusicTrackArtist {
+  return {
+    // Spec 169, REQ-6
+    name: entry.name,
+    artist: entry.artist ? toMusicArtist(entry.artist) : null,
+  };
 }
 
-// Spec 169, REQ-6
-function creditOf(
-  row: MusicTrackRow & {
-    trackArtists?: Pick<
-      TrackArtistsRow['trackArtists'][number],
-      'position' | 'name' | 'artist'
-    >[];
-  },
-): string | null {
+// Spec 154, REQ-10 REQ-11; Spec 173, REQ-5
+export function toMusicTrackArtists(
+  row: Pick<
+    TrackArtistsRow,
+    'creditedArtists' | 'album' | 'trackArtists' | 'artistOverrides'
+  >,
+): MusicTrackArtist[] {
+  return effectiveCredits<MusicArtistRow>(row).map(toTrackArtist);
+}
+
+// Spec 173, REQ-2 REQ-6
+export function toCatalogTrackArtists(
+  row: Pick<
+    TrackArtistsRow,
+    'creditedArtists' | 'album' | 'trackArtists' | 'artistOverrides'
+  >,
+): MusicTrackArtist[] {
+  if (!row.album) return [];
+  return catalogCredits<MusicArtistRow>(row, row.album.artist).map(
+    toTrackArtist,
+  );
+}
+
+// Spec 173, REQ-5
+export function artistsEdited(row: {
+  artistOverrides?: unknown[] | null;
+}): boolean {
+  return (row.artistOverrides?.length ?? 0) > 0;
+}
+
+export type CreditedRow = MusicTrackRow & {
+  trackArtists?: Pick<
+    TrackArtistsRow['trackArtists'][number],
+    'position' | 'name' | 'artist'
+  >[];
+  artistOverrides?: TrackArtistsRow['artistOverrides'];
+  album?: Pick<TrackArtistsRow['album'], 'compilation'> | null;
+};
+
+// Spec 169, REQ-6; Spec 173, REQ-5
+function creditOf(row: CreditedRow): string | null {
+  // Spec 173, REQ-5
+  if (row.artistOverrides && hasHandCredits(row)) {
+    return effectiveCredits<MusicArtistRow>({
+      ...row,
+      trackArtists: row.trackArtists ?? [],
+    })
+      .map((entry) => entry.name)
+      .join(CREDIT_JOIN);
+  }
   if (!row.trackArtists || row.trackArtists.length === 0)
     return row.artistCredit;
   const credited = parseCreditedArtists(row.creditedArtists).map(
-    (entry, position) => {
-      const link = row.trackArtists?.find(
-        (candidate) =>
-          candidate.position === position &&
-          candidate.name === entry.name.slice(0, 512),
-      );
-      return { name: entry.name, artistId: link?.artist?.id ?? null };
-    },
+    (entry, position) => ({
+      name: entry.name,
+      artistId:
+        findTrackArtistLink(row.trackArtists ?? [], position, entry.name)
+          ?.artist?.id ?? null,
+    }),
   );
   const byId = new Map<number, ArtistNames>();
   for (const link of row.trackArtists) {
@@ -186,14 +233,7 @@ function creditOf(
   return effectiveArtistCredit(row.artistCredit, credited, byId);
 }
 
-export function toMusicTrack(
-  row: MusicTrackRow & {
-    trackArtists?: Pick<
-      TrackArtistsRow['trackArtists'][number],
-      'position' | 'name' | 'artist'
-    >[];
-  },
-): MusicTrack {
+export function toMusicTrack(row: CreditedRow): MusicTrack {
   return {
     id: row.id,
     recordingMbid: row.recordingMbid,
@@ -208,6 +248,10 @@ export function toMusicTrack(
     youtubeVideoId: row.youtubeVideoId,
     youtubeChosenByUser: row.youtubeChosenByUser,
     artistCredit: creditOf(row),
+    // Spec 173, REQ-5
+    ...(row.artistOverrides !== undefined && {
+      artistsEdited: artistsEdited(row),
+    }),
     filePath: row.filePath,
     // Spec 146, REQ-2 REQ-4
     cleanable: row.filePath !== null && !row.fileAdopted,

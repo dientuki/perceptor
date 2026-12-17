@@ -75,6 +75,28 @@ describe('toMusicDownload', () => {
     expect(toMusicDownload(view([])).discNumber).toBeNull();
   });
 
+  // Spec 172, REQ-14
+  it('reads the status of a disc source from its own tracks, not from the album', () => {
+    const disc = view([row(1, 'READY', 1), row(2, 'READY', 1)]);
+    disc.album = { ...disc.album, status: 'ERROR' };
+    disc.source = { ...disc.source, musicDiscNumber: 2 };
+
+    expect(toMusicDownload(disc).status).toBe('DOWNLOADED');
+
+    const failing = view([row(1, 'READY', 1), row(2, 'ERROR', 0)]);
+    failing.album = { ...failing.album, status: 'ERROR' };
+    failing.source = { ...failing.source, musicDiscNumber: 5 };
+
+    expect(toMusicDownload(failing).status).toBe('ERROR');
+  });
+
+  it('keeps the album status for a source that covers no single disc', () => {
+    const whole = view([row(1, 'READY', 1)]);
+    whole.album = { ...whole.album, status: 'ERROR' };
+
+    expect(toMusicDownload(whole).status).toBe('ERROR');
+  });
+
   it('leaves downloadProgress undefined when no track is live', () => {
     expect(toMusicDownload(view([])).downloadProgress).toBeUndefined();
   });

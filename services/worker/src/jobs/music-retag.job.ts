@@ -11,6 +11,7 @@ import {
 } from '../api/music-retag-reports';
 import type { MusicRetagItemDetails, MusicRetagOutcome } from '../api/music-retag-reports';
 import { isInsideRoot } from '../paths/is-inside-root';
+import { renameTrackFile } from '../music/track-rename';
 import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { musicTagContainer, writeMusicTags } from '../music/write-tags';
 import {
@@ -33,6 +34,7 @@ const LOG = '[music-retag]';
 interface RetagResult {
   outcome: MusicRetagOutcome;
   reasonKey: string | null;
+  renamedTo?: string;
 }
 
 const failed = (reasonKey: string): RetagResult => ({ outcome: 'FAILED', reasonKey });
@@ -92,7 +94,29 @@ async function chooseCover(
 
 // Spec 144, REQ-6 REQ-7 REQ-10 NFR-2
 async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagResult | null> {
-  const { outputRoot, relativePath, coverPath, coverSize, coverQuality, coverOnly, tags } = details;
+  const { outputRoot, coverPath, coverSize, coverQuality, coverOnly, tags } = details;
+  let relativePath = details.relativePath;
+  let renameTo: string | null = null;
+  if (typeof details.renameTo === 'string' && details.renameTo !== '') renameTo = details.renameTo;
+  else if (details.renameTo != null) {
+    console.warn(`${LOG} ${id}: unrecognised renameTo ${JSON.stringify(details.renameTo)}, ignoring it`);
+  }
+  if (coverOnly === true) renameTo = null;
+
+  // Spec 173, REQ-11
+  if (renameTo) {
+    const sourceGone = await lstat(join(outputRoot, relativePath)).then(
+      () => false,
+      (err: NodeJS.ErrnoException) => err.code === 'ENOENT',
+    );
+    if (sourceGone) {
+      const done = await lstat(join(outputRoot, renameTo)).then(
+        (stat) => stat.isFile(),
+        () => false,
+      );
+      if (done) relativePath = renameTo;
+    }
+  }
   const finalPath = join(outputRoot, relativePath);
 
   if (!isInsideRoot(outputRoot, finalPath) || resolve(finalPath) === resolve(outputRoot)) {
@@ -167,6 +191,11 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
       return failed(ERROR_MUSIC_RETAG_AUDIO_CHANGED);
     }
 
+    // Spec 173, REQ-11 NFR-2b
+    if (renameTo) {
+      const kept = await renameTrackFile(outputRoot, relativePath, renameTo);
+      if (kept !== details.relativePath) return { outcome: 'RETAGGED', reasonKey: null, renamedTo: kept };
+    }
     return { outcome: 'RETAGGED', reasonKey: null };
   } finally {
     await releaseMusicCover(cover);
@@ -190,8 +219,12 @@ export async function handleMusicRetag(job: Job<MusicRetagJob>): Promise<void> {
 
   const result = await retag(id, details);
   if (!result) return;
-  const { outcome, reasonKey } = result;
-  if (await sendOrStop(LOG, id, () => musicRetagItemFinished(id, outcome, reasonKey))) {
+  const { outcome, reasonKey, renamedTo } = result;
+  const report = () =>
+    renamedTo
+      ? musicRetagItemFinished(id, outcome, reasonKey, renamedTo)
+      : musicRetagItemFinished(id, outcome, reasonKey);
+  if (await sendOrStop(LOG, id, report)) {
     console.log(`${LOG} ${id}: ${outcome} ${details.relativePath}`);
   }
 }

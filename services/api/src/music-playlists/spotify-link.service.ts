@@ -3,7 +3,12 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { SpotifyEmbedClient } from '@/clients/spotify-embed/client';
 import { requireSpotifyReference } from '@/clients/spotify-embed/playlist-reference';
-import { ALBUM_GENRE_INCLUDE, toMusicAlbum, toMusicTrack } from '@/music/rows';
+import {
+  ALBUM_GENRE_INCLUDE,
+  TRACK_ARTISTS_INCLUDE,
+  toMusicAlbum,
+  toMusicTrack,
+} from '@/music/rows';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { errorKeyOf } from './playlist-run.service';
@@ -94,6 +99,7 @@ export class SpotifyLinkService {
       }),
       this.prisma.musicTrack.findUniqueOrThrow({
         where: { id: resolved.trackId },
+        include: TRACK_ARTISTS_INCLUDE,
       }),
     ]);
     return {

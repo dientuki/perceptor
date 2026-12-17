@@ -7,6 +7,7 @@ import { MusicRetagService } from './music-retag.service';
 import { MusicCoverReworkService } from './music-cover-rework.service';
 import type { MusicCoverService } from './music-cover.service';
 import type { MusicFilingService } from './music-filing.service';
+import type { MusicLibraryPathsService } from './music-library-paths.service';
 import {
   createMusicHarness,
   MusicHarness,
@@ -48,6 +49,7 @@ describe('MusicCoverReworkService', () => {
       h.convertQueue as unknown as MusicConvertQueueService,
       h.acquisition,
       filing as unknown as MusicFilingService,
+      {} as MusicLibraryPathsService,
     );
     reworks = new MusicCoverReworkService(
       h.prisma as unknown as PrismaService,

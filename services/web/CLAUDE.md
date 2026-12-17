@@ -913,6 +913,7 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
   first, errors inline, the entries stay on screen) and `RemovePlaylistButton` (its confirmation says
   albums and downloads stay). `DiscographyPendingNotice` takes an optional `message` and doubles as
   the "still syncing" notice. Refresh is manual, never polled.
+- **Uploaded cover** (`174`). `MusicCover` renders a `/`-relative `src` `unoptimized` (the image optimizer fetches without the user's cookies); `app/(dashboard)/music/albums/[id]/cover/route.ts` answers `image/jpeg` from `musicAlbumUploadedCover(id, 500)` (404 for a non-numeric id, no cover or any error) and is what `MusicAlbum.coverUrl` points at when an upload exists. `AlbumCoverButton` (owner column of the album page) pre-checks size, squareness and the 150 px minimum in the browser, sends the file base64 through `actions/music-album-cover.ts`, shows a keyed API error inline and keeps the dialog open, and offers a confirmed reset while `coverUploaded`.
 - **Covers.** Spotify covers come from several CDN hosts, so `MusicCover` takes `unoptimized` for
   them instead of listing hosts in `images.remotePatterns`.
 - **Entry rows.** `PlaylistEntryRow` picks one variant: removed from library (the album without a
@@ -1330,3 +1331,10 @@ Since `169`, the album page's "Temas" heading carries `ReadableNamesButton` (own
 `setMusicReadableNamesAction` (an emptied row is sent as `null`; a refusal keeps the rows as edited).
 `title`/`name` are the effective values; `TrackList` and `ArtistHeader` show the catalog value small
 under an edited one, and both torrent searches send `catalogName`, never `name`.
+
+Since `173`, each track row's owner cell starts with `TrackEditButton` (a pencil), which opens
+`TrackEditModal`: the title, the artists as chips (reorder arrows, remove, "Volver al original"),
+and a debounced search (250 ms, 2 characters) through `getMusicArtistChoicesAction`, saved with
+`setMusicTrackDetailsAction`. A refusal stays inside the modal with the fields kept; `not_found` closes
+it and refreshes. `TRACK_FIELDS` carries `artistsEdited` and `catalogArtists`.
+

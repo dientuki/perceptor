@@ -7,6 +7,7 @@ import { MusicRetagService } from './music-retag.service';
 import { MusicOwedRetagService } from './music-owed-retag.service';
 import type { MusicCoverService } from './music-cover.service';
 import type { MusicFilingService } from './music-filing.service';
+import type { MusicLibraryPathsService } from './music-library-paths.service';
 import {
   createMusicHarness,
   MusicHarness,
@@ -38,6 +39,7 @@ describe('MusicOwedRetagService', () => {
       h.convertQueue as unknown as MusicConvertQueueService,
       h.acquisition,
       {} as MusicFilingService,
+      {} as MusicLibraryPathsService,
     );
     sweeper = new MusicOwedRetagService(
       h.prisma as unknown as PrismaService,

@@ -61,7 +61,8 @@ export default function MusicCover({
       alt={alt}
       fill
       sizes={sizes}
-      unoptimized={unoptimized}
+      // Spec 174, REQ-8
+      unoptimized={unoptimized || current.src.startsWith("/")}
       onError={() => {
         setFailed((previous) => [...previous, current.src]);
         if (remaining.length === 1) onExhausted?.();

@@ -23,6 +23,44 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-17: `150-music-album-dedup` 0.4.0 (T013 to T019 and T021 done; T020 skipped, T022 open; AC-14, AC-15, AC-18 and AC-19 seen, AC-16 and AC-17 on tests)
+
+- `api`: no migration; `tsc` 0 errors; `bin/npm api test`: 255 suites, 4737 tests passed; `bin/comments api` PASS (5244); `git diff services/api/src/schema.gql` empty.
+- Live on this installation's dev stack: the boot pass folded 990139 and 990126 into 990130 (three Knockin' editions) and 990135 into 990131 (two Tank editions, `ea45e38c-...` alias, survivor `mbid` set); the next boot logged "already ran". The first boot run failed with a `PrismaClientValidationError` the in-memory fake had accepted (full edition rows in a `where.OR`); the marker was correctly not written, the fix and a shape-guard test followed, and the second run folded.
+- NFR-6: measured on this installation only (`ptor` skipped by the author's decision); the single change is the three Knockin' collections sharing one `editionKey`; the author's OK is in `nfr-6-measurement.md`.
+- `bin/npm api run lint` again ran `eslint --fix` over the tree (11 unrelated files reformatted and a load-bearing `as MergeArtist` removed, a typecheck error); reverted by hand and logged as debt in the repo-health note. Same behaviour recorded under `174` above.
+- Not seen: AC-13 (needs a `ptor` copy), AC-16 (unfollow and follow again) and AC-17 (a search add of `1522249883`).
+
+## 2026-12-17: `174-music-album-cover` 0.1.0 (T001 to T014 done, T015 blocked; AC-7, AC-8 and AC-9 on tests, the rest unseen)
+
+- `api`: migration `20261217175404_music_album_cover` applied (107 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 253 suites, 4698 tests passed; `bin/comments api` PASS (5210); `bin/audit api` PASS; `bin/build prod api` exit 0. `sharp` ^0.35.6 added.
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1820 keys); `bin/comments web` PASS (986). `biome check` on the nine touched files clean; `bin/npm web run lint` reports 137 errors repo-wide, none in them. No web tests owed. `bin/npm web run build` not run (dev stack up).
+- `schema.gql` diff is the spec's delta (`setMusicAlbumCover`, `musicAlbumUploadedCover`, `MusicAlbumCoverInput`, `MusicAlbum.coverUploaded`, `coverUrl` doc).
+- Constitution v1.24.0 (Article XII, fourth exception: eighth case and Check name `setMusicAlbumCover`); `graphql-contract.md` gained the `174` section.
+- The REQ-9 audit found one path that dropped an upload: `150`'s fold deleted the merged-away album and cascaded its upload away. The fold now moves the most recent upload to a survivor that has none (two cases in `music-artist-merge.service.spec.ts`).
+- `bin/npm api run lint` runs `eslint --fix` over the tree; one run reformatted 13 unrelated files, reverted by hand. Eslint on the feature's files is clean except in `music-prisma.fake.ts` and `music-artist-merge.service.spec.ts`, where the untyped shared fake already failed.
+- Not seen live: the Apple lookup against the real iTunes API, a filed track's picture size, the upload dialog, the route's `image/jpeg` for an owner and 404 for a non-owner, the retag sweep and the library rework (AC-1 to AC-6, AC-10 to AC-12). T015 needs a signed-in owner.
+
+## 2026-12-17: `173-music-track-edit` 0.2.0 (T001 to T022 done; seen live: pencil, modal, search, save, reset, title rename and taken target; AC-1 to AC-14 otherwise on tests)
+
+- `api`: migrations `20261217162443_music_track_artist_overrides` and `20261217173411_music_track_file_rename_owed` applied (106 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 247 suites, 4662 tests passed; `bin/comments api` PASS (5166).
+- `worker`: `tsc` 0 errors; `bin/npm worker run test`: 93 files, 1729 passed, 1 skipped; `bin/comments worker` PASS (920).
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1801 keys); `bin/comments web` PASS (976). `bin/npm web run build` not run (dev stack up); no web test suite was run after the pencil moved to its own column.
+- `schema.gql` diff is the spec's delta (0.1.0 plus `MusicRetagItemDetails.renameTo` and `musicRetagItemFinished(…, renamedTo)`); the `renamedTo` doc comment sits on the argument instead of the mutation.
+- Constitution v1.22.2 (Article XII fourth exception, Check only) and v1.23.0 (seventh exception: one filed track file renamed on a title change).
+- Live on `Music-dev`: a title `One: in/Ten #1` renamed `01 One in Ten.opus` to `01 One inTen 1.opus` after the retag, and Back to original renamed it back; a pre-made `02 Red Wine.opus` target kept the old name with no error and was not overwritten. Both tracks were restored.
+- Corrected AC-13's example: filing deletes `: / #`, so the name is `Idea OpeningTV`.
+- Not seen: non-owner view, modal error messages, Spanish UI, the `TITLE` tag after a rename, the phone folder and an adopted file; AC-1 to AC-14 stay unticked.
+
+## 2026-12-17: `172-music-disc-upload` 0.2.0 (T001 to T018 done; AC-1 seen live, the rest on tests and the owner's 5-disc pass)
+
+- `api`: migration `20261217144608_media_source_music_disc_number` applied (104 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 245 suites, 4602 tests passed before the status fix below, then `music-download.projection.spec.ts` 33 passed (two new cases fail with the rule removed). `schema.gql` diff is the spec's additions only. Every new case was fault-injected.
+- `web`: `tsc` 0 errors; `bin/comments web` PASS (954). `bin/npm web run build` not run (dev stack up).
+- Constitution v1.22.1 (Article XII exception 5, Check only).
+- Live pass by the owner on a 5-disc album: each disc's upload worked. It surfaced two defects, both fixed: the button sat on its own line without text, and the five disc rows all read ERROR for one failed track (the row status was the album's; a disc source now derives it from its own tracks, REQ-14). The disc playlist label is now screen-reader only.
+- `bin/comments api` fails on one `Spec 131, REQ-6:` comment that predates 172; `bin/npm api run lint` (`eslint --fix`) reformats unrelated files and was not used after the first batch.
+- Not seen live: AC-2 to AC-16 individually (AC-15 and AC-16 on tests only).
+
 ## 2026-12-17: `171-music-compilation-folder-move` 0.1.0 (T001 to T013 done; AC-4, AC-5 and AC-11 seen live, the rest on tests)
 
 - `api`: migration `20261217130327_171_music_compilation_folder_move` applied (103 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 244 suites, 4558 tests passed. `schema.gql` diff is the spec's delta (`MusicAlbumRenameKind`, `MusicAlbumRename.kind`/`toCompilation`, `MusicAlbumRenameDetails.musicRelative`/`moveParent`, `MusicAlbum.compilationLocked`); it also carries `compilationArtistName`/`compilationArtistId`, uncommitted from `154`'s amendments.

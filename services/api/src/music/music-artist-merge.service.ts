@@ -1,11 +1,12 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { MusicCatalogSource, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { oweRetag } from '@/music-acquisition/owed-retag';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
-import { DedupRow, planAlbumDedup } from './album-dedup-plan';
+import { planAlbumDedup } from './album-dedup-plan';
+import { AlbumRow, MusicAlbumFoldService } from './music-album-fold.service';
 import {
   MergeArtist,
   pickSurvivor,
@@ -16,9 +17,7 @@ import {
   splitLinks,
 } from './artist-merge-plan';
 import { normalizeArtistName } from './catalog/album-match';
-import { inPlayingOrder } from './catalog/musicbrainz-release-match';
 import { discographyClaimKey } from './discography-claim';
-import { yearOf } from './rows';
 import { isVariousArtistsArtist } from './various-artists-artist';
 
 export type MergeRefusalReason =
@@ -38,14 +37,6 @@ export interface ArtistLinker {
 }
 
 type Tx = Prisma.TransactionClient;
-type CatalogId = { source: MusicCatalogSource; sourceId: string };
-
-interface AlbumRow extends DedupRow {
-  mbid: string | null;
-  owners: { userId: string; createdAt: Date }[];
-  editions: CatalogId[];
-  aliases: CatalogId[];
-}
 
 interface Moved {
   albums: number;
@@ -67,8 +58,6 @@ const FILL_FIELDS = [
   'nameOverride',
 ] as const;
 
-const CATALOG_ID = { source: true, sourceId: true } as const;
-
 function ids<T extends { id: number }>(rows: readonly T[]): number[] {
   return rows.map((row) => row.id);
 }
@@ -87,6 +76,7 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly retags: MusicRetagService,
+    private readonly albumFold: MusicAlbumFoldService = new MusicAlbumFoldService(),
   ) {}
 
   // The linker depends on this service, so it registers itself here instead of
@@ -334,6 +324,8 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
       data: { artistId: survivor.id },
     });
 
+    await this.moveTrackArtistOverrides(tx, survivor.id, merged.id);
+
     const rules = await tx.musicDeviceRule.findMany({
       where: { kind: 'ARTIST', artistId: { in: [survivor.id, merged.id] } },
     });
@@ -384,6 +376,42 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
     };
   }
 
+  // Spec 173, REQ-8
+  private async moveTrackArtistOverrides(
+    tx: Tx,
+    survivorId: number,
+    mergedId: number,
+  ): Promise<void> {
+    const touched = await tx.musicTrackArtistOverride.findMany({
+      where: { artistId: mergedId },
+      select: { trackId: true },
+    });
+    for (const trackId of new Set(touched.map((row) => row.trackId))) {
+      const rows = (
+        await tx.musicTrackArtistOverride.findMany({ where: { trackId } })
+      ).sort((a, b) => a.position - b.position);
+      const seen = new Set<number>();
+      const keep: typeof rows = [];
+      for (const row of rows) {
+        const artistId = row.artistId === mergedId ? survivorId : row.artistId;
+        if (artistId !== null && seen.has(artistId)) {
+          await tx.musicTrackArtistOverride.deleteMany({
+            where: { id: row.id },
+          });
+          continue;
+        }
+        if (artistId !== null) seen.add(artistId);
+        keep.push({ ...row, artistId });
+      }
+      for (const [position, row] of keep.entries()) {
+        await tx.musicTrackArtistOverride.updateMany({
+          where: { id: row.id },
+          data: { artistId: row.artistId, position },
+        });
+      }
+    }
+  }
+
   private async dropAndMove<T>(
     delegate: {
       deleteMany(args: { where: any }): Promise<unknown>;
@@ -410,7 +438,7 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
     movedIds: number[],
   ): Promise<number> {
     if (movedIds.length === 0) return 0;
-    const rows = await this.loadRows(tx, survivorId);
+    const rows = await this.albumFold.loadRows(tx, survivorId, { busy: false });
     const plan = planAlbumDedup(rows);
     const fromBoth = (group: readonly AlbumRow[]) =>
       group.some((row) => movedIds.includes(row.id)) &&
@@ -424,156 +452,12 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
     let count = 0;
     for (const fold of plan.folds) {
       if (!fromBoth([fold.survivor, ...fold.folded])) continue;
-      await this.fold(tx, fold.survivor, fold.folded);
+      await this.albumFold.fold(tx, fold.survivor, fold.folded, 'aliases');
       count += fold.folded.length;
       this.logger.log(
         `Artist ${survivorId}: folded album(s) ${named(fold.folded)} into ${named([fold.survivor])}`,
       );
     }
     return count;
-  }
-
-  private async fold(
-    tx: Tx,
-    survivor: AlbumRow,
-    folded: AlbumRow[],
-  ): Promise<void> {
-    const held = new Set(
-      (
-        await tx.userMusicAlbum.findMany({ where: { albumId: survivor.id } })
-      ).map((row) => row.userId),
-    );
-    const owners: AlbumRow['owners'] = [];
-    for (const owner of folded.flatMap((row) => row.owners)) {
-      if (held.has(owner.userId)) continue;
-      held.add(owner.userId);
-      owners.push(owner);
-    }
-    await tx.userMusicAlbum.createMany({
-      data: owners.map((owner) => ({ ...owner, albumId: survivor.id })),
-      skipDuplicates: true,
-    });
-
-    const places = inPlayingOrder(survivor.tracks);
-    for (const row of folded) {
-      for (const [index, track] of inPlayingOrder(row.tracks).entries()) {
-        if (!row.matchedTrackIds.includes(track.id)) continue;
-        await tx.spotifyTrackMatch.updateMany({
-          where: { trackId: track.id },
-          data: { trackId: places[index].id },
-        });
-      }
-    }
-
-    await tx.musicAlbum.deleteMany({
-      where: { id: { in: ids(folded) } },
-    });
-
-    const wanted: CatalogId[] = folded.flatMap((row) => [
-      { source: row.source, sourceId: row.sourceId },
-      ...row.editions,
-      ...row.aliases,
-    ]);
-    if (survivor.mbid === null) {
-      for (const row of folded) {
-        if (row.mbid === null) continue;
-        wanted.push({
-          source: MusicCatalogSource.MUSICBRAINZ,
-          sourceId: row.mbid,
-        });
-      }
-    }
-    const taken = [
-      ...(await tx.musicAlbum.findMany({
-        where: { OR: wanted },
-        select: CATALOG_ID,
-      })),
-      ...(await tx.musicAlbumEdition.findMany({
-        where: { OR: wanted },
-        select: CATALOG_ID,
-      })),
-    ];
-    const key = (id: CatalogId) => `${id.source}:${id.sourceId}`;
-    const takenKeys = new Set(taken.map(key));
-    const free = wanted.filter((id) => !takenKeys.has(key(id)));
-    await tx.musicAlbumAlias.createMany({
-      data: free.map(({ source, sourceId }) => ({
-        source,
-        sourceId,
-        albumId: survivor.id,
-      })),
-      skipDuplicates: true,
-    });
-  }
-
-  private async loadRows(tx: Tx, artistId: number): Promise<AlbumRow[]> {
-    const albums = await tx.musicAlbum.findMany({
-      where: { artistId },
-      orderBy: { id: 'asc' },
-    });
-    const albumIds = ids(albums);
-    const tracks = await tx.musicTrack.findMany({
-      where: { albumId: { in: albumIds } },
-    });
-    const trackIds = ids(tracks);
-    const matches = await tx.spotifyTrackMatch.findMany({
-      where: { trackId: { in: trackIds } },
-    });
-    const owners = await tx.userMusicAlbum.findMany({
-      where: { albumId: { in: albumIds } },
-    });
-    const sources = await tx.mediaSource.findMany({
-      where: { musicAlbumId: { in: albumIds } },
-    });
-    const overrides = await tx.musicAlbumGenreOverride.findMany({
-      where: { albumId: { in: albumIds } },
-    });
-    const retags = await tx.musicAlbumRetag.findMany({
-      where: { albumId: { in: albumIds } },
-    });
-    const cleans = await tx.musicAlbumClean.findMany({
-      where: { albumId: { in: albumIds } },
-    });
-    const editions = await tx.musicAlbumEdition.findMany({
-      where: { albumId: { in: albumIds } },
-    });
-    const aliases = await tx.musicAlbumAlias.findMany({
-      where: { albumId: { in: albumIds } },
-      orderBy: { id: 'asc' },
-    });
-
-    return albums.map((album) => {
-      const own = tracks.filter((track) => track.albumId === album.id);
-      return {
-        id: album.id,
-        mbid: album.mbid,
-        source: album.source,
-        sourceId: album.sourceId,
-        title: album.title,
-        primaryType: album.primaryType,
-        year: yearOf(album.firstReleaseDate),
-        barcode: album.barcode,
-        createdAt: album.createdAt,
-        tracks: own,
-        owners: owners.filter((owner) => owner.albumId === album.id),
-        editions: editions.filter((edition) => edition.albumId === album.id),
-        aliases: aliases.filter((alias) => alias.albumId === album.id),
-        started: own.some(
-          (track) => track.status !== 'MISSING' || track.filePath !== null,
-        ),
-        hasSource: sources.some((source) => source.musicAlbumId === album.id),
-        hasOverride:
-          overrides.some((override) => override.albumId === album.id) ||
-          own.some((track) => track.youtubeChosenByUser),
-        hasRetag: retags.some((run) => run.albumId === album.id),
-        hasClean: cleans.some((run) => run.albumId === album.id),
-        matchedTrackIds: own
-          .filter((track) =>
-            matches.some((match) => match.trackId === track.id),
-          )
-          .map((track) => track.id),
-        busy: false,
-      };
-    });
   }
 }

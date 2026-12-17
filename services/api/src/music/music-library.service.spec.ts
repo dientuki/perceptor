@@ -1,4 +1,6 @@
-import { listedArtistWhere } from './ownership';
+import { readFileSync, readdirSync } from 'fs';
+import { join } from 'path';
+import { appearanceArtistWhere, listedArtistWhere } from './ownership';
 import { MusicLibraryService } from './music-library.service';
 import { MusicRegistrationService } from './music-registration.service';
 import { CatalogSourcesService } from './catalog/catalog-sources.service';
@@ -86,6 +88,7 @@ describe('MusicLibraryService', () => {
         update: jest.fn(),
       },
       musicTrackArtist: { count: jest.fn().mockResolvedValue(0) },
+      musicTrackArtistOverride: { count: jest.fn().mockResolvedValue(0) },
       musicGenre: {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
@@ -548,7 +551,7 @@ describe('MusicLibraryService', () => {
     });
   });
 
-  // Spec 154, REQ-13
+  // Spec 154, REQ-13; Spec 173, REQ-10
   const listed = [
     {
       OR: [
@@ -556,33 +559,101 @@ describe('MusicLibraryService', () => {
         { albums: { some: { users: { some: { userId: USER } } } } },
       ],
     },
-    {
-      trackArtists: {
-        some: {
-          track: {
-            album: { compilation: true, users: { some: { userId: USER } } },
-          },
-        },
-      },
-    },
+    appearanceArtistWhere(USER),
   ];
 
-  // Spec 154, REQ-14
+  // Spec 173, REQ-10
+  // This suite exists because a hand-named artist that "Aparece en" misses, or a
+  // replaced catalog link that it keeps listing, shows as a wrong page with no error.
   describe('appearances of an artist', () => {
-    it("reads only the compilations the caller owns, not the artist's own, with only the tracks linked to the artist", async () => {
+    it('reads every owned album through a hand row, or a compilation through a catalog link a hand list did not replace', async () => {
       prisma.musicAlbum.findMany.mockResolvedValue([]);
 
       await service.appearancesOf(7, USER);
 
-      const linked = { trackArtists: { some: { artistId: 7 } } };
+      const linked = {
+        OR: [
+          {
+            artistOverrides: { none: {} },
+            album: { compilation: true },
+            trackArtists: { some: { artistId: 7 } },
+          },
+          { artistOverrides: { some: { artistId: 7 } } },
+        ],
+      };
       const args = prisma.musicAlbum.findMany.mock.calls[0][0];
       expect(args.where).toEqual({
-        compilation: true,
         users: { some: { userId: USER } },
         artistId: { not: 7 },
         tracks: { some: linked },
       });
+      expect(args.where).not.toHaveProperty('compilation');
       expect(args.include.tracks.where).toEqual(linked);
+    });
+
+    it('lists the artists a hand row names in Artistas on any owned album', () => {
+      const where = appearanceArtistWhere(USER);
+
+      expect(where.OR).toContainEqual({
+        trackArtistOverrides: {
+          some: { track: { album: { users: { some: { userId: USER } } } } },
+        },
+      });
+      expect(where.OR).toContainEqual({
+        trackArtists: {
+          some: {
+            track: {
+              artistOverrides: { none: {} },
+              album: { compilation: true, users: { some: { userId: USER } } },
+            },
+          },
+        },
+      });
+    });
+  });
+
+  // Spec 173, REQ-8
+  describe('hand-named artists', () => {
+    it('keeps an artist row a hand entry names when its last album goes', async () => {
+      prisma.musicAlbum.findFirst.mockResolvedValue({ id: 10, artistId: 7 });
+      prisma.musicTrackArtistOverride.count.mockResolvedValue(1);
+
+      await service.removeAlbum(10, USER);
+
+      expect(prisma.musicTrackArtistOverride.count).toHaveBeenCalledWith({
+        where: { artistId: 7 },
+      });
+      expect(prisma.musicArtist.delete).not.toHaveBeenCalled();
+    });
+
+    it('asks for Japanese romanization when only a hand-named artist is Japanese', async () => {
+      prisma.musicAlbum.findUnique = jest.fn().mockResolvedValue({
+        artist: { name: 'Seal', nameOverride: null },
+        tracks: [
+          {
+            title: 'Crazy',
+            titleOverride: null,
+            trackArtists: [],
+            artistOverrides: [
+              { artist: { name: '宇多田ヒカル', nameOverride: null } },
+            ],
+          },
+        ],
+      });
+
+      await expect(service.hasJapaneseNames(10)).resolves.toBe(true);
+    });
+
+    it('lets an edition switch drop the hand rows with the tracks it replaces', async () => {
+      const migrations = join(__dirname, '../../prisma/migrations');
+      const dir = readdirSync(migrations).find((name) =>
+        name.endsWith('_music_track_artist_overrides'),
+      )!;
+      const sql = readFileSync(join(migrations, dir, 'migration.sql'), 'utf8');
+
+      expect(sql).toMatch(
+        /music_track_artist_overrides_trackId_fkey.*REFERENCES `music_tracks`\(`id`\) ON DELETE CASCADE/,
+      );
     });
   });
 

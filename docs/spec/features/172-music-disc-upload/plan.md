@@ -2,7 +2,7 @@
 title: Upload files for one disc of a music album — Implementation Plan
 spec_version: 0.2.0
 last_updated: 2026-12-17
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Upload files for one disc of a music album (`plan.md`)

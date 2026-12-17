@@ -2,7 +2,7 @@
 title: Upload files for one disc of a music album — api slice
 service: api
 last_updated: 2026-12-17
-status: Approved
+status: Implemented
 ---
 
 # PLAN: Upload files for one disc of a music album — `api` (`api/plan.md`)

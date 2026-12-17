@@ -115,6 +115,8 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicTorrentCleanupService,
     MusicReplaceService,
     MusicTrackUploadService,
+    // Spec 174, REQ-9
+    MusicCoverService,
   ],
 })
 export class MusicAcquisitionModule {}
