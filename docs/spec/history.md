@@ -23,6 +23,17 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-17: `173-music-track-edit` 0.2.0 (T001 to T022 done; seen live: pencil, modal, search, save, reset, title rename and taken target; AC-1 to AC-14 otherwise on tests)
+
+- `api`: migrations `20261217162443_music_track_artist_overrides` and `20261217173411_music_track_file_rename_owed` applied (106 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 247 suites, 4662 tests passed; `bin/comments api` PASS (5166).
+- `worker`: `tsc` 0 errors; `bin/npm worker run test`: 93 files, 1729 passed, 1 skipped; `bin/comments worker` PASS (920).
+- `web`: `tsc` 0 errors; `check-messages.mjs` OK (1801 keys); `bin/comments web` PASS (976). `bin/npm web run build` not run (dev stack up); no web test suite was run after the pencil moved to its own column.
+- `schema.gql` diff is the spec's delta (0.1.0 plus `MusicRetagItemDetails.renameTo` and `musicRetagItemFinished(…, renamedTo)`); the `renamedTo` doc comment sits on the argument instead of the mutation.
+- Constitution v1.22.2 (Article XII fourth exception, Check only) and v1.23.0 (seventh exception: one filed track file renamed on a title change).
+- Live on `Music-dev`: a title `One: in/Ten #1` renamed `01 One in Ten.opus` to `01 One inTen 1.opus` after the retag, and Back to original renamed it back; a pre-made `02 Red Wine.opus` target kept the old name with no error and was not overwritten. Both tracks were restored.
+- Corrected AC-13's example: filing deletes `: / #`, so the name is `Idea OpeningTV`.
+- Not seen: non-owner view, modal error messages, Spanish UI, the `TITLE` tag after a rename, the phone folder and an adopted file; AC-1 to AC-14 stay unticked.
+
 ## 2026-12-17: `172-music-disc-upload` 0.2.0 (T001 to T018 done; AC-1 seen live, the rest on tests and the owner's 5-disc pass)
 
 - `api`: migration `20261217144608_media_source_music_disc_number` applied (104 migrations, `migrate status` up to date); `tsc` 0 errors; `bin/npm api test`: 245 suites, 4602 tests passed before the status fix below, then `music-download.projection.spec.ts` 33 passed (two new cases fail with the rule removed). `schema.gql` diff is the spec's additions only. Every new case was fault-injected.

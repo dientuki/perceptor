@@ -17,9 +17,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **116** de 173 |
-| ACs pendientes | **999** |
-| ACs totales del proyecto | 2213 |
+| Specs con ACs pendientes | **117** de 174 |
+| ACs pendientes | **1013** |
+| ACs totales del proyecto | 2227 |
 | ACs verificados | 1214 (55%) |
 <!-- pending-acs:end stats -->
 
@@ -28,7 +28,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 173 | music-track-edit | Approved | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 174 | music-album-cover | Approved | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 173 | music-track-edit | Implemented | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **Un segundo usuario.** Unit halves are green (api 4662, worker 1729 tests). Seen live as owner on `Music-dev`: pencil on every row, modal, artist search, save and reset of artists, AC-13's rename (`One: in/Ten #1` became `01 One inTen 1.opus`, and back) and AC-14's taken target (kept its name, nothing overwritten). Not seen: AC-1's non-owner view and AC-12's non-owner refusal (no second user in the dev DB), AC-9's refusal while a retag runs, the `TITLE`/`ARTIST`/`ARTISTS` tags after a retag, the phone folder (AC-8), `music`'s log (AC-11), the Spanish UI and an adopted file in AC-14. |
 | 172 | music-disc-upload | Implemented | 15/16 | 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | AC-1 visto en vivo. El dueño subió un álbum de 5 discos y cada subida funcionó (cubre AC-2 y AC-4 en parte, sin tildar). Todos los casos de fallo y AC-15/AC-16 (limpieza por disco) están cubiertos por tests con fault injection, sin pasada manual. |
 | 171 | music-compilation-folder-move | Implemented | 11/14 | 1, 2, 3, 6, 7, 8, 9, 10, 12, 13, 14 | **Un álbum con archivos reales en el dev, leído con `ffprobe`, y un media server.** Implementada el 2026-12-17 (api: 244 suites, 4558 tests; worker: 1709 tests; web: `tsc` y mensajes limpios). Visto en vivo en el dev, en el álbum 990016: ida y vuelta entre `Recopilaciones/` y la carpeta del artista con los mismos inodos (AC-2, AC-1 sin carpeta padre nueva), destino ocupado (AC-4), destino creado tras encolar (AC-5) y el interruptor bloqueado del 924 (AC-12, solo la página). Sin ver: los tags tras el movimiento, la creación del padre faltante, las dos notificaciones al media server (AC-9, no hay uno configurado), el reinicio tras el `rename` (AC-10), la mutación enviada a mano y el bloqueo de Apple/Discogs, el álbum 4479 (AC-13), AC-3, AC-6/7/8/14; todos cubiertos por tests. |
 | 170 | music-track-acquire-modal | Approved | 16/16 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **[OBS PENDIENTE DE ESCRIBIR]** |
@@ -149,12 +150,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 999 ACs pendientes no son 999 problemas distintos. Se reducen a 47 destrabes, y los dos primeros se llevan el 46%:
+Los 1013 ACs pendientes no son 1013 problemas distintos. Se reducen a 47 destrabes, y los dos primeros se llevan el 46%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 214 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172, 173 |
+| Sin clasificar | 228 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172, 173, 174 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
