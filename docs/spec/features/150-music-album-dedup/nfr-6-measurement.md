@@ -1,6 +1,6 @@
 ---
 title: NFR-6 measurement — REQ-16 wider album-title normalization
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 status: Approved         # dev measured, ptor skipped; author's OK recorded (AC-19)
 ---
 
@@ -42,3 +42,42 @@ another installation's database. Only this installation was measured.
 ## Author's OK (AC-19)
 
 Given by the author on 2026-12-17, for this installation's measurement only (`ptor` skipped): REQ-16 stays as written.
+
+## REQ-19 (0.5.0, NFR-7): `ptor`, 2026-12-18
+
+Same method, comparing `git show HEAD:…/album-match.ts` with the REQ-19 version over a read-only
+export of `ptor`'s albums (catalog titles, not hand titles). Only the title key is compared, per
+artist, since REQ-19 touches nothing else.
+
+albums: 4186, titles whose key changes: 100, same-artist pairs joined: 0, split: 0
+
+Every change reads `&`, `'n'`, `N'` or `n` as `and`. A first draft also turned the `N` of `D.N.A.`,
+`N.Y.C.`, `S.U.N.Y.` and `E.N.D.` into `and`; the rule was narrowed to an `n` between two words of
+at least two letters before it landed, and those keys no longer change. The `n` changes, and a
+sample of the ampersand ones:
+
+- "rock ´n roll again (Djhekma remix bootleg)" -> "rock and roll again djhekma remix bootleg"
+- "Hyde 'n' Chic" -> "hyde and chic"
+- "The Beginning & The Best of the E.N.D." -> "beginning and the best of the e n d"
+- "DON'T YOU WORRY (Dubdogz & Mark Ursa remix)" -> "dont you worry dubdogz and mark ursa remix"
+- "We Sold Our Soul for Rock 'N' Roll" -> "we sold our soul for rock and roll"
+- "Gods Of Rock N Roll (feat. Steve Stevens)" -> "gods of rock and roll feat steve stevens"
+- "Gods Of Rock N Roll (Stripped Down Orchestral Mix) [feat. Steve Stevens]" -> "gods of rock and roll stripped down orchestral mix feat steve stevens"
+- "It’s Only Rock ’n’ Roll" -> "its only rock and roll"
+- "Gods of Rock n Roll (stripped down orchestral mix)" -> "gods of rock and roll stripped down orchestral mix"
+- "Gods of Rock n Roll" -> "gods of rock and roll"
+- "Jets 'n' Guns (Original Soundtrack)" -> "jets and guns"
+- "Jets 'n' Guns Gold (Original Soundtrack)" -> "jets and guns gold"
+- "Jets 'N' Guns 2 (Original Game Soundtrack)" -> "jets and guns 2"
+- "From Rock ’n’ Roll to Heavy Metal" -> "from rock and roll to heavy metal"
+- "Die For Rock 'n' Roll" -> "die for rock and roll"
+- "Personal Rock N' Roll" -> "personal rock and roll"
+- "Rollin' & Scratchin (Karetus Remix)" -> "rollin and scratchin karetus remix"
+- "Around the World (Tom & Jame Remix)" -> "around the world tom and jame remix"
+- "One More Time (Magnificence & Marc Volt 2015 Refix)" -> "one more time magnificence and marc volt 2015 refix"
+- "Veridis Quo (Y&V remix)" -> "veridis quo y and v remix"
+- "Black Clouds & Silver Linings" -> "black clouds and silver linings"
+- "Live & Alive" -> "live and alive"
+
+The pair that prompted 0.5.0 is not in this list: the MusicBrainz release group was never stored on
+`ptor`. The linker compares it against MusicBrainz's discography listing, and AC-20's test covers it.

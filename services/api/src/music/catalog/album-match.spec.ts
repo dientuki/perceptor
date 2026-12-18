@@ -304,3 +304,65 @@ describe('normalizeAlbumTitle (Spec 150, REQ-16)', () => {
     expect(sameAlbum(apple(knockin[0]), apple(knockin[2]), within)).toBe(true);
   });
 });
+
+// A connector written one way in one catalog and another way in the next
+// (`&`, `'n'`, `and`) splits one album in two, so the artist linker finds no
+// shared album and a second artist row is registered beside the first, with no
+// error anywhere (Spec 150, REQ-19 AC-20). The Intoxicados titles are the ones
+// Spotify and MusicBrainz answered on 2026-12-18; the initials are titles
+// stored on `ptor` that the rule must leave alone.
+describe('normalizeAlbumTitle connectors (Spec 150, REQ-19)', () => {
+  it('reads every spelling of rock and roll as one', () => {
+    const key = normalizeAlbumTitle('No Es Solo Rock And Roll');
+    expect(key).toBe('no es solo rock and roll');
+    for (const title of [
+      'No es sólo rock ’n’ roll',
+      "No Es Solo Rock 'N' Roll",
+      'No es solo rock & roll',
+      'No Es Solo Rock N Roll',
+      "No es solo rock'n'roll",
+      "No es solo Rock N' Roll",
+    ]) {
+      expect(normalizeAlbumTitle(title)).toBe(key);
+    }
+  });
+
+  it('reads an ampersand as and', () => {
+    expect(normalizeAlbumTitle('Black Clouds & Silver Linings')).toBe(
+      normalizeAlbumTitle('Black Clouds and Silver Linings'),
+    );
+    expect(normalizeAlbumTitle('S&M')).toBe('s and m');
+  });
+
+  it('leaves an n inside initials alone', () => {
+    expect(normalizeAlbumTitle('Rock Masters: Live D.N.A.')).toBe(
+      'rock masters live d n a',
+    );
+    expect(normalizeAlbumTitle('Tres hombres in N.Y.C.')).toBe(
+      'tres hombres in n y c',
+    );
+  });
+
+  it('matches the Spotify album with its MusicBrainz release group inside the artist', () => {
+    const spotify: MatchableAlbum = {
+      source: 'SPOTIFY',
+      title: 'No Es Solo Rock And Roll',
+      artistName: 'Intoxicados',
+      year: 2003,
+      barcode: '602498079089',
+    };
+    const releaseGroup: MatchableAlbum = {
+      source: 'MUSICBRAINZ',
+      title: 'No es sólo rock ’n’ roll',
+      artistName: 'Intoxicados',
+      year: 2003,
+      barcode: null,
+    };
+    expect(sameAlbum(spotify, releaseGroup, within)).toBe(true);
+  });
+
+  it('leaves artist names exactly as they were', () => {
+    expect(normalizeArtistName('Guns N’ Roses')).toBe('guns n roses');
+    expect(normalizeArtistName('Simon & Garfunkel')).toBe('simon garfunkel');
+  });
+});
