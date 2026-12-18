@@ -17,6 +17,7 @@ import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicResolver } from './music.resolver';
 import { MusicArtistResolver } from './music-artist.resolver';
 import { MusicAlbumResolver } from './music-album.resolver';
+import { MusicEditionLabelService } from './music-edition-label.service';
 import { MusicTrackResolver } from './music-track.resolver';
 import { MusicSearchService } from './music-search.service';
 import { MusicRegistrationService } from './music-registration.service';
@@ -60,6 +61,8 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     MusicResolver,
     MusicArtistResolver,
     MusicAlbumResolver,
+    // Spec 148, REQ-11
+    MusicEditionLabelService,
     // Spec 169, T006
     MusicReadableNamesService,
     MusicReadableNamesResolver,

@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **118** de 174 |
-| ACs pendientes | **1013** |
-| ACs totales del proyecto | 2235 |
-| ACs verificados | 1222 (55%) |
+| Specs con ACs pendientes | **119** de 175 |
+| ACs pendientes | **1024** |
+| ACs totales del proyecto | 2248 |
+| ACs verificados | 1224 (54%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 175 | music-rock-nacional-genre | Approved | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 174 | music-album-cover | Implemented | 9/12 | 1, 2, 3, 4, 5, 6, 10, 11, 12 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada el 2026-12-17 (api: 253 suites, 4698 tests; `tsc` y mensajes limpios en api y web). Tildados AC-7, AC-8 y AC-9 por tests con `sharp` real (500 × 499 queda en 499 × 499; 600 × 400, 120 × 120 y un `.txt` se rechazan sin guardar ni marcar retag; un no dueño recibe `not_available`). Sin ver en vivo: la búsqueda de Apple contra la API real de iTunes y el tamaño de la imagen incrustada en una pista (AC-1 a AC-3, `ffprobe`), el diálogo de subida, la ruta `/music/albums/<id>/cover` para un dueño y para un no dueño, el retag por barrido (AC-6), que el álbum vuelva a su portada al restaurar (AC-11) y "Rehacer portadas de la biblioteca" (AC-12). AC-4 y AC-5 tienen tests de unidad (varias coincidencias distintas dan ninguna; con Apple apagado no se hace ninguna petición) pero no la pasada de archivado completa. |
 | 173 | music-track-edit | Implemented | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **Un segundo usuario.** Unit halves are green (api 4662, worker 1729 tests). Seen live as owner on `Music-dev`: pencil on every row, modal, artist search, save and reset of artists, AC-13's rename (`One: in/Ten #1` became `01 One inTen 1.opus`, and back) and AC-14's taken target (kept its name, nothing overwritten). Not seen: AC-1's non-owner view and AC-12's non-owner refusal (no second user in the dev DB), AC-9's refusal while a retag runs, the `TITLE`/`ARTIST`/`ARTISTS` tags after a retag, the phone folder (AC-8), `music`'s log (AC-11), the Spanish UI and an adopted file in AC-14. |
 | 172 | music-disc-upload | Implemented | 15/16 | 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | AC-1 visto en vivo. El dueño subió un álbum de 5 discos y cada subida funcionó (cubre AC-2 y AC-4 en parte, sin tildar). Todos los casos de fallo y AC-15/AC-16 (limpieza por disco) están cubiertos por tests con fault injection, sin pasada manual. |
@@ -52,7 +53,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 152 | spotify-album-link-register-only | Implemented | 1/7 | 7 | **Un bloqueo real de YouTube.** AC-7 pide la cola `music` en `PAUSED` por un bloqueo, que no se puede provocar a pedido. AC-1 a AC-6 se vieron en dev (2026-12-10, `Music-dev`); la mitad unitaria de AC-7 pasa (el link de album resuelve con una descarga retenida en `PAUSED`). |
 | 150 | music-album-dedup | Implemented | 3/21 | 13, 16, 21 | **Una instalacion con los duplicados reales.** 0.4.0 implementada el 2026-12-17 (api 255 suites, 4737 tests; AC-14, 15, 17, 18 y 19 vistos en el dev, ver `verification-0.4.0.md`). AC-13 (re-ticked a falso porque el texto cambio): su mitad 0.1.0 se vio en `ptor`, pero la pasada Apple nunca corrio sobre una copia de `ptor` (`ptor-db-1` esta detenido y el autor salteo medirlo); los casos de unit lo cubren. AC-16: dejar de seguir y volver a seguir a The Seatbelts borra sus albumes del dev y cambia los ids; el autor lo salteo. Su camino de registro esta cubierto por los cuatro casos de REQ-15 y los de REQ-16. 0.5.0 (REQ-19, conectores `&`/`'n'` en titulos) implementada el 2026-12-18; AC-21 espera que `ptor` corra una build con 0.5.0 y que el linker fusione las dos filas de Intoxicados (172 en 542). |
 | 149 | music-youtube-pacing-cookies | Implemented | 1/11 | 4 | **Material de YouTube a mano.** AC-4 pide un `cookies.txt` que YouTube rechace (vencido o falso), subido por el usuario en Settings → Música. El resto se vio en dev con cookies reales; la mitad unitaria de la 4 está verde (`music-track.job.spec.ts`). |
-| 148 | apple-album-musicbrainz-editions | Implemented | 11/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
+| 148 | apple-album-musicbrainz-editions | Implemented | 12/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14 | **Un album de la biblioteca de produccion.** La pasada en dev (2026-12-09, `api` reiniciado) vio la union de 10 ediciones, el cambio a la 2×CD y la vuelta, el rechazo de `reenrichMusicAlbum` con un release elegido y una busqueda sin match sin error, sobre *Ghostlights* (615) y *Breaking the Fourth Wall* (640); no tickea AC-1/2/3 porque nombran *Moonglow*, que dev no tiene (0 albumes `SPOTIFY`, 35 `ITUNES` con mbid). AC-4 y AC-6 necesitan un album `SPOTIFY` (el 1156 de `ptor`, con una imagen que lleve `142` 0.5.0 y `148`); AC-7 una descarga en curso (dev escribe en la biblioteca de produccion); AC-8 un MBID ajeno enviado a mano, hoy solo cubierto por los casos con fault injection de `music-library.service.spec.ts`; AC-9 bloquear MusicBrainz desde `api`; AC-5 un archivo filado con el corte de generos. |
 | 147 | music-album-replace | Implemented | 14/16 | 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | **Un album descartable con archivos y subir archivos desde el browser.** Implementada el 2026-12-09. `api` y `web` compilan y sus specs pasan (3573 tests en `api`). Prueba viva en el album 615 (Ghostlights), con dos archivos falsos en `Music-dev` (uno adoptado) y magnets falsos, ya limpiado: el aviso conto 2 archivos; confirmar borro ambos (el adoptado con `allowAdopted=1`), dejo la carpeta y la fila de la descarga nueva sobrevivio a la limpieza (AC-2 salvo que el torrent nunca completo); con un torrent en curso el aviso sumo la frase del trabajo en curso y confirmar saco el hash viejo de qBittorrent y agrego el nuevo (AC-3 salvo la carpeta de descargas, que un magnet falso no crea). El 2026-12-09 el usuario subio de verdad un disco FLAC con su `.cue` (Avantasia, Moonglow CD 1, album 775): cerrar la sesion reemplazo el album, el escaneo corto y archivo 12 de 12 temas (AC-5); la subida tambien borro los 11 temas del CD 2 del mismo album, porque el reemplazo es de album entero (un reemplazo parcial seria otra spec). Sin observar: la subida de archivos sueltos, el rechazo de un `.jpg`, reemplazo con retag corriendo, symlink, qBittorrent caido y cola pausada; falta tambien la subida de temporada de dos archivos que `web/plan.md` pide como regresion. |
 | 146 | music-library-clean | Implemented | 11/13 | 1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 10 | **Sesion admin en un browser.** Implementada el 2026-12-09. En el stack dev, con corridas sembradas en la base y archivos descartables en `Music-dev`, se observaron AC-7 y AC-8, y por debajo de la UI: borrado, enlace simbolico rechazado (5, 11), archivo adoptado intacto (4), quitar tras limpiar (9) y la recuperacion al reiniciar el `worker` desde un estado simulado (10, falta matar el `worker` de verdad). 3, 6 y 12 solo tienen tests en `api`; 2 pide una adquisicion real; 13, un segundo usuario |
 | 144 | music-album-retag | Implemented | 6/22 | 14, 15, 18, 19, 20, 21 | **Un album descartable con archivo adoptado y un segundo usuario.** Observado en el dev stack (`Music-dev`, albumes 990006, 990016, 990008): cambiar el titulo renombra la carpeta con los inodes iguales, reescribe `filePath` y el tag `ALBUM`, avisa una vez con la carpeta padre y el dispositivo se reconstruye; Restaurar lo deshace (AC-16); un destino existente y un titulo en blanco se rechazan sin retag (AC-17); AC-22 por grep. Parcial: AC-14 (falta el archivo adoptado y un segundo dueno), AC-15 (Volver a buscar en MusicBrainz con titulo a mano lo conserva y mantiene el match; falta enrichment de fondo y cambio de edicion), AC-20 (titulo guardado sin retag en un album nunca filado; falta el primer filing bajo esa carpeta, que pide una descarga real), AC-21 (el dispositivo con regla ALL sigue el rename; falta una regla de playlist y su `.m3u8`). Sin observar: AC-18 (pista en proceso, torrent durante el retag) y AC-19 (carpeta destino creada a mano antes del worker; habria que parar el worker). Todos tienen la mitad unitaria en verde (`music-retag.service.spec`, `music-album-title.service.spec`, `music-album-rename.job.spec`, `rename-target.spec`). |
@@ -151,12 +152,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1013 ACs pendientes no son 1013 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
+Los 1024 ACs pendientes no son 1024 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 243 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 202 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172 |
+| Sin clasificar | 212 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172, 175 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -171,8 +172,8 @@ Los 1013 ACs pendientes no son 1013 problemas distintos. Se reducen a 48 destrab
 | Un album descartable con archivos y subir archivos desde el browser | 14 | 147 |
 | Un celular Android | 14 | 156 |
 | Plex (descartado) | 12 | 072 |
+| Un album de la biblioteca de produccion | 12 | 148 |
 | Reconfigurar el api en vivo | 11 | 130 |
-| Un album de la biblioteca de produccion | 11 | 148 |
 | Un álbum con archivos reales en el dev, leído con `ffprobe`, y un media server | 11 | 171 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
