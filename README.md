@@ -209,7 +209,8 @@ Off by default; an administrator turns it on in **Settings → Música**.
   instead of failing the search.
 - 💿 **Follow an artist or add one album.** An artist brings its whole discography in the
   background, leaving out spoken word, interviews and audiobooks, and one record stays one album
-  whatever catalog named it. A followed artist's discography is read again every month, or when you
+  whatever catalog named it — just as one artist stays one artist when two catalogs spell it
+  differently. A followed artist's discography is read again every month, or when you
   press **Actualizar discografía**. Apple Music is the source of truth for an album's titles, order,
   durations, date and cover, with MusicBrainz adding ids, credits and genres. The edition is
   chosen automatically (original year, the artist's country, most tracks), and an owner can switch
@@ -218,7 +219,9 @@ Off by default; an administrator turns it on in **Settings → Música**.
   you follow or own; tick **Descargar automáticamente** on one and an opt-in daily task downloads it
   two days after it comes out. Albums also show on the calendar.
 - 🎤 **Compilations are handled as compilations.** Each track keeps its own artists, who show up
-  under Artistas with an "Aparece en" group, and an owner can mark or unmark an album as one.
+  under Artistas with an "Aparece en" group, and an owner can mark or unmark an album as one, which
+  moves its folder between the compilations folder and the artist's. An album credited to *Various
+  Artists* stays a compilation.
 - 📻 **Paste a Spotify link.** A public playlist or track link on `/music` is read once, each entry
   matched on Apple Music, then MusicBrainz, and only that track acquired. An album link registers
   the album and opens it, so you can check the edition before downloading. No Spotify account, no
@@ -232,14 +235,16 @@ Off by default; an administrator turns it on in **Settings → Música**.
 - ▶️ **From YouTube Music, matched carefully.** The `music` container searches songs and videos,
   scores each candidate on title, artist, duration and version markers, and keeps up to five. It
   forgives how catalogs write things differently — concept-album subtitles, `Part I` against
-  `Pt. 1`, a `feat.` credit, a track credited to a different artist than its album, a live recording that only the catalog notes says is live. Any owner
-  can pick another candidate or paste a YouTube link. A bot check or a block holds the queue and
+  `Pt. 1`, a `feat.` credit, a track credited to a different artist than its album, a live recording that only the catalog notes says is live. Each
+  track has one button and one window for all of it: pick another candidate, paste a YouTube link,
+  search again or upload your own file. A bot check or a block holds the queue and
   retries by itself, pausing for you only if it keeps happening. An admin can upload a
   `cookies.txt`, stored encrypted and used only for age-restricted videos.
 - 🧲 **Or from a torrent, a magnet or your own files.** An album or a whole discography can come
   from your indexers too, ranked by audio format (hi-res lossless first) and seeders. One torrent
   can feed several albums: files are assigned by folder, and a picker opens when that isn't clear.
-  A file the automatic match left without a track can be assigned to one by hand.
+  A file the automatic match left without a track can be assigned to one by hand. On an album with
+  more than one disc, each disc can be uploaded on its own, leaving the other discs alone.
   An opt-in fallback tries YouTube first and fills only the gaps from a torrent. A FLAC disc image
   with a `.cue` is cut into its tracks, sample exact, without touching the image. Using any of these
   on an album you already have replaces the whole album, after a warning.
@@ -249,13 +254,19 @@ Off by default; an administrator turns it on in **Settings → Música**.
 - 🏷️ **Filed and fully tagged.** Every track is filed under your music folder in one of three
   layouts, with compilations in their own folder, tagged from the catalog (credits, track and disc
   totals, genres and, when the album has them, MusicBrainz ids) and given a square cover at
-  the size you choose. An album from Apple Music or Spotify waits, briefly, for its MusicBrainz
+  the size you choose, taken from the best source that reaches it — Apple Music's artwork first,
+  then the Cover Art Archive. An album from Apple Music or Spotify waits, briefly, for its MusicBrainz
   match before its first track is filed, so the whole album carries the same ids and genres; a track filed before that match is retagged once, by itself, when it arrives. Each file also records where it came from and its source quality in
   `PERCEPTOR_*` tags. A track already in the library is adopted, never overwritten, and your media
   server is told once per album.
-- ✏️ **Fix it afterwards.** Replace an album's genres or title by hand (a new title renames the album's folder once), rewrite the tags and cover of what is
+- ✏️ **Fix it afterwards.** Replace an album's genres or title by hand (a new title renames the
+  album's folder once), upload your own square cover, edit one track's title and artists (a new
+  title renames its file too), or turn Japanese titles and names into readable romaji, proposed
+  for you and reviewed before saving. Point an album at the right MusicBrainz release by pasting
+  its link when the automatic match picked the wrong one. Rewrite the tags and cover of what is
   already filed (**Actualizar etiquetas**), rework every cover in the library at a new size and
   JPEG quality, or **Limpiar** an album to delete the files Perceptor filed and download them again.
+  Every hand edit survives later catalog reads.
 - 🎼 **Mi música** (`/music`) shows your albums by artist, album or genre, with a search box, each
   album's status and an "Incompleto" badge when tracks are missing.
 - 📱 **Music on your phone.** Link an Android phone running Syncthing-Fork on **Mis dispositivos**
