@@ -158,7 +158,14 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 )}
                 {meta && ` · ${meta}`}
               </p>
-              <MusicGenreChips genres={album.genres} linked />
+              <MusicGenreChips
+                genres={album.genres}
+                linked
+                filing={{
+                  max: capabilities.musicGenresMax,
+                  overflowLabel: t("artist.genreNotFiled"),
+                }}
+              />
               <div>
                 <CatalogSourceBadge
                   source={album.source}
