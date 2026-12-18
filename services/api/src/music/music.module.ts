@@ -39,6 +39,7 @@ import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicArtistMergeService } from './music-artist-merge.service';
 import { MusicAlbumFoldService } from './music-album-fold.service';
 import { MusicAppleDedupService } from './music-apple-dedup.service';
+import { MusicArtistCountryBackfillService } from './music-artist-country-backfill.service';
 import { MusicReadableNamesService } from './music-readable-names.service';
 import { MusicReadableNamesResolver } from './music-readable-names.resolver';
 import { MusicTrackDetailsService } from './music-track-details.service';
@@ -106,6 +107,8 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     MusicAlbumFoldService,
     // Spec 150, REQ-17 REQ-18
     MusicAppleDedupService,
+    // Spec 142, REQ-3 REQ-16
+    MusicArtistCountryBackfillService,
   ],
   exports: [
     MusicBrainzClient,

@@ -13,6 +13,7 @@ import {
   pickEditionMatching,
 } from './edition';
 import { countryOfArtist } from './musicbrainz-releases';
+import { rememberArtistCountry } from './artist-country';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { preferredReleaseDate } from './release-date';
 import {
@@ -713,7 +714,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       let country: string | null = null;
       let countryUnread = false;
       try {
-        country = await this.countryOf(artist);
+        country = await this.countryOf({ id: artistId, ...artist });
       } catch (err) {
         countryUnread = true;
         this.logger.warn(
@@ -1120,6 +1121,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
 
   // Spec 142, REQ-5 REQ-16
   private async countryOf(artist: {
+    id: number;
     source: MusicCatalogSource;
     country: string | null;
     catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
@@ -1127,7 +1129,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     const mbid = artist.catalogLinks.find(
       (link) => link.source === MusicCatalogSource.MUSICBRAINZ,
     )?.sourceId;
-    return countryOfArtist(this.musicBrainz, artist, mbid);
+    const country = await countryOfArtist(this.musicBrainz, artist, mbid);
+    if (!artist.country) {
+      await rememberArtistCountry(this.prisma, artist.id, country);
+    }
+    return country;
   }
 
   // Spec 142, REQ-16
@@ -1141,7 +1147,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       },
     });
     try {
-      return await this.countryOf(artist);
+      return await this.countryOf({ id: artistId, ...artist });
     } catch (err) {
       this.logger.warn(
         `Country of artist ${artistId} unreadable from MusicBrainz: ${(err as Error).message}`,

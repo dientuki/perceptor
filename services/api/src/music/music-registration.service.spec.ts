@@ -1391,6 +1391,25 @@ describe('MusicRegistrationService', () => {
       expect(registered()).toEqual([['ITUNES', '950', ['950@JP']]]);
     });
 
+    it('keeps the country MusicBrainz answered for an artist registered from Apple', async () => {
+      prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+        ...ARTIST_ROW,
+        source: 'ITUNES',
+        country: null,
+        catalogLinks: [
+          { source: 'ITUNES', sourceId: '55' },
+          { source: 'MUSICBRAINZ', sourceId: ARTIST_MBID },
+        ],
+      });
+
+      await service.syncDiscography(7);
+
+      expect(prisma.musicArtist.updateMany).toHaveBeenCalledWith({
+        where: { id: 7, country: null },
+        data: { country: 'JP' },
+      });
+    });
+
     // Spec 142, REQ-16
     it.each(['MUSICBRAINZ', 'ITUNES'])(
       'selects the edition of the artist country for a %s artist',

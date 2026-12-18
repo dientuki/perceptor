@@ -32,6 +32,7 @@ describe('MusicCatalogLinkService', () => {
       findUniqueOrThrow: jest.Mock;
       findUnique: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
     musicArtistCatalogLink: { findUnique: jest.Mock; create: jest.Mock };
   };
@@ -40,7 +41,7 @@ describe('MusicCatalogLinkService', () => {
     searchArtists: jest.Mock;
     albumsOfArtist: jest.Mock;
   };
-  let musicBrainz: { artistUrlRelations: jest.Mock };
+  let musicBrainz: { artistUrlRelations: jest.Mock; artist: jest.Mock };
   let merges: { merge: jest.Mock };
   let theirs: Record<string, ReturnType<typeof album>[]>;
 
@@ -65,6 +66,7 @@ describe('MusicCatalogLinkService', () => {
         }),
         findUnique: jest.fn().mockResolvedValue({ name: 'Beckett' }),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       musicArtistCatalogLink: {
         findUnique: jest.fn().mockResolvedValue(null),
@@ -83,7 +85,10 @@ describe('MusicCatalogLinkService', () => {
           : (theirs[id] ?? []),
       ),
     };
-    musicBrainz = { artistUrlRelations: jest.fn().mockResolvedValue([]) };
+    musicBrainz = {
+      artistUrlRelations: jest.fn().mockResolvedValue([]),
+      artist: jest.fn().mockResolvedValue({ country: 'AR' }),
+    };
     merges = {
       merge: jest.fn().mockResolvedValue({ merged: true, survivorId: 99 }),
     };
@@ -348,6 +353,65 @@ describe('MusicCatalogLinkService', () => {
       await expect(service.link(7)).resolves.toBe(false);
 
       expect(written()).toEqual([]);
+    });
+
+    // An Apple or Spotify catalog names no country, so an artist linked to
+    // MusicBrainz kept an empty country for good and every lookup by country
+    // missed it, with no error anywhere (Spec 142, REQ-3 REQ-16).
+    describe('country', () => {
+      beforeEach(() => {
+        catalog.searchArtists.mockResolvedValue(mbArtists('mb-a'));
+        musicBrainz.artistUrlRelations.mockResolvedValue(appleRef('1'));
+      });
+
+      it('copies the MusicBrainz country when the link is written', async () => {
+        await expect(service.link(7)).resolves.toBe(true);
+
+        expect(musicBrainz.artist).toHaveBeenCalledWith('mb-a');
+        expect(prisma.musicArtist.updateMany).toHaveBeenCalledWith({
+          where: { id: 7, country: null },
+          data: { country: 'AR' },
+        });
+      });
+
+      it('keeps a country the artist already has', async () => {
+        prisma.musicArtist.findUniqueOrThrow.mockResolvedValue({
+          id: 7,
+          name: 'Beckett',
+          mbid: null,
+          source: ITUNES,
+          country: 'UY',
+          catalogLinks: [{ source: ITUNES, sourceId: '1' }],
+          albums: [],
+        });
+
+        await service.link(7);
+
+        expect(musicBrainz.artist).not.toHaveBeenCalled();
+        expect(prisma.musicArtist.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('writes no country when MusicBrainz names none', async () => {
+        musicBrainz.artist.mockResolvedValue({ country: null });
+
+        await service.link(7);
+
+        expect(prisma.musicArtist.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('still links when the country cannot be read', async () => {
+        musicBrainz.artist.mockRejectedValue(new Error('503'));
+
+        await expect(service.link(7)).resolves.toBe(true);
+
+        expect(written()).toEqual([
+          expect.objectContaining({ source: MUSICBRAINZ, sourceId: 'mb-a' }),
+        ]);
+        expect(prisma.musicArtist.update).toHaveBeenCalledWith({
+          where: { id: 7 },
+          data: { mbid: 'mb-a' },
+        });
+      });
     });
   });
 
