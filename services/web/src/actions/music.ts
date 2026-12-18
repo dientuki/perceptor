@@ -300,6 +300,7 @@ const MUSIC_ALBUM_QUERY = `
       isNewRelease
       genres
       editionMbid
+      editionLabel
       editionSourceId
       sourceUrl
       enrichedFrom

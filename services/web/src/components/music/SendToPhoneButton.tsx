@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Smartphone } from "lucide-react";
+import { ChevronDown, Send, Smartphone, TrashLeaf } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -89,6 +89,22 @@ export default function SendToPhoneButton({
     return holds(device) ? t("remove") : t("send");
   };
 
+  // Spec 156, REQ-4
+  const coveredByAll = (device: MusicDeviceChoice) =>
+    receivingAll.some((candidate) => candidate.id === device.id) &&
+    !device.rules.some(
+      (rule) => rule.kind === kind && rule.targetId === String(targetId),
+    );
+
+  const singleHint = (device: MusicDeviceChoice) => {
+    if (holds(device) && coveredByAll(device)) {
+      return t("allHint", { name: device.name });
+    }
+    return holds(device)
+      ? t("removeHint", { name: device.name })
+      : t("sendHint", { name: device.name });
+  };
+
   return (
     <div className="flex flex-col gap-2">
       {devices.length === 0 && (
@@ -104,10 +120,13 @@ export default function SendToPhoneButton({
         <Button
           size="sm"
           variant="outline"
-          disabled={isPending}
+          disabled={isPending || (holds(single) && coveredByAll(single))}
           onClick={() => toggle(single, !holds(single))}
           className={className}
-          startIcon={<Smartphone size={18} />}
+          title={singleHint(single)}
+          startIcon={
+            holds(single) ? <TrashLeaf size={18} /> : <Send size={18} />
+          }
         >
           {singleLabel(single)}
         </Button>
@@ -118,7 +137,7 @@ export default function SendToPhoneButton({
           variant="outline"
           onClick={() => setIsOpen((open) => !open)}
           className={className}
-          startIcon={<Smartphone size={18} />}
+          startIcon={<Send size={18} />}
           endIcon={
             <ChevronDown size={18} className={isOpen ? "rotate-180" : ""} />
           }
@@ -144,14 +163,15 @@ export default function SendToPhoneButton({
           </div>
         </fieldset>
       )}
-      {receivingAll.map((device) => (
-        <p
-          key={device.id}
-          className="text-theme-xs text-gray-500 dark:text-gray-400"
-        >
-          {t("allHint", { name: device.name })}
-        </p>
-      ))}
+      {devices.length > 1 &&
+        receivingAll.map((device) => (
+          <p
+            key={device.id}
+            className="text-theme-xs text-gray-500 dark:text-gray-400"
+          >
+            {t("allHint", { name: device.name })}
+          </p>
+        ))}
       {error && (
         <p role="alert" className="text-theme-sm text-error-500">
           {error}

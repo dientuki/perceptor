@@ -117,7 +117,28 @@ export default async function MusicAlbumPage({ params }: PageProps) {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={`${albumArtistName} | ${album.title}`} />
+      <PageBreadcrumb pageTitle={`${albumArtistName} | ${album.title}`}>
+        {album.inLibrary && (
+          <>
+            <CleanAlbumButton
+              albumId={album.id}
+              albumTitle={album.title}
+              tracks={album.tracks}
+              cleanableTrackCount={album.cleanableTrackCount}
+              otherOwners={album.otherOwners}
+              cleanStatus={album.lastClean?.status ?? null}
+            />
+            <RemoveMusicButton
+              kind="album"
+              id={album.id}
+              title={album.title}
+              artistId={String(album.artist.id)}
+              cleanableTrackCount={album.cleanableTrackCount}
+              otherOwners={album.otherOwners}
+            />
+          </>
+        )}
+      </PageBreadcrumb>
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="space-y-8">
           <div className="grid gap-6 md:grid-cols-[minmax(0,16rem)_1fr_auto]">
@@ -128,6 +149,17 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   alt={album.title}
                   sizes="(max-width: 768px) 100vw, 16rem"
                 />
+                {album.inLibrary && (
+                  <AlbumCoverButton
+                    albumId={album.id}
+                    coverUploaded={album.coverUploaded}
+                    busy={
+                      album.lastRetag?.status === "QUEUED" ||
+                      album.lastRetag?.status === "RUNNING"
+                    }
+                    className="absolute bottom-2 right-2"
+                  />
+                )}
               </div>
               {album.inLibrary && (
                 <CompilationToggle
@@ -179,9 +211,11 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     href={`https://musicbrainz.org/release/${album.editionMbid}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="break-all font-mono text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                    className={`text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center ${
+                      album.editionLabel ? "" : "break-all font-mono"
+                    }`}
                   >
-                    {album.editionMbid}
+                    {album.editionLabel ?? album.editionMbid}
                   </a>
                 </p>
               )}
@@ -252,15 +286,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
-                <AlbumCoverButton
-                  albumId={album.id}
-                  coverUploaded={album.coverUploaded}
-                  busy={
-                    album.lastRetag?.status === "QUEUED" ||
-                    album.lastRetag?.status === "RUNNING"
-                  }
-                  className="w-full"
-                />
                 <RetagAlbumButton
                   albumId={album.id}
                   artistId={album.artist.id}
@@ -272,15 +297,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   retagStatus={album.lastRetag?.status ?? null}
                   className="w-full"
                 />
-                <CleanAlbumButton
-                  albumId={album.id}
-                  albumTitle={album.title}
-                  tracks={album.tracks}
-                  cleanableTrackCount={album.cleanableTrackCount}
-                  otherOwners={album.otherOwners}
-                  cleanStatus={album.lastClean?.status ?? null}
-                  className="w-full"
-                />
                 {phones && (
                   <SendToPhoneButton
                     kind="ALBUM"
@@ -290,15 +306,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
-                <RemoveMusicButton
-                  kind="album"
-                  id={album.id}
-                  title={album.title}
-                  artistId={String(album.artist.id)}
-                  cleanableTrackCount={album.cleanableTrackCount}
-                  otherOwners={album.otherOwners}
-                  className="w-full"
-                />
               </div>
             )}
           </div>
