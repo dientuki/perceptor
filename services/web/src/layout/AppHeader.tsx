@@ -111,6 +111,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           user={user}
           indexerUrl={indexerUrl}
           torrentUrl={torrentUrl}
+          phoneSyncAvailable={capabilities.phoneSyncAvailable}
         />
       </div>
     </header>

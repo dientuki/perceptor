@@ -100,69 +100,77 @@ export default function RemoveMusicButton({
         <Trash2 size={18} className="text-error-500" />
         {kind === "artist" ? t("artistButton") : t("albumButton")}
       </Button>
-      <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[500px] m-4">
-        <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
-          <div className="px-2 pr-14">
-            <h4 className="mb-6 flex items-center gap-2 text-2xl font-semibold text-gray-800 dark:text-white/90">
-              <Trash2 className="size-6 text-error-500" />
-              {t("title")}
-            </h4>
-          </div>
-          <div className="px-2 space-y-5">
-            {error && (
-              <p role="alert" className={ERROR_CLASS}>
-                {error}
+      <div className="contents">
+        <Modal
+          isOpen={isOpen}
+          onClose={closeModal}
+          className="max-w-[500px] m-4"
+        >
+          <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
+            <div className="px-2 pr-14">
+              <h4 className="mb-6 flex items-center gap-2 text-2xl font-semibold text-gray-800 dark:text-white/90">
+                <Trash2 className="size-6 text-error-500" />
+                {t("title")}
+              </h4>
+            </div>
+            <div className="px-2 space-y-5">
+              {error && (
+                <p role="alert" className={ERROR_CLASS}>
+                  {error}
+                </p>
+              )}
+              <p className="text-gray-600 dark:text-gray-300">
+                {t.rich(kind === "artist" ? "messageArtist" : "messageAlbum", {
+                  target: title,
+                  b: bold,
+                })}
               </p>
-            )}
-            <p className="text-gray-600 dark:text-gray-300">
-              {t.rich(kind === "artist" ? "messageArtist" : "messageAlbum", {
-                target: title,
-                b: bold,
-              })}
-            </p>
-            {canDeleteFiles && (
-              <div className="space-y-2">
-                <label className="flex items-center gap-3 text-gray-800 max-md:min-h-11 dark:text-white/90">
-                  <input
-                    type="checkbox"
-                    checked={deleteFiles}
-                    disabled={isPending}
-                    onChange={(event) => setDeleteFiles(event.target.checked)}
-                  />
-                  {t("deleteFiles")}
-                </label>
-                {deleteFiles && (
-                  <div className="space-y-1 text-warning-600 dark:text-warning-400">
-                    <p>
-                      {t("deleteFilesWarning", { count: cleanableTrackCount })}
-                    </p>
-                    {otherOwners > 0 && <p>{t("deleteFilesShared")}</p>}
-                  </div>
-                )}
-              </div>
-            )}
+              {canDeleteFiles && (
+                <div className="space-y-2">
+                  <label className="flex items-center gap-3 text-gray-800 max-md:min-h-11 dark:text-white/90">
+                    <input
+                      type="checkbox"
+                      checked={deleteFiles}
+                      disabled={isPending}
+                      onChange={(event) => setDeleteFiles(event.target.checked)}
+                    />
+                    {t("deleteFiles")}
+                  </label>
+                  {deleteFiles && (
+                    <div className="space-y-1 text-warning-600 dark:text-warning-400">
+                      <p>
+                        {t("deleteFilesWarning", {
+                          count: cleanableTrackCount,
+                        })}
+                      </p>
+                      {otherOwners > 0 && <p>{t("deleteFilesShared")}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                type="button"
+                onClick={closeModal}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                type="button"
+                disabled={isPending}
+                onClick={handleConfirm}
+              >
+                {isPending ? t("removing") : t("confirm")}
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
-            <Button
-              size="sm"
-              variant="outline"
-              type="button"
-              onClick={closeModal}
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              type="button"
-              disabled={isPending}
-              onClick={handleConfirm}
-            >
-              {isPending ? t("removing") : t("confirm")}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        </Modal>
+      </div>
     </>
   );
 }

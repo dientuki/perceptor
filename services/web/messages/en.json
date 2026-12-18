@@ -417,6 +417,7 @@
   },
   "userMenu": {
     "editProfile": "Edit profile",
+    "devices": "My devices",
     "preferences": "Preferences",
     "indexer": "Indexer",
     "torrentClient": "Torrent client",

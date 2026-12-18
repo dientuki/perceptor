@@ -417,6 +417,7 @@
   },
   "userMenu": {
     "editProfile": "Editar perfil",
+    "devices": "Mis dispositivos",
     "preferences": "Preferencias",
     "indexer": "Indexer",
     "torrentClient": "Cliente de torrents",
