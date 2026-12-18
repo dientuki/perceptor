@@ -74,7 +74,7 @@ export default function NewReleasesCarousel({
           <AlbumCard
             key={album.id}
             title={album.title}
-            artistName={album.artist.name}
+            artistName={album.compilationArtistName ?? album.artist.name}
             year={null}
             typeLabel={meta || null}
             coverUrl={musicCoverUrl(album.coverUrl, 250)}

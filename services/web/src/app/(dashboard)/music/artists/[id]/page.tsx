@@ -292,7 +292,9 @@ export default async function MusicArtistPage({ params }: PageProps) {
                     card: (
                       <AlbumCard
                         title={album.title}
-                        artistName={album.artist.name}
+                        artistName={
+                          album.compilationArtistName ?? album.artist.name
+                        }
                         genres={album.genres}
                         genreFiling={genreFiling}
                         year={album.year}
@@ -314,7 +316,9 @@ export default async function MusicArtistPage({ params }: PageProps) {
                     row: (
                       <AlbumRow
                         title={album.title}
-                        artistName={album.artist.name}
+                        artistName={
+                          album.compilationArtistName ?? album.artist.name
+                        }
                         genres={album.genres}
                         genreFiling={genreFiling}
                         year={album.year}

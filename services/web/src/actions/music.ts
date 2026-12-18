@@ -79,6 +79,7 @@ const ALBUM_SUMMARY_FIELDS = `
   inLibrary
   status
   artist { id name }
+  compilationArtistName
 `;
 
 const TRACK_FIELDS = `

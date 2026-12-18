@@ -144,6 +144,8 @@ export interface MusicAlbumSummary {
   inLibrary: boolean;
   status: string;
   artist: { id: string; name: string };
+  // Spec 154, Amendments 0.2.0
+  compilationArtistName: string | null;
 }
 
 export interface MusicArtistSummary {
