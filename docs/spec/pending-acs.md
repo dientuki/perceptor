@@ -18,9 +18,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **119** de 175 |
-| ACs pendientes | **1025** |
+| ACs pendientes | **1017** |
 | ACs totales del proyecto | 2249 |
-| ACs verificados | 1224 (54%) |
+| ACs verificados | 1232 (55%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,7 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| 175 | music-rock-nacional-genre | Approved | 10/10 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **[OBS PENDIENTE DE ESCRIBIR]** |
+| 175 | music-rock-nacional-genre | Implemented | 2/10 | 6, 7 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada y pasada a mano el 2026-12-18 (api: 257 de 259 suites, 4792 tests; las 2 rojas son las de Redis). Vistos en el dev con MusicBrainz, Apple y YouTube reales: AC-1, 2, 3, 4, 5, 8 y 9 (La Renga con "Rock Nacional" primero en artista y 19 álbumes, etiqueta `Rock Nacional;Rock` con máximo 3 y `Rock Nacional` con 1, Foo Fighters sin él, lista a mano intacta tras "Search again on MusicBrainz"); AC-10 por tests. AC-6 no se vio: no se usó un link de Spotify, y el país tardío de Divididos llegó por `countryOf`, no por `copyCountry` (que falló dos veces con "Could not reach any music catalog"). Hace falta un link de Spotify de una banda argentina no registrada con MusicBrainz respondiendo. AC-7 necesita `ptor` ya actualizado a una versión con esta feature: los dos conteos de `genreId = 2235` tienen que seguir en 0. |
 | 174 | music-album-cover | Implemented | 9/12 | 1, 2, 3, 4, 5, 6, 10, 11, 12 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada el 2026-12-17 (api: 253 suites, 4698 tests; `tsc` y mensajes limpios en api y web). Tildados AC-7, AC-8 y AC-9 por tests con `sharp` real (500 × 499 queda en 499 × 499; 600 × 400, 120 × 120 y un `.txt` se rechazan sin guardar ni marcar retag; un no dueño recibe `not_available`). Sin ver en vivo: la búsqueda de Apple contra la API real de iTunes y el tamaño de la imagen incrustada en una pista (AC-1 a AC-3, `ffprobe`), el diálogo de subida, la ruta `/music/albums/<id>/cover` para un dueño y para un no dueño, el retag por barrido (AC-6), que el álbum vuelva a su portada al restaurar (AC-11) y "Rehacer portadas de la biblioteca" (AC-12). AC-4 y AC-5 tienen tests de unidad (varias coincidencias distintas dan ninguna; con Apple apagado no se hace ninguna petición) pero no la pasada de archivado completa. |
 | 173 | music-track-edit | Implemented | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **Un segundo usuario.** Unit halves are green (api 4662, worker 1729 tests). Seen live as owner on `Music-dev`: pencil on every row, modal, artist search, save and reset of artists, AC-13's rename (`One: in/Ten #1` became `01 One inTen 1.opus`, and back) and AC-14's taken target (kept its name, nothing overwritten). Not seen: AC-1's non-owner view and AC-12's non-owner refusal (no second user in the dev DB), AC-9's refusal while a retag runs, the `TITLE`/`ARTIST`/`ARTISTS` tags after a retag, the phone folder (AC-8), `music`'s log (AC-11), the Spanish UI and an adopted file in AC-14. |
 | 172 | music-disc-upload | Implemented | 15/16 | 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | AC-1 visto en vivo. El dueño subió un álbum de 5 discos y cada subida funcionó (cubre AC-2 y AC-4 en parte, sin tildar). Todos los casos de fallo y AC-15/AC-16 (limpieza por disco) están cubiertos por tests con fault injection, sin pasada manual. |
@@ -152,12 +152,12 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1025 ACs pendientes no son 1025 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
+Los 1017 ACs pendientes no son 1017 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 244 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
-| Sin clasificar | 212 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172, 175 |
+| Sin clasificar | 202 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -175,11 +175,11 @@ Los 1025 ACs pendientes no son 1025 problemas distintos. Se reducen a 48 destrab
 | Un album de la biblioteca de produccion | 12 | 148 |
 | Reconfigurar el api en vivo | 11 | 130 |
 | Un álbum con archivos reales en el dev, leído con `ffprobe`, y un media server | 11 | 171 |
+| Un dueño con sesión en el dev y una biblioteca real | 11 | 174, 175 |
 | Fuentes en vuelo, y un segundo usuario | 10 | 064 |
 | Jellyfin con el plugin de OpenSubtitles logueado y cupo | 10 | 106 |
 | Un tema filado y un reetiquetado sobre el album 4392 | 10 | 169 |
 | Un browser que registre service workers | 9 | 080 |
-| Un dueño con sesión en el dev y una biblioteca real | 9 | 174 |
 | Fuentes en vuelo | 8 | 063 |
 | Un media server configurado | 8 | 069 |
 | Un encode real con Stop/Play, un reinicio del worker y una fuente Blu-ray | 8 | 111 |

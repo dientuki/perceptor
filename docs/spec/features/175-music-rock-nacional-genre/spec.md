@@ -4,7 +4,7 @@ spec_version: 0.1.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-18
 last_updated: 2026-12-18
-status: Approved         # Draft | Approved | Implemented | Superseded
+status: Implemented      # Draft | Approved | Implemented | Superseded
 services: [api]
 ---
 
@@ -123,18 +123,18 @@ the existing `MusicAlbumGenre` and `MusicArtistGenre` tables.
 
 ## Acceptance Criteria
 
-- [ ] **AC-1**: Given an installation with `music_enabled` on and a MusicBrainz artist from Argentina
+- [x] **AC-1**: Given an installation with `music_enabled` on and a MusicBrainz artist from Argentina
       whose release groups carry `rock` (e.g. *La Renga*, `Blues rock`/`Hard rock`), when it is
       registered from search, then its artist page lists `Rock Nacional` first among the artist's
       genres, and each album whose genres or whose artist's genres name rock lists it first as well.
-- [ ] **AC-2**: Given an Argentine rock album registered after this ships, when one of its tracks is
+- [x] **AC-2**: Given an Argentine rock album registered after this ships, when one of its tracks is
       downloaded and filed with `music_genres_max` = 3, then the file's `GENRE` tag starts with
       `Rock Nacional`. For an Apple album, the Apple genre is still among the three.
-- [ ] **AC-3**: Given `music_genres_max` = 1, when such a track is filed, then its `GENRE` tag is
+- [x] **AC-3**: Given `music_genres_max` = 1, when such a track is filed, then its `GENRE` tag is
       exactly `Rock Nacional`.
-- [ ] **AC-4 (failure path, not Argentine)**: Given a rock artist whose country is not `AR` (e.g.
+- [x] **AC-4 (failure path, not Argentine)**: Given a rock artist whose country is not `AR` (e.g.
       *Foo Fighters*, `US`), when it and an album are registered, then neither lists `Rock Nacional`.
-- [ ] **AC-5 (failure path, not rock)**: Given an Argentine artist whose genres and album genres name no
+- [x] **AC-5 (failure path, not rock)**: Given an Argentine artist whose genres and album genres name no
       rock (e.g. *Hermética*, `Heavy metal`/`Thrash metal`), when an album is registered, then it does
       not list `Rock Nacional`. `Rockabilly` alone does not count either.
 - [ ] **AC-6 (late country)**: Given a Spotify album link of an Argentine rock band whose artist row is
@@ -145,14 +145,14 @@ the existing `MusicAlbumGenre` and `MusicArtistGenre` tables.
       catalog genres (`music_album_genres`, `music_artist_genres`) of those artists and their albums are
       unchanged. `select count(*) from music_album_genres where genreId = 2235` and the same count on
       `music_artist_genres` read 0, as before the upgrade.
-- [ ] **AC-8 (hand genres)**: Given an Argentine rock album with a hand genre list that does not
+- [x] **AC-8 (hand genres)**: Given an Argentine rock album with a hand genre list that does not
       contain `Rock Nacional`, when an owner runs "Volver a buscar en MusicBrainz" on it (writing catalog
       genres), then the album page still shows the hand list unchanged. After "Restablecer" it shows
       `Rock Nacional` first.
-- [ ] **AC-9 (fresh install)**: Given a database with no `Rock Nacional` genre, when the first Argentine
+- [x] **AC-9 (fresh install)**: Given a database with no `Rock Nacional` genre, when the first Argentine
       rock album is registered, then exactly one `music_genres` row named `Rock Nacional` exists
       afterwards, and a second such album reuses it.
-- [ ] **AC-10**: The `api` test suite includes cases for REQ-2's word rule (positive and negative
+- [x] **AC-10**: The `api` test suite includes cases for REQ-2's word rule (positive and negative
       names), REQ-3/REQ-4's decision and REQ-8's order under `music_genres_max` 1 and 3 with and without
       an Apple genre. Each fails when the rule is removed.
 

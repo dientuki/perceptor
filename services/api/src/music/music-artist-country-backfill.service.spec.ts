@@ -72,6 +72,28 @@ describe('MusicArtistCountryBackfillService', () => {
     );
   });
 
+  // Spec 175, NFR-1
+  it('writes no genre link while filling an AR country', async () => {
+    const genreWrites = {
+      musicAlbumGenre: { createMany: jest.fn(), create: jest.fn() },
+      musicArtistGenre: { createMany: jest.fn(), create: jest.fn() },
+      musicGenre: { createMany: jest.fn(), create: jest.fn() },
+    };
+    Object.assign(prisma, genreWrites);
+
+    await service.backfill();
+
+    expect(prisma.musicArtist.updateMany).toHaveBeenCalledWith({
+      where: { id: 63, country: null },
+      data: { country: 'AR' },
+    });
+    for (const model of Object.values(genreWrites)) {
+      for (const write of Object.values(model)) {
+        expect(write).not.toHaveBeenCalled();
+      }
+    }
+  });
+
   it('stamps the pass when MusicBrainz no longer knows an artist', async () => {
     prisma.musicArtist.findMany.mockResolvedValue([
       { id: 70, mbid: 'mb-gone', catalogLinks: [] },

@@ -4,6 +4,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { applyRockNacionalSafely } from './rock-nacional';
 import { MusicCatalogLinkReason, MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
@@ -501,6 +502,15 @@ export class MusicCatalogLinkService implements OnModuleInit {
         this.logger.log(
           `Artist ${artist.id} (${artist.name}): country ${country} from MusicBrainz ${mbid}`,
         );
+        // Spec 175, REQ-7
+        if (country === 'AR') {
+          await applyRockNacionalSafely(
+            this.prisma,
+            this.logger,
+            artist.id,
+            'all',
+          );
+        }
       }
     } catch (error) {
       this.logger.warn(

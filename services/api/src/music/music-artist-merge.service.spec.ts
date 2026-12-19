@@ -130,6 +130,58 @@ describe('MusicArtistMergeService', () => {
     expect(prisma.locks.length).toBeGreaterThan(0);
   });
 
+  // This block exists because the merge only moves genre links, so an
+  // Argentine rock artist whose albums the other row held would never gain
+  // Rock Nacional.
+  // Spec 175, REQ-6
+  describe('Rock Nacional', () => {
+    const rockNacionalLinks = () =>
+      prisma
+        .rows('musicGenre', { name: 'Rock Nacional' })
+        .flatMap((genre) =>
+          prisma.rows('musicAlbumGenre', { genreId: genre.id }),
+        );
+
+    it('applies the rule to the albums of an Argentine rock survivor', async () => {
+      metallica();
+      mb.country = 'AR';
+      const rock = prisma.seed('musicGenre', { name: 'Rock' });
+      prisma.seed('musicArtistGenre', {
+        artistId: spotify.id,
+        genreId: rock.id,
+        votes: 1,
+      });
+      const sm = album(spotify.id, { source: 'SPOTIFY' });
+
+      await expect(service.merge(spotify.id, mb.id, 'test')).resolves.toEqual({
+        merged: true,
+        survivorId: mb.id,
+      });
+
+      expect(rockNacionalLinks()).toEqual([
+        expect.objectContaining({ albumId: sm.id, votes: 0 }),
+      ]);
+    });
+
+    it('applies nothing when the merge is refused', async () => {
+      metallica();
+      mb.country = 'AR';
+      spotify.mbid = 'mb-other';
+      const rock = prisma.seed('musicGenre', { name: 'Rock' });
+      prisma.seed('musicArtistGenre', {
+        artistId: mb.id,
+        genreId: rock.id,
+        votes: 1,
+      });
+      album(mb.id);
+
+      const result = await service.merge(mb.id, spotify.id, 'test');
+
+      expect(result).toEqual({ merged: false, reason: 'mbid_conflict' });
+      expect(prisma.rows('musicGenre', { name: 'Rock Nacional' })).toEqual([]);
+    });
+  });
+
   it('never changes a library folder or a track file path', async () => {
     metallica();
     const sm = album(spotify.id, {

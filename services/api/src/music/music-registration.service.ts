@@ -57,6 +57,7 @@ import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { ArtistImagesService } from './artist-images.service';
 import { createArtistRow } from './artist-rows';
+import { applyRockNacionalSafely } from './rock-nacional';
 import {
   DISCOGRAPHY_CLAIM_PREFIX,
   discographyClaimKey,
@@ -1538,6 +1539,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       });
       // Spec 130, REQ-1
       void this.images.lookup(id);
+      // Spec 175, REQ-6
+      await applyRockNacionalSafely(this.prisma, this.logger, id, 'all');
       return id;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -1682,6 +1685,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           return album.id;
         });
       let albumId: number;
+      let ownerId = artistId;
       try {
         albumId = await write(artistId);
       } catch (error) {
@@ -1693,7 +1697,12 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         );
         if (survivorId === null) throw error;
         albumId = await write(survivorId);
+        ownerId = survivorId;
       }
+      // Spec 175, REQ-6
+      await applyRockNacionalSafely(this.prisma, this.logger, ownerId, [
+        albumId,
+      ]);
       // Spec 154, REQ-11 REQ-12
       if (content.compilation) await this.trackArtists.link(albumId);
       // Spec 140, REQ-13; Spec 142, REQ-8

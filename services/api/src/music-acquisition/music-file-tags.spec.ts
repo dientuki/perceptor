@@ -124,6 +124,50 @@ describe('music file tags', () => {
     expect(await genres(1)).toEqual(['Indie Rock']);
   });
 
+  // Spec 175, REQ-8 REQ-9
+  describe('Rock Nacional', () => {
+    it('files it first in the votes branch even with the fewest votes', async () => {
+      albumGenre('rock', 9);
+      albumGenre('pop', 8);
+      albumGenre('Rock Nacional', 1);
+
+      expect(await genres(3)).toEqual(['Rock Nacional', 'rock', 'pop']);
+      expect(await genres(2)).toEqual(['Rock Nacional', 'rock']);
+      expect(await genres(1)).toEqual(['Rock Nacional']);
+    });
+
+    it('files it first in the artist fallback branch', async () => {
+      artistGenre('latin');
+      fake.seed('musicArtistGenre', {
+        artistId: album.artistId,
+        genreId: genre('Rock Nacional'),
+        votes: 0,
+      });
+
+      expect(await genres(3)).toEqual(['Rock Nacional', 'latin']);
+      expect(await genres(1)).toEqual(['Rock Nacional']);
+    });
+
+    it("keeps Apple's genre second in the Apple branch", async () => {
+      appleGenre('Alternative');
+      albumGenre('rock', 9);
+      albumGenre('pop', 8);
+      albumGenre('Rock Nacional', 1);
+
+      expect(await genres(3)).toEqual(['Rock Nacional', 'rock', 'Alternative']);
+      expect(await genres(2)).toEqual(['Rock Nacional', 'Alternative']);
+      expect(await genres(1)).toEqual(['Rock Nacional']);
+    });
+
+    it('neither adds nor reorders it in the hand branch', async () => {
+      albumGenre('Rock Nacional', 1);
+      handGenre('Folk', 0);
+      handGenre('Blues', 1);
+
+      expect(await genres(3)).toEqual(['Folk', 'Blues']);
+    });
+  });
+
   // Spec 154, REQ-3 REQ-5 REQ-15
   describe('compilations', () => {
     const tags = (map: Record<string, string> = {}) =>

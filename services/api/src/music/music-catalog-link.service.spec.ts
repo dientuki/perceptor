@@ -8,6 +8,15 @@ import { VARIOUS_ARTISTS_MBID } from '@/music-acquisition/library-path';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { MusicArtistMergeService } from './music-artist-merge.service';
 
+import { applyRockNacionalSafely } from './rock-nacional';
+
+jest.mock('./rock-nacional', () => ({
+  ...jest.requireActual<object>('./rock-nacional'),
+  applyRockNacionalSafely: jest.fn().mockResolvedValue(undefined),
+}));
+
+const applier = jest.mocked(applyRockNacionalSafely);
+
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
 
 function album(source: MusicCatalogSource, title: string, year: number) {
@@ -54,6 +63,7 @@ describe('MusicCatalogLinkService', () => {
   const both = [album(ITUNES, 'First', 2010), album(ITUNES, 'Second', 2015)];
 
   beforeEach(() => {
+    applier.mockClear();
     theirs = {};
     prisma = {
       musicArtist: {
@@ -372,6 +382,31 @@ describe('MusicCatalogLinkService', () => {
           where: { id: 7, country: null },
           data: { country: 'AR' },
         });
+      });
+
+      // Spec 175, REQ-7
+      it('applies Rock Nacional to every album once it stores AR', async () => {
+        await service.link(7);
+
+        expect(applier).toHaveBeenCalledWith(prisma, expect.anything(), 7, 'all');
+      });
+
+      it('applies nothing when the stored country is not AR', async () => {
+        musicBrainz.artist.mockResolvedValue({ country: 'UY' });
+
+        await service.link(7);
+
+        expect(prisma.musicArtist.updateMany).toHaveBeenCalled();
+        expect(applier).not.toHaveBeenCalled();
+      });
+
+      it('applies nothing when the country was already set', async () => {
+        prisma.musicArtist.updateMany.mockResolvedValue({ count: 0 });
+
+        await service.link(7);
+
+        expect(musicBrainz.artist).toHaveBeenCalled();
+        expect(applier).not.toHaveBeenCalled();
       });
 
       it('keeps a country the artist already has', async () => {

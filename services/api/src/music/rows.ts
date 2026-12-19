@@ -9,6 +9,7 @@ import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
 import { MusicTrackArtist } from './entities/music-track-artist.entity';
 import { parseCreditedArtists } from './track-artists';
+import { withRockNacionalFirst } from './rock-nacional';
 import {
   CREDIT_JOIN,
   CreditEntry,
@@ -80,17 +81,20 @@ export function catalogSources(value: Prisma.JsonValue): MusicCatalogSource[] {
 function genreNames(row: {
   genres: { votes: number; genre: { name: string } }[];
 }): string[] {
-  return [...row.genres]
-    .sort(
-      (a, b) =>
-        b.votes - a.votes ||
-        (a.genre.name < b.genre.name
-          ? -1
-          : a.genre.name > b.genre.name
-            ? 1
-            : 0),
-    )
-    .map((link) => link.genre.name);
+  // Spec 175, REQ-8
+  return withRockNacionalFirst(
+    [...row.genres]
+      .sort(
+        (a, b) =>
+          b.votes - a.votes ||
+          (a.genre.name < b.genre.name
+            ? -1
+            : a.genre.name > b.genre.name
+              ? 1
+              : 0),
+      )
+      .map((link) => link.genre.name),
+  );
 }
 
 export function yearOf(date: string | null): number | null {

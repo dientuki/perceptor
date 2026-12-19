@@ -2,7 +2,7 @@
 title: Rock Nacional genre for Argentine rock artists — api slice
 service: api
 last_updated: 2026-12-18
-status: Approved         # Draft | Approved | Implemented
+status: Implemented      # Draft | Approved | Implemented
 ---
 
 # PLAN: Rock Nacional genre for Argentine rock artists — `api` (`api/plan.md`)

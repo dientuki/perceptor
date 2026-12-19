@@ -18,6 +18,15 @@ import { discogsError } from '@/clients/discogs/errors';
 import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { TrackArtistLinksService } from './track-artist-links.service';
 
+import { applyRockNacionalSafely } from './rock-nacional';
+
+jest.mock('./rock-nacional', () => ({
+  ...jest.requireActual<object>('./rock-nacional'),
+  applyRockNacionalSafely: jest.fn().mockResolvedValue(undefined),
+}));
+
+const applier = jest.mocked(applyRockNacionalSafely);
+
 const ARTIST_MBID = '11111111-1111-1111-1111-111111111111';
 const GROUP_NEW = 'aaaaaaaa-0000-0000-0000-000000000001';
 const GROUP_HELD = 'aaaaaaaa-0000-0000-0000-000000000002';
@@ -150,6 +159,7 @@ describe('MusicRegistrationService', () => {
   let enrichment: { enrich: jest.Mock; adoptMusicBrainz: jest.Mock };
 
   beforeEach(() => {
+    applier.mockClear();
     images = { lookup: jest.fn().mockResolvedValue('checked') };
     catalog = {
       isEnabled: jest.fn().mockResolvedValue(true),
@@ -234,6 +244,61 @@ describe('MusicRegistrationService', () => {
       links as unknown as MusicCatalogLinkService,
       { link: jest.fn() } as unknown as TrackArtistLinksService,
     );
+  });
+
+  // This block exists because the album's genre links are written inside the
+  // create transaction and an artist row is created with no album yet: without
+  // a call after each, an Argentine rock album or artist registers without Rock
+  // Nacional and nothing ever adds it later (Spec 175, REQ-6).
+  describe('Rock Nacional on registration', () => {
+    it('applies the rule to the new album of its artist after the create', async () => {
+      musicBrainz.releaseGroup.mockResolvedValue(group(GROUP_NEW));
+      prisma.musicArtistCatalogLink.findUnique.mockResolvedValue({
+        artistId: 7,
+      });
+      prisma.musicAlbum.findUniqueOrThrow.mockResolvedValue({
+        id: 101,
+        mbid: GROUP_NEW,
+        artistId: 7,
+        title: 'x',
+        primaryType: 'Album',
+        secondaryTypes: [],
+        firstReleaseDate: null,
+        coverUrl: null,
+        editionMbid: 'e',
+        barcode: null,
+        genres: [],
+      });
+
+      await service.addAlbum(GROUP_NEW, 'user-a');
+
+      expect(applier).toHaveBeenCalledWith(prisma, expect.anything(), 7, [101]);
+      expect(applier.mock.invocationCallOrder[0]).toBeGreaterThan(
+        prisma.musicAlbum.create.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('applies the rule to every album of a newly created artist', async () => {
+      await service.addArtist(ARTIST_MBID, 'user-a');
+
+      expect(applier).toHaveBeenCalledWith(prisma, expect.anything(), 7, 'all');
+    });
+
+    it('applies nothing for an artist another registration created first', async () => {
+      prisma.musicArtistCatalogLink.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ artistId: 7 });
+      prisma.musicArtist.create.mockRejectedValue(p2002());
+
+      await service.addArtist(ARTIST_MBID, 'user-b');
+
+      expect(applier).not.toHaveBeenCalledWith(
+        prisma,
+        expect.anything(),
+        7,
+        'all',
+      );
+    });
   });
 
   // Spec 142, REQ-21
