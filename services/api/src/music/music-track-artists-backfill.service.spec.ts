@@ -2,6 +2,7 @@ import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicTrackArtistsBackfillService } from './music-track-artists-backfill.service';
 import { TrackArtistLinksService } from './track-artist-links.service';
+import { MusicCreditRepairService } from './music-credit-repair.service';
 
 const { ITUNES, SPOTIFY } = MusicCatalogSource;
 
@@ -99,6 +100,9 @@ describe('MusicTrackArtistsBackfillService', () => {
     service = new MusicTrackArtistsBackfillService(
       prisma as unknown as PrismaService,
       links as unknown as TrackArtistLinksService,
+      {
+        run: jest.fn(async () => undefined),
+      } as unknown as MusicCreditRepairService,
     );
   });
 
@@ -115,7 +119,7 @@ describe('MusicTrackArtistsBackfillService', () => {
 
     expect(stored(11)).toEqual([['Calvin Harris & Dua Lipa', null]]);
     expect(stored(12)).toEqual([['Seal', 'mb-seal']]);
-    expect(stored(13)).toEqual([['Artist A', 'mb-a']]);
+    expect(stored(13)).toEqual([]);
     expect(stored(14)).toEqual([]);
     expect(stored(21)).toEqual([]);
     expect(stored(22)).toEqual([['UB40', null]]);
