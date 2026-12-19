@@ -35,6 +35,7 @@ import { TrackArtistLinksService } from './track-artist-links.service';
 import { MusicCompilationService } from './music-compilation.service';
 import { MusicCompilationResolver } from './music-compilation.resolver';
 import { MusicTrackArtistsBackfillService } from './music-track-artists-backfill.service';
+import { MusicCreditRepairService } from './music-credit-repair.service';
 import { MusicCatalogBackfillService } from './music-catalog-backfill.service';
 import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicArtistMergeService } from './music-artist-merge.service';
@@ -101,6 +102,8 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     MusicCompilationResolver,
     // Spec 154, T012
     MusicTrackArtistsBackfillService,
+    // Spec 154, REQ-17
+    MusicCreditRepairService,
     MusicCatalogBackfillService,
     // Spec 155, REQ-1 REQ-3
     MusicNewReleasesService,

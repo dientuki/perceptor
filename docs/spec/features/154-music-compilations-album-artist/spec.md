@@ -1,6 +1,6 @@
 ---
 title: Music Compilations, Track Artists and "Aparece en"
-spec_version: 0.3.0
+spec_version: 0.4.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-10
 last_updated: 2026-12-18
@@ -166,11 +166,26 @@ display string.
       catalog credit shown by the web. `173` REQ-5's hand artists follow the same rule, since they
       are the separated list. Files filed earlier gain it only through a retag (`144`).
 
+- [ ] **REQ-17 (Repair the credits the backfill dropped, 0.4.0)**: REQ-9's backfill must never
+      keep part of a MusicBrainz credit: a track whose stored artist MBIDs are not all known artist
+      rows gets no separated artists from it. A one-time boot pass, after the backfill, finds every
+      track whose stored artist MBIDs outnumber its separated artists, reads its album's MusicBrainz
+      edition (`editionMbid`) once per album, and replaces the separated artists with that release
+      track's credit entries (REQ-10's MusicBrainz rule), only when the release track has the same
+      disc and position, the same recording when one is stored, more entries than stored, and every
+      stored artist MBID among them. An album it changes is owed a retag (`163`'s mark, served by
+      REQ-6's sweep, in the earliest owner's name) when it holds filed, non-adopted tracks, and a
+      compilation's track artists are linked again (REQ-11). The pass records that it ran in the
+      `music_credited_artists_repair_done_at` setting, only when every release it needed was read; an
+      unreadable release leaves the setting absent so the next boot retries. Albums with no
+      `editionMbid` are left as they are.
+
 ### Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (No extra catalog calls)**: Derivation (REQ-2) and the backfill (REQ-9) must use only
       data the registration already fetched or the database already holds. No catalog request is
-      added.
+      added. The one exception is REQ-17's repair (0.4.0): one MusicBrainz release lookup per album it
+      needs, through the shared gate, once per installation.
 - [ ] **NFR-2 (Worker change limited to the artist tags)**: `worker` keeps writing whatever `albumArtist`
       and `compilation` `MusicFileTags` carries; the `MUSICBRAINZ_ALBUMARTISTID` it writes stays the
       artist row's MBID (none when the album has no MusicBrainz ids, `140`). Its only change is
@@ -330,6 +345,11 @@ pre-154 *Various Artists* album (the backfill SQL ran against fixtures only).
       track credited to `Seal` alone, `ARTIST` is the one value `Seal`, unchanged. Checked by hand on
       the `Do or Die` file of *Manifest* (Nori showed both artists after its `ARTIST` and `ARTISTS`
       were set this way); the code is not yet written.
+- [ ] **AC-10** (0.4.0): On an installation where *Do or Die* (*Manifest*, Amaranthe) stores
+      `artistCredit = Amaranthe feat. Angela Gossow`, two artist MBIDs and only `Amaranthe` as
+      separated artist, the next boot leaves it separated as `Amaranthe` and `Angela Gossow`, owes
+      *Manifest* a retag, and once the sweep runs the file reads both `ARTIST` values (REQ-16). A
+      second boot asks MusicBrainz nothing.
 
 ## Out of Scope
 
@@ -406,3 +426,17 @@ most tracks credited to her and a few to other artists, then switched by hand (R
   `api` change is needed and the contract does not move; the writer in
   `services/worker/python/music_tag.py` (Vorbis, ID3 `TPE1`, MP4 `\xa9ART`) is the whole change.
 - **Cost.** The `feat.` wording leaves the file tags. It stays in the catalog credit `web` shows.
+
+**0.4.0 (2026-12-18, after a retag undid a hand fix).**
+
+A retag on the live install wrote *Do or Die* back as `ARTIST = Amaranthe feat. Angela Gossow`, with
+`ARTISTS = Amaranthe`, although REQ-16 was deployed. The worker was right: `api` sent one artist.
+The track predates this spec, so REQ-9's backfill had derived its artists from the stored MBIDs and
+kept only those with an artist row; Angela Gossow, followed by nobody, has none and was dropped. On
+the live install 375 tracks of 168 albums were cut this way (21 of them filed).
+
+- **REQ-9 / REQ-17.** The backfill no longer keeps part of a credit, and a one-time repair pass
+  reads the missing names from each album's MusicBrainz edition (REQ-17), never from the credit text.
+- **NFR-1.** The repair is the one catalog request a backfill makes: one per album, once.
+- **Files.** Repaired albums with files are owed a retag, so the existing sweep rewrites their tags
+  with no user action.
