@@ -1,9 +1,9 @@
 ---
 title: Apple and MusicBrainz Album Union
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-09
-last_updated: 2026-12-09
+last_updated: 2026-12-18
 status: Implemented
 services: [api, web]
 ---
@@ -146,6 +146,20 @@ pipeline stage changes status. This refines the "Register title in DB" row.
       catalog of each row (Apple Music, Spotify or MusicBrainz). A switch sends `editionMbid` for a
       `MUSICBRAINZ` row and `editionSourceId` for any other.
 
+- [x] **REQ-11 (Readable edition on the album page)** (0.2.0): `MusicAlbum.editionLabel` must name
+      the MusicBrainz release in `editionMbid` in words, and the album page must show it, linked to
+      the release, where it showed the MBID. The label is the release's description, its format and
+      its country, in that order, joined with ` - ` and with any empty part left out:
+      - the description is MusicBrainz's disambiguation with each word capitalized (`limited
+        edition` reads `Limited Edition`); with none, the release title when it differs from the
+        album's title (compared without case), else nothing;
+      - the format reads as MusicBrainz writes it, except `Digital Media`, which reads `Digital`;
+      - the country is its English name (`JP` reads `Japan`), `XE` reads `Europe` and `XW` reads
+        `Worldwide`; a code with no name stays as written;
+      - with nothing to say the label is `null`, and so it is when MusicBrainz cannot be read; the
+        page then shows the MBID, as before. A failed read never fails the album query.
+      Examples: `Spotify Version - Digital`, `Limited Edition - CD - Europe`, `Deluxe - CD - Japan`.
+
 ### Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (MusicBrainz load)**: All MusicBrainz requests go through the existing gate, and no
@@ -166,6 +180,11 @@ pipeline stage changes status. This refines the "Register title in DB" row.
         running anything again, because `mbid` is already stored.
       - **Genres.** An album enriched before this feature keeps its genres until it is searched
         again (REQ-8).
+
+- [x] **NFR-5 (Label cost)** (0.2.0): The label is read from MusicBrainz once per release and
+      cached in Redis for 30 days (7 days when MusicBrainz does not know the release). A failed read
+      is not cached, and an album page view never reads MusicBrainz twice for one release inside
+      that time. The read goes through the existing gate (NFR-1).
 
 ## GraphQL Contract Delta
 
@@ -287,6 +306,17 @@ Found on the way: a first run used an `api` process started before the last edit
 does not restart on a compile error), so every result above was repeated after `docker compose
 restart api`.
 
+- [x] **AC-12** (0.2.0): `editionLabel` gives `Limited Edition - CD - Europe` for a release with
+      disambiguation `limited edition`, format `CD` and country `XE`, `Spotify Version - Digital`
+      for `Spotify version` and `Digital Media`, and `Digital` for a digital release with neither
+      description nor a different title; it has no dangling separator and is `null` with nothing to
+      say. Tests fail when a rule is removed (`edition-label.spec.ts`).
+- [x] **AC-13** (0.2.0): A second view of the same album reads MusicBrainz zero times; a release
+      MusicBrainz does not know is cached shorter; an unreachable MusicBrainz answers `null`,
+      caches nothing and does not fail the query (`music-edition-label.service.spec.ts`).
+- [ ] **AC-14** (0.2.0): On the album page of *The Nexus* (`ptor`), the Edition line reads the
+      label and links to the release; with MusicBrainz stopped and the cache empty it reads the MBID.
+
 ## Out of Scope
 
 - **Rewriting tags automatically.** A search again or an edition switch changes rows only. Filed
@@ -306,3 +336,12 @@ restart api`.
 ### Spec 164 (2026-12-13)
 
 - **ISRC removed (2026-12-13, spec `164`).** `164` supersedes every passage of this spec that reads, stores, exposes or writes an ISRC: `MusicTrack.isrcs` and the ISRC tag no longer exist, and the matching acceptance criteria no longer apply.
+
+### 0.2.0 — a readable edition on the album page (2026-12-18)
+
+The album page showed `Edition: e1854686-7d21-4bbd-ac1c-97d84b73f0cb`, which says nothing, while
+the edition modal already shows each release as description, format and country. The page had only
+the id, and the three facts exist only in MusicBrainz. REQ-11 adds `MusicAlbum.editionLabel`, a
+field resolver (no column, no migration) with a 30-day Redis cache (NFR-5), after the author chose
+it over reading the release list on every page view. REQ-11, NFR-5, AC-12 to AC-14 are new. The
+contract gains one nullable `String` field; it breaks nothing.

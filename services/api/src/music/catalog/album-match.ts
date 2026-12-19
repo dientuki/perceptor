@@ -85,8 +85,15 @@ function stripDecorations(title: string): string {
   return stripped === '' ? title : stripped;
 }
 
+// Spec 150, REQ-19
+const AMPERSAND = /&/g;
+// Spec 150, REQ-19
+const N_CONNECTOR = /(?<=\p{L}{2}) n (?=\p{L}{2})/gu;
+
 function foldTitle(title: string): string {
-  return fold(title.replace(APOSTROPHE_BREAK, ' '));
+  return fold(
+    title.replace(APOSTROPHE_BREAK, ' ').replace(AMPERSAND, ' and '),
+  ).replace(N_CONNECTOR, ' and ');
 }
 
 export function normalizeAlbumTitle(title: string): string {

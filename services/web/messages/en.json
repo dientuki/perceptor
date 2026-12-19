@@ -417,6 +417,7 @@
   },
   "userMenu": {
     "editProfile": "Edit profile",
+    "devices": "My devices",
     "preferences": "Preferences",
     "indexer": "Indexer",
     "torrentClient": "Torrent client",
@@ -2218,6 +2219,8 @@
       "removing": "Removing…",
       "menuTitle": "Which phones?",
       "noDevices": "Link a phone in My devices",
+      "sendHint": "Sends it to {name}.",
+      "removeHint": "Stops sending it to {name}.",
       "allHint": "{name} already receives all your music.",
       "errorDefault": "The change could not be saved."
     },

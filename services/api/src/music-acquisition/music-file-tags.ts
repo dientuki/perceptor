@@ -21,6 +21,7 @@ import {
 import { CREDIT_JOIN, effectiveCredits } from '@/music/track-credits';
 import { MusicFileTags } from './entities/music-file-tags.entity';
 import { musicProvenance } from './provenance';
+import { isRockNacional, ROCK_NACIONAL } from '@/music/rock-nacional';
 
 export type MusicProvenance = ReturnType<typeof musicProvenance>;
 
@@ -116,6 +117,18 @@ function topGenres(
     .map((row) => row.name);
 }
 
+// Spec 175, REQ-8
+function splitRockNacional(rows: { name: string; votes: number }[]): {
+  first: string[];
+  rest: { name: string; votes: number }[];
+} {
+  const rest = rows.filter((row) => !isRockNacional(row.name));
+  return {
+    first: rest.length < rows.length ? [ROCK_NACIONAL] : [],
+    rest,
+  };
+}
+
 async function genreNameMap(
   prisma: PrismaService,
   ids: number[],
@@ -153,21 +166,24 @@ export async function effectiveFilingGenres(
   });
   const apple = max >= 1 ? albumGenres.find((row) => row.fromApple) : undefined;
   if (apple) {
-    // Spec 148, REQ-5
+    // Spec 148, REQ-5; Spec 175, REQ-8
     const others = albumGenres.filter((row) => !row.fromApple);
     const nameOf = await genreNameMap(
       prisma,
       albumGenres.map((row) => row.genreId),
     );
-    const named = (rows: typeof albumGenres) =>
-      rows.flatMap((row) => {
-        const name = nameOf.get(row.genreId);
-        return name ? [{ name, votes: row.votes }] : [];
-      });
+    const named = others.flatMap((row) => {
+      const name = nameOf.get(row.genreId);
+      return name ? [{ name, votes: row.votes }] : [];
+    });
     const appleName = nameOf.get(apple.genreId);
+    const { first, rest } = splitRockNacional(named);
+    const left = max - first.length;
+    const appleKept = appleName !== undefined && left >= 1;
     return [
-      ...topGenres(named(others), appleName ? max - 1 : max),
-      ...(appleName ? [appleName] : []),
+      ...first,
+      ...topGenres(rest, Math.max(0, left - (appleKept ? 1 : 0))),
+      ...(appleKept ? [appleName] : []),
     ];
   }
   const votes =
@@ -182,13 +198,17 @@ export async function effectiveFilingGenres(
     prisma,
     votes.map((row) => row.genreId),
   );
-  return topGenres(
+  // Spec 175, REQ-8
+  const { first, rest } = splitRockNacional(
     votes.flatMap((row) => {
       const name = nameOf.get(row.genreId);
       return name ? [{ name, votes: row.votes }] : [];
     }),
-    max,
   );
+  return [
+    ...first.slice(0, max),
+    ...topGenres(rest, Math.max(0, max - first.length)),
+  ];
 }
 
 // Spec 128, REQ-7 REQ-8 REQ-12 NFR-6; Spec 144, REQ-6

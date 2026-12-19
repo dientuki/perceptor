@@ -3,6 +3,7 @@ import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
 import { MusicLibraryService } from './music-library.service';
 import { MusicNewReleasesService } from './music-new-releases.service';
+import { MusicEditionLabelService } from './music-edition-label.service';
 import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { MusicTrack } from './entities/music-track.entity';
@@ -12,6 +13,7 @@ export class MusicAlbumResolver {
   constructor(
     private readonly library: MusicLibraryService,
     private readonly newReleases: MusicNewReleasesService,
+    private readonly editionLabels: MusicEditionLabelService,
   ) {}
 
   // Spec 155, REQ-3
@@ -36,6 +38,14 @@ export class MusicAlbumResolver {
       album,
       principal.type === 'user' ? principal.id : '',
     );
+  }
+
+  // Spec 148, REQ-11
+  @ResolveField(() => String, { nullable: true })
+  async editionLabel(@Parent() album: MusicAlbum) {
+    return album.editionMbid
+      ? this.editionLabels.labelOf(album.editionMbid, album.title)
+      : null;
   }
 
   // Spec 169, REQ-2

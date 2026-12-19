@@ -3,7 +3,12 @@
 // for matchers; a mapper that returned the raw column would show the Japanese
 // text with no error anywhere.
 import { MusicCatalogSource } from '@prisma/client';
-import { toMusicArtist, toMusicTrack, toMusicTrackArtists } from './rows';
+import {
+  toMusicAlbum,
+  toMusicArtist,
+  toMusicTrack,
+  toMusicTrackArtists,
+} from './rows';
 
 const artistRow = (nameOverride: string | null) =>
   ({
@@ -71,5 +76,39 @@ describe('readable names in the row mappers', () => {
       'Fujima Jin',
       'Other',
     ]);
+  });
+});
+
+// This block exists because the display order of genres is the only thing that puts Rock Nacional
+// first on the album and artist pages: a mapper that sorted by votes alone shows it last with no
+// error anywhere, and a hand list must stay exactly as its owner left it.
+describe('genre order in the row mappers', () => {
+  const link = (name: string, votes: number) => ({ votes, genre: { name } });
+
+  it('lists Rock Nacional first on an artist despite fewer votes', () => {
+    const artist = toMusicArtist({
+      ...(artistRow(null) as object),
+      genres: [link('rock', 9), link('Rock Nacional', 0), link('pop', 5)],
+    } as never);
+    expect(artist.genres).toEqual(['Rock Nacional', 'rock', 'pop']);
+  });
+
+  it('keeps the owner order of a hand genre list', () => {
+    const album = toMusicAlbum({
+      id: 1,
+      source: MusicCatalogSource.MUSICBRAINZ,
+      title: 'Album',
+      titleOverride: null,
+      enrichedFrom: [],
+      secondaryTypes: [],
+      firstReleaseDate: null,
+      coverUpload: null,
+      genres: [link('rock', 9), link('Rock Nacional', 0)],
+      genreOverrides: [
+        { position: 0, genre: { name: 'Folk' } },
+        { position: 1, genre: { name: 'Blues' } },
+      ],
+    } as never);
+    expect(album.genres).toEqual(['Folk', 'Blues']);
   });
 });

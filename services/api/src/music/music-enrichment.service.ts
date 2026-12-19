@@ -52,6 +52,7 @@ import {
   isUniqueViolation,
   yearOf,
 } from './rows';
+import { applyRockNacionalSafely } from './rock-nacional';
 
 const PROBE_TIMEOUT_MS = 10_000;
 const DISCOGRAPHY_TTL_MS = 10 * 60 * 1000;
@@ -526,6 +527,10 @@ export class MusicEnrichmentService {
         });
       }
     });
+    // Spec 175, REQ-6
+    await applyRockNacionalSafely(this.prisma, this.logger, album.artistId, [
+      album.id,
+    ]);
   }
 
   private async run(
@@ -908,6 +913,10 @@ export class MusicEnrichmentService {
       });
     });
     album.genreCount = links.length;
+    // Spec 175, REQ-6
+    await applyRockNacionalSafely(this.prisma, this.logger, album.artistId, [
+      album.id,
+    ]);
   }
 
   private async inheritedGenres(
@@ -1007,6 +1016,10 @@ export class MusicEnrichmentService {
         return true;
       });
       if (!written) return;
+      // Spec 175, REQ-6
+      await applyRockNacionalSafely(this.prisma, this.logger, album.artistId, [
+        album.id,
+      ]);
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       this.logger.log(
@@ -1183,6 +1196,15 @@ export class MusicEnrichmentService {
       });
       album.genreCount = links.length;
       filled ||= written;
+      if (written) {
+        // Spec 175, REQ-6
+        await applyRockNacionalSafely(
+          this.prisma,
+          this.logger,
+          album.artistId,
+          [album.id],
+        );
+      }
     }
 
     // Spec 142, REQ-9

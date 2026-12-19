@@ -4,6 +4,7 @@ import {
   LogOut,
   Moon,
   SlidersHorizontal,
+  Smartphone,
   Sun,
   UserPen,
   UsersCollaboration,
@@ -23,12 +24,14 @@ interface UserDropdownProps {
   user: CurrentUser;
   indexerUrl: string | null;
   torrentUrl: string | null;
+  phoneSyncAvailable: boolean;
 }
 
 export default function UserDropdown({
   user,
   indexerUrl,
   torrentUrl,
+  phoneSyncAvailable,
 }: UserDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -86,6 +89,19 @@ export default function UserDropdown({
               {t("editProfile")}
             </DropdownItem>
           </li>
+          {phoneSyncAvailable && (
+            <li>
+              <DropdownItem
+                onItemClick={closeDropdown}
+                tag="a"
+                href="/music/devices"
+                className="flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
+              >
+                <Smartphone size={18} />
+                {t("devices")}
+              </DropdownItem>
+            </li>
+          )}
           <li>
             <DropdownItem
               onItemClick={closeDropdown}

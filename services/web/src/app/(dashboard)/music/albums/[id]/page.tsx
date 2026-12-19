@@ -102,6 +102,11 @@ export default async function MusicAlbumPage({ params }: PageProps) {
       : null;
 
   const t = await getTranslations("music");
+  const canChangeEdition =
+    album.inLibrary &&
+    (album.source === "MUSICBRAINZ" ||
+      album.source === "ITUNES" ||
+      (album.source === "SPOTIFY" && album.mbid !== null));
   // Spec 154, Amendments 0.2.0
   const albumArtistName = album.compilationArtistName ?? album.artist.name;
   const albumArtistId =
@@ -117,7 +122,28 @@ export default async function MusicAlbumPage({ params }: PageProps) {
 
   return (
     <div>
-      <PageBreadcrumb pageTitle={`${albumArtistName} | ${album.title}`} />
+      <PageBreadcrumb pageTitle={`${albumArtistName} | ${album.title}`}>
+        {album.inLibrary && (
+          <>
+            <CleanAlbumButton
+              albumId={album.id}
+              albumTitle={album.title}
+              tracks={album.tracks}
+              cleanableTrackCount={album.cleanableTrackCount}
+              otherOwners={album.otherOwners}
+              cleanStatus={album.lastClean?.status ?? null}
+            />
+            <RemoveMusicButton
+              kind="album"
+              id={album.id}
+              title={album.title}
+              artistId={String(album.artist.id)}
+              cleanableTrackCount={album.cleanableTrackCount}
+              otherOwners={album.otherOwners}
+            />
+          </>
+        )}
+      </PageBreadcrumb>
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="space-y-8">
           <div className="grid gap-6 md:grid-cols-[minmax(0,16rem)_1fr_auto]">
@@ -128,6 +154,17 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   alt={album.title}
                   sizes="(max-width: 768px) 100vw, 16rem"
                 />
+                {album.inLibrary && (
+                  <AlbumCoverButton
+                    albumId={album.id}
+                    coverUploaded={album.coverUploaded}
+                    busy={
+                      album.lastRetag?.status === "QUEUED" ||
+                      album.lastRetag?.status === "RUNNING"
+                    }
+                    className="absolute bottom-2 right-2"
+                  />
+                )}
               </div>
               {album.inLibrary && (
                 <CompilationToggle
@@ -158,25 +195,47 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                 )}
                 {meta && ` · ${meta}`}
               </p>
-              <MusicGenreChips genres={album.genres} linked />
+              <MusicGenreChips
+                genres={album.genres}
+                linked
+                filing={{
+                  max: capabilities.musicGenresMax,
+                  overflowLabel: t("artist.genreNotFiled"),
+                }}
+              />
               <div>
                 <CatalogSourceBadge
                   source={album.source}
                   sourceUrl={album.sourceUrl}
                 />
               </div>
-              {album.editionMbid && (
-                <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-                  {t("album.edition")}:{" "}
-                  <a
-                    href={`https://musicbrainz.org/release/${album.editionMbid}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="break-all font-mono text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                  >
-                    {album.editionMbid}
-                  </a>
-                </p>
+              {(album.editionMbid || canChangeEdition) && (
+                <div className="flex flex-wrap items-center gap-3">
+                  {album.editionMbid && (
+                    <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+                      {t("album.edition")}:{" "}
+                      <a
+                        href={`https://musicbrainz.org/release/${album.editionMbid}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center ${
+                          album.editionLabel ? "" : "break-all font-mono"
+                        }`}
+                      >
+                        {album.editionLabel ?? album.editionMbid}
+                      </a>
+                    </p>
+                  )}
+                  {canChangeEdition && (
+                    <EditionButton
+                      albumId={album.id}
+                      libraryFileCount={album.libraryFileCount}
+                      acquisitionInFlight={album.acquisitionInFlight}
+                      otherOwners={album.otherOwners}
+                      className="!px-3 !py-1.5 !text-sm"
+                    />
+                  )}
+                </div>
               )}
               {album.inLibrary && (
                 <div className="flex items-center gap-2">
@@ -198,7 +257,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               )}
             </div>
             {album.inLibrary && (
-              <div className="flex w-full flex-col items-stretch gap-3 md:w-56">
+              <div className="flex w-full flex-col items-stretch gap-3 md:w-[21rem]">
                 <AcquireAlbumButton
                   albumId={album.id}
                   trackCount={album.tracks.length}
@@ -226,17 +285,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   acquisitionInFlight={album.acquisitionInFlight}
                   otherOwners={album.otherOwners}
                 />
-                {(album.source === "MUSICBRAINZ" ||
-                  album.source === "ITUNES" ||
-                  (album.source === "SPOTIFY" && album.mbid !== null)) && (
-                  <EditionButton
-                    albumId={album.id}
-                    libraryFileCount={album.libraryFileCount}
-                    acquisitionInFlight={album.acquisitionInFlight}
-                    otherOwners={album.otherOwners}
-                    className="w-full"
-                  />
-                )}
                 {(album.source === "ITUNES" || album.source === "SPOTIFY") && (
                   <ReenrichAlbumButton
                     albumId={album.id}
@@ -245,15 +293,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
-                <AlbumCoverButton
-                  albumId={album.id}
-                  coverUploaded={album.coverUploaded}
-                  busy={
-                    album.lastRetag?.status === "QUEUED" ||
-                    album.lastRetag?.status === "RUNNING"
-                  }
-                  className="w-full"
-                />
                 <RetagAlbumButton
                   albumId={album.id}
                   artistId={album.artist.id}
@@ -265,15 +304,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   retagStatus={album.lastRetag?.status ?? null}
                   className="w-full"
                 />
-                <CleanAlbumButton
-                  albumId={album.id}
-                  albumTitle={album.title}
-                  tracks={album.tracks}
-                  cleanableTrackCount={album.cleanableTrackCount}
-                  otherOwners={album.otherOwners}
-                  cleanStatus={album.lastClean?.status ?? null}
-                  className="w-full"
-                />
                 {phones && (
                   <SendToPhoneButton
                     kind="ALBUM"
@@ -283,15 +313,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                     className="w-full"
                   />
                 )}
-                <RemoveMusicButton
-                  kind="album"
-                  id={album.id}
-                  title={album.title}
-                  artistId={String(album.artist.id)}
-                  cleanableTrackCount={album.cleanableTrackCount}
-                  otherOwners={album.otherOwners}
-                  className="w-full"
-                />
               </div>
             )}
           </div>

@@ -79,6 +79,7 @@ const ALBUM_SUMMARY_FIELDS = `
   inLibrary
   status
   artist { id name }
+  compilationArtistName
 `;
 
 const TRACK_FIELDS = `
@@ -300,6 +301,7 @@ const MUSIC_ALBUM_QUERY = `
       isNewRelease
       genres
       editionMbid
+      editionLabel
       editionSourceId
       sourceUrl
       enrichedFrom

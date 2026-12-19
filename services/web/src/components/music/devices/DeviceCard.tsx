@@ -1,7 +1,6 @@
 "use client";
 
 import { Pencil, RefreshCw, Smartphone } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -20,7 +19,6 @@ import {
   MUSIC_DEVICE_STALE_ERROR_KEYS,
   type MusicDevice,
   type MusicDeviceActionResult,
-  type MusicDeviceRule,
 } from "@/types/music-devices";
 
 type Props = {
@@ -29,29 +27,6 @@ type Props = {
 
 const SECTION_TITLE_CLASS = "font-medium text-gray-800 dark:text-white/90";
 const MUTED_CLASS = "text-theme-sm text-gray-500 dark:text-gray-400";
-
-// Spec 156, REQ-5
-function ruleTarget(rule: MusicDeviceRule) {
-  if (rule.artist) {
-    return {
-      href: `/music/artists/${rule.artist.id}`,
-      label: rule.artist.name,
-    };
-  }
-  if (rule.album) {
-    return {
-      href: `/music/albums/${rule.album.id}`,
-      label: `${rule.album.title} — ${rule.album.artist.name}`,
-    };
-  }
-  if (rule.playlist) {
-    return {
-      href: `/music/playlists/${rule.playlist.id}`,
-      label: rule.playlist.name,
-    };
-  }
-  return null;
-}
 
 // Spec 156, REQ-4 REQ-7 REQ-10
 export default function DeviceCard({ device }: Props) {
@@ -70,7 +45,6 @@ export default function DeviceCard({ device }: Props) {
   }, []);
 
   const allRule = device.rules.find((rule) => rule.kind === "ALL");
-  const listedRules = device.rules.filter((rule) => rule.kind !== "ALL");
   const { syncStatus } = device;
 
   const run = async (
@@ -224,49 +198,6 @@ export default function DeviceCard({ device }: Props) {
           </button>
           <p className={`mt-1 ${MUTED_CLASS}`}>{t("allHint")}</p>
         </div>
-
-        {device.rules.length === 0 && (
-          <p className="text-gray-500 dark:text-gray-400">{t("noRules")}</p>
-        )}
-
-        {listedRules.length > 0 && (
-          <ul className="divide-y divide-gray-200 dark:divide-gray-800">
-            {listedRules.map((rule) => {
-              const target = ruleTarget(rule);
-              return (
-                <li
-                  key={rule.id}
-                  className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className={MUTED_CLASS}>{t(`kind.${rule.kind}`)}</p>
-                    {target && (
-                      <Link
-                        href={target.href}
-                        className="block break-words font-medium text-brand-500 hover:underline"
-                      >
-                        {target.label}
-                      </Link>
-                    )}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending !== null}
-                    className="shrink-0"
-                    onClick={() =>
-                      void run(rule.id, () =>
-                        removeMusicDeviceRuleAction(rule.id),
-                      )
-                    }
-                  >
-                    {pending === rule.id ? t("removingRule") : t("removeRule")}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

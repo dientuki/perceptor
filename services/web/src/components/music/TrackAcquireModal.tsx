@@ -447,6 +447,7 @@ export default function TrackAcquireModal({
                     size="sm"
                     type="submit"
                     disabled={busy || link.trim() === ""}
+                    className="shrink-0 whitespace-nowrap sm:min-w-40"
                   >
                     {pending === "youtube:link"
                       ? tCorr("submitting")

@@ -1,9 +1,9 @@
 ---
 title: Music Compilations, Track Artists and "Aparece en"
-spec_version: 0.2.0
+spec_version: 0.3.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-10
-last_updated: 2026-12-15
+last_updated: 2026-12-18
 status: Implemented
 services: [api, web, worker]
 ---
@@ -145,24 +145,38 @@ display string.
       Bajado/Todo filter. The group is hidden when empty. The album is never duplicated: it stays one
       album, filed once under `music_compilations_folder`, and opening it is the ordinary album page.
 - [ ] **REQ-15 (`ARTISTS` tag)**: Every filed or retagged track, compilation or not, must carry one
-      `ARTISTS` value per separated artist, in credit order, beside the unchanged `ARTIST` (the full
-      credit text): repeated `ARTISTS` Vorbis comments (FLAC, Opus, Ogg), one ID3v2.3
+      `ARTISTS` value per separated artist, in credit order, beside `ARTIST` (since 0.3.0 not the
+      full credit text when more than one artist is separated, REQ-16): repeated `ARTISTS` Vorbis comments (FLAC, Opus, Ogg), one ID3v2.3
       `TXXX:ARTISTS` frame joined with `/` (v2.3 has no multi-value), and the MP4 freeform
       `----:com.apple.iTunes:ARTISTS` atom with one value per artist. A track of a non-compilation
       is split by REQ-10's rule but links no artist (REQ-11 is compilation-only). A track whose
       credit is empty writes no `ARTISTS`. Files filed before this spec gain it only through a retag
       (`144`, or REQ-6/REQ-7's automatic ones).
 
+- [ ] **REQ-16 (`ARTIST` carries one value per artist, 0.3.0)**: When a track's separated artists
+      (`MusicFileTags.artists`) number two or more, `ARTIST` is written with one value per artist, in
+      the same order as `ARTISTS`, instead of the single credit text: repeated `ARTIST` Vorbis
+      comments (FLAC, Opus, Ogg), the ID3v2.3 `TPE1` frame as one value only (v2.3 has no multi-value, so a player
+      that reads one artist must read the right one): the album artist, or the first separated artist
+      when the album is a compilation or has no album artist; `TXXX:ARTISTS` still lists every artist.
+      The MP4 `\xa9ART` atom with one value per
+      artist. With one separated artist, or none, `ARTIST` stays the credit text exactly as before,
+      so a track credited to a single artist and every album-artist fallback are unchanged. The
+      credit's joining words (`feat.`, `&`, `,`) are not written in any tag; they remain in the
+      catalog credit shown by the web. `173` REQ-5's hand artists follow the same rule, since they
+      are the separated list. Files filed earlier gain it only through a retag (`144`).
+
 ### Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (No extra catalog calls)**: Derivation (REQ-2) and the backfill (REQ-9) must use only
       data the registration already fetched or the database already holds. No catalog request is
       added.
-- [ ] **NFR-2 (Worker change limited to `ARTISTS`)**: `worker` keeps writing whatever `albumArtist`
+- [ ] **NFR-2 (Worker change limited to the artist tags)**: `worker` keeps writing whatever `albumArtist`
       and `compilation` `MusicFileTags` carries; the `MUSICBRAINZ_ALBUMARTISTID` it writes stays the
       artist row's MBID (none when the album has no MusicBrainz ids, `140`). Its only change is
-      writing REQ-15's `ARTISTS` from the new `MusicFileTags.artists`, which `api` splits; the worker
-      never splits a credit itself. No `music` change. The audio-packet check of `128`/`144` still
+      writing REQ-15's `ARTISTS` and, since 0.3.0, REQ-16's multi-valued `ARTIST` from
+      `MusicFileTags.artists`, which `api` splits; the worker never splits a credit itself and `api`
+      sends the same `artist` string as before. No `music` change. The audio-packet check of `128`/`144` still
       applies.
 - [ ] **NFR-4 (No catalog calls for linking)**: REQ-10 to REQ-12 must link from data the
       registration already fetched or the database holds. A newly created artist row costs at most
@@ -308,6 +322,14 @@ has "no retag while busy", the restart and the self-start seen, but the in-fligh
 instead of filing; AC-5b has the listing and Seal's page seen, no second user and UB40 owns another
 album; AC-5c has the Opus half seen, MP3 and *Earth, Wind & Fire* only in unit tests; AC-6 needs a
 pre-154 *Various Artists* album (the backfill SQL ran against fixtures only).
+- [ ] **AC-9** (0.3.0): A track whose catalog credit is `Amaranthe feat. Angela Gossow`, separated
+      into `Amaranthe` and `Angela Gossow`, is filed as Opus with two `ARTIST` comments
+      (`Amaranthe`, `Angela Gossow`) and the same two `ARTISTS`; the same track as MP3 carries
+      `TPE1 = Amaranthe` (the album artist; `TXXX:ARTISTS` holds both) and as M4A two `\xa9ART` values. A media server lists the
+      track under both artists and creates no `Amaranthe feat. Angela Gossow` artist. Given a
+      track credited to `Seal` alone, `ARTIST` is the one value `Seal`, unchanged. Checked by hand on
+      the `Do or Die` file of *Manifest* (Nori showed both artists after its `ARTIST` and `ARTISTS`
+      were set this way); the code is not yet written.
 
 ## Out of Scope
 
@@ -367,3 +389,20 @@ most tracks credited to her and a few to other artists, then switched by hand (R
   when the caller can open that row's page; otherwise it is plain text. GraphQL:
   `MusicAlbum.compilationArtistId: Int`, that row's id, null when the album is not a compilation or
   no such row is reachable.
+
+**0.3.0 (2026-12-18, after a real track made a feature artist).**
+
+*Do or Die* on *Manifest* (Amaranthe) was filed with `ARTIST = Amaranthe feat. Angela Gossow` and
+`ARTISTS = Amaranthe`, and Nori listed the track under Amaranthe and also created an artist named
+`Amaranthe feat. Angela Gossow` for that one song. A player reads `ARTIST` as the artist and treats a
+`feat.` phrase as part of the name. Rewriting the file's `ARTIST` and `ARTISTS` as the two values
+`Amaranthe` and `Angela Gossow` (audio packets unchanged, checked by hash) fixed it.
+
+- **REQ-16 (new).** `ARTIST` is written one value per separated artist when there are two or more,
+  as `ARTISTS` already was; with fewer it is unchanged. REQ-15 and NFR-2 were reworded to match.
+- **MP3.** `TPE1` carries the album artist alone (the first separated artist for a compilation), so a
+  player without multi-artist support shows the artist of the disc instead of `A/B` (the user's choice).
+- **Worker only.** `api` already sends the split list in `MusicFileTags.artists`, so no GraphQL or
+  `api` change is needed and the contract does not move; the writer in
+  `services/worker/python/music_tag.py` (Vorbis, ID3 `TPE1`, MP4 `\xa9ART`) is the whole change.
+- **Cost.** The `feat.` wording leaves the file tags. It stays in the catalog credit `web` shows.

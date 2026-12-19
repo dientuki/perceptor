@@ -73,6 +73,12 @@ def strings(values):
     return [str(v) for v in values if present(v)]
 
 
+# Spec 154, REQ-16
+def separated_artists(tags):
+    names = strings(tags.get("artists") or [])
+    return names if len(names) >= 2 else None
+
+
 def read_cover(cover_path):
     if not present(cover_path):
         return None
@@ -97,7 +103,13 @@ def vorbis_entries(tags, provenance=None):
             entries.append((key, text(value)))
 
     put("TITLE", tags.get("title"))
-    put("ARTIST", tags.get("artist"))
+    # Spec 154, REQ-16
+    separated = separated_artists(tags)
+    if separated:
+        for name in separated:
+            entries.append(("ARTIST", name))
+    else:
+        put("ARTIST", tags.get("artist"))
     # Spec 154, REQ-15
     for name in strings(tags.get("artists") or []):
         entries.append(("ARTISTS", name))
@@ -191,7 +203,14 @@ def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
             id3.add(frame(encoding=3, text=[text(value)]))
 
     put(TIT2, tags.get("title"))
-    put(TPE1, tags.get("artist"))
+    # Spec 154, REQ-16
+    separated = separated_artists(tags)
+    if separated:
+        album_artist = tags.get("albumArtist")
+        compilation = tags.get("compilation") is True
+        put(TPE1, separated[0] if compilation or not present(album_artist) else album_artist)
+    else:
+        put(TPE1, tags.get("artist"))
     put(TPE2, tags.get("albumArtist"))
     put(TALB, tags.get("album"))
     put(TRCK, numbered(tags.get("trackNumber"), tags.get("trackTotal")))
@@ -251,7 +270,12 @@ def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
             atoms[ITUNES_FREEFORM + name] = [MP4FreeForm(v.encode("utf-8")) for v in values]
 
     put("\xa9nam", tags.get("title"))
-    put("\xa9ART", tags.get("artist"))
+    # Spec 154, REQ-16
+    separated = separated_artists(tags)
+    if separated:
+        atoms["\xa9ART"] = separated
+    else:
+        put("\xa9ART", tags.get("artist"))
     put("aART", tags.get("albumArtist"))
     put("\xa9alb", tags.get("album"))
     if present(tags.get("trackNumber")):

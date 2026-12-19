@@ -274,6 +274,9 @@ const UNIQUES: Record<string, string[][]> = {
   musicDeviceRule: [['deviceId', 'kind', 'targetKey']],
   userMusicArtist: [['userId', 'artistId']],
   musicArtistGenre: [['artistId', 'genreId']],
+  // Spec 175, T003
+  musicGenre: [['name']],
+  musicAlbumGenre: [['albumId', 'genreId']],
   musicArtistCatalogLink: [
     ['artistId', 'source'],
     ['source', 'sourceId'],
@@ -640,9 +643,21 @@ export class MusicPrismaFake {
           updatedAt: new Date(),
           ...data,
         }),
-      createMany: async ({ data }: Row) => {
-        (data as Row[]).forEach((item) => this.seed(model, item));
-        return { count: data.length };
+      // Spec 175, T003
+      createMany: async ({ data, skipDuplicates }: Row) => {
+        let count = 0;
+        for (const item of data as Row[]) {
+          const clash = (UNIQUES[model] ?? []).some((columns) =>
+            this.tables[model].some((other) =>
+              columns.every((column) => other[column] === item[column]),
+            ),
+          );
+          if (clash && skipDuplicates) continue;
+          const row = this.seed(model, item);
+          this.assertUnique(model, row);
+          count++;
+        }
+        return { count };
       },
       update: async ({ where, data }: Row) => {
         const row = this.rows(model, where)[0];
