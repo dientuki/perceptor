@@ -121,23 +121,19 @@ export default function AlbumCoverButton({
 
   return (
     <>
-      <div className="space-y-1">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={openModal}
-          className={className}
-        >
-          <ImageUp size={18} />
-          {t("button")}
-        </Button>
-        {coverUploaded && (
-          <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-            {t("uploadedHint")}
-          </p>
-        )}
-      </div>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={openModal}
+        title={
+          coverUploaded ? `${t("button")} · ${t("uploadedHint")}` : t("button")
+        }
+        ariaLabel={t("button")}
+        className={`!p-2 ${className ?? ""}`}
+      >
+        <ImageUp size={18} />
+      </Button>
       {isOpen && (
         <Modal isOpen onClose={close} className="max-w-[560px] m-4">
           <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">

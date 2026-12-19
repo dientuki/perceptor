@@ -13,6 +13,7 @@ import {
   pickEditionMatching,
 } from './edition';
 import { countryOfArtist } from './musicbrainz-releases';
+import { rememberArtistCountry } from './artist-country';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { preferredReleaseDate } from './release-date';
 import {
@@ -56,6 +57,7 @@ import { MusicAlbum } from './entities/music-album.entity';
 import { MusicArtist } from './entities/music-artist.entity';
 import { ArtistImagesService } from './artist-images.service';
 import { createArtistRow } from './artist-rows';
+import { applyRockNacionalSafely } from './rock-nacional';
 import {
   DISCOGRAPHY_CLAIM_PREFIX,
   discographyClaimKey,
@@ -713,7 +715,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       let country: string | null = null;
       let countryUnread = false;
       try {
-        country = await this.countryOf(artist);
+        country = await this.countryOf({ id: artistId, ...artist });
       } catch (err) {
         countryUnread = true;
         this.logger.warn(
@@ -1120,6 +1122,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
 
   // Spec 142, REQ-5 REQ-16
   private async countryOf(artist: {
+    id: number;
     source: MusicCatalogSource;
     country: string | null;
     catalogLinks: { source: MusicCatalogSource; sourceId: string }[];
@@ -1127,7 +1130,11 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
     const mbid = artist.catalogLinks.find(
       (link) => link.source === MusicCatalogSource.MUSICBRAINZ,
     )?.sourceId;
-    return countryOfArtist(this.musicBrainz, artist, mbid);
+    const country = await countryOfArtist(this.musicBrainz, artist, mbid);
+    if (!artist.country) {
+      await rememberArtistCountry(this.prisma, artist.id, country);
+    }
+    return country;
   }
 
   // Spec 142, REQ-16
@@ -1141,7 +1148,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       },
     });
     try {
-      return await this.countryOf(artist);
+      return await this.countryOf({ id: artistId, ...artist });
     } catch (err) {
       this.logger.warn(
         `Country of artist ${artistId} unreadable from MusicBrainz: ${(err as Error).message}`,
@@ -1532,6 +1539,8 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
       });
       // Spec 130, REQ-1
       void this.images.lookup(id);
+      // Spec 175, REQ-6
+      await applyRockNacionalSafely(this.prisma, this.logger, id, 'all');
       return id;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -1676,6 +1685,7 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
           return album.id;
         });
       let albumId: number;
+      let ownerId = artistId;
       try {
         albumId = await write(artistId);
       } catch (error) {
@@ -1687,7 +1697,12 @@ export class MusicRegistrationService implements OnApplicationBootstrap {
         );
         if (survivorId === null) throw error;
         albumId = await write(survivorId);
+        ownerId = survivorId;
       }
+      // Spec 175, REQ-6
+      await applyRockNacionalSafely(this.prisma, this.logger, ownerId, [
+        albumId,
+      ]);
       // Spec 154, REQ-11 REQ-12
       if (content.compilation) await this.trackArtists.link(albumId);
       // Spec 140, REQ-13; Spec 142, REQ-8

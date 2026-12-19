@@ -9,7 +9,7 @@
 // audio-packet MD5 before and after. It needs python3, mutagen and ffmpeg, which
 // the worker image has; elsewhere it is skipped with the reason logged.
 
-// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6; Spec 153, REQ-6 NFR-7; Spec 154, REQ-15 AC-5c
+// Spec 128, NFR-8 AC-3; Spec 144, REQ-6 REQ-7 NFR-6; Spec 153, REQ-6 NFR-7; Spec 154, REQ-15 REQ-16 AC-5c AC-9
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -285,6 +285,15 @@ function artistsTag(back: Record<string, any>, ext: Ext): string[] | undefined {
   return back[key] as string[] | undefined;
 }
 
+function artistTag(back: Record<string, any>, ext: Ext): string[] | undefined {
+  return back[ext === 'mp3' ? 'TPE1' : ext === 'm4a' ? '\xa9ART' : 'ARTIST'] as string[] | undefined;
+}
+
+function artistValues(ext: Ext, tags: MusicFileTags): string[] {
+  if (ext !== 'mp3') return tags.artists;
+  return [tags.compilation === true || !tags.albumArtist ? tags.artists[0] : tags.albumArtist];
+}
+
 function storedArtists(ext: Ext, artists: string[]): string[] {
   return ext === 'mp3' ? [artists.join('/')] : artists;
 }
@@ -350,7 +359,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
 
       const { tags } = probe(part);
       expect(tags.title).toBe('Enter Sandman');
-      expect(tags.artist).toBe('Metallica feat. Michael Kamen');
+      expect(artistTag(readback(part, ext), ext)).toEqual(artistValues(ext, FULL));
       expect(tags.album_artist).toBe('Metallica');
       expect(tags.album).toBe('S&M');
       expect(tags.comment).toBeUndefined();
@@ -426,7 +435,7 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
       const { tags, attachedPictures } = probe(part);
       expect(Object.keys(tags).filter((key) => /musicbrainz/i.test(key))).toEqual([]);
       expect(tags.title).toBe('Enter Sandman');
-      expect(tags.artist).toBe('Metallica feat. Michael Kamen');
+      expect(artistTag(back, ext)).toEqual(artistValues(ext, FULL));
       expect(tags.album_artist).toBe('Metallica');
       expect(tags.album).toBe('S&M');
       expect(tags.date).toBe('1999');
@@ -538,17 +547,36 @@ describe.skipIf(missing !== null)('writeMusicTags against the real script', () =
         new AbortController().signal,
       );
 
-    it('writes one value per artist beside the full credit and keeps the packets', async () => {
+    it('writes one value per artist in ARTIST and ARTISTS and keeps the packets', async () => {
       const { part, before, after } = await tagged(ext, CREDITED, null, 'artists');
       expect(after).toBe(before);
       expect(artistsTag(readback(part, ext), ext)).toEqual(storedArtists(ext, ['Seal', 'Mikey Dread']));
-      expect(probe(part).tags.artist).toBe('Seal, Mikey Dread');
+      expect(artistTag(readback(part, ext), ext)).toEqual(artistValues(ext, CREDITED));
+    });
+
+    it('writes the album artist alone in an MP3 TPE1 unless the album is a compilation', async () => {
+      if (ext !== 'mp3') return;
+      const regular = { ...CREDITED, compilation: false, albumArtist: 'Seal' };
+      const { part } = await tagged(ext, regular, null, 'artist-mp3-album');
+      expect(artistTag(readback(part, ext), ext)).toEqual(['Seal']);
+      const { part: comp } = await tagged(ext, { ...regular, compilation: true, albumArtist: 'Various Artists' }, null, 'artist-mp3-comp');
+      expect(artistTag(readback(comp, ext), ext)).toEqual(['Seal']);
+      const { part: rival } = await tagged(ext, { ...regular, albumArtist: 'Mikey Dread' }, null, 'artist-mp3-other');
+      expect(artistTag(readback(rival, ext), ext)).toEqual(['Mikey Dread']);
+    });
+
+    it('keeps the credit text in ARTIST for a single artist', async () => {
+      const { part } = await tagged(ext, { ...CREDITED, artist: 'Seal', artists: ['Seal'] }, null, 'artist-single');
+      expect(artistTag(readback(part, ext), ext)).toEqual(['Seal']);
+      const credit = { ...CREDITED, artist: 'Seal feat. Mikey Dread', artists: [] };
+      const { part: noList } = await tagged(ext, credit, null, 'artist-nolist');
+      expect(artistTag(readback(noList, ext), ext)).toEqual(['Seal feat. Mikey Dread']);
     });
 
     it('writes no ARTISTS key for an empty list', async () => {
       const { part } = await tagged(ext, { ...CREDITED, artists: [] }, null, 'artists-empty');
       expect(Object.keys(readback(part, ext)).filter((key) => /artists$/i.test(key))).toEqual([]);
-      expect(probe(part).tags.artist).toBe('Seal, Mikey Dread');
+      expect(artistTag(readback(part, ext), ext)).toEqual(['Seal, Mikey Dread']);
     });
 
     it('leaves exactly the new list on a retag, or none, never a duplicate of the old one', async () => {

@@ -1,10 +1,10 @@
 ---
 title: Music album de-duplication and library normalization
-spec_version: 0.4.0
+spec_version: 0.5.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-09
-last_updated: 2026-12-17
-status: Implemented   # 0.4.0 implemented 2026-12-17; AC-13 and AC-16 not verified
+last_updated: 2026-12-18
+status: Implemented   # 0.5.0 implemented 2026-12-18; AC-13, AC-16 and AC-21 not verified
 services: [api]
 ---
 
@@ -200,6 +200,14 @@ boot without wiping anything a user has started.
       as its own change, before the next final release is cut, as REQ-13 did for REQ-8's. REQ-15
       and REQ-16 stay.
 
+- [x] **REQ-19 (Connectors in album titles)** (0.5.0): The album-title normalization
+      (`normalizeAlbumTitle`) must read an ampersand, and a lone `n` standing between two words of at
+      least two letters each (`’n’`, `'N'`, `N'` and `n` once the apostrophes are gone), as the word
+      `and`. `No es sólo rock ’n’ roll` (MusicBrainz) and `No Es Solo Rock And Roll` (Spotify) then
+      read as one title. An `n` inside initials (`D.N.A.`, `N.Y.C.`) is left alone. Artist names
+      normalize as before (`Simon & Garfunkel`, `Guns N’ Roses` unchanged). Every matcher that reads
+      `normalizeAlbumTitle` changes with it, as REQ-16 says, so NFR-7 gates this requirement.
+
 ### Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (No new catalog traffic for matching)**: Deciding REQ-1 and REQ-2 must use only data
@@ -241,6 +249,10 @@ boot without wiping anything a user has started.
       listing every `142` edition group and every `sameAlbum` pair the change creates or splits. The
       author reviews the list; an unwanted join narrows REQ-16 by amendment, never by a silent
       exception in code.
+
+- [x] **NFR-7 (Measure REQ-19 before it lands)** (0.5.0): NFR-6's measurement, run again for
+      REQ-19, over `ptor`'s catalog (read-only), listing every title whose key changes and every
+      same-artist pair the change joins or splits (`nfr-6-measurement.md`, § REQ-19).
 
 ## GraphQL Contract Delta
 
@@ -330,6 +342,17 @@ or of a `MusicAlbumEdition`. The plan decides how a lookup reads the three toget
       was implemented (`nfr-6-measurement.md`). `ptor` was not measured: the author skipped it on
       2026-12-17, because measuring it meant starting another installation's database.
 
+- [x] **AC-20** (0.5.0): `normalizeAlbumTitle` gives one key for `No Es Solo Rock And Roll`,
+      `No es sólo rock ’n’ roll`, `No es solo rock & roll`, `No Es Solo Rock N Roll` and
+      `No es solo rock'n'roll`, and `sameAlbum(…, { withinArtist: true })` matches the Spotify album
+      with its MusicBrainz release group; `Rock Masters: Live D.N.A.` keeps `d n a`. Tests fail when
+      either connector rule is removed, when the `n` rule accepts single letters, or when the rule
+      reaches artist names.
+- [ ] **AC-21** (0.5.0): On `ptor`, once a build with REQ-19 runs, the next catalog-link pass of
+      artist 172 (`Intoxicados`, Spotify, no MBID) finds MusicBrainz `a60761b5…` held by artist 542
+      with one shared album and merges the two rows (`168` REQ-1): one Intoxicados row holds both
+      albums, and the album folder on disk does not move.
+
 ## Verification (2026-12-09)
 
 AC-1 to AC-6 and AC-9 to AC-13 were observed on a copy of `ptor`'s database (1754 albums) loaded
@@ -401,6 +424,19 @@ Since that normalization feeds every catalog matcher, NFR-6 requires measuring i
 lands. Rows already registered are folded by a new temporary boot pass (REQ-17, REQ-18), Apple rows
 only, under 0.1.0's safety rules. REQ-3 and NFR-5 changed; REQ-15 to REQ-18, NFR-6, AC-14 to AC-19
 and a done-marker setting are new. No contract change and no schema change beyond the setting row.
+
+### 0.5.0 — `'n'`, `&` and `and` in album titles (2026-12-18)
+
+Found on `ptor`'s Intoxicados: two artist rows. Artist 172 was registered from the Spotify album
+`No Es Solo Rock And Roll`, with no MBID, so it got no logo, photo or discography. Its catalog-link
+pass ran five times on 2026-12-18 and logged `MUSICBRAINZ not linked, no candidate shares 1 albums`
+every time: MusicBrainz titles that release group (`b0652e6a…`, artist `a60761b5…`)
+`No es sólo rock ’n’ roll`, which normalized to `… rock n roll` against `… rock and roll`. A
+Spotify playlist entry from `Otro Día en el Planeta Tierra` then registered that album by MusicBrainz
+and, finding no row with the MBID, created artist 542. `168`'s merge never fires, because it runs
+from the linker of the row lacking the link, and that linker fails on the same title. REQ-19 and
+NFR-7 are new, AC-20 and AC-21 are new. No contract or schema change. Measured over `ptor` (4186
+albums): 100 titles change key, no same-artist pair is joined or split.
 
 ## Out of Scope
 

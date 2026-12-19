@@ -87,6 +87,14 @@ export class MusicAlbum {
   @Field(() => String, { nullable: true })
   editionMbid: string | null;
 
+  // Spec 148, REQ-11
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "Readable name of the MusicBrainz edition in `editionMbid`, e.g. `Limited Edition - CD - Europe`; null with no edition or when MusicBrainz cannot be read. Resolved by a field resolver, cached 30 days.",
+  })
+  editionLabel?: string | null;
+
   // Spec 142, REQ-6
   @Field(() => String, {
     nullable: true,

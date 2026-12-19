@@ -19,6 +19,7 @@ import {
 import { normalizeArtistName } from './catalog/album-match';
 import { discographyClaimKey } from './discography-claim';
 import { isVariousArtistsArtist } from './various-artists-artist';
+import { applyRockNacionalSafely } from './rock-nacional';
 
 export type MergeRefusalReason =
   | 'same_row'
@@ -259,6 +260,8 @@ export class MusicArtistMergeService implements OnApplicationBootstrap {
         );
       }
     }
+    // Spec 175, REQ-6
+    await applyRockNacionalSafely(this.prisma, this.logger, survivorId, 'all');
     return { merged: true, survivorId };
   }
 

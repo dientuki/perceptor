@@ -114,7 +114,7 @@ export default async function MusicLibrary({
           <AlbumCard
             key={album.id}
             title={album.title}
-            artistName={album.artist.name}
+            artistName={album.compilationArtistName ?? album.artist.name}
             year={album.year}
             typeLabel={musicTypeLabel(
               t,

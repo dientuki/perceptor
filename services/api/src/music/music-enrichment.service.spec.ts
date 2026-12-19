@@ -10,6 +10,15 @@ import { MusicCatalogLinkService } from './music-catalog-link.service';
 import { coverUrl } from './cover';
 import { TrackArtistLinksService } from './track-artist-links.service';
 
+import { applyRockNacionalSafely } from './rock-nacional';
+
+jest.mock('./rock-nacional', () => ({
+  ...jest.requireActual<object>('./rock-nacional'),
+  applyRockNacionalSafely: jest.fn().mockResolvedValue(undefined),
+}));
+
+const applier = jest.mocked(applyRockNacionalSafely);
+
 const { MUSICBRAINZ, ITUNES } = MusicCatalogSource;
 const MBID = '22222222-2222-2222-2222-222222222222';
 
@@ -55,6 +64,7 @@ describe('MusicEnrichmentService', () => {
   let trackArtists: { link: jest.Mock };
 
   beforeEach(() => {
+    applier.mockClear();
     genreRows = 0;
     row = {
       id: 5,
@@ -136,6 +146,16 @@ describe('MusicEnrichmentService', () => {
     prisma.musicAlbum.updateMany.mock.calls.map((call) => call[0].data);
   const stamped = () => writes().some((data) => 'enrichmentCheckedAt' in data);
 
+  // Spec 175, REQ-6
+  const expectRockNacionalAfterGenreWrite = () => {
+    expect(applier).toHaveBeenCalledTimes(1);
+    expect(applier).toHaveBeenCalledWith(prisma, expect.anything(), 1, [5]);
+    const creates = prisma.musicAlbumGenre.createMany.mock.invocationCallOrder;
+    expect(applier.mock.invocationCallOrder[0]).toBeGreaterThan(
+      Math.max(...creates),
+    );
+  };
+
   // Spec 148, REQ-3
   it('does nothing for an album whose selected edition is a MusicBrainz release', async () => {
     row.editionSource = MUSICBRAINZ;
@@ -163,6 +183,13 @@ describe('MusicEnrichmentService', () => {
     expect(writes()).toContainEqual({ firstReleaseDate: '2004-05-06' });
     expect(writes()).toContainEqual({ enrichedFrom: [ITUNES] });
     expect(stamped()).toBe(true);
+  });
+
+  // Spec 175, REQ-6
+  it('re-applies Rock Nacional after the empty-genres fill', async () => {
+    await service.enrich(5);
+
+    expectRockNacionalAfterGenreWrite();
   });
 
   it('refines a year-only date but never replaces a different one', async () => {
@@ -462,6 +489,25 @@ describe('MusicEnrichmentService', () => {
         ],
         skipDuplicates: true,
       });
+    });
+
+    // Spec 175, REQ-6
+    it('re-applies Rock Nacional after writing the MusicBrainz genres', async () => {
+      await service.enrich(5);
+
+      expectRockNacionalAfterGenreWrite();
+    });
+
+    // Spec 175, REQ-6
+    it('re-applies Rock Nacional after inheriting the artist genres', async () => {
+      musicBrainz.releaseGroupsOfArtist.mockResolvedValue([]);
+      (prisma.musicAlbumGenre as any).findMany.mockResolvedValue([
+        { genreId: 2, votes: 9 },
+      ]);
+
+      await service.enrich(5);
+
+      expectRockNacionalAfterGenreWrite();
     });
 
     // Spec 148, REQ-5
@@ -926,6 +972,13 @@ describe('MusicEnrichmentService', () => {
           'NX',
         );
         expect(redis.del).toHaveBeenCalledWith('music:enrich:5');
+      });
+
+      // Spec 175, REQ-6
+      it('re-applies Rock Nacional after replacing a previous match', async () => {
+        await service.reenrich(5);
+
+        expectRockNacionalAfterGenreWrite();
       });
 
       it('writes no match as a null release group and forgets the old ids', async () => {

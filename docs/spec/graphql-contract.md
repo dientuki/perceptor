@@ -4756,7 +4756,15 @@ type Mutation {
 }
 ```
 
-Only `reenrichMusicAlbum` is new SDL. `MusicEdition.source` can now be `SPOTIFY` (the single own
+```graphql
+type MusicAlbum {
+  """Readable name of the MusicBrainz edition in `editionMbid`, e.g. `Limited Edition - CD - Europe`.
+  Null with no edition or when MusicBrainz cannot be read (148 REQ-11). Cached in Redis for 30 days."""
+  editionLabel: String
+}
+```
+
+Only `reenrichMusicAlbum` and, since 0.2.0, `MusicAlbum.editionLabel` are new SDL. `MusicEdition.source` can now be `SPOTIFY` (the single own
 edition of a `SPOTIFY` album) and `MUSICBRAINZ` inside an `ITUNES` or `SPOTIFY` album's list.
 `MusicAlbum.editionMbid` keeps meaning "the MusicBrainz release this album's data comes from": it is
 set both when enrichment matched an own edition and when the user selected a release.

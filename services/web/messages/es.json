@@ -417,6 +417,7 @@
   },
   "userMenu": {
     "editProfile": "Editar perfil",
+    "devices": "Mis dispositivos",
     "preferences": "Preferencias",
     "indexer": "Indexer",
     "torrentClient": "Cliente de torrents",
@@ -2218,6 +2219,8 @@
       "removing": "Sacando…",
       "menuTitle": "¿A qué celus?",
       "noDevices": "Vinculá un celu en Mis dispositivos",
+      "sendHint": "Lo envía a {name}.",
+      "removeHint": "Deja de enviarlo a {name}.",
       "allHint": "{name} ya recibe toda tu música.",
       "errorDefault": "No se pudo guardar el cambio."
     },

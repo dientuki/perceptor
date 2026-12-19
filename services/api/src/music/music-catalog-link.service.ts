@@ -4,6 +4,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { applyRockNacionalSafely } from './rock-nacional';
 import { MusicCatalogLinkReason, MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CatalogSourceError } from '@/clients/catalog-source-error';
@@ -20,6 +21,7 @@ import { MusicArtistMergeService } from './music-artist-merge.service';
 import { isVariousArtistsArtist } from './various-artists-artist';
 import { isMusicReleaseGroup } from './release-group-filter';
 import { isUniqueViolation, jsonStrings, yearOf } from './rows';
+import { rememberArtistCountry } from './artist-country';
 
 const MAX_CANDIDATES = 5;
 const MIN_MATCHING_ALBUMS = 2;
@@ -35,6 +37,7 @@ interface LinkableArtist {
   name: string;
   mbid: string | null;
   source: MusicCatalogSource;
+  country: string | null;
 }
 
 export function isCatalogNotFound(error: unknown): boolean {
@@ -69,6 +72,7 @@ export class MusicCatalogLinkService implements OnModuleInit {
         name: true,
         mbid: true,
         source: true,
+        country: true,
         catalogLinks: { select: { source: true, sourceId: true } },
         albums: {
           select: {
@@ -182,7 +186,13 @@ export class MusicCatalogLinkService implements OnModuleInit {
   async linkMatchedRelease(artistId: number, mbid: string): Promise<void> {
     const artist = await this.prisma.musicArtist.findUniqueOrThrow({
       where: { id: artistId },
-      select: { id: true, name: true, mbid: true, source: true },
+      select: {
+        id: true,
+        name: true,
+        mbid: true,
+        source: true,
+        country: true,
+      },
     });
     if ((await this.isTaken(MusicCatalogSource.MUSICBRAINZ, mbid)) !== null)
       return;
@@ -477,6 +487,35 @@ export class MusicCatalogLinkService implements OnModuleInit {
           `Artist ${artist.id} (${artist.name}): MBID ${sourceId} belongs to another artist`,
         );
       }
+      if (!artist.country) await this.copyCountry(artist, sourceId);
+    }
+  }
+
+  // Spec 142, REQ-3 REQ-16
+  private async copyCountry(
+    artist: LinkableArtist,
+    mbid: string,
+  ): Promise<void> {
+    try {
+      const { country } = await this.musicBrainz.artist(mbid);
+      if (await rememberArtistCountry(this.prisma, artist.id, country)) {
+        this.logger.log(
+          `Artist ${artist.id} (${artist.name}): country ${country} from MusicBrainz ${mbid}`,
+        );
+        // Spec 175, REQ-7
+        if (country === 'AR') {
+          await applyRockNacionalSafely(
+            this.prisma,
+            this.logger,
+            artist.id,
+            'all',
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Artist ${artist.id} (${artist.name}): country unreadable from MusicBrainz ${mbid}: ${(error as Error).message}`,
+      );
     }
   }
 }

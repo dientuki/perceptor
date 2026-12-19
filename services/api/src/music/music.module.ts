@@ -17,6 +17,7 @@ import { CatalogSourcesService } from './catalog/catalog-sources.service';
 import { MusicResolver } from './music.resolver';
 import { MusicArtistResolver } from './music-artist.resolver';
 import { MusicAlbumResolver } from './music-album.resolver';
+import { MusicEditionLabelService } from './music-edition-label.service';
 import { MusicTrackResolver } from './music-track.resolver';
 import { MusicSearchService } from './music-search.service';
 import { MusicRegistrationService } from './music-registration.service';
@@ -39,6 +40,7 @@ import { MusicNewReleasesService } from './music-new-releases.service';
 import { MusicArtistMergeService } from './music-artist-merge.service';
 import { MusicAlbumFoldService } from './music-album-fold.service';
 import { MusicAppleDedupService } from './music-apple-dedup.service';
+import { MusicArtistCountryBackfillService } from './music-artist-country-backfill.service';
 import { MusicReadableNamesService } from './music-readable-names.service';
 import { MusicReadableNamesResolver } from './music-readable-names.resolver';
 import { MusicTrackDetailsService } from './music-track-details.service';
@@ -59,6 +61,8 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     MusicResolver,
     MusicArtistResolver,
     MusicAlbumResolver,
+    // Spec 148, REQ-11
+    MusicEditionLabelService,
     // Spec 169, T006
     MusicReadableNamesService,
     MusicReadableNamesResolver,
@@ -106,6 +110,8 @@ import { MusicTrackDetailsResolver } from './music-track-details.resolver';
     MusicAlbumFoldService,
     // Spec 150, REQ-17 REQ-18
     MusicAppleDedupService,
+    // Spec 142, REQ-3 REQ-16
+    MusicArtistCountryBackfillService,
   ],
   exports: [
     MusicBrainzClient,

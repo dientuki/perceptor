@@ -175,6 +175,14 @@ export class MusicBrainzClient {
     return raw.map(mapEdition);
   }
 
+  // Spec 148, REQ-11
+  async edition(mbid: string): Promise<MbEdition> {
+    this.assertMbid(mbid);
+    return mapEdition(
+      await this.lookup<MbRawRelease>(`/release/${mbid}`, { inc: 'media' }),
+    );
+  }
+
   async release(mbid: string): Promise<MbReleaseDetail> {
     this.assertMbid(mbid);
     return mapReleaseDetail(
