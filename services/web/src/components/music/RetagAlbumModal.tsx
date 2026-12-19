@@ -199,13 +199,13 @@ export default function RetagAlbumModal({
 
   return (
     <Modal isOpen onClose={onClose} className="max-w-[640px] m-4">
-      <div className="relative w-full p-4 overflow-y-auto bg-white no-scrollbar rounded-3xl dark:bg-gray-900 lg:p-11">
-        <div className="px-2 pr-14">
+      <div className="relative flex w-full max-h-[90dvh] flex-col overflow-hidden p-4 bg-white rounded-3xl dark:bg-gray-900 lg:p-11">
+        <div className="shrink-0 px-2 pr-14">
           <h4 className="mb-6 text-2xl font-semibold text-gray-800 dark:text-white/90">
             {t("title")}
           </h4>
         </div>
-        <div className="px-2 space-y-5">
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-2 space-y-5">
           {error && (
             <p
               role="alert"
@@ -262,7 +262,7 @@ export default function RetagAlbumModal({
             {list.length === 0 ? (
               <p className="text-gray-500 dark:text-gray-400">{t("empty")}</p>
             ) : (
-              <ol className="max-h-[35vh] space-y-2 overflow-y-auto">
+              <ol className="space-y-2">
                 {list.map((genre, index) => (
                   <li
                     key={genre}
@@ -358,7 +358,7 @@ export default function RetagAlbumModal({
                 <p className="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
                   {t("artistGenres")}
                 </p>
-                <ul className="flex max-h-[20vh] flex-wrap gap-2 overflow-y-auto">
+                <ul className="flex flex-wrap gap-2">
                   {artistGenres.map((name) => (
                     <li key={name}>
                       <button
@@ -387,7 +387,7 @@ export default function RetagAlbumModal({
             </Button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3 px-2 mt-6 lg:justify-end">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 px-2 pt-6 lg:justify-end">
           <Button size="sm" variant="outline" onClick={onClose}>
             {t("cancel")}
           </Button>

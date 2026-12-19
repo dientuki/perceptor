@@ -18,8 +18,8 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | | |
 | :-- | --: |
 | Specs con ACs pendientes | **119** de 175 |
-| ACs pendientes | **1017** |
-| ACs totales del proyecto | 2249 |
+| ACs pendientes | **1018** |
+| ACs totales del proyecto | 2250 |
 | ACs verificados | 1232 (55%) |
 <!-- pending-acs:end stats -->
 
@@ -48,7 +48,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 158 | spotify-account-link | Approved | 15/15 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 | **[OBS PENDIENTE DE ESCRIBIR]** |
 | 157 | music-filing-awaits-enrichment | Implemented | 7/9 | 1, 2, 5, 6, 7, 8, 9 | **Un token de usuario logueado.** Pase en vivo parcial el 2026-12-11 en el stack dev, con sesion de usuario: AC-3 y AC-4 vistos (2 singles de Apple bajados con `musicbrainz.org` bloqueado en `api`; retenido 21:59:01, archivado 22:10:02 sin IDs de MusicBrainz y sin `ERROR`; la espera se vio en pantalla). Falta: AC-1 (ninguno de los 2 albumes tuvo release de MusicBrainz que coincidiera, asi que no hay IDs que verificar: pide un album con match, p. ej. el de Vomitron), AC-2 (cola de descubrografia grande), AC-5 y AC-6 (pide un album de 2+ pistas; el reinicio de AC-6 llego 21 s despues del inicio de la espera y no distingue el limite original de 10 min tras el reinicio, aunque `filingHoldSince` sobrevivio), AC-7, AC-8 (un Limpiar durante la espera) y AC-9 (magnet y subida). Ya probado por debajo: 220 suites / 4047 tests de `api`, el borde exclusivo de los 10 min, el barrido que no re-encola, los 4 sitios que encolan, la cola de dos carriles y `filingHeldUntil` en la proyeccion. |
 | 156 | music-phone-sync | Implemented | 14/18 | 1, 1b, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 17 | **Un celular Android.** Primera sincronización real hecha (2026-12-10): Motorola con Syncthing-Fork, 23 archivos al 100 %, sin servidores de terceros (AC-2 cerrado). Faltan con el celular: quitar una regla (AC-6), playlist en VLC (AC-7), limpiar y retag (AC-8, 9), pausa (AC-1b) y checksums (AC-4). Sin celular: pantallas de error y rechazos (AC-3, 11, 14, 15). |
-| 154 | music-compilations-album-artist | Implemented | 10/14 | 1, 2, 3, 3b, 4, 4b, 5b, 5c, 6, 9 | **Una corrida de pipeline.** Corrida parcial hecha (2026-12-10): *50 First Dates* con 5 de 13 temas archivados, etiquetas Opus leidas, retag por setting con reinicio de `api`. Falta: albumes de Apple (AC-1, AC-2, AC-3b), *Smash* y los 8 temas `no_match` (AC-3), un archivo adoptado (AC-4), un tema que se archive despues del guardado (AC-4b), un segundo usuario (AC-5b), MP3 en vivo (AC-5c) y un album *Various Artists* previo a la migracion (AC-6). Todo eso esta cubierto por tests unitarios. |
+| 154 | music-compilations-album-artist | Implemented | 11/15 | 1, 2, 3, 3b, 4, 4b, 5b, 5c, 6, 9, 10 | **Una corrida de pipeline.** Corrida parcial hecha (2026-12-10): *50 First Dates* con 5 de 13 temas archivados, etiquetas Opus leidas, retag por setting con reinicio de `api`. Falta: albumes de Apple (AC-1, AC-2, AC-3b), *Smash* y los 8 temas `no_match` (AC-3), un archivo adoptado (AC-4), un tema que se archive despues del guardado (AC-4b), un segundo usuario (AC-5b), MP3 en vivo (AC-5c) y un album *Various Artists* previo a la migracion (AC-6). Todo eso esta cubierto por tests unitarios. |
 | 153 | music-cover-quality-rework | Implemented | 1/13 | 13 | **Una corrida de pipeline.** Falta bajar un segundo album mientras corre el rework y ver que espera en `ENCODING` y despues se archiva. La pasada del 2026-12-10 bajo un solo album a pedido; AC-1 a AC-12 observados ahi. |
 | 152 | spotify-album-link-register-only | Implemented | 1/7 | 7 | **Un bloqueo real de YouTube.** AC-7 pide la cola `music` en `PAUSED` por un bloqueo, que no se puede provocar a pedido. AC-1 a AC-6 se vieron en dev (2026-12-10, `Music-dev`); la mitad unitaria de AC-7 pasa (el link de album resuelve con una descarga retenida en `PAUSED`). |
 | 150 | music-album-dedup | Implemented | 3/21 | 13, 16, 21 | **Una instalacion con los duplicados reales.** 0.4.0 implementada el 2026-12-17 (api 255 suites, 4737 tests; AC-14, 15, 17, 18 y 19 vistos en el dev, ver `verification-0.4.0.md`). AC-13 (re-ticked a falso porque el texto cambio): su mitad 0.1.0 se vio en `ptor`, pero la pasada Apple nunca corrio sobre una copia de `ptor` (`ptor-db-1` esta detenido y el autor salteo medirlo); los casos de unit lo cubren. AC-16: dejar de seguir y volver a seguir a The Seatbelts borra sus albumes del dev y cambia los ids; el autor lo salteo. Su camino de registro esta cubierto por los cuatro casos de REQ-15 y los de REQ-16. 0.5.0 (REQ-19, conectores `&`/`'n'` en titulos) implementada el 2026-12-18; AC-21 espera que `ptor` corra una build con 0.5.0 y que el linker fusione las dos filas de Intoxicados (172 en 542). |
@@ -152,11 +152,11 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1017 ACs pendientes no son 1017 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
+Los 1018 ACs pendientes no son 1018 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Una corrida de pipeline | 244 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
+| Una corrida de pipeline | 245 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
 | Sin clasificar | 202 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |

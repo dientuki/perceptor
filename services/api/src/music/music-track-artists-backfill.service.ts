@@ -5,6 +5,7 @@ import { creditedArtistData, jsonStrings } from './rows';
 import { CatalogTrackArtist } from './catalog/types';
 import { parseCreditedArtists, wholeCredit } from './track-artists';
 import { TrackArtistLinksService } from './track-artist-links.service';
+import { MusicCreditRepairService } from './music-credit-repair.service';
 
 interface StoredTrack {
   artistCredit: string | null;
@@ -19,6 +20,7 @@ export class MusicTrackArtistsBackfillService implements OnApplicationBootstrap 
   constructor(
     private readonly prisma: PrismaService,
     private readonly links: TrackArtistLinksService,
+    private readonly repair: MusicCreditRepairService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -40,6 +42,8 @@ export class MusicTrackArtistsBackfillService implements OnApplicationBootstrap 
       orderBy: { id: 'asc' },
     });
     for (const album of unlinked) await this.links.link(album.id);
+    // Spec 154, REQ-17
+    await this.repair.run();
   }
 
   private async fillCreditedArtists(): Promise<void> {
@@ -86,12 +90,15 @@ export class MusicTrackArtistsBackfillService implements OnApplicationBootstrap 
         where: { mbid: { in: mbids } },
         select: { mbid: true, name: true },
       });
-      return mbids.flatMap((mbid) => {
-        const row = rows.find((candidate) => candidate.mbid === mbid);
-        return row
-          ? [{ name: row.name, mbid, source: musicBrainz, sourceId: mbid }]
-          : [];
-      });
+      // Spec 154, REQ-17
+      if (!mbids.every((mbid) => rows.some((row) => row.mbid === mbid)))
+        return [];
+      return mbids.map((mbid) => ({
+        name: rows.find((row) => row.mbid === mbid)!.name,
+        mbid,
+        source: musicBrainz,
+        sourceId: mbid,
+      }));
     }
     const credit = track.artistCredit?.trim() ?? '';
     if (mbids.length === 1) {
