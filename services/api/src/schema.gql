@@ -398,6 +398,11 @@ type MusicAlbum {
   editionMbid: String
 
   """
+  Readable name of the MusicBrainz edition in `editionMbid`, e.g. `Limited Edition - CD - Europe`; null with no edition or when MusicBrainz cannot be read. Resolved by a field resolver, cached 30 days.
+  """
+  editionLabel: String
+
+  """
   The selected edition's id in `source`. Equals sourceId for a single-edition album.
   """
   editionSourceId: String
