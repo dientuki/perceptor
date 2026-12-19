@@ -102,6 +102,11 @@ export default async function MusicAlbumPage({ params }: PageProps) {
       : null;
 
   const t = await getTranslations("music");
+  const canChangeEdition =
+    album.inLibrary &&
+    (album.source === "MUSICBRAINZ" ||
+      album.source === "ITUNES" ||
+      (album.source === "SPOTIFY" && album.mbid !== null));
   // Spec 154, Amendments 0.2.0
   const albumArtistName = album.compilationArtistName ?? album.artist.name;
   const albumArtistId =
@@ -204,20 +209,33 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   sourceUrl={album.sourceUrl}
                 />
               </div>
-              {album.editionMbid && (
-                <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-                  {t("album.edition")}:{" "}
-                  <a
-                    href={`https://musicbrainz.org/release/${album.editionMbid}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center ${
-                      album.editionLabel ? "" : "break-all font-mono"
-                    }`}
-                  >
-                    {album.editionLabel ?? album.editionMbid}
-                  </a>
-                </p>
+              {(album.editionMbid || canChangeEdition) && (
+                <div className="flex flex-wrap items-center gap-3">
+                  {album.editionMbid && (
+                    <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+                      {t("album.edition")}:{" "}
+                      <a
+                        href={`https://musicbrainz.org/release/${album.editionMbid}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`text-brand-500 hover:text-brand-600 max-md:inline-flex max-md:min-h-11 max-md:items-center ${
+                          album.editionLabel ? "" : "break-all font-mono"
+                        }`}
+                      >
+                        {album.editionLabel ?? album.editionMbid}
+                      </a>
+                    </p>
+                  )}
+                  {canChangeEdition && (
+                    <EditionButton
+                      albumId={album.id}
+                      libraryFileCount={album.libraryFileCount}
+                      acquisitionInFlight={album.acquisitionInFlight}
+                      otherOwners={album.otherOwners}
+                      className="!px-3 !py-1.5 !text-sm"
+                    />
+                  )}
+                </div>
               )}
               {album.inLibrary && (
                 <div className="flex items-center gap-2">
@@ -239,7 +257,7 @@ export default async function MusicAlbumPage({ params }: PageProps) {
               )}
             </div>
             {album.inLibrary && (
-              <div className="flex w-full flex-col items-stretch gap-3 md:w-56">
+              <div className="flex w-full flex-col items-stretch gap-3 md:w-[21rem]">
                 <AcquireAlbumButton
                   albumId={album.id}
                   trackCount={album.tracks.length}
@@ -267,17 +285,6 @@ export default async function MusicAlbumPage({ params }: PageProps) {
                   acquisitionInFlight={album.acquisitionInFlight}
                   otherOwners={album.otherOwners}
                 />
-                {(album.source === "MUSICBRAINZ" ||
-                  album.source === "ITUNES" ||
-                  (album.source === "SPOTIFY" && album.mbid !== null)) && (
-                  <EditionButton
-                    albumId={album.id}
-                    libraryFileCount={album.libraryFileCount}
-                    acquisitionInFlight={album.acquisitionInFlight}
-                    otherOwners={album.otherOwners}
-                    className="w-full"
-                  />
-                )}
                 {(album.source === "ITUNES" || album.source === "SPOTIFY") && (
                   <ReenrichAlbumButton
                     albumId={album.id}
