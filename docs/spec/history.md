@@ -23,6 +23,14 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-22: `073` 0.2.0, `035` 0.2.0 and `176-auto-acquire-on-toggle` (code done; live criteria open)
+
+- `api`: migration `20261222170827_episode_last_auto_search_at`; `tsc` 0 errors; full `jest`: 268 of 268 suites, 4893 of 4893 tests, run with the dev stack up. `schema.gql` unchanged. `bin/comments` PASS (7453).
+- `web`: `tsc` 0 errors; the only change is `Show.tsx` showing the switch on every series. `bin/npm web run lint` fails on the whole tree (136 errors reported, none in `Show.tsx`, which checks clean alone); no baseline was taken.
+- `worker` and `music` unchanged.
+- No live pass: nothing was searched or downloaded. Not seen: `api` booting with `indexer` stopped, and every acceptance criterion that needs a signed-in browser or a real acquisition.
+- Known gap, `176`: switching off and on again while that title's search is already running schedules no new wait.
+
 ## 2026-12-22: `161-youtube-playlist-import` 0.9.0 and `129-spotify-playlist-import` 0.3.0 (T019 to T025 done; `161` AC-24 to AC-26 and `129` AC-27 seen; `161` AC-27 half seen; `129` AC-26 and AC-28 open)
 
 - `api`: no migration; `tsc` 0 errors; full `jest --ci`: 260 of 262 suites and 4818 of 4838 tests passed, the 20 failures in `auth/session.service.spec.ts` and `uploads/upload-tickets.service.spec.ts` (no Redis); both passed against a throwaway Redis. `schema.gql` gained `downloadMusicPlaylist` and `importYoutubeLink(asAlbum)`, plus corrected descriptions. `web`: `tsc` 0 errors, `check-messages.mjs` 1832 keys. `bin/comments` gate PASS (7395). `music` and `worker` unchanged.

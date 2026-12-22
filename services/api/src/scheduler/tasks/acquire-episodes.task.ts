@@ -7,10 +7,9 @@ import { RankingContext } from '@/indexer/ranking';
 import { deriveEpisodeStatus } from '@/pipeline-status/pipeline-status';
 import { PrismaService } from '@/prisma/prisma.service';
 import { startOfUtcDay } from './acquisition-window';
-import {
-  AUTO_ACQUIRE_EPISODES_SINCE_KEY,
-  ScheduledTaskHandler,
-} from '../scheduler.registry';
+import { orderForAutoSearch } from './episode-order';
+import { ScheduledTaskHandler } from '../scheduler.registry';
+import { SerialQueue } from './serial-queue';
 
 export const MAX_EPISODES_PER_RUN = 20;
 const GRACE_DAYS = 1;
@@ -37,6 +36,9 @@ interface SeriesContext {
 export class AcquireEpisodesTask implements ScheduledTaskHandler {
   private readonly logger = new Logger(AcquireEpisodesTask.name);
 
+  // Spec 176, NFR-2
+  private readonly serial = new SerialQueue();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly indexer: IndexerService,
@@ -44,23 +46,32 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
     private readonly episodes: EpisodesService,
   ) {}
 
-  async run(): Promise<{ itemsProcessed: number }> {
+  run(): Promise<{ itemsProcessed: number }> {
+    return this.serial.run(() => this.sweep());
+  }
+
+  // Spec 176, REQ-4 REQ-5
+  runForShow(showId: number): Promise<{ itemsProcessed: number }> {
+    return this.serial.run(() => this.sweep(showId));
+  }
+
+  private async sweep(showId?: number): Promise<{ itemsProcessed: number }> {
     const now = new Date();
     const graceCutoff = startOfUtcDay(now);
     graceCutoff.setUTCDate(graceCutoff.getUTCDate() - GRACE_DAYS);
 
-    const since = await this.readOrStampCutoff(now);
-
     const rows = await this.prisma.episode.findMany({
       where: {
-        releaseDate: { not: null, lte: graceCutoff, gte: startOfUtcDay(since) },
+        // Spec 073, REQ-8
+        releaseDate: { not: null, lte: graceCutoff },
+        filePath: null,
+        mediaServerPresentAt: null,
         // Spec 109, REQ-15
         season: {
           seasonNumber: { not: 0 },
-          show: { users: { some: { autoAcquire: true } } },
+          show: { id: showId, users: { some: { autoAcquire: true } } },
         },
       },
-      orderBy: { releaseDate: 'asc' },
       include: {
         mediaSources: true,
         processJobs: true,
@@ -73,13 +84,15 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
       },
     });
 
-    const eligible = rows
-      .filter(
-        (episode) =>
-          deriveEpisodeStatus(episode.season.mediaSources, episode, now) ===
-          'MISSING',
-      )
-      .slice(0, MAX_EPISODES_PER_RUN);
+    const missing = rows.filter(
+      (episode) =>
+        deriveEpisodeStatus(episode.season.mediaSources, episode, now) ===
+        'MISSING',
+    );
+    const eligible = orderForAutoSearch(missing, now).slice(
+      0,
+      MAX_EPISODES_PER_RUN,
+    );
 
     const series = new Map<number, SeriesContext>();
     let attached = 0;
@@ -113,6 +126,11 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
           episode.episodeNumber,
         );
         const ranked = await this.indexer.searchRanked(query, context.ranking);
+        // Spec 073, REQ-9 REQ-14
+        await this.prisma.episode.update({
+          where: { id: episode.id },
+          data: { lastAutoSearchAt: new Date() },
+        });
         const best = ranked.find((row) => row.candidateRank === 1);
         if (!best) {
           skipped += 1;
@@ -150,21 +168,5 @@ export class AcquireEpisodesTask implements ScheduledTaskHandler {
     }
 
     return { itemsProcessed: attached };
-  }
-
-  private async readOrStampCutoff(now: Date): Promise<Date> {
-    const row = await this.prisma.setting.findUnique({
-      where: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY },
-    });
-    const parsed = row?.value ? new Date(row.value) : null;
-    if (parsed && !Number.isNaN(parsed.getTime())) return parsed;
-
-    const value = now.toISOString();
-    await this.prisma.setting.upsert({
-      where: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY },
-      update: { value },
-      create: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY, value },
-    });
-    return now;
   }
 }

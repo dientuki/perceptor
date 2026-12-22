@@ -11,6 +11,7 @@ import { AcquisitionModule } from '@/acquisition/acquisition.module';
 import { CatalogSearchModule } from '@/media/catalog-search.module';
 import { ImdbIdsModule } from '@/imdb-ids/imdb-ids.module';
 import { TitleStatusModule } from '@/title-status/title-status.module';
+import { AutoAcquireQueueModule } from '@/auto-acquire/auto-acquire-queue.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { TitleStatusModule } from '@/title-status/title-status.module';
     AcquisitionModule,
     CatalogSearchModule,
     ImdbIdsModule,
+    AutoAcquireQueueModule,
     TitleStatusModule,
   ],
   providers: [MoviesResolver, MoviesService],

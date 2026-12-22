@@ -1,7 +1,7 @@
 ---
 title: Scheduled Tasks — Tasks
-last_updated: 2026-09-02
-status: Done
+last_updated: 2026-12-22
+status: In Progress
 ---
 
 # TASKS: Scheduled Tasks (`tasks.md`)
@@ -156,3 +156,37 @@ these must not start before T009 exists to read.
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
+
+## Amendment 0.2.0 — catch up on boot
+
+T001 to T020 above are done. Implement this after `073` 0.2.0 and before `176`. `api` only.
+
+### Group 5 — catch-up
+
+- [x] **T021** `[api]` Add `catchUpOnBoot` to the registry (true on `acquire_movies` and
+      `acquire_episodes`), public `isActive(id)` and `isRunning(id)` on `SchedulerService`, and
+      `src/scheduler/wait-for-indexer.ts` with a spec for its three endings: reachable, never
+      reachable, a check that hangs. See `api/plan.md` § Amendment 0.2.0, steps 1 to 3.
+      *Done when:* typecheck passes and the spec shows a hanging check does not hold the wait past
+      its limit.
+- [ ] **T022** `[api]` Write `src/scheduler/scheduler-catch-up.service.ts` and its spec, and register
+      it in `scheduler.module.ts`. Steps 4 and 5. → T021
+      *Done when:* the spec passes with every case the plan lists; `bin/npm api test` and
+      `bin/comments api` pass; `api` boots healthy with `indexer` stopped.
+
+### Group 6 — verification and docs
+
+- [x] **T023** `[docs]` Update `services/api/CLAUDE.md` (`scheduler/`), the root `CLAUDE.md` (Find
+      release) and `history.md`. → T022
+      *Done when:* each names the catch-up and the two tasks it covers.
+- [x] **T024** `[docs]` Walk AC-10 to AC-14, set `status: Implemented` on `spec.md`, `plan.md` and
+      `api/plan.md`, `Done` here, and refresh `pending-acs.md`. → T023
+      *Done when:* each criterion is ticked with what was observed or carries a named blocker.
+      AC-13 and AC-14 download nothing; AC-10 to AC-12 only with the owner's go-ahead.
+
+Nothing here runs in parallel.
+
+| AC | Built by | Observed in |
+| :-- | :-- | :-- |
+| AC-10, AC-11, AC-12, AC-13 | T021, T022 | T024 |
+| AC-14 | T021, T022 | T022 (boot), T024 |

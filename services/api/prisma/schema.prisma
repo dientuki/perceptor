@@ -565,6 +565,9 @@ model Episode {
   // Same meaning as Movie.mediaServerPresentAt. Not exposed on any GraphQL type.
   mediaServerPresentAt DateTime?
 
+  // Spec 073, REQ-14
+  lastAutoSearchAt DateTime?
+
   sourceFiles  SourceFile[]
   mediaSources MediaSource[] // Pedidos de capítulo suelto (S1)
   processJobs  ProcessJob[]

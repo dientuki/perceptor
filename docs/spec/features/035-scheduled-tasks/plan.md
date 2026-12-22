@@ -1,7 +1,7 @@
 ---
 title: Scheduled Tasks — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-09-02
+spec_version: 0.2.0
+last_updated: 2026-12-22
 status: Implemented
 ---
 
@@ -125,3 +125,57 @@ Then the manual pass, which is `spec.md`'s acceptance criteria in order:
 5. `bin/mysql -e "select taskId, outcome, error from scheduled_task_runs order by id desc limit 5"` corroborates what the tab shows.
 6. Failure pass: write `schedule_refresh_movies_cron` as `every 5 minutes` → the tab shows the cron message inline, and `bin/mysql` shows the previous value untouched (AC-6). Call `runScheduledTask(id: "nope")` → `error.schedule.task_not_found`; the same call from a non-admin session → `error.auth.admin_required` (AC-8).
 7. `docker compose logs api` shows no `unhandledRejection` after a forced handler failure, and `docker compose ps api` still shows the container up (AC-5).
+
+## Amendment 0.2.0 — catch up on boot
+
+Covers REQ-11 to REQ-14, the narrowed NFR-5 and AC-10 to AC-14. `api` only: `web` is in `services:`
+because of 0.1.0 and has no work here.
+
+### Approach
+
+A new `SchedulerCatchUpService` beside `SchedulerService` runs once at boot, detached. The registry
+gains a `catchUpOnBoot` flag, set on `acquire_movies` and `acquire_episodes`.
+
+"Missed" needs no "previous occurrence" arithmetic, which the `cron` package does not offer: take the
+start of the last `SUCCESS` run, ask `CronTime.getNextDateFrom` for the occurrence after it, and the
+task missed one if that is not in the future. With no `SUCCESS` run, it missed one. Checked against
+the installed `cron` 4.4.2: a run at 02:00:00.040 gives the next day's 02:00.
+
+The run itself is `SchedulerService.runTask(id, 'cron')`, so the run record, the concurrency guard
+and the pruning are the existing ones.
+
+The indexer wait is its own function because `176` needs the same one.
+
+### Order of Work
+
+`api`, after `073` 0.2.0 and before `176`. Then docs (`services/api/CLAUDE.md`, root `CLAUDE.md`).
+
+### Contract Freeze
+
+No SDL, Settings or Prisma change. A caught-up run is not marked as such anywhere.
+
+### Migrations
+
+**None.**
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| Awaiting the catch-up in the boot hook | `api` stays unhealthy up to 10 minutes; `web` and `worker` do not start | Never awaited; test |
+| Prowlarr accepts the connection and never answers (`ProwlarrClient` has no timeout) | The wait hangs forever, nothing logged | Each check races a 15 s timeout |
+| The nightly tick starts during the wait | A second search, or a stray `SKIPPED` shown as the last run | Check again, and skip a task that is running, just before `runTask` |
+| Only `SUCCESS` counts | A run that keeps failing is retried on every restart | Accepted by REQ-11: an interrupted search is a missed one |
+| Prowlarr answers before its indexers do | The run finds nothing and counts as `SUCCESS` | Accepted; the next nightly run searches again |
+
+### Verification
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/comments api
+```
+
+Manual pass: AC-13 and AC-14 are safe (with `indexer` stopped nothing can download). AC-10 to AC-12
+can start real downloads, so they are the owner's call. To avoid waiting for the night, set the cron
+to a minute that falls while `api` is stopped.

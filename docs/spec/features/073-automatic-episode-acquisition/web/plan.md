@@ -1,7 +1,7 @@
 ---
 title: Automatic Episode Acquisition — web slice
 service: web
-last_updated: 2026-09-26
+last_updated: 2026-12-22
 status: Implemented
 ---
 
@@ -128,3 +128,19 @@ grep -rn "rankTorrentResults" services/web/src
 ```
 
 returns nothing, and `services/web/src/lib/torrent-ranking.ts` no longer exists.
+
+## Amendment 0.2.0
+
+REQ-15 only. In `src/components/shows/Show.tsx`, render `AutoAcquireSwitch` without the
+`show.status !== "COMPLETED"` condition. Leave `src/components/movies/Movie.tsx` as it is: a film
+still hides the switch when `COMPLETED`.
+
+Reuse `AutoAcquireSwitch` unchanged. No action, query, type or message changes, and no API change is
+needed. Do not touch `services/api/`.
+
+No test is owed: the failure is visible on the page (AC-16).
+
+```bash
+bin/cli web npx --no -- tsc --noEmit
+bin/npm web run lint
+```

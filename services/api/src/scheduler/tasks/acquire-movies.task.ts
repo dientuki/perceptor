@@ -7,6 +7,7 @@ import { deriveTitleStatus } from '@/pipeline-status/pipeline-status';
 import { PrismaService } from '@/prisma/prisma.service';
 import { resolveOpenWindow } from './acquisition-window';
 import { ScheduledTaskHandler } from '../scheduler.registry';
+import { SerialQueue } from './serial-queue';
 
 export const MAX_MOVIES_PER_RUN = 20;
 
@@ -25,6 +26,9 @@ export function buildMovieQuery(
 export class AcquireMoviesTask implements ScheduledTaskHandler {
   private readonly logger = new Logger(AcquireMoviesTask.name);
 
+  // Spec 176, NFR-2
+  private readonly serial = new SerialQueue();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly indexer: IndexerService,
@@ -32,11 +36,21 @@ export class AcquireMoviesTask implements ScheduledTaskHandler {
     private readonly movies: MoviesService,
   ) {}
 
-  async run(): Promise<{ itemsProcessed: number }> {
+  run(): Promise<{ itemsProcessed: number }> {
+    return this.serial.run(() => this.sweep());
+  }
+
+  // Spec 176, REQ-4 REQ-5
+  runForMovie(movieId: number): Promise<{ itemsProcessed: number }> {
+    return this.serial.run(() => this.sweep(movieId));
+  }
+
+  private async sweep(movieId?: number): Promise<{ itemsProcessed: number }> {
     const now = new Date();
 
     const rows = await this.prisma.movie.findMany({
       where: {
+        id: movieId,
         // Spec 109, REQ-15
         users: { some: { autoAcquire: true } },
         OR: [

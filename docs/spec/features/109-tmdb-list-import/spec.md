@@ -123,6 +123,7 @@ registered title is then downloaded stays entirely with the existing `acquire_ep
       the poster, reflecting the caller's own choice, **only while the title does not hold a file**
       (its status is not `COMPLETED`). Turning it off or on saves immediately; a refusal reverts the
       switch and shows the translated error. Hiding the switch never changes the stored choice.
+      For series, replaced by `073` REQ-15 (0.2.0): the switch is always shown.
 
 ### Non-Functional & Operational Requirements
 

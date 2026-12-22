@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { AutoAcquireQueueService } from '@/auto-acquire/auto-acquire-queue.service';
 import { ShowsService } from './shows.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
@@ -63,7 +65,12 @@ describe('ShowsService', () => {
     };
     season: { upsert: jest.Mock };
     episode: { upsert: jest.Mock };
-    userShow: { upsert: jest.Mock; count: jest.Mock; delete: jest.Mock };
+    userShow: {
+      updateMany: jest.Mock;
+      upsert: jest.Mock;
+      count: jest.Mock;
+      delete: jest.Mock;
+    };
   };
   let redis: {
     get: jest.Mock;
@@ -83,7 +90,13 @@ describe('ShowsService', () => {
   };
   let downloads: { unwindSourcesForTitle: jest.Mock };
 
+  let autoAcquireQueue: { schedule: jest.Mock; cancel: jest.Mock };
+
   beforeEach(async () => {
+    autoAcquireQueue = {
+      schedule: jest.fn().mockResolvedValue(undefined),
+      cancel: jest.fn().mockResolvedValue(undefined),
+    };
     prisma = {
       show: {
         findMany: jest.fn(),
@@ -96,7 +109,12 @@ describe('ShowsService', () => {
       },
       season: { upsert: jest.fn() },
       episode: { upsert: jest.fn() },
-      userShow: { upsert: jest.fn(), count: jest.fn(), delete: jest.fn() },
+      userShow: {
+        updateMany: jest.fn(),
+        upsert: jest.fn(),
+        count: jest.fn(),
+        delete: jest.fn(),
+      },
     };
     redis = {
       get: jest.fn(),
@@ -125,6 +143,7 @@ describe('ShowsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ShowsService,
+        { provide: AutoAcquireQueueService, useValue: autoAcquireQueue },
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
         { provide: TmdbClient, useValue: tmdb },
@@ -1028,6 +1047,78 @@ describe('ShowsService', () => {
       const updates = prisma.show.update.mock.calls.map(([arg]) => arg.data);
       expect(updates.some((data) => 'seasonsSyncedAt' in data)).toBe(false);
       expect(redis.del).toHaveBeenCalledWith('show:hydrate:42');
+    });
+  });
+
+  // Spec 176, REQ-1 REQ-2 REQ-3 NFR-4
+  describe('setAutoAcquireFor', () => {
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    beforeEach(() => {
+      prisma.userShow.updateMany.mockResolvedValue({ count: 1 });
+      prisma.userShow.count.mockResolvedValue(0);
+    });
+
+    it('schedules a search when the switch goes from off to on', async () => {
+      await service.setAutoAcquireFor('u1', 36, true);
+      await settle();
+
+      expect(prisma.userShow.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'u1', showId: 36, autoAcquire: false },
+        data: { autoAcquire: true },
+      });
+      expect(autoAcquireQueue.schedule).toHaveBeenCalledWith('show', 36);
+    });
+
+    it('does nothing when the switch already had that value', async () => {
+      prisma.userShow.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.setAutoAcquireFor('u1', 36, true);
+      await service.setAutoAcquireFor('u1', 36, false);
+      await settle();
+
+      expect(autoAcquireQueue.schedule).not.toHaveBeenCalled();
+      expect(autoAcquireQueue.cancel).not.toHaveBeenCalled();
+    });
+
+    it('cancels when no other owner has it on', async () => {
+      await service.setAutoAcquireFor('u1', 36, false);
+      await settle();
+
+      expect(prisma.userShow.count).toHaveBeenCalledWith({
+        where: { showId: 36, autoAcquire: true },
+      });
+      expect(autoAcquireQueue.cancel).toHaveBeenCalledWith('show', 36);
+    });
+
+    it('keeps the search when another owner still has it on', async () => {
+      prisma.userShow.count.mockResolvedValue(1);
+
+      await service.setAutoAcquireFor('u1', 36, false);
+      await settle();
+
+      expect(autoAcquireQueue.cancel).not.toHaveBeenCalled();
+    });
+
+    it('returns the saved value when the queue never settles', async () => {
+      autoAcquireQueue.schedule.mockReturnValue(new Promise(() => undefined));
+
+      await expect(service.setAutoAcquireFor('u1', 36, true)).resolves.toBe(
+        true,
+      );
+    });
+
+    it('returns the saved value and logs when the queue rejects', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      autoAcquireQueue.schedule.mockRejectedValue(new Error('redis down'));
+
+      await expect(service.setAutoAcquireFor('u1', 36, true)).resolves.toBe(
+        true,
+      );
+      await settle();
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('redis down'));
+      warn.mockRestore();
     });
   });
 });

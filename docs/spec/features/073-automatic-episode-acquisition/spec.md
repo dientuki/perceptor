@@ -1,14 +1,17 @@
 ---
 title: Automatic Episode Acquisition
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-09-26
-last_updated: 2026-09-26
+last_updated: 2026-12-22
 status: Implemented
 services: [api, web]
 ---
 
 # SPEC: Automatic Episode Acquisition (`spec.md`)
+
+> Since 0.2.0 there is no cutoff date: "Descargar automáticamente" on a series downloads every aired
+> episode it lacks, oldest first, and then keeps it up to date. See Amendments.
 
 ## Context & Goal
 
@@ -77,14 +80,17 @@ entry point into stages that already exist, the same way `035` framed it.
       is registered by at least one user; it belongs to a season other than season 0; it has a
       non-null `releaseDate` that satisfies REQ-6; its status reads `MISSING` with nothing in
       flight — no non-`ERROR` `MediaSource` of its own, and no non-`ERROR`, not-yet-scanned pack on
-      its season (the `059` lift); and its `releaseDate` is not before the backlog cutoff (REQ-8).
-- [ ] **REQ-8 (No backlog)**: Turning the task on must not sweep a series' entire history. `api`
-      records the moment the task's enabled flag transitions from off to on, and only episodes
-      whose air date falls on or after **that calendar day** are ever eligible. Every later
-      transition to on overwrites the cutoff; turning the task off leaves it untouched.
+      its season (the `059` lift). Since `109`, at least one owner must also have "Descargar
+      automáticamente" on for the series.
+- [ ] **REQ-8 (The whole series, 0.2.0)**: Every aired episode that meets REQ-7 is eligible, however
+      old it is and whenever the task or the series' switch was turned on. An ended series is
+      completed; one picked up midway is completed up to its last aired episode and then followed;
+      one that is up to date only gets its new episodes. No cutoff date is stored or read. (Until
+      0.2.0, only episodes aired since the task was turned on were eligible.)
 - [ ] **REQ-9 (Retry until found)**: An eligible episode for which the run found no acceptable
       candidate stays eligible and is attempted again on the next run, indefinitely, until it is
-      acquired or stops satisfying REQ-7. Nothing is recorded per episode to suppress it.
+      acquired or stops satisfying REQ-7. Its last automatic search is recorded only to order
+      the next runs (REQ-14), never to suppress it.
 - [ ] **REQ-10 (Search and pick)**: For each eligible episode the sweep searches the indexer with
       the same query the UI prefills (`<Series title> S<NN>E<NN>`), ranks the results by REQ-1's
       comparator, and takes the first candidate. If the search returns nothing, or every row is
@@ -104,22 +110,30 @@ entry point into stages that already exist, the same way `035` framed it.
       that will not resolve, a torrent client refusal, an attach conflict — must be logged and
       skipped, and must not abort the rest of the run. The run's `itemsProcessed` counts the
       sources actually attached; the run is `FAILED` only when the sweep itself could not run.
+- [ ] **REQ-14 (Order, 0.2.0)**: A run must take its episodes in this order, across all series,
+      until NFR-1's limit: (1) episodes aired in the last 14 days, oldest first, so completing an old
+      series never delays a new episode; (2) episodes never searched automatically, oldest first;
+      (3) the rest, the one searched longest ago first, so episodes that are never found cannot
+      block the others.
+- [ ] **REQ-15 (The switch is always shown on a series, 0.2.0)**: A series' detail page must show
+      "Descargar automáticamente" whatever its status, so a series that is up to date can be
+      followed. This replaces `109` REQ-17's "only while not `COMPLETED`" for series; a film keeps
+      it.
 
 ### Non-Functional & Operational Requirements
 
 - [ ] **NFR-1 (Bounded per run)**: A single run must attempt at most a fixed number of episodes
-      (20), oldest air date first, so a first run after a long outage cannot flood Prowlarr or
+      (20), in REQ-14's order, so a first run after a long outage cannot flood Prowlarr or
       qBittorrent. What does not fit is picked up by the next run, unchanged by REQ-9.
 - [ ] **NFR-2 (One indexer query per episode)**: The sweep must issue at most one indexer search per
       eligible episode per run, going through `IndexerService` so the existing 10-minute Redis
       read-through cache (`040`) applies.
 - [ ] **NFR-3 (`worker` untouched)**: No job payload, encode rule or output path changes. The worker
       must be unable to tell an automatically attached source from a manually attached one.
-- [ ] **NFR-4 (No schema change)**: The feature adds no Prisma model, column or migration. The
-      backlog cutoff is a Settings row, and eligibility is derived from existing columns.
+- [ ] **NFR-4 (Schema)**: Eligibility is derived from existing columns. Since 0.2.0 the only addition
+      is the nullable date of an episode's last automatic search (§ Data Model Changes).
 - [ ] **NFR-5 (Disabled by default)**: A fresh install and an upgrade of an existing install both
-      have the task off, with no cutoff recorded and no episode ever attempted until an
-      administrator turns it on.
+      have the task off, and no episode is ever attempted until an administrator turns it on.
 - [ ] **NFR-6 (No behaviour change in the modal)**: Moving the comparator must leave the torrent
       modal's default list, its "Best candidates" toggle and its per-row ranking debug panel
       visually and behaviourally unchanged.
@@ -208,7 +222,9 @@ issues no GraphQL of its own, and `worker` sees nothing new (NFR-3).
 
 ## Data Model Changes
 
-**None.** No Prisma model, field, enum or migration (NFR-4).
+| Model | Change | Nullable / default | Backfill needed? |
+| :-- | :-- | :-- | :-- |
+| `Episode` (0.2.0) | New field `lastAutoSearchAt` DateTime, the last automatic search | nullable | No — `null` reads as "never searched" |
 
 Two Settings rows are added, both seeded:
 
@@ -216,17 +232,15 @@ Two Settings rows are added, both seeded:
 | :-- | :-- | :-- | :-- |
 | `schedule_acquire_episodes_enabled` | `boolean` | `false` | yes — Scheduling tab (`035`) |
 | `schedule_acquire_episodes_cron` | `cron` | daily (`0 3 * * *`) | yes — Scheduling tab (`035`) |
-| `auto_acquire_episodes_since` | — (not in the catalog) | empty | no — written by `api` on REQ-8's transition |
 
-`auto_acquire_episodes_since` is deliberately **absent from `SETTINGS_CATALOG`**, the same way
-`torrent_port` is: it is machine-written state, not an administrator's field, and `updateSettings`
-must refuse it like any other unknown key.
+Since 0.2.0 `auto_acquire_episodes_since` is no longer seeded, written or read. A row left by an
+older version is ignored.
 
 ## Acceptance Criteria
 
 - [x] **AC-1**: With the task off, a `bin/mysql` select of the `auto_acquire_episodes_since` row
       returns no value, and no `MediaSource` is ever created by the scheduler.
-- [x] **AC-2**: Turning `schedule_acquire_episodes_enabled` on in Settings → Scheduling writes
+- [x] **AC-2** (superseded in 0.2.0: there is no cutoff): Turning `schedule_acquire_episodes_enabled` on in Settings → Scheduling writes
       today's timestamp into `auto_acquire_episodes_since`; saving the Scheduling tab again without
       changing the toggle leaves that value untouched.
       **Confirmed 2026-10-09.** Turning `schedule_acquire_episodes_enabled` on in Settings ->
@@ -249,7 +263,7 @@ must refuse it like any other unknown key.
       it: the release to expect in the `/downloads` row is
       `Reacher S04E08 Cut 2160P AMZN WEB-DL DD+ 5.1 Atmos DV HDR10+. H.265`, measured as the single
       **Best candidates** row for that episode on 2026-10-09.
-- [x] **AC-5**: Given an episode dated **before** the cutoff of AC-2, no run ever attaches anything
+- [x] **AC-5** (superseded in 0.2.0 by AC-12): Given an episode dated **before** the cutoff of AC-2, no run ever attaches anything
       for it, however many times the task is triggered.
       **Confirmed 2026-10-09.** Runs #17 and #18 both read `SUCCESS / itemsProcessed 0`, created no
       `MediaSource` and left every one of the 84 episodes at `MISSING`. The discriminating subject
@@ -297,6 +311,19 @@ must refuse it like any other unknown key.
 
       **Not run 2026-10-09**: thirty eligible episodes attaching twenty releases is the largest
       acquisition of this group.
+- [ ] **AC-12 (0.2.0)**: Given an ended series with season 1 complete, seasons 2 to 7 missing and the
+      switch on, when the task runs, then up to 20 episodes are attached starting at `S02E01`, in
+      air order, and each following run continues where the last one stopped.
+- [ ] **AC-13 (0.2.0)**: Given a series picked up midway with the switch on, then its aired episodes
+      are acquired oldest first, and an episode airing later is acquired from the day after it airs.
+- [ ] **AC-14 (0.2.0)**: Given more than 20 old episodes missing in one series and an episode of
+      another series that aired yesterday, both with the switch on, then the next run searches the new
+      episode first.
+- [ ] **AC-15 (failure path, 0.2.0)**: Given 20 old episodes with no acceptable release and a 21st
+      that has one, then the first run attaches nothing and the second run attaches the 21st.
+- [ ] **AC-16 (0.2.0)**: Given a `COMPLETED` series, its page shows the switch, and turning it on
+      persists after a reload. A `COMPLETED` film still does not show it.
+
 ## Out of Scope
 
 - **Films.** A film's acquisition window is not its theatrical date — it is the digital/physical
@@ -305,11 +332,12 @@ must refuse it like any other unknown key.
   its id for it. This feature deliberately does not touch it.
 - **Season packs.** The sweep acquires episodes one at a time. Deciding that six missing episodes
   of one season are better served by a single pack is a different (and harder) decision than
-  "which release of this episode is best", and `059` already gives a human that button.
+  "which release of this episode is best", and `059` already gives a human that button. Confirmed
+  in 0.2.0: an old series is completed episode by episode too.
 - **A configurable grace.** REQ-6's one day is a constant. Making it a Setting is one catalog line
   away if a real installation wants a different window, but shipping it now would be a knob nobody
   has asked to turn twice.
-- **Per-series or per-user opt-in.** The switch is installation-wide, as decided during
+- **Per-series or per-user opt-in.** (Added later by `109`.) The switch is installation-wide, as decided during
   clarification: one toggle in Settings → Scheduling. A per-series "follow" flag would need a
   column on `UserShow`, a UI on every series page, and a rule for whose preferences win — all of
   which REQ-11's union sidesteps.
@@ -320,3 +348,20 @@ must refuse it like any other unknown key.
   `/downloads` queue and the run history are the record.
 
 > Verification note: AC-1 was confirmed against the running stack (the two schedule rows seeded off, the cutoff row empty). AC-2 to AC-11 have not been run live (no authenticated session, no registered series with an episode past its grace day); they rest on the unit suites (`ranking.spec.ts`, `ranking-context.service.spec.ts`, `acquire-episodes.task.spec.ts`, the transition-guard cases in `settings.resolver.spec.ts`). Fault injection was not performed.
+
+## Amendments
+
+### 0.2.0 — the switch means "complete the series and follow it" (user decision, 2026-12-22)
+
+- *Young Sheldon* (ended in 2024) had the switch on and never downloaded anything: its 119 missing
+  episodes were all older than the cutoff of the old REQ-8. The user defined one behaviour for the
+  three cases: an ended series and one picked up midway are completed from oldest to newest, and one
+  that is up to date keeps getting its new episodes.
+- The cutoff protected against turning the task on and downloading the history of every registered
+  series. `109` made the choice per series and off by default, so it is no longer needed.
+- Episode by episode, not packs: the user finds that automatic search works better that way.
+- REQ-14's order and `lastAutoSearchAt` exist because of the limit of 20 per run: with air date
+  alone, an old series would delay new episodes for days, and 20 episodes that are never found would
+  block every other one for good.
+- REQ-15: *High Potential* was complete with 8 episodes still to air and the switch off, and its page
+  did not show the switch.

@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { MediaStatus, Prisma } from '@prisma/client';
+import { AutoAcquireQueueService } from '@/auto-acquire/auto-acquire-queue.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -59,6 +60,8 @@ const SHOW_ANIMATION_GENRE_ID = 16;
 // Spec 006, T007
 @Injectable()
 export class ShowsService implements MediaTypeService {
+  private readonly logger = new Logger(ShowsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
@@ -68,6 +71,7 @@ export class ShowsService implements MediaTypeService {
     private readonly catalogSearch: CatalogSearchService,
     private readonly mediaCapabilities: MediaCapabilitiesService,
     private readonly imdbIds: ImdbIdsService,
+    private readonly autoAcquireQueue: AutoAcquireQueueService,
   ) {}
 
   // The library belongs to the user: only returns series this userId has
@@ -558,11 +562,36 @@ export class ShowsService implements MediaTypeService {
     showId: number,
     autoAcquire: boolean,
   ): Promise<boolean> {
-    await this.prisma.userShow.update({
-      where: { userId_showId: { userId, showId } },
+    const { count } = await this.prisma.userShow.updateMany({
+      where: { userId, showId, autoAcquire: !autoAcquire },
       data: { autoAcquire },
     });
+
+    // Spec 176, REQ-2 NFR-4
+    if (count > 0) {
+      void this.syncAutoSearch(showId, autoAcquire).catch((err) => {
+        this.logger.warn(
+          `Could not update the pending search of show ${showId}: ${String(err)}`,
+        );
+      });
+    }
     return autoAcquire;
+  }
+
+  // Spec 176, REQ-1 REQ-3
+  private async syncAutoSearch(
+    showId: number,
+    autoAcquire: boolean,
+  ): Promise<void> {
+    if (autoAcquire) {
+      await this.autoAcquireQueue.schedule('show', showId);
+      return;
+    }
+
+    const stillOn = await this.prisma.userShow.count({
+      where: { showId, autoAcquire: true },
+    });
+    if (stillOn === 0) await this.autoAcquireQueue.cancel('show', showId);
   }
 
   // Spec 057, REQ-9

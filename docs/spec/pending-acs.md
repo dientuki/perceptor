@@ -2,7 +2,7 @@
 
 <!-- pending-acs:begin intro -->
 Medido el **2026-12-22**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
-`## Acceptance Criteria`; las 56 specs que no aparecen estan en 100%.
+`## Acceptance Criteria`; las 55 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
 **No editar a mano los bloques entre los marcadores `pending-acs:begin`/`end`.** Los regenera
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **119** de 175 |
-| ACs pendientes | **1021** |
-| ACs totales del proyecto | 2257 |
-| ACs verificados | 1236 (55%) |
+| Specs con ACs pendientes | **121** de 176 |
+| ACs pendientes | **1039** |
+| ACs totales del proyecto | 2275 |
+| ACs verificados | 1236 (54%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 176 | auto-acquire-on-toggle | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Adquisiciones reales.** Implementada el 2026-12-22 con las pruebas unitarias en verde (api: 4893 tests) y el contrato sin cambios; sin pasada en vivo. AC-2, AC-3 y AC-5 no descargan nada pero piden una sesion en un browser; el resto adjunta releases de verdad. |
 | 175 | music-rock-nacional-genre | Implemented | 2/10 | 6, 7 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada y pasada a mano el 2026-12-18 (api: 257 de 259 suites, 4792 tests; las 2 rojas son las de Redis). Vistos en el dev con MusicBrainz, Apple y YouTube reales: AC-1, 2, 3, 4, 5, 8 y 9 (La Renga con "Rock Nacional" primero en artista y 19 álbumes, etiqueta `Rock Nacional;Rock` con máximo 3 y `Rock Nacional` con 1, Foo Fighters sin él, lista a mano intacta tras "Search again on MusicBrainz"); AC-10 por tests. AC-6 no se vio: no se usó un link de Spotify, y el país tardío de Divididos llegó por `countryOf`, no por `copyCountry` (que falló dos veces con "Could not reach any music catalog"). Hace falta un link de Spotify de una banda argentina no registrada con MusicBrainz respondiendo. AC-7 necesita `ptor` ya actualizado a una versión con esta feature: los dos conteos de `genreId = 2235` tienen que seguir en 0. |
 | 174 | music-album-cover | Implemented | 9/12 | 1, 2, 3, 4, 5, 6, 10, 11, 12 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada el 2026-12-17 (api: 253 suites, 4698 tests; `tsc` y mensajes limpios en api y web). Tildados AC-7, AC-8 y AC-9 por tests con `sharp` real (500 × 499 queda en 499 × 499; 600 × 400, 120 × 120 y un `.txt` se rechazan sin guardar ni marcar retag; un no dueño recibe `not_available`). Sin ver en vivo: la búsqueda de Apple contra la API real de iTunes y el tamaño de la imagen incrustada en una pista (AC-1 a AC-3, `ffprobe`), el diálogo de subida, la ruta `/music/albums/<id>/cover` para un dueño y para un no dueño, el retag por barrido (AC-6), que el álbum vuelva a su portada al restaurar (AC-11) y "Rehacer portadas de la biblioteca" (AC-12). AC-4 y AC-5 tienen tests de unidad (varias coincidencias distintas dan ninguna; con Apple apagado no se hace ninguna petición) pero no la pasada de archivado completa. |
 | 173 | music-track-edit | Implemented | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 | **Un segundo usuario.** Unit halves are green (api 4662, worker 1729 tests). Seen live as owner on `Music-dev`: pencil on every row, modal, artist search, save and reset of artists, AC-13's rename (`One: in/Ten #1` became `01 One inTen 1.opus`, and back) and AC-14's taken target (kept its name, nothing overwritten). Not seen: AC-1's non-owner view and AC-12's non-owner refusal (no second user in the dev DB), AC-9's refusal while a retag runs, the `TITLE`/`ARTIST`/`ARTISTS` tags after a retag, the phone folder (AC-8), `music`'s log (AC-11), the Spanish UI and an adopted file in AC-14. |
@@ -117,7 +118,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 077 | title-detail-three-column-layout | Approved | 1/12 | 7 | **Un problema de disenio, no una medicion.** Solo queda AC-7: con `api` caido, guardar en el modal no muestra un rechazo adentro — la Server Action responde con un re-render de la ruta que tambien falla, y se lleva la pagina. El refusal esta bien escrito y nunca llega al cliente. |
 | 076 | automatic-movie-acquisition | Implemented | 13/18 | 3, 4, 5, 5b, 6, 7, 8, 9, 10, 11, 12, 14, 15 | **Adquisiciones reales.** Casi todo lo que queda hace que el sweep adjunte un release y arranque una descarga en la maquina del duenio. Conviene correr AC-3 a AC-15 juntas, con permiso, en una sola sesion. AC-17 ya esta tildada: el modal de la pelicula se corrio entero (127 filas, 14 candidatas, chips completos). |
 | 075 | movie-refresh-sweep | Implemented | 2/14 | 6, 7 | **Dos peliculas que esta biblioteca no tiene.** AC-6 necesita un film que TMDB reporte `Canceled` y AC-7 uno sin ninguna fecha; ninguno se puede fixturear, porque el propio sweep reescribe esas columnas desde el catalogo. |
-| 073 | automatic-episode-acquisition | Implemented | 5/11 | 4, 6, 7, 8, 11 | **Adquisiciones reales.** AC-4, AC-6, AC-7 y AC-11 adjuntan releases de verdad; AC-8 ademas necesita una fuente en vuelo, que tambien es una adquisicion. Para quien las corra: el candidato #1 de Reacher S04E08 medido hoy es `Reacher S04E08 Cut 2160P AMZN WEB-DL DD+ 5.1 Atmos DV HDR10+. H.265`. |
+| 073 | automatic-episode-acquisition | Implemented | 10/16 | 4, 6, 7, 8, 11, 12, 13, 14, 15, 16 | **Adquisiciones reales.** AC-4, AC-6, AC-7 y AC-11 adjuntan releases de verdad; AC-8 ademas necesita una fuente en vuelo; AC-12 a AC-15 (0.2.0, serie completa y orden) tienen las pruebas unitarias en verde pero ninguna corrida real, y el dev comparte la biblioteca de produccion. AC-16 pide una sesion en un browser: el panel quedo en `/login` el 2026-12-22. |
 | 072 | plex-media-server | Implemented | 12/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13 | **Plex (descartado).** **No hay Plex y el dueno pidio explicitamente no probar nada contra Plex.** `media_server_client` = `none`, `media_server_host` vacio, y el media server corre deliberadamente fuera del stack. |
 | 071 | tmdb-key-onboarding | Approved | 1/7 | 2 | **Un segundo usuario.** Vaciar la key de TMDB resulto seguro y reversible (se hizo dos veces, via tabla scratch, sin leerla nunca). Lo unico que falta es un no-admin que mire el panel. |
 | 070 | subtitle-format-selection | Approved | 8/11 | 3, 4, 5, 6, 7, 8, 9, 10 | **Una corrida de pipeline.** AC-3/4/5 son `updateSettings` desde una sesion admin; AC-6-AC-10 piden inspeccionar las pistas de un MKV producido por un encode que nunca corrio. |
@@ -140,6 +141,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 038 | encode-report-durability | Approved | 10/11 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | **Una corrida de pipeline.** Diez de once son observaciones de un encode en vuelo al que hay que romperle algo a proposito. AC-4 ya tiene 2 de 3 clausulas medidas; falta contar lineas de log de una corrida real. |
 | 037 | indexer-result-loss | Implemented | 1/8 | 3 | **Un token de usuario logueado.** AC-3 es una medicion de latencia: necesita el bearer de un usuario logueado. Prowlarr ya tiene 2 indexers habilitados, el indexer no es el blocker. |
 | 036 | torrent-ranking-heuristic | Implemented | 3/39 | 4e, 6, 18 | **Sujetos que el indexer no devuelve.** AC-4e necesita una lista de puros CAM, AC-6 una de puros AV1/VP9 y AC-18 un release de episodio que nombre SPA. El modal corre entero y el ranking responde; lo que falta es material. |
+| 035 | scheduled-tasks | Implemented | 5/14 | 10, 11, 12, 13, 14 | **Adquisiciones reales.** AC-10 a AC-12 (0.2.0, correr al encender) disparan busquedas reales; AC-13 y AC-14 no descargan nada pero no se corrieron: AC-14 pide apagar `indexer`. Las pruebas unitarias del arranque estan en verde (2026-12-22). Ojo en AC-14: `IndexerService.status()` loguea un error por chequeo fallido, ademas de la linea del catch-up. |
 | 032 | optional-compression | Implemented | 2/9 | 6, 8 | **Una corrida de pipeline.** AC-6 tiene su mitad de path-building probada en 24 casos unitarios; falta que llegue un archivo real. AC-8 es leer una columna despues de un encode. |
 | 023 | ffprobe-log | Implemented | 4/10 | 1, 4, 5, 7 | **Una corrida de pipeline.** AC-1/4/5 necesitan un encode (la tabla `ffprobe_logs` nunca tuvo una fila aca). AC-7 necesita un segundo usuario. |
 | 015 | reproducible-image-builds | Implemented | 2/10 | 7, 8 | **Una instalacion fresca.** Las dos necesitan el stack levantado con `bin/prod` (reemplaza el dev que esta corriendo) y despues login. |
@@ -152,13 +154,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1021 ACs pendientes no son 1021 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 44%:
+Los 1039 ACs pendientes no son 1039 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 43%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 245 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154 |
 | Sin clasificar | 202 | 094, 095, 096, 097, 100, 121, 158, 159, 160, 162, 166, 167, 170, 172 |
 | Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
+| Adquisiciones reales | 36 | 035, 073, 076, 176 |
 | Un segundo usuario | 36 | 042, 071, 126, 129, 137, 173 |
 | Nada: no esta implementada | 35 | 081, 105, 120 |
 | Una instalacion fresca | 34 | 015, 049, 061, 066, 104, 134 |
@@ -167,7 +170,6 @@ Los 1021 ACs pendientes no son 1021 problemas distintos. Se reducen a 48 destrab
 | Un token de usuario logueado | 27 | 037, 039, 093, 157, 163, 164 |
 | Un stack corriendo este checkout | 23 | 116, 122, 124 |
 | Un token de usuario logueado y una lista de YouTube real | 23 | 161 |
-| Adquisiciones reales | 18 | 073, 076 |
 | Una lista de TMDB con una serie y otra privada | 16 | 109 |
 | Un album descartable con archivos y subir archivos desde el browser | 14 | 147 |
 | Un celular Android | 14 | 156 |

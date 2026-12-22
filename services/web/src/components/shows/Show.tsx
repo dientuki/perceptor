@@ -77,13 +77,11 @@ export default async function Show({
             <span className="text-gray-400 italic">{t("noPoster")}</span>
           </div>
         )}
-        {show.status !== "COMPLETED" && (
-          <AutoAcquireSwitch
-            kind="show"
-            id={show.id}
-            initial={show.autoAcquire ?? false}
-          />
-        )}
+        <AutoAcquireSwitch
+          kind="show"
+          id={show.id}
+          initial={show.autoAcquire ?? false}
+        />
       </div>
 
       <div className="min-w-0 space-y-6">

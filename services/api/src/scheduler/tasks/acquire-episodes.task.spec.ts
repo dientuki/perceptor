@@ -6,11 +6,12 @@ import {
   buildEpisodeQuery,
   MAX_EPISODES_PER_RUN,
 } from './acquire-episodes.task';
-import { AUTO_ACQUIRE_EPISODES_SINCE_KEY } from '../scheduler.registry';
 
 // This suite defends against the ways the daily episode sweep can go wrong with no error anywhere:
-// a grace boundary off by one downloads an episode on its air day (or never), a missing or ignored
-// cutoff sweeps a series' whole history into qBittorrent, an episode already in flight (its own
+// a grace boundary off by one downloads an episode on its air day (or never), a lower date bound
+// leaves an old series never completed, a search that is not recorded keeps never-found episodes at
+// the front so the rest are never searched (and a failed search that is recorded sends a whole
+// night's episodes to the back), an episode already in flight (its own
 // source, or a season pack) gets a second source, one failing episode aborts the rest of the run,
 // a run where every attempt failed is recorded as SUCCESS and hides an outage, and opted-out
 // episodes fill the per-run cap ahead of a wanted one. Each case is
@@ -19,8 +20,7 @@ describe('AcquireEpisodesTask', () => {
   const NOW = new Date('2026-09-26T15:30:00.000Z');
 
   let prisma: {
-    episode: { findMany: jest.Mock };
-    setting: { findUnique: jest.Mock; upsert: jest.Mock };
+    episode: { findMany: jest.Mock; update: jest.Mock };
     userShow: { findFirst: jest.Mock };
   };
   let indexer: { searchRanked: jest.Mock };
@@ -41,6 +41,7 @@ describe('AcquireEpisodesTask', () => {
     id,
     episodeNumber: id,
     releaseDate: new Date('2026-09-20T00:00:00.000Z'),
+    lastAutoSearchAt: null,
     status: 'MISSING',
     mediaSources: [],
     processJobs: [],
@@ -55,12 +56,9 @@ describe('AcquireEpisodesTask', () => {
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(NOW);
     prisma = {
-      episode: { findMany: jest.fn().mockResolvedValue([]) },
-      setting: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ value: '2026-09-01T00:00:00.000Z' }),
-        upsert: jest.fn().mockResolvedValue({}),
+      episode: {
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn().mockResolvedValue({}),
       },
       userShow: {
         findFirst: jest.fn().mockResolvedValue({ userId: 'oldest' }),
@@ -92,11 +90,15 @@ describe('AcquireEpisodesTask', () => {
     expect(buildEpisodeQuery('X', 12, 103)).toBe('X S12E103');
   });
 
-  it('selects only episodes at least one full UTC day old, on or after the cutoff day', async () => {
+  it('selects episodes at least one full UTC day old, with no lower bound and no file', async () => {
     await task.run();
     const where = prisma.episode.findMany.mock.calls[0][0].where;
-    expect(where.releaseDate.lte).toEqual(new Date('2026-09-25T00:00:00.000Z'));
-    expect(where.releaseDate.gte).toEqual(new Date('2026-09-01T00:00:00.000Z'));
+    expect(where.releaseDate).toEqual({
+      not: null,
+      lte: new Date('2026-09-25T00:00:00.000Z'),
+    });
+    expect(where.filePath).toBeNull();
+    expect(where.mediaServerPresentAt).toBeNull();
     expect(where.season.seasonNumber).toEqual({ not: 0 });
     expect(where.season.show).toEqual({
       users: { some: { autoAcquire: true } },
@@ -144,36 +146,91 @@ describe('AcquireEpisodesTask', () => {
     expect(episodes.addTorrentToEpisode.mock.calls[0][2]).toBe('oldest');
   });
 
-  it('orders the selection by air date ascending', async () => {
+  it('selects and attaches an episode that aired in 2018', async () => {
+    const old = episode(1, {
+      releaseDate: new Date('2018-03-01T00:00:00.000Z'),
+    });
+    prisma.episode.findMany.mockImplementation(
+      async (args: { where: { releaseDate: { gte?: Date; lte: Date } } }) => {
+        const { gte, lte } = args.where.releaseDate;
+        return [old].filter(
+          (row) =>
+            (row.releaseDate as Date) <= lte &&
+            (!gte || (row.releaseDate as Date) >= gte),
+        );
+      },
+    );
+
+    await expect(task.run()).resolves.toEqual({ itemsProcessed: 1 });
+  });
+
+  // Spec 073, REQ-14
+  it('searches a newly aired episode before an older backlog', async () => {
+    const backlog = Array.from({ length: MAX_EPISODES_PER_RUN }, (_, i) =>
+      episode(i + 1, { releaseDate: new Date('2018-03-01T00:00:00.000Z') }),
+    );
+    prisma.episode.findMany.mockResolvedValue([
+      ...backlog,
+      episode(900, { releaseDate: new Date('2026-09-25T00:00:00.000Z') }),
+    ]);
+
     await task.run();
-    expect(prisma.episode.findMany.mock.calls[0][0].orderBy).toEqual({
-      releaseDate: 'asc',
+
+    expect(episodes.addTorrentToEpisode.mock.calls[0][0]).toBe(900);
+  });
+
+  it('records the search when it returned no candidate', async () => {
+    prisma.episode.findMany.mockResolvedValue([episode(1)]);
+    indexer.searchRanked.mockResolvedValue([]);
+    await task.run();
+    expect(prisma.episode.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { lastAutoSearchAt: NOW },
     });
   });
 
-  it('stamps an empty cutoff to now and uses it as the lower bound', async () => {
-    prisma.setting.findUnique.mockResolvedValue({ value: '' });
-    await task.run();
-    expect(prisma.setting.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY },
+  it('does not record a search that threw', async () => {
+    prisma.episode.findMany.mockResolvedValue([episode(1)]);
+    indexer.searchRanked.mockRejectedValue(new Error('indexer down'));
+    await expect(task.run()).rejects.toThrow();
+    expect(prisma.episode.update).not.toHaveBeenCalled();
+  });
+
+  it('records the search when the attach throws', async () => {
+    prisma.episode.findMany.mockResolvedValue([episode(1)]);
+    episodes.addTorrentToEpisode.mockRejectedValue(new Error('refused'));
+    await expect(task.run()).rejects.toThrow();
+    expect(prisma.episode.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('reaches the 21st episode on the second run when the first 20 are never found', async () => {
+    const rows = Array.from({ length: MAX_EPISODES_PER_RUN + 1 }, (_, i) =>
+      episode(i + 1, {
+        releaseDate: new Date('2018-03-01T00:00:00.000Z'),
       }),
     );
-    const where = prisma.episode.findMany.mock.calls[0][0].where;
-    expect(where.releaseDate.gte).toEqual(new Date('2026-09-26T00:00:00.000Z'));
-  });
+    prisma.episode.findMany.mockImplementation(async () =>
+      rows.map((row) => ({ ...row })),
+    );
+    prisma.episode.update.mockImplementation(
+      async (args: {
+        where: { id: number };
+        data: { lastAutoSearchAt: Date };
+      }) => {
+        Object.assign(rows[args.where.id - 1], args.data);
+      },
+    );
+    indexer.searchRanked.mockImplementation(async (query: string) =>
+      query.endsWith('S01E21') ? [candidateRow()] : [],
+    );
 
-  it('stamps an unparseable cutoff instead of sweeping without a lower bound', async () => {
-    prisma.setting.findUnique.mockResolvedValue({ value: 'garbage' });
-    await task.run();
-    expect(prisma.setting.upsert).toHaveBeenCalled();
-    const where = prisma.episode.findMany.mock.calls[0][0].where;
-    expect(where.releaseDate.gte).toEqual(new Date('2026-09-26T00:00:00.000Z'));
-  });
+    await expect(task.run()).resolves.toEqual({ itemsProcessed: 0 });
+    jest.setSystemTime(new Date('2026-09-27T15:30:00.000Z'));
+    await expect(task.run()).resolves.toEqual({ itemsProcessed: 1 });
 
-  it('does not touch a valid cutoff', async () => {
-    await task.run();
-    expect(prisma.setting.upsert).not.toHaveBeenCalled();
+    expect(episodes.addTorrentToEpisode.mock.calls.map((c) => c[0])).toEqual([
+      21,
+    ]);
   });
 
   it('skips an episode that has its own live source', async () => {
@@ -234,7 +291,7 @@ describe('AcquireEpisodesTask', () => {
     expect(episodes.addTorrentToEpisode).not.toHaveBeenCalled();
   });
 
-  it('caps the run at 20 episodes, keeping the oldest first', async () => {
+  it('caps the run at 20 episodes', async () => {
     const rows = Array.from({ length: 30 }, (_, i) => episode(i + 1));
     prisma.episode.findMany.mockResolvedValue(rows);
     const result = await task.run();
@@ -272,5 +329,46 @@ describe('AcquireEpisodesTask', () => {
 
   it('succeeds with zero when nothing was eligible', async () => {
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 0 });
+  });
+
+  // Spec 176, REQ-5
+  it('narrows the single-series run to that series and keeps the grace and the limit', async () => {
+    prisma.episode.findMany.mockResolvedValue(
+      Array.from({ length: 30 }, (_, i) => episode(i + 1)),
+    );
+
+    await expect(task.runForShow(7)).resolves.toEqual({
+      itemsProcessed: MAX_EPISODES_PER_RUN,
+    });
+
+    const where = prisma.episode.findMany.mock.calls[0][0].where;
+    expect(where.season.show).toEqual({
+      id: 7,
+      users: { some: { autoAcquire: true } },
+    });
+    expect(where.releaseDate.lte).toEqual(new Date('2026-09-25T00:00:00.000Z'));
+    expect(episodes.addTorrentToEpisode).toHaveBeenCalledTimes(
+      MAX_EPISODES_PER_RUN,
+    );
+  });
+
+  // Spec 176, NFR-2
+  it('runs a single-series search only after the sweep in progress, even one that fails', async () => {
+    let fail!: () => void;
+    prisma.episode.findMany.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => (fail = () => reject(new Error('db down')))),
+    );
+
+    const sweep = task.run();
+    const single = task.runForShow(7);
+    const swept = expect(sweep).rejects.toThrow('db down');
+    await jest.advanceTimersByTimeAsync(0);
+    expect(prisma.episode.findMany).toHaveBeenCalledTimes(1);
+
+    fail();
+    await swept;
+    await expect(single).resolves.toEqual({ itemsProcessed: 0 });
+    expect(prisma.episode.findMany).toHaveBeenCalledTimes(2);
   });
 });
