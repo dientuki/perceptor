@@ -8,7 +8,11 @@ import { MESSAGES_EN } from '@/i18n/messages.en';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { errorKeyOf } from './playlist-run.service';
 import { MusicPlaylistsService } from './music-playlists.service';
-import { requireYoutubePlaylistReference } from './youtube-playlist-reference';
+import {
+  isAlbumReference,
+  requireYoutubePlaylistReference,
+} from './youtube-playlist-reference';
+import { albumOfYoutubeList } from './youtube-list-as-album';
 import { YoutubePlaylistReadService } from './youtube-playlist-read.service';
 import { YoutubeAlbumRegistrar } from './youtube-album-registrar';
 import {
@@ -41,7 +45,7 @@ function failureOf(row: YoutubePlaylistRead): DownloadError | null {
   };
 }
 
-// Spec 161, REQ-1 REQ-2 REQ-6 REQ-7 REQ-8
+// Spec 161, REQ-1 REQ-2 REQ-6 REQ-7 REQ-8 REQ-20
 @Injectable()
 export class YoutubeLinkService {
   private readonly logger = new Logger(YoutubeLinkService.name);
@@ -58,10 +62,14 @@ export class YoutubeLinkService {
     });
   }
 
-  async import(url: string, userId: string): Promise<YoutubeLinkImport> {
+  async import(
+    url: string,
+    userId: string,
+    asAlbum = false,
+  ): Promise<YoutubeLinkImport> {
     await this.capabilities.assertMusicEnabled();
     const parsed = requireYoutubePlaylistReference(url);
-    if (parsed.kind === 'ALBUM') {
+    if (parsed.kind === 'ALBUM' || asAlbum) {
       return {
         kind: YoutubeLinkKind.ALBUM,
         playlist: null,
@@ -119,18 +127,23 @@ export class YoutubeLinkService {
     return this.view(row);
   }
 
-  // Spec 161, REQ-6
+  // Spec 161, REQ-6 REQ-20
   private async applyAlbum(
     read: YoutubePlaylistRead,
     report: YoutubePlaylistReadInput,
   ): Promise<void> {
-    const albumTitle = report.albumTitle?.trim() ?? '';
-    const albumArtist = report.albumArtist?.trim() ?? '';
+    const declared = !isAlbumReference(read.youtubeReference);
+    const { albumTitle, albumArtist } = declared
+      ? albumOfYoutubeList(report.title, report.entries)
+      : {
+          albumTitle: report.albumTitle?.trim() ?? '',
+          albumArtist: report.albumArtist?.trim() ?? '',
+        };
     try {
-      const albumId = await this.albums.register(
-        { albumTitle, albumArtist, entries: report.entries },
-        read.userId,
-      );
+      const found = { albumTitle, albumArtist, entries: report.entries };
+      const albumId = declared
+        ? await this.albums.registerList(found, read.userId)
+        : await this.albums.register(found, read.userId);
       if (albumId === null) {
         await this.reads.fail(
           read.id,

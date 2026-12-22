@@ -1,7 +1,7 @@
 ---
 title: YouTube playlist import — web slice
 service: web
-last_updated: 2026-12-12
+last_updated: 2026-12-21
 status: Implemented
 ---
 
@@ -98,3 +98,63 @@ bin/comments web
 
 Never `bin/npm web run build` with the dev stack up (it un-hydrates every page). The manual pass in
 `../plan.md` § Verification covers the screens.
+
+## Amendment 0.9.0
+
+Everything above is built. This is the work to do: `../spec.md` REQ-19 to REQ-21 and `129`'s
+REQ-18. `web` asks the question, sends `asAlbum`, and adds the playlist's Descargar button. It
+decides nothing about matching.
+
+### Files
+
+| File (`src/`) | What changes |
+| :-- | :-- |
+| `lib/youtube-playlist-link.ts` | `isYoutubePlaylistLink`: a YouTube link with a `list` that is not an album, a mix (`RD…`), `LL` or `WL`, so a link `api` refuses is not asked about |
+| `lib/spotify-link.ts` | `isSpotifyTrackLink`, sharing `isSpotifyAlbumLink`'s check; the album one goes if nothing uses it any more |
+| `components/music/YoutubeListKindModal.tsx` (new) | the question: record, playlist or cancel |
+| `components/music/PlaylistImportBar.tsx` | opens it for a playlist link; the terms notice shows only for a Spotify track link |
+| `components/music/DownloadPlaylistButton.tsx` (new) | Descargar, behind the terms notice |
+| `components/music/PlaylistSyncButton.tsx`, `PlaylistEntryRestoreButton.tsx`, `PlaylistEntryCorrectionModal.tsx` | the terms notice goes: none of them downloads any more |
+| `components/music/PlaylistEntryRow.tsx` | a matched row also shows `entry.lastError` |
+| `app/(dashboard)/music/playlists/[id]/page.tsx` | the button, above Sincronizar |
+| `actions/music-playlists.ts`, `types/music.ts` | `importYoutubeLinkAction(url, asAlbum)`, `downloadMusicPlaylistAction(id)` |
+| `messages/es.json`, `messages/en.json` | the question, the button, and the bar's hint |
+
+### Existing code to reuse
+
+- `YoutubeNoticeModal.tsx`: the layout for the question, built on the same `Modal` and `Button`.
+- `AcquireAlbumButton.tsx`: the exact shape of the Descargar button (notice, pending, error).
+- `YoutubeAlbumImportList.tsx`: shows a declared record unchanged.
+
+### Steps
+
+1. Types, actions, link helpers.
+2. The question and the bar. "Es un disco" sends `asAlbum: true` and follows the existing `ALBUM`
+   branch; "Es una playlist" follows the `PLAYLIST` one; Cancelar sends nothing and keeps the text.
+3. The button. Disabled while `SYNCING`, and when no entry is matched, still in the library and
+   `MISSING` or `ERROR`. `router.refresh()` on success.
+4. Remove the notices; show a matched row's error.
+5. Messages. The question's strings are in `../spec.md`. The hint now says that nothing is
+   downloaded until Descargar is pressed, except a single Spotify track.
+
+### Contract obligations
+
+| Key | Where | Does |
+| :-- | :-- | :-- |
+| `error.music.not_available` | `downloadMusicPlaylist` | inline under the button |
+| `error.media.type_disabled` | `downloadMusicPlaylist`, bar | inline |
+| any acquisition refusal (`album_torrent_active`, clean, retag…) | the entry's `lastError` | on the row, matched or not |
+| `error.music.youtube_album_no_match` | import row | unchanged |
+
+### Tests
+
+None owed: a wrong branch opens the wrong page and a missing button is visible. The one silent
+case, `asAlbum` not sent, is covered by AC-25 in the manual pass.
+
+### Done when
+
+```bash
+bin/cli web npx --no -- tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments web
+```

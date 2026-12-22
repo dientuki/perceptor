@@ -1,7 +1,7 @@
 ---
 title: YouTube playlist import — api slice
 service: api
-last_updated: 2026-12-12
+last_updated: 2026-12-21
 status: Implemented
 ---
 
@@ -143,3 +143,72 @@ bin/cli api npx prisma migrate status
 ```
 
 All green, `schema.gql` regenerated and matching `../spec.md`'s delta (Article IV, VIII).
+
+## Amendment 0.9.0
+
+Everything above is built. This is the work to do: `../spec.md` REQ-19 to REQ-21 and `129`'s
+REQ-18, with the reasons in `../plan.md` § Amendment 0.9.0. No migration, no queue change, no new
+error key.
+
+### Files
+
+| File (`src/music-playlists/`) | What changes |
+| :-- | :-- |
+| `playlist-track-resolver.ts` | `resolve` no longer calls `acquireTrack`; the pin stays |
+| `spotify-link.service.ts` | `importTrack` calls `acquireTrack` after `resolve`; inject `MusicAcquisitionService` |
+| `playlist-run.service.ts` | checks music is enabled before each entry; a disabled answer takes the existing `MusicDisabledError` path |
+| `music-playlists.service.ts` | `setEntryTrack` pins but does not acquire; new `download(id, userId)` |
+| `music-playlists.resolver.ts` | `downloadMusicPlaylist`; `asAlbum` on `importYoutubeLink`; descriptions that say "matches/acquires" corrected |
+| `youtube-link.service.ts` | `import(url, userId, asAlbum)`; `applyAlbum` derives title and artist for a non-album reference |
+| `youtube-playlist-reference.ts` | exports the album-reference check, so the prefixes live in one place |
+| `youtube-list-as-album.ts` (new) | pure: title and artist of the list, search terms, `pairListWithTracks`, `fitOfList` |
+| `youtube-album-registrar.ts` | `registerList`: Apple, then MusicBrainz, chosen by track coverage; pins by title |
+
+### Existing code to reuse
+
+- `MusicAcquisitionService.acquireTrack`: idempotent, adopts files already held, does every refusal.
+- `cleanChannelEntry`: applied to entries with `artistIsMusicArtist` false, as `applyEntries` does.
+- `errorKeyOf` and the entry update in `setEntryTrack`: how a refusal reaches an entry.
+- `context()`/`projectEntry`: already know each entry's match and whether the caller owns its album.
+- `primaryArtist`, `normalizeArtistName`: for "all entries share one artist".
+
+### Steps
+
+1. Resolver, track link, run guard and `setEntryTrack`, in one change: apart, the tree either
+   downloads twice or not at all. In the run, inject `MediaCapabilitiesService`.
+2. `download(id, userId)`: assert music enabled; the playlist must be the caller's, else
+   `not_available`. Take the matched entries whose album the caller owns, one per distinct track, in
+   position order. Call `acquireTrack` for each, one at a time. On a keyed error write the key to
+   every entry of that track and go on; on success clear their key. `error.media.type_disabled`
+   and an unkeyed error propagate. Answer the playlist with its entries.
+3. `asAlbum`: a `PLAYLIST` reference with it goes to `importAlbum`. A single video stays refused.
+4. `youtube-list-as-album.ts`: title = the list's title, trimmed. Artist = the shared primary
+   artist, only when YouTube names it as an official artist, else `Various Artists`. Ignore entries with no video id
+   when comparing artists; they still count as tracks.
+5. `registerList`, used only for a declared record, instead of `album-link-match.ts` (the count-only
+   mode planned first found none of the real lists; spec § Amendments 0.9.0). The Spotify and
+   `OLAK5uy_` paths do not change.
+6. `youtube_album_no_match` params carry the derived artist and title.
+
+### Tests
+
+- `music-playlists.service.spec.ts`: an import, a Sync, a correction and a restore each leave no
+  download row (they would download silently). `download` acquires only matched tracks of owned
+  albums, skips a removed one, keeps going after a refusal and stores its key.
+- The existing "music is turned off mid-run" test stays, with a shared match as its entry: that is
+  the case that stops being noticed.
+- `spotify-link.service.spec.ts`: the track link tests stay as they are and pass.
+- `youtube-album-registrar.spec.ts`: a `PL…` link with `asAlbum` registers one album, stores no
+  playlist and queues nothing; without it, a playlist. A record with video-length durations matches;
+  an `OLAK5uy_` one with the same durations still does not.
+- `youtube-list-as-album.spec.ts`: one shared artist, mixed artists, an unavailable entry.
+
+### Done when
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/comments api
+```
+
+`schema.gql` regenerated, its diff being the two additions and the corrected descriptions.

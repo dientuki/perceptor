@@ -1,6 +1,6 @@
 ---
 title: Automatic Episode Acquisition — Tasks
-last_updated: 2026-09-26
+last_updated: 2026-12-22
 status: Done
 ---
 
@@ -216,3 +216,47 @@ Everything here depends on T003: `web` retypes the schema by hand, so the delta 
 
 | Task | Service | What blocked it | Needs |
 | :-- | :-- | :-- | :-- |
+
+## Amendment 0.2.0 — complete the series, then follow it
+
+T001 to T011 above are done. Implement this before `035` 0.2.0 and `176`.
+
+### Group 5 — selection and switch
+
+- [x] **T012** `[api]` Add `Episode.lastAutoSearchAt` with its migration, and write
+      `src/scheduler/tasks/episode-order.ts` with its spec. See `api/plan.md` § Amendment 0.2.0,
+      steps 1 and 2.
+      *Done when:* `git status services/api/prisma/` shows `schema.prisma` and one new migration, and
+      `episode-order.spec.ts` passes with every case the plan lists.
+- [x] **T013** `[api]` Rewrite the selection of `acquire-episodes.task.ts`: no lower date bound, the
+      possession filter, T012's order before the cap, and the stamp. Steps 3 to 5. → T012
+      *Done when:* the task's spec passes, including: a 2018 episode is selected, a search with no
+      candidate is stamped, a search that throws is not, and the 21st episode is reached on the
+      second run.
+- [x] **T014** `[api]` Remove the cutoff from the registry, `scheduler.service.ts`,
+      `settings.resolver.ts`, the seed and their tests. Step 6. → T013
+      *Done when:* `grep -rniE "acquire_episodes_since|AcquireEpisodesCutoff" services/api/src
+      services/api/prisma/seeds` returns nothing; typecheck, `bin/npm api test` and
+      `bin/comments api` pass; `schema.gql` has no diff from this amendment.
+- [x] **T015** `[web] [P]` Show the switch on every series: drop the status condition in
+      `src/components/shows/Show.tsx`. `Movie.tsx` does not change.
+      *Done when:* web typecheck and `bin/npm web run lint` pass, and `Show.tsx` renders
+      `AutoAcquireSwitch` with no condition.
+
+T015 can run beside any `[api]` task: it consumes nothing new.
+
+### Group 6 — verification and docs
+
+- [x] **T016** `[docs]` Update `services/api/CLAUDE.md` (`scheduler/`), the root `CLAUDE.md` (Find
+      release), a pointer in `109` REQ-17 to `073` REQ-15, and `history.md`. → T014, T015
+      *Done when:* no `CLAUDE.md` still describes the cutoff as current, and `history.md` holds the
+      measured counts.
+- [x] **T017** `[docs]` Walk AC-12 to AC-16, set `status: Implemented` on `spec.md`, `plan.md`,
+      `api/plan.md` and `web/plan.md`, `Done` here, and refresh `pending-acs.md`. → T016
+      *Done when:* each criterion is ticked with what was observed or carries a named blocker.
+      AC-12 to AC-15 start real downloads: run them only with the owner's go-ahead.
+
+| AC | Built by | Observed in |
+| :-- | :-- | :-- |
+| AC-12, AC-13, AC-14, AC-15 | T012, T013 | T017 |
+| AC-16 | T015 | T017 |

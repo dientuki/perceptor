@@ -1,4 +1,4 @@
-import { mkdir, rename, copyFile, chmod, rm } from 'node:fs/promises';
+import { mkdir, rename, copyFile, chmod, rm, stat } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { EncodeFn } from './types';
 import { KeyedError } from '../i18n/keyed-error';
@@ -55,6 +55,12 @@ export const passthrough: EncodeFn = async (input, output, _details, onProgress,
       try {
         await copyFile(input, partPath);
         await chmod(partPath, 0o664);
+
+        // Spec 177, REQ-17
+        const [original, copy] = await Promise.all([stat(input), stat(partPath)]);
+        if (copy.size !== original.size) {
+          throw new Error(`the copy is ${copy.size} bytes, the original ${original.size}`);
+        }
 
         if (signal.aborted) {
           throw new EncodeCancelledError();

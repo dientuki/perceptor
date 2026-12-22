@@ -1,14 +1,17 @@
 ---
 title: YouTube playlist import
-spec_version: 0.8.0
+spec_version: 0.9.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-12
-last_updated: 2026-12-16
+last_updated: 2026-12-22
 status: Implemented
 services: [api, web, music]
 ---
 
 # SPEC: YouTube playlist import (`spec.md`)
+
+> Since 0.9.0 (REQ-19 to REQ-21) no playlist downloads on its own (`129` 0.3.0), and a `PL…` list
+> can be declared to be a record.
 
 ## Context & Goal
 
@@ -81,7 +84,7 @@ account playlists.
       pushed, as with `129`'s `SYNCING`). Once done, refreshing opens the album page. A failed one
       stays under the bar with its error until the caller dismisses it. Dismissing one still
       reading cancels it: `music` abandons the read and nothing is registered.
-- [ ] **REQ-8 (Playlist link)**: A playlist link must create a `129` playlist for the caller at once,
+- [ ] **REQ-8 (Playlist link, acquisition superseded by 0.9.0)**: A playlist link must create a `129` playlist for the caller at once,
       reading `SYNCING`, and open its page; when `music` reports the entries, each one is matched,
       its album registered and owned and its track acquired exactly as a Spotify playlist entry is
       (`129` REQ-4 to REQ-8, `142` REQ-12), including its error keys, its removal marks and Sync.
@@ -192,6 +195,34 @@ account playlists.
       replaces the user's source with no error) carry Article IX tests, and so does REQ-17's order
       (a disc cleaned before a read that then fails or does not pair deletes library files for
       nothing, with no error anywhere).
+
+- [ ] **REQ-19 (Record or playlist, 0.9.0)**: Pasting a YouTube link that REQ-1 classifies as a
+      **playlist link** (any list that is not `OLAK5uy_`/`MPREb_`) must ask, before anything is
+      sent, whether it is a record or a playlist, and offer to cancel. YouTube says nothing that
+      tells the two apart, and many compilations and soundtracks are published as `PL…` lists.
+      An album link and every Spotify link ask nothing.
+- [ ] **REQ-20 (A list declared as a record, 0.9.0)**: Answering "record" imports the list as
+      REQ-6 and REQ-7 do an album link: it shows as an import under the bar, registers and owns one
+      album, stores no playlist and acquires nothing. Since a `PL…` list carries no album title or
+      album artist:
+      - the catalogs are searched with the list's title without its bracketed parts, preceded by the
+        entries' artist when they all share one that YouTube names as an official artist; the
+        uploading channel is never taken for the artist;
+      - the album is chosen by its **tracks**, not by its title: Apple Music first (at most six
+        candidates per search), then MusicBrainz (same track count only). A track matches an entry
+        whose title contains the track's title (brackets, accents and punctuation ignored). The
+        candidate must cover at least 80 % of the longer of the two lists, and at least half of the
+        matched entries must name the track's artist, in the entry or in the list's title. The best
+        coverage wins, then artist, then durations (within 3 s);
+      - a list may therefore miss, add or reorder a few videos. An `OLAK5uy_` album link keeps its
+        title, artist, count and duration check.
+      A *Various Artists* album registers as a compilation through `154`'s existing rule. Each video
+      is pinned to the track its **title** matched, never by position, and only when it fits REQ-11's
+      album window. With no qualifying album it fails with `error.music.youtube_album_no_match`,
+      naming the artist and title used, and the user can paste the link again as a playlist.
+- [ ] **REQ-21 (A playlist waits for Download, 0.9.0)**: Answering "playlist" follows REQ-8 as
+      amended by `129` 0.3.0: entries are matched and their albums registered and owned, and
+      nothing is downloaded until the owner presses Descargar on the playlist page.
 
 ## GraphQL Contract Delta
 
@@ -317,8 +348,11 @@ type Query {
 }
 
 type Mutation {
-  """A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink."""
-  importYoutubeLink(url: String!): YoutubeLinkImport!
+  """
+  A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink. asAlbum (0.9.0,
+  REQ-20): a playlist link is imported as a record, answering kind ALBUM; ignored for an album link.
+  """
+  importYoutubeLink(url: String!, asAlbum: Boolean = false): YoutubeLinkImport!
   """
   A YouTube playlist link that replaces one disc of an album (REQ-16, REQ-17). Any owner. Queues the
   read and returns at once, READING. force: the user accepted the replacement warning (087); without
@@ -346,6 +380,9 @@ queued track downloads (REQ-4).
 
 Rules the SDL cannot express:
 
+- **A list declared as a record (0.9.0).** Its read has `kind` `ALBUM` and a `PL…` reference.
+  `music` reads it as a playlist and reports no `albumTitle`/`albumArtist`; `api` derives both
+  (REQ-20). `web` tells album and playlist links apart with `isYoutubeAlbumLink`, as today.
 - **`web` routes by host.** A link on `youtube.com`, `m.youtube.com`, `music.youtube.com` or
   `youtu.be` goes to `importYoutubeLink`; anything else to `importSpotifyLink` as today. `api`
   still classifies the link itself and refuses what REQ-2 refuses. The bar's placeholder names both
@@ -404,6 +441,9 @@ reading — `Leyendo la playlist de YouTube…`, with `Actualizar`; replacing �
 `Se borran los archivos de este disco que ya están en la biblioteca, se cancela lo que esté en
 curso y se vuelve a bajar cada tema desde la playlist.` / `Reemplazar`.
 
+Strings for REQ-19's question (`es`): title `¿Es un disco o una playlist?`; `Es un disco` —
+`Se registra el álbum completo.`; `Es una playlist` — `Cada tema va a su álbum.`; `Cancelar`.
+
 Strings for the import row (`web` catalogs, `es`): reading — `Leyendo el álbum de YouTube…`, with
 `Actualizar`; failed — the error, with `Descartar`. The playlist page shows `YouTube` or `Spotify`
 beside the title, linking to `sourceUrl`.
@@ -430,7 +470,7 @@ beside the title, linking to `sourceUrl`.
       youtubeChosenByUser from music_tracks where albumId = <id>'` shows each track with the video
       id of the playlist entry at its position and `youtubeChosenByUser = 0`; pressing Descargar
       on the album downloads them and `music`'s log shows no YouTube Music search for those tracks.
-- [ ] **AC-3 (Playlist link)**: Pasting a public `youtube.com/playlist?list=PL…` link opens a new
+- [ ] **AC-3 (Playlist link, "acquiring" superseded by AC-24)**: Pasting a public `youtube.com/playlist?list=PL…` link opens a new
       playlist page reading `SYNCING` with a `YouTube` badge linking to the playlist; after
       refreshing once the read is done, its entries are listed, matched entries have their album
       owned and their track acquiring, and the playlist appears on `/music/playlists`.
@@ -505,6 +545,18 @@ beside the title, linking to `sourceUrl`.
       shows the `playlist_url_invalid` copy with the text kept and queues no job; a non-owner
       viewing the album sees no disc input.
 
+- [x] **AC-24 (Playlist waits)**: Pasting a `PL…` link and answering "playlist" leaves its matched
+      entries' albums owned and tracks `MISSING`; `/downloads` shows nothing new until Descargar is
+      pressed on the playlist page (`129` AC-26).
+- [x] **AC-25 (List as a record)**: Pasting a `PL…` list holding a compilation's tracks and
+      answering "record" shows the import under the bar; once read, the compilation's page opens,
+      one album is owned, every track reads `MISSING`, no playlist is stored and no other album is
+      registered for the individual songs.
+- [x] **AC-26 (No match, failure path)**: The same with a list matching no catalog album leaves a
+      failed row with the `youtube_album_no_match` copy and registers nothing.
+- [ ] **AC-27 (Question only where needed)**: An `OLAK5uy_` link and a Spotify link are imported
+      with no question; cancelling the question on a `PL…` link sends nothing.
+
 ## Out of Scope
 
 - **A YouTube single video or `youtu.be` link as a track import.** Spotify track links acquire one
@@ -532,6 +584,22 @@ beside the title, linking to `sourceUrl`.
   existing Spotify mutation stays untouched (NFR-2).
 
 ## Amendments
+
+### 0.9.0 — nothing downloads on its own; a list can be a record (user decision, 2026-12-21)
+
+- A compilation pasted as a 15-entry list was imported as a playlist (`music` log, read 116,
+  2026-12-20): every song started downloading at once and was filed under its own artist's album.
+  An `OLAK5uy_` link already registers only; a `PL…` list could not be told apart from a playlist.
+  REQ-19 and REQ-20 let the user say so, and REQ-21 (with `129` 0.3.0) makes a playlist wait for
+  Download. REQ-8's "and its track acquired" and AC-3's "acquiring" are superseded. The disc input
+  (REQ-16, REQ-17) is unchanged: it replaces a disc and downloads at once, behind its warning.
+  REQ-20 first asked for the list's title, artist and exact track count. Measured on 2026-12-22, that
+  found none of three real lists: *Guardians of the Galaxy, Vol. 2* (14 videos; two of the record's
+  songs missing, one bonus added, numbered titles, the uploader as channel), *Vol. 3* (17, reordered)
+  and *Vivo acá* (23 for 22 tracks). Matching by track coverage finds all three and still refuses two
+  mixed rock lists. The 80 % and 50 % thresholds come from those five lists.
+  Approved `160` (not implemented) is not changed: the linked account's saved albums and kept
+  playlists keep downloading on their own, by that spec's own decision.
 
 ### 0.8.0 — a run found by duration among extra videos (user decision, 2026-12-16)
 

@@ -7,6 +7,10 @@ status: Implemented
 
 # PLAN: Spotify playlist import (`plan.md`)
 
+> `129` 0.3.0 (REQ-18, a playlist waits for Download) is planned in
+> [`161`'s plan](../161-youtube-playlist-import/plan.md), § Amendment 0.9.0. This file is what was
+> built up to 0.2.0.
+
 ## Approach
 
 `api` gains one new module, `music-playlists/`, the music twin of `tmdb-lists/`. The rest is

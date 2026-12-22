@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HttpException } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { AutoAcquireQueueService } from '@/auto-acquire/auto-acquire-queue.service';
 import { MoviesService } from './movies.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
@@ -73,6 +74,7 @@ describe('MoviesService', () => {
       delete: jest.Mock;
     };
     userMovie: {
+      updateMany: jest.Mock;
       upsert: jest.Mock;
       count: jest.Mock;
       delete: jest.Mock;
@@ -115,7 +117,13 @@ describe('MoviesService', () => {
     recomputeMovie: jest.Mock;
   };
 
+  let autoAcquireQueue: { schedule: jest.Mock; cancel: jest.Mock };
+
   beforeEach(async () => {
+    autoAcquireQueue = {
+      schedule: jest.fn().mockResolvedValue(undefined),
+      cancel: jest.fn().mockResolvedValue(undefined),
+    };
     prisma = {
       movie: {
         findMany: jest.fn(),
@@ -128,6 +136,7 @@ describe('MoviesService', () => {
         count: jest.fn(),
       },
       userMovie: {
+        updateMany: jest.fn(),
         upsert: jest.fn(),
         count: jest.fn(),
         delete: jest.fn(),
@@ -176,6 +185,7 @@ describe('MoviesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MoviesService,
+        { provide: AutoAcquireQueueService, useValue: autoAcquireQueue },
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
         { provide: TmdbClient, useValue: tmdb },
@@ -1717,6 +1727,78 @@ describe('MoviesService', () => {
         expect(data.digitalReleaseDate).toEqual(new Date(future));
         expect(data.tmdbStatus).toBe('Post Production');
       });
+    });
+  });
+
+  // Spec 176, REQ-1 REQ-2 REQ-3 NFR-4
+  describe('setAutoAcquireFor', () => {
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    beforeEach(() => {
+      prisma.userMovie.updateMany.mockResolvedValue({ count: 1 });
+      prisma.userMovie.count.mockResolvedValue(0);
+    });
+
+    it('schedules a search when the switch goes from off to on', async () => {
+      await service.setAutoAcquireFor('u1', 36, true);
+      await settle();
+
+      expect(prisma.userMovie.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'u1', movieId: 36, autoAcquire: false },
+        data: { autoAcquire: true },
+      });
+      expect(autoAcquireQueue.schedule).toHaveBeenCalledWith('movie', 36);
+    });
+
+    it('does nothing when the switch already had that value', async () => {
+      prisma.userMovie.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.setAutoAcquireFor('u1', 36, true);
+      await service.setAutoAcquireFor('u1', 36, false);
+      await settle();
+
+      expect(autoAcquireQueue.schedule).not.toHaveBeenCalled();
+      expect(autoAcquireQueue.cancel).not.toHaveBeenCalled();
+    });
+
+    it('cancels when no other owner has it on', async () => {
+      await service.setAutoAcquireFor('u1', 36, false);
+      await settle();
+
+      expect(prisma.userMovie.count).toHaveBeenCalledWith({
+        where: { movieId: 36, autoAcquire: true },
+      });
+      expect(autoAcquireQueue.cancel).toHaveBeenCalledWith('movie', 36);
+    });
+
+    it('keeps the search when another owner still has it on', async () => {
+      prisma.userMovie.count.mockResolvedValue(1);
+
+      await service.setAutoAcquireFor('u1', 36, false);
+      await settle();
+
+      expect(autoAcquireQueue.cancel).not.toHaveBeenCalled();
+    });
+
+    it('returns the saved value when the queue never settles', async () => {
+      autoAcquireQueue.schedule.mockReturnValue(new Promise(() => undefined));
+
+      await expect(service.setAutoAcquireFor('u1', 36, true)).resolves.toBe(
+        true,
+      );
+    });
+
+    it('returns the saved value and logs when the queue rejects', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      autoAcquireQueue.schedule.mockRejectedValue(new Error('redis down'));
+
+      await expect(service.setAutoAcquireFor('u1', 36, true)).resolves.toBe(
+        true,
+      );
+      await settle();
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('redis down'));
+      warn.mockRestore();
     });
   });
 });

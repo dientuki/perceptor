@@ -353,6 +353,18 @@ export class MoviesResolver {
     return this.moviesService.setGrainMode(movieId, userId, grainMode);
   }
 
+  @Mutation(() => Movie, { name: 'setMovieSkipEncode' })
+  async setMovieSkipEncode(
+    @Args('movieId', { type: () => Int }) movieId: number,
+    @Args('skipEncode', { type: () => Boolean }) skipEncode: boolean,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    // Spec 177, REQ-11
+    await this.mediaCapabilitiesService.assertEnabled(MEDIA_TYPE.MOVIE);
+    const userId = principal.type === 'user' ? principal.id : '';
+    return this.moviesService.setSkipEncode(movieId, userId, skipEncode);
+  }
+
   @Mutation(() => TitleRemoval, {
     name: 'removeMovie',
     description:

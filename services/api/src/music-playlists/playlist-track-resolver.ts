@@ -25,7 +25,7 @@ export type PlaylistTrackQuery = PlaylistEntryQuery & {
   key: EntryKey;
 };
 
-// Spec 129, REQ-4 REQ-5 REQ-6 REQ-8 REQ-16; Spec 161, REQ-9
+// Spec 129, REQ-4 REQ-5 REQ-8 REQ-16 REQ-18; Spec 161, REQ-9
 @Injectable()
 export class PlaylistTrackResolver {
   constructor(
@@ -79,7 +79,6 @@ export class PlaylistTrackResolver {
         'playlist',
       );
     }
-    await this.acquisition.acquireTrack(trackId, userId);
     return { trackId, albumId };
   }
 

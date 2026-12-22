@@ -1,6 +1,6 @@
 ---
 title: YouTube playlist import — Tasks
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 status: Done
 ---
 
@@ -212,3 +212,40 @@ T018's manual pass did **not** run: no signed-in session was available to the or
 agents, so AC-1 to AC-21 stay unticked and `docs/spec/pending-acs.md` names the blocker. T016
 recorded the `youtubei.js` measurements but REQ-10 stays provisional until its cleanup rules are
 measured against real playlists in that pass.
+
+## Amendment 0.9.0 — wait for Download; a list can be a record
+
+T001 to T018 above are done. These cover `161` 0.9.0 and `129` 0.3.0.
+
+- [x] **T019** `[api]` Matching stops acquiring: `playlist-track-resolver.ts`, the music-enabled check
+      in `playlist-run.service.ts`, `setEntryTrack`, and `SpotifyLinkService.importTrack` acquiring
+      on its own.
+      *Done when:* tests show no `MusicTrackDownload` row after an import, a Sync, a correction and a
+      restore; the track link and "music is turned off mid-run" tests pass.
+- [x] **T020** `[api]` `downloadMusicPlaylist(id)`. → T019
+      *Done when:* tests show it acquires only matched tracks of owned albums, goes on after a
+      refusal and stores its key; `schema.gql` holds the mutation.
+- [x] **T021** `[api]` `importYoutubeLink(…, asAlbum)`: `youtube-list-as-album.ts`,
+      `YoutubeAlbumRegistrar.registerList`, `youtube-link.service.ts`.
+      *Done when:* a `PL…` link with `asAlbum` registers one album with video-length durations,
+      stores no playlist and queues nothing; an `OLAK5uy_` one with those durations still fails.
+- [x] **T022** `[web]` The record-or-playlist question and the bar's notice rule. → T021
+      *Done when:* typecheck and `check-messages.mjs` pass; a `PL…` link opens the question.
+- [x] **T023** `[web]` The Descargar button, the notices removed from Sync, restore and correction,
+      and the refusal on a matched row. → T020
+      *Done when:* typecheck and `check-messages.mjs` pass; the button is on the playlist page.
+- [x] **T024** `[docs]` Root, `api` and `web` `CLAUDE.md`, `graphql-contract.md`, `history.md`.
+      → T021, T023
+      *Done when:* each names the new behaviour and `history.md` holds the measured counts.
+- [x] **T025** `[docs]` Walk `161` AC-24 to AC-27 and `129` AC-26 to AC-28, set the statuses, refresh
+      `pending-acs.md`. → T024
+      *Done when:* each AC is ticked or carries a named blocker.
+
+T019, T020 and T021 share files, so they run in order; T022 and T023 share the message catalogs.
+
+| AC | Built by | Observed in |
+| :-- | :-- | :-- |
+| `161` AC-24, `129` AC-26 | T019, T023 | T025 |
+| `129` AC-27, AC-28 | T020, T023 | T025 |
+| `161` AC-25, AC-26 | T021, T022 | T025 |
+| `161` AC-27 | T022 | T025 |

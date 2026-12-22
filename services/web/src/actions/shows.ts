@@ -55,6 +55,8 @@ export interface Show {
   originalLanguage: string;
   contentKind: ContentKind;
   grainMode: GrainMode;
+  // Spec 177, REQ-11
+  skipEncode?: boolean;
   // Spec 109, REQ-15
   autoAcquire?: boolean;
   status: string;
@@ -87,6 +89,7 @@ const GET_SHOW_QUERY = `
       originalLanguage
       contentKind
       grainMode
+      skipEncode
       autoAcquire
       status
       seasonsSyncedAt
@@ -224,6 +227,40 @@ export async function setShowGrainModeAction(
     result = await fetchGraphQL(SET_SHOW_GRAIN_MODE_MUTATION, {
       showId,
       grainMode,
+    });
+  } catch (_err) {
+    const t = await getTranslations("errors");
+    return { error: t("network.connectionFailed") };
+  }
+
+  const { errors } = result;
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return { error: await translateGraphQLError(errors[0]) };
+  }
+
+  return { success: true };
+}
+
+const SET_SHOW_SKIP_ENCODE_MUTATION = `
+  mutation SetShowSkipEncode($showId: Int!, $skipEncode: Boolean!) {
+    setShowSkipEncode(showId: $showId, skipEncode: $skipEncode) {
+      id
+    }
+  }
+`;
+
+// Spec 177, REQ-11
+export async function setShowSkipEncodeAction(
+  showId: number,
+  skipEncode: boolean,
+): Promise<{ error: string } | { success: true }> {
+  let result: Awaited<ReturnType<typeof fetchGraphQL>>;
+  try {
+    result = await fetchGraphQL(SET_SHOW_SKIP_ENCODE_MUTATION, {
+      showId,
+      skipEncode,
     });
   } catch (_err) {
     const t = await getTranslations("errors");

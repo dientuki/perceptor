@@ -14,7 +14,6 @@ import {
   findScheduledTask,
   scheduleCronSettingKey,
   scheduleEnabledSettingKey,
-  AUTO_ACQUIRE_EPISODES_SINCE_KEY,
 } from './scheduler.registry';
 import { ScheduledTask } from './entities/scheduled-task.entity';
 import { ScheduledTaskOutcome } from './entities/scheduled-task-outcome.enum';
@@ -63,15 +62,6 @@ export class SchedulerService implements OnModuleInit {
     private readonly schedulerRegistry: SchedulerRegistry,
     private readonly moduleRef: ModuleRef,
   ) {}
-
-  async stampAcquireEpisodesCutoff(): Promise<void> {
-    const value = new Date().toISOString();
-    await this.prisma.setting.upsert({
-      where: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY },
-      update: { value },
-      create: { key: AUTO_ACQUIRE_EPISODES_SINCE_KEY, value },
-    });
-  }
 
   async onModuleInit(): Promise<void> {
     await this.reconcileOrphanedRuns();
@@ -132,6 +122,22 @@ export class SchedulerService implements OnModuleInit {
       job.start();
       this.schedulerRegistry.addCronJob(id, job);
     }
+  }
+
+  // Spec 035, REQ-12 REQ-14
+  async isActive(id: string): Promise<boolean> {
+    const definition = findScheduledTask(id);
+    if (!definition) return false;
+    const map = await this.settingsService.getMap();
+    return (
+      map[scheduleEnabledSettingKey(id)] === 'true' &&
+      this.isAvailable(definition, map)
+    );
+  }
+
+  // Spec 035, REQ-14
+  isRunning(id: string): boolean {
+    return this.runningTaskIds.has(id);
   }
 
   // Spec 035, AC-5

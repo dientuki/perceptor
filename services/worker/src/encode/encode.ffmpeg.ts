@@ -7,6 +7,7 @@ import { resolveDubTrim } from './dub-trim';
 import { resolveAudioVariants } from './audio-variant';
 import { resolveStreamEndTrim } from './stream-end-trim';
 import { resolveSubtitlePruning } from './subtitle-prune';
+import { outputCut, verifyOutput } from './verify-output';
 import { buildFfmpegCommand } from '../ffmpeg/buildCommand';
 import { runFfmpeg } from '../ffmpeg/runner';
 import { videoEncodeFacts } from '../ffmpeg/params';
@@ -121,6 +122,9 @@ export const encodeFfmpeg: EncodeFn = async (input, output, details, onProgress,
     }
     return { global: buildGlobalTagsXml(global), video: buildVideoTagsXml(video) };
   };
+  // Spec 177, REQ-1 NFR-4
+  const verify = (finished: string): Promise<void> =>
+    verifyOutput({ source: input, output: finished, metadata, args, cut: outputCut(trimAt, sampleSeconds), signal });
   const ffmpegCommand = await runFfmpeg(
     args,
     workingPath,
@@ -130,6 +134,7 @@ export const encodeFfmpeg: EncodeFn = async (input, output, details, onProgress,
     onProgress,
     signal,
     tags,
+    verify,
   );
 
   return { ffmpegCommand };

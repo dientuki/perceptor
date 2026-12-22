@@ -31,6 +31,7 @@ import RankingDebugPanel from "@/components/media/RankingDebugPanel";
 import RefreshTitleButton from "@/components/media/RefreshTitleButton";
 import RemoveTitleButton from "@/components/media/RemoveTitleButton";
 import SearchSubtitlesButton from "@/components/media/SearchSubtitlesButton";
+import SkipEncodeSwitch from "@/components/media/SkipEncodeSwitch";
 import SubtitleEmbedOutcome from "@/components/media/SubtitleEmbedOutcome";
 import TitleLanguagesPanel from "@/components/media/TitleLanguagesPanel";
 import UploadSubtitlesButton from "@/components/media/UploadSubtitlesButton";
@@ -235,6 +236,12 @@ export default function Movie({
           value={movie.grainMode}
           onSave={handleGrainModeSave}
           label={t("grainModeLabel")}
+        />
+
+        <SkipEncodeSwitch
+          kind="movie"
+          id={movie.id}
+          initial={movie.skipEncode ?? false}
         />
 
         <TitleLanguagesPanel

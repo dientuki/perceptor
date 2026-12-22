@@ -41,6 +41,12 @@ export class Show {
   @Field(() => GrainMode)
   grainMode: GrainMode;
 
+  @Field({
+    description:
+      "True when this series' episodes are filed without re-encoding (177 REQ-11).",
+  })
+  skipEncode: boolean;
+
   @Field()
   status: string;
 

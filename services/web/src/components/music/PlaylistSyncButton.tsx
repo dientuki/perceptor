@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { syncMusicPlaylistAction } from "@/actions/music-playlists";
-import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
-import { useModal } from "@/hooks/useModal";
-import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
 
 type Props = {
   playlistId: string;
@@ -18,11 +15,10 @@ type Props = {
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
 
-// Spec 129, REQ-9 REQ-14 AC-7 AC-12
+// Spec 129, REQ-9 AC-7 AC-12
 export default function PlaylistSyncButton({ playlistId, onSynced }: Props) {
   const t = useTranslations("music.playlists.sync");
   const router = useRouter();
-  const notice = useModal();
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -45,19 +41,12 @@ export default function PlaylistSyncButton({ playlistId, onSynced }: Props) {
     }
   };
 
-  const handleClick = () => {
-    if (hasAcceptedYoutubeNotice()) {
-      void sync();
-      return;
-    }
-    notice.openModal();
-  };
-
   return (
     <div className="flex flex-col items-start gap-2 md:items-end">
       <Button
         size="sm"
-        onClick={handleClick}
+        variant="outline"
+        onClick={() => void sync()}
         disabled={isPending}
         startIcon={<RefreshCw size={18} />}
       >
@@ -68,11 +57,6 @@ export default function PlaylistSyncButton({ playlistId, onSynced }: Props) {
           {error}
         </p>
       )}
-      <YoutubeNoticeModal
-        isOpen={notice.isOpen}
-        onAccept={() => void sync()}
-        onClose={notice.closeModal}
-      />
     </div>
   );
 }

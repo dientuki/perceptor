@@ -97,6 +97,9 @@ type Movie {
   physicalReleaseDate: DateTime
   isShort: Boolean!
   grainMode: GrainMode!
+
+  """True when this film is filed without re-encoding (177 REQ-11)."""
+  skipEncode: Boolean!
   status: String!
   filePath: String
   createdAt: DateTime!
@@ -1228,6 +1231,11 @@ type Show {
   originalLanguage: String!
   contentKind: ContentKind!
   grainMode: GrainMode!
+
+  """
+  True when this series' episodes are filed without re-encoding (177 REQ-11).
+  """
+  skipEncode: Boolean!
   status: String!
   seasonsSyncedAt: DateTime
   createdAt: DateTime!
@@ -2665,6 +2673,7 @@ type Mutation {
   Sets the grain-optimization control of a film (092-film-grain-optimization)
   """
   setMovieGrainMode(movieId: Int!, grainMode: GrainMode!): Movie!
+  setMovieSkipEncode(movieId: Int!, skipEncode: Boolean!): Movie!
 
   """
   Removes a film from the caller's library; deletes it from Perceptor when they were the last owner (067)
@@ -2944,6 +2953,7 @@ type Mutation {
   Sets the grain-optimization control of a series (092-film-grain-optimization)
   """
   setShowGrainMode(showId: Int!, grainMode: GrainMode!): Show!
+  setShowSkipEncode(showId: Int!, skipEncode: Boolean!): Show!
 
   """
   Removes a series from the caller's library; deletes it from Perceptor when they were the last owner (067)
@@ -3122,7 +3132,7 @@ type Mutation {
   setMusicAlbumCompilation(albumId: ID!, compilation: Boolean!): MusicAlbum!
 
   """
-  Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).
+  Reads the playlist and returns at once; matching runs in the background (REQ-2) and nothing is acquired until downloadMusicPlaylist (REQ-18).
   """
   importMusicPlaylist(url: String!): MusicPlaylist!
 
@@ -3132,10 +3142,15 @@ type Mutation {
   importSpotifyLink(url: String!): SpotifyLinkImport!
 
   """
-  A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink.
+  A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink. asAlbum (161 REQ-20): a playlist link is imported as a record, answering kind ALBUM; ignored for an album link.
   """
-  importYoutubeLink(url: String!): YoutubeLinkImport!
+  importYoutubeLink(url: String!, asAlbum: Boolean = false): YoutubeLinkImport!
   syncMusicPlaylist(id: Int!): MusicPlaylist!
+
+  """
+  Acquires every matched, not yet held track of one of the caller's playlists (REQ-18), either source. Idempotent.
+  """
+  downloadMusicPlaylist(id: Int!): MusicPlaylist!
   removeMusicPlaylist(id: Int!): Boolean!
 
   """
@@ -3144,7 +3159,7 @@ type Mutation {
   setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String, youtubeVideoId: String, trackId: Int!): MusicPlaylistEntry!
 
   """
-  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.
+  REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches it at once, acquiring nothing.
   """
   restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String, youtubeVideoId: String): MusicPlaylistEntry!
 

@@ -1,9 +1,9 @@
 ---
 title: Scheduled Tasks
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-09-02
-last_updated: 2026-09-02
+last_updated: 2026-12-22
 status: Implemented
 services: [api, web]
 ---
@@ -79,6 +79,23 @@ scheduling is a new *entry point* into the stages that already exist.
       it must go through the same magnet-attachment path a user's manual paste uses, producing a
       normal `MediaSource` that competes in the existing race arbiter. No scheduler-specific
       download path may be introduced.
+- [ ] **REQ-11 (Catch-up on boot, 0.2.0)**: When `api` boots, `acquire_movies` and
+      `acquire_episodes` must each run once if they missed an occurrence while `api` was down. A
+      task missed one when the first occurrence of its cadence after the start of its last
+      `SUCCESS` run is already in the past, or when it has no `SUCCESS` run at all. However many
+      occurrences were missed, there is one run. A restart with nothing missed runs nothing.
+- [ ] **REQ-12 (Which tasks catch up, 0.2.0)**: Catch-up is a per-task flag in the registry, set
+      only on those two ids. A disabled task, or one whose media type is disabled (`045`), is never
+      caught up.
+- [ ] **REQ-13 (Wait for the indexer, 0.2.0)**: `api` can boot before Prowlarr answers, so a
+      catch-up run must wait until the indexer is reachable, checked once a minute for up to
+      10 minutes. If it never answers, nothing runs, no run is recorded and one line is logged; the
+      occurrence stays missed, so the next boot tries again. The wait must not delay boot or the
+      health check.
+- [ ] **REQ-14 (An ordinary run, 0.2.0)**: Films run first, then episodes, never together. Each
+      condition of REQ-11 and REQ-12 is checked again just before running, so a tick or a manual
+      run during the wait is not repeated. The run goes through the same path as a tick (REQ-5,
+      REQ-6), keeps every limit of `073` and `076`, and does not move the next occurrence.
 
 ### Non-Functional & Operational Requirements
 
@@ -93,8 +110,9 @@ scheduling is a new *entry point* into the stages that already exist.
 - [ ] **NFR-4 (Timezone)**: Cron expressions are evaluated in the container's timezone (UTC unless
       the host sets `TZ`), and the Scheduling tab states which timezone the user is writing against
       so "03:00" is not ambiguous.
-- [ ] **NFR-5 (Restart semantics)**: A task whose scheduled occurrence fell inside a period when
-      `api` was down is not backfilled on boot; it simply runs at its next occurrence. A run left
+- [ ] **NFR-5 (Restart semantics)**: Except for the two tasks of REQ-11 (since 0.2.0), a task whose
+      scheduled occurrence fell inside a period when `api` was down is not backfilled on boot; it
+      simply runs at its next occurrence. A run left
       `RUNNING` by a crash must be reconciled on boot so REQ-5 does not lock the task out forever.
 - [ ] **NFR-6 (External call budget)**: Defaults are chosen for an installation of ~5 users and a
       shared TMDB key: no task defaults to a cadence tighter than hourly.
@@ -184,6 +202,20 @@ same shape as the existing `int` and `enum` kinds, not a new validation mechanis
       *Observed:* live — unknown id returned `error.schedule.task_not_found`; a non-admin session (temporary user, deleted after) got `error.auth.admin_required` on both `scheduledTasks` and `runScheduledTask`.
 - [x] **AC-9**: `bin/npm api run test` and `bin/npm web run build` both exit 0.
       *Observed:* `bin/npm api run test` → 331/331 tests, 35/35 suites; `bin/npm web run build` → exit 0.
+- [ ] **AC-10 (0.2.0)**: Given `acquire_movies` enabled at 23:00 and its last `SUCCESS` run on the
+      previous night, when the stack is off from 22:00 to 08:00 and then starts, then one
+      `acquire_movies` run is recorded within 10 minutes of boot and `nextRunAt` still reads 23:00
+      that day. The same holds for `acquire_episodes`, whose run starts after the film run ends.
+- [ ] **AC-11 (0.2.0)**: Given AC-10's catch-up succeeded, when `api` restarts again before 23:00,
+      then no new run is recorded for either task.
+- [ ] **AC-12 (0.2.0)**: Given the stack was off for three nights, when it starts, then each of the
+      two tasks records one run, not three.
+- [ ] **AC-13 (0.2.0)**: Given a missed occurrence of a disabled task, of `acquire_movies` with
+      `movies_enabled` false, or of any other task (`refresh_movies`), when `api` boots, then no run
+      is recorded for it.
+- [ ] **AC-14 (failure path, 0.2.0)**: Given a missed occurrence and the `indexer` container stopped,
+      when `api` boots, then it turns healthy as usual and after 10 minutes no run is recorded and
+      one log line says why; starting `indexer` within those 10 minutes makes the run happen.
 
 ## Out of Scope
 
@@ -198,5 +230,18 @@ same shape as the existing `int` and `enum` kinds, not a new validation mechanis
   every hour" toggle on a detail page is a different feature.
 - **Full run history in the UI.** The tab shows the last run per task. A browsable log of past runs
   is deliberately left out; the bounded table (NFR-3) exists for support, not as a UI surface.
-- **Backfilling missed occurrences.** Explicitly excluded by NFR-5 — a downtime window is skipped,
-  not replayed.
+- **Backfilling the other tasks.** Only `acquire_movies` and `acquire_episodes` catch up (REQ-12).
+  For every other task a downtime window is skipped, not replayed (NFR-5).
+- **Replaying every missed occurrence.** Several missed nights are one run (REQ-11).
+
+## Amendments
+
+### 0.2.0 — films and episodes catch up on boot (user decision, 2026-12-22)
+
+- An installation on a PC that is off overnight misses the nightly sweeps, and NFR-5 skipped them:
+  with the PC off from 22:00 to 08:00, the 23:00 film search never runs. REQ-11 to REQ-14 make the
+  two acquisition sweeps run on boot when an occurrence was missed. NFR-5 and Out of Scope are
+  narrowed to match.
+- The run is conditional rather than on every boot, so restarting several times a day does not
+  repeat searches against the indexers.
+- No GraphQL, Prisma, Settings or `web` change. What each sweep looks for is unchanged (`073`, `076`).

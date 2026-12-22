@@ -9,13 +9,17 @@ import {
   importSpotifyLinkAction,
   importYoutubeLinkAction,
 } from "@/actions/music-playlists";
+import YoutubeListKindModal from "@/components/music/YoutubeListKindModal";
 import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
 import { useModal } from "@/hooks/useModal";
 import { playlistEntrySearchHref } from "@/lib/music-playlist";
-import { isSpotifyAlbumLink } from "@/lib/spotify-link";
+import { isSpotifyTrackLink } from "@/lib/spotify-link";
 import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
-import { isYoutubeAlbumLink, isYoutubeLink } from "@/lib/youtube-playlist-link";
+import {
+  isYoutubeLink,
+  isYoutubePlaylistLink,
+} from "@/lib/youtube-playlist-link";
 import { MUSIC_PLAYLIST_ERROR_KEYS } from "@/types/music";
 
 const INPUT_CLASS =
@@ -29,12 +33,13 @@ export default function PlaylistImportBar() {
   const t = useTranslations("music.playlists.import");
   const router = useRouter();
   const notice = useModal();
+  const listKind = useModal();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [searchHref, setSearchHref] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
-  const runImport = async () => {
+  const runImport = async (asAlbum = false) => {
     const value = url.trim();
     if (!value) return;
     setIsPending(true);
@@ -42,7 +47,7 @@ export default function PlaylistImportBar() {
     setSearchHref(null);
     try {
       if (isYoutubeLink(value)) {
-        const youtube = await importYoutubeLinkAction(value);
+        const youtube = await importYoutubeLinkAction(value, asAlbum);
         if ("error" in youtube) {
           setError(youtube.error || t("errorDefault"));
           return;
@@ -79,15 +84,15 @@ export default function PlaylistImportBar() {
     event.preventDefault();
     const value = url.trim();
     if (!value) return;
-    if (
-      isSpotifyAlbumLink(value) ||
-      isYoutubeAlbumLink(value) ||
-      hasAcceptedYoutubeNotice()
-    ) {
-      void runImport();
+    if (isYoutubePlaylistLink(value)) {
+      listKind.openModal();
       return;
     }
-    notice.openModal();
+    if (isSpotifyTrackLink(value) && !hasAcceptedYoutubeNotice()) {
+      notice.openModal();
+      return;
+    }
+    void runImport();
   };
 
   return (
@@ -135,6 +140,14 @@ export default function PlaylistImportBar() {
           {t("searchByHand")}
         </Link>
       )}
+      <YoutubeListKindModal
+        isOpen={listKind.isOpen}
+        onPick={(asAlbum) => {
+          listKind.closeModal();
+          void runImport(asAlbum);
+        }}
+        onClose={listKind.closeModal}
+      />
       <YoutubeNoticeModal
         isOpen={notice.isOpen}
         onAccept={() => void runImport()}

@@ -493,6 +493,22 @@ regional-Spanish variant titles (`Latino`, `Español (España)`) stay worker-loc
 rather than failing the encode — adding a language's title is now a seed row on `api`, not a
 `params.ts` edit.
 
+## The output is checked before it is placed (`177-encode-safety`)
+
+`runFfmpeg` takes an optional `verify`, awaited after `mkvmerge` wrote `<final>.part.mkv` and before
+anything is removed or renamed. **Keep that order**: after the rename an older library file is already
+gone. `encode/verify-output.ts` compares the output with its source:
+
+- expected tracks are read from the FFmpeg arguments that ran (`-map`, `language=`), never by running
+  the selection rules again, and an argument list it cannot read is a failure;
+- video and audio ends come from packets (`readPacketEnds`, shared with `099`) minus the source's
+  `format.start_time`, within `OUTPUT_END_TOLERANCE_SECONDS`;
+- three 5 s samples are decoded. `ffprobe` exits 0 on damaged data, so any stderr fails. The
+  `-read_intervals` end is absolute: `+5` counts from the previous keyframe and can stop short.
+
+A rejection is `error.encode.output_invalid`. The `mock` and `passthrough` drivers do not check;
+`passthrough` compares sizes after a cross-filesystem copy.
+
 ## Post-encode cleanup, and where deleting a source lives (`012-post-download-processing`)
 
 `src/jobs/cleanup-source.ts` remains the **post-success** path only: it runs after a source's own
