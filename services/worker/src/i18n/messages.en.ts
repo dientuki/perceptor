@@ -19,6 +19,7 @@ import {
   ERROR_ENCODE_NO_ORIGINAL_AUDIO,
   ERROR_ENCODE_ORIGINAL_AUDIO_UNDETERMINED,
   ERROR_ENCODE_NO_OUTPUT,
+  ERROR_ENCODE_OUTPUT_INVALID,
   ERROR_ENCODE_NO_VIDEO_STREAM,
   ERROR_ENCODE_PROBE_FAILED,
   ERROR_ENCODE_UNEXPECTED,
@@ -66,6 +67,7 @@ export const messagesEn: Record<string, string> = {
   [ERROR_ENCODE_PROBE_FAILED]: 'Could not analyse the video file ({filePath}): {detail}',
   [ERROR_ENCODE_FFMPEG_FAILED]: 'ffmpeg exited with code {code}: {stderr}',
   [ERROR_ENCODE_NO_OUTPUT]: 'ffmpeg exited 0 but produced no {path}',
+  [ERROR_ENCODE_OUTPUT_INVALID]: 'The encoded file does not match its source and was discarded: {detail}',
   [ERROR_ENCODE_MKVMERGE_FAILED]: 'mkvmerge failed with code {code}: {stderr}',
   [ERROR_ENCODE_MOVE_FAILED]: 'Could not move the file to its destination: {detail}',
   [ERROR_ENCODE_EPISODE_NUMBERS_MISSING]:

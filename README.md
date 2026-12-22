@@ -325,8 +325,14 @@ Off by default; an administrator turns it on in **Settings → Música**.
   a larger one. When in doubt, it keeps the track.
 - 🔤 **Track titles in their own script.** Audio and subtitle tracks are labelled `English`,
   `日本語`, `한국어` and so on, so any player shows a readable name.
+- ✅ **Checked before anything is deleted.** Every encoded file is compared with its source — the
+  same tracks and languages, the same length per track, and short stretches at the start, middle and
+  end that must decode — before it takes its place in the library. If it fails, the download is kept,
+  an older library file stays as it was, and the row says what differed. The check reads samples, not
+  the whole file, and says nothing about picture quality.
 - 🔕 **Compression is optional.** Turn it off from Settings and the pipeline still renames, moves
-  and files the release — it just never invokes FFmpeg.
+  and files the release — it just never invokes FFmpeg. Any owner can also mark one film or series
+  "Do not re-encode" from its page.
 - 🏷️ **Every transcoded file records where it came from.** A `title` tag for players, and a
   `PERCEPTOR` group of Matroska tags, readable in MediaInfo: the exact release path, the Perceptor
   version and the encode date, and on the video track the settings used (codec, CRF, preset, content

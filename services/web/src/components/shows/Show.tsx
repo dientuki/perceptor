@@ -17,6 +17,7 @@ import ContentKindSelect from "@/components/media/ContentKindSelect";
 import GrainModeSelect from "@/components/media/GrainModeSelect";
 import RefreshTitleButton from "@/components/media/RefreshTitleButton";
 import RemoveTitleButton from "@/components/media/RemoveTitleButton";
+import SkipEncodeSwitch from "@/components/media/SkipEncodeSwitch";
 import TitleLanguagesPanel from "@/components/media/TitleLanguagesPanel";
 import StatusBadge from "@/components/status/StatusBadge";
 import { effectiveLanguages } from "@/lib/effective-languages";
@@ -134,6 +135,12 @@ export default async function Show({
           value={show.grainMode}
           onSave={setShowGrainMode}
           label={t("grainModeLabel")}
+        />
+
+        <SkipEncodeSwitch
+          kind="show"
+          id={show.id}
+          initial={show.skipEncode ?? false}
         />
 
         <TitleLanguagesPanel

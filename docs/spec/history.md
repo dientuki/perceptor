@@ -23,6 +23,25 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-22: `177-encode-safety` live pass (AC-1, AC-2, AC-5, AC-6, AC-9, AC-12 and AC-13 seen; AC-7, AC-8, AC-10, AC-11, AC-14 and AC-15 open)
+
+- Dev stack, two free short films, filed into the real `Shorts` folder: *Big Buck Bunny* (file already downloaded, audio re-tagged `eng`) and *Cosmos Laundromat* (real torrent download).
+- Rejection made with a temporary `-t` in the worker's argument list, removed afterwards. *Big Buck Bunny* read `ERROR` with the message and the hint, its source kept and the library folder empty; marked "Do not re-encode" and retried, the `.mp4` was filed with an empty `ffmpegCommand` and no encode bar.
+- *Cosmos Laundromat* (12 min 1080p H.264) encoded to AV1/Opus and passed: differences video -0.001 s, audio 0.000 s, **check time 4.4 s** (NFR-1, film half).
+- A rejected upload replacement over that file left its `sha256` unchanged; Play encoded the kept upload and passed (differences 0.001 s; the check took 11.0 s for a 20 s clip).
+- The switch kept its value after a reload on a film and on a series.
+- Still unmeasured for NFR-2: an episode, a trimmed file, a DVD source and tracks that end apart. The 2 s tolerance stays provisional.
+- Seen in passing, not part of `177`: `/movies/<id>` logs a React hydration error when the subtitle search's "Finished" time differs between server and browser time zones. Fixed the same day: the date renders after mount, as the other eight places already did (`tsc` 0 errors, no hydration error on a fresh load).
+
+## 2026-12-22: `177-encode-safety` (T001 to T007, T009 and T011 done; AC-3, AC-4 and AC-16 seen; the rest open)
+
+- `api`: migration `20261222175352_encode_safety_skip_encode`, applied to the dev database (35 films and 5 series read `0`); `tsc` 0 errors; `jest`: 268 of 268 suites, 4908 of 4908 tests (the agent's run). `schema.gql` gained only `Movie.skipEncode`, `Show.skipEncode`, `setMovieSkipEncode` and `setShowSkipEncode`, matching the delta.
+- `worker`: `tsc` 0 errors; 94 files, 1773 tests passed and 1 skipped. `web`: `tsc` 0 errors; `check-messages.mjs` 1836 keys (the agent's run). `music` unchanged. `bin/comments` PASS (7496).
+- The real check run on synthetic 60 s files in the dev `worker` container: a good output passed (ends within 0.001 s, 1.6 s for the check); an output cut at 40 s over an existing file was refused and the old file kept the same `sha256`; an abort during the check ended as a cancellation with no `.part`; a removed audio track was refused; 20 kB of damage at the start, middle and end was refused by the samples.
+- Limit seen by the `worker` agent: 60 and 400 bytes of damage passed, AV1 and Opus absorbing it with no decode error.
+- `ffprobe`'s `%+5` counts from the previous keyframe, so the sample reads use an absolute end (`worker/plan.md` corrected).
+- Not done: T010 (no real encode was made, so NFR-1's time and NFR-2's five cases are unmeasured and the 2 s tolerance stays provisional) and the live pass (the in-app browser is not signed in, and nothing was downloaded). Untested: a source with timestamp discontinuities (`.ts`, DVD), which could make a good file read as short.
+
 ## 2026-12-22: `073` 0.2.0, `035` 0.2.0 and `176-auto-acquire-on-toggle` (code done; live criteria open)
 
 - `api`: migration `20261222170827_episode_last_auto_search_at`; `tsc` 0 errors; full `jest`: 268 of 268 suites, 4893 of 4893 tests, run with the dev stack up. `schema.gql` unchanged. `bin/comments` PASS (7453).

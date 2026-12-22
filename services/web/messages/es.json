@@ -170,7 +170,8 @@
       "episode_numbers_missing": "El episodio no tiene número de temporada/episodio: no se puede armar la ruta de salida",
       "unknown_driver": "ENCODE_DRIVER desconocido: {driver}",
       "unexpected": "Falla inesperada de codificación: {detail}",
-      "disc_remux_failed": "No se pudo armar el MKV a partir del Blu-ray (código {code}): {stderr}"
+      "disc_remux_failed": "No se pudo armar el MKV a partir del Blu-ray (código {code}): {stderr}",
+      "output_invalid": "El archivo codificado no coincide con el original y se descartó: {detail}"
     },
     "show": {
       "not_available": "Recurso no disponible para este usuario"
@@ -660,6 +661,10 @@
       "label": "Descargar automáticamente",
       "hint": "La búsqueda manual sigue funcionando igual."
     },
+    "skipEncode": {
+      "label": "No recodificar",
+      "hint": "El archivo se guarda tal como se descargó. No cambia lo que ya está en la biblioteca."
+    },
     "card": {
       "noPoster": "Sin Poster",
       "typeMovie": "PELÍCULA",
@@ -869,6 +874,7 @@
   "downloads": {
     "panel": {
       "noOriginalAudioHint": "Podés permitir codificar sin el audio original desde «Cambiar» en los idiomas del título.",
+      "outputInvalidHint": "Podés reintentar, o marcar el título como \"No recodificar\" y reintentar para guardar el original.",
       "title": "Descargas",
       "filterCompleted": "Completadas",
       "filterWorking": "En curso",

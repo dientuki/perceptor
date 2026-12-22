@@ -621,9 +621,21 @@ export class ShowsService implements MediaTypeService {
 
   // 092-film-grain-optimization: ownership gate lives in ShowsResolver, as setContentKind's does.
   async setGrainMode(id: number, grainMode: GrainMode) {
+    return this.updateTitleSetting(id, { grainMode });
+  }
+
+  // Spec 177, REQ-11
+  async setSkipEncode(id: number, skipEncode: boolean) {
+    return this.updateTitleSetting(id, { skipEncode });
+  }
+
+  private async updateTitleSetting(
+    id: number,
+    data: { grainMode?: GrainMode; skipEncode?: boolean },
+  ) {
     const show = await this.prisma.show.update({
       where: { id },
-      data: { grainMode },
+      data,
       include: {
         seasons: {
           orderBy: { seasonNumber: 'asc' },

@@ -160,6 +160,8 @@ export class ProcessJobsService {
       return {
         ...base,
         kind: 'MOVIE',
+        // Spec 177, REQ-13 REQ-14
+        compressionEnabled: compressionEnabled && !movie.skipEncode,
         tmdbId: movie.tmdbId,
         title: movie.title,
         year: movie.releaseDate?.getFullYear() ?? null,
@@ -208,6 +210,8 @@ export class ProcessJobsService {
       return {
         ...base,
         kind: 'EPISODE',
+        // Spec 177, REQ-11 REQ-13 REQ-14
+        compressionEnabled: compressionEnabled && !show.skipEncode,
         tmdbId: show.tmdbId,
         title: show.title,
         year: show.releaseDate?.getFullYear() ?? null,

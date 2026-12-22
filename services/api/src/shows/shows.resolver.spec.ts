@@ -137,3 +137,71 @@ describe('ShowsResolver.setShowAllowMissingOriginalAudio', () => {
     });
   });
 });
+
+// This suite exists because otherwise a user who does not own a series could
+// mark it, and every owner's next episodes would be filed without re-encoding
+// with no error anywhere (Spec 177, REQ-11).
+describe('ShowsResolver.setShowSkipEncode', () => {
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
+
+  const build = () => {
+    const showsService = {
+      findOneFromDb: jest.fn(),
+      setSkipEncode: jest.fn(),
+    };
+    const caps = { assertEnabled: jest.fn() };
+    const resolver = new ShowsResolver(
+      showsService as unknown as ShowsService,
+      {} as unknown as LanguagesService,
+      caps as unknown as MediaCapabilitiesService,
+    );
+    return { resolver, showsService, caps };
+  };
+
+  it("saves an owner's change", async () => {
+    const { resolver, showsService, caps } = build();
+    showsService.findOneFromDb.mockResolvedValue({ id: 5 });
+    showsService.setSkipEncode.mockResolvedValue({ id: 5, skipEncode: true });
+
+    await expect(
+      resolver.setShowSkipEncode(5, true, principal),
+    ).resolves.toEqual({ id: 5, skipEncode: true });
+    expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.SHOW);
+    expect(showsService.findOneFromDb).toHaveBeenCalledWith(5, 'u1');
+    expect(showsService.setSkipEncode).toHaveBeenCalledWith(5, true);
+  });
+
+  it('refuses a series the caller does not own and writes nothing', async () => {
+    const { resolver, showsService } = build();
+    showsService.findOneFromDb.mockResolvedValue(null);
+
+    await expect(
+      resolver.setShowSkipEncode(5, true, principal),
+    ).rejects.toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.SHOW_NOT_AVAILABLE } },
+    });
+    expect(showsService.setSkipEncode).not.toHaveBeenCalled();
+  });
+
+  it('refuses when shows are disabled, before reading the series', async () => {
+    const { resolver, showsService, caps } = build();
+    caps.assertEnabled.mockRejectedValue(
+      new ForbiddenException({
+        i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED },
+      }),
+    );
+
+    await expect(
+      resolver.setShowSkipEncode(5, true, principal),
+    ).rejects.toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED } },
+    });
+    expect(showsService.findOneFromDb).not.toHaveBeenCalled();
+    expect(showsService.setSkipEncode).not.toHaveBeenCalled();
+  });
+});

@@ -429,6 +429,69 @@ describe('ProcessJobsService', () => {
     });
   });
 
+  // This block exists because otherwise a title marked to be left as it is
+  // gets transcoded anyway, irreversibly and with no error anywhere: the job
+  // completes and the download it came from is removed (Spec 177, REQ-13).
+  describe('getEncodeJobDetails — skipEncode', () => {
+    const combinations = [
+      ['true', false, true],
+      ['true', true, false],
+      ['false', false, false],
+      ['false', true, false],
+    ] as const;
+
+    beforeEach(() => {
+      prisma.language.findUnique.mockResolvedValue(languageRow('ja', 'jpn'));
+      prisma.userMovie.findMany.mockResolvedValue([]);
+      prisma.userShow.findMany.mockResolvedValue([]);
+    });
+
+    it.each(combinations)(
+      'film: setting %s with skipEncode %s gives %s',
+      async (setting, skipEncode, expected) => {
+        prisma.processJob.findUnique.mockResolvedValue(
+          movieProcessJob({
+            movie: { ...movieProcessJob().movie, skipEncode },
+          }),
+        );
+        settings.getMap.mockResolvedValue({
+          path_movies: 'Movies',
+          compression_enabled: setting,
+        });
+
+        const details = await service.getEncodeJobDetails(1);
+
+        expect(details.compressionEnabled).toBe(expected);
+      },
+    );
+
+    it.each(combinations)(
+      'episode: setting %s with its series skipEncode %s gives %s',
+      async (setting, skipEncode, expected) => {
+        const job = episodeProcessJob();
+        prisma.processJob.findUnique.mockResolvedValue(
+          episodeProcessJob({
+            episode: {
+              ...job.episode,
+              season: {
+                ...job.episode.season,
+                show: { ...job.episode.season.show, skipEncode },
+              },
+            },
+          }),
+        );
+        settings.getMap.mockResolvedValue({
+          path_shows: 'Shows',
+          compression_enabled: setting,
+        });
+
+        const details = await service.getEncodeJobDetails(2);
+
+        expect(details.compressionEnabled).toBe(expected);
+      },
+    );
+  });
+
   // Spec 058, REQ-2 REQ-4: the worker never sees the raw
   // `compression_resolution` row — it sees whatever this method resolves.
   // A fallback that leaks an unrecognised or missing value through as-is

@@ -457,6 +457,8 @@ model Movie {
   isShort          Boolean     @default(false)
   // Spec 092, NFR-2: default covers every existing row, no backfill needed.
   grainMode        GrainMode   @default(INHERIT)
+  // Spec 177, REQ-11 NFR-6
+  skipEncode       Boolean     @default(false)
   // Spec 121, REQ-11
   imdbId           String?     @db.VarChar(20)
   imdbIdCheckedAt  DateTime?
@@ -513,6 +515,8 @@ model Show {
   contentKind           ContentKind @default(LIVE_ACTION)
   // Spec 092, NFR-2: default covers every existing row, no backfill needed.
   grainMode             GrainMode   @default(INHERIT)
+  // Spec 177, REQ-11 NFR-6
+  skipEncode            Boolean     @default(false)
   // Spec 121, REQ-11
   imdbId                String?     @db.VarChar(20)
   imdbIdCheckedAt       DateTime?

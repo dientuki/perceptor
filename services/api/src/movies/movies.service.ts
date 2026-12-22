@@ -578,6 +578,22 @@ export class MoviesService implements MediaTypeService {
     return this.withDerivedStatus(updated);
   }
 
+  // Spec 177, REQ-11
+  async setSkipEncode(id: number, userId: string, skipEncode: boolean) {
+    const movie = await this.findOneFromDb(id, userId);
+    if (!movie) throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id });
+
+    const updated = await this.prisma.movie.update({
+      where: { id },
+      data: { skipEncode },
+      include: {
+        mediaSources: true,
+        processJobs: true,
+      },
+    });
+    return this.withDerivedStatus(updated);
+  }
+
   // Spec 005, T004
   private async linkUserToMovie(
     userId: string,

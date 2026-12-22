@@ -97,6 +97,9 @@ type Movie {
   physicalReleaseDate: DateTime
   isShort: Boolean!
   grainMode: GrainMode!
+
+  """True when this film is filed without re-encoding (177 REQ-11)."""
+  skipEncode: Boolean!
   status: String!
   filePath: String
   createdAt: DateTime!
@@ -1228,6 +1231,11 @@ type Show {
   originalLanguage: String!
   contentKind: ContentKind!
   grainMode: GrainMode!
+
+  """
+  True when this series' episodes are filed without re-encoding (177 REQ-11).
+  """
+  skipEncode: Boolean!
   status: String!
   seasonsSyncedAt: DateTime
   createdAt: DateTime!
@@ -2665,6 +2673,7 @@ type Mutation {
   Sets the grain-optimization control of a film (092-film-grain-optimization)
   """
   setMovieGrainMode(movieId: Int!, grainMode: GrainMode!): Movie!
+  setMovieSkipEncode(movieId: Int!, skipEncode: Boolean!): Movie!
 
   """
   Removes a film from the caller's library; deletes it from Perceptor when they were the last owner (067)
@@ -2944,6 +2953,7 @@ type Mutation {
   Sets the grain-optimization control of a series (092-film-grain-optimization)
   """
   setShowGrainMode(showId: Int!, grainMode: GrainMode!): Show!
+  setShowSkipEncode(showId: Int!, skipEncode: Boolean!): Show!
 
   """
   Removes a series from the caller's library; deletes it from Perceptor when they were the last owner (067)

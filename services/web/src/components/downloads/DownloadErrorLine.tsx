@@ -54,6 +54,12 @@ export default function DownloadErrorLine({
           {t("noOriginalAudioHint")}
         </p>
       )}
+      {/* Spec 177, REQ-16 */}
+      {error.key === "error.encode.output_invalid" && (
+        <p className="text-gray-500 dark:text-gray-400">
+          {t("outputInvalidHint")}
+        </p>
+      )}
     </div>
   );
 }

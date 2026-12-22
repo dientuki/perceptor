@@ -1229,6 +1229,13 @@ side (REQ-10). `grain_auto_enabled` is in `BOOLEAN_KEYS`, not `EDITABLE_KEYS` â€
 settings.ts`'s boolean path, like the resolution/subtitle rows beside it. `web` never selects
 `EncodeJobDetails.grainMode`.
 
+## "No recodificar" (`177-encode-safety`)
+
+`SkipEncodeSwitch.tsx` (`src/components/media/`) sits under `GrainModeSelect` on both detail pages and
+reverts a refused change by remounting, as `AutoAcquireSwitch` does. Only the detail queries select
+`skipEncode`. The encode bar needed no change: `Download.compressionEnabled` already folds the mark in.
+`DownloadErrorLine` adds a hint under `error.encode.output_invalid`.
+
 ## Installable PWA (`080-installable-pwa`)
 
 `web` is installable â€” `src/app/manifest.json` carries `id`/`start_url`/`scope` all `/`, both

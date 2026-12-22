@@ -1204,6 +1204,37 @@ describe('DownloadsService', () => {
       );
     });
 
+    // Spec 177, REQ-15
+    it('turns compressionEnabled off for marked titles only, film, episode and season', async () => {
+      const marked = { ...show, id: 10, skipEncode: true };
+      const film = filmSource(5, 8, 'DOWNLOADING');
+      prisma.mediaSource.findMany.mockResolvedValue([
+        filmSource(1, 7, 'DOWNLOADING'),
+        { ...film, movie: { ...film.movie, skipEncode: true } },
+        packSource(2, 'DOWNLOADING'),
+        {
+          ...packSource(3, 'DOWNLOADING'),
+          season: { seasonNumber: 1, show: marked },
+        },
+        episodeSource(4, 'DOWNLOADING'),
+        {
+          ...episodeSource(6, 'DOWNLOADING'),
+          episode: {
+            episodeNumber: 6,
+            season: { seasonNumber: 1, show: marked },
+          },
+        },
+      ]);
+
+      const downloads = await service.downloads('user-1');
+
+      expect(
+        Object.fromEntries(
+          downloads.map((d) => [d.mediaSourceId, d.compressionEnabled]),
+        ),
+      ).toEqual({ 1: true, 2: true, 3: false, 4: true, 5: false, 6: false });
+    });
+
     it('carries showId and showTitle on a season-pack row', async () => {
       prisma.mediaSource.findMany.mockResolvedValue([
         packSource(1, 'DOWNLOADING'),

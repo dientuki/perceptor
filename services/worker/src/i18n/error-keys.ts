@@ -27,6 +27,7 @@ export const ERROR_ENCODE_NO_ALLOWED_AUDIO = 'error.encode.no_allowed_audio';
 export const ERROR_ENCODE_PROBE_FAILED = 'error.encode.probe_failed';
 export const ERROR_ENCODE_FFMPEG_FAILED = 'error.encode.ffmpeg_failed';
 export const ERROR_ENCODE_NO_OUTPUT = 'error.encode.no_output';
+export const ERROR_ENCODE_OUTPUT_INVALID = 'error.encode.output_invalid';
 export const ERROR_ENCODE_MKVMERGE_FAILED = 'error.encode.mkvmerge_failed';
 export const ERROR_ENCODE_EPISODE_NUMBERS_MISSING = 'error.encode.episode_numbers_missing';
 export const ERROR_ENCODE_UNKNOWN_DRIVER = 'error.encode.unknown_driver';

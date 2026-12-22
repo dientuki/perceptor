@@ -210,7 +210,10 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   as `setMovieContentKind`. Since `092-film-grain-optimization`, `Movie.grainMode` (`GrainMode
   @default(INHERIT)`, no registration-time derivation — every title starts at `INHERIT`) follows the
   identical shape: `setGrainMode(id, userId, grainMode)` clones `setContentKind`, exposed as
-  `setMovieGrainMode`.
+  `setMovieGrainMode`. Since `177-encode-safety`, `Movie.skipEncode`/`Show.skipEncode` follow the same
+  path (`setMovieSkipEncode`/`setShowSkipEncode`). `api` never sends the mark itself: `process-jobs/`
+  and `downloads/` fold it into `compressionEnabled` (setting on and title not marked, an episode or
+  season reading its series').
 - **`shows/`** (`showPage`/`findPage` since `117`, same shape as `movies/`'s) — `ShowsService`, `MoviesService`'s structural twin for registration, hydration and
   catalog refresh — **deliberately not factored into a shared base class** for those (see
   `006-media-search/spec.md` § Out of Scope). Since `088-acquisition-path-unification`, the one

@@ -831,7 +831,7 @@ The full vocabulary, by owner:
 | `api` — uploads (GraphQL) | `error.upload.target_ambiguous` |
 | `api` — uploads (REST) | `error.upload.ticket_expired`, `error.upload.ticket_wrong_movie`, `error.upload.ticket_wrong_episode`, `error.upload.metadata_incomplete` |
 | `api` — DTO validation | `error.validation.setting_key_required`, `error.validation.setting_value_required`, `error.validation.user_id_required`, `error.validation.login_username_required`, `error.validation.login_password_required`, `error.validation.user_name_required`, `error.validation.username_min_length`, `error.validation.password_min_length` |
-| `worker` — encode pipeline | `error.encode.no_video_stream`, `error.encode.no_original_audio`, `error.encode.original_audio_undetermined` (`{iso3}`, `122`), `error.encode.no_allowed_audio` (`{languages}`, `137`: the per-title switch allowed a missing original, and no audio track is in any allowed language either), `error.encode.probe_failed`, `error.encode.ffmpeg_failed`, `error.encode.no_output`, `error.encode.mkvmerge_failed`, `error.encode.episode_numbers_missing`, `error.encode.unknown_driver`, `error.encode.move_failed` (`032-optional-compression`, the passthrough path used when compression is off), `error.encode.disc_remux_failed` (`{code}`, `{stderr}`; `mkvmerge` could not assemble a Blu-ray playlist into an MKV — `100-bluray-disc-remux`), `error.source.disc_playlist_ambiguous` (`{playlists}`; reported through `sourceScanFailed` when two playlists tie for the main film — `100-bluray-disc-remux`), `error.encode.unexpected` (catch-all for a non-`KeyedError` throw — `encodeFailed`'s `errorKey` is required, so a failure never reports with no key) |
+| `worker` — encode pipeline | `error.encode.no_video_stream`, `error.encode.no_original_audio`, `error.encode.original_audio_undetermined` (`{iso3}`, `122`), `error.encode.no_allowed_audio` (`{languages}`, `137`: the per-title switch allowed a missing original, and no audio track is in any allowed language either), `error.encode.probe_failed`, `error.encode.ffmpeg_failed`, `error.encode.no_output`, `error.encode.mkvmerge_failed`, `error.encode.episode_numbers_missing`, `error.encode.unknown_driver`, `error.encode.output_invalid` (`{detail}`, `177`), `error.encode.move_failed` (`032-optional-compression`, the passthrough path used when compression is off), `error.encode.disc_remux_failed` (`{code}`, `{stderr}`; `mkvmerge` could not assemble a Blu-ray playlist into an MKV — `100-bluray-disc-remux`), `error.source.disc_playlist_ambiguous` (`{playlists}`; reported through `sourceScanFailed` when two playlists tie for the main film — `100-bluray-disc-remux`), `error.encode.unexpected` (catch-all for a non-`KeyedError` throw — `encodeFailed`'s `errorKey` is required, so a failure never reports with no key) |
 | `worker` — reused from `api` | `error.processJob.not_found`, `error.source.no_target`, `error.source.no_download_path` |
 
 **Locale resolution never crosses the GraphQL boundary as a header or argument.** `web` resolves
@@ -5521,3 +5521,27 @@ type Mutation {
 | sides differ by more than 5 px | `error.music.cover_not_square` | `width`, `height` |
 | shorter side under 150 px | `error.music.cover_too_small` | `side` |
 
+### Encode safety and "do not re-encode" (`177-encode-safety`)
+
+```graphql
+type Movie {
+  skipEncode: Boolean!
+}
+
+type Show {
+  skipEncode: Boolean!
+}
+
+type Mutation {
+  setMovieSkipEncode(movieId: Int!, skipEncode: Boolean!): Movie!
+  setShowSkipEncode(showId: Int!, skipEncode: Boolean!): Show!
+}
+```
+
+- Both mutations are owner-only. Refusals: `error.movie.not_found`, `error.show.not_available` and the
+  disabled-type error, as for `setMovieGrainMode`/`setShowGrainMode`.
+- `EncodeJobDetails.compressionEnabled` and `Download.compressionEnabled` keep their names and types
+  but now mean "the installation setting is on **and** the title is not marked" (an episode reads its
+  series' mark). Both are resolved at query time. Music rows are unchanged.
+- `worker` reports a rejected output through `encodeFailed` with `error.encode.output_invalid`
+  (`{detail}`, technical English). `api` stores it like any other encode failure.

@@ -73,6 +73,21 @@ export async function readTrackEnds(
   if (!Number.isFinite(duration)) throw new Error('no readable container duration');
 
   const from = Math.max(0, duration - STREAM_END_TRIM_WINDOW_SECONDS);
+  const all = await readPacketEnds(input, from, signal);
+  const wanted = new Map<number, number>();
+  for (const index of streamIndices) {
+    const end = all.get(index);
+    if (end !== undefined) wanted.set(index, end);
+  }
+  return wanted;
+}
+
+// Spec 177, REQ-3
+export async function readPacketEnds(
+  input: string,
+  from: number,
+  signal: AbortSignal,
+): Promise<Map<number, number>> {
   const result = await runFfmpegCapture(
     [
       '-v',
@@ -90,13 +105,7 @@ export async function readTrackEnds(
   );
   if (result.code !== 0) throw new Error(`ffprobe exited with ${result.code}`);
 
-  const all = parsePacketEnds(result.stdout ?? '');
-  const wanted = new Map<number, number>();
-  for (const index of streamIndices) {
-    const end = all.get(index);
-    if (end !== undefined) wanted.set(index, end);
-  }
-  return wanted;
+  return parsePacketEnds(result.stdout ?? '');
 }
 
 function show(value: number | undefined): string {

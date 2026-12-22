@@ -170,7 +170,8 @@
       "episode_numbers_missing": "Episode has no season/episode number: cannot build the output path",
       "unknown_driver": "Unknown ENCODE_DRIVER: {driver}",
       "unexpected": "Unexpected encode failure: {detail}",
-      "disc_remux_failed": "Could not assemble the MKV from the Blu-ray (code {code}): {stderr}"
+      "disc_remux_failed": "Could not assemble the MKV from the Blu-ray (code {code}): {stderr}",
+      "output_invalid": "The encoded file does not match its source and was discarded: {detail}"
     },
     "show": {
       "not_available": "Resource not available for this user"
@@ -660,6 +661,10 @@
       "label": "Download automatically",
       "hint": "Manual search still works either way."
     },
+    "skipEncode": {
+      "label": "Do not re-encode",
+      "hint": "The file is kept as downloaded. This does not change what is already in the library."
+    },
     "card": {
       "noPoster": "No Poster",
       "typeMovie": "MOVIE",
@@ -869,6 +874,7 @@
   "downloads": {
     "panel": {
       "noOriginalAudioHint": "You can allow encoding without the original audio from “Change” in the title's languages.",
+      "outputInvalidHint": "You can retry, or mark the title “Do not re-encode” and retry to keep the original.",
       "title": "Downloads",
       "filterCompleted": "Completed",
       "filterWorking": "Working",

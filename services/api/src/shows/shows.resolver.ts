@@ -279,6 +279,20 @@ export class ShowsResolver {
     return this.showsService.setGrainMode(showId, grainMode);
   }
 
+  @Mutation(() => Show, { name: 'setShowSkipEncode' })
+  async setShowSkipEncode(
+    @Args('showId', { type: () => Int }) showId: number,
+    @Args('skipEncode', { type: () => Boolean }) skipEncode: boolean,
+    @CurrentUser() principal: AuthPrincipal,
+  ) {
+    // Spec 177, REQ-11
+    await this.mediaCapabilitiesService.assertEnabled(MEDIA_TYPE.SHOW);
+    const userId = principal.type === 'user' ? principal.id : '';
+    const show = await this.showsService.findOneFromDb(showId, userId);
+    if (!show) throw i18nError.notFound(ERROR_KEYS.SHOW_NOT_AVAILABLE);
+    return this.showsService.setSkipEncode(showId, skipEncode);
+  }
+
   @Mutation(() => TitleRemoval, {
     name: 'removeShow',
     description:

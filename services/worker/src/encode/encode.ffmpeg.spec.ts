@@ -13,12 +13,18 @@ const m = vi.hoisted(() => ({
   buildFfmpegCommand: vi.fn(),
   runFfmpeg: vi.fn(),
   resolveFilmGrain: vi.fn(),
+  resolveDubTrim: vi.fn(),
+  verifyOutput: vi.fn(),
 }));
 
 vi.mock('../ffmpeg/metadata', () => ({ getMetadata: m.getMetadata }));
 vi.mock('./audio-language', () => ({ resolveAudioLanguages: m.resolveAudioLanguages }));
 vi.mock('./grain-mode', () => ({ resolveFilmGrain: m.resolveFilmGrain }));
-vi.mock('./dub-trim', () => ({ resolveDubTrim: vi.fn().mockResolvedValue(null) }));
+vi.mock('./dub-trim', () => ({ resolveDubTrim: m.resolveDubTrim }));
+vi.mock('./verify-output', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./verify-output')>()),
+  verifyOutput: m.verifyOutput,
+}));
 vi.mock('./subtitle-prune', () => ({ resolveSubtitlePruning: m.resolveSubtitlePruning }));
 vi.mock('./audio-variant', () => ({ resolveAudioVariants: m.resolveAudioVariants }));
 vi.mock('./stream-end-trim', () => ({ resolveStreamEndTrim: m.resolveStreamEndTrim }));
@@ -33,6 +39,7 @@ describe('encodeFfmpeg audio variants', () => {
     m.getMetadata.mockResolvedValue({ metadata: { format: { duration: '100' }, streams: [] }, raw: '{}' });
     m.resolveAudioLanguages.mockImplementation(async (_d: any, _i: string, metadata: any) => ({ metadata, undetermined: [] }));
     m.resolveFilmGrain.mockResolvedValue({ filmGrain: false });
+    m.resolveDubTrim.mockResolvedValue(null);
     m.resolveStreamEndTrim.mockResolvedValue(null);
     m.resolveSubtitlePruning.mockResolvedValue({ drops: new Set<number>(), variants: new Map<number, string>() });
     m.buildFfmpegCommand.mockReturnValue(['-i', 'x']);
@@ -108,6 +115,27 @@ describe('encodeFfmpeg audio variants', () => {
     expect(languages(m.buildFfmpegCommand.mock.calls[0][2])).toEqual(['spa', 'spa']);
     expect(onProbe).toHaveBeenCalledWith('/d/a.mkv', '{"raw":true}');
     expect(languages(probed)).toEqual(['lat', 'lat']);
+  });
+
+  // Spec 177, REQ-1
+  it('passes a verify that checks the finished file with the smaller of the two cuts', async () => {
+    m.resolveAudioVariants.mockResolvedValue({ tags: new Map(), duplicates: new Set<number>() });
+    m.resolveDubTrim.mockResolvedValue(80);
+    m.resolveStreamEndTrim.mockResolvedValue(60);
+    const signal = new AbortController().signal;
+
+    await encodeFfmpeg('/d/a.mkv', '/o/a.mkv', {} as any, async () => {}, async () => {}, signal);
+    const verify = m.runFfmpeg.mock.calls[0][8] as (path: string) => Promise<void>;
+    await verify('/o/a.part.mkv');
+
+    expect(m.verifyOutput).toHaveBeenCalledWith({
+      source: '/d/a.mkv',
+      output: '/o/a.part.mkv',
+      metadata: expect.anything(),
+      args: ['-i', 'x'],
+      cut: 60,
+      signal,
+    });
   });
 
   // Spec 123, REQ-4 REQ-5 REQ-6
