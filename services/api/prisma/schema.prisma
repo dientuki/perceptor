@@ -457,6 +457,8 @@ model Movie {
   isShort          Boolean     @default(false)
   // Spec 092, NFR-2: default covers every existing row, no backfill needed.
   grainMode        GrainMode   @default(INHERIT)
+  // Spec 177, REQ-11 NFR-6
+  skipEncode       Boolean     @default(false)
   // Spec 121, REQ-11
   imdbId           String?     @db.VarChar(20)
   imdbIdCheckedAt  DateTime?
@@ -513,6 +515,8 @@ model Show {
   contentKind           ContentKind @default(LIVE_ACTION)
   // Spec 092, NFR-2: default covers every existing row, no backfill needed.
   grainMode             GrainMode   @default(INHERIT)
+  // Spec 177, REQ-11 NFR-6
+  skipEncode            Boolean     @default(false)
   // Spec 121, REQ-11
   imdbId                String?     @db.VarChar(20)
   imdbIdCheckedAt       DateTime?
@@ -564,6 +568,9 @@ model Episode {
   // Spec 089, REQ-4: the configured media server was observed holding this episode.
   // Same meaning as Movie.mediaServerPresentAt. Not exposed on any GraphQL type.
   mediaServerPresentAt DateTime?
+
+  // Spec 073, REQ-14
+  lastAutoSearchAt DateTime?
 
   sourceFiles  SourceFile[]
   mediaSources MediaSource[] // Pedidos de capítulo suelto (S1)

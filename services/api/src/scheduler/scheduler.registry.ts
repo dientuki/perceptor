@@ -19,6 +19,8 @@ export interface ScheduledTaskDefinition {
   mediaType?: MediaType;
   // Spec 145, REQ-2
   requiresMusic?: boolean;
+  // Spec 035, REQ-12
+  catchUpOnBoot?: boolean;
 }
 
 /**
@@ -29,8 +31,6 @@ export interface ScheduledTaskDefinition {
 export interface ScheduledTaskHandler {
   run(): Promise<{ itemsProcessed: number }>;
 }
-
-export const AUTO_ACQUIRE_EPISODES_SINCE_KEY = 'auto_acquire_episodes_since';
 
 /** Derives the Settings key that holds a task's enabled flag from its id. */
 export function scheduleEnabledSettingKey(taskId: string): string {
@@ -66,12 +66,14 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskDefinition[] = [
     defaultCron: '0 3 * * *',
     handler: AcquireEpisodesTask,
     mediaType: 'show',
+    catchUpOnBoot: true,
   },
   {
     id: 'acquire_movies',
     defaultCron: '0 2 * * *',
     handler: AcquireMoviesTask,
     mediaType: 'movie',
+    catchUpOnBoot: true,
   },
   {
     id: 'import_lists',

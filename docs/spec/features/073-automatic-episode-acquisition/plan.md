@@ -1,7 +1,7 @@
 ---
 title: Automatic Episode Acquisition — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-09-26
+spec_version: 0.2.0
+last_updated: 2026-12-22
 status: Implemented
 ---
 
@@ -148,3 +148,67 @@ Manual pass, on a dev stack with at least one registered series:
    the Scheduling tab; start it again and confirm the next run attaches normally (AC-6).
 7. An episode with a live source, and an episode whose season has a pack in flight, are both
    skipped (AC-8).
+
+## Amendment 0.2.0 — complete the series, then follow it
+
+Covers REQ-8, REQ-14, REQ-15, NFR-1, NFR-4 and AC-12 to AC-16. The sections above describe 0.1.0;
+where they mention the cutoff, this section wins.
+
+### Approach
+
+The sweep stays one scheduled task with the same search, ranking and attach. Two things change: the
+selection loses its lower date bound, and the 20 episodes of a run are picked by a pure ordering
+function instead of `orderBy releaseDate`. The function sorts the already filtered `MISSING` rows
+into REQ-14's three groups. One nullable column, `Episode.lastAutoSearchAt`, feeds it.
+
+The cutoff is deleted, not disabled: the constant, the stamping method, its call in
+`updateSettings` and the seed row all go (Article X).
+
+`web` drops one condition around the existing switch.
+
+### Order of Work
+
+| Step | Service | Why |
+| :-- | :-- | :-- |
+| 1 | `api` | Migration, ordering, removal of the cutoff |
+| 1 | `web` | In parallel: it depends on nothing new, `Show.autoAcquire` already exists |
+| 2 | docs | `services/api/CLAUDE.md`, the root `CLAUDE.md`, a pointer from `109` REQ-17 to REQ-15 |
+
+This amendment lands before `035` 0.2.0 and `176`, which build on the task it leaves.
+
+### Contract Freeze
+
+No SDL change. `lastAutoSearchAt` is **not** exposed on any GraphQL type. A film keeps hiding the
+switch when `COMPLETED`; only `Show.tsx` changes.
+
+### Migrations
+
+1. `episode_last_auto_search_at` — adds a nullable `lastAutoSearchAt` to `episodes`. No backfill:
+   `NULL` means "never searched".
+
+Reversible: dropping the column loses only the retry order.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| A search that failed is stamped | Prowlarr is down one night and 20 episodes go to the back of the queue as if searched | Stamp only after the search returned, whatever it returned; test |
+| A search that found nothing is not stamped | The same 20 episodes are searched every night and the rest never are, with a green `SUCCESS` | Stamp before looking at the candidate; test (AC-15) |
+| Backlog ahead of new episodes | An old series delays a new episode for days, no error | Group 1 of REQ-14; test (AC-14) |
+| On upgrade, a series already switched on starts downloading its history | Unexpected downloads, at most 20 episodes per night | Intended by REQ-8; say so in the release notes |
+| An episode whose only source ended in `ERROR` derives `MISSING` | It is searched again on later runs | Unchanged from 0.1.0; REQ-14's third group now makes it wait its turn |
+
+### Verification
+
+```bash
+bin/npm api run prisma:migrate
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/cli web npx --no -- tsc --noEmit
+bin/npm web run lint
+bin/comments api
+```
+
+These need the dev stack up, and the `ptor` install currently holds its ports. AC-12 to AC-15 are
+real acquisitions, and the dev stack shares the production library for films and series, so they are
+the owner's call. AC-16 is safe: open a `COMPLETED` series, turn the switch on, reload.

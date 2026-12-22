@@ -1,5 +1,6 @@
 import { hasPossession } from '@/pipeline-status/pipeline-status';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { AutoAcquireQueueService } from '@/auto-acquire/auto-acquire-queue.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -83,6 +84,8 @@ const ANIMATION_GENRE_ID = 16;
 
 @Injectable()
 export class MoviesService implements MediaTypeService {
+  private readonly logger = new Logger(MoviesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
@@ -95,6 +98,7 @@ export class MoviesService implements MediaTypeService {
     private readonly attachSource: AttachSourceService,
     private readonly catalogSearch: CatalogSearchService,
     private readonly imdbIds: ImdbIdsService,
+    private readonly autoAcquireQueue: AutoAcquireQueueService,
   ) {}
 
   async create(createMovieDto: CreateMovieDto) {
@@ -357,11 +361,36 @@ export class MoviesService implements MediaTypeService {
     movieId: number,
     autoAcquire: boolean,
   ): Promise<boolean> {
-    await this.prisma.userMovie.update({
-      where: { userId_movieId: { userId, movieId } },
+    const { count } = await this.prisma.userMovie.updateMany({
+      where: { userId, movieId, autoAcquire: !autoAcquire },
       data: { autoAcquire },
     });
+
+    // Spec 176, REQ-2 NFR-4
+    if (count > 0) {
+      void this.syncAutoSearch(movieId, autoAcquire).catch((err) => {
+        this.logger.warn(
+          `Could not update the pending search of movie ${movieId}: ${String(err)}`,
+        );
+      });
+    }
     return autoAcquire;
+  }
+
+  // Spec 176, REQ-1 REQ-3
+  private async syncAutoSearch(
+    movieId: number,
+    autoAcquire: boolean,
+  ): Promise<void> {
+    if (autoAcquire) {
+      await this.autoAcquireQueue.schedule('movie', movieId);
+      return;
+    }
+
+    const stillOn = await this.prisma.userMovie.count({
+      where: { movieId, autoAcquire: true },
+    });
+    if (stillOn === 0) await this.autoAcquireQueue.cancel('movie', movieId);
   }
 
   // 067-title-removal: how many OTHER users hold this film. Advisory for the
@@ -541,6 +570,22 @@ export class MoviesService implements MediaTypeService {
     const updated = await this.prisma.movie.update({
       where: { id },
       data: { grainMode },
+      include: {
+        mediaSources: true,
+        processJobs: true,
+      },
+    });
+    return this.withDerivedStatus(updated);
+  }
+
+  // Spec 177, REQ-11
+  async setSkipEncode(id: number, userId: string, skipEncode: boolean) {
+    const movie = await this.findOneFromDb(id, userId);
+    if (!movie) throw i18nError.notFound(ERROR_KEYS.MOVIE_NOT_FOUND, { id });
+
+    const updated = await this.prisma.movie.update({
+      where: { id },
+      data: { skipEncode },
       include: {
         mediaSources: true,
         processJobs: true,

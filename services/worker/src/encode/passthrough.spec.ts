@@ -8,7 +8,8 @@ import { join } from 'node:path';
 // importOriginal gives passthrough.ts a rename it actually imports, wired to
 // a hoisted, per-test-controllable stub — every other node:fs/promises call
 // still goes to the real implementation.
-const { forceNextRenameExdev, renameCallCount } = vi.hoisted(() => ({
+const { forceNextRenameExdev, renameCallCount, truncateNextCopy } = vi.hoisted(() => ({
+  truncateNextCopy: { value: false },
   forceNextRenameExdev: { value: false },
   renameCallCount: { value: 0 },
 }));
@@ -17,6 +18,13 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
   return {
     ...actual,
+    copyFile: async (...args: Parameters<typeof actual.copyFile>) => {
+      await actual.copyFile(...args);
+      if (truncateNextCopy.value) {
+        truncateNextCopy.value = false;
+        await actual.truncate(args[1], 3);
+      }
+    },
     rename: async (...args: Parameters<typeof actual.rename>) => {
       renameCallCount.value++;
       if (forceNextRenameExdev.value) {
@@ -183,6 +191,24 @@ describe('passthrough', () => {
     expect(renameCallCount.value).toBe(2);
     expect(await readFile(output, 'utf8')).toBe(content);
     expect(await fileExists(input)).toBe(false);
+    expect(await fileExists(join(baseDir, 'dest.part.mkv'))).toBe(false);
+  });
+
+  // Spec 177, REQ-17
+  it('keeps the input and leaves nothing at the destination when the copy has a different size', async () => {
+    const input = join(baseDir, 'source.mkv');
+    const output = join(baseDir, 'dest.mkv');
+    await writeFile(input, 'cross device content');
+
+    forceNextRenameExdev.value = true;
+    truncateNextCopy.value = true;
+
+    await expect(
+      passthrough(input, output, {} as never, async () => {}, noopProbe, neverAborted),
+    ).rejects.toMatchObject({ key: ERROR_ENCODE_MOVE_FAILED });
+
+    expect(await readFile(input, 'utf8')).toBe('cross device content');
+    expect(await fileExists(output)).toBe(false);
     expect(await fileExists(join(baseDir, 'dest.part.mkv'))).toBe(false);
   });
 });

@@ -59,6 +59,12 @@ export class Movie {
   @Field(() => GrainMode)
   grainMode: GrainMode;
 
+  @Field({
+    description:
+      'True when this film is filed without re-encoding (177 REQ-11).',
+  })
+  skipEncode: boolean;
+
   @Field()
   status: string;
 

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
+import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MusicRegistrationService } from '@/music/music-registration.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
@@ -61,6 +62,7 @@ export class PlaylistRunService implements OnApplicationBootstrap {
     musicBrainz: MusicBrainzClient,
     registration: MusicRegistrationService,
     acquisition: MusicAcquisitionService,
+    private readonly capabilities: MediaCapabilitiesService,
     @Optional() resolver?: PlaylistTrackResolver,
   ) {
     this.resolver =
@@ -266,6 +268,8 @@ export class PlaylistRunService implements OnApplicationBootstrap {
   ): Promise<EntryOutcome> {
     const key = entryKeyOf(entry);
     if (key === null) return 'skipped';
+    // Spec 129, REQ-13 REQ-18
+    await this.capabilities.assertMusicEnabled();
     const shared = await this.resolver.sharedMatch(key);
 
     // Spec 129, REQ-10b

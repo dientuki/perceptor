@@ -37,6 +37,7 @@ describe('YouTube album link', () => {
   let links: YoutubeLinkService;
   let reads: YoutubePlaylistReadService;
   let acquire: jest.SpyInstance;
+  let importYoutube: jest.Mock;
 
   const VIDEOS = ['vid00000001', '', 'vid00000003'];
   const entries = VIDEOS.map((videoId, index) => ({
@@ -100,10 +101,13 @@ describe('YouTube album link', () => {
         tracks: [1, 2, 3].map((position) => ({
           discNumber: 1,
           position,
+          title: `Song ${position}`,
+          artistCredit: 'Gustavo Cerati',
           durationMs: 180_000,
         })),
       }),
     };
+    importYoutube = jest.fn().mockResolvedValue({ id: 9 });
     acquire = jest.spyOn(h.acquisition, 'acquireTracks');
     reads = new YoutubePlaylistReadService(
       h.prisma as unknown as PrismaService,
@@ -116,7 +120,7 @@ describe('YouTube album link', () => {
     links = new YoutubeLinkService(
       h.prisma as unknown as PrismaService,
       { assertMusicEnabled: jest.fn() } as unknown as MediaCapabilitiesService,
-      {} as MusicPlaylistsService,
+      { importYoutube } as unknown as MusicPlaylistsService,
       reads,
       new YoutubeAlbumRegistrar(
         h.prisma as unknown as PrismaService,
@@ -204,6 +208,100 @@ describe('YouTube album link', () => {
 
     expect(second.albumImport!.id).toBe(first.albumImport!.id);
     expect(h.prisma.rows('youtubePlaylistRead', {})).toHaveLength(1);
+  });
+
+  // Losing asAlbum splits a compilation into one album per song and reports nothing.
+  describe('a playlist link declared as a record', () => {
+    const longer = entries.map((entry, index) => ({
+      ...entry,
+      videoId: `vid0000000${index + 1}`,
+      durationMs: 240_000,
+    }));
+    const list = report({
+      title: 'Amor Amarillo',
+      albumTitle: null,
+      albumArtist: null,
+      entries: longer,
+    });
+
+    it('registers one album despite video-length durations and stores no playlist', async () => {
+      const { kind, albumImport } = await links.import(
+        album('PLrecord'),
+        OWNER,
+        true,
+      );
+      await reads.report(albumImport!.id, list);
+
+      expect(kind).toBe('ALBUM');
+      expect(importYoutube).not.toHaveBeenCalled();
+      expect(registration.registerAppleCollection).toHaveBeenCalledTimes(1);
+      expect(
+        h.prisma.rows('youtubePlaylistRead', { id: albumImport!.id })[0].state,
+      ).toBe('DONE');
+      expect(h.prisma.rows('musicTrackDownload', {})).toHaveLength(0);
+    });
+
+    it('pins a reordered list by title', async () => {
+      const { albumImport } = await links.import(
+        album('PLrecord'),
+        OWNER,
+        true,
+      );
+      const swapped = [entries[2], entries[0]].map((entry, index) => ({
+        ...entry,
+        position: index + 1,
+      }));
+      const middle = { ...entries[1], videoId: 'vid00000002', position: 3 };
+      await reads.report(albumImport!.id, {
+        ...list,
+        entries: [...swapped, middle],
+      });
+
+      expect(albumTracks().map((track) => track.youtubeVideoId)).toEqual([
+        'vid00000001',
+        'vid00000002',
+        'vid00000003',
+      ]);
+    });
+
+    it('refuses a catalog album the list covers too little of', async () => {
+      const { albumImport } = await links.import(
+        album('PLrecord'),
+        OWNER,
+        true,
+      );
+      await reads.report(albumImport!.id, {
+        ...list,
+        entries: longer.slice(0, 2),
+      });
+
+      expect(registration.registerAppleCollection).not.toHaveBeenCalled();
+      expect(
+        h.prisma.rows('youtubePlaylistRead', { id: albumImport!.id })[0],
+      ).toMatchObject({
+        state: 'FAILED',
+        errorParams: { artist: 'Gustavo Cerati', name: 'Amor Amarillo' },
+      });
+    });
+
+    it('stays a playlist when it is not declared', async () => {
+      const { kind } = await links.import(album('PLrecord'), OWNER);
+
+      expect(kind).toBe('PLAYLIST');
+      expect(importYoutube).toHaveBeenCalledWith('PLrecord', OWNER);
+    });
+  });
+
+  it('still refuses an album link whose durations do not fit', async () => {
+    const { albumImport } = await links.import(album('OLAK5uy_x'), OWNER);
+    await reads.report(
+      albumImport!.id,
+      report({
+        entries: entries.map((entry) => ({ ...entry, durationMs: 240_000 })),
+      }),
+    );
+
+    expect(registration.registerAppleCollection).not.toHaveBeenCalled();
   });
 
   it("lists only the caller's READING and FAILED imports, and dismissing cancels one", async () => {

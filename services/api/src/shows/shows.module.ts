@@ -9,6 +9,7 @@ import { MediaCapabilitiesModule } from '@/media/media-capabilities.module';
 import { DownloadsModule } from '@/downloads/downloads.module';
 import { CatalogSearchModule } from '@/media/catalog-search.module';
 import { ImdbIdsModule } from '@/imdb-ids/imdb-ids.module';
+import { AutoAcquireQueueModule } from '@/auto-acquire/auto-acquire-queue.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ImdbIdsModule } from '@/imdb-ids/imdb-ids.module';
     DownloadsModule,
     CatalogSearchModule,
     ImdbIdsModule,
+    AutoAcquireQueueModule,
   ],
   providers: [ShowsResolver, ShowsService],
   exports: [ShowsService],

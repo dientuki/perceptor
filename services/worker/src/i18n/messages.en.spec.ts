@@ -43,6 +43,7 @@ const KNOWN_PARAMS: Record<string, Record<string, string | number>> = {
   [errorKeys.ERROR_ENCODE_PROBE_FAILED]: { filePath: '/tmp/movie.mkv', detail: 'ffprobe crashed' },
   [errorKeys.ERROR_ENCODE_FFMPEG_FAILED]: { code: 1, stderr: 'tail of stderr' },
   [errorKeys.ERROR_ENCODE_NO_OUTPUT]: { path: '/library/movies/movie.mkv' },
+  [errorKeys.ERROR_ENCODE_OUTPUT_INVALID]: { detail: 'expected 2 audio tracks, found 1' },
   [errorKeys.ERROR_ENCODE_MKVMERGE_FAILED]: { code: 2, stderr: 'mkvmerge tail' },
   [errorKeys.ERROR_ENCODE_MOVE_FAILED]: { detail: 'EACCES: permission denied' },
   [errorKeys.ERROR_ENCODE_DISCARDED]: {},

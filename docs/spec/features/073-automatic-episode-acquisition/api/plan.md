@@ -1,7 +1,7 @@
 ---
 title: Automatic Episode Acquisition — api slice
 service: api
-last_updated: 2026-09-26
+last_updated: 2026-12-22
 status: Implemented
 ---
 
@@ -219,3 +219,67 @@ git diff services/api/src/schema.gql
 0 typecheck errors; the suite green with the new cases; `git status --short services/api/prisma`
 shows **only** a modified `prisma/seeds/settings.ts` and no migration directory (NFR-4); the
 `schema.gql` diff matches `../spec.md` § GraphQL Contract Delta exactly.
+
+## Amendment 0.2.0
+
+Read `../spec.md` (REQ-7 to REQ-9, REQ-14, NFR-1, NFR-4) and the amendment in `../plan.md`. You do
+not touch `services/web/`.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `prisma/schema.prisma` + migration `episode_last_auto_search_at` | Modified / New | `Episode.lastAutoSearchAt DateTime?` |
+| `prisma/seeds/settings.ts` | Modified | Drop the `auto_acquire_episodes_since` row |
+| `src/scheduler/tasks/episode-order.ts` | New | Pure `orderForAutoSearch(rows, now)` |
+| `src/scheduler/tasks/episode-order.spec.ts` | New | See Tests |
+| `src/scheduler/tasks/acquire-episodes.task.ts` | Modified | No cutoff, new order, stamp |
+| `src/scheduler/tasks/acquire-episodes.task.spec.ts` | Modified | Cutoff tests go, new ones in |
+| `src/scheduler/scheduler.registry.ts` | Modified | Drop `AUTO_ACQUIRE_EPISODES_SINCE_KEY` |
+| `src/scheduler/scheduler.service.ts` | Modified | Drop `stampAcquireEpisodesCutoff` |
+| `src/settings/settings.resolver.ts` and its spec | Modified | Drop the off-to-on stamping and its tests |
+
+### Existing code to reuse
+
+- `deriveEpisodeStatus` stays the authority for `MISSING`, evaluated on live rows. Do not replace it
+  with the stored `Episode.status`: a stale value would download twice (`089`).
+- `startOfUtcDay` from `tasks/acquisition-window.ts` for the 14-day bound.
+- `RankingContextService.forShowOwners`, `IndexerService.searchRanked` and
+  `EpisodesService.addTorrentToEpisode` are called exactly as today, with `force: false`.
+
+### Steps
+
+1. Add the column and generate the migration with `bin/npm api run prisma:migrate`.
+2. Write `orderForAutoSearch`. Group 1: `releaseDate` on or after `startOfUtcDay(now)` minus
+   14 days, oldest first. Group 2: `lastAutoSearchAt` null, oldest `releaseDate` first. Group 3: the
+   rest, oldest `lastAutoSearchAt` first. Ties break by season number, episode number, then `id`:
+   whole seasons can share one air date.
+3. In the task, drop `readOrStampCutoff` and `gte`. Add `filePath: null` and
+   `mediaServerPresentAt: null` to the `where`: an episode with either never derives `MISSING`, and
+   without the lower bound the query would load every completed series with its relations.
+4. Filter by derived status, then order, then `slice(0, MAX_EPISODES_PER_RUN)`.
+5. Write `lastAutoSearchAt` once `searchRanked` has returned and before looking at the candidate. A
+   search that throws is not stamped; an attach that throws is.
+6. Remove the cutoff everywhere the table lists. Leave the stored Settings row of an existing
+   install alone.
+
+### Tests
+
+- `episode-order.spec.ts` — defends against an order that starves episodes with no error: a new
+  episode goes ahead of a 100-episode backlog; never searched before already searched; searched
+  longest ago first; one shared air date still gives `E01` before `E02`; the 14-day edge.
+- `acquire-episodes.task.spec.ts` — an episode from 2018 is selected; a search with no candidate is
+  stamped; a search that throws is not; an attach that throws is; 20 dead episodes on one run leave
+  the 21st to the next. Keep the grace, cap, in-flight and opted-in cases.
+- `settings.resolver.spec.ts` — remove the stamping cases; none replaces them.
+
+### Done when
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/comments api
+```
+
+`grep -rniE "acquire_episodes_since|AcquireEpisodesCutoff" services/api/src services/api/prisma/seeds`
+returns nothing, and `schema.gql` has no diff from this amendment.

@@ -307,6 +307,42 @@ export class MusicPlaylistsService {
     return this.syncOwned(playlist);
   }
 
+  // Spec 129, REQ-18 AC-27 AC-28
+  async download(id: number, userId: string): Promise<MusicPlaylistView> {
+    await this.capabilities.assertMusicEnabled();
+    const playlist = await this.findPlaylist({ id, userId });
+    if (!playlist) throw notAvailable();
+    const entries = await this.prisma.userMusicPlaylistEntry.findMany({
+      where: { playlistId: id },
+      orderBy: { position: 'asc' },
+    });
+    const context = await this.context(userId, entries);
+    const byTrack = new Map<number, EntryKey[]>();
+    for (const entry of entries) {
+      const key = entryKeyOf(entry);
+      const match = key && context.matches.get(entryKeyString(key));
+      const track = match && context.tracks.get(match.trackId);
+      if (!key || !track || !context.ownedAlbumIds.has(track.albumId)) continue;
+      byTrack.set(track.id, [...(byTrack.get(track.id) ?? []), key]);
+    }
+    for (const [trackId, keys] of byTrack) {
+      let errorKey: string | null = null;
+      try {
+        await this.acquisition.acquireTrack(trackId, userId);
+      } catch (error) {
+        errorKey = errorKeyOf(error);
+        if (errorKey === null || errorKey === ERROR_KEYS.MEDIA_TYPE_DISABLED)
+          throw error;
+      }
+      for (const key of keys)
+        await this.prisma.userMusicPlaylistEntry.updateMany({
+          where: { playlistId: id, ...entryWhere(key) },
+          data: { errorKey },
+        });
+    }
+    return this.view(playlist, true);
+  }
+
   // Spec 129, REQ-10 AC-11
   async remove(id: number, userId: string): Promise<boolean> {
     const open = await this.prisma.youtubePlaylistRead.findMany({
@@ -422,24 +458,14 @@ export class MusicPlaylistsService {
       });
     });
 
-    try {
-      // Spec 161, REQ-11
-      if (key.kind === 'youtube')
-        await this.acquisition.pinPlaylistVideo(
-          trackId,
-          key.id,
-          entry.durationMs,
-          'playlist',
-        );
-      await this.acquisition.acquireTrack(trackId, userId);
-    } catch (error) {
-      const errorKey = errorKeyOf(error);
-      if (errorKey === null) throw error;
-      await this.prisma.userMusicPlaylistEntry.updateMany({
-        where: { playlistId, position, ...entryWhere(key) },
-        data: { errorKey },
-      });
-    }
+    // Spec 161, REQ-11
+    if (key.kind === 'youtube')
+      await this.acquisition.pinPlaylistVideo(
+        trackId,
+        key.id,
+        entry.durationMs,
+        'playlist',
+      );
     return this.entryView(entry, userId);
   }
 

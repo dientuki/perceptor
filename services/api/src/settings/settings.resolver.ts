@@ -183,17 +183,6 @@ export class SettingsResolver {
       }
     }
 
-    const acquireEpisodesKey = scheduleEnabledSettingKey('acquire_episodes');
-    const acquireEpisodesTurnedOn = entries.some(
-      (entry) =>
-        entry.key === acquireEpisodesKey &&
-        entry.value === 'true' &&
-        before[acquireEpisodesKey] !== 'true',
-    );
-    if (acquireEpisodesTurnedOn) {
-      await this.schedulerService.stampAcquireEpisodesCutoff();
-    }
-
     // Spec 035, REQ-3
     const scheduleChanged = entries.some(
       (entry) =>

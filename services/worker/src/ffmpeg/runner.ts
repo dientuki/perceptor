@@ -81,6 +81,7 @@ export function runFfmpeg(
   onProgress: (progress: number, speed: number | null) => Promise<void>,
   signal: AbortSignal,
   tags?: () => Promise<{ global: string | null; video: string | null } | null>,
+  verify?: (partPath: string) => Promise<void>,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const finalCmd = `ffmpeg ${args.map((arg) => (arg.includes(' ') ? `"${arg}"` : arg)).join(' ')}`;
@@ -338,6 +339,20 @@ export function runFfmpeg(
           ),
         );
         return;
+      }
+
+      // Spec 177, REQ-1 REQ-6 REQ-10
+      if (verify) {
+        try {
+          await verify(partPath);
+        } catch (err) {
+          settleReject(err instanceof Error ? err : new Error(String(err)));
+          return;
+        }
+        if (cancelled) {
+          settleReject(new EncodeCancelledError());
+          return;
+        }
       }
 
       try {

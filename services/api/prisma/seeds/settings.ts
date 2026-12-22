@@ -122,7 +122,6 @@ export async function seedSettings(prisma: PrismaClient) {
     { key: 'schedule_refresh_episodes_cron', value: '0 6 * * *' },
     { key: 'schedule_acquire_episodes_enabled', value: 'false' },
     { key: 'schedule_acquire_episodes_cron', value: '0 3 * * *' },
-    { key: 'auto_acquire_episodes_since', value: '' },
     { key: 'schedule_acquire_movies_enabled', value: 'false' },
     { key: 'schedule_acquire_movies_cron', value: '0 2 * * *' },
     { key: 'schedule_import_lists_enabled', value: 'false' },

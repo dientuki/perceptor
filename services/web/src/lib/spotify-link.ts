@@ -1,11 +1,11 @@
-const ALBUM_URI = /^spotify:album:[0-9A-Za-z]{22}$/;
-const ALBUM_PATH =
-  /^\/(?:intl-[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*\/)?album\/[0-9A-Za-z]{22}\/?$/;
+const TRACK_URI = /^spotify:track:[0-9A-Za-z]{22}$/;
+const TRACK_PATH =
+  /^\/(?:intl-[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*\/)?track\/[0-9A-Za-z]{22}\/?$/;
 
-// Spec 152, REQ-5 AC-3
-export function isSpotifyAlbumLink(value: string): boolean {
+// Spec 129, REQ-14 REQ-18
+export function isSpotifyTrackLink(value: string): boolean {
   const text = value.trim();
-  if (ALBUM_URI.test(text)) return true;
+  if (TRACK_URI.test(text)) return true;
 
   try {
     const url = new URL(text);
@@ -15,7 +15,7 @@ export function isSpotifyAlbumLink(value: string): boolean {
       !url.username &&
       !url.password &&
       !url.port &&
-      ALBUM_PATH.test(url.pathname)
+      TRACK_PATH.test(url.pathname)
     );
   } catch {
     return false;

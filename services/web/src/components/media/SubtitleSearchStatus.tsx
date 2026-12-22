@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 import { useDateMonthFirst } from "@/context/DateFormatContext";
 import { formatDateTime } from "@/lib/format";
 import { type ErrorTranslator, translateErrorKey } from "@/lib/graphql-error";
@@ -47,6 +48,9 @@ export default function SubtitleSearchStatus({
   const tErrors = useTranslations("errors");
   const locale = useLocale();
   const monthFirst = useDateMonthFirst();
+  // Spec 096, REQ-1
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const fallback = tErrors("network.connectionFailed");
   const reasonOf = (key: string | null) =>
@@ -83,7 +87,7 @@ export default function SubtitleSearchStatus({
         >
           {label("status", search.status)}
         </span>
-        {search.finishedAt && (
+        {search.finishedAt && mounted && (
           <span className="text-gray-500 dark:text-gray-400">
             {t("finishedAt", {
               date: formatDateTime(search.finishedAt, monthFirst),

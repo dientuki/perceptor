@@ -148,7 +148,12 @@ function byLastActivity<T extends { id: number; updatedAt: Date }>(
   return [...sources].sort((a, b) => activity(b) - activity(a) || b.id - a.id);
 }
 
-type OwnedTitle = { id: number; title: string; users: unknown[] };
+type OwnedTitle = {
+  id: number;
+  title: string;
+  users: unknown[];
+  skipEncode: boolean;
+};
 
 type TargetSource = {
   movie?: OwnedTitle | null;
@@ -165,11 +170,16 @@ type Target = {
   showId?: number;
   showTitle?: string;
   owned: boolean;
+  skipEncode: boolean;
 };
 
 function projectTarget(source: TargetSource): Target {
   if (source.movie) {
-    return { label: source.movie.title, owned: source.movie.users.length > 0 };
+    return {
+      label: source.movie.title,
+      owned: source.movie.users.length > 0,
+      skipEncode: source.movie.skipEncode,
+    };
   }
   if (source.episode) {
     const { season } = source.episode;
@@ -178,6 +188,7 @@ function projectTarget(source: TargetSource): Target {
       showId: season.show.id,
       showTitle: season.show.title,
       owned: season.show.users.length > 0,
+      skipEncode: season.show.skipEncode,
     };
   }
   if (source.season) {
@@ -188,9 +199,10 @@ function projectTarget(source: TargetSource): Target {
       showId: show.id,
       showTitle: show.title,
       owned: show.users.length > 0,
+      skipEncode: show.skipEncode,
     };
   }
-  return { label: '', owned: false };
+  return { label: '', owned: false, skipEncode: false };
 }
 
 function targetInclude(userId: string) {
@@ -554,7 +566,8 @@ export class DownloadsService {
       torrentState: live?.rawState,
       downloadProgress: derived.downloadProgress ?? undefined,
       encodeProgress: derived.encodeProgress ?? undefined,
-      compressionEnabled,
+      // Spec 177, REQ-15
+      compressionEnabled: compressionEnabled && !target.skipEncode,
       downloadSpeed: live?.dlspeed,
       encodeSpeed: derived.encodeSpeed ?? undefined,
       lastError: resume.lastError ?? undefined,

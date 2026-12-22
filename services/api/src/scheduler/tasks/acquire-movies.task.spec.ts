@@ -231,4 +231,54 @@ describe('AcquireMoviesTask', () => {
       .mockResolvedValueOnce([]);
     await expect(task.run()).resolves.toEqual({ itemsProcessed: 0 });
   });
+
+  // Spec 176, REQ-4
+  it('narrows the single-film run to that film and keeps the opt-in rule', async () => {
+    prisma.movie.findMany.mockResolvedValue([film(4)]);
+
+    await expect(task.runForMovie(4)).resolves.toEqual({ itemsProcessed: 1 });
+
+    const where = prisma.movie.findMany.mock.calls[0][0].where;
+    expect(where.id).toBe(4);
+    expect(where.users).toEqual({ some: { autoAcquire: true } });
+    expect(movies.addTorrentToMovie.mock.calls.map((c) => c[0])).toEqual([4]);
+  });
+
+  // Spec 176, REQ-4
+  it('searches nothing in the single-film run when the window has not opened', async () => {
+    prisma.movie.findMany.mockResolvedValue([
+      film(4, { digitalReleaseDate: new Date('2026-12-01T00:00:00.000Z') }),
+    ]);
+    await expect(task.runForMovie(4)).resolves.toEqual({ itemsProcessed: 0 });
+    expect(indexer.searchRanked).not.toHaveBeenCalled();
+  });
+
+  // Spec 176, REQ-4
+  it('passes the quality floor of the open window in the single-film run', async () => {
+    prisma.movie.findMany.mockResolvedValue([film(4)]);
+
+    await task.run();
+    await task.runForMovie(4);
+
+    const [swept, single] = indexer.searchRanked.mock.calls;
+    expect(single[1].minSourceRank).toEqual(expect.any(Number));
+    expect(single).toEqual(swept);
+  });
+
+  // Spec 176, NFR-2
+  it('runs a single-film search only after the sweep in progress', async () => {
+    let release!: () => void;
+    prisma.movie.findMany.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve([]))),
+    );
+
+    const sweep = task.run();
+    const single = task.runForMovie(4);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(prisma.movie.findMany).toHaveBeenCalledTimes(1);
+
+    release();
+    await Promise.all([sweep, single]);
+    expect(prisma.movie.findMany).toHaveBeenCalledTimes(2);
+  });
 });

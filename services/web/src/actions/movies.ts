@@ -36,6 +36,8 @@ export interface Movie {
   originalLanguage: string;
   contentKind: ContentKind;
   grainMode: GrainMode;
+  // Spec 177, REQ-11
+  skipEncode?: boolean;
   isShort: boolean;
   // Spec 109, REQ-15
   autoAcquire?: boolean;
@@ -72,6 +74,7 @@ const GET_MOVIE_QUERY = `
       originalLanguage
       contentKind
       grainMode
+      skipEncode
       isShort
       autoAcquire
       status
@@ -210,6 +213,40 @@ export async function setMovieGrainModeAction(
     result = await fetchGraphQL(SET_MOVIE_GRAIN_MODE_MUTATION, {
       movieId,
       grainMode,
+    });
+  } catch (_err) {
+    const t = await getTranslations("errors");
+    return { error: t("network.connectionFailed") };
+  }
+
+  const { errors } = result;
+
+  if (errors && errors.length > 0) {
+    await redirectIfUnauthenticated(errors);
+    return { error: await translateGraphQLError(errors[0]) };
+  }
+
+  return { success: true };
+}
+
+const SET_MOVIE_SKIP_ENCODE_MUTATION = `
+  mutation SetMovieSkipEncode($movieId: Int!, $skipEncode: Boolean!) {
+    setMovieSkipEncode(movieId: $movieId, skipEncode: $skipEncode) {
+      id
+    }
+  }
+`;
+
+// Spec 177, REQ-11
+export async function setMovieSkipEncodeAction(
+  movieId: number,
+  skipEncode: boolean,
+): Promise<{ error: string } | { success: true }> {
+  let result: Awaited<ReturnType<typeof fetchGraphQL>>;
+  try {
+    result = await fetchGraphQL(SET_MOVIE_SKIP_ENCODE_MUTATION, {
+      movieId,
+      skipEncode,
     });
   } catch (_err) {
     const t = await getTranslations("errors");

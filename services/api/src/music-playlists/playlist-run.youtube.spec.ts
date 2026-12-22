@@ -1,5 +1,6 @@
 import { PrismaService } from '@/prisma/prisma.service';
 import { RedisService } from '@/redis/redis.service';
+import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MusicRegistrationService } from '@/music/music-registration.service';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
@@ -65,6 +66,7 @@ describe('PlaylistRunService over a YouTube entry', () => {
       {} as MusicBrainzClient,
       {} as MusicRegistrationService,
       {} as MusicAcquisitionService,
+      { assertMusicEnabled: jest.fn() } as unknown as MediaCapabilitiesService,
       resolver as unknown as PlaylistTrackResolver,
     );
     return { fake, album, playlist, resolver, run };

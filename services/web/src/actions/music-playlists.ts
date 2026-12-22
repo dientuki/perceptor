@@ -130,8 +130,8 @@ const IMPORT_SPOTIFY_LINK_MUTATION = `
 `;
 
 const IMPORT_YOUTUBE_LINK_MUTATION = `
-  mutation ImportYoutubeLink($url: String!) {
-    importYoutubeLink(url: $url) {
+  mutation ImportYoutubeLink($url: String!, $asAlbum: Boolean) {
+    importYoutubeLink(url: $url, asAlbum: $asAlbum) {
       kind
       playlist {
         id
@@ -187,6 +187,14 @@ const SYNC_MUSIC_PLAYLIST_MUTATION = `
     syncMusicPlaylist(id: $id) {
       id
       syncState
+    }
+  }
+`;
+
+const DOWNLOAD_MUSIC_PLAYLIST_MUTATION = `
+  mutation DownloadMusicPlaylist($id: Int!) {
+    downloadMusicPlaylist(id: $id) {
+      id
     }
   }
 `;
@@ -417,13 +425,14 @@ export async function importSpotifyLinkAction(
   return { success: true, href };
 }
 
-// Spec 161, REQ-1 REQ-2 REQ-3
+// Spec 161, REQ-1 REQ-2 REQ-3 REQ-20
 export async function importYoutubeLinkAction(
   url: string,
+  asAlbum: boolean,
 ): Promise<YoutubeLinkImportResult> {
   const result = await runMutation<{ importYoutubeLink: YoutubeLinkImport }>(
     IMPORT_YOUTUBE_LINK_MUTATION,
-    { url },
+    { url, asAlbum },
   );
   if ("error" in result) return narrow(result, YOUTUBE_LINK_ERROR_KEYS);
   const link = result.data.importYoutubeLink;
@@ -514,6 +523,18 @@ export async function syncMusicPlaylistAction(
   if (!playlist) return narrow(await connectionFailed(), SYNC_ERROR_KEYS);
   revalidatePath("/music", "layout");
   return { success: true, syncState: playlist.syncState };
+}
+
+// Spec 129, REQ-18
+export async function downloadMusicPlaylistAction(
+  id: string,
+): Promise<{ success: true } | { error: string }> {
+  const result = await runMutation<{
+    downloadMusicPlaylist: { id: number } | null;
+  }>(DOWNLOAD_MUSIC_PLAYLIST_MUTATION, { id: Number(id) });
+  if ("error" in result) return narrow(result, SYNC_ERROR_KEYS);
+  revalidatePath("/music", "layout");
+  return { success: true };
 }
 
 // Spec 129, REQ-10

@@ -1,7 +1,7 @@
 ---
 title: Scheduled Tasks — api slice
 service: api
-last_updated: 2026-09-02
+last_updated: 2026-12-22
 status: Implemented
 ---
 
@@ -143,3 +143,66 @@ bin/npm api run test
 Both exit 0, `git status services/api/prisma/` shows a modified `schema.prisma` *and* a new
 migration directory, and `bin/cli api cat src/schema.gql` contains the delta exactly as
 `../spec.md` writes it.
+
+## Amendment 0.2.0
+
+Read `../spec.md` REQ-11 to REQ-14 and the amendment in `../plan.md`.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/scheduler/scheduler.registry.ts` | Modified | `catchUpOnBoot?: boolean`, true on the two acquisition tasks |
+| `src/scheduler/scheduler.service.ts` | Modified | Public `isActive(id)` and `isRunning(id)` |
+| `src/scheduler/wait-for-indexer.ts` | New | The bounded wait, shared with `176` |
+| `src/scheduler/scheduler-catch-up.service.ts` | New | `OnApplicationBootstrap` |
+| `src/scheduler/scheduler-catch-up.service.spec.ts` | New | See Tests |
+| `src/scheduler/scheduler.module.ts` | Modified | Register the provider |
+
+### Existing code to reuse
+
+- `SchedulerService.runTask(id, 'cron')` is the only way a task runs. Do not call a handler directly.
+- `IndexerService.status()` (`078`) already turns an unreachable Prowlarr into `reachable: false`.
+- `SchedulerService.isAvailable` (private) holds the media-type rule; `isActive` wraps it together
+  with the `schedule_<id>_enabled` read that `arm()` does.
+- `SchedulerModule` already imports `IndexerModule`. Do not import `SchedulerModule` anywhere new:
+  `settings.module.ts` explains the import cycle that breaks boot.
+
+### Steps
+
+1. Add the registry flag.
+2. Add `isActive(id)` (enabled and available, from a fresh settings map) and `isRunning(id)`.
+3. `waitForIndexer(indexer, { attempts, intervalMs, timeoutMs, signal })`: checks at once, then every
+   minute, 10 minutes in all; each check races 15 s; returns a boolean and never throws. It stops
+   when the signal aborts, so shutdown leaves no timer behind.
+4. `SchedulerCatchUpService.onApplicationBootstrap()` starts the work with `void` and catches
+   everything. Work: collect the flagged tasks that are active and missed; if none, stop without
+   touching the indexer; wait; on failure log one line naming the tasks; otherwise run
+   `acquire_movies` and then `acquire_episodes`, awaiting each, checking active, not running and
+   still missed right before each.
+5. An invalid cron expression means not missed, the same as `arm()` leaving the task disarmed.
+
+`onModuleInit` closes orphaned runs as `FAILED` before this hook runs, so a run cut short by a
+shutdown reads as missed. Keep that order.
+
+### Tests
+
+`scheduler-catch-up.service.spec.ts` — defends against searches that silently never happen, or
+repeat on every restart:
+
+- last `SUCCESS` before the missed occurrence runs once; three missed nights run once;
+- last `SUCCESS` after it runs nothing and never calls the indexer;
+- a later `FAILED` run does not hide a missed one; no run at all counts as missed;
+- a disabled task, a disabled media type and `refresh_movies` are never run;
+- a tick that completes, or is still running, during the wait is not repeated;
+- episodes start only after films finish;
+- an indexer that never answers, or hangs, runs nothing and records nothing;
+- the hook returns before the wait ends.
+
+### Done when
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/comments api
+```

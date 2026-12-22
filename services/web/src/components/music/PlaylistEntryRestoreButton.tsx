@@ -8,10 +8,7 @@ import {
   type MusicPlaylistEntryKey,
   restoreMusicPlaylistEntryAction,
 } from "@/actions/music-playlists";
-import YoutubeNoticeModal from "@/components/music/YoutubeNoticeModal";
 import Button from "@/components/ui/button/Button";
-import { useModal } from "@/hooks/useModal";
-import { hasAcceptedYoutubeNotice } from "@/lib/youtube-notice";
 
 type Props = {
   playlistId: string;
@@ -22,7 +19,7 @@ type Props = {
 const ERROR_CLASS =
   "text-base text-error-500 bg-error-50 dark:bg-error-500/10 p-3 rounded-lg";
 
-// Spec 129, REQ-10b REQ-14 AC-10b
+// Spec 129, REQ-10b AC-10b
 export default function PlaylistEntryRestoreButton({
   playlistId,
   position,
@@ -30,7 +27,6 @@ export default function PlaylistEntryRestoreButton({
 }: Props) {
   const t = useTranslations("music.playlists.entry");
   const router = useRouter();
-  const notice = useModal();
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -56,20 +52,12 @@ export default function PlaylistEntryRestoreButton({
     }
   };
 
-  const handleClick = () => {
-    if (hasAcceptedYoutubeNotice()) {
-      void restore();
-      return;
-    }
-    notice.openModal();
-  };
-
   return (
     <div className="flex flex-col items-start gap-2">
       <Button
         size="sm"
         variant="outline"
-        onClick={handleClick}
+        onClick={() => void restore()}
         disabled={isPending}
         startIcon={<Undo2 size={16} />}
       >
@@ -80,11 +68,6 @@ export default function PlaylistEntryRestoreButton({
           {error}
         </p>
       )}
-      <YoutubeNoticeModal
-        isOpen={notice.isOpen}
-        onAccept={() => void restore()}
-        onClose={notice.closeModal}
-      />
     </div>
   );
 }

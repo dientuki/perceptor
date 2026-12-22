@@ -9,6 +9,7 @@ import { getMusicPlaylist } from "@/actions/music-playlists";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import DownloadErrorLine from "@/components/downloads/DownloadErrorLine";
 import DiscographyPendingNotice from "@/components/music/DiscographyPendingNotice";
+import DownloadPlaylistButton from "@/components/music/DownloadPlaylistButton";
 import MusicCover from "@/components/music/MusicCover";
 import PlaylistEntryRow from "@/components/music/PlaylistEntryRow";
 import PlaylistSyncButton from "@/components/music/PlaylistSyncButton";
@@ -74,6 +75,13 @@ export default async function MusicPlaylistPage({ params }: PageProps) {
   const t = await getTranslations("music.playlists");
   const entries = [...playlist.entries].sort((a, b) => a.position - b.position);
   const playlistKey = String(playlist.id);
+  // Spec 129, REQ-18
+  const hasPending = entries.some(
+    (entry) =>
+      entry.match === "MATCHED" &&
+      !entry.removedFromLibrary &&
+      (entry.track?.status === "MISSING" || entry.track?.status === "ERROR"),
+  );
 
   return (
     <div>
@@ -117,6 +125,10 @@ export default async function MusicPlaylistPage({ params }: PageProps) {
               </a>
             </div>
             <div className="flex flex-col items-start gap-3 md:items-end">
+              <DownloadPlaylistButton
+                playlistId={playlistKey}
+                disabled={playlist.syncState === "SYNCING" || !hasPending}
+              />
               <PlaylistSyncButton playlistId={playlistKey} />
               {phones && (
                 <SendToPhoneButton

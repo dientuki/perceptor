@@ -379,3 +379,82 @@ describe('MoviesResolver.setMovieAllowMissingOriginalAudio', () => {
     });
   });
 });
+
+// This suite exists because otherwise a user who does not own a film could
+// mark it, and every owner's next file would be filed without re-encoding
+// with no error anywhere. The real service is used because the ownership
+// gate lives there (Spec 177, REQ-11).
+describe('MoviesResolver.setMovieSkipEncode', () => {
+  const principal: AuthPrincipal = {
+    type: 'user',
+    id: 'u1',
+    username: 'alice',
+    jti: 'session-1',
+  };
+
+  const build = () => {
+    const prisma = { movie: { findFirst: jest.fn(), update: jest.fn() } };
+    const caps = { assertEnabled: jest.fn() };
+    const service = new MoviesService(
+      ...([prisma] as unknown as ConstructorParameters<typeof MoviesService>),
+    );
+    const resolver = new MoviesResolver(
+      service,
+      {} as unknown as LanguagesService,
+      caps as unknown as MediaCapabilitiesService,
+    );
+    return { resolver, prisma, caps };
+  };
+
+  it("saves an owner's change", async () => {
+    const { resolver, prisma, caps } = build();
+    prisma.movie.findFirst.mockResolvedValue({ id: 7, status: 'MISSING' });
+    prisma.movie.update.mockResolvedValue({
+      id: 7,
+      status: 'MISSING',
+      skipEncode: true,
+    });
+
+    await expect(
+      resolver.setMovieSkipEncode(7, true, principal),
+    ).resolves.toMatchObject({ skipEncode: true });
+    expect(caps.assertEnabled).toHaveBeenCalledWith(MEDIA_TYPE.MOVIE);
+    expect(prisma.movie.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 7, users: { some: { userId: 'u1' } } },
+      }),
+    );
+    expect(prisma.movie.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 7 }, data: { skipEncode: true } }),
+    );
+  });
+
+  it('refuses a film the caller does not own and writes nothing', async () => {
+    const { resolver, prisma } = build();
+    prisma.movie.findFirst.mockResolvedValue(null);
+
+    await expect(
+      resolver.setMovieSkipEncode(7, true, principal),
+    ).rejects.toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.MOVIE_NOT_FOUND } },
+    });
+    expect(prisma.movie.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses when movies are disabled, before reading the film', async () => {
+    const { resolver, prisma, caps } = build();
+    caps.assertEnabled.mockRejectedValue(
+      new ForbiddenException({
+        i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED },
+      }),
+    );
+
+    await expect(
+      resolver.setMovieSkipEncode(7, true, principal),
+    ).rejects.toMatchObject({
+      response: { i18n: { key: ERROR_KEYS.MEDIA_TYPE_DISABLED } },
+    });
+    expect(prisma.movie.findFirst).not.toHaveBeenCalled();
+    expect(prisma.movie.update).not.toHaveBeenCalled();
+  });
+});
