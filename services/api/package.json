@@ -65,7 +65,8 @@
     "multer": "2.5.0",
     "effect": "3.22.5",
     "cron": "$cron",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "mysql2": "^3.24.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
