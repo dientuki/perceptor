@@ -264,17 +264,18 @@ describe('MusicPlaylistsService', () => {
     };
 
     const asPrisma = h.prisma as unknown as PrismaService;
+    const capabilities = new MediaCapabilitiesService({
+      getMap: async () => ({ ...h.settings }),
+    } as unknown as SettingsService);
     runner = new PlaylistRunService(
       asPrisma,
       redis as unknown as RedisService,
       musicBrainz as unknown as MusicBrainzClient,
       registration as unknown as MusicRegistrationService,
       h.acquisition,
+      capabilities,
     );
     runs = jest.spyOn(runner, 'runClaimed');
-    const capabilities = new MediaCapabilitiesService({
-      getMap: async () => ({ ...h.settings }),
-    } as unknown as SettingsService);
     reads = new YoutubePlaylistReadService(
       asPrisma,
       h.queue as unknown as MusicQueueService,
@@ -348,11 +349,7 @@ describe('MusicPlaylistsService', () => {
       unblock();
       await settle();
       expect(playlists()[0].syncState).toBe('READY');
-      expect(
-        h.prisma.rows('musicTrackDownload', {
-          trackId: trackOf(RG_AUTO, REC_X).id,
-        }),
-      ).toHaveLength(1);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
     });
 
     it('resumes a SYNCING playlist whose claim is free when its page is opened', async () => {
@@ -387,11 +384,7 @@ describe('MusicPlaylistsService', () => {
       expect(
         h.prisma.rows('spotifyTrackMatch', { spotifyTrackId: TRACK_X }),
       ).toHaveLength(1);
-      expect(
-        h.prisma.rows('musicTrackDownload', {
-          trackId: trackOf(RG_AUTO, REC_X).id,
-        }),
-      ).toHaveLength(1);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
     });
 
     it('never replaces a hand-picked match, even when one lands while the automatic search runs', async () => {
@@ -414,14 +407,7 @@ describe('MusicPlaylistsService', () => {
         chosenByUser: true,
       });
       expect(owns(OWNER, RG_HAND)).toBe(true);
-      expect(
-        h.prisma.rows('musicTrackDownload', { trackId: handTrack.id }),
-      ).toHaveLength(1);
-      expect(
-        h.prisma.rows('musicTrackDownload', {
-          trackId: trackOf(RG_AUTO, REC_X).id,
-        }),
-      ).toHaveLength(0);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
 
       await service.sync(imported.id, OWNER);
       await settle();
@@ -484,6 +470,85 @@ describe('MusicPlaylistsService', () => {
     });
   });
 
+  // A playlist that downloads before the user asks looks exactly like the old behaviour, so every
+  // path that used to acquire is checked for download rows.
+  describe('waiting for Download', () => {
+    const downloads = () =>
+      h.prisma.rows('musicTrackDownload').map((row) => row.trackId);
+
+    it('acquires nothing on import, Sync or correction', async () => {
+      const imported = await service.import(URL, OWNER);
+      await settle();
+      await service.sync(imported.id, OWNER);
+      await settle();
+      const hand = registerAlbum(RG_HAND);
+      h.prisma.seed('userMusicAlbum', { userId: OWNER, albumId: hand.id });
+      await service.setEntryTrack(
+        imported.id,
+        1,
+        { spotifyTrackId: TRACK_X },
+        h.prisma.rows('musicTrack', { albumId: hand.id })[0].id,
+        OWNER,
+      );
+
+      expect(downloads()).toEqual([]);
+    });
+
+    it('acquires only the matched tracks, once', async () => {
+      embed.playlist.mockResolvedValue(page([ENTRY_X]));
+      const imported = await service.import(URL, OWNER);
+      await settle();
+
+      await service.download(imported.id, OWNER);
+      const view = await service.download(imported.id, OWNER);
+
+      expect(downloads()).toEqual([trackOf(RG_AUTO, REC_X).id]);
+      expect(view.entries).toHaveLength(1);
+    });
+
+    it('leaves an album the caller took out of the library alone', async () => {
+      const imported = await service.import(URL, OWNER);
+      await settle();
+      await h.prisma.userMusicAlbum.deleteMany({
+        where: { userId: OWNER, albumId: albumByMbid(RG_AUTO).id },
+      });
+
+      await service.download(imported.id, OWNER);
+
+      expect(downloads()).toEqual([]);
+    });
+
+    it('goes on after a refused track and keeps the refusal on its entry', async () => {
+      const imported = await service.import(URL, OWNER);
+      await settle();
+      jest
+        .spyOn(h.acquisition, 'acquireTrack')
+        .mockRejectedValueOnce(
+          i18nError.conflict(ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE),
+        );
+
+      const view = await service.download(imported.id, OWNER);
+
+      expect(view.entries.map((entry) => entry.lastError?.key ?? null)).toEqual(
+        [ERROR_KEYS.MUSIC_ALBUM_TORRENT_ACTIVE, null],
+      );
+      expect(downloads()).toEqual([trackOf(RG_AUTO, REC_Y).id]);
+
+      const again = await service.download(imported.id, OWNER);
+      expect(again.entries[0].lastError).toBeNull();
+    });
+
+    it("refuses another user's playlist", async () => {
+      const imported = await service.import(URL, OWNER);
+      await settle();
+
+      expect(await rejectionKey(service.download(imported.id, STRANGER))).toBe(
+        ERROR_KEYS.MUSIC_NOT_AVAILABLE,
+      );
+      expect(downloads()).toEqual([]);
+    });
+  });
+
   describe('removal marks', () => {
     it('skips an entry whose album the caller removed, and Volver a agregar brings it back', async () => {
       const imported = await service.import(URL, OWNER);
@@ -525,11 +590,7 @@ describe('MusicPlaylistsService', () => {
         removedFromLibrary: false,
       });
       expect(owns(OWNER, RG_AUTO)).toBe(true);
-      expect(
-        h.prisma.rows('musicTrackDownload', {
-          trackId: trackOf(RG_AUTO, REC_X).id,
-        }),
-      ).toHaveLength(1);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
       expect(
         h.prisma.rows('userMusicPlaylistRemoval', {
           userId: OWNER,
@@ -564,7 +625,26 @@ describe('MusicPlaylistsService', () => {
   });
 
   describe('failures during a run', () => {
-    it('stops before the next acquisition and reads FAILED when music is turned off mid-run', async () => {
+    // Nothing in a shared match asks whether music is on, so the run would carry on unnoticed.
+    it('stops on an already matched entry once music is off', async () => {
+      await service.import(URL, OWNER);
+      await settle();
+      const linked = registration.linkOwners.mock.calls.length;
+      registration.linkOwners.mockImplementationOnce(async () => {
+        h.settings.music_enabled = 'false';
+      });
+
+      await service.import(URL, STRANGER);
+      await settle();
+
+      expect(registration.linkOwners).toHaveBeenCalledTimes(linked + 1);
+      expect(playlists().find((row) => row.userId === STRANGER)).toMatchObject({
+        syncState: 'FAILED',
+        lastErrorKey: ERROR_KEYS.MEDIA_TYPE_DISABLED,
+      });
+    });
+
+    it('stops before the next entry and reads FAILED when music is turned off mid-run', async () => {
       musicBrainz.searchRecordings.mockImplementationOnce(async () => {
         h.settings.music_enabled = 'false';
         return [recordingFor(ENTRY_X, REC_X, RG_AUTO)];
@@ -602,11 +682,7 @@ describe('MusicPlaylistsService', () => {
         match: 'MATCHED',
         lastError: null,
       });
-      expect(
-        h.prisma.rows('musicTrackDownload', {
-          trackId: trackOf(RG_AUTO, REC_Y).id,
-        }),
-      ).toHaveLength(1);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
     });
 
     it('reads FAILED only when every attempted entry hit a MusicBrainz failure', async () => {

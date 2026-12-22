@@ -1802,7 +1802,7 @@
         "placeholder": "https://open.spotify.com/… o https://music.youtube.com/…",
         "submit": "Importar",
         "submitting": "Importando…",
-        "hint": "Pegá el link de una playlist, un álbum o un tema públicos de Spotify, o de una playlist de YouTube. Spotify se lee desde su página pública de inserción (embed), y de una playlist solo se ven los primeros 100 temas. Un álbum se agrega a tu biblioteca sin descargar nada: lo bajás desde su página.",
+        "hint": "Pegá el link de una playlist, un álbum o un tema públicos de Spotify, o de una playlist de YouTube. Spotify se lee desde su página pública de inserción (embed), y de una playlist solo se ven los primeros 100 temas. No se baja nada hasta que apretás Descargar en la página del álbum o de la playlist; un tema suelto de Spotify se baja enseguida.",
         "errorDefault": "No se pudo importar el link.",
         "searchByHand": "Buscarlo a mano"
       },
@@ -1863,7 +1863,7 @@
         "tracksPending": "La lista de temas de este álbum todavía no llegó. Probá de nuevo en un momento.",
         "reloadTracks": "Recargar temas",
         "albumUnavailable": "No se pudo abrir el álbum.",
-        "shared": "El tema que elijas reemplaza la coincidencia para todos los usuarios que tengan este tema en una playlist, y se descarga para vos.",
+        "shared": "El tema que elijas reemplaza la coincidencia para todos los usuarios que tengan este tema en una playlist.",
         "submit": "Usar este tema",
         "submitting": "Guardando…",
         "cancel": "Cancelar",
@@ -1872,6 +1872,23 @@
       "source": {
         "YOUTUBE": "YouTube",
         "SPOTIFY": "Spotify"
+      },
+      "download": {
+        "button": "Descargar",
+        "downloading": "Descargando…",
+        "errorDefault": "No se pudo descargar la playlist."
+      },
+      "listKind": {
+        "title": "¿Es un disco o una playlist?",
+        "record": {
+          "label": "Es un disco",
+          "description": "Se registra el álbum completo."
+        },
+        "playlist": {
+          "label": "Es una playlist",
+          "description": "Cada tema va a su álbum."
+        },
+        "cancel": "Cancelar"
       }
     },
     "torrent": {

@@ -1802,7 +1802,7 @@
         "placeholder": "https://open.spotify.com/… or https://music.youtube.com/…",
         "submit": "Import",
         "submitting": "Importing…",
-        "hint": "Paste the link of a public Spotify playlist, album or track, or of a YouTube playlist. Spotify is read from its public embed page, and only the first 100 tracks of a playlist are visible. An album is added to your library without downloading anything: you download it from its page.",
+        "hint": "Paste the link of a public Spotify playlist, album or track, or of a YouTube playlist. Spotify is read from its public embed page, and only the first 100 tracks of a playlist are visible. Nothing is downloaded until you press Download on the album's or playlist's page; a single Spotify track downloads at once.",
         "errorDefault": "The link could not be imported.",
         "searchByHand": "Search by hand"
       },
@@ -1863,7 +1863,7 @@
         "tracksPending": "This album's track list has not arrived yet. Try again in a moment.",
         "reloadTracks": "Reload tracks",
         "albumUnavailable": "The album could not be opened.",
-        "shared": "The track you pick replaces the match for every user who has this track in a playlist, and is downloaded for you.",
+        "shared": "The track you pick replaces the match for every user who has this track in a playlist.",
         "submit": "Use this track",
         "submitting": "Saving…",
         "cancel": "Cancel",
@@ -1872,6 +1872,23 @@
       "source": {
         "YOUTUBE": "YouTube",
         "SPOTIFY": "Spotify"
+      },
+      "download": {
+        "button": "Download",
+        "downloading": "Downloading…",
+        "errorDefault": "The playlist could not be downloaded."
+      },
+      "listKind": {
+        "title": "Is it a record or a playlist?",
+        "record": {
+          "label": "It's a record",
+          "description": "The whole album is registered."
+        },
+        "playlist": {
+          "label": "It's a playlist",
+          "description": "Each track goes to its own album."
+        },
+        "cancel": "Cancel"
       }
     },
     "torrent": {

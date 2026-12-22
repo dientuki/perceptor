@@ -28,3 +28,12 @@ export function isYoutubeAlbumLink(value: string): boolean {
   const list = url.searchParams.get("list") ?? "";
   return list.startsWith("OLAK5uy_") || /^\/browse\/MPREb_/.test(url.pathname);
 }
+
+// Spec 161, REQ-19
+export function isYoutubePlaylistLink(value: string): boolean {
+  if (!isYoutubeLink(value) || isYoutubeAlbumLink(value)) return false;
+  const list = parseHttpUrl(value)?.searchParams.get("list") ?? "";
+  return (
+    list !== "" && !list.startsWith("RD") && list !== "LL" && list !== "WL"
+  );
+}

@@ -1,11 +1,14 @@
 ---
 title: YouTube playlist import — Implementation Plan
-spec_version: 0.4.0
-last_updated: 2026-12-12
+spec_version: 0.9.0
+last_updated: 2026-12-21
 status: Implemented
 ---
 
 # PLAN: YouTube playlist import (`plan.md`)
+
+> Everything above **Amendment 0.9.0** (at the end) is built. The amendment is the work to do; it
+> also covers `129` 0.3.0, which has no plan of its own.
 
 ## Approach
 
@@ -148,3 +151,77 @@ Manual pass (dev stack, music enabled, `bin/dev -d`; restart `music` with
 7. AC-15 to AC-21: the disc input on a single-disc and a two-disc album, with a 12-entry list on a
    10-track disc, with filed/adopted/in-flight tracks (confirm and cancel), with a private list
    after accepting, and with a torrent active.
+
+## Amendment 0.9.0 — wait for Download; a list can be a record
+
+Covers `161` REQ-19 to REQ-21 and `129` REQ-18.
+
+### Approach
+
+- **Matching stops acquiring.** `PlaylistTrackResolver.resolve` is the one place a playlist run, a
+  restored entry and a Spotify track link share, and it ends in `acquireTrack`. That call leaves the
+  resolver. `SpotifyLinkService.importTrack` makes it itself, since a track link still downloads.
+  An `acquire` flag on `resolve` was rejected: a caller that forgets it downloads silently.
+- **Download is a loop over `acquireTrack`**, once per distinct matched track, inside the request, as
+  `acquireArtist` loops over albums. `acquireTracks` was rejected: it skips `adoptHeld` and the
+  per-disc checks, so it would not be "exactly as REQ-6".
+- **A declared record is an ordinary `ALBUM` read** whose reference is not `OLAK5uy_`/`MPREb_`. The
+  reference already says so when the report arrives, so nothing new is stored. `api` derives the
+  title and artist, then calls the existing `YoutubeAlbumRegistrar`.
+- **`music` does not change.** `readYoutubePlaylist` branches on the reference, not on `kind`, so a
+  `PL…` reference in an `ALBUM` read is already read as a playlist with no album title or artist.
+
+### Order of Work
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 1 | `api` | owns both contract additions |
+| 2 | `web` | may be written in parallel, since the contract is frozen; needs step 1 to be exercised |
+| 3 | verify, docs | needs both |
+
+`api` and `web` must ship together: `api` alone leaves playlists with no way to download.
+
+### Contract Freeze
+
+`importYoutubeLink(url, asAlbum = false)` and `downloadMusicPlaylist(id)` only. Do not change:
+
+- **`asAlbum` is ignored for an album link**, not refused.
+- **`downloadMusicPlaylist` answers the playlist, not a count or an error per track.** A refused
+  track shows through its entry's existing `lastError`.
+- **`kind` of a declared record is `ALBUM`**, so `web` shows it in the existing import list.
+
+### Migrations
+
+None. Playlists already imported keep their downloads; their next Sync acquires nothing.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| One acquisition path is missed (run, correction, restore) | tracks still download on their own; it looks like the old behaviour | test per path: no `MusicTrackDownload` row after each |
+| The track link loses its download | the album opens with everything `MISSING`, no error | the existing "acquires only that track" test must stay green |
+| Music turned off mid-run is no longer noticed | that stop came from `acquireTrack`'s own check; a shared match never checks, so the run goes on (`129` REQ-13) | the run checks `assertMusicEnabled` before each entry; its existing test must stay green |
+| Download brings back what the user removed | an album taken out of the library is acquired again | only entries whose album the caller owns; test |
+| A refusal is swallowed | the button seems to do nothing for some tracks | the key is stored on the entry and `web` shows it on matched rows too |
+| `asAlbum` lost between `web` and `api` | the compilation is split into many albums again, with no error | registrar test through `import(url, user, true)`; AC-25 |
+| A playlist video that failed is tried again | Download on an `ERROR` track reuses the pinned video, as Descargar on an album does today | accepted; Retry in `/downloads` drops the video and searches (REQ-11) |
+
+### Verification
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/cli web npx --no -- tsc --noEmit
+bin/cli web node scripts/check-messages.mjs
+bin/comments api
+bin/comments web
+```
+
+Manual pass, dev stack, music enabled:
+
+1. `161` AC-24, `129` AC-26/AC-27: paste a `PL…` list as a playlist and a Spotify playlist;
+   `/downloads` stays empty; Sync; still empty; Descargar queues only the playlist's tracks.
+2. `129` AC-28: the same with one album holding an active torrent; its row shows the refusal.
+3. `161` AC-25/AC-26: paste a compilation's `PL…` list as a record, then one in no catalog.
+4. `161` AC-27: an `OLAK5uy_` link and a Spotify link ask nothing; cancel on a `PL…` link sends
+   nothing. A Spotify track link still downloads its track.

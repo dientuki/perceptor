@@ -879,13 +879,13 @@ Downloading music from YouTube Music. Every call goes through `src/actions/music
 Importing a public Spotify playlist into music. Every call goes through
 `src/actions/music-playlists.ts`: `getMusicPlaylists`/`getMusicPlaylist` are render-time reads
 (`redirectToClearSession`; `null` on `type_disabled`/`not_available`, which the pages turn into
-`notFound()`), and the five client actions (`importMusicPlaylistAction`, `syncMusicPlaylistAction`,
+`notFound()`), and the client actions (`importMusicPlaylistAction`, `syncMusicPlaylistAction`, `downloadMusicPlaylistAction`,
 `removeMusicPlaylistAction`, `setMusicPlaylistEntryTrackAction`, `restoreMusicPlaylistEntryAction`)
 return `{ success: true, … } | { error, errorKey }`, where `errorKey` is narrowed to the keys
 spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` in
 `src/types/music.ts`) and `null` for anything else.
 
-- **YouTube (`161`).** The same bar routes a YouTube host to `importYoutubeLinkAction`: a playlist opens `/music/playlists/<id>` (the notice shows first), an album link (`isYoutubeAlbumLink` in `src/lib/youtube-playlist-link.ts`) registers only and lists under the bar in `YoutubeAlbumImportList` (READING/FAILED, Actualizar, Descartar). The album page shows `DiscYoutubePlaylistInput` under the track list heading or each `Disco N` for owners; a disc with files asks `AlbumReplaceWarning variant="disc"` first and resends with `force`. A playlist card links its source (`music.playlists.source.*`).
+- **YouTube (`161`).** The same bar routes a YouTube host to `importYoutubeLinkAction`: a playlist link (`isYoutubePlaylistLink`) first asks in `YoutubeListKindModal` whether it is a record (`asAlbum: true`, listed like an album link) or a playlist (opens `/music/playlists/<id>`), an album link (`isYoutubeAlbumLink` in `src/lib/youtube-playlist-link.ts`) registers only and lists under the bar in `YoutubeAlbumImportList` (READING/FAILED, Actualizar, Descartar). The album page shows `DiscYoutubePlaylistInput` under the track list heading or each `Disco N` for owners; a disc with files asks `AlbumReplaceWarning variant="disc"` first and resends with `force`. A playlist card links its source (`music.playlists.source.*`).
 - **Review table (`162` 0.4.0).** `DiscYoutubePlaylistInput` opens `DiscVideoReviewModal` from
   `AWAITING_REVIEW` and from `AWAITING_CONFIRMATION` (`Revisar cortes`). The rows come from
   `reviewSegments` (`toleranceMs` only from `api`); parsing, propagation, marks and suggestions
@@ -894,9 +894,8 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
   `confirmMusicAlbumDiscVideoSegmentsAction` sends every row, with `acceptOutOfWindow` from the
   checkbox; a refusal keeps the modal open and the edits.
 - **Import.** `PlaylistImportBar` sits above the library on `/music`. It shows `YoutubeNoticeModal`
-  first (the import acquires), except for an album link, which since `152` only registers
-  (`isSpotifyAlbumLink` in `src/lib/spotify-link.ts`, the `album` subset of `api`'s link grammar;
-  anything it does not recognise gets the notice). It keeps the pasted text on any error, and navigates to
+  first only for a Spotify track link (`isSpotifyTrackLink` in `src/lib/spotify-link.ts`), the one
+  link that still downloads at once. It keeps the pasted text on any error, and navigates to
   `/music/playlists/<id>` on success. `MusicLibraryToolbar` carries the "Playlists" link.
 - **Album and track links (0.2.0).** The bar now calls `importSpotifyLinkAction(url)`, which sends
   `importSpotifyLink` and returns `{ success: true, href }` (`/music/playlists/<id>` for `PLAYLIST`,
@@ -909,23 +908,23 @@ spec `129`'s error table allows for that operation (`MUSIC_PLAYLIST_ERROR_KEYS` 
 - **List and page.** `/music/playlists` renders `PlaylistCard`s from `musicPlaylists`, which never
   selects `entries`. `/music/playlists/[id]` validates the param like `/lists/[id]` and has its own
   segment `not-found.tsx`. Its header has the sync-state badge (`PlaylistSyncStateBadge`), the stored
-  `lastError` through `DownloadErrorLine`, "Ver en Spotify", `PlaylistSyncButton` (YouTube notice
-  first, errors inline, the entries stay on screen) and `RemovePlaylistButton` (its confirmation says
+  `lastError` through `DownloadErrorLine`, "Ver en Spotify", `DownloadPlaylistButton` (0.3.0: YouTube notice
+  first; disabled while `SYNCING` or with nothing left to download), `PlaylistSyncButton` (errors
+  inline, the entries stay on screen) and `RemovePlaylistButton` (its confirmation says
   albums and downloads stay). `DiscographyPendingNotice` takes an optional `message` and doubles as
   the "still syncing" notice. Refresh is manual, never polled.
 - **Uploaded cover** (`174`). `MusicCover` renders a `/`-relative `src` `unoptimized` (the image optimizer fetches without the user's cookies); `app/(dashboard)/music/albums/[id]/cover/route.ts` answers `image/jpeg` from `musicAlbumUploadedCover(id, 500)` (404 for a non-numeric id, no cover or any error) and is what `MusicAlbum.coverUrl` points at when an upload exists. `AlbumCoverButton` (owner column of the album page) pre-checks size, squareness and the 150 px minimum in the browser, sends the file base64 through `actions/music-album-cover.ts`, shows a keyed API error inline and keeps the dialog open, and offers a confirmed reset while `coverUploaded`.
 - **Covers.** Spotify covers come from several CDN hosts, so `MusicCover` takes `unoptimized` for
   them instead of listing hosts in `images.remotePatterns`.
 - **Entry rows.** `PlaylistEntryRow` picks one variant: removed from library (the album without a
-  link, "Lo sacaste de tu biblioteca", `PlaylistEntryRestoreButton` behind the YouTube notice), matched
-  (album link, `StatusBadge`, "Elegido a mano"), unmatched (`DownloadErrorLine`, plus a `/search`
+  link, "Lo sacaste de tu biblioteca", `PlaylistEntryRestoreButton`), matched
+  (album link, `StatusBadge`, "Elegido a mano", a refused download's `lastError`), unmatched (`DownloadErrorLine`, plus a `/search`
   link for `playlist_no_match`), or pending. A `MATCHED` entry whose `track` or `album` is `null`
   renders as pending. The `/search` prefill comes from `src/lib/music-playlist.ts`, which collapses
   Spotify's no-break spaces and URL-encodes the text.
 - **Correction.** `PlaylistEntryCorrectionModal` searches with `searchMusicForPage`, adds an album the
   caller does not hold with `addMusicAlbumAction`, lists its tracks with `getMusicAlbum` and submits
-  the row's own `position` and `spotifyTrackId`. The YouTube notice is shown inline inside the dialog,
-  not as a second modal. `not_available` and `playlist_entry_not_found` stay inside the dialog, and
+  the row's own `position` and `spotifyTrackId`. `not_available` and `playlist_entry_not_found` stay inside the dialog, and
   the latter also shows `PlaylistSyncButton`.
 
 ## Music by torrent (`131-music-torrent-acquisition`)

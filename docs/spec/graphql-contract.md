@@ -3607,8 +3607,8 @@ This is an additive change. The full SDL and error table are in
 
 A user pastes a public Spotify playlist link. `api` reads Spotify's public embed page once (no
 OAuth, no Web API, at most 100 entries), stores the list, and in the background matches each entry
-to a MusicBrainz recording, registers and owns its album (`125`) and acquires only that track
-(`126`). `web` is the only consumer; `worker` and `music` consume nothing here.
+to a MusicBrainz recording and registers and owns its album (`125`). Since 0.3.0 nothing is acquired
+until `downloadMusicPlaylist`, which acquires only the matched tracks (`126`). `web` is the only consumer; `worker` and `music` consume nothing here.
 
 ```graphql
 enum MusicPlaylistSyncState { SYNCING  READY  FAILED }
@@ -3619,6 +3619,7 @@ musicPlaylists: [MusicPlaylist!]!
 musicPlaylist(id: Int!): MusicPlaylist
 importMusicPlaylist(url: String!): MusicPlaylist!
 syncMusicPlaylist(id: Int!): MusicPlaylist!
+downloadMusicPlaylist(id: Int!): MusicPlaylist!
 removeMusicPlaylist(id: Int!): Boolean!
 setMusicPlaylistEntryTrack(playlistId: Int!, position: Int!, spotifyTrackId: String!, trackId: Int!): MusicPlaylistEntry!
 restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: String!): MusicPlaylistEntry!
@@ -3626,6 +3627,10 @@ restoreMusicPlaylistEntry(playlistId: Int!, position: Int!, spotifyTrackId: Stri
 
 Cross-service rules not in the SDL:
 
+- **`downloadMusicPlaylist` (0.3.0) answers the playlist, never one error per track.** Either source,
+  idempotent. A track whose album refuses keeps the refusal in its entry's `lastError`, so a
+  `MATCHED` entry can carry one, and the rest go on. Import, Sync, correction and restore acquire
+  nothing.
 - **An entry is named by `position` and `spotifyTrackId` together.** A Sync between page load and
   click can shift positions, and a correction (`setMusicPlaylistEntryTrack`) replaces the shared
   match for **every** user, so a pair that no longer agrees is refused with
@@ -5324,7 +5329,8 @@ Full SDL and error table: `docs/spec/features/161-youtube-playlist-import/spec.m
 - Enums `MusicPlaylistSource`, `YoutubeLinkKind`, `YoutubePlaylistReadKind`, `YoutubeAlbumImportState`.
 - `MusicPlaylist` gains `source`, `youtubePlaylistId`, `sourceUrl`; `MusicPlaylistEntry` gains
   `youtubeVideoId` (the Spotify fields read `""` for the other source).
-- `importYoutubeLink(url)` returns `YoutubeLinkImport`; `youtubeAlbumImports`, `youtubeAlbumImport(id)`,
+- `importYoutubeLink(url, asAlbum = false)` returns `YoutubeLinkImport` (`asAlbum`, 0.9.0: a playlist
+  link is imported as one record and answers kind `ALBUM`; ignored for an album link); `youtubeAlbumImports`, `youtubeAlbumImport(id)`,
   `dismissYoutubeAlbumImport(id)` serve album links.
 - `setMusicAlbumDiscYoutubePlaylist(albumId, discNumber, url, force)` and `MusicAlbum.discYoutubePlaylists`.
 - `setMusicPlaylistEntryTrack` and `restoreMusicPlaylistEntry` take `spotifyTrackId` or `youtubeVideoId`.

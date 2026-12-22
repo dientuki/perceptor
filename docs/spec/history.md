@@ -23,6 +23,15 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-22: `161-youtube-playlist-import` 0.9.0 and `129-spotify-playlist-import` 0.3.0 (T019 to T025 done; `161` AC-24 to AC-26 and `129` AC-27 seen; `161` AC-27 half seen; `129` AC-26 and AC-28 open)
+
+- `api`: no migration; `tsc` 0 errors; full `jest --ci`: 260 of 262 suites and 4818 of 4838 tests passed, the 20 failures in `auth/session.service.spec.ts` and `uploads/upload-tickets.service.spec.ts` (no Redis); both passed against a throwaway Redis. `schema.gql` gained `downloadMusicPlaylist` and `importYoutubeLink(asAlbum)`, plus corrected descriptions. `web`: `tsc` 0 errors, `check-messages.mjs` 1832 keys. `bin/comments` gate PASS (7395). `music` and `worker` unchanged.
+- Live pass on a throwaway stack (own MariaDB and Redis; real YouTube, Apple Music and MusicBrainz), with `music` stopped before anything was queued, so no audio was downloaded.
+- The planned match of a declared record (list title, artist, exact count) found none of three real lists, so it was replaced by track coverage (`161` § Amendments 0.9.0). Then *Guardians of the Galaxy, Vol. 2* (14 videos, 10 of 14 tracks pinned) and *Vol. 3* (17 videos, 15 of 17 pinned) registered as Various Artists compilations, and *Vivo acá* (23 videos) as Divididos' 22-track album, all `MISSING` with no download and no playlist. Two mixed lists (54 and 46 videos) were refused with `youtube_album_no_match`.
+- Playlists: a 50-entry Spotify one ended `READY` with 45 matched and nothing queued; Descargar queued those 45 tracks only, and calling it again queued nothing. A YouTube one: 44 matched, 0 queued before, 44 after, the same after a second call. A Spotify track link still queued its track at once.
+- Not seen: `129` AC-26's Sync on a list with matches (Sync was only pressed on one with none), `129` AC-28 (needs an album with an active torrent) and, for `161` AC-27, a Spotify link typed in the bar (it was sent to the API); the `OLAK5uy_` link and Cancel were.
+- Known limit, not changed: a list uploaded by a private channel and titled `Song - Artist` matched 0 of 17 as a playlist, because the channel is read as the artist (REQ-10).
+
 ## 2026-12-18: `175-music-rock-nacional-genre` 0.1.0 (T001 to T013 done; AC-1 to AC-5, AC-8, AC-9 and AC-10 seen; AC-6 and AC-7 open)
 
 - `api`: no migration; `tsc` 0 errors; full `jest --ci`: 257 of 259 suites and 4792 of 4812 tests passed, the 20 failures all in `auth/session.service.spec.ts` and `uploads/upload-tickets.service.spec.ts` (no Redis, as documented); re-run by the orchestrator over `src/music` and `src/music-acquisition`: 115 suites, 2273 tests passed. `bin/comments api` PASS (5312); `git diff services/api/src/schema.gql` empty, so the contract delta (None) holds.

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaCapabilitiesService } from '@/media/media-capabilities.service';
+import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import { SpotifyEmbedClient } from '@/clients/spotify-embed/client';
 import { requireSpotifyReference } from '@/clients/spotify-embed/playlist-reference';
 import {
@@ -31,6 +32,7 @@ export class SpotifyLinkService {
     private readonly albums: SpotifyAlbumRegistrar,
     private readonly playlists: MusicPlaylistsService,
     private readonly resolver: PlaylistTrackResolver,
+    private readonly acquisition: MusicAcquisitionService,
   ) {}
 
   async import(url: string, userId: string): Promise<SpotifyLinkImport> {
@@ -89,6 +91,7 @@ export class SpotifyLinkService {
         });
       throw error;
     }
+    await this.acquisition.acquireTrack(resolved.trackId, userId);
     await this.prisma.userMusicPlaylistRemoval.deleteMany({
       where: { userId, spotifyTrackId: page.spotifyTrackId },
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, RefreshCw, Search, TriangleAlert } from "lucide-react";
+import { ArrowLeft, RefreshCw, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
@@ -20,10 +20,6 @@ import { Modal } from "@/components/ui/modal";
 import { referenceOf } from "@/lib/music-catalog";
 import { formatTrackDuration } from "@/lib/music-duration";
 import { playlistEntrySearchText } from "@/lib/music-playlist";
-import {
-  acceptYoutubeNotice,
-  hasAcceptedYoutubeNotice,
-} from "@/lib/youtube-notice";
 import {
   MUSIC_PLAYLIST_ERROR_KEYS,
   type MusicAlbum,
@@ -50,7 +46,7 @@ const INPUT_CLASS =
 const PICK_CLASS =
   "inline-flex items-center rounded-lg bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-white/[0.03]";
 
-// Spec 129, REQ-8b REQ-10b REQ-14 AC-4b AC-4c
+// Spec 129, REQ-8b REQ-10b AC-4b AC-4c
 export default function PlaylistEntryCorrectionModal({
   playlistId,
   position,
@@ -60,7 +56,6 @@ export default function PlaylistEntryCorrectionModal({
   onClose,
 }: Props) {
   const t = useTranslations("music.playlists.correction");
-  const tNotice = useTranslations("music.notice");
   const tAlbum = useTranslations("music.album");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -74,7 +69,6 @@ export default function PlaylistEntryCorrectionModal({
   const [isReloading, setIsReloading] = useState(false);
   const [trackId, setTrackId] = useState<string | null>(null);
   const [error, setError] = useState<DialogError | null>(null);
-  const [confirmingNotice, setConfirmingNotice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const connectionFailed = tErrors("network.connectionFailed");
@@ -207,16 +201,6 @@ export default function PlaylistEntryCorrectionModal({
 
   const handleSubmit = () => {
     if (trackId === null) return;
-    if (hasAcceptedYoutubeNotice()) {
-      void submit();
-      return;
-    }
-    setConfirmingNotice(true);
-  };
-
-  const acceptNotice = () => {
-    acceptYoutubeNotice();
-    setConfirmingNotice(false);
     void submit();
   };
 
@@ -338,7 +322,6 @@ export default function PlaylistEntryCorrectionModal({
                   onClick={() => {
                     setAlbum(null);
                     setTrackId(null);
-                    setConfirmingNotice(false);
                   }}
                 >
                   <ArrowLeft size={16} className="mr-1" />
@@ -406,34 +389,6 @@ export default function PlaylistEntryCorrectionModal({
               <p className="text-theme-sm text-gray-500 dark:text-gray-400">
                 {t("shared")}
               </p>
-              {confirmingNotice && (
-                <div
-                  role="alertdialog"
-                  aria-labelledby="playlist-correction-notice-title"
-                  className="space-y-3 rounded-lg bg-warning-50 p-4 text-warning-700 dark:bg-warning-500/10 dark:text-warning-400"
-                >
-                  <p
-                    id="playlist-correction-notice-title"
-                    className="flex items-center gap-2 font-semibold"
-                  >
-                    <TriangleAlert size={18} />
-                    {tNotice("title")}
-                  </p>
-                  <p>{tNotice("body")}</p>
-                  <div className="flex flex-wrap gap-3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setConfirmingNotice(false)}
-                    >
-                      {tNotice("cancel")}
-                    </Button>
-                    <Button size="sm" onClick={acceptNotice}>
-                      {tNotice("accept")}
-                    </Button>
-                  </div>
-                </div>
-              )}
             </>
           )}
         </div>
@@ -445,7 +400,7 @@ export default function PlaylistEntryCorrectionModal({
             <Button
               size="sm"
               type="button"
-              disabled={trackId === null || isSubmitting || confirmingNotice}
+              disabled={trackId === null || isSubmitting}
               onClick={handleSubmit}
             >
               {isSubmitting ? t("submitting") : t("submit")}

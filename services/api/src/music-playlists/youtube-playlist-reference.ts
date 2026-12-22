@@ -14,7 +14,16 @@ export interface YoutubePlaylistReference {
 
 const LIST_ID = /^[A-Za-z0-9_-]{2,}$/;
 const ALBUM_LIST_PREFIX = 'OLAK5uy_';
+const ALBUM_BROWSE_PREFIX = 'MPREb_';
 const BROWSE_ALBUM = /^\/browse\/(MPREb_[A-Za-z0-9_-]+)\/?$/;
+
+// Spec 161, REQ-1 REQ-20
+export function isAlbumReference(reference: string): boolean {
+  return (
+    reference.startsWith(ALBUM_LIST_PREFIX) ||
+    reference.startsWith(ALBUM_BROWSE_PREFIX)
+  );
+}
 
 function parseUrl(input: string): URL | null {
   const value = input.trim();
@@ -81,7 +90,7 @@ export function parseYoutubePlaylistReference(
 
   return {
     reference: list,
-    kind: list.startsWith(ALBUM_LIST_PREFIX) ? 'ALBUM' : 'PLAYLIST',
+    kind: isAlbumReference(list) ? 'ALBUM' : 'PLAYLIST',
   };
 }
 

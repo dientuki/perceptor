@@ -48,7 +48,7 @@ export class MusicPlaylistsResolver {
   @UseGuards(JwtAuthGuard)
   @Mutation(() => MusicPlaylist, {
     description:
-      'Reads the playlist and returns at once; matching and acquisition run in the background (REQ-2).',
+      'Reads the playlist and returns at once; matching runs in the background (REQ-2) and nothing is acquired until downloadMusicPlaylist (REQ-18).',
   })
   async importMusicPlaylist(
     @CurrentUser() principal: AuthPrincipal,
@@ -72,13 +72,23 @@ export class MusicPlaylistsResolver {
   @UseGuards(JwtAuthGuard)
   @Mutation(() => YoutubeLinkImport, {
     description:
-      'A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink.',
+      'A YouTube playlist or album link (REQ-1). Spotify links keep importSpotifyLink. asAlbum (161 REQ-20): a playlist link is imported as a record, answering kind ALBUM; ignored for an album link.',
   })
   async importYoutubeLink(
     @CurrentUser() principal: AuthPrincipal,
     @Args('url') url: string,
+    @Args('asAlbum', {
+      type: () => Boolean,
+      nullable: true,
+      defaultValue: false,
+    })
+    asAlbum: boolean | null,
   ): Promise<YoutubeLinkImport> {
-    return this.youtubeLinks.import(url, this.userId(principal));
+    return this.youtubeLinks.import(
+      url,
+      this.userId(principal),
+      asAlbum ?? false,
+    );
   }
 
   @UseGuards(JwtAuthGuard)
@@ -88,6 +98,18 @@ export class MusicPlaylistsResolver {
     @Args('id', { type: () => Int }) id: number,
   ): Promise<MusicPlaylist> {
     return this.playlists.sync(id, this.userId(principal));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Mutation(() => MusicPlaylist, {
+    description:
+      "Acquires every matched, not yet held track of one of the caller's playlists (REQ-18), either source. Idempotent.",
+  })
+  async downloadMusicPlaylist(
+    @CurrentUser() principal: AuthPrincipal,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<MusicPlaylist> {
+    return this.playlists.download(id, this.userId(principal));
   }
 
   @UseGuards(JwtAuthGuard)
@@ -126,7 +148,7 @@ export class MusicPlaylistsResolver {
   @UseGuards(JwtAuthGuard)
   @Mutation(() => MusicPlaylistEntry, {
     description:
-      "REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches/acquires it at once.",
+      "REQ-10b. Clears the caller's removal mark for this entry's Spotify track and matches it at once, acquiring nothing.",
   })
   async restoreMusicPlaylistEntry(
     @CurrentUser() principal: AuthPrincipal,

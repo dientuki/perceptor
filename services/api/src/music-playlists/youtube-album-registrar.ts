@@ -1,9 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { MusicCatalogSource } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MusicBrainzClient } from '@/clients/musicbrainz/client';
 import { MusicRegistrationService } from '@/music/music-registration.service';
 import { CatalogSourcesService } from '@/music/catalog/catalog-sources.service';
-import { DEFAULT_STOREFRONT } from '@/music/catalog/types';
+import { CatalogAlbumDetail, DEFAULT_STOREFRONT } from '@/music/catalog/types';
+import { CatalogSourceError } from '@/clients/catalog-source-error';
+import { preferredOfOneGroup } from '@/music/catalog/musicbrainz-release-match';
+import {
+  editionsWithTrackCount,
+  preferredReleases,
+} from '@/music/musicbrainz-releases';
 import { MusicAcquisitionService } from '@/music-acquisition/music-acquisition.service';
 import {
   AlbumLinkQuery,
@@ -11,7 +18,18 @@ import {
   findOnMusicBrainz,
   findRegistered,
 } from './album-link-match';
+import {
+  betterFit,
+  countCouldFit,
+  fitOfList,
+  ListFit,
+  pairListWithTracks,
+  searchTermsOfList,
+} from './youtube-list-as-album';
 import { YoutubePlaylistEntryInput } from './entities/youtube-playlist-read.entity';
+
+const MAX_LIST_CANDIDATES = 6;
+const MAX_LIST_RELEASE_GROUPS = 5;
 
 export interface YoutubeAlbumReport {
   albumTitle: string;
@@ -19,7 +37,7 @@ export interface YoutubeAlbumReport {
   entries: YoutubePlaylistEntryInput[];
 }
 
-// Spec 161, REQ-6 REQ-11
+// Spec 161, REQ-6 REQ-11 REQ-20
 @Injectable()
 export class YoutubeAlbumRegistrar {
   private readonly logger = new Logger(YoutubeAlbumRegistrar.name);
@@ -48,6 +66,121 @@ export class YoutubeAlbumRegistrar {
     if (albumId === null) return null;
     await this.pin(albumId, entries);
     return albumId;
+  }
+
+  // Spec 161, REQ-20
+  async registerList(
+    report: YoutubeAlbumReport,
+    userId: string,
+  ): Promise<number | null> {
+    const albumId =
+      (await this.listOnApple(report, userId)) ??
+      (await this.listOnMusicBrainz(report, userId));
+    if (albumId === null) return null;
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId },
+      select: { id: true, title: true, artistCredit: true, durationMs: true },
+      orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+    });
+    const pairs = pairListWithTracks(report.entries, tracks);
+    for (const [index, entry] of pairs.entries()) {
+      if (!entry) continue;
+      await this.acquisition.pinPlaylistVideo(
+        tracks[index].id,
+        entry.videoId,
+        entry.durationMs ?? null,
+        'album',
+      );
+    }
+    return albumId;
+  }
+
+  private async listOnApple(
+    report: YoutubeAlbumReport,
+    userId: string,
+  ): Promise<number | null> {
+    const source = MusicCatalogSource.ITUNES;
+    if (!(await this.catalog.isEnabled(source))) return null;
+    const count = report.entries.filter((entry) => entry.videoId !== '').length;
+    let best: { fit: ListFit; detail: CatalogAlbumDetail } | null = null;
+    try {
+      for (const term of searchTermsOfList(report)) {
+        const candidates = (await this.catalog.searchAlbums(source, term))
+          .filter((album) => countCouldFit(count, album.trackCount ?? count))
+          .sort(
+            (a, b) =>
+              Math.abs((a.trackCount ?? count) - count) -
+              Math.abs((b.trackCount ?? count) - count),
+          )
+          .slice(0, MAX_LIST_CANDIDATES);
+        for (const candidate of candidates) {
+          const detail = await this.catalog.album(source, candidate.sourceId);
+          const fit = fitOfList(
+            report.albumTitle,
+            report.entries,
+            detail.tracks,
+          );
+          if (fit && (!best || betterFit(fit, best.fit) < 0))
+            best = { fit, detail };
+        }
+        if (best) break;
+      }
+    } catch (error) {
+      if (!(error instanceof CatalogSourceError)) throw error;
+      this.logger.warn(
+        `Apple Music not consulted for ${report.albumTitle}: ${error.reason}`,
+      );
+    }
+    if (!best) return null;
+    const album = await this.registration.registerAppleCollection(
+      best.detail.sourceId,
+      DEFAULT_STOREFRONT,
+      userId,
+    );
+    return album.id;
+  }
+
+  private async listOnMusicBrainz(
+    report: YoutubeAlbumReport,
+    userId: string,
+  ): Promise<number | null> {
+    const [title] = searchTermsOfList(report).slice(-1);
+    if (!title) return null;
+    let releaseGroupMbid: string | null;
+    try {
+      const groups = (
+        await this.musicBrainz.searchAlbumReleaseGroups(
+          title,
+          report.albumArtist,
+        )
+      ).slice(0, MAX_LIST_RELEASE_GROUPS);
+      const editions = await editionsWithTrackCount(
+        this.musicBrainz,
+        groups.map((group) => group.mbid),
+        report.entries.length,
+      );
+      const release = preferredOfOneGroup(
+        await preferredReleases(
+          this.musicBrainz,
+          editions,
+          (mbid) => ({
+            year: groups.find((group) => group.mbid === mbid)?.year ?? null,
+            country: null,
+          }),
+          (candidate) =>
+            fitOfList(report.albumTitle, report.entries, candidate.tracks) !==
+            null,
+        ),
+      );
+      releaseGroupMbid = release?.releaseGroupMbid ?? null;
+    } catch (error) {
+      this.logger.warn(
+        `MusicBrainz not consulted for ${report.albumTitle}: ${(error as Error).message}`,
+      );
+      return null;
+    }
+    if (releaseGroupMbid === null) return null;
+    return (await this.registration.addAlbum(releaseGroupMbid, userId)).id;
   }
 
   private async registerOrReuse(

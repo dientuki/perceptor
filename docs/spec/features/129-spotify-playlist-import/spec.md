@@ -1,9 +1,9 @@
 ---
 title: Spotify playlist import
-spec_version: 0.2.4
+spec_version: 0.3.0
 author: Juan "Dientuki" Farias
 created_at: 2026-11-30
-last_updated: 2026-12-10
+last_updated: 2026-12-22
 status: Implemented
 services: [api, web]
 ---
@@ -11,6 +11,7 @@ services: [api, web]
 # SPEC: Spotify playlist import (`spec.md`)
 
 > Since 0.2.0 the import bar also takes album and track links (REQ-15 to REQ-17).
+> Since 0.3.0 (REQ-18) a playlist downloads nothing until Descargar is pressed on its page.
 
 ## Context & Goal
 
@@ -103,7 +104,7 @@ music, and `music`, `worker`, the queue payloads and the library are untouched.
       switched by an import, so `126` REQ-9's edition lock is never in the way. When no track of the
       edition matches, the entry stays unmatched with `error.music.playlist_track_not_in_album`,
       and the album stays registered and owned.
-- [ ] **REQ-6 (Acquire only the playlist's tracks)**: Each matched entry's track must be acquired
+- [ ] **REQ-6 (Acquire only the playlist's tracks; when, superseded by REQ-18)**: Each matched entry's track must be acquired
       exactly as `acquireMusicTrack` would acquire it for the caller. The rest of the album stays
       `MISSING`, with its own download button on the album page. A track already `DOWNLOADED`,
       `COMPLETED` or in flight is left alone (`126` REQ-2's idempotence). `127` and `128` then
@@ -220,6 +221,19 @@ music, and `music`, `worker`, the queue payloads and the library are untouched.
       MusicBrainz requests through NFR-3's gate. `web` shows the bar's button as busy until it
       answers. A MusicBrainz failure after `125`'s retries fails the operation with
       `error.music.catalog_unavailable` and writes nothing.
+
+- [ ] **REQ-18 (A playlist waits for Download, 0.3.0)**: No playlist, Spotify or YouTube (`161`),
+      may acquire anything on import, on Sync, or when an entry is corrected (REQ-8b) or restored
+      (REQ-10b). Matching, registering, owning and `161`'s video pinning are unchanged. The playlist
+      page has a Descargar button that acquires, for the caller, the track of every matched entry
+      exactly as REQ-6 describes: only the playlist's tracks, skipping those already held or in
+      flight and unmatched entries. A track whose album refuses an acquisition (torrent active,
+      clean or switch running) is skipped, does not stop the others, and keeps the refusal on its
+      entry's row, matched or not. The button is disabled
+      while the playlist reads `SYNCING` and when no matched track is left to download. Tracks a
+      later Sync adds wait for the button too. REQ-14's terms notice moves from pasting a playlist
+      to this button. A **track** link (REQ-16) still downloads at once. Downloads already queued
+      when this ships are left alone.
 
 ### Non-Functional & Operational Requirements
 
@@ -408,6 +422,25 @@ Consumers (`web` only):
 
 `worker` and `music` consume nothing here.
 
+### 0.3.0 delta
+
+```graphql
+type Mutation {
+  """
+  Acquires every matched, not yet held track of one of the caller's playlists (REQ-18), either
+  source. Idempotent.
+  """
+  downloadMusicPlaylist(id: Int!): MusicPlaylist!
+}
+```
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| Not the caller's playlist, or unknown id | `NotFoundException`, `error.music.not_available` (existing) | its existing copy |
+| Music disabled | `error.media.type_disabled` (existing) | its existing copy |
+
+Button label (`es`): `Descargar`. No data model change.
+
 ## Data Model Changes
 
 | Model | Change | Nullable / default | Backfill needed? |
@@ -509,6 +542,14 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
       13-track 2013 edition, not the 2023 tenth-anniversary one.
 
 
+- [ ] **AC-26 (Import and Sync download nothing, 0.3.0)**: Pasting a Spotify or YouTube playlist
+      ends `READY` with matched entries' albums owned, their tracks `MISSING` and nothing new in
+      `/downloads`; pressing Sincronizar changes that in nothing.
+- [x] **AC-27 (Download button)**: Pressing Descargar on that page queues exactly the matched
+      entries' tracks; the rest of each album stays `MISSING`, and pressing again queues nothing.
+- [ ] **AC-28 (Refused album, failure path)**: With one entry's album holding an active torrent,
+      Descargar queues the other entries and leaves that album's download as it was.
+
 ## Out of Scope
 
 - **The Spotify Web API, OAuth and Spotify accounts.** These were rejected in Context & Goal. A
@@ -532,6 +573,15 @@ installation-wide, so every Sync retries it (REQ-7). All new tables start empty 
 - **Phone sync of a playlist.** That is M7.
 
 ## Amendments
+
+### 0.3.0 — a playlist waits for Download (user decision, 2026-12-21)
+
+- Pasting a playlist started every download at once, leaving no moment to check what was matched
+  (edition, MusicBrainz data), which an album link does give (`152`). REQ-18 makes every playlist
+  wait. Where REQ-6, REQ-8b, REQ-10b or an AC above says a track is acquired on import, Sync,
+  correction or restore, read "when Descargar is pressed". Approved `160` (not implemented) keeps
+  its own rule for the linked account's kept playlists; its NFR-5 line "a non-kept `129` playlist
+  stops acquiring" no longer holds and must be revised before `160` is planned.
 
 ### 0.2.4 (2026-12-10, superseded by `152`)
 

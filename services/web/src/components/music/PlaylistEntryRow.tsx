@@ -31,7 +31,7 @@ const BUTTON_CLASS =
 const CHIP_CLASS =
   "inline-flex items-center rounded-full bg-brand-500/10 px-2 py-0.5 text-theme-sm text-brand-500";
 
-// Spec 129, REQ-7 REQ-8b REQ-10b REQ-11 AC-9 AC-10b
+// Spec 129, REQ-7 REQ-8b REQ-10b REQ-11 REQ-18 AC-9 AC-10b AC-28
 export default function PlaylistEntryRow({ playlistId, source, entry }: Props) {
   const t = useTranslations("music.playlists.entry");
   const correction = useModal();
@@ -91,6 +91,9 @@ export default function PlaylistEntryRow({ playlistId, source, entry }: Props) {
             <span className={CHIP_CLASS}>{t("chosenByHand")}</span>
           )}
         </div>
+        {entry.lastError && (
+          <DownloadErrorLine error={entry.lastError} hideStage />
+        )}
       </div>
     );
   } else if (unmatched) {

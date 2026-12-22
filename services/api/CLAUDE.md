@@ -1106,7 +1106,10 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   `musicServiceStarted` re-enqueue a `READING` read with no job), and handlers register per kind:
   `PLAYLIST` (`music-playlists.service.ts` `applyEntries`, sharing the Spotify sync transaction),
   `ALBUM` (`youtube-album-registrar.ts`: Apple, then MusicBrainz, register or reuse and own, pin the
-  videos, acquire nothing; `album-link-match.ts` is shared with the Spotify registrar) and `DISC`
+  videos, acquire nothing; `album-link-match.ts` is shared with the Spotify registrar. Since 0.9.0 a
+  `PL…` list imported with `asAlbum` goes through `registerList` instead: `youtube-list-as-album.ts`
+  picks the album whose tracks the list covers, at least 80 % by title with the artists agreeing, and
+  videos are pinned by title, never by position) and `DISC`
   (`music-album-disc-playlist.service.ts`: a disc replacement through `146`'s clean, applied after the
   clean by `MusicCleanService.afterRun`; the pairs wait in `MusicAlbumClean.switchTarget`). The run is
   keyed by `playlist-entry-key.ts` (`spotify` or `youtube`) and records into `SpotifyTrackMatch` or
@@ -1139,7 +1142,9 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     is reused, or MusicBrainz is searched (`searchRecordings` with the base title and the first
     artist), the album is registered and owned (`MusicRegistrationService.addAlbum`), the track is
     matched inside the current edition, the match is created (`P2002`-tolerant, never over a
-    hand-picked one) and only that track is acquired (`MusicAcquisitionService.acquireTrack`).
+    hand-picked one). Since 0.3.0 the run acquires nothing and re-checks that music is enabled before
+    each entry; `MusicPlaylistsService.download` (`downloadMusicPlaylist`) is what calls
+    `acquireTrack`, per matched track of an owned album, storing a refusal on the entry.
     `catalog_unavailable` leaves the entry `PENDING` and the run continues.
   - `recording-match.ts`: REQ-4's scoring, a copy of `services/music/src/match/score.ts`'s
     normalizer (Article X), plus the release-group choice order and `matchInEdition`. Spotify joins
@@ -1155,14 +1160,14 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
     since `142`, is registered from the embed page as `source = SPOTIFY`
     (`spotify-album-registrar.ts`; release date and artist id come from the public album page), or
     reuses a registered album with the same track count and durations; since `152` it only registers
-    and owns, and `SpotifyLinkService` no longer depends on `MusicAcquisitionService` (the owner
+    and owns (the owner
     downloads from the album page); no MusicBrainz release-group search and no
     `spotify_album_no_match`; a track runs
     `SpotifyTrackResolver.resolve`, the per-track core lifted out of the run (shared match or
     since `142` an Apple song first (`apple-track-step.ts`, `apple-track-match.ts`), else
-    recording search, `addAlbum`, `matchInEdition`, `recordMatch`, `acquireTrack`; it throws
-    `playlist_no_match`/`playlist_track_not_in_album` instead of writing entry keys), then clears the
-    caller's removal mark. `importSpotifyLink` raises both no-match keys with
+    recording search, `addAlbum`, `matchInEdition`, `recordMatch`; it throws
+    `playlist_no_match`/`playlist_track_not_in_album` instead of writing entry keys), then `SpotifyLinkService` calls `acquireTrack`
+    and clears the caller's removal mark. `importSpotifyLink` raises both no-match keys with
     `params: { artist, name }` (Spotify's verbatim values). The run keeps its entry keys and mark
     check around the same resolver, so a track link and a playlist entry cannot match differently.
 

@@ -284,6 +284,7 @@ describe('SpotifyLinkService', () => {
       registrar,
       playlists as unknown as MusicPlaylistsService,
       resolver,
+      h.acquisition,
     );
   });
 
