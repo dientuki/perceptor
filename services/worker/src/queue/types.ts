@@ -124,3 +124,11 @@ export const MUSIC_TORRENT_SCAN_JOB = 'music-torrent-scan';
 export type MusicTorrentScanJob = {
   mediaSourceId: number;
 };
+
+// Spec 105, REQ-11
+export const SUBTITLE_TRANSLATION_QUEUE = 'subtitle-translation';
+export const SUBTITLE_TRANSLATION_STAGE_JOB = 'stage-source';
+
+export type SubtitleTranslationJob = {
+  subtitleTranslationId: number;
+};

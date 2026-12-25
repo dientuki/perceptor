@@ -5,6 +5,7 @@ import { QueueModule } from '@/queue/queue.module';
 import { ActiveEmbedGuardModule } from './active-embed-guard.module';
 import { SubtitleEmbedService } from './subtitle-embed.service';
 import { SubtitleUploadStaging } from './upload-staging';
+import { EmbedSettled } from './embed-settled';
 import { SubtitleEmbedSyncService } from './subtitle-embed-sync.service';
 import {
   EpisodeSubtitleEmbedFieldsResolver,
@@ -24,10 +25,11 @@ import {
     SubtitleEmbedService,
     SubtitleEmbedSyncService,
     SubtitleUploadStaging,
+    EmbedSettled,
     SubtitleEmbedResolver,
     MovieSubtitleEmbedFieldsResolver,
     EpisodeSubtitleEmbedFieldsResolver,
   ],
-  exports: [SubtitleEmbedService, SubtitleUploadStaging],
+  exports: [SubtitleEmbedService, SubtitleUploadStaging, EmbedSettled],
 })
 export class SubtitleEmbedModule {}

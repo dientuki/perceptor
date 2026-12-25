@@ -124,6 +124,7 @@ type Movie {
 
   """The film's most recent embed, null if it never had one."""
   subtitleEmbed: SubtitleEmbed
+  latestSubtitleTranslation: SubtitleTranslation
 
   """The film's most recent search, null if it never had one."""
   latestSubtitleSearch: SubtitleSearch
@@ -1201,6 +1202,7 @@ type Episode {
   status: String!
   externalSubtitles: [ExternalSubtitle!]!
   subtitleEmbed: SubtitleEmbed
+  latestSubtitleTranslation: SubtitleTranslation
   latestSubtitleSearch: SubtitleSearch
 
   """
@@ -2154,6 +2156,113 @@ type MusicDeviceRebuildDetails {
   playlists: [MusicDeviceRebuildPlaylist!]!
 }
 
+"""Admin-only."""
+type LlmModel {
+  id: Int!
+  providerId: Int!
+  model: String!
+  label: String
+
+  """REQ-2. True for at most one model in the installation."""
+  inUse: Boolean!
+}
+
+"""Admin-only."""
+type LlmProvider {
+  id: Int!
+  kind: LlmProviderKind!
+  name: String!
+  baseUrl: String!
+  enabled: Boolean!
+  models: [LlmModel!]!
+}
+
+enum LlmProviderKind {
+  OLLAMA
+}
+
+type LlmModelTestResult {
+  ok: Boolean!
+  elapsedMs: Int!
+
+  """One of REQ-9's keys when ok is false, else null."""
+  errorKey: String
+}
+
+"""
+Admin-only (REQ-20). One rule per line, "from -> to (note)"; an empty string is no rules.
+"""
+type TranslationRules {
+  vocabulary: String!
+  grammar: String!
+
+  """Perceptor's own rules, read-only, shown beside the administrator's."""
+  baseVocabulary: String!
+  baseGrammar: String!
+}
+
+type SubtitleTranslation {
+  id: Int!
+  status: SubtitleTranslationStatus!
+  sourceLanguageIso3: String!
+  sourceTitle: String
+  targetTag: String!
+  cuesDone: Int!
+
+  """Null until the source is staged."""
+  cuesTotal: Int
+
+  """i18n key when status is FAILED, else null."""
+  errorKey: String
+  createdAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum SubtitleTranslationStatus {
+  """Only for a translation requested with an upload (REQ-19)."""
+  WAITING_EMBED
+  QUEUED
+  EXTRACTING
+  TRANSLATING
+  EMBEDDING
+  COMPLETED
+  FAILED
+}
+
+type SubtitleTranslationSource {
+  """
+  Opaque; sent back unchanged in RequestSubtitleTranslationInput.sourceId.
+  """
+  id: String!
+
+  """
+  Null when the language does not resolve; such a source cannot be requested (REQ-7).
+  """
+  languageIso3: String
+  title: String
+
+  """The stream codec (subrip, ass, webvtt, mov_text)."""
+  codec: String!
+}
+
+type SubtitleTranslationDetails {
+  id: Int!
+
+  """
+  Absolute container path of the library file (the path stored at request time, REQ-7).
+  """
+  filePath: String!
+
+  """The subtitle-relative stream ordinal in filePath (0:s:N)."""
+  sourceOrdinal: Int!
+  sourceLanguageIso3: String!
+
+  """
+  Absolute container path under the downloads root the worker writes the staged source to.
+  """
+  stagedSourcePath: String!
+}
+
 type MediaSearchResult {
   id: Int!
   title: String!
@@ -2183,6 +2292,11 @@ type MediaCapabilities {
   True while at least one subtitle provider is configured (121 REQ-16). Never exposes any credential.
   """
   subtitleSearchAvailable: Boolean!
+
+  """
+  REQ-6. True while a model is in use and its provider is enabled. Never exposes any provider detail.
+  """
+  subtitleTranslationAvailable: Boolean!
 
   """
   True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.
@@ -2556,6 +2670,28 @@ type Query {
   musicDevices: [MusicDevice!]!
   musicSyncServer: MusicSyncServer!
   musicDeviceRebuild(rebuildId: Int!): MusicDeviceRebuildDetails!
+
+  """
+  Owner of the film / the episode's series (REQ-16's poll target). Null when the id is unknown or not the caller's.
+  """
+  subtitleTranslation(id: Int!): SubtitleTranslation
+
+  """
+  Owner of the film / the episode's series. From the latest library read (REQ-17); null while the file was never read.
+  """
+  movieTranslationSources(movieId: Int!): [SubtitleTranslationSource!]
+  episodeTranslationSources(episodeId: Int!): [SubtitleTranslationSource!]
+
+  """
+  Service-only (worker). Container paths, same standing as SubtitleEmbedDetails.
+  """
+  subtitleTranslationDetails(id: Int!): SubtitleTranslationDetails!
+
+  """Admin-only."""
+  llmProviders: [LlmProvider!]!
+
+  """Admin-only (REQ-20)."""
+  translationRules: TranslationRules!
   mediaCapabilities: MediaCapabilities!
   searchMedia(query: String!, type: String!): [MediaSearchResult!]!
   searchAllMedia(query: String!): [MediaSearchResult!]!
@@ -3212,6 +3348,44 @@ type Mutation {
   rebuildMusicDevice(id: Int!): MusicDevice!
   musicDeviceRebuildStarted(rebuildId: Int!): Boolean!
   musicDeviceRebuildFinished(rebuildId: Int!, linked: Int!, removed: Int!, errorKey: String): Boolean!
+
+  """Owner (REQ-7)."""
+  requestSubtitleTranslation(input: RequestSubtitleTranslationInput!): SubtitleTranslation!
+
+  """Service-only (worker). Safe to receive more than once (038's posture)."""
+  subtitleTranslationSourceStaged(id: Int!): Boolean!
+  subtitleTranslationWorkerFailed(id: Int!, errorKey: String!): Boolean!
+
+  """Admin-only."""
+  createLlmProvider(input: LlmProviderInput!): LlmProvider!
+
+  """Admin-only."""
+  updateLlmProvider(id: Int!, input: LlmProviderInput!): LlmProvider!
+
+  """Admin-only."""
+  deleteLlmProvider(id: Int!): Boolean!
+
+  """Admin-only."""
+  createLlmModel(providerId: Int!, input: LlmModelInput!): LlmModel!
+
+  """Admin-only."""
+  updateLlmModel(id: Int!, input: LlmModelInput!): LlmModel!
+
+  """Admin-only."""
+  deleteLlmModel(id: Int!): Boolean!
+
+  """
+  Admin-only. Puts this model in use and takes the mark from any other (REQ-2).
+  """
+  useLlmModel(id: Int!): LlmModel!
+
+  """Admin-only, synchronous (REQ-4). Stores nothing."""
+  testLlmModel(id: Int!): LlmModelTestResult!
+
+  """
+  Admin-only (REQ-20). Replaces both lists, or refuses and stores nothing.
+  """
+  saveTranslationRules(input: TranslationRulesInput!): TranslationRules!
   addMedia(tmdbId: Int!, type: String!): MediaRef!
 
   """The worker reports one raw ffprobe payload before an encode starts"""
@@ -3330,6 +3504,7 @@ type Mutation {
     Language tags of the sidecars, as written in their names; api resolves them.
     """
     sidecarLanguageTags: [String!]!
+    subtitleSources: [LibrarySubtitleSourceInput!]
   ): Boolean!
 }
 
@@ -3581,6 +3756,31 @@ input YoutubeDiscSegmentInput {
   endMs: Int!
 }
 
+input RequestSubtitleTranslationInput {
+  """Exactly one of movieId / episodeId."""
+  movieId: Int
+  episodeId: Int
+  sourceId: String!
+  targetTag: String!
+}
+
+input LlmProviderInput {
+  kind: LlmProviderKind!
+  name: String!
+  baseUrl: String!
+  enabled: Boolean!
+}
+
+input LlmModelInput {
+  model: String!
+  label: String
+}
+
+input TranslationRulesInput {
+  vocabulary: String!
+  grammar: String!
+}
+
 input SubtitleProviderInput {
   kind: SubtitleProviderKind!
 
@@ -3631,4 +3831,24 @@ input SubtitleUploadInput {
 
   """True: api measures the offset (113) and ignores offsetMs."""
   autoOffset: Boolean!
+
+  """
+  A Language.tag to translate this file into, besides embedding it. Null or absent: do not translate.
+  """
+  translateToTag: String
+}
+
+input LibrarySubtitleSourceInput {
+  """Subtitle-relative stream ordinal (0:s:N)."""
+  ordinal: Int!
+
+  """Stream codec as ffprobe names it."""
+  codec: String!
+
+  """Normalized ISO 639-2, null when untagged or und."""
+  languageIso3: String
+
+  """The track's title tag."""
+  title: String
+  forced: Boolean!
 }

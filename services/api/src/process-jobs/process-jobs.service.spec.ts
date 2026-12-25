@@ -1,3 +1,4 @@
+import { SubtitleTranslationDriver } from '@/subtitle-translation/subtitle-translation.driver';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProcessJobsService } from './process-jobs.service';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -69,6 +70,7 @@ describe('ProcessJobsService', () => {
   let libraryTags: { requeueAfterWorkerBoot: jest.Mock };
   let probeQueue: { addProbe: jest.Mock; removeProbe: jest.Mock };
   let languagesService: { regionalVariantIso3s: jest.Mock };
+  let subtitleTranslations: { reconcileOrphans: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -139,6 +141,9 @@ describe('ProcessJobsService', () => {
       removeProbe: jest.fn().mockResolvedValue(undefined),
     };
 
+    subtitleTranslations = {
+      reconcileOrphans: jest.fn().mockResolvedValue(undefined),
+    };
     languagesService = {
       regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])),
     };
@@ -147,6 +152,7 @@ describe('ProcessJobsService', () => {
       providers: [
         ProcessJobsService,
         { provide: LanguagesService, useValue: languagesService },
+        { provide: SubtitleTranslationDriver, useValue: subtitleTranslations },
         { provide: PrismaService, useValue: prisma },
         { provide: QbittorrentClient, useValue: torrentClient },
         { provide: SettingsService, useValue: settings },
@@ -2389,6 +2395,15 @@ describe('ProcessJobsService', () => {
       episode: null,
       sourceFile: { mediaSource: { status: 'DOWNLOADING' } },
       ...overrides,
+    });
+
+    // Spec 105, NFR-2
+    it('fails the translations the worker was extracting, even with no orphaned encode', async () => {
+      prisma.processJob.findMany.mockResolvedValue([]);
+
+      await service.reconcileOrphanedEncodes();
+
+      expect(subtitleTranslations.reconcileOrphans).toHaveBeenCalledTimes(1);
     });
 
     // Spec 123, NFR-4

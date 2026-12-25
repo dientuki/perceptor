@@ -44,6 +44,14 @@ export type SubtitleProbeJob = {
   subtitleSearchId: number;
 };
 
+// Spec 105, REQ-10 REQ-11
+export const SUBTITLE_TRANSLATION_QUEUE = 'subtitle-translation';
+export const SUBTITLE_TRANSLATION_STAGE_JOB = 'stage-source';
+
+export type SubtitleTranslationJob = {
+  subtitleTranslationId: number;
+};
+
 // Spec 108, T003
 export const LIBRARY_PROBE_QUEUE = 'library-probe';
 export const LIBRARY_PROBE_JOB = 'library-probe';

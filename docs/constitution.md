@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.24.0
+version: 1.25.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-17
+last_amended: 2026-12-23
 ---
 
 # Perceptor Constitution
@@ -247,7 +247,7 @@ Two more, both narrow and both for one title at a time:
    Only the exact `.srt` paths the embed request named are deleted. Each must be a regular file in
    the same directory as the replaced `.mkv`. A failed embed deletes nothing.
 
-The first exception applies in three cases:
+The first exception applies in four cases:
 
 - at an administrator's explicit request (`101-jellyfin-subtitle-embed`);
 - when `103-subtitle-search` embeds the subtitles it fetched and validated, for a title one of its
@@ -255,12 +255,16 @@ The first exception applies in three cases:
   (`106-manual-subtitle-search`), whatever that owner's preference. The press is the consent, for
   that one film or episode;
 - when one of a title's owners uploads subtitle files for that one film or episode
-  (`124-subtitle-upload`). The upload is the consent. Administrator rights are not required.
+  (`124-subtitle-upload`). The upload is the consent. Administrator rights are not required;
+- when one of a title's owners requests the translation of a subtitle for that one film or episode
+  (`105-subtitle-translation`), from its button or together with an upload. The request is the
+  consent. Administrator rights are not required. The translation is appended as a new track and
+  replaces none.
 
 The second exception applies only to the administrator's request. An embed started by a `103`
-search, however it was requested, reads its subtitles from the downloads root, and so does a `124`
-upload, which `api` stages there. Neither has a sidecar to delete, and neither removes anything
-under the destinations root.
+search, however it was requested, reads its subtitles from the downloads root, and so do a `124`
+upload and a `105` translation, which `api` stages there. None of them has a sidecar to delete, and
+none removes anything under the destinations root.
 
 A third, also narrow, and the only write that changes a library file without replacing it:
 
@@ -411,11 +415,15 @@ removal under it at all (the destinations root is mounted read-only in `api`).
 
 The cases of the first exception are checked by their callers:
 
-- `embedStaged` (the embed of staged tracks) is called only from `services/api/src/subtitle-search/`
-  and from the service behind `124`'s two mutations (`uploadMovieSubtitles`/`uploadEpisodeSubtitles`);
+- `embedStaged` (the embed of staged tracks) is called only from `services/api/src/subtitle-search/`,
+  from the service behind `124`'s two mutations (`uploadMovieSubtitles`/`uploadEpisodeSubtitles`)
+  and from `services/api/src/subtitle-translation/` (`105`);
 - a search is created only by `SubtitleSearchRequestService`, whose callers are a delivery
   (`process-jobs/`) and `106`'s two mutations;
-- both of `124`'s mutations refuse a caller who does not own the title.
+- both of `124`'s mutations refuse a caller who does not own the title;
+- a translation is created only by `105`'s `requestSubtitleTranslation` and by `124`'s two mutations,
+  each of which refuses a caller who does not own the title, and its embed names no language to
+  replace.
 
 `grep -rn "embedStaged\|requestFor" services/api/src --include=*.ts` shows no other caller outside
 tests.
@@ -564,3 +572,4 @@ reads directly.
 | 1.22.2 | 2026-12-17 | Article XII's fourth exception, Check only, ratified alongside `173-music-track-edit` (NFR-2): the list of paths that create retag items now also names `169`'s `setMusicReadableNames`, which already did and was missing, and `173`'s `setMusicTrackDetails`, which is new. Both refuse a non-owner and owe a retag only for a filed, non-adopted track whose tags change. No new kind of in-place library write, and the exception's text is unchanged. PATCH. |
 | 1.23.0 | 2026-12-17 | Article XII's seventh exception widened, ratified alongside `173-music-track-edit` v0.2.0 (NFR-2b): an owner's save or reset of a music track's title may rename that one filed, not adopted, track file inside its own folder, keeping its number prefix and extension, after the tags are written and the audio verified unchanged, never replacing a path and never across filesystems. This replaces "track file names never change". The exception gains two checks. MINOR: a widened exception. |
 | 1.24.0 | 2026-12-17 | Article XII's fourth exception widened, ratified alongside `174-music-album-cover` (NFR-1): an album owner's upload or reset of the album's own cover (`setMusicAlbumCover`) marks the album owed a retag in that owner's name, and the owed-retag sweep rewrites its filed tracks' embedded cover and tags in place, only for an album holding a filed, non-adopted track. The exception's case list goes from seven to eight and its Check names `setMusicAlbumCover`. MINOR: a widened exception. |
+| 1.25.0 | 2026-12-23 | Article XII's first exception (replacing a library `.mkv` with its verified remux) gains a fourth case, ratified alongside `105-subtitle-translation` (NFR-1): one of a title's owners requests the translation of a subtitle for that one film or episode, from its button or together with an upload. The request is the consent, and administrator rights are not required. The translation is appended as a new track and replaces none. The second exception (deleting embedded sidecars) stays administrator-only, because `api` stages the translation in the downloads root. The caller Check now admits `subtitle-translation/` as a caller of `embedStaged` and names the mutations that may create a translation. MINOR: a widened exception. |

@@ -575,6 +575,63 @@ export const MESSAGES_EN: Record<string, string> = {
     'The phone folder holds something Perceptor did not put there; it was left untouched',
   [ERROR_KEYS.MUSIC_SYNC_REBUILD_INTERRUPTED]:
     'Preparing the phone folder was interrupted',
+  // Spec 105
+  [ERROR_KEYS.LLM_PROVIDER_NAME_EMPTY]: 'The provider name cannot be empty',
+  [ERROR_KEYS.LLM_INVALID_BASE_URL]: 'The base URL is not valid',
+  [ERROR_KEYS.LLM_PROVIDER_NAME_TAKEN]:
+    'A provider with that name already exists',
+  [ERROR_KEYS.LLM_MODEL_EMPTY]: 'The model cannot be empty',
+  [ERROR_KEYS.LLM_MODEL_TAKEN]:
+    'That model is already registered under this provider',
+  [ERROR_KEYS.LLM_PROVIDER_NOT_FOUND]: 'The provider does not exist',
+  [ERROR_KEYS.LLM_MODEL_NOT_FOUND]: 'The model does not exist',
+  [ERROR_KEYS.LLM_RULE_INVALID]:
+    'Line {line} of the {field} rules must read "from -> to (note)"',
+  [ERROR_KEYS.LLM_RULE_TOO_LONG]:
+    'Line {line} of the {field} rules cannot be longer than {max} characters',
+  [ERROR_KEYS.LLM_RULES_TOO_MANY]:
+    'The {field} rules cannot be more than {max}',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_UNAVAILABLE]:
+    'Subtitle translation is not available on this installation',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_NOT_FOUND]: 'Subtitle translation not found',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_NO_LIBRARY_PATH]:
+    'Perceptor does not know where the file of this title is',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_MEDIA_SERVER_UNAVAILABLE]:
+    'The media server could not be reached to locate the file',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_SOURCE_NOT_FOUND]:
+    'The source subtitle is no longer available',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_SOURCE_LANGUAGE_UNKNOWN]:
+    'The language of the source subtitle is unknown',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_TARGET_NOT_FOUND]:
+    'The target language does not exist',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_UPLOAD_TOO_MANY]:
+    'Only one subtitle per upload can be translated',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_UPLOAD_FORCED]:
+    'A forced subtitle cannot be translated',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_BUSY]:
+    'A translation is already in progress for this title',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_MODEL_NOT_FOUND]:
+    'The server does not have that model',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_PROVIDER_UNAVAILABLE]:
+    'The model server could not be reached',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_INVALID_RESPONSE]:
+    'The model returned an answer that does not match the original',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_MODEL_UNAVAILABLE]:
+    'The model is no longer available',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_UPLOAD_NOT_EMBEDDED]:
+    'The uploaded subtitle could not be embedded, so it was not translated',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_SOURCE_MISMATCH]:
+    'The chosen track does not match the one in the file',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_SOURCE_UNREADABLE]:
+    'The source subtitle could not be read',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_FILE_GONE]:
+    'The library file changed; the translation was not embedded',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_EMBED_BUSY]:
+    'The title stayed busy and the translation could not be embedded',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_EMBED_FAILED]:
+    'Translated, but it could not be embedded in the file',
+  [ERROR_KEYS.SUBTITLE_TRANSLATION_INTERRUPTED]:
+    'The translation was interrupted',
 
   [ERROR_KEYS.CALENDAR_INVALID_DATE]: 'Invalid date: {value}',
   [ERROR_KEYS.CALENDAR_INVALID_RANGE]: 'Invalid calendar range',

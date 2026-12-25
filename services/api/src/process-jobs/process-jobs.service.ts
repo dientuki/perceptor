@@ -4,6 +4,7 @@ import {
 } from '@/pipeline-status/pipeline-status';
 import { Injectable } from '@nestjs/common';
 import { LanguageTrackKind } from '@prisma/client';
+import { SubtitleTranslationDriver } from '@/subtitle-translation/subtitle-translation.driver';
 import { PrismaService } from '@/prisma/prisma.service';
 import { QbittorrentClient } from '@/clients/torrent/client';
 import { SettingsService } from '@/settings/settings.service';
@@ -92,6 +93,8 @@ export class ProcessJobsService {
     private readonly musicClean: MusicCleanService,
     // Spec 156, NFR-8
     private readonly musicDeviceRebuild: MusicDeviceRebuildService,
+    // Spec 105, NFR-2
+    private readonly subtitleTranslations: SubtitleTranslationDriver,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -688,6 +691,16 @@ export class ProcessJobsService {
 
     // Spec 107, NFR-2
     await this.recoverInterruptedProbes();
+
+    // Spec 105, NFR-2
+    try {
+      await this.subtitleTranslations.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile subtitle translations:',
+        err,
+      );
+    }
 
     // Spec 123, NFR-4
     try {

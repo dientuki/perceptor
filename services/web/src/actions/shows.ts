@@ -19,6 +19,7 @@ import type {
   SubtitleEmbedResult,
   SubtitleSearch,
   SubtitleSearchResult,
+  SubtitleTranslation,
   SubtitleUploadInput,
   TitleRefreshResult,
   TitleRemovalResult,
@@ -36,6 +37,8 @@ export interface Episode {
   externalSubtitles: ExternalSubtitle[];
   subtitleEmbed: SubtitleEmbed | null;
   latestSubtitleSearch: SubtitleSearch | null;
+  // Spec 105, REQ-15
+  latestSubtitleTranslation: SubtitleTranslation | null;
 }
 
 export interface Season {
@@ -147,6 +150,18 @@ const GET_SHOW_QUERY = `
               reasonKey
               provider
             }
+            createdAt
+            finishedAt
+          }
+          latestSubtitleTranslation {
+            id
+            status
+            sourceLanguageIso3
+            sourceTitle
+            targetTag
+            cuesDone
+            cuesTotal
+            errorKey
             createdAt
             finishedAt
           }

@@ -423,6 +423,51 @@ export const ERROR_KEYS = {
   MUSIC_SYNC_LINK_FAILED: 'error.musicSync.link_failed',
   MUSIC_SYNC_REBUILD_REFUSED: 'error.musicSync.rebuild_refused',
   MUSIC_SYNC_REBUILD_INTERRUPTED: 'error.musicSync.rebuild_interrupted',
+  // Spec 105, GraphQL Contract Delta
+  LLM_PROVIDER_NAME_EMPTY: 'error.llm.provider_name_empty',
+  LLM_INVALID_BASE_URL: 'error.llm.invalid_base_url',
+  LLM_PROVIDER_NAME_TAKEN: 'error.llm.provider_name_taken',
+  LLM_MODEL_EMPTY: 'error.llm.model_empty',
+  LLM_MODEL_TAKEN: 'error.llm.model_taken',
+  LLM_PROVIDER_NOT_FOUND: 'error.llm.provider_not_found',
+  LLM_MODEL_NOT_FOUND: 'error.llm.model_not_found',
+  LLM_RULE_INVALID: 'error.llm.rule_invalid',
+  LLM_RULE_TOO_LONG: 'error.llm.rule_too_long',
+  LLM_RULES_TOO_MANY: 'error.llm.rules_too_many',
+  SUBTITLE_TRANSLATION_UNAVAILABLE: 'error.subtitleTranslation.unavailable',
+  SUBTITLE_TRANSLATION_NOT_FOUND: 'error.subtitleTranslation.not_found',
+  SUBTITLE_TRANSLATION_NO_LIBRARY_PATH:
+    'error.subtitleTranslation.no_library_path',
+  SUBTITLE_TRANSLATION_MEDIA_SERVER_UNAVAILABLE:
+    'error.subtitleTranslation.media_server_unavailable',
+  SUBTITLE_TRANSLATION_SOURCE_NOT_FOUND:
+    'error.subtitleTranslation.source_not_found',
+  SUBTITLE_TRANSLATION_SOURCE_LANGUAGE_UNKNOWN:
+    'error.subtitleTranslation.source_language_unknown',
+  SUBTITLE_TRANSLATION_TARGET_NOT_FOUND:
+    'error.subtitleTranslation.target_not_found',
+  SUBTITLE_TRANSLATION_UPLOAD_TOO_MANY:
+    'error.subtitleTranslation.upload_too_many',
+  SUBTITLE_TRANSLATION_UPLOAD_FORCED: 'error.subtitleTranslation.upload_forced',
+  SUBTITLE_TRANSLATION_BUSY: 'error.subtitleTranslation.busy',
+  SUBTITLE_TRANSLATION_MODEL_NOT_FOUND:
+    'error.subtitleTranslation.model_not_found',
+  SUBTITLE_TRANSLATION_PROVIDER_UNAVAILABLE:
+    'error.subtitleTranslation.provider_unavailable',
+  SUBTITLE_TRANSLATION_INVALID_RESPONSE:
+    'error.subtitleTranslation.invalid_response',
+  SUBTITLE_TRANSLATION_MODEL_UNAVAILABLE:
+    'error.subtitleTranslation.model_unavailable',
+  SUBTITLE_TRANSLATION_UPLOAD_NOT_EMBEDDED:
+    'error.subtitleTranslation.upload_not_embedded',
+  SUBTITLE_TRANSLATION_SOURCE_MISMATCH:
+    'error.subtitleTranslation.source_mismatch',
+  SUBTITLE_TRANSLATION_SOURCE_UNREADABLE:
+    'error.subtitleTranslation.source_unreadable',
+  SUBTITLE_TRANSLATION_FILE_GONE: 'error.subtitleTranslation.file_gone',
+  SUBTITLE_TRANSLATION_EMBED_BUSY: 'error.subtitleTranslation.embed_busy',
+  SUBTITLE_TRANSLATION_EMBED_FAILED: 'error.subtitleTranslation.embed_failed',
+  SUBTITLE_TRANSLATION_INTERRUPTED: 'error.subtitleTranslation.interrupted',
 
   CALENDAR_INVALID_DATE: 'error.calendar.invalid_date',
   CALENDAR_INVALID_RANGE: 'error.calendar.invalid_range',

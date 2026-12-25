@@ -5545,3 +5545,268 @@ type Mutation {
   series' mark). Both are resolved at query time. Music rows are unchanged.
 - `worker` reports a rejected output through `encodeFailed` with `error.encode.output_invalid`
   (`{detail}`, technical English). `api` stores it like any other encode failure.
+
+## 105 — Subtitle translation and adaptation
+
+A translation of a title's embedded subtitle, run by `api` against a local Ollama and embedded in the
+library `.mkv` through `124`'s `embedStaged`. Error keys live under `error.llm.*` and
+`error.subtitleTranslation.*`.
+
+```graphql
+enum LlmProviderKind {
+  OLLAMA
+}
+
+enum SubtitleTranslationStatus {
+  """Only for a translation requested with an upload (REQ-19)."""
+  WAITING_EMBED
+  QUEUED
+  EXTRACTING
+  TRANSLATING
+  EMBEDDING
+  COMPLETED
+  FAILED
+}
+
+"""Admin-only."""
+type LlmProvider {
+  id: Int!
+  kind: LlmProviderKind!
+  name: String!
+  baseUrl: String!
+  enabled: Boolean!
+  models: [LlmModel!]!
+}
+
+"""Admin-only."""
+type LlmModel {
+  id: Int!
+  providerId: Int!
+  model: String!
+  label: String
+  """REQ-2. True for at most one model in the installation."""
+  inUse: Boolean!
+}
+
+type LlmModelTestResult {
+  ok: Boolean!
+  elapsedMs: Int!
+  """One of REQ-9's keys when ok is false, else null."""
+  errorKey: String
+}
+
+"""Admin-only (REQ-20). One rule per line, "from -> to (note)"; an empty string is no rules."""
+type TranslationRules {
+  vocabulary: String!
+  grammar: String!
+  """Perceptor's own rules, read-only, shown beside the administrator's."""
+  baseVocabulary: String!
+  baseGrammar: String!
+}
+
+extend type MediaCapabilities {
+  """REQ-6. True while a model is in use and its provider is enabled. Never exposes any provider detail."""
+  subtitleTranslationAvailable: Boolean!
+}
+
+type SubtitleTranslationSource {
+  """Opaque; sent back unchanged in RequestSubtitleTranslationInput.sourceId."""
+  id: String!
+  """Null when the language does not resolve; such a source cannot be requested (REQ-7)."""
+  languageIso3: String
+  title: String
+  """The stream codec (subrip, ass, webvtt, mov_text)."""
+  codec: String!
+}
+
+type SubtitleTranslation {
+  id: Int!
+  status: SubtitleTranslationStatus!
+  sourceLanguageIso3: String!
+  sourceTitle: String
+  targetTag: String!
+  cuesDone: Int!
+  """Null until the source is staged."""
+  cuesTotal: Int
+  """i18n key when status is FAILED, else null."""
+  errorKey: String
+  createdAt: DateTime!
+  finishedAt: DateTime
+}
+
+extend type Movie {
+  latestSubtitleTranslation: SubtitleTranslation
+}
+
+extend type Episode {
+  latestSubtitleTranslation: SubtitleTranslation
+}
+
+input LlmProviderInput {
+  kind: LlmProviderKind!
+  name: String!
+  baseUrl: String!
+  enabled: Boolean!
+}
+
+input LlmModelInput {
+  model: String!
+  label: String
+}
+
+input TranslationRulesInput {
+  vocabulary: String!
+  grammar: String!
+}
+
+"""124's input, unchanged except for one new optional field (REQ-19)."""
+extend input SubtitleUploadInput {
+  """A Language.tag to translate this file into, besides embedding it. Null or absent: do not translate."""
+  translateToTag: String
+}
+
+input RequestSubtitleTranslationInput {
+  """Exactly one of movieId / episodeId."""
+  movieId: Int
+  episodeId: Int
+  sourceId: String!
+  targetTag: String!
+}
+
+type Query {
+  """Admin-only."""
+  llmProviders: [LlmProvider!]!
+  """Admin-only (REQ-20)."""
+  translationRules: TranslationRules!
+  """Owner of the film / the episode's series (REQ-16's poll target). Null when the id is unknown or not the caller's."""
+  subtitleTranslation(id: Int!): SubtitleTranslation
+  """Owner of the film / the episode's series. From the latest library read (REQ-17); null while the file was never read."""
+  movieTranslationSources(movieId: Int!): [SubtitleTranslationSource!]
+  episodeTranslationSources(episodeId: Int!): [SubtitleTranslationSource!]
+
+  """Service-only (worker). Container paths, same standing as SubtitleEmbedDetails."""
+  subtitleTranslationDetails(id: Int!): SubtitleTranslationDetails!
+}
+
+type SubtitleTranslationDetails {
+  id: Int!
+  """Absolute container path of the library file (the path stored at request time, REQ-7)."""
+  filePath: String!
+  """The subtitle-relative stream ordinal in filePath (0:s:N)."""
+  sourceOrdinal: Int!
+  sourceLanguageIso3: String!
+  """Absolute container path under the downloads root the worker writes the staged source to."""
+  stagedSourcePath: String!
+}
+
+input LibrarySubtitleSourceInput {
+  """Subtitle-relative stream ordinal (0:s:N)."""
+  ordinal: Int!
+  """Stream codec as ffprobe names it."""
+  codec: String!
+  """Normalized ISO 639-2, null when untagged or und."""
+  languageIso3: String
+  """The track's title tag."""
+  title: String
+  forced: Boolean!
+}
+
+type Mutation {
+  """Admin-only."""
+  createLlmProvider(input: LlmProviderInput!): LlmProvider!
+  updateLlmProvider(id: Int!, input: LlmProviderInput!): LlmProvider!
+  deleteLlmProvider(id: Int!): Boolean!
+  createLlmModel(providerId: Int!, input: LlmModelInput!): LlmModel!
+  updateLlmModel(id: Int!, input: LlmModelInput!): LlmModel!
+  deleteLlmModel(id: Int!): Boolean!
+  """Admin-only. Puts this model in use and takes the mark from any other (REQ-2)."""
+  useLlmModel(id: Int!): LlmModel!
+  """Admin-only, synchronous (REQ-4). Stores nothing."""
+  testLlmModel(id: Int!): LlmModelTestResult!
+  """Admin-only (REQ-20). Replaces both lists, or refuses and stores nothing."""
+  saveTranslationRules(input: TranslationRulesInput!): TranslationRules!
+
+  """Owner (REQ-7)."""
+  requestSubtitleTranslation(input: RequestSubtitleTranslationInput!): SubtitleTranslation!
+
+  """Service-only (worker). Safe to receive more than once (038's posture)."""
+  subtitleTranslationSourceStaged(id: Int!): Boolean!
+  subtitleTranslationWorkerFailed(id: Int!, errorKey: String!): Boolean!
+
+  """108's mutation, unchanged except for one new optional argument (REQ-17). Absent leaves the stored sources untouched."""
+  libraryProbeCompleted(
+    target: LibraryProbeTarget!
+    filePath: String!
+    audioLanguagesIso3: [String!]!
+    embeddedSubtitleLanguagesIso3: [String!]!
+    sidecarLanguageTags: [String!]!
+    subtitleSources: [LibrarySubtitleSourceInput!]
+  ): Boolean!
+}
+```
+
+**Change to `108`'s worker contract**: `libraryProbeCompleted` gains the optional `subtitleSources`
+argument above. `108` is approved; this field is the only edit to it. `107` does not change.
+
+**Change to `124`'s contract**: `SubtitleUploadInput` gains the optional `translateToTag`, and
+`uploadMovieSubtitles` / `uploadEpisodeSubtitles` gain the refusals marked "upload" below, checked after
+`124`'s own input checks and before anything is staged. They still return the `SubtitleEmbed` of the
+uploaded file; the translation is read through `latestSubtitleTranslation`.
+
+The worker gains one queue, `subtitle-translation`, with one job, `stage-source`, payload
+`{ subtitleTranslationId: number }`, concurrency 1, never inside an encode. The `subtitle-embed` queue and its
+contract do not change.
+It reads everything else through `subtitleTranslationDetails`. The provider calls themselves run on
+an `api`-internal queue (103's `subtitle-search` posture), never in the worker.
+
+`Episode.latestSubtitleTranslation` and `episodeTranslationSources` resolve for any owner of the
+series, like the episode itself. `subtitleTranslation(id)` exists for REQ-16's poll: there is no
+`episode(id)` query, and re-reading a whole `show(id)` every few seconds to watch one episode would
+be the expensive way.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| An admin-only query/mutation called by a non-admin | the existing admin-guard key | the existing message |
+| Empty provider name | `BadRequestException` `error.llm.provider_name_empty` | `El nombre no puede estar vacío.` |
+| `baseUrl` empty or not an http(s) URL | `BadRequestException` `error.llm.invalid_base_url` | `La URL base no es válida.` |
+| Provider name already used | `ConflictException` `error.llm.provider_name_taken` | `Ya existe un proveedor con ese nombre.` |
+| Empty model, or model already under that provider | `ConflictException` `error.llm.model_taken` / `BadRequestException` `error.llm.model_empty` | `Ese modelo ya está cargado en este proveedor.` / `El modelo no puede estar vacío.` |
+| A rule line that is not `from -> to (note)`, or has a refused character (REQ-20) | `BadRequestException` `error.llm.rule_invalid`, params `field` (`vocabulary` / `grammar`) and `line` | `Vocabulario, línea 3: escribila como «algo -> algo (nota)», sin los signos { } [ ] < >.` |
+| A rule line over 120 characters (REQ-20) | `BadRequestException` `error.llm.rule_too_long`, params `field`, `line`, `max` | `Vocabulario, línea 3: no puede tener más de 120 caracteres.` |
+| More than 40 rules in one field (REQ-20) | `BadRequestException` `error.llm.rules_too_many`, params `field`, `max` | `Vocabulario: no puede tener más de 40 reglas.` |
+| Unknown provider/model id | `NotFoundException` `error.llm.provider_not_found` / `error.llm.model_not_found` | `El proveedor no existe.` / `El modelo no existe.` |
+| `requestSubtitleTranslation`, or an upload with `translateToTag`, while `subtitleTranslationAvailable` is false | `BadRequestException` `error.subtitleTranslation.unavailable` | `La traducción de subtítulos no está disponible en esta instalación.` |
+| Film/episode missing or not owned by the caller | `NotFoundException`, the existing `movie`/`episode` not-found keys | the existing messages |
+| No `filePath` and no media server holding the title (REQ-7) | `BadRequestException` `error.subtitleTranslation.no_library_path` | `Perceptor no sabe dónde está el archivo de este título.` |
+| No `filePath` and the media server unreachable (REQ-7) | `ServiceUnavailableException` `error.subtitleTranslation.media_server_unavailable` | `No se pudo contactar al servidor de medios para ubicar el archivo.` |
+| `sourceId` not among the title's stored sources (REQ-7) | `BadRequestException` `error.subtitleTranslation.source_not_found` | `El subtítulo de origen ya no está disponible.` |
+| Source language unknown (REQ-7) | `BadRequestException` `error.subtitleTranslation.source_language_unknown` | `No se sabe en qué idioma está el subtítulo de origen.` |
+| Unknown target tag (also upload) | `BadRequestException` `error.subtitleTranslation.target_not_found` | `El idioma de destino no existe.` |
+| Upload: `translateToTag` on more than one row | `BadRequestException` `error.subtitleTranslation.upload_too_many` | `Solo se puede traducir un subtítulo por subida.` |
+| Upload: `translateToTag` on a forced row | `BadRequestException` `error.subtitleTranslation.upload_forced` | `Un subtítulo forzado no se puede traducir.` |
+| A translation of that film/episode is in flight (REQ-10; also upload with `translateToTag`) | `ConflictException` `error.subtitleTranslation.busy` | `Ya hay una traducción en curso para este título.` |
+| Service-only query/mutation called with a user token | the existing service-guard key | the existing message |
+| `subtitleTranslationDetails` for an unknown id | `NotFoundException` `error.subtitleTranslation.not_found` | not user-facing (worker logs and abandons) |
+
+Outcome keys, stored on the record and shown in the modal/button, never thrown (REQ-8, REQ-9,
+REQ-11, REQ-13, REQ-14, NFR-2). `testLlmModel` returns the first three:
+
+| Key | Message the user sees |
+| :-- | :-- |
+| `error.subtitleTranslation.model_not_found` | `El servidor no tiene ese modelo.` |
+| `error.subtitleTranslation.provider_unavailable` | `No se pudo contactar al servidor del modelo.` |
+| `error.subtitleTranslation.invalid_response` | `El modelo devolvió una respuesta que no coincide con el original.` |
+| `error.subtitleTranslation.model_unavailable` | `El modelo ya no está disponible.` |
+| `error.subtitleTranslation.upload_not_embedded` | `No se pudo incrustar el subtítulo subido, así que no se tradujo.` |
+| `error.subtitleTranslation.source_mismatch` | `La pista elegida no coincide con la del archivo.` |
+| `error.subtitleTranslation.source_unreadable` | `No se pudo leer el subtítulo de origen.` |
+| `error.subtitleTranslation.file_gone` | `El archivo de la biblioteca cambió; no se incrustó la traducción.` |
+| `error.subtitleTranslation.embed_busy` | `El título estuvo ocupado y no se pudo incrustar la traducción.` |
+| `error.subtitleTranslation.embed_failed` | `Se tradujo, pero no se pudo incrustar en el archivo.` |
+| `error.subtitleTranslation.interrupted` | `La traducción se interrumpió.` |
+
+`web` must handle, in the modal: `busy` and `unavailable` by showing the message and re-reading the
+title (the button then shows the in-flight translation, or disappears); `source_not_found` by showing the message and reloading the source list;
+`no_library_path` and `media_server_unavailable` by showing the message and disabling confirm; every other thrown key in the modal's error line. In the upload dialog, every
+key marked "upload" goes to its existing error line, keeping the dialog and its rows. In Settings, every
+`error.llm.*` key in the form's error line, keeping the user's input.

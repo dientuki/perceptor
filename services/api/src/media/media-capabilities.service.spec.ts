@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MediaCapabilitiesService } from './media-capabilities.service';
 import { SettingsService } from '@/settings/settings.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import { MEDIA_TYPE } from '@/types/media';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 
@@ -14,13 +15,16 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 describe('MediaCapabilitiesService', () => {
   let service: MediaCapabilitiesService;
   let settingsService: { getMap: jest.Mock };
+  let findFirst: jest.Mock;
 
   const build = async (map: Record<string, string>) => {
     settingsService = { getMap: jest.fn().mockResolvedValue(map) };
+    findFirst = jest.fn().mockResolvedValue(null);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MediaCapabilitiesService,
         { provide: SettingsService, useValue: settingsService },
+        { provide: PrismaService, useValue: { llmModel: { findFirst } } },
       ],
     }).compile();
     service = module.get(MediaCapabilitiesService);
@@ -34,6 +38,7 @@ describe('MediaCapabilitiesService', () => {
       shortsEnabled: false,
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
+      subtitleTranslationAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
@@ -50,6 +55,7 @@ describe('MediaCapabilitiesService', () => {
       shortsEnabled: false,
       catalogKeyConfigured: true,
       subtitleSearchAvailable: false,
+      subtitleTranslationAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
@@ -66,6 +72,7 @@ describe('MediaCapabilitiesService', () => {
       shortsEnabled: false,
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
+      subtitleTranslationAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
@@ -82,6 +89,7 @@ describe('MediaCapabilitiesService', () => {
       shortsEnabled: false,
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
+      subtitleTranslationAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
@@ -98,6 +106,7 @@ describe('MediaCapabilitiesService', () => {
       shortsEnabled: true,
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
+      subtitleTranslationAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
@@ -114,6 +123,7 @@ describe('MediaCapabilitiesService', () => {
       shortsEnabled: false,
       catalogKeyConfigured: false,
       subtitleSearchAvailable: false,
+      subtitleTranslationAvailable: false,
       listImportEnabled: false,
       musicEnabled: false,
       musicAutoAcquireEnabled: false,
@@ -342,6 +352,30 @@ describe('MediaCapabilitiesService', () => {
         opensubtitles_password: 'pw',
       });
       expect((await service.read()).subtitleSearchAvailable).toBe(false);
+    });
+  });
+
+  // Spec 105, REQ-6
+  describe('subtitleTranslationAvailable, true only while the model in use has an enabled provider', () => {
+    it('asks for a model in use under an enabled provider and nothing looser', async () => {
+      await build({});
+      await service.read();
+      expect(findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { inUse: true, provider: { enabled: true } },
+        }),
+      );
+    });
+
+    it.each([
+      [null, false],
+      [{ id: 1, model: 'gemma', label: null }, true],
+    ])('reads the model %p as %p', async (model, expected) => {
+      await build({});
+      findFirst.mockResolvedValue(model);
+      await expect(service.read()).resolves.toMatchObject({
+        subtitleTranslationAvailable: expected,
+      });
     });
   });
 });

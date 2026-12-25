@@ -48,7 +48,9 @@ export function createMusicServices(
   const settingsService = {
     getMap: async () => ({ ...settings }),
   } as unknown as SettingsService;
-  const capabilities = new MediaCapabilitiesService(settingsService);
+  const capabilities = new MediaCapabilitiesService(settingsService, {
+    llmModel: { findFirst: () => Promise.resolve(null) },
+  } as never);
   const queue = {
     enqueue: jest.fn().mockResolvedValue(true),
     withdraw: jest.fn().mockResolvedValue(true),

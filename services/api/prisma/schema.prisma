@@ -140,6 +140,8 @@ model User {
   youtubePlaylistReads         YoutubePlaylistRead[]
   // Spec 156, Data Model Changes
   musicDevices                 MusicDevice[]
+  // Spec 105, Data Model Changes
+  subtitleTranslations         SubtitleTranslation[]
 
   @@map("users")
 }
@@ -499,6 +501,10 @@ model Movie {
   fileSubtitleLanguages Json?
   tracksReadAt          DateTime?
 
+  // Spec 105, REQ-17
+  fileSubtitleSources  Json?
+  subtitleTranslations SubtitleTranslation[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -590,6 +596,10 @@ model Episode {
   fileSubtitleLanguages Json?
   tracksReadAt          DateTime?
 
+  // Spec 105, REQ-17
+  fileSubtitleSources  Json?
+  subtitleTranslations SubtitleTranslation[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -629,6 +639,10 @@ model SubtitleEmbed {
 
   // Spec 103, REQ-11
   subtitleSearches SubtitleSearch[]
+
+  // Spec 105, REQ-13 REQ-19
+  uploadedTranslations SubtitleTranslation[] @relation("SubtitleTranslationUploadEmbed")
+  resultTranslations   SubtitleTranslation[] @relation("SubtitleTranslationResultEmbed")
 
   @@index([movieId, createdAt])
   @@index([episodeId, createdAt])
@@ -1783,4 +1797,99 @@ model MusicDeviceRebuild {
 
   @@index([deviceId])
   @@map("music_device_rebuilds")
+}
+
+// Spec 105, REQ-1
+enum LlmProviderKind {
+  OLLAMA
+}
+
+// Spec 105, REQ-7
+enum SubtitleTranslationMode {
+  TRANSLATE
+  ADAPT
+}
+
+// Spec 105, REQ-10
+enum SubtitleTranslationStatus {
+  WAITING_EMBED
+  QUEUED
+  EXTRACTING
+  TRANSLATING
+  EMBEDDING
+  COMPLETED
+  FAILED
+}
+
+// Spec 105, REQ-1
+model LlmProvider {
+  id        Int             @id @default(autoincrement())
+  kind      LlmProviderKind
+  name      String          @unique
+  baseUrl   String          @db.VarChar(500)
+  enabled   Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  models LlmModel[]
+
+  @@map("llm_providers")
+}
+
+// Spec 105, REQ-2
+model LlmModel {
+  id         Int         @id @default(autoincrement())
+  providerId Int
+  provider   LlmProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  model      String
+  label      String?
+  inUse      Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  translations SubtitleTranslation[]
+
+  @@unique([providerId, model])
+  @@map("llm_models")
+}
+
+// Spec 105, REQ-10
+model SubtitleTranslation {
+  id Int @id @default(autoincrement())
+
+  movieId   Int?
+  movie     Movie?   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  episodeId Int?
+  episode   Episode? @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  requestedById String?
+  requestedBy   User?   @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  modelId          Int?
+  llmModel         LlmModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  modelDisplayName String
+
+  uploadEmbedId Int?
+  uploadEmbed   SubtitleEmbed? @relation("SubtitleTranslationUploadEmbed", fields: [uploadEmbedId], references: [id], onDelete: SetNull)
+  resultEmbedId Int?
+  resultEmbed   SubtitleEmbed? @relation("SubtitleTranslationResultEmbed", fields: [resultEmbedId], references: [id], onDelete: SetNull)
+
+  libraryPath        String                    @db.VarChar(500)
+  mode               SubtitleTranslationMode
+  status             SubtitleTranslationStatus
+  sourceOrdinal      Int?
+  sourceLanguageIso3 String                    @db.VarChar(3)
+  sourceTitle        String?                   @db.VarChar(500)
+  targetTag          String                    @db.VarChar(35)
+  cuesDone           Int                       @default(0)
+  cuesTotal          Int?
+  errorKey           String?                   @db.VarChar(100)
+
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([movieId, createdAt])
+  @@index([episodeId, createdAt])
+  @@map("subtitle_translations")
 }

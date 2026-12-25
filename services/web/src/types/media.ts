@@ -41,6 +41,8 @@ export interface MediaCapabilities {
   catalogKeyConfigured: boolean;
   // Spec 103, REQ-1
   subtitleSearchAvailable: boolean;
+  // Spec 105, REQ-6
+  subtitleTranslationAvailable: boolean;
   // Spec 109, REQ-12
   listImportEnabled: boolean;
   // Spec 125, REQ-1
@@ -176,6 +178,8 @@ export interface SubtitleUploadInput {
   replace: boolean;
   offsetMs: number;
   autoOffset: boolean;
+  // Spec 105, REQ-19
+  translateToTag?: string;
 }
 
 /** Outcome of embedMovieSubtitles/embedEpisodeSubtitles; `errorKey` lets the caller react to stale_listing. */
@@ -223,3 +227,40 @@ export interface SubtitleSearch {
   createdAt: string;
   finishedAt: string | null;
 }
+
+// Spec 105, REQ-10
+export type SubtitleTranslationStatus =
+  | "WAITING_EMBED"
+  | "QUEUED"
+  | "EXTRACTING"
+  | "TRANSLATING"
+  | "EMBEDDING"
+  | "COMPLETED"
+  | "FAILED";
+
+/** The latest translation of a film or episode. */
+export interface SubtitleTranslation {
+  id: number;
+  status: SubtitleTranslationStatus;
+  sourceLanguageIso3: string;
+  sourceTitle: string | null;
+  targetTag: string;
+  cuesDone: number;
+  cuesTotal: number | null;
+  errorKey: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+/** A translatable embedded track; `id` is opaque and sent back unchanged. */
+export interface SubtitleTranslationSource {
+  id: string;
+  languageIso3: string | null;
+  title: string | null;
+  codec: string;
+}
+
+// Spec 105, REQ-7
+export type SubtitleTranslationTarget =
+  | { movieId: string }
+  | { episodeId: string };

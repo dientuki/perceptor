@@ -34,6 +34,7 @@ import SearchSubtitlesButton from "@/components/media/SearchSubtitlesButton";
 import SkipEncodeSwitch from "@/components/media/SkipEncodeSwitch";
 import SubtitleEmbedOutcome from "@/components/media/SubtitleEmbedOutcome";
 import TitleLanguagesPanel from "@/components/media/TitleLanguagesPanel";
+import TranslateSubtitlesButton from "@/components/media/TranslateSubtitlesButton";
 import UploadSubtitlesButton from "@/components/media/UploadSubtitlesButton";
 import MovieReleaseDates from "@/components/movies/MovieReleaseDates";
 import StatusBadge from "@/components/status/StatusBadge";
@@ -50,12 +51,14 @@ export default function Movie({
   languageOptions,
   shortsEnabled,
   subtitleSearchAvailable,
+  subtitleTranslationAvailable,
   preferences,
 }: {
   movie: MovieRecord;
   languageOptions: Language[];
   shortsEnabled: boolean;
   subtitleSearchAvailable: boolean;
+  subtitleTranslationAvailable: boolean;
   preferences: UserPreferences | null;
 }) {
   const t = useTranslations("movies.detail");
@@ -283,8 +286,15 @@ export default function Movie({
                       search={movie.latestSubtitleSearch}
                       fileSubtitleLanguages={movie.fileSubtitleLanguages}
                       onUpload={uploadMovieSubtitlesAction.bind(null, movie.id)}
+                      translationAvailable={subtitleTranslationAvailable}
                     />
                   </div>
+                  {/* Spec 105, REQ-6 */}
+                  <TranslateSubtitlesButton
+                    available={subtitleTranslationAvailable}
+                    target={{ movieId: movie.id }}
+                    latest={movie.latestSubtitleTranslation}
+                  />
                   {/* Spec 124, REQ-15 */}
                   <SubtitleEmbedOutcome embed={movie.subtitleEmbed} />
                 </>

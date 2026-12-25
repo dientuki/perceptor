@@ -16,9 +16,12 @@ describe('subtitle search setters', () => {
   let capabilities: MediaCapabilitiesService;
 
   const build = (settings: Record<string, string>) => {
-    capabilities = new MediaCapabilitiesService({
-      getMap: () => Promise.resolve(settings),
-    } as never);
+    capabilities = new MediaCapabilitiesService(
+      {
+        getMap: () => Promise.resolve(settings),
+      } as never,
+      { llmModel: { findFirst: () => Promise.resolve(null) } } as never,
+    );
     userUpdate = jest.fn().mockResolvedValue({});
     const prisma = { user: { update: userUpdate } };
     preferences = new PreferencesService(

@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@/prisma/prisma.service';
+import { findModelInUse } from '@/subtitle-translation/model-in-use';
 import { SettingsService } from '@/settings/settings.service';
 import { MediaCapabilities } from './entities/media-capabilities.entity';
 import { MEDIA_TYPE, MediaType } from '@/types/media';
@@ -18,11 +20,18 @@ function parseGenresMax(raw: string | undefined): number {
 // Spec 045, REQ-11; Spec 045, REQ-10
 @Injectable()
 export class MediaCapabilitiesService {
-  constructor(private readonly settingsService: SettingsService) {}
+  constructor(
+    private readonly settingsService: SettingsService,
+    // Spec 105, REQ-6
+    private readonly prisma: PrismaService,
+  ) {}
 
   // Spec 048, NFR-3
   async read(): Promise<MediaCapabilities> {
-    const map = await this.settingsService.getMap();
+    const [map, modelInUse] = await Promise.all([
+      this.settingsService.getMap(),
+      findModelInUse(this.prisma),
+    ]);
     const moviesEnabled = this.isEnabledInMap(map, MEDIA_TYPE.MOVIE);
     return {
       moviesEnabled,
@@ -31,6 +40,8 @@ export class MediaCapabilitiesService {
       catalogKeyConfigured: (map['movie_db_api_key'] ?? '').trim() !== '',
       // Spec 121, REQ-16
       subtitleSearchAvailable: anyProviderConfigured(map),
+      // Spec 105, REQ-6
+      subtitleTranslationAvailable: modelInUse !== null,
       // Spec 109, REQ-12
       listImportEnabled: map['schedule_import_lists_enabled'] === 'true',
       // Spec 125, REQ-1

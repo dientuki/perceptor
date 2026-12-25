@@ -123,6 +123,9 @@ export default async function ShowDetailsPage({ params }: PageProps) {
             audioMandatory={show.audioMandatory ?? false}
             audioLanguages={show.audioLanguages ?? []}
             subtitleSearchAvailable={capabilities.subtitleSearchAvailable}
+            subtitleTranslationAvailable={
+              capabilities.subtitleTranslationAvailable
+            }
             subtitleLanguages={effectiveSubtitleLanguages}
           />
         ))}

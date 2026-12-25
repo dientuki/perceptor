@@ -15,6 +15,7 @@ import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { decodeSidecar } from './sidecar-text';
 import { SubtitleUploadStaging } from './upload-staging';
+import { EmbedSettled } from './embed-settled';
 import { SubtitleEmbedSyncDetails } from './entities/subtitle-embed-sync-details.entity';
 
 // Spec 113, REQ-4
@@ -52,6 +53,8 @@ export class SubtitleEmbedSyncService {
     private readonly embedQueue: SubtitleEmbedQueueService,
     // Spec 124, REQ-12
     private readonly uploadStaging: SubtitleUploadStaging,
+    // Spec 105, REQ-19
+    private readonly settled: EmbedSettled,
   ) {}
 
   // Spec 113, REQ-3
@@ -157,8 +160,11 @@ export class SubtitleEmbedSyncService {
 
     if (outcome === 'queued') await this.enqueueRemux(subtitleEmbedId);
     // Spec 124, REQ-12
-    if (outcome === 'failed')
+    if (outcome === 'failed') {
       await this.uploadStaging.removeEmbed(subtitleEmbedId);
+      // Spec 105, REQ-19
+      await this.settled.emit(subtitleEmbedId);
+    }
     return true;
   }
 
@@ -189,6 +195,8 @@ export class SubtitleEmbedSyncService {
     });
     // Spec 124, REQ-12
     await this.uploadStaging.removeEmbed(subtitleEmbedId);
+    // Spec 105, REQ-19
+    await this.settled.emit(subtitleEmbedId);
     return true;
   }
 
@@ -210,6 +218,8 @@ export class SubtitleEmbedSyncService {
       });
       // Spec 124, REQ-12
       await this.uploadStaging.removeEmbed(subtitleEmbedId);
+      // Spec 105, REQ-19
+      await this.settled.emit(subtitleEmbedId);
     }
   }
 

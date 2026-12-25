@@ -23,6 +23,22 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-23: `105-subtitle-translation` 0.10.0, own rules (code done; AC-18 ticked, AC-17 not seen)
+
+- `api`: no migration; `tsc` 0 errors; `jest`: 280 of 280 suites, 5063 of 5063 tests. `schema.gql` gained `TranslationRules`, `TranslationRulesInput`, `translationRules` and `saveTranslationRules`, matching the delta. `worker` unchanged.
+- `web`: `tsc` 0 errors; 1941 message keys in each catalog; `lint` fails as before (136 errors, 65 warnings), none in the changed files. The form was not seen in a browser: no signed-in session.
+- `bin/comments` PASS (7686).
+- Prompt measured with Gemma 4 12B on four arrays plus one of hostile lines: spec 105, Amendments 0.10.0. Rule notes are not reliable.
+
+## 2026-12-23: `105-subtitle-translation` (code done; no live pass, only AC-13 ticked)
+
+- `api`: migration `20261223222836_add_llm_providers_and_subtitle_translation`, applied to the dev database; `tsc` 0 errors; `jest`: 279 of 279 suites, 5040 of 5040 tests. `bin/audit api` PASS. `schema.gql` holds every type, field and argument of the spec's delta (the agents' comparison).
+- `worker`: `tsc` 0 errors; 96 files, 1800 tests passed and 1 skipped. `bin/audit worker` PASS.
+- `web`: `tsc` 0 errors; 1928 message keys in each catalog. `lint` already failed before this feature (136 errors, 65 warnings) and reports the same counts after it. `build` not run: the dev stack was up.
+- Constitution v1.25.0 (Article XII, exception 1, fourth case).
+- Not done: the manual pass (T024), so AC-1 to AC-12 and AC-14 to AC-16 are open, and REQ-8/REQ-9's constants (30 texts per array, timeouts, retries) stay provisional: no film and no English to Spanish run was measured. Ollama on this host listens on `127.0.0.1` only.
+- Known edge for NFR-2: if `api` dies between writing an embed row and queueing its job, the embed stays `QUEUED` (existing `101`/`124` behaviour) and its translation stays `EMBEDDING` or `WAITING_EMBED`, keeping the title busy.
+
 ## 2026-12-22: `177-encode-safety` live pass (AC-1, AC-2, AC-5, AC-6, AC-9, AC-12 and AC-13 seen; AC-7, AC-8, AC-10, AC-11, AC-14 and AC-15 open)
 
 - Dev stack, two free short films, filed into the real `Shorts` folder: *Big Buck Bunny* (file already downloaded, audio re-tagged `eng`) and *Cosmos Laundromat* (real torrent download).

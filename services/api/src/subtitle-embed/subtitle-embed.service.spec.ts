@@ -1,3 +1,4 @@
+import { EmbedSettled } from '@/subtitle-embed/embed-settled';
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { mkdtemp, mkdir, rm as removeTree, writeFile } from 'node:fs/promises';
@@ -51,6 +52,8 @@ describe('SubtitleEmbedService', () => {
   let queue: { addEmbed: jest.Mock };
   let syncQueue: { addEmbedSync: jest.Mock };
   let uploadStaging: { removeEmbed: jest.Mock };
+  let settled: EmbedSettled;
+  let settledIds: number[];
   let service: SubtitleEmbedService;
 
   const admin: AuthPrincipal = {
@@ -220,6 +223,12 @@ describe('SubtitleEmbedService', () => {
 
     libraryProbeQueue = { request: jest.fn().mockResolvedValue(undefined) };
     uploadStaging = { removeEmbed: jest.fn().mockResolvedValue(undefined) };
+    settled = new EmbedSettled();
+    settledIds = [];
+    settled.on((id) => {
+      settledIds.push(id);
+      return Promise.resolve();
+    });
 
     service = new SubtitleEmbedService(
       prisma as never,
@@ -233,8 +242,10 @@ describe('SubtitleEmbedService', () => {
         syncQueue as never,
         queue as never,
         uploadStaging as never,
+        settled,
       ),
       uploadStaging as never,
+      settled,
     );
   });
 
@@ -1633,6 +1644,31 @@ describe('SubtitleEmbedService', () => {
         uploadStaging.removeEmbed.mockClear();
         await service.failed(5, ERROR_KEYS.SUBTITLE_EMBED_REMUX_FAILED);
         expect(uploadStaging.removeEmbed).toHaveBeenCalledWith(5);
+      });
+
+      // Spec 105, REQ-13 REQ-19
+      it('emits each terminal write once, and a throwing listener changes nothing', async () => {
+        prisma.subtitleEmbed.findUnique.mockResolvedValue({
+          id: 5,
+          status: 'RUNNING',
+          filePath: mkv,
+          tracks: [],
+        });
+        settled.on(() => Promise.reject(new Error('listener')));
+
+        await expect(service.completed(5, null)).resolves.toBe(true);
+        expect(settledIds).toEqual([5]);
+
+        settledIds.length = 0;
+        await expect(
+          service.failed(5, ERROR_KEYS.SUBTITLE_EMBED_REMUX_FAILED),
+        ).resolves.toBe(true);
+        expect(settledIds).toEqual([5]);
+
+        settledIds.length = 0;
+        prisma.subtitleEmbed.updateMany.mockResolvedValue({ count: 0 });
+        await service.completed(5, null);
+        expect(settledIds).toEqual([]);
       });
 
       it('removes nothing when completed loses the claim', async () => {

@@ -6,6 +6,7 @@ import { getLanguages } from "@/actions/languages";
 import { OFFSET_LIMIT, parseOffset } from "@/components/media/subtitle-offset";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
+import { languageDisplayName } from "@/lib/language-display-name";
 import { presetFromFileName } from "@/lib/subtitle-file-name";
 import type { Language } from "@/types/languages";
 import type { SubtitleEmbedResult, SubtitleUploadInput } from "@/types/media";
@@ -17,6 +18,7 @@ interface UploadSubtitlesModalProps {
   onUpload: (subtitles: SubtitleUploadInput[]) => Promise<SubtitleEmbedResult>;
   onStale: (message: string) => void;
   onUploaded: () => void;
+  translationAvailable: boolean;
 }
 
 interface UploadRow {
@@ -27,6 +29,7 @@ interface UploadRow {
   replace: boolean;
   offset: string;
   autoOffset: boolean;
+  translateToTag: string;
   preError: string | null;
 }
 
@@ -58,6 +61,7 @@ export default function UploadSubtitlesModal({
   onUpload,
   onStale,
   onUploaded,
+  translationAvailable,
 }: UploadSubtitlesModalProps) {
   const t = useTranslations("media.uploadSubtitles");
   const tErrors = useTranslations("errors");
@@ -96,18 +100,6 @@ export default function UploadSubtitlesModal({
     const iso3 = iso3Of(row.languageTag);
     return !row.isForced && iso3 !== undefined && heldIso3.has(iso3);
   };
-  const labelOf = (language: Language) => {
-    try {
-      return (
-        new Intl.DisplayNames([locale], { type: "language" }).of(
-          language.tag,
-        ) ?? language.name
-      );
-    } catch {
-      return language.name;
-    }
-  };
-
   const update = (fileName: string, patch: Partial<UploadRow>) => {
     setRows((prev) =>
       prev.map((row) =>
@@ -121,6 +113,21 @@ export default function UploadSubtitlesModal({
       prev.map((row) => ({
         ...row,
         isDefault: row.file.name === fileName ? checked : false,
+      })),
+    );
+  };
+
+  // Spec 105, REQ-19
+  const setTranslateToTag = (fileName: string, tag: string) => {
+    setRows((prev) =>
+      prev.map((row) => ({
+        ...row,
+        translateToTag:
+          row.file.name === fileName
+            ? tag
+            : tag === ""
+              ? row.translateToTag
+              : "",
       })),
     );
   };
@@ -154,6 +161,7 @@ export default function UploadSubtitlesModal({
         replace: false,
         offset: "0",
         autoOffset: true,
+        translateToTag: "",
         preError,
       };
       if (existing !== -1) {
@@ -196,6 +204,9 @@ export default function UploadSubtitlesModal({
           replace: row.replace && canReplace(row),
           offsetMs,
           autoOffset: row.autoOffset,
+          ...(translationAvailable && !row.isForced && row.translateToTag
+            ? { translateToTag: row.translateToTag }
+            : {}),
         });
       }
       const result = await onUpload(payload);
@@ -305,7 +316,7 @@ export default function UploadSubtitlesModal({
                       <option value="">{t("noLanguage")}</option>
                       {languages.map((language) => (
                         <option key={language.tag} value={language.tag}>
-                          {labelOf(language)}
+                          {languageDisplayName(language, locale)}
                         </option>
                       ))}
                     </select>
@@ -348,6 +359,9 @@ export default function UploadSubtitlesModal({
                         update(name, {
                           isForced: e.target.checked,
                           replace: e.target.checked ? false : row.replace,
+                          translateToTag: e.target.checked
+                            ? ""
+                            : row.translateToTag,
                         })
                       }
                     />
@@ -374,7 +388,35 @@ export default function UploadSubtitlesModal({
                     />
                     {t("replace")}
                   </label>
+
+                  {translationAvailable && (
+                    <label className="space-y-1">
+                      <span className="block text-base text-gray-600 dark:text-gray-300">
+                        {t("translateTo")}
+                      </span>
+                      <select
+                        value={row.translateToTag}
+                        disabled={row.isForced}
+                        onChange={(e) =>
+                          setTranslateToTag(name, e.target.value)
+                        }
+                        className={INPUT_CLASS}
+                      >
+                        <option value="">{t("noTranslation")}</option>
+                        {languages.map((language) => (
+                          <option key={language.tag} value={language.tag}>
+                            {languageDisplayName(language, locale)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
+                {translationAvailable && row.translateToTag !== "" && (
+                  <p className="text-base text-gray-500 dark:text-gray-400">
+                    {t("translateHint")}
+                  </p>
+                )}
                 {replaceable && (
                   <p className="text-base text-gray-500 dark:text-gray-400">
                     {t("replaceHint")}
