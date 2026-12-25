@@ -95,6 +95,9 @@ export function createMusicServices(
     withdrawAlbumRename: jest.fn().mockResolvedValue(true),
     // Spec 146, T004
     enqueueClean: jest.fn().mockResolvedValue(true),
+    // Spec 178, T006
+    enqueueAlbumGain: jest.fn().mockResolvedValue(true),
+    withdrawAlbumGain: jest.fn().mockResolvedValue(true),
   };
 
   const recomputeTrack = async (trackId: number) => {

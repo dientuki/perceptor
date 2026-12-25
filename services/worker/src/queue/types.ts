@@ -132,3 +132,10 @@ export const SUBTITLE_TRANSLATION_STAGE_JOB = 'stage-source';
 export type SubtitleTranslationJob = {
   subtitleTranslationId: number;
 };
+
+// Spec 178, REQ-6 REQ-10
+export const MUSIC_ALBUM_GAIN_JOB = 'music-album-gain';
+
+export type MusicAlbumGainJob = {
+  albumGainId: number;
+};

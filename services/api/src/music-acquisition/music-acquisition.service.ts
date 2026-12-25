@@ -62,6 +62,7 @@ import {
   enqueueTrackReplaceItems,
 } from './music-track-replace';
 import { MusicFilingHoldService } from './music-filing-hold.service';
+import { lockMusicAlbum } from './album-lock';
 import { MusicDiscVideoService } from './music-disc-video.service';
 import {
   EnrichmentPriority,
@@ -744,6 +745,36 @@ export class MusicAcquisitionService {
     });
     await this.unwind(sources as MusicSource[]);
     await this.withdrawRetags(albumIds);
+    await this.withdrawAlbumGains(albumIds);
+  }
+
+  // Spec 178, REQ-10
+  private async withdrawAlbumGains(albumIds: number[]): Promise<void> {
+    const runs = await this.prisma.musicAlbumGain.findMany({
+      where: {
+        albumId: { in: albumIds },
+        status: { in: ['QUEUED', 'RUNNING'] },
+      },
+      select: { id: true, albumId: true },
+    });
+    for (const run of runs) {
+      try {
+        if (!(await this.convertQueue.withdrawAlbumGain(run.id))) continue;
+      } catch (err) {
+        this.logger.warn(
+          `music album gain ${run.id} not withdrawn: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        continue;
+      }
+      // Spec 178, REQ-6
+      await this.prisma.$transaction([
+        this.prisma.musicAlbumGain.deleteMany({ where: { id: run.id } }),
+        this.prisma.musicAlbum.updateMany({
+          where: { id: run.albumId },
+          data: { gainOwedAt: new Date() },
+        }),
+      ]);
+    }
   }
 
   // Spec 144, REQ-13
@@ -900,7 +931,12 @@ export class MusicAcquisitionService {
     const open = await client.musicAlbumRetag.count({
       where: { albumId, status: { in: ['QUEUED', 'RUNNING'] } },
     });
-    return open > 0;
+    if (open > 0) return true;
+    // Spec 178, REQ-10
+    const gains = await client.musicAlbumGain.count({
+      where: { albumId, status: { in: ['QUEUED', 'RUNNING'] } },
+    });
+    return gains > 0;
   }
 
   // Spec 146, REQ-7
@@ -2228,7 +2264,7 @@ export class MusicAcquisitionService {
 
   // Spec 126, REQ-2 REQ-9; Spec 131, REQ-5
   async lockAlbum(tx: Tx, albumId: number): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM music_albums WHERE id = ${albumId} FOR UPDATE`;
+    await lockMusicAlbum(tx, albumId);
   }
 
   // Spec 162, REQ-10
@@ -2529,8 +2565,8 @@ export class MusicAcquisitionService {
       for (const [trackId, filePath] of held) {
         const { count } = await tx.musicTrack.updateMany({
           where: { id: trackId, filePath: null },
-          // Spec 144, REQ-8
-          data: { filePath, fileAdopted: true },
+          // Spec 144, REQ-8; Spec 178, REQ-7 REQ-12
+          data: { filePath, fileAdopted: true, loudness: null },
         });
         if (count === 0) continue;
         written.push(trackId);

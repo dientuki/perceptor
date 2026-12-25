@@ -174,6 +174,8 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
               coverPath: cover?.path ?? null,
               keepProvenance: true,
               keepCoverWhenNone: true,
+              // Spec 178, REQ-11
+              keepLoudness: true,
             },
         signal,
       );

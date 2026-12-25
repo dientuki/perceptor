@@ -14,6 +14,7 @@ import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { MusicCleanService } from '@/music-clean/music-clean.service';
+import { MusicAlbumGainService } from '@/music-acquisition/music-album-gain.service';
 import { MusicDeviceRebuildService } from '@/music-devices/music-device-rebuild.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
@@ -187,6 +188,10 @@ describe('ProcessJobsService', () => {
         },
         {
           provide: MusicDeviceRebuildService,
+          useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
+        },
+        {
+          provide: MusicAlbumGainService,
           useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
         },
         {

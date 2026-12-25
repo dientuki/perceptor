@@ -8,13 +8,15 @@ import {
   musicFileStarted,
   musicTrackFiled,
 } from '../api/music-file-reports';
-import type { MusicFileDetails } from '../api/music-file-reports';
+import type { MusicFileDetails, MusicLoudnessOutcome } from '../api/music-file-reports';
 import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
 import { isInsideRoot } from '../paths/is-inside-root';
 import { findHeldFile } from '../music/held-file';
 import { placeWithoutReplace } from '../music/place-without-replace';
 import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { writeMusicTags } from '../music/write-tags';
+import { measureLoudness } from '../music/loudness';
+import type { Loudness } from '../music/loudness';
 import { musicCoverQuality, musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
 import type { PreparedCover } from '../music/cover';
 import { KeyedError } from '../i18n/keyed-error';
@@ -61,9 +63,36 @@ async function reportFailure(id: number, errorKey: string): Promise<void> {
   }
 }
 
-async function reportFiled(id: number, relativePath: string, adopted: boolean, placed: string | null): Promise<void> {
+// Spec 178, REQ-1 REQ-8 NFR-1 NFR-2
+async function measureTrack(
+  id: number,
+  partPath: string,
+  finalPath: string,
+  signal: AbortSignal,
+): Promise<{ outcome: MusicLoudnessOutcome; loudness: Loudness | null }> {
   try {
-    await reportOrGone(() => musicTrackFiled(id, relativePath, adopted));
+    const loudness = await measureLoudness([partPath], signal);
+    if (loudness.silent) {
+      console.warn(`${LOG} ${id}: ${finalPath} is too quiet to measure, filing it without a gain`);
+      return { outcome: 'SILENT', loudness: null };
+    }
+    return { outcome: 'WRITTEN', loudness };
+  } catch (err) {
+    if (err instanceof EncodeCancelledError || signal.aborted) throw new EncodeCancelledError();
+    console.warn(`${LOG} ${id}: measuring ${finalPath} failed, filing it without a gain:`, err);
+    return { outcome: 'FAILED', loudness: null };
+  }
+}
+
+async function reportFiled(
+  id: number,
+  relativePath: string,
+  adopted: boolean,
+  placed: string | null,
+  loudness: MusicLoudnessOutcome | null,
+): Promise<void> {
+  try {
+    await reportOrGone(() => musicTrackFiled(id, relativePath, adopted, loudness));
     console.log(`${LOG} ${id}: ${adopted ? 'adopted' : 'filed'} ${relativePath}`);
   } catch (err) {
     if (err instanceof GoneError) {
@@ -137,7 +166,7 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
     }
     if (held !== null) {
       console.log(`${LOG} ${id}: ${held} already held, adopting without opening it`);
-      await reportFiled(id, held, true, null);
+      await reportFiled(id, held, true, null, null);
       return;
     }
 
@@ -148,6 +177,7 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
     }
 
     let placed: 'placed' | 'exists';
+    let measured: MusicLoudnessOutcome;
     try {
       await mkdir(dirname(finalPath), { recursive: true });
       await rm(partPath, { force: true });
@@ -158,7 +188,11 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
       const before = await audioPacketMd5(inputPath, signal);
       // Spec 138, REQ-3 NFR-3; Spec 153, REQ-2
       cover = await prepareMusicCover(id, coverPath ?? null, musicCoverSize(coverSize), musicCoverQuality(coverQuality), signal);
-      await writeMusicTags({ path: partPath, tags, coverPath: cover?.path ?? null }, signal);
+      // Spec 178, REQ-4
+      const gain = await measureTrack(id, partPath, finalPath, signal);
+      measured = gain.outcome;
+      const loudness = gain.loudness && !gain.loudness.silent ? gain.loudness : null;
+      await writeMusicTags({ path: partPath, tags, coverPath: cover?.path ?? null, loudness }, signal);
       if (signal.aborted) throw new EncodeCancelledError();
       const after = await audioPacketMd5(partPath, signal);
       if (after !== before) {
@@ -187,10 +221,10 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
 
     if (placed === 'exists') {
       console.log(`${LOG} ${id}: ${finalPath} appeared before placement, adopting it untouched`);
-      await reportFiled(id, relativePath, true, null);
+      await reportFiled(id, relativePath, true, null, null);
       return;
     }
-    await reportFiled(id, relativePath, false, finalPath);
+    await reportFiled(id, relativePath, false, finalPath, measured);
   } finally {
     musicConvertCancellation.release(id);
     await releaseMusicCover(cover);

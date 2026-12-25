@@ -124,6 +124,10 @@ export type MusicAlbumRenameJob = { retagId: number };
 export const MUSIC_CLEAN_JOB = 'music-clean';
 export type MusicCleanJob = { cleanItemId: number };
 
+// Spec 178, REQ-10
+export const MUSIC_ALBUM_GAIN_JOB = 'music-album-gain';
+export type MusicAlbumGainJob = { albumGainId: number };
+
 // Spec 156, REQ-7 NFR-8
 export const MUSIC_DEVICE_REBUILD_JOB = 'music-device-rebuild';
 export type MusicDeviceRebuildJob = { rebuildId: number };

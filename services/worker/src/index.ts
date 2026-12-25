@@ -28,6 +28,7 @@ import {
   MUSIC_DEVICE_REBUILD_JOB,
   SUBTITLE_TRANSLATION_QUEUE,
   SUBTITLE_TRANSLATION_STAGE_JOB,
+  MUSIC_ALBUM_GAIN_JOB,
 } from './queue/types';
 import type {
   SourceReadyJob,
@@ -48,6 +49,7 @@ import type {
   MusicCleanJob,
   MusicDeviceRebuildJob,
   SubtitleTranslationJob,
+  MusicAlbumGainJob,
 } from './queue/types';
 import { handleSourceReady } from './jobs/source-ready.job';
 import { handleEncode } from './jobs/encode.job';
@@ -64,6 +66,7 @@ import { handleMusicTorrentScan } from './jobs/music-torrent-scan.job';
 import { handleMusicRetag } from './jobs/music-retag.job';
 import { handleMusicAlbumRename } from './jobs/music-album-rename.job';
 import { handleMusicClean } from './jobs/music-clean.job';
+import { handleMusicAlbumGain } from './jobs/music-album-gain.job';
 import { handleMusicDeviceRebuild } from './jobs/music-device-rebuild.job';
 import { cancelEncode, musicConvertCancellation } from './encode/cancellation';
 import { VERDICT_CALL_TIMEOUT_MS, installVerdictStore } from './encode/verdict-store';
@@ -316,7 +319,7 @@ async function main() {
     },
   );
 
-  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012; Spec 144, REQ-5 REQ-19 NFR-3; Spec 146, NFR-1; Spec 156, REQ-7
+  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012; Spec 144, REQ-5 REQ-19 NFR-3; Spec 146, NFR-1; Spec 156, REQ-7; Spec 178, REQ-6
   const musicConvertWorker = new Worker<
     | MusicConvertJob
     | MusicFileJob
@@ -325,6 +328,7 @@ async function main() {
     | MusicAlbumRenameJob
     | MusicCleanJob
     | MusicDeviceRebuildJob
+    | MusicAlbumGainJob
   >(
     MUSIC_CONVERT_QUEUE,
     async (job) => {
@@ -350,6 +354,10 @@ async function main() {
       }
       if (job.name === MUSIC_CLEAN_JOB) {
         await handleMusicClean(job as Job<MusicCleanJob>);
+        return;
+      }
+      if (job.name === MUSIC_ALBUM_GAIN_JOB) {
+        await handleMusicAlbumGain(job as Job<MusicAlbumGainJob>);
         return;
       }
       if (job.name === MUSIC_DEVICE_REBUILD_JOB) {

@@ -1007,6 +1007,8 @@ model MusicAlbum {
   retagOwedById               String?
   // Spec 163, REQ-1
   filedWithoutIdentityAt      DateTime?
+  // Spec 178, REQ-6
+  gainOwedAt                  DateTime?
   // Spec 154, REQ-12
   creditedArtistsBackfilledAt DateTime?
   // Spec 174, Data Model Changes
@@ -1022,6 +1024,8 @@ model MusicAlbum {
   editions             MusicAlbumEdition[]
   // Spec 144, REQ-1 REQ-5
   genreOverrides       MusicAlbumGenreOverride[]
+  // Spec 178, REQ-10
+  gains                MusicAlbumGain[]
   retags               MusicAlbumRetag[]
   // Spec 146, REQ-1
   cleans               MusicAlbumClean[]
@@ -1122,6 +1126,8 @@ model MusicTrack {
   fileRenameOwed          Boolean     @default(false)
   // Spec 154, REQ-10
   creditedArtists         Json        @default("[]")
+  // Spec 178, REQ-6
+  loudness                MusicLoudnessOutcome?
 
   retagItems     MusicAlbumRetagItem[]
   // Spec 146, REQ-2
@@ -1231,6 +1237,36 @@ enum MusicAlbumRetagStatus {
   QUEUED
   RUNNING
   COMPLETED
+}
+
+// Spec 178, NFR-1 REQ-8
+enum MusicLoudnessOutcome {
+  WRITTEN
+  SILENT
+  FAILED
+}
+
+// Spec 178, REQ-10
+enum MusicAlbumGainOutcome {
+  WRITTEN
+  FAILED
+}
+
+// Spec 178, REQ-10 NFR-5 NFR-6
+model MusicAlbumGain {
+  id          Int                    @id @default(autoincrement())
+  albumId     Int
+  album       MusicAlbum             @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  status      MusicAlbumRetagStatus  @default(QUEUED)
+  outcome     MusicAlbumGainOutcome?
+  written     Int                    @default(0)
+  reasonKey   String?                @db.VarChar(100)
+  orphanCount Int                    @default(0)
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([albumId])
+  @@map("music_album_gains")
 }
 
 // Spec 144, REQ-19

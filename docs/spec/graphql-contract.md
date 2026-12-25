@@ -5810,3 +5810,81 @@ title (the button then shows the in-flight translation, or disappears); `source_
 `no_library_path` and `media_server_unavailable` by showing the message and disabling confirm; every other thrown key in the modal's error line. In the upload dialog, every
 key marked "upload" goes to its existing error line, keeping the dialog and its rows. In Settings, every
 `error.llm.*` key in the form's error line, keeping the user's input.
+
+## Music loudness gain (178)
+
+All of it is service-token only. `web` and `music` read and send nothing new.
+
+```graphql
+"""How the loudness measurement of a filed track ended (178)."""
+enum MusicLoudnessOutcome {
+  """Measured, and the track gain is in the file."""
+  WRITTEN
+  """Measured; too quiet for a gain, so none was written (`178` REQ-8)."""
+  SILENT
+  """Not measured, or a value the tag cannot hold; none was written (`178` NFR-1)."""
+  FAILED
+}
+
+enum MusicAlbumGainOutcome {
+  WRITTEN
+  FAILED
+}
+
+type MusicAlbumGainFile {
+  trackId: Int!
+  """Relative to `outputRoot`, extension included."""
+  relativePath: String!
+  """True: checked and measured with the album, never written (`178` REQ-8)."""
+  silent: Boolean!
+}
+
+type MusicAlbumGainDetails {
+  id: Int!
+  """Resolved container path of the destinations root."""
+  outputRoot: String!
+  """Every track of the album, in playing order."""
+  files: [MusicAlbumGainFile!]!
+}
+
+type Query {
+  musicAlbumGain(id: Int!): MusicAlbumGainDetails!
+}
+
+type Mutation {
+  musicTrackFiled(
+    # …existing arguments unchanged…
+    """Null when `adopted` is true. Null otherwise reads as not measured."""
+    loudness: MusicLoudnessOutcome
+  ): Boolean!
+
+  musicAlbumGainStarted(id: Int!): Boolean!
+  """`reasonKey` is set only when FAILED. `written` is the number of files changed."""
+  musicAlbumGainFinished(id: Int!, outcome: MusicAlbumGainOutcome!, written: Int!, reasonKey: String): Boolean!
+}
+```
+
+Rules the SDL cannot express:
+
+- The queue `music-convert` gains a `music-album-gain` job with the payload `{ albumGainId: Int }`.
+- `FAILED` can come with `written` above 0, when a later file of the album failed. REQ-13 applies to
+  the files that were written.
+- Every report is idempotent. A repeated `musicAlbumGainFinished` answers `true` and changes nothing.
+- `music-file` reports a filed track once, with its `loudness`. A measurement failure is never a
+  `musicFileFailed`.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `musicAlbumGain*` on a run that was deleted; the query or `Started` on one already finished | `GoneException`, `error.music.download_gone` (existing) | none: the worker abandons the item silently |
+| `musicAlbumGain*` called without the service token | the existing service-guard refusal | none |
+| An acquisition, retag, clean, edition switch or title change while an album gain is queued or running | `ConflictException`, `error.music.retag_running` (existing) | `Ya se están actualizando las etiquetas de este álbum.` (existing copy) |
+| A file is missing, unreadable, unwritable or cannot be measured | `reasonKey` `error.music.retag_unwritable` (existing), stored and logged | none (NFR-6) |
+| Writing the tags failed | `reasonKey` `error.music.retag_failed` (existing), stored and logged | none |
+| The audio differs after a write | `reasonKey` `error.music.retag_audio_changed` (existing), stored and logged | none |
+| Interrupted by a worker crash twice | `error.music.retag_interrupted` (existing), stored by `api` and logged | none |
+
+What each consumer does with them:
+
+- `worker`: retypes the new types by hand. `download_gone` ends the item with no report. Any other
+  refusal is logged and stops the item, as in the retag job.
+- `web`: no change. It already shows `retag_running` on every operation listed.

@@ -1807,3 +1807,18 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   extension, stores `filePath`, clears the flag on every non-FAILED outcome and owes the device
   rebuild in `settle`'s transaction. A refused rename is a success with `renamedTo` null.
 
+## Music loudness gain (`178-music-r128-gain`)
+
+- `musicTrackFiled` stores `MusicTrack.loudness`; `music-clean.service.ts` and `adoptHeld` reset it in
+  the same write that changes `filePath`.
+- `music-acquisition/owed-gain.ts` decides eligibility (every track filed by Perceptor and `WRITTEN`
+  or `SILENT`, at least one `WRITTEN`) and stamps `MusicAlbum.gainOwedAt` in the filing transaction.
+  `album-lock.ts` holds the album row lock that `lockAlbum` and filing share.
+- `music-album-gain.service.ts` (one-minute sweep and boot) is the only creator of `MusicAlbumGain`
+  runs, one job per album, started when the album is idle. The worker's boot requeues an orphan once.
+  A failed run changes no status.
+- `MusicAcquisitionService.isRetagging` counts an open run, so every operation a retag refuses is
+  refused with `error.music.retag_running`; `unwindForAlbums` withdraws the job and the `150` fold
+  reads the album as busy.
+- Known limit: a run failed for a second worker crash stores `written: 0`, so it notifies no media
+  server and owes no phone rebuild even if some files changed.

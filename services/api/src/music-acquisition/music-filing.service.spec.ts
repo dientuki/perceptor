@@ -651,6 +651,84 @@ describe('MusicFilingService', () => {
     );
   });
 
+  // Spec 178, REQ-6 REQ-7 REQ-12: a lost outcome or a lost mark leaves an album with no album gain
+  // for ever, and an outcome kept on an adopted file gets that file measured and written.
+  describe('loudness', () => {
+    const album = () => h.prisma.rows('musicAlbum', { id: h.album.id })[0];
+    const measured = async (
+      index: number,
+      loudness: 'WRITTEN' | 'SILENT' | 'FAILED' | null,
+      adopted = false,
+    ) => {
+      const id = await converted(index);
+      await filing.details(id);
+      await filing.filed(id, libraryFile(index + 1), adopted, loudness);
+      return id;
+    };
+
+    it('stores the outcome beside the file', async () => {
+      await measured(0, 'SILENT');
+
+      expect(h.track(h.tracks[0].id).loudness).toBe('SILENT');
+    });
+
+    it('stores none for an adopted file, and owes no album gain', async () => {
+      await measured(0, 'WRITTEN');
+      await measured(1, 'WRITTEN');
+      await measured(2, 'WRITTEN', true);
+
+      expect(h.track(h.tracks[2].id).loudness).toBeNull();
+      expect(album().gainOwedAt).toBeNull();
+    });
+
+    it('owes the album gain when the last track is filed, locking the album first', async () => {
+      await measured(0, 'WRITTEN');
+      await measured(1, 'SILENT');
+      expect(album().gainOwedAt).toBeNull();
+      h.prisma.locks.length = 0;
+
+      await measured(2, 'WRITTEN');
+
+      expect(album().gainOwedAt).toBeInstanceOf(Date);
+      expect(h.prisma.locks[0]).toEqual([
+        expect.stringContaining('music_albums'),
+        h.album.id,
+      ]);
+    });
+
+    it('marks nothing on a repeated report', async () => {
+      await measured(0, 'WRITTEN');
+      await measured(1, 'WRITTEN');
+      const last = await measured(2, 'WRITTEN');
+      album().gainOwedAt = null;
+
+      await filing.filed(last, libraryFile(3), false, 'WRITTEN');
+
+      expect(album().gainOwedAt).toBeNull();
+    });
+
+    it('passes the outcome of musicTrackFiled through', async () => {
+      const id = await converted(0);
+      await filing.details(id);
+      const resolver = new MusicServiceResolver(
+        h.reports,
+        h.conversion,
+        filing,
+        h.discVideos,
+      );
+
+      await resolver.musicTrackFiled(
+        { type: 'service' } as AuthPrincipal,
+        id,
+        libraryFile(1),
+        false,
+        'FAILED',
+      );
+
+      expect(h.track(h.tracks[0].id).loudness).toBe('FAILED');
+    });
+  });
+
   // Spec 144, REQ-8: an adopted file left unmarked is later rewritten by a retag.
   describe('fileAdopted', () => {
     it('is true when the filing adopted the file', async () => {
@@ -802,7 +880,7 @@ describe('MusicFilingService', () => {
       const calls: (() => Promise<unknown>)[] = [
         () => resolver.musicFileDetails(user, 1),
         () => resolver.musicFileStarted(user, 1),
-        () => resolver.musicTrackFiled(user, 1, 'a.opus', false),
+        () => resolver.musicTrackFiled(user, 1, 'a.opus', false, null),
         () =>
           resolver.musicFileFailed(user, 1, ERROR_KEYS.MUSIC_FILE_FAILED, true),
       ];

@@ -2,7 +2,7 @@
 
 <!-- pending-acs:begin intro -->
 Medido el **2026-12-25**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
-`## Acceptance Criteria`; las 55 specs que no aparecen estan en 100%.
+`## Acceptance Criteria`; las 56 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
 **No editar a mano los bloques entre los marcadores `pending-acs:begin`/`end`.** Los regenera
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **122** de 177 |
+| Specs con ACs pendientes | **122** de 178 |
 | ACs pendientes | **1047** |
-| ACs totales del proyecto | 2295 |
-| ACs verificados | 1248 (54%) |
+| ACs totales del proyecto | 2308 |
+| ACs verificados | 1261 (55%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
