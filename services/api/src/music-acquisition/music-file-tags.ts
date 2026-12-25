@@ -12,13 +12,17 @@ import {
 } from '@/settings/compilations-album-artist';
 import { parseCreditedArtists } from '@/music/track-artists';
 import { effectiveAlbumTitle } from '@/music/album-title';
+import { creditName, loadCreditDirectory } from '@/music/credit-names';
 import {
-  ArtistNames,
   effectiveArtistCredit,
   effectiveArtistName,
   effectiveTrackTitle,
 } from '@/music/readable-names';
-import { CREDIT_JOIN, effectiveCredits } from '@/music/track-credits';
+import {
+  CREDIT_JOIN,
+  effectiveCredits,
+  findTrackArtistLink,
+} from '@/music/track-credits';
 import { MusicFileTags } from './entities/music-file-tags.entity';
 import { musicProvenance } from './provenance';
 import { isRockNacional, ROCK_NACIONAL } from '@/music/rock-nacional';
@@ -241,38 +245,30 @@ export async function buildMusicFileTags(
   );
   const artistMbids = strings(track.artistMbids);
 
-  // Spec 169, REQ-6 REQ-9
-  const credited = parseCreditedArtists(track.creditedArtists);
+  // Spec 169, REQ-6 REQ-9; Spec 180, REQ-5
+  const directory = await loadCreditDirectory(prisma);
   const links = await prisma.musicTrackArtist.findMany({
     where: { trackId: track.id },
     select: { position: true, name: true, artistId: true },
   });
-  const linkedIds = links.flatMap((link) =>
-    link.artistId === null ? [] : [link.artistId],
+  const credited = parseCreditedArtists(track.creditedArtists).map(
+    (entry, position) => {
+      const artistId = findTrackArtistLink(
+        links,
+        position,
+        entry.name,
+      )?.artistId;
+      return {
+        name: entry.name,
+        resolved: creditName(
+          entry,
+          artistId == null ? null : { id: artistId },
+          directory,
+        ),
+      };
+    },
   );
-  const linkedArtists =
-    linkedIds.length === 0
-      ? []
-      : await prisma.musicArtist.findMany({
-          where: { id: { in: linkedIds } },
-          select: { id: true, name: true, nameOverride: true },
-        });
-  const artistsById = new Map<number, ArtistNames>(
-    linkedArtists.map((row) => [row.id, row]),
-  );
-  const creditedWithIds = credited.map((entry, position) => ({
-    name: entry.name,
-    artistId:
-      links.find(
-        (link) =>
-          link.position === position && link.name === entry.name.slice(0, 512),
-      )?.artistId ?? null,
-  }));
-  const credit = effectiveArtistCredit(
-    track.artistCredit,
-    creditedWithIds,
-    artistsById,
-  );
+  const credit = effectiveArtistCredit(track.artistCredit, credited);
   const albumArtistName = effectiveArtistName(artist);
 
   // Spec 173, REQ-5
@@ -293,15 +289,18 @@ export async function buildMusicFileTags(
   const hand =
     handRows.length === 0
       ? null
-      : effectiveCredits({
-          creditedArtists: track.creditedArtists,
-          trackArtists: [],
-          artistOverrides: handRows.map((row) => ({
-            position: row.position,
-            name: row.name,
-            artist: handArtists.find((a) => a.id === row.artistId) ?? null,
-          })),
-        });
+      : effectiveCredits(
+          {
+            creditedArtists: track.creditedArtists,
+            trackArtists: [],
+            artistOverrides: handRows.map((row) => ({
+              position: row.position,
+              name: row.name,
+              artist: handArtists.find((a) => a.id === row.artistId) ?? null,
+            })),
+          },
+          directory,
+        );
 
   return {
     title: effectiveTrackTitle(track),
@@ -328,13 +327,7 @@ export async function buildMusicFileTags(
     // Spec 154, REQ-15
     artists: hand
       ? hand.map((entry) => entry.name)
-      : creditedWithIds.map((entry) =>
-          entry.artistId === null
-            ? entry.name
-            : artistsById.has(entry.artistId)
-              ? effectiveArtistName(artistsById.get(entry.artistId)!)
-              : entry.name,
-        ),
+      : credited.map((entry) => entry.resolved),
     recordingMbid: track.recordingMbid,
     releaseMbid: album.editionMbid,
     releaseGroupMbid: album.mbid,

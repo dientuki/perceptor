@@ -1784,6 +1784,18 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   (`music-acquisition/owed-retag.ts`, shared with `168`'s merge, which also carries `nameOverride` to
   the survivor when it has none). Filed files get tags only, never a rename; tracks filed afterwards
   use the effective names in tags, stems and a new album folder.
+- **One spelling per credit (`180`).** `music/credit-names.ts` (`creditName`) names each separated
+  credit when it is shown (`rows.ts`) and when tags are built (`music-file-tags.ts`); the stored
+  credit is never rewritten and matchers keep it. It reads a `CreditDirectory` (every artist row),
+  loaded once per operation and passed to `toMusicTrack`/`toMusicTrackArtists`. *Identified by:* the
+  stored link unless both sides hold a different id in one catalog; else the row holding the credit's
+  MBID or `sourceId`, never a name fallback; with no id, the only row with an equal
+  `normalizeArtistName`. *Replaced only when:* the effective name (or, with no row, MusicBrainz's
+  `creditedArtists[].mainName`) is equal once normalized, or the printed name is Japanese, the
+  other is not and the source is MusicBrainz or Discogs (Apple writes one joint line). Do not use
+  `resolveTrackArtist` to name. `MusicTrackArtist` links still exist only for compilations, and
+  `catalogCredits` is unchanged. A readable-name save also owes a retag to albums whose filed credits
+  resolve differently.
 
 ## Hand track title and artists (`173-music-track-edit`)
 

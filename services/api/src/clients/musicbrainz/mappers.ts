@@ -88,9 +88,12 @@ function trackCredit(credits: MbRawArtistCredit[] | undefined): {
       const name = text(c.name);
       if (name === null) return [];
       const id = c.artist?.id ?? null;
+      // Spec 180, REQ-4 NFR-3
+      const mainName = text(c.artist?.name);
       return [
         {
           name,
+          ...(mainName !== null && { mainName }),
           mbid: id,
           source: MusicCatalogSource.MUSICBRAINZ,
           sourceId: id,

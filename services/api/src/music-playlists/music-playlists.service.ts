@@ -20,6 +20,11 @@ import {
   toMusicAlbum,
   toMusicTrack,
 } from '@/music/rows';
+import {
+  CreditDirectory,
+  EMPTY_CREDIT_DIRECTORY,
+  loadCreditDirectory,
+} from '@/music/credit-names';
 import { ownedAlbumWhere } from '@/music/ownership';
 import { MusicAlbum } from '@/music/entities/music-album.entity';
 import { MusicTrack } from '@/music/entities/music-track.entity';
@@ -120,6 +125,7 @@ type EntryContext = {
   albums: Map<number, MusicAlbumRow>;
   ownedAlbumIds: Set<number>;
   marks: Set<string>;
+  directory: CreditDirectory;
 };
 
 const UNMATCHED_KEYS: string[] = [
@@ -187,7 +193,7 @@ export function projectEntry(
     artistLine: entry.artistLine,
     durationMs: entry.durationMs,
     match: state,
-    track: matched ? toMusicTrack(trackRow) : null,
+    track: matched ? toMusicTrack(trackRow, context.directory) : null,
     album: matched ? toMusicAlbum(albumRow) : null,
     lastError: musicLastError(visibleKey),
     matchChosenByUser: match?.chosenByUser ?? false,
@@ -819,6 +825,7 @@ export class MusicPlaylistsService {
         albums: new Map(),
         ownedAlbumIds: new Set(),
         marks: new Set(),
+        directory: EMPTY_CREDIT_DIRECTORY,
       };
     }
     const spotifyMatches = spotifyTrackIds.length
@@ -871,6 +878,10 @@ export class MusicPlaylistsService {
         })
       : [];
     return {
+      // Spec 180, REQ-5
+      directory: tracks.length
+        ? await loadCreditDirectory(this.prisma)
+        : EMPTY_CREDIT_DIRECTORY,
       matches: new Map(keyed),
       tracks: new Map(tracks.map((track) => [track.id, track])),
       albums: new Map(albums.map((album) => [album.id, album])),

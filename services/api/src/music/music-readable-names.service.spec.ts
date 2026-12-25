@@ -319,6 +319,52 @@ describe('MusicReadableNamesService', () => {
     expect(owed().map((row) => row.id)).toEqual([a.id]);
   });
 
+  // Spec 180, REQ-8
+  it('marks an album with no link rows whose credit changes, and no other', async () => {
+    const renamed = artist({ name: '藤間仁', mbid: 'mb-jin' });
+    const other = artist({ name: 'Ceui' });
+    const credited = (name: string, mbid: string) => ({
+      creditedArtists: [
+        { name, mbid, source: 'MUSICBRAINZ', sourceId: mbid },
+      ],
+    });
+    const guestAlbum = (data: Row) => {
+      const row = album(other.id);
+      own(row.id);
+      track(row.id, 1, { filePath: `Music/${row.id}/1.flac`, ...data });
+      return row;
+    };
+    const here = album(renamed.id);
+    own(here.id);
+    const changes = guestAlbum(credited('藤間仁', 'mb-jin'));
+    guestAlbum(credited('Jin', 'mb-jin'));
+    guestAlbum({ ...credited('藤間仁', 'mb-jin'), fileAdopted: true });
+    const handAlbum = guestAlbum(credited('藤間仁', 'mb-jin'));
+    prisma.seed('musicTrackArtistOverride', {
+      trackId: prisma.rows('musicTrack', { albumId: handAlbum.id })[0].id,
+      position: 0,
+      name: 'Mine',
+      artistId: null,
+    });
+
+    await service.save(
+      here.id,
+      [],
+      [{ artistId: renamed.id, name: 'Fujima Jin' }],
+      'owner',
+    );
+    expect(owed().map((row) => row.id)).toEqual([changes.id]);
+
+    changes.retagOwedAt = null;
+    await service.save(
+      here.id,
+      [],
+      [{ artistId: renamed.id, name: null }],
+      'owner',
+    );
+    expect(owed().map((row) => row.id)).toEqual([changes.id]);
+  });
+
   it('builds the tokenizer on each proposal and never when nothing is Japanese', async () => {
     const latin = artist({ name: 'Ceui' });
     const plain = album(latin.id);

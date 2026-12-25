@@ -5369,7 +5369,13 @@ Full SDL and error table: `docs/spec/features/169-music-readable-track-titles/sp
   set, else the catalog's), as `MusicAlbum.title` has since `144` 0.2.0. New read-only fields:
   `MusicTrack.catalogTitle`/`titleEdited`, `MusicArtist.catalogName`/`nameEdited`,
   `MusicAlbum.hasJapaneseNames`. `MusicTrack.artistCredit` and each track artist's `name` are the
-  effective ones too.
+  effective ones too. Since `180`, the name shown per credit follows `180`'s rule (below), so a
+  linked artist's readable name no longer replaces every printed one.
+- Since `180` (no SDL change), `MusicTrack.artistCredit` and the tags' `ARTIST`/`ARTISTS` read the
+  artist's effective name on every album, compilation or not, when the credit is identified by
+  catalog id (by unique name only with no id) and the two names are equal once normalized, or the
+  printed one is Japanese (MusicBrainz and Discogs credits only). Otherwise the printed name stays.
+  `MusicTrack.artists` is still empty on a non-compilation with no hand list.
 - `musicReadableNames(albumId: Int!): MusicReadableNames!` proposes a romaji value for each
   Japanese track title and artist name, writes nothing, and calls no outside service.
 - `setMusicReadableNames(albumId, tracks: [MusicReadableTrackInput!]!, artists:
@@ -5457,7 +5463,8 @@ Full SDL and error table: `docs/spec/features/173-music-track-edit/spec.md` § G
   a compilation. New read-only fields: `MusicTrack.artistsEdited: Boolean!` and
   `MusicTrack.catalogArtists: [MusicTrackArtist!]!` (the catalog's credits whatever the hand list
   says; on a non-compilation each credit is linked to the album artist's row when the names are
-  equal case-insensitively, otherwise a plain name; no credit yields the album artist alone).
+  equal case-insensitively, otherwise a plain name; no credit yields the album artist alone). `180`
+  does not change this field: it keeps the printed names.
 - `MusicArtist.appearsOn` keeps its type and now covers a hand entry on any album, not only a
   compilation's catalog link.
 - `input MusicTrackArtistInput { artistId: Int, name: String }`, exactly one set.

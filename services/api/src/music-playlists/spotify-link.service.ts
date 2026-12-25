@@ -10,6 +10,7 @@ import {
   toMusicAlbum,
   toMusicTrack,
 } from '@/music/rows';
+import { loadCreditDirectory } from '@/music/credit-names';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { errorKeyOf } from './playlist-run.service';
@@ -109,7 +110,7 @@ export class SpotifyLinkService {
       kind: SpotifyLinkKind.TRACK,
       playlist: null,
       album: toMusicAlbum(album),
-      track: toMusicTrack(track),
+      track: toMusicTrack(track, await loadCreditDirectory(this.prisma)),
     };
   }
 }

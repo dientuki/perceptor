@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-25: `180-music-credit-spelling`
+
+- `api` only. No migration, no GraphQL change (`schema.gql` identical to a copy taken before the work, since `105` and `178` are uncommitted). `tsc` 0 errors; `jest`: 283 of 283 suites, 5140 of 5140 tests. `bin/comments api` PASS (5664 locators).
+- `web`, `worker`, `music` unchanged and not re-measured.
+- Live through the app: tracks of *Driven to Madness* and *Cowboy Bebop* filed as `Dance With the Dead` and `The Seatbelts` (printed `DANCE WITH THE DEAD` and `シートベルツ`); `Infected Mushroom;BLiSS` on both *Im25* and *IM30* (printed `BLiSS` and `Bliss`), one new artist row (the album artist); `Power Glove` kept with `Powerglove` registered; a hand list survived "Update tags". AC-5 and AC-6 on unit tests only.
+- Live on the dev stack (`Music-dev`): the file of one album filed before the change kept its `sha256` after `api` ran the new code; an owed retag of it (mark set by hand in the dev database) turned `ARTIST`/`ARTISTS` from `DANCE WITH THE DEAD` into `Dance With the Dead` with the same audio packet MD5.
+
 ## 2026-12-24: `178-music-r128-gain` (implemented; all 13 ACs seen)
 
 - `api`: migration `20261224192113_music_loudness_gain`, applied to the dev database; `tsc` 0 errors; `jest`: 282 of 282 suites, 5103 of 5103 tests. `schema.gql` gained only the spec's delta (compared with a copy taken before the change, since `105` is uncommitted).

@@ -16,6 +16,7 @@ import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { Download } from '@/downloads/entities/download.entity';
 import { heldArtistWhere, ownedAlbumWhere } from '@/music/ownership';
 import { TRACK_ARTISTS_INCLUDE, toMusicTrack } from '@/music/rows';
+import { loadCreditDirectory } from '@/music/credit-names';
 import { effectiveAlbumTitle } from '@/music/album-title';
 import {
   effectiveArtistName,
@@ -495,6 +496,7 @@ export class MusicAcquisitionService {
         where: { id: trackId },
         include: TRACK_ARTISTS_INCLUDE,
       }),
+      await loadCreditDirectory(this.prisma),
     );
   }
 
