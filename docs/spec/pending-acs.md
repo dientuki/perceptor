@@ -2,7 +2,7 @@
 
 <!-- pending-acs:begin intro -->
 Medido el **2026-12-26**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
-`## Acceptance Criteria`; las 57 specs que no aparecen estan en 100%.
+`## Acceptance Criteria`; las 58 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
 **No editar a mano los bloques entre los marcadores `pending-acs:begin`/`end`.** Los regenera
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **124** de 181 |
-| ACs pendientes | **1052** |
-| ACs totales del proyecto | 2329 |
-| ACs verificados | 1277 (55%) |
+| Specs con ACs pendientes | **123** de 181 |
+| ACs pendientes | **1048** |
+| ACs totales del proyecto | 2330 |
+| ACs verificados | 1282 (55%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -29,7 +29,6 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | 181 | hybrid-torrent-hash | Implemented | 1/9 | 9 | **Una corrida de pipeline.** Implementada el 2026-12-25 (api: 284 suites, 5154 tests). El cliente real ya se vio contra un qBittorrent v5.3.1 con un torrent hibrido (leer, archivos, prioridad, start, stop, delete). AC-9 pide una version publicada en `ptor` y que Rush Hour 3 termine de bajar, se escanee y se codifique. |
-| 179 | music-unlinked-credit-names | Draft | 4/4 | 1, 2, 3, 4 | **Nada: no esta implementada.** Spec en `Draft`, sin planes ni tareas. |
 | 177 | encode-safety | Approved | 6/16 | 7, 8, 10, 11, 14, 15 | **Una corrida de pipeline.** Vistos en vivo 10 de 16 (dos cortos libres en el dev, 2026-12-22). Faltan: un pack de temporada (AC-7, AC-10), un archivo recortado por `098`/`099` (AC-8), marcar un trabajo en cola (AC-11), un segundo usuario (AC-14) y Stop durante el chequeo (AC-15, con test unitario verde). NFR-2 medido en un solo caso de cinco. |
 | 176 | auto-acquire-on-toggle | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Adquisiciones reales.** Implementada el 2026-12-22 con las pruebas unitarias en verde (api: 4893 tests) y el contrato sin cambios; sin pasada en vivo. AC-2, AC-3 y AC-5 no descargan nada pero piden una sesion en un browser; el resto adjunta releases de verdad. |
 | 175 | music-rock-nacional-genre | Implemented | 2/10 | 6, 7 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada y pasada a mano el 2026-12-18 (api: 257 de 259 suites, 4792 tests; las 2 rojas son las de Redis). Vistos en el dev con MusicBrainz, Apple y YouTube reales: AC-1, 2, 3, 4, 5, 8 y 9 (La Renga con "Rock Nacional" primero en artista y 19 álbumes, etiqueta `Rock Nacional;Rock` con máximo 3 y `Rock Nacional` con 1, Foo Fighters sin él, lista a mano intacta tras "Search again on MusicBrainz"); AC-10 por tests. AC-6 no se vio: no se usó un link de Spotify, y el país tardío de Divididos llegó por `countryOf`, no por `copyCountry` (que falló dos veces con "Could not reach any music catalog"). Hace falta un link de Spotify de una banda argentina no registrada con MusicBrainz respondiendo. AC-7 necesita `ptor` ya actualizado a una versión con esta feature: los dos conteos de `genreId = 2235` tienen que seguir en 0. |
@@ -157,13 +156,13 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1052 ACs pendientes no son 1052 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 35%:
+Los 1048 ACs pendientes no son 1048 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 35%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 252 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154, 177, 181 |
 | Sin clasificar | 118 | 094, 095, 096, 097, 100, 121, 162, 172 |
-| Nada: no esta implementada | 85 | 081, 120, 158, 159, 160, 166, 179 |
+| Nada: no esta implementada | 81 | 081, 120, 158, 159, 160, 166 |
 | Sesion admin en un browser | 78 | 105, 112, 113, 114, 119, 128, 146 |
 | Adquisiciones reales | 36 | 035, 073, 076, 176 |
 | Un segundo usuario | 36 | 042, 071, 126, 129, 137, 173 |

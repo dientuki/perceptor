@@ -1800,7 +1800,11 @@ A music torrent's download folder is `<albumId>-<16 hex>` directly under `path_d
   other is not and the source is MusicBrainz or Discogs (Apple writes one joint line). Do not use
   `resolveTrackArtist` to name. `MusicTrackArtist` links still exist only for compilations, and
   `catalogCredits` is unchanged. A readable-name save also owes a retag to albums whose filed credits
-  resolve differently.
+  resolve differently. Since `179`, `mainName` is no longer MusicBrainz's raw artist name but
+  `latinArtistName` of the credit's artist (`clients/musicbrainz/mappers.ts`), the rule that names a
+  registered artist: English primary alias (the release response carries none), else the Latin sort
+  name (a trailing `, The` moved to the front, a `Person`'s written given name first), else the raw
+  name. Credits stored before keep the raw name until the album is read from MusicBrainz again.
 
 ## Hand track title and artists (`173-music-track-edit`)
 

@@ -133,6 +133,37 @@ describe('creditName', () => {
     expect(name(byMbid('BLiSS', 'b'), [])).toBe('BLiSS');
   });
 
+  // Spec 179, REQ-3 REQ-4
+  it('reads the Latin main name of a Japanese guest with no row', () => {
+    const credit = entry('山根ミチル', {
+      mbid: 'y',
+      mainName: 'Michiru Yamane',
+    });
+    expect(name(credit, [])).toBe('Michiru Yamane');
+  });
+
+  it('lets the artist row win over the Latin main name', () => {
+    const credit = entry('山根ミチル', {
+      mbid: 'y',
+      mainName: 'Michiru Yamane',
+    });
+    const row = artist('山根ミチル', {
+      mbid: 'y',
+      nameOverride: 'Yamane Michiru',
+    });
+    expect(name(credit, [row])).toBe('Yamane Michiru');
+  });
+
+  it('keeps the printed name when the main name is Japanese', () => {
+    const credit = entry('山根ミチル', { mbid: 'y', mainName: 'やまねみちる' });
+    expect(name(credit, [])).toBe('山根ミチル');
+  });
+
+  it('keeps a Cyrillic credit beside a Latin main name', () => {
+    const credit = entry('Кино', { mbid: 'k', mainName: 'Kino' });
+    expect(name(credit, [])).toBe('Кино');
+  });
+
   it('keeps a Various Artists entry as printed', () => {
     expect(name(entry('various artists'), [artist('Various Artists')])).toBe(
       'various artists',

@@ -65,6 +65,10 @@ function latinArtistName(raw: MbRawArtist): string {
   if (alias) return alias.name;
   const sortName = text(raw['sort-name']);
   if (sortName === null || !isLatin(sortName)) return raw.name;
+  // Spec 179, REQ-2
+  if (sortName.endsWith(', The')) {
+    return `The ${sortName.slice(0, -', The'.length)}`;
+  }
   const parts = sortName.split(', ');
   return raw.type === 'Person' && parts.length === 2
     ? `${parts[1]} ${parts[0]}`
@@ -88,8 +92,8 @@ function trackCredit(credits: MbRawArtistCredit[] | undefined): {
       const name = text(c.name);
       if (name === null) return [];
       const id = c.artist?.id ?? null;
-      // Spec 180, REQ-4 NFR-3
-      const mainName = text(c.artist?.name);
+      // Spec 180, REQ-4 NFR-3; Spec 179, REQ-1
+      const mainName = c.artist?.name ? text(latinArtistName(c.artist)) : null;
       return [
         {
           name,

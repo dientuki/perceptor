@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-26: `179-music-unlinked-credit-names` (all 5 ACs ticked, AC-5 on unit tests)
+
+- `api` only. No migration, no GraphQL change. `tsc` 0 errors; `jest`: 284 of 284 suites, 5166 of 5166 tests (12 new). An earlier full run beside `tsc` failed `romaji.spec.ts` on a 5 s hook timeout; alone, and in the second full run, it passed.
+- `bin/comments api` PASS (5690 locators). `web`, `worker`, `music` unchanged and not re-measured.
+- Live on the dev stack (`Music-dev`), started without host ports beside the running `ptor` install: a file filed before the change kept its `sha256`; "Volver a buscar en MusicBrainz" plus "Actualizar etiquetas" turned its four Japanese guests into Latin names at the same path; a newly registered album filed `関戸剛` as `Tsuyoshi Sekito` with no artist row for the guest; an artist row's readable name won.
+- Scan of the real library (5,941 files) before the feature: 38 files with a Japanese track artist, five artists, three albums. Not corrected by this feature.
+
 ## 2026-12-25: `181-hybrid-torrent-hash`
 
 - `api` only. No migration, no GraphQL change. `tsc` 0 errors; `jest`: 284 of 284 suites, 5154 of 5154 tests (14 new; 10 of them failed on the code before the fix). Comments gate PASS (5684 locators).

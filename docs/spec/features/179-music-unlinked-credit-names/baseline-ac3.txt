@@ -1,0 +1,16 @@
+path=/mnt/perceptor/Music-dev/The Seatbelts/Real Folk Blues for These Days/01 Real Folk Blues for These Days.opus
+sha256=1dd9c9751b0aeab323d033f96c02c62b683782b0089297b0807101f7fdb40c78
+TITLE="Real Folk Blues" for These Days
+ARTIST=The Seatbelts
+ARTIST=菅野よう子
+ARTIST=渡辺等
+ARTIST=今堀恒雄
+ARTIST=山根麻以
+ARTISTS=The Seatbelts
+ARTISTS=菅野よう子
+ARTISTS=渡辺等
+ARTISTS=今堀恒雄
+ARTISTS=山根麻以
+ALBUMARTIST=The Seatbelts
+R128_TRACK_GAIN=-2278
+R128_ALBUM_GAIN=-2278
