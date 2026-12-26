@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-25: `181-hybrid-torrent-hash`
+
+- `api` only. No migration, no GraphQL change. `tsc` 0 errors; `jest`: 284 of 284 suites, 5154 of 5154 tests (14 new; 10 of them failed on the code before the fix). Comments gate PASS (5684 locators).
+- Measured in throwaway containers, since the dev stack was stopped. `web`, `worker`, `music` unchanged and not re-measured.
+- Live on a throwaway qBittorrent v5.3.1 with a hybrid torrent: read, file list, priority, stop, start and delete by the v1 infohash all took effect; the AutoRun hook was seen sending the v1 infohash.
+- Read-only on the `ptor` install: the two hybrid films that read `QUEUED` resolve to their real state and progress. Not seen: a hybrid torrent through scan and encode (AC-9).
+
 ## 2026-12-25: `180-music-credit-spelling`
 
 - `api` only. No migration, no GraphQL change (`schema.gql` identical to a copy taken before the work, since `105` and `178` are uncommitted). `tsc` 0 errors; `jest`: 283 of 283 suites, 5140 of 5140 tests. `bin/comments api` PASS (5664 locators).

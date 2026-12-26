@@ -492,7 +492,12 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   `assertService` refuses a user principal with `error.auth.unauthenticated`, since
   `@AllowService()` alone widens the guard) and goes through `handleHookCompletion`, which first
   reads that one torrent (`QbittorrentClient.infoByHash`, the `hashes` filter on `torrents/info`,
-  same mapping as `info()`). Only `state === 'READY'` delegates to the unchanged
+  same mapping as `info()`; the full list when the filter finds nothing, for a hybrid torrent).
+  Since `181-hybrid-torrent-hash`, the stored hash is always the v1 infohash and only
+  `clients/torrent/client.ts` knows qBittorrent's own id, which for a hybrid (v1 + v2) torrent is the
+  truncated v2 hash: rows come back under `infohash_v1`, and every call that names a torrent lists
+  them first to translate, because qBittorrent answers 200 and does nothing for an id it does not
+  know. A new client method that takes a hash must go through `clientIds`. Only `state === 'READY'` delegates to the unchanged
   `handleTorrentCompleted`; unfinished or not held answers
   `ignorado: <hash> no figura terminado en el cliente de torrents` and writes nothing (video and
   music alike); an unreadable client is logged once as "accepted unverified" and delegates. The
@@ -587,7 +592,7 @@ types in `entities/` and inputs in `dto/`. Follow the neighbours.
   (an indexer-sourced row used to be written uppercase; a legacy row may still be), qBittorrent
   reports and accepts lowercase only, and MariaDB's case-insensitive collation hid the mismatch
   from every SQL check while the in-memory join kept missing. `clients/indexer/client.ts` and
-  `clients/torrent/client.ts`'s `normalizeHashes` now also write/compare lowercase at the source.
+  `clients/torrent/client.ts`'s `clientIds` (`normalizeHashes` until `181`) now also write/compare lowercase at the source.
 - **`process-jobs/`** — the `ProcessJob` lifecycle: `sourceScanned` → encode queued →
   `encodeCompleted`. Resolves `outputRoot` and `downloadsRoot` for the worker; `downloadsRoot` is
   `resolveFromRoot('downloads', '.')` — the **root itself**, not `path_downloads`, because a torrent's
