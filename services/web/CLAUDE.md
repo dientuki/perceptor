@@ -212,6 +212,13 @@ confirmation), `src/types/users.ts` (`AdminUser`). The `isAdmin`-gated sidebar e
   error, including the pre-existing self-delete/last-admin ones, now translates instead of falling
   back to `api`'s English message in `es`.
 
+## Subtitle translation (`105-subtitle-translation`)
+
+Settings → Subtítulos renders `TranslationPanel` (providers, models and `TranslationRulesForm`, admin). `TranslateSubtitlesButton`
+and its modal sit on the film page and on each episode row, and `UploadSubtitlesModal` has a "Traducir a"
+per row. `hooks/useTranslationPoll.ts` is the first poll in `web`: it re-reads one translation only while it
+is not terminal. Language names come from `lib/language-display-name.ts`.
+
 ## Media search
 
 `SearchContainer.tsx` backs both `/movies/add` and `/shows/add`, parameterized by a `type: MediaType`

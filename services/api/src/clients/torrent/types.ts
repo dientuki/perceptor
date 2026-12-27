@@ -9,7 +9,7 @@ export type TorrentClientType =
   (typeof TORRENT_CLIENTS)[keyof typeof TORRENT_CLIENTS];
 
 export type TorrentClientInfo = {
-  hash: string;
+  hash: string; // v1 infohash, which is not qBittorrent's own id for a hybrid torrent
   state: SourceStatus;
   rawState: string;
   root_path: string;

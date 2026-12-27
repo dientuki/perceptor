@@ -18,6 +18,7 @@ import type {
   SubtitleEmbedResult,
   SubtitleSearch,
   SubtitleSearchResult,
+  SubtitleTranslation,
   SubtitleUploadInput,
   TitleRefreshResult,
   TitleRemovalResult,
@@ -57,6 +58,8 @@ export interface Movie {
   subtitleEmbed?: SubtitleEmbed | null;
   // Spec 103, REQ-3
   latestSubtitleSearch?: SubtitleSearch | null;
+  // Spec 105, REQ-15
+  latestSubtitleTranslation?: SubtitleTranslation | null;
 }
 
 const GET_MOVIE_QUERY = `
@@ -121,6 +124,18 @@ const GET_MOVIE_QUERY = `
           reasonKey
           provider
         }
+        createdAt
+        finishedAt
+      }
+      latestSubtitleTranslation {
+        id
+        status
+        sourceLanguageIso3
+        sourceTitle
+        targetTag
+        cuesDone
+        cuesTotal
+        errorKey
         createdAt
         finishedAt
       }

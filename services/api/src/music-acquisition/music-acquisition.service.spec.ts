@@ -1089,6 +1089,19 @@ describe('MusicAcquisitionService', () => {
       ]);
     });
 
+    // Spec 178, REQ-7 REQ-12
+    it('forgets the loudness outcome of a track it adopts', async () => {
+      await h.writeLibrary(`${FOLDER}/01 Hand kept.mp3`);
+      h.tracks[0].loudness = 'WRITTEN';
+
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        fileAdopted: true,
+        loudness: null,
+      });
+    });
+
     it('adopts a held track whose download failed, retiring the failed row instead of queueing one', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const failed = h.liveOf(h.tracks[0].id);
@@ -1379,6 +1392,50 @@ describe('MusicAcquisitionService', () => {
       expect(h.liveOf(h.tracks[0].id).status).toBe('PAUSED');
       await h.acquisition.start(download.mediaSourceId, OWNER);
       expect(h.liveOf(h.tracks[0].id).status).toBe('QUEUED');
+    });
+  });
+
+  // Spec 178, REQ-10: an acquisition during an album gain replaces files under the worker's in-place
+  // write; a run left open after its job was withdrawn refuses every operation on the album.
+  describe('album gain in progress', () => {
+    const gain = () => h.prisma.seed('musicAlbumGain', { albumId: h.album.id });
+    const album = () => h.prisma.rows('musicAlbum', { id: h.album.id })[0];
+
+    it('refuses an album download, writing nothing', async () => {
+      gain();
+
+      expect(
+        await rejectionKey(h.acquisition.acquireAlbum(h.album.id, OWNER)),
+      ).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(0);
+      expect(h.queue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('accepts one once the run is completed', async () => {
+      gain().status = 'COMPLETED';
+
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+      expect(h.prisma.rows('musicTrackDownload')).toHaveLength(3);
+    });
+
+    it('withdraws the job of an open run when the album is unwound, keeping the album owed', async () => {
+      const run = gain();
+
+      await h.acquisition.unwindForAlbums([h.album.id]);
+
+      expect(h.convertQueue.withdrawAlbumGain).toHaveBeenCalledWith(run.id);
+      expect(h.prisma.rows('musicAlbumGain')).toHaveLength(0);
+      expect(album().gainOwedAt).toBeInstanceOf(Date);
+    });
+
+    it('keeps the run whose job the worker already holds', async () => {
+      gain();
+      h.convertQueue.withdrawAlbumGain.mockResolvedValue(false);
+
+      await h.acquisition.unwindForAlbums([h.album.id]);
+
+      expect(h.prisma.rows('musicAlbumGain')).toHaveLength(1);
     });
   });
 

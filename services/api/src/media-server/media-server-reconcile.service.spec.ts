@@ -371,6 +371,7 @@ describe('MediaServerReconcileService', () => {
         fileAudioLanguages: Prisma.DbNull,
         fileSubtitleLanguages: Prisma.DbNull,
         tracksReadAt: null,
+        fileSubtitleSources: Prisma.DbNull,
       });
       expectGuarded(arg.where);
     });
@@ -468,6 +469,7 @@ describe('MediaServerReconcileService', () => {
           fileAudioLanguages: Prisma.DbNull,
           fileSubtitleLanguages: Prisma.DbNull,
           tracksReadAt: null,
+          fileSubtitleSources: Prisma.DbNull,
         });
         expectGuarded(arg.where);
       }

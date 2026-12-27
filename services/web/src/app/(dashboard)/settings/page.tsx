@@ -15,6 +15,7 @@ import { getTorrentGroups } from "@/actions/preferences";
 import { getScheduledTasks } from "@/actions/scheduler";
 import { getSettings } from "@/actions/settings";
 import { getSubtitleProviders } from "@/actions/subtitle-providers";
+import { getLlmProviders, getTranslationRules } from "@/actions/translation";
 import { getYoutubeCookiesStatus } from "@/actions/youtube-cookies";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import SettingsForm from "@/components/settings/SettingsForm";
@@ -50,6 +51,8 @@ export default async function SettingsPage() {
     torrentGroups,
     environment,
     subtitleProviders,
+    llmProviders,
+    translationRules,
     languages,
     libraryTagMigration,
     youtubeCookies,
@@ -63,6 +66,8 @@ export default async function SettingsPage() {
     getTorrentGroups(),
     getEnvironmentInfo(),
     getSubtitleProviders(),
+    getLlmProviders(),
+    getTranslationRules(),
     getLanguages(),
     getLibraryTagMigration(),
     getYoutubeCookiesStatus(),
@@ -90,6 +95,8 @@ export default async function SettingsPage() {
               torrentGroups={torrentGroups}
               environment={environment}
               subtitleProviders={subtitleProviders}
+              llmProviders={llmProviders}
+              translationRules={translationRules}
               languages={languages}
               uploadEndpoint={uploadEndpoint}
               webDomain={webDomain}

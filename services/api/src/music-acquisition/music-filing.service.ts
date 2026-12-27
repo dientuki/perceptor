@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { MusicLoudnessOutcome } from '@prisma/client';
 import { posix } from 'node:path';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
@@ -11,6 +12,8 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { MusicFileDetails } from './entities/music-file-details.entity';
 import { hasOpenClean } from './clean-run';
+import { lockMusicAlbum } from './album-lock';
+import { oweAlbumGain } from './owed-gain';
 import { PENDING_FILING } from './filing-hold';
 import { MusicFilingHoldService } from './music-filing-hold.service';
 import { MusicFilesService } from './music-files.service';
@@ -330,6 +333,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
     id: number,
     relativePath: string,
     adopted: boolean,
+    // Spec 178, REQ-1 NFR-1
+    loudness: MusicLoudnessOutcome | null = null,
   ): Promise<boolean> {
     const row = await this.liveRow(id);
     const track = await this.trackOf(row.trackId);
@@ -349,6 +354,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
     }
 
     const recorded = await this.prisma.$transaction(async (tx) => {
+      // Spec 178, REQ-6
+      await lockMusicAlbum(tx, track.albumId);
       const { count } = await tx.musicTrackDownload.updateMany({
         where: { id, ...PENDING_FILING },
         data: {
@@ -362,8 +369,15 @@ export class MusicFilingService implements OnApplicationBootstrap {
       await tx.musicTrack.update({
         where: { id: track.id },
         // Spec 144, REQ-8
-        data: { filePath, fileAdopted: adopted },
+        data: {
+          filePath,
+          fileAdopted: adopted,
+          // Spec 178, REQ-7 REQ-12
+          loudness: adopted ? null : loudness,
+        },
       });
+      // Spec 178, REQ-6 REQ-9
+      if (!adopted) await oweAlbumGain(tx, track.albumId);
       return true;
     });
     if (!recorded) {

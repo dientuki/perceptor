@@ -49,6 +49,14 @@ export interface WriteMusicTagsInput {
   keepCoverWhenNone?: boolean;
   // Spec 153, REQ-6
   coverOnly?: boolean;
+  // Spec 178, REQ-1 REQ-11
+  loudness?: LoudnessValue | null;
+  keepLoudness?: boolean;
+}
+
+export interface LoudnessValue {
+  lufs: number;
+  peak: number;
 }
 
 export interface WriteMusicTagsOptions {
@@ -132,9 +140,32 @@ export async function writeMusicTags(
         keepProvenance: input.keepProvenance === true,
         keepCoverWhenNone: input.keepCoverWhenNone === true,
         coverOnly: input.coverOnly === true,
+        loudness: input.loudness ? { lufs: input.loudness.lufs, peak: input.loudness.peak } : null,
+        keepLoudness: input.keepLoudness === true,
       },
       label: 'music tags',
       target: input.path,
+      timeoutMs: options.timeoutMs ?? MUSIC_TAG_TIMEOUT_MS,
+    },
+    signal,
+  );
+}
+
+// Spec 178, REQ-6 NFR-3
+export async function writeAlbumGain(
+  input: { path: string } & LoudnessValue,
+  signal: AbortSignal,
+  options: WriteMusicTagsOptions = {},
+): Promise<void> {
+  if (signal.aborted) throw new EncodeCancelledError();
+  const { path, lufs, peak } = input;
+
+  await runPythonScript(
+    {
+      scriptPath: options.scriptPath ?? resolveMusicTagScript(),
+      request: { path, container: musicTagContainer(path), albumGainOnly: true, loudness: { lufs, peak } },
+      label: 'music album gain',
+      target: path,
       timeoutMs: options.timeoutMs ?? MUSIC_TAG_TIMEOUT_MS,
     },
     signal,

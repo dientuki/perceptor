@@ -6,6 +6,8 @@ import {
   TaggedAlbum,
   TaggedTrack,
 } from './music-file-tags';
+import { loadCreditDirectory } from '@/music/credit-names';
+import { toMusicTrack } from '@/music/rows';
 import { MusicPrismaFake } from './testing/music-prisma.fake';
 
 // This suite exists because a filing and a retag write whatever this builder returns into the
@@ -239,19 +241,19 @@ describe('music file tags', () => {
 
     it('rewrites a linked credited artist inside the credit and the artists list', async () => {
       const seal = fake.seed('musicArtist', {
-        name: 'Seal',
+        name: 'シール',
         nameOverride: 'Shiru',
         mbid: null,
       });
-      track.artistCredit = 'Seal, Mikey Dread';
+      track.artistCredit = 'シール, Mikey Dread';
       track.creditedArtists = [
-        { name: 'Seal', mbid: null, source: 'SPOTIFY', sourceId: null },
+        { name: 'シール', mbid: null, source: 'MUSICBRAINZ', sourceId: null },
         { name: 'Mikey Dread', mbid: null, source: 'SPOTIFY', sourceId: null },
       ];
       fake.seed('musicTrackArtist', {
         trackId: track.id,
         position: 0,
-        name: 'Seal',
+        name: 'シール',
         artistId: seal.id,
       });
 
@@ -265,6 +267,54 @@ describe('music file tags', () => {
       expect(tags.artist).toBe('Shiru, Mikey Dread');
       expect(tags.artists).toEqual(['Shiru', 'Mikey Dread']);
     });
+  });
+
+  // Spec 180, REQ-5
+  describe('resolved credits', () => {
+    const printed = (name: string, mbid: string) => ({
+      name,
+      mbid,
+      source: 'MUSICBRAINZ',
+      sourceId: mbid,
+    });
+
+    it.each([false, true])(
+      'writes the credit the page shows (compilation: %s)',
+      async (compilation) => {
+        fake.seed('musicArtist', {
+          name: 'Dance With the Dead',
+          mbid: 'dwtd',
+        });
+        album.compilation = compilation;
+        track.artistCredit = 'DANCE WITH THE DEAD feat. BLiSS';
+        track.creditedArtists = [
+          printed('DANCE WITH THE DEAD', 'dwtd'),
+          { ...printed('BLiSS', 'bliss'), mainName: 'Bliss' },
+        ];
+
+        const tags = await buildMusicFileTags(
+          prisma,
+          track,
+          album,
+          musicTagSettings({}),
+          null,
+        );
+        const shown = toMusicTrack(
+          {
+            ...track,
+            titleOverride: null,
+            album: { compilation },
+            trackArtists: [],
+            artistOverrides: [],
+          } as never,
+          await loadCreditDirectory(prisma),
+        ).artistCredit;
+
+        expect(shown).toBe('Dance With the Dead feat. Bliss');
+        expect(tags.artist).toBe(shown);
+        expect(tags.artists).toEqual(['Dance With the Dead', 'Bliss']);
+      },
+    );
   });
 
   // Spec 173, REQ-5

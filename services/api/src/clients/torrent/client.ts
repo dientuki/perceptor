@@ -96,12 +96,18 @@ export class TorrentClientError extends Error {
 
 interface QbittorrentTorrent {
   hash: string;
+  infohash_v1?: string;
   state: string;
   completion_on: number;
   root_path: string;
   progress: number;
   dlspeed: number;
   tags: string;
+}
+
+// Spec 181, REQ-1 NFR-1
+function v1HashOf(torrent: QbittorrentTorrent): string {
+  return (torrent.infohash_v1 || torrent.hash).toLowerCase();
 }
 
 interface QbittorrentTorrentFile {
@@ -124,13 +130,19 @@ export class QbittorrentClient implements TorrentClient {
     return `${torrentOrigin(config)}/api/v2/torrents/`;
   }
 
-  // Lowercases every entry before joining: an indexer-sourced infoHash is
-  // stored uppercase, and qBittorrent silently no-ops start/stop/remove
-  // against a hash it does not recognise rather than 404ing, so a mismatch
-  // here used to fail with no error anywhere.
-  private normalizeHashes(hashes: string | string[]): string {
-    const list = Array.isArray(hashes) ? hashes : [hashes];
-    return list.map((hash) => hash.toLowerCase()).join('|');
+  // Spec 181, REQ-2 REQ-3 REQ-6 NFR-3 NFR-4
+  private async clientIds(hashes: string | string[]): Promise<string> {
+    const wanted = (Array.isArray(hashes) ? hashes : [hashes]).map((hash) =>
+      hash.toLowerCase(),
+    );
+    const torrents = await this.fetchTorrents({});
+    const ids = new Set(torrents.map((t) => t.hash.toLowerCase()));
+    const idByV1 = new Map(
+      torrents.map((t) => [v1HashOf(t), t.hash.toLowerCase()]),
+    );
+    return wanted
+      .map((hash) => (ids.has(hash) ? hash : (idByV1.get(hash) ?? hash)))
+      .join('|');
   }
 
   /**
@@ -151,22 +163,27 @@ export class QbittorrentClient implements TorrentClient {
   }
 
   /**
-   * Reads one torrent by hash, through qBittorrent's `hashes` filter on the
-   * same torrents/info request and the same mapping as info().
+   * Reads one torrent by its v1 infohash: first through qBittorrent's `hashes`
+   * filter, then in the full list, since the filter only knows qBittorrent's
+   * own id and that is not the v1 infohash of a hybrid torrent.
    * https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)#get-torrent-list
-   * @param {string} hash The torrent's info hash, any case.
+   * @param {string} hash The torrent's v1 infohash, any case.
    * @returns The mapped torrent, or null when qBittorrent does not hold it.
    */
-  // Spec 135, REQ-2 NFR-2
+  // Spec 135, REQ-2; Spec 181, REQ-4 NFR-2
   async infoByHash(hash: string): Promise<TorrentClientInfo | null> {
-    const rows = await this.queryInfo({ hashes: this.normalizeHashes(hash) });
     const wanted = hash.toLowerCase();
-    return rows.find((row) => row.hash.toLowerCase() === wanted) ?? null;
+    const find = (rows: TorrentClientInfo[]) =>
+      rows.find((row) => row.hash === wanted) ?? null;
+    return (
+      find(await this.queryInfo({ hashes: wanted })) ??
+      find(await this.queryInfo({}))
+    );
   }
 
-  private async queryInfo(
+  private async fetchTorrents(
     params: Record<string, string>,
-  ): Promise<TorrentClientInfo[]> {
+  ): Promise<QbittorrentTorrent[]> {
     const endpoint = new URL('info', await this.baseUrl());
     for (const [name, value] of Object.entries(params)) {
       endpoint.searchParams.set(name, value);
@@ -186,10 +203,16 @@ export class QbittorrentClient implements TorrentClient {
       );
     }
 
-    const torrents = (await response.json()) as QbittorrentTorrent[];
+    return (await response.json()) as QbittorrentTorrent[];
+  }
+
+  private async queryInfo(
+    params: Record<string, string>,
+  ): Promise<TorrentClientInfo[]> {
+    const torrents = await this.fetchTorrents(params);
 
     return torrents.map((t: QbittorrentTorrent) => ({
-      hash: t.hash,
+      hash: v1HashOf(t),
       state: mapTorrentState(t.state, t.completion_on),
       rawState: t.state,
       root_path: t.root_path,
@@ -207,15 +230,13 @@ export class QbittorrentClient implements TorrentClient {
   /**
    * Lists the per-file state of a torrent — priority and progress, the two
    * facts needed to tell a file the user deselected from one that actually
-   * downloaded (052-deselected-torrent-files). The hash is lowercased before
-   * the request: an indexer-sourced infoHash is stored uppercase, and
-   * qBittorrent answers 404 for it otherwise.
+   * downloaded (052-deselected-torrent-files).
    * https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)#get-torrent-contents
    * @param {string} hash The torrent's info hash
    */
   async files(hash: string): Promise<TorrentClientFile[]> {
     const endpoint = new URL('files', await this.baseUrl());
-    endpoint.searchParams.set('hash', hash.toLowerCase());
+    endpoint.searchParams.set('hash', await this.clientIds(hash));
 
     const response = await fetch(endpoint, {
       method: HTTP_METHOD.GET,
@@ -323,7 +344,7 @@ export class QbittorrentClient implements TorrentClient {
       method: HTTP_METHOD.POST,
       headers: torrentAuthHeaders(),
       body: new URLSearchParams({
-        hashes: this.normalizeHashes(hashes),
+        hashes: await this.clientIds(hashes),
       }),
     });
 
@@ -358,7 +379,7 @@ export class QbittorrentClient implements TorrentClient {
       method: HTTP_METHOD.POST,
       headers: torrentAuthHeaders(),
       body: new URLSearchParams({
-        hash: hash.toLowerCase(),
+        hash: await this.clientIds(hash),
         id: indexes.join('|'),
         priority: priority.toString(),
       }),
@@ -384,7 +405,7 @@ export class QbittorrentClient implements TorrentClient {
       method: HTTP_METHOD.POST,
       headers: torrentAuthHeaders(),
       body: new URLSearchParams({
-        hashes: this.normalizeHashes(hashes),
+        hashes: await this.clientIds(hashes),
       }),
     });
 
@@ -410,7 +431,7 @@ export class QbittorrentClient implements TorrentClient {
       method: HTTP_METHOD.POST,
       headers: torrentAuthHeaders(),
       body: new URLSearchParams({
-        hashes: this.normalizeHashes(hashes),
+        hashes: await this.clientIds(hashes),
         deleteFiles: deleteFiles.toString(),
       }),
     });

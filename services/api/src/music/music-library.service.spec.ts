@@ -2248,4 +2248,23 @@ describe('MusicLibraryService', () => {
       expect(catalog.album).not.toHaveBeenCalled();
     });
   });
+
+  // Spec 180, REQ-5
+  it('reads the artist directory once for a whole track list', async () => {
+    const row = (id: number) => ({
+      id,
+      title: 'One',
+      downloads: [],
+      creditedArtists: [],
+      trackArtists: [],
+      artistOverrides: [],
+      filePath: null,
+      album: { compilation: false, artist: { name: 'A', genres: [] } },
+    });
+    prisma.musicTrack.findMany.mockResolvedValue([row(1), row(2)]);
+
+    await service.tracksOf(10);
+
+    expect(prisma.musicArtist.findMany).toHaveBeenCalledTimes(1);
+  });
 });

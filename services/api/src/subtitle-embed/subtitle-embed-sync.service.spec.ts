@@ -1,3 +1,4 @@
+import { EmbedSettled } from '@/subtitle-embed/embed-settled';
 import { HttpException } from '@nestjs/common';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -41,6 +42,8 @@ describe('SubtitleEmbedSyncService', () => {
   let syncQueue: { addEmbedSync: jest.Mock };
   let embedQueue: { addEmbed: jest.Mock };
   let uploadStaging: { removeEmbed: jest.Mock };
+  let settled: EmbedSettled;
+  let settledIds: number[];
   let service: SubtitleEmbedSyncService;
 
   const good: SyncReport = {
@@ -124,11 +127,18 @@ describe('SubtitleEmbedSyncService', () => {
     syncQueue = { addEmbedSync: jest.fn().mockResolvedValue(undefined) };
     embedQueue = { addEmbed: jest.fn().mockResolvedValue(undefined) };
     uploadStaging = { removeEmbed: jest.fn().mockResolvedValue(undefined) };
+    settled = new EmbedSettled();
+    settledIds = [];
+    settled.on((id) => {
+      settledIds.push(id);
+      return Promise.resolve();
+    });
     service = new SubtitleEmbedSyncService(
       prisma as never,
       syncQueue as never,
       embedQueue as never,
       uploadStaging as never,
+      settled,
     );
   });
 
@@ -410,6 +420,37 @@ describe('SubtitleEmbedSyncService', () => {
       await service.completed(5, 'Green Book.es-419.srt', good);
       expect(row!.status).toBe('FAILED');
       expect(uploadStaging.removeEmbed).toHaveBeenCalledWith(5);
+    });
+  });
+
+  // Spec 105, REQ-19
+  describe('telling the translations an embed ended', () => {
+    it('emits once when a rejected measurement fails the embed', async () => {
+      await service.completed(5, 'a.srt', { ...good, framerateRatio: 1.04 });
+
+      expect(row!.status).toBe('FAILED');
+      expect(settledIds).toEqual([5]);
+    });
+
+    it('emits once when the worker reports the measurement failed', async () => {
+      await service.failed(5, 'a.srt', ERROR_KEYS.SUBTITLE_EMBED_SYNC_FAILED);
+
+      expect(settledIds).toEqual([5]);
+    });
+
+    it('emits once when the remux cannot be queued', async () => {
+      embedQueue.addEmbed.mockRejectedValue(new Error('redis'));
+
+      await service.completed(5, 'a.srt', good);
+
+      expect(row!.status).toBe('FAILED');
+      expect(settledIds).toEqual([5]);
+    });
+
+    it('does not emit while the embed only moves on to the remux', async () => {
+      await service.completed(5, 'a.srt', good);
+
+      expect(settledIds).toEqual([]);
     });
   });
 });

@@ -264,9 +264,12 @@ describe('MusicPlaylistsService', () => {
     };
 
     const asPrisma = h.prisma as unknown as PrismaService;
-    const capabilities = new MediaCapabilitiesService({
-      getMap: async () => ({ ...h.settings }),
-    } as unknown as SettingsService);
+    const capabilities = new MediaCapabilitiesService(
+      {
+        getMap: async () => ({ ...h.settings }),
+      } as unknown as SettingsService,
+      { llmModel: { findFirst: () => Promise.resolve(null) } } as never,
+    );
     runner = new PlaylistRunService(
       asPrisma,
       redis as unknown as RedisService,

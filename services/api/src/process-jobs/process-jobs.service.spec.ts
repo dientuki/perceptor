@@ -1,3 +1,4 @@
+import { SubtitleTranslationDriver } from '@/subtitle-translation/subtitle-translation.driver';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProcessJobsService } from './process-jobs.service';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -13,6 +14,7 @@ import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { MusicCleanService } from '@/music-clean/music-clean.service';
+import { MusicAlbumGainService } from '@/music-acquisition/music-album-gain.service';
 import { MusicDeviceRebuildService } from '@/music-devices/music-device-rebuild.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { SubtitleProbeQueueService } from '@/queue/subtitle-probe-queue.service';
@@ -69,6 +71,7 @@ describe('ProcessJobsService', () => {
   let libraryTags: { requeueAfterWorkerBoot: jest.Mock };
   let probeQueue: { addProbe: jest.Mock; removeProbe: jest.Mock };
   let languagesService: { regionalVariantIso3s: jest.Mock };
+  let subtitleTranslations: { reconcileOrphans: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -139,6 +142,9 @@ describe('ProcessJobsService', () => {
       removeProbe: jest.fn().mockResolvedValue(undefined),
     };
 
+    subtitleTranslations = {
+      reconcileOrphans: jest.fn().mockResolvedValue(undefined),
+    };
     languagesService = {
       regionalVariantIso3s: jest.fn().mockResolvedValue(new Set(['spa'])),
     };
@@ -147,6 +153,7 @@ describe('ProcessJobsService', () => {
       providers: [
         ProcessJobsService,
         { provide: LanguagesService, useValue: languagesService },
+        { provide: SubtitleTranslationDriver, useValue: subtitleTranslations },
         { provide: PrismaService, useValue: prisma },
         { provide: QbittorrentClient, useValue: torrentClient },
         { provide: SettingsService, useValue: settings },
@@ -181,6 +188,10 @@ describe('ProcessJobsService', () => {
         },
         {
           provide: MusicDeviceRebuildService,
+          useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
+        },
+        {
+          provide: MusicAlbumGainService,
           useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
         },
         {
@@ -2389,6 +2400,15 @@ describe('ProcessJobsService', () => {
       episode: null,
       sourceFile: { mediaSource: { status: 'DOWNLOADING' } },
       ...overrides,
+    });
+
+    // Spec 105, NFR-2
+    it('fails the translations the worker was extracting, even with no orphaned encode', async () => {
+      prisma.processJob.findMany.mockResolvedValue([]);
+
+      await service.reconcileOrphanedEncodes();
+
+      expect(subtitleTranslations.reconcileOrphans).toHaveBeenCalledTimes(1);
     });
 
     // Spec 123, NFR-4

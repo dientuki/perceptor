@@ -13,6 +13,8 @@ import { KeyedError } from '../i18n/keyed-error';
 import { audioLanguages } from '../subtitles/audio-languages';
 import { embeddedLanguages } from '../subtitles/embedded-languages';
 import { sidecarLanguageTags } from '../subtitles/sidecars';
+import { embeddedSubtitleSources } from '../subtitles/subtitle-sources';
+import type { SubtitleSource } from '../subtitles/subtitle-sources';
 
 // Spec 108, T008
 export async function handleLibraryProbe(job: Job<LibraryProbeJob>): Promise<void> {
@@ -42,11 +44,13 @@ export async function handleLibraryProbe(job: Job<LibraryProbeJob>): Promise<voi
   let audio: string[];
   let embedded: string[];
   let sidecars: string[];
+  let sources: SubtitleSource[];
   try {
     const { metadata } = await getMetadata(filePath);
     const streams = metadata.streams ?? [];
     audio = audioLanguages(streams);
     embedded = embeddedLanguages(streams);
+    sources = embeddedSubtitleSources(streams);
     const fileName = basename(filePath);
     const base = fileName.slice(0, fileName.length - extname(fileName).length);
     sidecars = sidecarLanguageTags(await readdir(dirname(filePath)), base);
@@ -56,7 +60,7 @@ export async function handleLibraryProbe(job: Job<LibraryProbeJob>): Promise<voi
   }
 
   const accepted = await deliverReport(`libraryProbeCompleted(${label})`, () =>
-    libraryProbeCompleted(target, filePath, audio, embedded, sidecars),
+    libraryProbeCompleted(target, filePath, audio, embedded, sidecars, sources),
   );
   if (!accepted) {
     console.log(`[library-probe] ${label}: report discarded as stale (${filePath})`);

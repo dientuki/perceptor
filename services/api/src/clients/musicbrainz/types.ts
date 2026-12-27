@@ -29,7 +29,7 @@ export interface MbRawArtist {
 export interface MbRawArtistCredit {
   name: string;
   joinphrase?: string;
-  artist: { id: string; name: string };
+  artist: MbRawArtist;
 }
 
 export interface MbRawReleaseGroup {

@@ -65,7 +65,9 @@ const isArtist: Check = (value) =>
   isString(value.name) &&
   isStringOrNull(value.mbid) &&
   isSource(value.source) &&
-  isStringOrNull(value.sourceId);
+  isStringOrNull(value.sourceId) &&
+  // Spec 180, NFR-2
+  (value.mainName === undefined || isString(value.mainName));
 
 function isTrack(value: unknown): boolean {
   if (!isObject(value)) return false;

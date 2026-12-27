@@ -26,6 +26,7 @@ import {
   MUSIC_TAG_CHECKOUT_SCRIPT,
   musicTagContainer,
   resolveMusicTagScript,
+  writeAlbumGain,
   writeMusicTags,
   type MusicFileTags,
 } from './write-tags';
@@ -862,5 +863,228 @@ describe('writeMusicTags without spawning', () => {
     await expect(
       writeMusicTags({ path: '/nowhere/a.webm', tags: FULL, coverPath: null }, new AbortController().signal),
     ).rejects.toThrow(/unsupported extension/);
+  });
+});
+
+// Spec 178, REQ-2 REQ-4 REQ-5 REQ-11 NFR-3 NFR-5 NFR-9
+const LOUDNESS_SAMPLES = [
+  { ext: 'opus', codec: ['-c:a', 'libopus'] },
+  { ext: 'ogg', codec: ['-c:a', 'libvorbis'] },
+  { ext: 'mp3', codec: ['-c:a', 'libmp3lame'] },
+  { ext: 'flac', codec: ['-c:a', 'flac'] },
+  { ext: 'm4a', codec: ['-c:a', 'aac'] },
+] as const;
+
+const LOUDNESS = `
+import json, sys
+import mutagen
+from mutagen.id3 import ID3
+from mutagen.mp4 import MP4
+from mutagen.ogg import OggPage
+path, ext = sys.argv[1], sys.argv[2]
+found = {}
+def put(key, value):
+    if "r128" in key.lower() or "replaygain" in key.lower():
+        found.setdefault(key, []).append(value)
+if ext == "mp3":
+    for frame in ID3(path, translate=False).getall("TXXX"):
+        for value in frame.text:
+            put("TXXX:" + frame.desc, str(value))
+elif ext == "m4a":
+    for key, values in MP4(path).tags.items():
+        if key.startswith("----:"):
+            for value in values:
+                put(key, bytes(value).decode("utf-8"))
+else:
+    for key, value in mutagen.File(path).tags:
+        put(key.upper(), value)
+head = None
+if ext == "opus":
+    with open(path, "rb") as handle:
+        head = OggPage(handle).packets[0].hex()
+print(json.dumps({"tags": found, "head": head}))
+`;
+
+const PLANT_LOUDNESS = `
+import sys
+import mutagen
+from mutagen.apev2 import APEv2
+from mutagen.id3 import ID3, TXXX
+from mutagen.mp4 import MP4, MP4FreeForm
+path, ext = sys.argv[1], sys.argv[2]
+if ext == "mp3":
+    id3 = ID3(path)
+    id3.add(TXXX(encoding=3, desc="replaygain_track_gain", text=["+9.99 dB"]))
+    id3.save(path, v1=0, v2_version=3)
+    ape = APEv2()
+    ape["REPLAYGAIN_TRACK_GAIN"] = "+9.99 dB"
+    ape.save(path)
+elif ext == "m4a":
+    audio = MP4(path)
+    audio["----:com.apple.iTunes:replaygain_track_gain"] = [MP4FreeForm(b"+9.99 dB")]
+    audio.save()
+else:
+    audio = mutagen.File(path)
+    audio.tags.append(("replaygain_album_gain", "+9.99 dB"))
+    audio.tags.append(("R128_TRACK_GAIN", "999"))
+    audio.save()
+`;
+
+type LoudnessExt = (typeof LOUDNESS_SAMPLES)[number]['ext'];
+
+function loudnessNames(ext: LoudnessExt, scope: 'TRACK' | 'ALBUM', values: { r128: string; gain: string; peak: string }) {
+  if (ext === 'opus') return { [`R128_${scope}_GAIN`]: [values.r128] };
+  const name = (suffix: string) => {
+    const tag = `REPLAYGAIN_${scope}_${suffix}`;
+    if (ext === 'mp3') return `TXXX:${tag}`;
+    if (ext === 'm4a') return `----:com.apple.iTunes:${tag.toLowerCase()}`;
+    return tag;
+  };
+  return { [name('GAIN')]: [values.gain], [name('PEAK')]: [values.peak] };
+}
+
+const QUIET = { lufs: -30, peak: 0.25 };
+const QUIET_VALUES = { r128: '1792', gain: '12.00 dB', peak: '0.250000' };
+const LOUD = { lufs: -9.5, peak: 1.0625 };
+const LOUD_VALUES = { r128: '-3456', gain: '-8.50 dB', peak: '1.062500' };
+
+describe.skipIf(missing !== null)('loudness tags against the real script', { timeout: 60_000 }, () => {
+  let dir: string;
+  let cover: string;
+  let backCover: string;
+  const sample: Partial<Record<LoudnessExt, string>> = {};
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'write-loudness-'));
+    cover = join(dir, 'cover.jpg');
+    run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=64x48', '-frames:v', '1', cover]);
+    backCover = join(dir, 'back.jpg');
+    run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=green:s=16x16', '-frames:v', '1', backCover]);
+    for (const { ext, codec } of LOUDNESS_SAMPLES) {
+      const path = join(dir, `source.${ext}`);
+      run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', ...codec, path]);
+      sample[ext] = path;
+    }
+  });
+
+  afterAll(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+
+  describe.each(LOUDNESS_SAMPLES.map((s) => s.ext))('%s', (ext) => {
+    const signal = () => new AbortController().signal;
+    const read = (path: string): { tags: Record<string, string[]>; head: string | null } =>
+      JSON.parse(run('python3', ['-I', '-c', LOUDNESS, path, ext]));
+    const snapshot = (path: string) => {
+      const all = JSON.parse(run('python3', ['-I', '-c', SNAPSHOT, path, ext]));
+      return {
+        other: all.other.filter((entry: [string, unknown]) => !/r128_album|replaygain_album/i.test(entry[0])),
+        pictures: all.pictures,
+      };
+    };
+
+    async function copy(name: string): Promise<string> {
+      const path = join(dir, `${name}.${ext}`);
+      await copyFile(sample[ext]!, path);
+      return path;
+    }
+
+    async function filed(name: string, loudness: typeof QUIET | null): Promise<string> {
+      const path = await copy(name);
+      await writeMusicTags({ path, tags: FULL, coverPath: cover, loudness }, signal());
+      return path;
+    }
+
+    const retag = (path: string, coverOnly = false) =>
+      writeMusicTags(
+        coverOnly
+          ? { path, tags: FULL, coverPath: backCover, coverOnly: true }
+          : {
+              path,
+              tags: { ...MINIMAL, title: 'Renamed' },
+              coverPath: null,
+              keepProvenance: true,
+              keepCoverWhenNone: true,
+              keepLoudness: true,
+            },
+        signal(),
+      );
+
+    it.each([
+      ['a quiet track', QUIET, QUIET_VALUES],
+      ['a loud track', LOUD, LOUD_VALUES],
+    ])('writes the track gain of %s in the family of the codec only', async (name, loudness, values) => {
+      const path = await copy(`track ${name}`);
+      const before = audioMd5(path);
+      const head = read(path).head;
+      await writeMusicTags({ path, tags: FULL, coverPath: cover, loudness }, signal());
+
+      expect(read(path).tags).toEqual(loudnessNames(ext, 'TRACK', values));
+      expect(read(path).head).toBe(head);
+      expect(audioMd5(path)).toBe(before);
+    });
+
+    it('never copies a loudness tag the source carried', async () => {
+      const path = await copy('planted');
+      run('python3', ['-I', '-c', PLANT_LOUDNESS, path, ext]);
+      await writeMusicTags({ path, tags: FULL, coverPath: null, loudness: null }, signal());
+
+      expect(read(path).tags).toEqual({});
+      expect(probe(path).tags.replaygain_track_gain).toBeUndefined();
+    });
+
+    it('keeps both gains through a full retag and a cover-only retag', async () => {
+      const path = await filed('retag', QUIET);
+      await writeAlbumGain({ path, ...LOUD }, signal());
+      const expected = {
+        ...loudnessNames(ext, 'TRACK', QUIET_VALUES),
+        ...loudnessNames(ext, 'ALBUM', LOUD_VALUES),
+      };
+
+      await retag(path);
+      expect(read(path).tags).toEqual(expected);
+      expect(probe(path).tags.title).toBe('Renamed');
+
+      await retag(path, true);
+      expect(read(path).tags).toEqual(expected);
+    });
+
+    it('adds no gain on a retag to a file that has none', async () => {
+      const path = await filed('retag-none', null);
+      await retag(path);
+      expect(read(path).tags).toEqual({});
+    });
+
+    it('writes the album gain keeping every other tag, the pictures, the audio and the header', async () => {
+      const path = await filed('album', QUIET);
+      run('python3', ['-I', '-c', FOREIGN, path, ext, backCover]);
+      const before = snapshot(path);
+      const audioBefore = audioMd5(path);
+      const head = read(path).head;
+
+      await writeAlbumGain({ path, ...LOUD }, signal());
+
+      expect(snapshot(path)).toEqual(before);
+      expect(read(path).tags).toEqual({
+        ...loudnessNames(ext, 'TRACK', QUIET_VALUES),
+        ...loudnessNames(ext, 'ALBUM', LOUD_VALUES),
+      });
+      expect(read(path).head).toBe(head);
+      expect(audioMd5(path)).toBe(audioBefore);
+    });
+
+    it('replaces the album gain on a second run, leaving one of each', async () => {
+      const path = await filed('album-twice', QUIET);
+      await writeAlbumGain({ path, ...LOUD }, signal());
+      await writeAlbumGain({ path, ...QUIET }, signal());
+      const once = read(path).tags;
+      await writeAlbumGain({ path, ...QUIET }, signal());
+
+      expect(read(path).tags).toEqual(once);
+      expect(once).toEqual({
+        ...loudnessNames(ext, 'TRACK', QUIET_VALUES),
+        ...loudnessNames(ext, 'ALBUM', QUIET_VALUES),
+      });
+    });
   });
 });

@@ -40,6 +40,8 @@ const CLEARED_TRACKS = {
   fileAudioLanguages: Prisma.DbNull,
   fileSubtitleLanguages: Prisma.DbNull,
   tracksReadAt: null,
+  // Spec 105, REQ-17
+  fileSubtitleSources: Prisma.DbNull,
 };
 
 const failed = (): SyncResult => ({

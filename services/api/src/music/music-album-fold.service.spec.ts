@@ -72,12 +72,7 @@ describe('MusicAlbumFoldService editions mode', () => {
       }
       const rows = await service.loadRows(tx, 1, { busy: false });
       const byId = (id: number) => rows.find((row) => row.id === id)!;
-      await service.fold(
-        tx,
-        byId(survivorId),
-        foldedIds.map(byId),
-        'editions',
-      );
+      await service.fold(tx, byId(survivorId), foldedIds.map(byId), 'editions');
     });
 
   const keys = (model: string, where: Row = {}) =>
@@ -173,6 +168,34 @@ describe('MusicAlbumFoldService editions mode', () => {
     );
   });
 
+  // Spec 178, REQ-10
+  it.each([
+    ['QUEUED', true],
+    ['RUNNING', true],
+    ['COMPLETED', false],
+  ])(
+    'reads an album with a %s album gain as busy: %s',
+    async (status, busy) => {
+      const survivor = album({ sourceId: '1' });
+      const folded = album({ sourceId: '2' });
+      prisma.seed('musicAlbumGain', { albumId: folded.id, status });
+
+      const rows = await prisma.$transaction(async (tx: any) =>
+        service.loadRows(tx, 1, { busy: true }),
+      );
+
+      expect(
+        (rows as { id: number; busy: boolean }[]).map((row) => [
+          row.id,
+          row.busy,
+        ]),
+      ).toEqual([
+        [survivor.id, false],
+        [folded.id, busy],
+      ]);
+    },
+  );
+
   it('moves the owners and keeps the survivors tracks untouched', async () => {
     const survivor = album({ sourceId: '1' });
     const folded = album({ sourceId: '2' });
@@ -187,10 +210,12 @@ describe('MusicAlbumFoldService editions mode', () => {
     await run(survivor.id, [folded.id]);
 
     expect(
-      prisma.rows('userMusicAlbum').map((row: Row) => [row.albumId, row.userId]),
+      prisma
+        .rows('userMusicAlbum')
+        .map((row: Row) => [row.albumId, row.userId]),
     ).toEqual([[survivor.id, 'u1']]);
-    expect(
-      prisma.rows('musicTrack').map((row: Row) => row.id),
-    ).toEqual(kept.map((row) => row.id));
+    expect(prisma.rows('musicTrack').map((row: Row) => row.id)).toEqual(
+      kept.map((row) => row.id),
+    );
   });
 });

@@ -73,6 +73,12 @@ import {
   TRACK_ARTISTS_INCLUDE,
   trackData,
 } from './rows';
+import { hasHandCredits } from './track-credits';
+import {
+  CreditDirectory,
+  EMPTY_CREDIT_DIRECTORY,
+  loadCreditDirectory,
+} from './credit-names';
 import { effectiveAlbumTitle } from './album-title';
 import { MusicLibraryView } from './entities/music-library-view.enum';
 import { MusicAlbumSort } from './entities/music-album-sort.enum';
@@ -280,12 +286,13 @@ const LISTED_TRACK_INCLUDE = {
 // Spec 154, REQ-10
 function toListedTrack(
   row: Prisma.MusicTrackGetPayload<{ include: typeof LISTED_TRACK_INCLUDE }>,
+  directory: CreditDirectory,
 ): MusicTrack {
   const { downloads, ...track } = row;
   return {
-    ...toMusicTrack(track),
+    ...toMusicTrack(track, directory),
     ...musicTrackFileFacts(downloads),
-    artists: toMusicTrackArtists(track),
+    artists: toMusicTrackArtists(track, directory),
     // Spec 173, REQ-2 REQ-5
     artistsEdited: artistsEdited(track),
     catalogArtists: toCatalogTrackArtists(track),
@@ -1193,7 +1200,8 @@ export class MusicLibraryService {
       orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
       include: LISTED_TRACK_INCLUDE,
     });
-    return rows.map(toListedTrack);
+    const directory = await loadCreditDirectory(this.prisma);
+    return rows.map((row) => toListedTrack(row, directory));
   }
 
   // Spec 154, Amendments 0.2.0
@@ -1274,9 +1282,10 @@ export class MusicLibraryService {
       },
       orderBy: [{ firstReleaseDate: 'desc' }, { title: 'asc' }, { id: 'asc' }],
     });
+    const directory = await loadCreditDirectory(this.prisma);
     return rows.map(({ tracks, ...album }) => ({
       album: toMusicAlbum(album),
-      tracks: tracks.map(toListedTrack),
+      tracks: tracks.map((track) => toListedTrack(track, directory)),
     }));
   }
 
@@ -1286,7 +1295,13 @@ export class MusicLibraryService {
       where: { id: trackId },
       include: TRACK_ARTISTS_INCLUDE,
     });
-    return row ? toMusicTrackArtists(row) : [];
+    if (!row) return [];
+    // Spec 180, REQ-5
+    const named = row.album?.compilation && !hasHandCredits(row);
+    return toMusicTrackArtists(
+      row,
+      named ? await loadCreditDirectory(this.prisma) : EMPTY_CREDIT_DIRECTORY,
+    );
   }
 
   // Spec 173, REQ-5
@@ -1296,6 +1311,7 @@ export class MusicLibraryService {
         where: { id: trackId },
         include: LISTED_TRACK_INCLUDE,
       }),
+      await loadCreditDirectory(this.prisma),
     );
   }
 

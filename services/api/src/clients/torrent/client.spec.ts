@@ -104,19 +104,21 @@ describe('QbittorrentClient authentication', () => {
   it.each(calls)('%s sends the bearer key', async (_name, call) => {
     await call(client());
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(init.headers).toEqual(
-      expect.objectContaining({ Authorization: `Bearer ${SENTINEL}` }),
-    );
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [, init] of fetchMock.mock.calls as [URL, RequestInit][]) {
+      expect(init.headers).toEqual(
+        expect.objectContaining({ Authorization: `Bearer ${SENTINEL}` }),
+      );
+    }
   });
 
   it('sends no Authorization header when the key is unset', async () => {
     delete process.env.TORRENT_API_KEY;
     await client().start('abc');
 
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(init.headers).not.toHaveProperty('Authorization');
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [, init] of fetchMock.mock.calls as [URL, RequestInit][])
+      expect(init.headers).not.toHaveProperty('Authorization');
   });
 });
 
@@ -147,15 +149,15 @@ describe('QbittorrentClient music acquisition', () => {
   }
 
   function sentBody(): URLSearchParams {
-    return (fetchMock.mock.calls[0][1] as RequestInit).body as URLSearchParams;
+    return (fetchMock.mock.lastCall![1] as RequestInit).body as URLSearchParams;
   }
 
   beforeEach(() => {
     delete process.env.QBITTORRENT_WEBUI_PORT;
     responseOk = true;
-    fetchMock = jest.fn(async () => ({
-      ok: responseOk,
-      status: responseOk ? 200 : 409,
+    fetchMock = jest.fn(async (_url: URL, init: RequestInit) => ({
+      ok: responseOk || init.method === 'GET',
+      status: responseOk || init.method === 'GET' ? 200 : 409,
       json: async () => [],
       text: async () => '',
     }));
@@ -214,7 +216,7 @@ describe('QbittorrentClient music acquisition', () => {
   it('sends the file ids pipe-joined against the lowercased hash', async () => {
     await client().setFilePriority('ABCDEF', [0, 3, 12], 0);
 
-    const [url] = fetchMock.mock.calls[0] as [URL];
+    const [url] = fetchMock.mock.lastCall as [URL];
     expect(String(url)).toBe('http://torrent:8080/api/v2/torrents/filePrio');
     const body = sentBody();
     expect(body.get('hash')).toBe('abcdef');
@@ -237,6 +239,12 @@ describe('QbittorrentClient music acquisition', () => {
   });
 
   it('reports each file with the index filePrio takes', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => [],
+      text: async () => '',
+    });
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -303,9 +311,10 @@ describe('QbittorrentClient.infoByHash', () => {
   });
 
   it('filters by the lowercased hash with the bearer header', async () => {
-    respond(true, 200, []);
+    respond(true, 200, [raw(-1)]);
 
     await client().infoByHash('ABCDEF0123');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
     expect(url.pathname).toBe('/api/v2/torrents/info');
@@ -336,6 +345,7 @@ describe('QbittorrentClient.infoByHash', () => {
   });
 
   it('returns null when qBittorrent does not hold the hash', async () => {
+    respond(true, 200, []);
     respond(true, 200, []);
 
     await expect(client().infoByHash('abcdef0123')).resolves.toBeNull();

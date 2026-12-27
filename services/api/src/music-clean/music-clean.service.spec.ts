@@ -159,6 +159,14 @@ describe('MusicCleanService', () => {
       expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
     });
 
+    // Spec 178, REQ-10
+    it('refuses while an album gain is open', async () => {
+      h.prisma.seed('musicAlbumGain', { albumId: h.album.id });
+
+      expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
+      expect(items()).toHaveLength(0);
+    });
+
     it('refuses while a download row is active', async () => {
       const source = h.prisma.seed('mediaSource', { musicAlbumId: h.album.id });
       h.prisma.seed('musicTrackDownload', {
@@ -232,6 +240,24 @@ describe('MusicCleanService', () => {
           conversion: null,
         });
         expect(h.prisma.rows('musicTrackCandidate')).toEqual([candidate]);
+      },
+    );
+
+    // Spec 178, REQ-7
+    it.each([
+      ['DELETED', null],
+      ['MISSING', null],
+      ['FAILED', 'WRITTEN'],
+    ] as const)(
+      'leaves the loudness of a %s track %s',
+      async (outcome, expected) => {
+        const [track] = h.tracks;
+        track.loudness = 'WRITTEN';
+        await start([track.id]);
+
+        await cleans.finished(items()[0].id, outcome, null);
+
+        expect(h.track(track.id).loudness).toBe(expected);
       },
     );
 

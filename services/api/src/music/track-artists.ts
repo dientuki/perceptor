@@ -54,7 +54,7 @@ export function parseCreditedArtists(
   return value.flatMap((item) => {
     if (typeof item !== 'object' || item === null || Array.isArray(item))
       return [];
-    const { name, mbid, source, sourceId } = item;
+    const { name, mbid, source, sourceId, mainName } = item;
     if (typeof name !== 'string' || name === '') return [];
     if (typeof source !== 'string' || !(source in MusicCatalogSource))
       return [];
@@ -64,6 +64,8 @@ export function parseCreditedArtists(
         mbid: optionalString(mbid),
         source: source as MusicCatalogSource,
         sourceId: optionalString(sourceId),
+        // Spec 180, NFR-2
+        ...(typeof mainName === 'string' && mainName !== '' && { mainName }),
       },
     ];
   });

@@ -46,3 +46,32 @@ describe('edition switch target snapshot', () => {
     expect(json).not.toContain('isrc');
   });
 });
+
+// Spec 180, NFR-2: a dropped main name is silent, and a target stored before it existed must still
+// apply or the pending switch is forgotten.
+describe('edition switch target credited artists', () => {
+  const artist = {
+    name: 'BLiSS',
+    mbid: 'mb-bliss',
+    source: 'MUSICBRAINZ',
+    sourceId: 'mb-bliss',
+  };
+
+  it('keeps the main name through serialize and parse', () => {
+    const parsed = parseEditionSwitchTarget(
+      serializeEditionSwitchTarget(
+        parseEditionSwitchTarget(
+          target([{ ...track, artists: [{ ...artist, mainName: 'Bliss' }] }]),
+        )!,
+      ),
+    );
+
+    expect(parsed!.tracks[0].artists[0].mainName).toBe('Bliss');
+  });
+
+  it('accepts a target stored without a main name', () => {
+    expect(
+      parseEditionSwitchTarget(target([{ ...track, artists: [artist] }])),
+    ).not.toBeNull();
+  });
+});

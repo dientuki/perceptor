@@ -118,6 +118,7 @@ describe('handleMusicRetag', () => {
       coverPath: null,
       keepProvenance: true,
       keepCoverWhenNone: true,
+      keepLoudness: true,
     });
     expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
   });

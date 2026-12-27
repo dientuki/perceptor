@@ -4,6 +4,7 @@ import {
 } from '@/pipeline-status/pipeline-status';
 import { Injectable } from '@nestjs/common';
 import { LanguageTrackKind } from '@prisma/client';
+import { SubtitleTranslationDriver } from '@/subtitle-translation/subtitle-translation.driver';
 import { PrismaService } from '@/prisma/prisma.service';
 import { QbittorrentClient } from '@/clients/torrent/client';
 import { SettingsService } from '@/settings/settings.service';
@@ -34,6 +35,7 @@ import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { MusicCleanService } from '@/music-clean/music-clean.service';
+import { MusicAlbumGainService } from '@/music-acquisition/music-album-gain.service';
 import { MusicDeviceRebuildService } from '@/music-devices/music-device-rebuild.service';
 import { SubtitleSearchRequestService } from '@/subtitle-search/subtitle-search-request.service';
 
@@ -88,10 +90,13 @@ export class ProcessJobsService {
     private readonly musicTorrents: MusicTorrentService,
     // Spec 144, NFR-4
     private readonly musicRetag: MusicRetagService,
+    private readonly musicAlbumGain: MusicAlbumGainService,
     // Spec 146, NFR-2
     private readonly musicClean: MusicCleanService,
     // Spec 156, NFR-8
     private readonly musicDeviceRebuild: MusicDeviceRebuildService,
+    // Spec 105, NFR-2
+    private readonly subtitleTranslations: SubtitleTranslationDriver,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -689,6 +694,16 @@ export class ProcessJobsService {
     // Spec 107, NFR-2
     await this.recoverInterruptedProbes();
 
+    // Spec 105, NFR-2
+    try {
+      await this.subtitleTranslations.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile subtitle translations:',
+        err,
+      );
+    }
+
     // Spec 123, NFR-4
     try {
       await this.libraryTags.requeueAfterWorkerBoot();
@@ -735,6 +750,16 @@ export class ProcessJobsService {
     } catch (err) {
       console.error(
         '[reconcileOrphanedEncodes] failed to reconcile music retags:',
+        err,
+      );
+    }
+
+    // Spec 178, NFR-5
+    try {
+      await this.musicAlbumGain.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music album gains:',
         err,
       );
     }

@@ -3,6 +3,7 @@
 // for matchers; a mapper that returned the raw column would show the Japanese
 // text with no error anywhere.
 import { MusicCatalogSource } from '@prisma/client';
+import { creditDirectory } from './credit-names';
 import {
   toMusicAlbum,
   toMusicArtist,
@@ -48,6 +49,8 @@ const trackRow = (extra: object = {}) =>
     ...extra,
   }) as never;
 
+const directory = creditDirectory([]);
+
 describe('readable names in the row mappers', () => {
   it('returns the override as name and the raw value as catalogName', () => {
     const artist = toMusicArtist(artistRow('Fujima Jin'));
@@ -58,11 +61,14 @@ describe('readable names in the row mappers', () => {
   });
 
   it('returns the override as title and the raw value as catalogTitle', () => {
-    const track = toMusicTrack(trackRow({ titleOverride: 'Sougen no Kaze' }));
+    const track = toMusicTrack(
+      trackRow({ titleOverride: 'Sougen no Kaze' }),
+      directory,
+    );
     expect(track.title).toBe('Sougen no Kaze');
     expect(track.catalogTitle).toBe('ソウゲンノカゼ');
     expect(track.titleEdited).toBe(true);
-    expect(toMusicTrack(trackRow()).title).toBe('ソウゲンノカゼ');
+    expect(toMusicTrack(trackRow(), directory).title).toBe('ソウゲンノカゼ');
   });
 
   it('rebuilds the credit and the compilation credits with the effective name', () => {
@@ -71,8 +77,13 @@ describe('readable names in the row mappers', () => {
       { position: 1, name: 'Other', artist: null },
     ];
     const row = trackRow({ trackArtists, album: { compilation: true } });
-    expect(toMusicTrack(row).artistCredit).toBe('Fujima Jin & Other');
-    expect(toMusicTrackArtists(row as never).map((a) => a.name)).toEqual([
+    const renamed = creditDirectory([
+      { id: 7, name: '藤間仁', nameOverride: 'Fujima Jin', mbid: null },
+    ]);
+    expect(toMusicTrack(row, renamed).artistCredit).toBe('Fujima Jin & Other');
+    expect(
+      toMusicTrackArtists(row as never, renamed).map((a) => a.name),
+    ).toEqual([
       'Fujima Jin',
       'Other',
     ]);
@@ -110,5 +121,46 @@ describe('genre order in the row mappers', () => {
       ],
     } as never);
     expect(album.genres).toEqual(['Folk', 'Blues']);
+  });
+});
+
+// This block exists because a page that keeps the printed spelling raises nothing: the same artist
+// is then listed twice by any player that groups by track artist (Spec 180, REQ-5 REQ-6).
+describe('resolved credits in the row mappers', () => {
+  const known = creditDirectory([
+    { id: 1, name: 'Dance With the Dead', mbid: 'dwtd' },
+    { id: 2, name: 'Bliss', mbid: 'bliss' },
+  ]);
+  const printed = (name: string, mbid: string) => ({
+    name,
+    mbid,
+    source: 'MUSICBRAINZ',
+    sourceId: mbid,
+  });
+  const row = (extra: object = {}) =>
+    trackRow({
+      artistCredit: 'DANCE WITH THE DEAD feat. BLiSS',
+      creditedArtists: [
+        printed('DANCE WITH THE DEAD', 'dwtd'),
+        printed('BLiSS', 'bliss'),
+      ],
+      trackArtists: [],
+      artistOverrides: [],
+      album: { compilation: false },
+      ...extra,
+    });
+
+  it('resolves both artists and keeps the joiner on a non-compilation', () => {
+    expect(toMusicTrack(row(), known).artistCredit).toBe(
+      'Dance With the Dead feat. Bliss',
+    );
+    expect(toMusicTrackArtists(row() as never, known)).toEqual([]);
+  });
+
+  it('keeps a hand credit exactly', () => {
+    const edited = row({
+      artistOverrides: [{ position: 0, name: 'BLiSS', artist: null }],
+    });
+    expect(toMusicTrack(edited, known).artistCredit).toBe('BLiSS');
   });
 });

@@ -4,9 +4,9 @@ import { ERROR_KEYS } from '@/i18n/error-keys';
 // Spec 169, REQ-1
 const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
-export interface CreditedArtist {
+export interface CreditedName {
   name: string;
-  artistId: number | null;
+  resolved: string;
 }
 
 export interface ArtistNames {
@@ -32,11 +32,10 @@ export function effectiveArtistName(artist: ArtistNames): string {
   return artist.nameOverride ?? artist.name;
 }
 
-// Spec 169, REQ-6
+// Spec 169, REQ-6; Spec 180, REQ-5
 export function effectiveArtistCredit(
   credit: string | null | undefined,
-  credited: readonly CreditedArtist[],
-  artistsById: ReadonlyMap<number, ArtistNames>,
+  credited: readonly CreditedName[],
 ): string | null {
   if (credit == null) return null;
   let cursor = 0;
@@ -44,11 +43,7 @@ export function effectiveArtistCredit(
   for (const entry of credited) {
     const at = credit.indexOf(entry.name, cursor);
     if (at < 0) return credit;
-    const artist =
-      entry.artistId == null ? undefined : artistsById.get(entry.artistId);
-    rebuilt +=
-      credit.slice(cursor, at) +
-      (artist ? effectiveArtistName(artist) : entry.name);
+    rebuilt += credit.slice(cursor, at) + entry.resolved;
     cursor = at + entry.name.length;
   }
   return rebuilt + credit.slice(cursor);

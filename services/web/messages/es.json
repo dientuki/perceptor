@@ -389,6 +389,41 @@
       "link_failed": "No se pudieron enlazar los archivos para este celular.",
       "rebuild_refused": "La carpeta del celular tiene algo que Perceptor no puso; no se tocó.",
       "rebuild_interrupted": "La preparación de la carpeta del celular se interrumpió."
+    },
+    "llm": {
+      "provider_name_empty": "El nombre no puede estar vacío.",
+      "invalid_base_url": "La URL base no es válida.",
+      "provider_name_taken": "Ya existe un proveedor con ese nombre.",
+      "model_taken": "Ese modelo ya está cargado en este proveedor.",
+      "model_empty": "El modelo no puede estar vacío.",
+      "provider_not_found": "El proveedor no existe.",
+      "model_not_found": "El modelo no existe.",
+      "rule_invalid": "{field, select, grammar {Gramática} other {Vocabulario}}, línea {line}: escribila como «algo -> algo (nota)», sin los signos '{' '}' [ ] '<' '>'.",
+      "rule_too_long": "{field, select, grammar {Gramática} other {Vocabulario}}, línea {line}: no puede tener más de {max} caracteres.",
+      "rules_too_many": "{field, select, grammar {Gramática} other {Vocabulario}}: no puede tener más de {max} reglas."
+    },
+    "subtitleTranslation": {
+      "unavailable": "La traducción de subtítulos no está disponible en esta instalación.",
+      "not_found": "La traducción de subtítulos no existe.",
+      "no_library_path": "Perceptor no sabe dónde está el archivo de este título.",
+      "media_server_unavailable": "No se pudo contactar al servidor de medios para ubicar el archivo.",
+      "source_not_found": "El subtítulo de origen ya no está disponible.",
+      "source_language_unknown": "No se sabe en qué idioma está el subtítulo de origen.",
+      "target_not_found": "El idioma de destino no existe.",
+      "upload_too_many": "Solo se puede traducir un subtítulo por subida.",
+      "upload_forced": "Un subtítulo forzado no se puede traducir.",
+      "busy": "Ya hay una traducción en curso para este título.",
+      "model_not_found": "El servidor no tiene ese modelo.",
+      "provider_unavailable": "No se pudo contactar al servidor del modelo.",
+      "invalid_response": "El modelo devolvió una respuesta que no coincide con el original.",
+      "model_unavailable": "El modelo ya no está disponible.",
+      "upload_not_embedded": "No se pudo incrustar el subtítulo subido, así que no se tradujo.",
+      "source_mismatch": "La pista elegida no coincide con la del archivo.",
+      "source_unreadable": "No se pudo leer el subtítulo de origen.",
+      "file_gone": "El archivo de la biblioteca cambió; no se incrustó la traducción.",
+      "embed_busy": "El título estuvo ocupado y no se pudo incrustar la traducción.",
+      "embed_failed": "Se tradujo, pero no se pudo incrustar en el archivo.",
+      "interrupted": "La traducción se interrumpió."
     }
   },
   "landing": {
@@ -800,7 +835,10 @@
       "remove": "Quitar",
       "confirm": "Subir",
       "cancel": "Cancelar",
-      "submitting": "Subiendo…"
+      "submitting": "Subiendo…",
+      "translateTo": "Traducir a",
+      "noTranslation": "No traducir",
+      "translateHint": "Se incrustan los dos: el que subís y su traducción."
     },
     "subtitleSearch": {
       "title": "Búsqueda de subtítulos",
@@ -826,6 +864,32 @@
       "languageLine": "{language}: {outcome}",
       "languageLineReason": "{language}: {outcome} ({reason})",
       "finishedAt": "Terminó el {date}"
+    },
+    "translateSubtitles": {
+      "button": "Traducir subtítulos",
+      "title": "Traducir subtítulos",
+      "sourceLabel": "Subtítulo de origen",
+      "targetLabel": "Traducir a",
+      "targetPlaceholder": "Elegí un idioma",
+      "loading": "Cargando…",
+      "notRead": "Todavía no se leyó el archivo; probá en un momento.",
+      "noSources": "No hay subtítulos que se puedan traducir.",
+      "unknownLanguage": "Idioma desconocido",
+      "confirm": "Traducir",
+      "submitting": "Traduciendo…",
+      "cancel": "Cancelar",
+      "failed": "La traducción falló.",
+      "progress": "Traduciendo… {done} / {total}",
+      "takesAWhile": "Puede tardar bastante. Podés salir de la página y volver más tarde.",
+      "status": {
+        "WAITING_EMBED": "Esperando que se incruste el subtítulo subido",
+        "QUEUED": "Traducción en cola",
+        "EXTRACTING": "Preparando el subtítulo…",
+        "TRANSLATING": "Traduciendo…",
+        "EMBEDDING": "Incrustando la traducción…",
+        "COMPLETED": "Traducción incrustada",
+        "FAILED": "La traducción falló."
+      }
     }
   },
   "fileTrackLanguages": {
@@ -1284,6 +1348,67 @@
       "phoneSyncHint": "Permite que cada usuario envíe música a su celu Android con Syncthing. Al apagarla se pausan todos los celus vinculados.",
       "phoneSyncInternetLabel": "Sincronizar fuera de casa usando servidores de terceros",
       "phoneSyncInternetHint": "Apagado por defecto. Encendido, Syncthing usa los servidores de descubrimiento y relay de la comunidad y atraviesa NAT. Apagado, los celus solo sincronizan donde llegan directo al servidor (en casa o por VPN)."
+    },
+    "translation": {
+      "title": "Traducción de subtítulos",
+      "description": "Traduce o adapta con un modelo de lenguaje un subtítulo que ya está en el archivo.",
+      "typeLabel": "Tipo de modelo",
+      "type": {
+        "internet": "Internet",
+        "localPc": "PC local",
+        "localContainer": "Contenedor local"
+      },
+      "typeHelp": "Por ahora solo se puede usar un modelo en una PC de tu red.",
+      "providersTitle": "Proveedores",
+      "addProvider": "Agregar proveedor",
+      "noProviders": "Todavía no hay proveedores.",
+      "form": {
+        "addTitle": "Agregar proveedor",
+        "editTitle": "Editar proveedor",
+        "nameLabel": "Nombre",
+        "baseUrlLabel": "URL base",
+        "baseUrlHelp": "«localhost» no funciona: usá la dirección de la PC en tu red. Ollama tiene que escuchar en la red (OLLAMA_HOST=0.0.0.0).",
+        "enabledLabel": "Habilitado",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar"
+      },
+      "provider": {
+        "enabled": "Habilitado",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "confirmDelete": "Sí, eliminar",
+        "cancel": "Cancelar",
+        "deleteHint": "También se eliminan sus modelos."
+      },
+      "model": {
+        "modelLabel": "Modelo",
+        "labelLabel": "Nombre para mostrar (opcional)",
+        "help": "El identificador exacto que espera el servidor; descargalo antes en Ollama. Recomendados: Gemma 4 12B, o Gemma 4 E4B (más liviano, unas 2,4 veces más rápido, con más errores).",
+        "add": "Agregar modelo",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "use": "Usar este modelo",
+        "test": "Probar",
+        "testing": "Probando…",
+        "testingHint": "Puede tardar hasta 3 minutos mientras el modelo se carga.",
+        "testOk": "Funcionó en {seconds} s.",
+        "testFailed": "La prueba falló.",
+        "edit": "Editar",
+        "delete": "Eliminar"
+      },
+      "rules": {
+        "title": "Reglas propias",
+        "description": "Se suman a las de Perceptor al pasar de español de España a latino. Una regla por línea, con una nota opcional entre paréntesis que diga cuándo aplica. Si una contradice a las de Perceptor, gana la tuya. El modelo no siempre respeta la nota: evitá palabras con dos sentidos, como «fantasma».",
+        "vocabulary": "Vocabulario",
+        "vocabularyPlaceholder": "instituto -> escuela\nquedar -> verse, encontrarse (citas)",
+        "grammar": "Gramática",
+        "grammarPlaceholder": "haber de + infinitivo -> tener que (Has de ir -> Tienes que ir)",
+        "base": "Ver las reglas de Perceptor",
+        "save": "Guardar reglas",
+        "saving": "Guardando…",
+        "saved": "Reglas guardadas."
+      }
     }
   },
   "preferences": {

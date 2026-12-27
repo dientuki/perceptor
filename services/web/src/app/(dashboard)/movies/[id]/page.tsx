@@ -96,6 +96,9 @@ export default async function MovieDetailsPage({ params }: PageProps) {
             languageOptions={languages}
             shortsEnabled={capabilities.shortsEnabled}
             subtitleSearchAvailable={capabilities.subtitleSearchAvailable}
+            subtitleTranslationAvailable={
+              capabilities.subtitleTranslationAvailable
+            }
             preferences={preferences}
           />
           <DownloadsPanel downloads={downloads} />

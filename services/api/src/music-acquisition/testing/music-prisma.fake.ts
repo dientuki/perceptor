@@ -102,6 +102,8 @@ const DEFAULTS: Record<string, Row> = {
     creditedArtists: [],
     filePath: null,
     fileAdopted: false,
+    // Spec 178, Data Model Changes
+    loudness: null,
   },
   musicAlbum: {
     status: 'MISSING',
@@ -114,6 +116,8 @@ const DEFAULTS: Record<string, Row> = {
     retagOwedById: null,
     // Spec 163, T002
     filedWithoutIdentityAt: null,
+    // Spec 178, Data Model Changes
+    gainOwedAt: null,
   },
   // Spec 130, T003
   musicArtist: { logoUrl: null, thumbUrl: null, imagesCheckedAt: null },
@@ -172,6 +176,16 @@ const DEFAULTS: Record<string, Row> = {
     status: 'QUEUED',
     albumsTotal: 0,
     albumsSkippedBusy: 0,
+    finishedAt: null,
+  },
+  // Spec 178, T004
+  musicAlbumGain: {
+    status: 'QUEUED',
+    outcome: null,
+    written: 0,
+    reasonKey: null,
+    orphanCount: 0,
+    startedAt: null,
     finishedAt: null,
   },
   // Spec 146, T003
@@ -246,6 +260,8 @@ const MODELS = [
   'musicAlbumRetagItem',
   // Spec 153, T007
   'musicCoverRework',
+  // Spec 178, T004
+  'musicAlbumGain',
   // Spec 146, T003
   'musicAlbumClean',
   'musicAlbumCleanItem',
@@ -557,6 +573,11 @@ export class MusicPrismaFake {
       this.remove(
         'musicTrack',
         this.rows('musicTrack', { albumId: { in: ids } }),
+      );
+      // Spec 178, Data Model Changes
+      this.remove(
+        'musicAlbumGain',
+        this.rows('musicAlbumGain', { albumId: { in: ids } }),
       );
     }
     if (model === 'musicTrack' && rows.length > 0) {

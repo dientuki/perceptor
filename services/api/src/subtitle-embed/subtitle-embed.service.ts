@@ -28,6 +28,7 @@ import { SubtitleEmbedInput } from './dto/subtitle-embed.input';
 import { SubtitleEmbedStatus } from './entities/subtitle-embed-status.enum';
 import { SubtitleEmbedSyncService } from './subtitle-embed-sync.service';
 import { SubtitleUploadStaging } from './upload-staging';
+import { EmbedSettled } from './embed-settled';
 
 // Spec 101, REQ-4
 const MAX_OFFSET_MS = 600_000;
@@ -153,6 +154,8 @@ export class SubtitleEmbedService {
     private readonly embedSync: SubtitleEmbedSyncService,
     // Spec 124, REQ-12
     private readonly uploadStaging: SubtitleUploadStaging,
+    // Spec 105, REQ-13 REQ-19
+    private readonly settled: EmbedSettled,
   ) {}
 
   // Spec 101, REQ-2 REQ-3
@@ -542,7 +545,7 @@ export class SubtitleEmbedService {
   }
 
   // Spec 101, REQ-3
-  private async resolveTarget(
+  async resolveTarget(
     ref: TargetRef,
     userId: string | null,
   ): Promise<
@@ -859,6 +862,8 @@ export class SubtitleEmbedService {
     });
     // Spec 124, REQ-12
     await this.uploadStaging.removeEmbed(id);
+    // Spec 105, REQ-13 REQ-19
+    await this.settled.emit(id);
     return true;
   }
 
@@ -891,6 +896,8 @@ export class SubtitleEmbedService {
 
     // Spec 124, REQ-12
     await this.uploadStaging.removeEmbed(id);
+    // Spec 105, REQ-13 REQ-19
+    await this.settled.emit(id);
 
     // Spec 108, REQ-3
     if (row.movieId)

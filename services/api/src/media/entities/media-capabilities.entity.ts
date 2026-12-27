@@ -24,6 +24,13 @@ export class MediaCapabilities {
   })
   subtitleSearchAvailable: boolean;
 
+  // Spec 105, REQ-6
+  @Field({
+    description:
+      'REQ-6. True while a model is in use and its provider is enabled. Never exposes any provider detail.',
+  })
+  subtitleTranslationAvailable: boolean;
+
   @Field({
     description:
       'True while the import_lists scheduled task is enabled (109 REQ-12). Never exposes its cadence.',

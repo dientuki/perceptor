@@ -2,6 +2,7 @@ import base64
 import json
 import sys
 
+import mutagen.apev2
 import mutagen.id3
 from mutagen.flac import FLAC, Picture
 from mutagen.id3 import (
@@ -29,6 +30,26 @@ ITUNES_FREEFORM = "----:com.apple.iTunes:"
 FRONT_COVER = 3
 PROVENANCE_PREFIX = "PERCEPTOR_"
 VORBIS_PICTURE = "METADATA_BLOCK_PICTURE"
+LOUDNESS_NAMES = {
+    "TRACK": ("R128_TRACK_GAIN", "REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_PEAK"),
+    "ALBUM": ("R128_ALBUM_GAIN", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK"),
+}
+ALBUM_LOUDNESS = frozenset(LOUDNESS_NAMES["ALBUM"])
+ALL_LOUDNESS = ALBUM_LOUDNESS | frozenset(LOUDNESS_NAMES["TRACK"])
+
+
+# Spec 178, REQ-2 REQ-3
+def loudness_entries(loudness, scope, opus=False):
+    if not loudness:
+        return []
+    r128, gain, peak = LOUDNESS_NAMES[scope]
+    if opus:
+        return [(r128, "%d" % round((-23 - loudness["lufs"]) * 256))]
+    return [(gain, "%.2f dB" % (-18 - loudness["lufs"])), (peak, "%.6f" % loudness["peak"])]
+
+
+def freeform_name(key):
+    return key[len(ITUNES_FREEFORM):].upper() if key.startswith(ITUNES_FREEFORM) else None
 
 
 def provenance_entries(provenance):
@@ -47,11 +68,13 @@ def is_provenance(name):
     return name.upper().startswith(PROVENANCE_PREFIX)
 
 
-def kept_comments(comments, keep_provenance, keep_picture):
+def kept_comments(comments, keep_provenance, keep_picture, keep_loudness):
     return [
         (key, value)
         for key, value in comments or []
-        if (keep_provenance and is_provenance(key)) or (keep_picture and key.upper() == VORBIS_PICTURE)
+        if (keep_provenance and is_provenance(key))
+        or (keep_picture and key.upper() == VORBIS_PICTURE)
+        or (keep_loudness and key.upper() in ALL_LOUDNESS)
     ]
 
 
@@ -142,13 +165,15 @@ def numbered(number, total):
     return text(number)
 
 
-def write_ogg(path, tags, cover, provenance, keep_provenance, keep_cover):
-    audio = OggOpus(path) if path_is_opus(path) else OggVorbis(path)
+def write_ogg(path, tags, cover, provenance, keep_provenance, keep_cover, loudness, keep_loudness):
+    opus = path_is_opus(path)
+    audio = OggOpus(path) if opus else OggVorbis(path)
     if audio.tags is None:
         audio.add_tags()
-    kept = kept_comments(audio.tags, keep_provenance, keep_cover and cover is None)
+    kept = kept_comments(audio.tags, keep_provenance, keep_cover and cover is None, keep_loudness)
     audio.tags.clear()
-    for key, value in vorbis_entries(tags, None if keep_provenance else provenance) + kept:
+    entries = vorbis_entries(tags, None if keep_provenance else provenance)
+    for key, value in entries + loudness_entries(loudness, "TRACK", opus) + kept:
         audio.tags.append((key, value))
     if cover is not None:
         encoded = base64.b64encode(flac_picture(cover).write()).decode("ascii")
@@ -162,24 +187,25 @@ def path_is_opus(path):
     return b"OpusHead" in head
 
 
-def write_flac(path, tags, cover, provenance, keep_provenance, keep_cover):
+def write_flac(path, tags, cover, provenance, keep_provenance, keep_cover, loudness, keep_loudness):
     audio = FLAC(path)
     keep_picture = keep_cover and cover is None
     if not keep_picture:
         audio.clear_pictures()
     if audio.tags is None:
         audio.add_tags()
-    kept = kept_comments(audio.tags, keep_provenance, keep_picture)
+    kept = kept_comments(audio.tags, keep_provenance, keep_picture, keep_loudness)
     audio.tags.clear()
-    for key, value in vorbis_entries(tags, None if keep_provenance else provenance) + kept:
+    entries = vorbis_entries(tags, None if keep_provenance else provenance)
+    for key, value in entries + loudness_entries(loudness, "TRACK") + kept:
         audio.tags.append((key, value))
     if cover is not None:
         audio.add_picture(flac_picture(cover))
     audio.save(deleteid3=True)
 
 
-def kept_frames(path, keep_provenance, keep_picture):
-    if not (keep_provenance or keep_picture):
+def kept_frames(path, keep_provenance, keep_picture, keep_loudness):
+    if not (keep_provenance or keep_picture or keep_loudness):
         return []
     try:
         existing = ID3(path)
@@ -190,12 +216,17 @@ def kept_frames(path, keep_provenance, keep_picture):
         kept.extend(frame for frame in existing.getall("TXXX") if is_provenance(frame.desc))
     if keep_picture:
         kept.extend(existing.getall("APIC"))
+    if keep_loudness:
+        kept.extend(frame for frame in existing.getall("TXXX") if frame.desc.upper() in ALL_LOUDNESS)
     return kept
 
 
-def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
-    kept = kept_frames(path, keep_provenance, keep_cover and cover is None)
+def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover, loudness, keep_loudness):
+    kept = kept_frames(path, keep_provenance, keep_cover and cover is None, keep_loudness)
     mutagen.id3.delete(path, delete_v1=True, delete_v2=True)
+    # Spec 178, REQ-4
+    if not keep_loudness:
+        mutagen.apev2.delete(path)
     id3 = ID3()
 
     def put(frame, value):
@@ -238,6 +269,8 @@ def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
     txxx("MusicBrainz Album Artist Id", tags.get("albumArtistMbid"))
     for name, value in provenance_entries(None if keep_provenance else provenance):
         txxx(name, value)
+    for name, value in loudness_entries(loudness, "TRACK"):
+        txxx(name, value)
     for frame in kept:
         id3.add(frame)
     if cover is not None:
@@ -245,13 +278,15 @@ def write_mp3(path, tags, cover, provenance, keep_provenance, keep_cover):
     id3.save(path, v1=0, v2_version=3)
 
 
-def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
+def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover, loudness, keep_loudness):
     audio = MP4(path)
     kept = {}
     for key, value in (audio.tags or {}).items():
         if keep_provenance and key.startswith(ITUNES_FREEFORM) and is_provenance(key[len(ITUNES_FREEFORM):]):
             kept[key] = value
         elif keep_cover and cover is None and key == "covr":
+            kept[key] = value
+        elif keep_loudness and freeform_name(key) in ALL_LOUDNESS:
             kept[key] = value
     if audio.tags is not None:
         audio.delete()
@@ -297,6 +332,8 @@ def write_mp4(path, tags, cover, provenance, keep_provenance, keep_cover):
     freeform("MusicBrainz Album Artist Id", [tags.get("albumArtistMbid")])
     for name, value in provenance_entries(None if keep_provenance else provenance):
         freeform(name, [value])
+    for name, value in loudness_entries(loudness, "TRACK"):
+        freeform(name.lower(), [value])
     for key, value in kept.items():
         atoms[key] = value
     if cover is not None:
@@ -365,6 +402,62 @@ def replace_mp4_cover(path, cover):
     audio.save()
 
 
+# Spec 178, REQ-6 NFR-3 NFR-5
+def write_album_comments(audio, loudness, opus):
+    if audio.tags is None:
+        audio.add_tags()
+    kept = [(key, value) for key, value in audio.tags if key.upper() not in ALBUM_LOUDNESS]
+    audio.tags.clear()
+    for entry in kept + loudness_entries(loudness, "ALBUM", opus):
+        audio.tags.append(entry)
+    audio.save()
+
+
+def album_gain_ogg(path, loudness):
+    opus = path_is_opus(path)
+    write_album_comments(OggOpus(path) if opus else OggVorbis(path), loudness, opus)
+
+
+def album_gain_flac(path, loudness):
+    write_album_comments(FLAC(path), loudness, False)
+
+
+def album_gain_mp3(path, loudness):
+    try:
+        id3 = ID3(path, translate=False)
+        version = id3.version[1]
+    except ID3NoHeaderError:
+        id3 = ID3()
+        version = 3
+    if version < 3:
+        id3.update_to_v23()
+        version = 3
+    for key in [k for k, f in id3.items() if f.FrameID == "TXXX" and f.desc.upper() in ALBUM_LOUDNESS]:
+        del id3[key]
+    for name, value in loudness_entries(loudness, "ALBUM"):
+        id3.add(TXXX(encoding=3, desc=name, text=[value]))
+    id3.save(path, v1=1, v2_version=version, v23_sep=None)
+
+
+def album_gain_mp4(path, loudness):
+    audio = MP4(path)
+    if audio.tags is None:
+        audio.add_tags()
+    for key in [key for key in audio.tags.keys() if freeform_name(key) in ALBUM_LOUDNESS]:
+        del audio.tags[key]
+    for name, value in loudness_entries(loudness, "ALBUM"):
+        audio.tags[ITUNES_FREEFORM + name.lower()] = [MP4FreeForm(value.encode("utf-8"))]
+    audio.save()
+
+
+ALBUM_GAIN_WRITERS = {
+    "mp3": album_gain_mp3,
+    "ogg": album_gain_ogg,
+    "flac": album_gain_flac,
+    "mp4": album_gain_mp4,
+}
+
+
 # Spec 153, REQ-6
 COVER_WRITERS = {
     "mp3": replace_mp3_cover,
@@ -387,6 +480,11 @@ def main():
     container = request["container"]
     if container not in WRITERS:
         raise ValueError("unknown container: %r" % (container,))
+    if request.get("albumGainOnly") is True:
+        if not request.get("loudness"):
+            raise ValueError("albumGainOnly needs a loudness")
+        ALBUM_GAIN_WRITERS[container](request["path"], request["loudness"])
+        return
     cover = read_cover(request.get("coverPath"))
     if request.get("coverOnly") is True:
         if not cover:
@@ -400,6 +498,8 @@ def main():
         request.get("provenance"),
         request.get("keepProvenance") is True,
         request.get("keepCoverWhenNone") is True,
+        request.get("loudness"),
+        request.get("keepLoudness") is True,
     )
 
 

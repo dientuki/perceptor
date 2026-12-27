@@ -1,8 +1,8 @@
 # Specs con Acceptance Criteria pendientes
 
 <!-- pending-acs:begin intro -->
-Medido el **2026-12-22**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
-`## Acceptance Criteria`; las 55 specs que no aparecen estan en 100%.
+Medido el **2026-12-26**. Una fila por spec que todavia tiene al menos un `- [ ]` bajo
+`## Acceptance Criteria`; las 58 specs que no aparecen estan en 100%.
 <!-- pending-acs:end intro -->
 
 **No editar a mano los bloques entre los marcadores `pending-acs:begin`/`end`.** Los regenera
@@ -17,10 +17,10 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **122** de 177 |
-| ACs pendientes | **1045** |
-| ACs totales del proyecto | 2291 |
-| ACs verificados | 1246 (54%) |
+| Specs con ACs pendientes | **123** de 181 |
+| ACs pendientes | **1048** |
+| ACs totales del proyecto | 2330 |
+| ACs verificados | 1282 (55%) |
 <!-- pending-acs:end stats -->
 
 ## Por spec
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 181 | hybrid-torrent-hash | Implemented | 1/9 | 9 | **Una corrida de pipeline.** Implementada el 2026-12-25 (api: 284 suites, 5154 tests). El cliente real ya se vio contra un qBittorrent v5.3.1 con un torrent hibrido (leer, archivos, prioridad, start, stop, delete). AC-9 pide una version publicada en `ptor` y que Rush Hour 3 termine de bajar, se escanee y se codifique. |
 | 177 | encode-safety | Approved | 6/16 | 7, 8, 10, 11, 14, 15 | **Una corrida de pipeline.** Vistos en vivo 10 de 16 (dos cortos libres en el dev, 2026-12-22). Faltan: un pack de temporada (AC-7, AC-10), un archivo recortado por `098`/`099` (AC-8), marcar un trabajo en cola (AC-11), un segundo usuario (AC-14) y Stop durante el chequeo (AC-15, con test unitario verde). NFR-2 medido en un solo caso de cinco. |
 | 176 | auto-acquire-on-toggle | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Adquisiciones reales.** Implementada el 2026-12-22 con las pruebas unitarias en verde (api: 4893 tests) y el contrato sin cambios; sin pasada en vivo. AC-2, AC-3 y AC-5 no descargan nada pero piden una sesion en un browser; el resto adjunta releases de verdad. |
 | 175 | music-rock-nacional-genre | Implemented | 2/10 | 6, 7 | **Un dueño con sesión en el dev y una biblioteca real.** Implementada y pasada a mano el 2026-12-18 (api: 257 de 259 suites, 4792 tests; las 2 rojas son las de Redis). Vistos en el dev con MusicBrainz, Apple y YouTube reales: AC-1, 2, 3, 4, 5, 8 y 9 (La Renga con "Rock Nacional" primero en artista y 19 álbumes, etiqueta `Rock Nacional;Rock` con máximo 3 y `Rock Nacional` con 1, Foo Fighters sin él, lista a mano intacta tras "Search again on MusicBrainz"); AC-10 por tests. AC-6 no se vio: no se usó un link de Spotify, y el país tardío de Divididos llegó por `countryOf`, no por `copyCountry` (que falló dos veces con "Could not reach any music catalog"). Hace falta un link de Spotify de una banda argentina no registrada con MusicBrainz respondiendo. AC-7 necesita `ptor` ya actualizado a una versión con esta feature: los dos conteos de `genreId = 2235` tienen que seguir en 0. |
@@ -94,7 +95,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 | 108 | library-track-languages | Approved | 13/13 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 | **Stack vivo con servidor de medios.** Ningun AC se observo: la pasada manual (T013) necesita parar la otra instalacion de Perceptor del host (`bin/stop -y`) y Jellyfin con peliculas reales; AC-3 ademas un servidor Plex. Ya probado por debajo: el trabajo del worker, la escritura protegida por `filePath`, los disparadores y la limpieza por demotion (unit, cada regla verificada rompiendola), `tsc`/comentarios/`check-messages` en verde y el contrato (`schema.gql`) igual al spec. AC-13 (nada se escribe en la biblioteca) tiene el spec del worker con listado de directorio antes/despues, falta verlo en vivo. |
 | 107 | opensubtitles-direct | Approved | 18/18 | 1, 2, 3, 4, 5, 6, 7, 8, 16, 17, 9, 10, 11, 12, 13, 14, 15, 18 | **Stack vivo con servidor de medios.** Se probo en vivo parte de la busqueda (pelicula 15: login corregido, la segunda busqueda llego a `EMBEDDING` y el usuario confirmo que anda), pero ningun AC esta tildado: faltan la pasada manual completa (T020), AC-16 que solo se puede ver en la primera RC publicada (T021) y las etiquetas de proveniencia (AC-18) sin implementar. Debajo: unit verde en `api`, `worker` y `web`. |
 | 106 | manual-subtitle-search | Implemented | 10/11 | 1, 2, 3, 4, 5, 6, 7, 8, 8b, 10 | **Jellyfin con el plugin de OpenSubtitles logueado y cupo.** AC-1 a AC-8b son el recorrido en vivo (botón, diálogo, la búsqueda que baja y embebe, el rechazo de `.mp4`, el segundo usuario, el título sin `filePath`) y no se corrieron: al cerrar no había stack de dev levantado ni un Jellyfin con cupo. Por debajo hay unit tests verdes (82 suites, 1414 tests): las siete negativas de REQ-3 sin fila ni wake, la unión de idiomas con la preferencia apagada, `in_progress` sin tocar la fila, delay 0 contra 5 min, la rama REQ-7 del driver y el fallback de `details`. AC-9 se tildó (grep del Article XII y `schema.gql` con solo las dos mutations). **AC-10 no se puede cumplir tal como está escrito:** pide `bin/npm web run test` y `web` no tiene runner (`services/web/CLAUDE.md`); la parte de `api` pasa, la de `web` es un error de redacción del spec y su puerta real es typecheck, Biome y la pasada manual. |
-| 105 | subtitle-translation | Approved | 14/14 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 13 | **Nada: no esta implementada.** `Approved` y planeada, 0 de 25 tareas hechas. No deberia contarse como verificacion pendiente. |
+| 105 | subtitle-translation | Implemented | 16/18 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17 | **Sesion admin en un browser.** Implementada el 2026-12-23. Probado debajo: `api` 5063 tests y `worker` 1800 verdes, `tsc` en 0 en los tres (AC-13 y AC-18, tildados). Nada se vio en vivo. Ademas de la sesion, los demas piden un Ollama que `api` alcance (desde el 2026-12-23 escucha en la red; falta probarlo desde Perceptor) y un `.mkv` descartable: traducir reescribe el archivo, y el stack dev comparte la biblioteca con produccion. |
 | 104 | torrent-api-key-auth | Implemented | 8/10 | 1, 2, 3, 4, 5, 6, 8, 9 | **Una instalacion fresca.** AC-1, 2, 5 y 6 piden una carpeta de `install.sh` (nueva y otra anterior a 104 con un torrent): `ptor`, que es esa instalacion, no se toco. Medido en el stack dev el 2026-10-25: `403` sin credencial por `torrent.<DOMAIN>` y por `localhost:8080`, `200` con el bearer, login de qBittorrent servido, `AuthSubnetWhitelistEnabled=false`, la key de `api` aceptada por `torrent` y 0 apariciones de la key en los logs de `torrent`/`api`/`indexer` (AC-1, 2 y la mitad de logs de AC-9, sin ticar porque el Given pide `install.sh`). AC-3, 4, 8 y la mitad de queries de AC-9 necesitan ademas una sesion logueada (la clave del admin no esta en `.env` y `reset-password` pisaria los logins del stack dev) y, para AC-3, una descarga completa. Verificados: AC-7 (contenedores descartables) y AC-10 (bajo compose). Debajo: 1401 tests de `api` en verde, incluida la inyeccion de fallas del mapeo 401/403. |
 | 103 | subtitle-search | Approved | 15/15 | 1, 1b, 2, 3, 4, 5, 6, 7, 8, 9, 9b, 10, 11, 12, 13 | **Una corrida de pipeline.** Codigo hecho hasta 0.5.0 (`api` 1401 tests en verde). Faltan la medicion de umbrales (T023) y las pasadas en vivo (T027, T035); la UI no se ejercito. Su camino por Jellyfin lo reemplazo `107`, asi que hay que releer los AC contra eso antes de medirlos. |
 | 102 | subtitle-content-pruning | Approved | 12/12 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | **Una corrida de pipeline.** Codigo hecho; `history.md` registra `worker` 607 tests en verde con las reglas de contenido cubiertas. T011 (pasada en vivo con la imagen nueva del worker: AC-1, 2, 3, 9, 10, 11) nunca se corrio, y no se tildo ningun AC ni siquiera de los cubiertos por unidad. |
@@ -155,14 +156,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1045 ACs pendientes no son 1045 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 35%:
+Los 1048 ACs pendientes no son 1048 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 35%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
-| Una corrida de pipeline | 251 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154, 177 |
+| Una corrida de pipeline | 252 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154, 177, 181 |
 | Sin clasificar | 118 | 094, 095, 096, 097, 100, 121, 162, 172 |
-| Nada: no esta implementada | 95 | 081, 105, 120, 158, 159, 160, 166 |
-| Sesion admin en un browser | 62 | 112, 113, 114, 119, 128, 146 |
+| Nada: no esta implementada | 81 | 081, 120, 158, 159, 160, 166 |
+| Sesion admin en un browser | 78 | 105, 112, 113, 114, 119, 128, 146 |
 | Adquisiciones reales | 36 | 035, 073, 076, 176 |
 | Un segundo usuario | 36 | 042, 071, 126, 129, 137, 173 |
 | Un dueño con sesión en el dev y una biblioteca real | 35 | 167, 170, 174, 175 |

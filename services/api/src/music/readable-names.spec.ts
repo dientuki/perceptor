@@ -55,51 +55,39 @@ describe('effective values', () => {
 });
 
 describe('effectiveArtistCredit', () => {
-  const artists = new Map([
-    [1, { name: '藤間仁', nameOverride: 'Fujima Jin' }],
-    [2, { name: 'Cher', nameOverride: null }],
-    [3, { name: '宇多田ヒカル', nameOverride: 'Utada Hikaru' }],
-  ]);
+  const named = (name: string, resolved: string = name) => ({ name, resolved });
 
   it('replaces a renamed artist inside the credit', () => {
     expect(
-      effectiveArtistCredit('藤間仁', [{ name: '藤間仁', artistId: 1 }], artists),
+      effectiveArtistCredit('藤間仁', [named('藤間仁', 'Fujima Jin')]),
     ).toBe('Fujima Jin');
   });
 
   it('replaces two artists in order and keeps the joiners', () => {
     expect(
-      effectiveArtistCredit(
-        '藤間仁 feat. 宇多田ヒカル',
-        [
-          { name: '藤間仁', artistId: 1 },
-          { name: '宇多田ヒカル', artistId: 3 },
-        ],
-        artists,
-      ),
+      effectiveArtistCredit('藤間仁 feat. 宇多田ヒカル', [
+        named('藤間仁', 'Fujima Jin'),
+        named('宇多田ヒカル', 'Utada Hikaru'),
+      ]),
     ).toBe('Fujima Jin feat. Utada Hikaru');
   });
 
-  it('keeps a credited artist with no override or no linked row', () => {
+  it('keeps a credited artist whose name does not change', () => {
     expect(
-      effectiveArtistCredit(
-        'Cher & Someone',
-        [
-          { name: 'Cher', artistId: 2 },
-          { name: 'Someone', artistId: null },
-        ],
-        artists,
-      ),
+      effectiveArtistCredit('Cher & Someone', [
+        named('Cher'),
+        named('Someone'),
+      ]),
     ).toBe('Cher & Someone');
   });
 
   it('returns the credit unchanged when a name is not in the string', () => {
     expect(
-      effectiveArtistCredit('Other Name', [{ name: '藤間仁', artistId: 1 }], artists),
+      effectiveArtistCredit('Other Name', [named('藤間仁', 'Fujima Jin')]),
     ).toBe('Other Name');
   });
 
   it('returns null for a track with no credit', () => {
-    expect(effectiveArtistCredit(null, [], artists)).toBeNull();
+    expect(effectiveArtistCredit(null, [])).toBeNull();
   });
 });

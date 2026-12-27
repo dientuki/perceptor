@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { parseCreditedArtists } from './track-artists';
+import { CreditDirectory, creditName } from './credit-names';
 import { ArtistNames, effectiveArtistName } from './readable-names';
 
 const MAX_LINK_NAME = 512;
@@ -57,14 +58,17 @@ function entryOf<A extends CreditArtist>(
 
 function compilationCredits<A extends CreditArtist>(
   track: CreditTrack<A>,
+  directory: CreditDirectory | null,
 ): CreditEntry<A>[] {
-  return parseCreditedArtists(track.creditedArtists).map((entry, position) =>
-    entryOf(
+  return parseCreditedArtists(track.creditedArtists).map((entry, position) => {
+    const link =
       findTrackArtistLink(track.trackArtists, position, entry.name)?.artist ??
-        null,
-      entry.name,
-    ),
-  );
+      null;
+    const credit = entryOf(link, entry.name);
+    return directory
+      ? { ...credit, name: creditName(entry, link, directory) }
+      : credit;
+  });
 }
 
 // Spec 173, REQ-5 REQ-6
@@ -75,6 +79,7 @@ export function hasHandCredits(track: Pick<CreditTrack, 'artistOverrides'>) {
 // Spec 173, REQ-5 REQ-10
 export function effectiveCredits<A extends CreditArtist>(
   track: CreditTrack<A>,
+  directory: CreditDirectory,
 ): CreditEntry<A>[] {
   const hand = [...(track.artistOverrides ?? [])].sort(
     (a, b) => a.position - b.position,
@@ -82,7 +87,9 @@ export function effectiveCredits<A extends CreditArtist>(
   if (hand.length > 0) {
     return hand.map((row) => entryOf(row.artist, row.name ?? ''));
   }
-  return track.album?.compilation ? compilationCredits(track) : [];
+  return track.album?.compilation
+    ? compilationCredits(track, directory)
+    : [];
 }
 
 // Spec 173, REQ-2 REQ-6
@@ -91,7 +98,7 @@ export function catalogCredits<A extends CreditArtist>(
   albumArtist: A,
 ): CreditEntry<A>[] {
   if (track.album?.compilation) {
-    const linked = compilationCredits(track);
+    const linked = compilationCredits(track, null);
     return linked.length > 0 ? linked : [entryOf(albumArtist, '')];
   }
   const entries = parseCreditedArtists(track.creditedArtists);
