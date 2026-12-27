@@ -18,6 +18,8 @@ import {
   MusicCleanJob,
   MUSIC_DEVICE_REBUILD_JOB,
   MusicDeviceRebuildJob,
+  MUSIC_ALBUM_GAIN_JOB,
+  MusicAlbumGainJob,
 } from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
 import { RedisService } from '@/redis/redis.service';
@@ -45,6 +47,10 @@ export const musicAlbumRenameJobId = (retagId: number) =>
 export const musicCleanJobId = (cleanItemId: number) =>
   `music-clean-${cleanItemId}`;
 
+// Spec 178, REQ-10
+export const musicAlbumGainJobId = (albumGainId: number) =>
+  `music-album-gain-${albumGainId}`;
+
 // Spec 156, REQ-7
 export const musicDeviceRebuildJobId = (rebuildId: number) =>
   `music-device-rebuild-${rebuildId}`;
@@ -61,6 +67,7 @@ export class MusicConvertQueueService implements OnModuleDestroy {
     | MusicAlbumRenameJob
     | MusicCleanJob
     | MusicDeviceRebuildJob
+    | MusicAlbumGainJob
   >(MUSIC_CONVERT_QUEUE, {
     connection: redisConnection(),
   });
@@ -138,6 +145,18 @@ export class MusicConvertQueueService implements OnModuleDestroy {
     });
   }
 
+  // Spec 178, REQ-10 NFR-5
+  enqueueAlbumGain(albumGainId: number): Promise<boolean> {
+    return this.add(MUSIC_ALBUM_GAIN_JOB, musicAlbumGainJobId(albumGainId), {
+      albumGainId,
+    });
+  }
+
+  // Spec 178, REQ-10
+  withdrawAlbumGain(albumGainId: number): Promise<boolean> {
+    return this.remove(musicAlbumGainJobId(albumGainId));
+  }
+
   // Spec 156, REQ-7 NFR-8
   enqueueDeviceRebuild(rebuildId: number): Promise<boolean> {
     return this.add(
@@ -164,7 +183,8 @@ export class MusicConvertQueueService implements OnModuleDestroy {
       | MusicRetagJob
       | MusicAlbumRenameJob
       | MusicCleanJob
-      | MusicDeviceRebuildJob,
+      | MusicDeviceRebuildJob
+      | MusicAlbumGainJob,
   ): Promise<boolean> {
     try {
       const existing = await this.queue.getJob(jobId);

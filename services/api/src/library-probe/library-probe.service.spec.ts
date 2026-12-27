@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { LibraryProbeService } from './library-probe.service';
 
 // This suite exists because the stored track languages decide what the library page shows and what
@@ -12,6 +13,7 @@ type Row = {
   tracksReadAt: Date | null;
   fileAudioLanguages: unknown;
   fileSubtitleLanguages: unknown;
+  fileSubtitleSources: unknown;
   tmdbId?: number;
 };
 
@@ -20,6 +22,13 @@ function matches(row: Row, where: Record<string, any>): boolean {
   if (
     where.OR &&
     !where.OR.some((arm: Record<string, any>) => matches(row, arm))
+  ) {
+    return false;
+  }
+  if (
+    where.fileSubtitleSources &&
+    (where.fileSubtitleSources.equals !== Prisma.DbNull ||
+      row.fileSubtitleSources !== null)
   ) {
     return false;
   }
@@ -60,6 +69,7 @@ describe('LibraryProbeService', () => {
     tracksReadAt: null,
     fileAudioLanguages: null,
     fileSubtitleLanguages: null,
+    fileSubtitleSources: null,
     tmdbId: 7,
     ...over,
   });
@@ -265,13 +275,67 @@ describe('LibraryProbeService', () => {
     });
   });
 
+  // Without these the translation modal offers a forced or image track that cannot be translated,
+  // shows "not read yet" forever, or loses the sources to an old worker or a stale read.
+  describe('translation sources', () => {
+    const source = (over: object) => ({
+      ordinal: 0,
+      codec: 'subrip',
+      languageIso3: 'eng',
+      title: null,
+      forced: false,
+      ...over,
+    });
+    const report = (path: string, sources?: ReturnType<typeof source>[]) =>
+      service.completed({ movieId: 1 }, path, [], [], [], sources);
+
+    it('does not store forced or image tracks, and keeps a track with no language', async () => {
+      await report('/lib/a.mkv', [
+        source({ ordinal: 0, forced: true }),
+        source({ ordinal: 1, codec: 'hdmv_pgs_subtitle' }),
+        source({ ordinal: 2, codec: 'ass', languageIso3: null }),
+        source({ ordinal: 3, codec: 'mov_text', title: 'SDH' }),
+        source({ ordinal: 4, codec: 'dvd_subtitle' }),
+        source({ ordinal: 5, codec: 'webvtt' }),
+      ]);
+      expect(rows[0].fileSubtitleSources).toEqual([
+        { ordinal: 2, codec: 'ass', languageIso3: null, title: null },
+        { ordinal: 3, codec: 'mov_text', languageIso3: 'eng', title: 'SDH' },
+        { ordinal: 5, codec: 'webvtt', languageIso3: 'eng', title: null },
+      ]);
+    });
+
+    it('stores [] for a file with nothing translatable', async () => {
+      await report('/lib/a.mkv', []);
+      expect(rows[0].fileSubtitleSources).toEqual([]);
+    });
+
+    it('leaves the column alone when the argument is absent', async () => {
+      const kept = [{ ordinal: 9 }];
+      rows[0].fileSubtitleSources = kept;
+      await report('/lib/a.mkv');
+      expect(rows[0].tracksReadAt).toBeInstanceOf(Date);
+      expect(rows[0].fileSubtitleSources).toBe(kept);
+    });
+
+    it('writes nothing from a stale report', async () => {
+      await report('/lib/old.mkv', [source({})]);
+      expect(rows[0].fileSubtitleSources).toBeNull();
+    });
+  });
+
   describe('backfill', () => {
-    it('requests only titles that hold a file and were never read', async () => {
+    it('requests only titles that hold a file and have no sources stored', async () => {
       rows = [
         row({ id: 1 }),
-        row({ id: 2, tracksReadAt: new Date() }),
+        row({ id: 2, tracksReadAt: new Date(), fileSubtitleSources: [] }),
         row({ id: 3, filePath: null }),
-        row({ id: 4, filePath: null, mediaServerPresentAt: new Date() }),
+        row({
+          id: 4,
+          filePath: null,
+          mediaServerPresentAt: new Date(),
+          tracksReadAt: new Date(),
+        }),
       ];
       await service.backfill();
       const requested = queue.request.mock.calls.map((c) => c[0]);

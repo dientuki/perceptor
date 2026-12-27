@@ -16,6 +16,7 @@ import { Episode } from '@/shows/entities/episode.entity';
 import { Show } from '@/shows/entities/show.entity';
 import { LibraryProbeService } from './library-probe.service';
 import { LibraryProbeTarget } from './dto/library-probe-target.input';
+import { LibrarySubtitleSourceInput } from './dto/library-subtitle-source.input';
 import { LibraryProbeDetails } from './entities/library-probe-details.entity';
 
 const asLanguages = (value: unknown): string[] | null =>
@@ -140,6 +141,11 @@ export class LibraryProbeResolver {
         'Language tags of the sidecars, as written in their names; api resolves them.',
     })
     sidecarLanguageTags: string[],
+    @Args('subtitleSources', {
+      type: () => [LibrarySubtitleSourceInput],
+      nullable: true,
+    })
+    subtitleSources: LibrarySubtitleSourceInput[] | null | undefined,
     @CurrentUser() principal: AuthPrincipal,
   ) {
     assertService(principal);
@@ -149,6 +155,7 @@ export class LibraryProbeResolver {
       audioLanguagesIso3,
       embeddedSubtitleLanguagesIso3,
       sidecarLanguageTags,
+      subtitleSources,
     );
   }
 }

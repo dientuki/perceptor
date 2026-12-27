@@ -389,6 +389,41 @@
       "link_failed": "The files could not be linked for this phone.",
       "rebuild_refused": "The phone folder holds something Perceptor did not put there; it was left untouched.",
       "rebuild_interrupted": "Preparing the phone folder was interrupted."
+    },
+    "llm": {
+      "provider_name_empty": "The provider name cannot be empty",
+      "invalid_base_url": "The base URL is not valid",
+      "provider_name_taken": "A provider with that name already exists",
+      "model_taken": "That model is already registered under this provider",
+      "model_empty": "The model cannot be empty",
+      "provider_not_found": "The provider does not exist",
+      "model_not_found": "The model does not exist",
+      "rule_invalid": "{field, select, grammar {Grammar} other {Vocabulary}}, line {line}: write it as “something -> something (note)”, without the signs '{' '}' [ ] '<' '>'.",
+      "rule_too_long": "{field, select, grammar {Grammar} other {Vocabulary}}, line {line}: it cannot be longer than {max} characters.",
+      "rules_too_many": "{field, select, grammar {Grammar} other {Vocabulary}}: it cannot have more than {max} rules."
+    },
+    "subtitleTranslation": {
+      "unavailable": "Subtitle translation is not available on this installation",
+      "not_found": "Subtitle translation not found",
+      "no_library_path": "Perceptor does not know where the file of this title is",
+      "media_server_unavailable": "The media server could not be reached to locate the file",
+      "source_not_found": "The source subtitle is no longer available",
+      "source_language_unknown": "The language of the source subtitle is unknown",
+      "target_not_found": "The target language does not exist",
+      "upload_too_many": "Only one subtitle per upload can be translated",
+      "upload_forced": "A forced subtitle cannot be translated",
+      "busy": "A translation is already in progress for this title",
+      "model_not_found": "The server does not have that model",
+      "provider_unavailable": "The model server could not be reached",
+      "invalid_response": "The model returned an answer that does not match the original",
+      "model_unavailable": "The model is no longer available",
+      "upload_not_embedded": "The uploaded subtitle could not be embedded, so it was not translated",
+      "source_mismatch": "The chosen track does not match the one in the file",
+      "source_unreadable": "The source subtitle could not be read",
+      "file_gone": "The library file changed; the translation was not embedded",
+      "embed_busy": "The title stayed busy and the translation could not be embedded",
+      "embed_failed": "Translated, but it could not be embedded in the file",
+      "interrupted": "The translation was interrupted"
     }
   },
   "landing": {
@@ -800,7 +835,10 @@
       "remove": "Remove",
       "confirm": "Upload",
       "cancel": "Cancel",
-      "submitting": "Uploading…"
+      "submitting": "Uploading…",
+      "translateTo": "Translate to",
+      "noTranslation": "Do not translate",
+      "translateHint": "Both are embedded: the one you upload and its translation."
     },
     "subtitleSearch": {
       "title": "Subtitle search",
@@ -826,6 +864,32 @@
       "languageLine": "{language}: {outcome}",
       "languageLineReason": "{language}: {outcome} ({reason})",
       "finishedAt": "Finished {date}"
+    },
+    "translateSubtitles": {
+      "button": "Translate subtitles",
+      "title": "Translate subtitles",
+      "sourceLabel": "Source subtitle",
+      "targetLabel": "Translate to",
+      "targetPlaceholder": "Choose a language",
+      "loading": "Loading…",
+      "notRead": "The file has not been read yet; try again in a moment.",
+      "noSources": "There are no subtitles that can be translated.",
+      "unknownLanguage": "Unknown language",
+      "confirm": "Translate",
+      "submitting": "Translating…",
+      "cancel": "Cancel",
+      "failed": "The translation failed.",
+      "progress": "Translating… {done} / {total}",
+      "takesAWhile": "This can take a while. You can leave the page and come back later.",
+      "status": {
+        "WAITING_EMBED": "Waiting for the uploaded subtitle to be embedded",
+        "QUEUED": "Translation queued",
+        "EXTRACTING": "Preparing the subtitle…",
+        "TRANSLATING": "Translating…",
+        "EMBEDDING": "Embedding the translation…",
+        "COMPLETED": "Translation embedded",
+        "FAILED": "The translation failed."
+      }
     }
   },
   "fileTrackLanguages": {
@@ -1284,6 +1348,67 @@
       "phoneSyncHint": "Lets each user send music to their Android phone with Syncthing. Turning it off pauses every linked phone.",
       "phoneSyncInternetLabel": "Sync away from home through third-party servers",
       "phoneSyncInternetHint": "Off by default. On, Syncthing uses the community's discovery and relay servers and NAT traversal. Off, phones only sync where they reach the server directly (at home or over a VPN)."
+    },
+    "translation": {
+      "title": "Subtitle translation",
+      "description": "Translates or adapts, with a language model, a subtitle that is already in the file.",
+      "typeLabel": "Model type",
+      "type": {
+        "internet": "Internet",
+        "localPc": "Local PC",
+        "localContainer": "Local container"
+      },
+      "typeHelp": "For now only a model on a PC in your network can be used.",
+      "providersTitle": "Providers",
+      "addProvider": "Add provider",
+      "noProviders": "There are no providers yet.",
+      "form": {
+        "addTitle": "Add provider",
+        "editTitle": "Edit provider",
+        "nameLabel": "Name",
+        "baseUrlLabel": "Base URL",
+        "baseUrlHelp": "“localhost” does not work: use the PC's address on your network. Ollama must listen on the network (OLLAMA_HOST=0.0.0.0).",
+        "enabledLabel": "Enabled",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      },
+      "provider": {
+        "enabled": "Enabled",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirmDelete": "Yes, delete",
+        "cancel": "Cancel",
+        "deleteHint": "Its models are deleted too."
+      },
+      "model": {
+        "modelLabel": "Model",
+        "labelLabel": "Display name (optional)",
+        "help": "The exact identifier the server expects; pull it into Ollama first. Recommended: Gemma 4 12B, or Gemma 4 E4B (lighter, about 2.4 times faster, more mistakes).",
+        "add": "Add model",
+        "save": "Save",
+        "cancel": "Cancel",
+        "use": "Use this model",
+        "test": "Test",
+        "testing": "Testing…",
+        "testingHint": "This can take up to 3 minutes while the model loads.",
+        "testOk": "It worked in {seconds} s.",
+        "testFailed": "The test failed.",
+        "edit": "Edit",
+        "delete": "Delete"
+      },
+      "rules": {
+        "title": "Your own rules",
+        "description": "Added to Perceptor's when adapting from European to Latin American Spanish. One rule per line, with an optional note in parentheses saying when it applies. If one contradicts Perceptor's, yours wins. The model does not always respect the note: avoid words with two meanings, such as “fantasma”.",
+        "vocabulary": "Vocabulary",
+        "vocabularyPlaceholder": "instituto -> escuela\nquedar -> verse, encontrarse (citas)",
+        "grammar": "Grammar",
+        "grammarPlaceholder": "haber de + infinitivo -> tener que (Has de ir -> Tienes que ir)",
+        "base": "See Perceptor's rules",
+        "save": "Save rules",
+        "saving": "Saving…",
+        "saved": "Rules saved."
+      }
     }
   },
   "preferences": {

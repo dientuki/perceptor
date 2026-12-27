@@ -5,9 +5,11 @@ import {
   mapUrlRelations,
   parseCatalogUrl,
 } from './mappers';
-import { MbRawMedium, MbRawRelease, MbRawTrack } from './types';
+import { MbRawArtist, MbRawMedium, MbRawRelease, MbRawTrack } from './types';
 import { pickEdition } from '@/music/edition';
 import { catalogAlbumFromMusicBrainz } from '@/music/catalog/from-musicbrainz';
+import { creditedArtistData } from '@/music/rows';
+import { parseCreditedArtists } from '@/music/track-artists';
 
 function tracks(count: number, prefix: string): MbRawTrack[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -318,9 +320,16 @@ describe('compilation and track artists', () => {
     }).tracks;
 
     expect(track.artists).toEqual([
-      { name: 'Seal', mbid: 'a1', source: 'MUSICBRAINZ', sourceId: 'a1' },
+      {
+        name: 'Seal',
+        mainName: 'Seal',
+        mbid: 'a1',
+        source: 'MUSICBRAINZ',
+        sourceId: 'a1',
+      },
       {
         name: 'Mikey Dread',
+        mainName: 'Michael Campbell',
         mbid: 'a2',
         source: 'MUSICBRAINZ',
         sourceId: 'a2',
@@ -352,4 +361,97 @@ describe('compilation and track artists', () => {
       expect(album.compilation).toBe(expected);
     },
   );
+});
+
+// This block exists because the main name crosses the mapper, the stored JSON and the parser: lost
+// at any of them, a guest keeps two spellings in the library with no error anywhere (Spec 180).
+describe('track credit main name', () => {
+  it('keeps the printed and the main name from the release to the parsed credit', () => {
+    const [track] = mapReleaseDetail({
+      id: 'r1',
+      title: 'Album',
+      media: [
+        {
+          position: 1,
+          tracks: [
+            {
+              position: 1,
+              title: 'Boss La Rosh',
+              recording: { id: 'rec1' },
+              'artist-credit': [
+                { name: 'BLiSS', artist: { id: 'mb-bliss', name: 'Bliss' } },
+              ],
+            },
+          ],
+        },
+      ],
+    } as never).tracks;
+
+    const [parsed] = parseCreditedArtists(creditedArtistData(track.artists));
+
+    expect(parsed).toMatchObject({ name: 'BLiSS', mainName: 'Bliss' });
+  });
+});
+
+// Spec 179, REQ-1 REQ-2: a guest named by the wrong rule is written to the file in Japanese, or as
+// "Yamane, Michiru", with no error anywhere.
+describe('Latin main name of a credited artist', () => {
+  function parsedCredit(artist: MbRawArtist) {
+    const [track] = mapReleaseDetail({
+      ...CD_ONLY,
+      media: [
+        {
+          position: 1,
+          format: 'CD',
+          'track-count': 1,
+          tracks: [
+            {
+              position: 1,
+              title: 'Track',
+              recording: { id: 'rec1', title: 'Track' },
+              'artist-credit': [{ name: artist.name, artist }],
+            },
+          ],
+        },
+      ],
+    }).tracks;
+    return parseCreditedArtists(creditedArtistData(track.artists))[0];
+  }
+
+  it.each<[string, string, string | undefined, string | undefined, string]>([
+    ['a person', '山根ミチル', 'Yamane, Michiru', 'Person', 'Michiru Yamane'],
+    [
+      'a group ending in ", The"',
+      'シートベルツ',
+      'Seatbelts, The',
+      'Group',
+      'The Seatbelts',
+    ],
+    ['any other group', 'アンティック-珈琲店-', 'An Cafe', 'Group', 'An Cafe'],
+    [
+      'a Japanese sort name',
+      '山根ミチル',
+      'やまね みちる',
+      'Person',
+      '山根ミチル',
+    ],
+    ['no sort name', '山根ミチル', undefined, 'Person', '山根ミチル'],
+    ['no type', '山根ミチル', 'Yamane, Michiru', undefined, 'Yamane, Michiru'],
+    ['a Latin name', 'Bliss', 'Bliss, The', 'Person', 'Bliss'],
+  ])('names %s', (_case, name, sortName, type, mainName) => {
+    expect(
+      parsedCredit({ id: 'a', name, 'sort-name': sortName, type }),
+    ).toMatchObject({ name, mainName });
+  });
+
+  it('gives a registered group the same article order', () => {
+    expect(
+      mapArtist({
+        id: 'a',
+        name: 'シートベルツ',
+        'sort-name': 'Seatbelts, The',
+        type: 'Group',
+      }).name,
+    ).toBe('The Seatbelts');
+  });
 });

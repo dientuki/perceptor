@@ -1,3 +1,4 @@
+import { EmbedSettled } from '@/subtitle-embed/embed-settled';
 import {
   mkdir,
   readFile,
@@ -1035,6 +1036,7 @@ describe('SubtitleSearchDriver', () => {
         { request: jest.fn() } as never,
         {} as never,
         { removeEmbed: jest.fn() } as never,
+        new EmbedSettled(),
       );
       driver = build(real);
 

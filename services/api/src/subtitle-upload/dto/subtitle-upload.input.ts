@@ -1,5 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsBoolean, IsInt, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString } from 'class-validator';
 
 // Spec 124, REQ-6
 @InputType()
@@ -52,4 +52,14 @@ export class SubtitleUploadInput {
   })
   @IsBoolean()
   autoOffset: boolean;
+
+  // Spec 105, REQ-19
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'A Language.tag to translate this file into, besides embedding it. Null or absent: do not translate.',
+  })
+  @IsOptional()
+  @IsString()
+  translateToTag?: string | null;
 }

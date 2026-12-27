@@ -4,6 +4,7 @@
  * YouTube matcher, and nothing throws. These cases pin which source wins and which name each field
  * carries.
  */
+import { EMPTY_CREDIT_DIRECTORY } from './credit-names';
 import { catalogCredits, effectiveCredits } from './track-credits';
 
 type Artist = { id: number; name: string; nameOverride: string | null };
@@ -29,7 +30,7 @@ describe('effectiveCredits', () => {
         { position: 1, name: 'Plain Name', artist: null },
         { position: 0, name: null, artist: nanase },
       ],
-    });
+    }, EMPTY_CREDIT_DIRECTORY);
     expect(credits.map((c) => c.artistId)).toEqual([7, null]);
     expect(credits[1].name).toBe('Plain Name');
   });
@@ -41,7 +42,7 @@ describe('effectiveCredits', () => {
         album: { compilation: false },
         trackArtists: [],
         artistOverrides: [],
-      }),
+      }, EMPTY_CREDIT_DIRECTORY),
     ).toEqual([]);
   });
 
@@ -51,7 +52,7 @@ describe('effectiveCredits', () => {
       album: { compilation: false },
       trackArtists: [],
       artistOverrides: [{ position: 0, name: null, artist: nanase }],
-    });
+    }, EMPTY_CREDIT_DIRECTORY);
     expect(entry.catalogName).toBe('七瀬光');
     expect(entry.name).toBe('Hikaru Nanase');
   });

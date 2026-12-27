@@ -75,6 +75,15 @@ describe('handleLibraryProbe', () => {
     expect(sidecars[0].toLowerCase()).toContain('spanish');
   });
 
+  it('reports every embedded subtitle track, forced ones included, by its 0:s:N ordinal', async () => {
+    await handleLibraryProbe(asJob({ movieId: 4 }));
+
+    expect(h.completed.mock.calls[0][5]).toEqual([
+      { ordinal: 0, codec: '', languageIso3: 'fre', title: null, forced: false },
+      { ordinal: 1, codec: '', languageIso3: 'eng', title: null, forced: true },
+    ]);
+  });
+
   it('targets an episode when only episodeId is set', async () => {
     await handleLibraryProbe(asJob({ episodeId: 8 }));
     expect(h.details).toHaveBeenCalledWith({ episodeId: 8 });

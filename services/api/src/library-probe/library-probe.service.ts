@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
@@ -7,6 +8,7 @@ import { ShowTrackLanguagesService } from '@/show-track-languages/show-track-lan
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
 import { POSSESSION_WHERE } from '@/pipeline-status/pipeline-status';
 import { resolveSidecarLanguages } from '@/subtitle-search/sidecar-languages';
+import { LibrarySubtitleSourceInput } from './dto/library-subtitle-source.input';
 import { LibraryProbeTarget } from './dto/library-probe-target.input';
 import { LibraryProbeDetails } from './entities/library-probe-details.entity';
 
@@ -15,6 +17,28 @@ type Resolved = { kind: 'movie'; id: number } | { kind: 'episode'; id: number };
 const unique = (codes: string[]) => [
   ...new Set(codes.map((code) => code.toLowerCase())),
 ];
+
+// Spec 105, REQ-7 REQ-17
+const TEXT_SUBTITLE_CODECS = new Set([
+  'subrip',
+  'srt',
+  'ass',
+  'ssa',
+  'webvtt',
+  'mov_text',
+]);
+
+const translatable = (sources: LibrarySubtitleSourceInput[]) =>
+  sources
+    .filter(
+      (source) => !source.forced && TEXT_SUBTITLE_CODECS.has(source.codec),
+    )
+    .map((source) => ({
+      ordinal: source.ordinal,
+      codec: source.codec,
+      languageIso3: source.languageIso3 ?? null,
+      title: source.title ?? null,
+    }));
 
 // Spec 108, REQ-2 REQ-3 REQ-5
 @Injectable()
@@ -107,6 +131,7 @@ export class LibraryProbeService implements OnApplicationBootstrap {
     audioLanguagesIso3: string[],
     embeddedSubtitleLanguagesIso3: string[],
     sidecarLanguageTags: string[],
+    subtitleSources?: LibrarySubtitleSourceInput[] | null,
   ): Promise<boolean> {
     const resolved = this.resolveTarget(target);
 
@@ -140,6 +165,10 @@ export class LibraryProbeService implements OnApplicationBootstrap {
         ...resolveSidecarLanguages(sidecarLanguageTags, languages),
       ]),
       tracksReadAt: new Date(),
+      // Spec 105, REQ-17
+      ...(subtitleSources
+        ? { fileSubtitleSources: translatable(subtitleSources) }
+        : {}),
     };
     const where = {
       id: resolved.id,
@@ -162,9 +191,12 @@ export class LibraryProbeService implements OnApplicationBootstrap {
     return result.count === 1;
   }
 
-  // Spec 108, REQ-3
+  // Spec 108, REQ-3; Spec 105, REQ-17
   async backfill(): Promise<void> {
-    const where = { tracksReadAt: null, ...POSSESSION_WHERE };
+    const where = {
+      fileSubtitleSources: { equals: Prisma.DbNull },
+      ...POSSESSION_WHERE,
+    };
     const movies = await this.prisma.movie.findMany({
       where,
       select: { id: true },

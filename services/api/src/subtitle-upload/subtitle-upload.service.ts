@@ -11,6 +11,10 @@ import {
 import { SubtitleUploadStaging } from '@/subtitle-embed/upload-staging';
 import { SubtitleEmbed } from '@/subtitle-embed/entities/subtitle-embed.entity';
 import { NON_TERMINAL_SUBTITLE_SEARCH_STATUSES } from '@/subtitle-search/non-terminal';
+import {
+  SubtitleTranslationRequestService,
+  UploadTranslation,
+} from '@/subtitle-translation/subtitle-translation-request.service';
 import { decodeUpload } from './decode-upload';
 import { SubtitleUploadInput } from './dto/subtitle-upload.input';
 
@@ -51,6 +55,8 @@ export class SubtitleUploadService {
     private readonly embed: SubtitleEmbedService,
     private readonly staging: SubtitleUploadStaging,
     private readonly location: LibraryLocationService,
+    // Spec 105, REQ-19
+    private readonly translations: SubtitleTranslationRequestService,
   ) {}
 
   // Spec 124, REQ-2 REQ-4 REQ-6 REQ-9 REQ-10 REQ-11 REQ-12
@@ -97,6 +103,14 @@ export class SubtitleUploadService {
 
     const replaceIso3 = this.validateReplace(inputs, languages, target);
 
+    // Spec 105, REQ-19
+    const translation = await this.translations.prepareUpload(
+      ref,
+      inputs,
+      languages,
+      userId,
+    );
+
     const decoded: Buffer[] = [];
     for (const input of inputs) {
       const result = decodeUpload(input.contentBase64);
@@ -122,13 +136,59 @@ export class SubtitleUploadService {
       provider: 'user',
     }));
 
-    return this.embed.embedStaged(
+    if (!translation) {
+      return this.embed.embedStaged(
+        ref,
+        tracks,
+        mkvPath,
+        replaceIso3,
+        (embedId) => this.stage(embedId, decoded),
+      );
+    }
+    return this.embedAndTranslate(
       ref,
       tracks,
       mkvPath,
       replaceIso3,
-      (embedId) => this.stage(embedId, decoded),
+      decoded,
+      translation,
     );
+  }
+
+  // Spec 105, REQ-19
+  private async embedAndTranslate(
+    ref: TargetRef,
+    tracks: StagedTrackInput[],
+    mkvPath: string,
+    replaceIso3: string[],
+    decoded: Buffer[],
+    translation: UploadTranslation,
+  ): Promise<SubtitleEmbed> {
+    let translationId: number | null = null;
+    try {
+      return await this.embed.embedStaged(
+        ref,
+        tracks,
+        mkvPath,
+        replaceIso3,
+        async (embedId) => {
+          const paths = await this.stage(embedId, decoded);
+          translationId = await this.translations.createWaiting(
+            ref,
+            translation,
+            embedId,
+            mkvPath,
+            decoded[translation.index],
+          );
+          return paths;
+        },
+      );
+    } catch (error) {
+      if (translationId !== null) {
+        await this.translations.discard(translationId);
+      }
+      throw error;
+    }
   }
 
   // Spec 124, REQ-12

@@ -32,6 +32,7 @@ import MusicTagsPanel from "@/components/settings/MusicTagsPanel";
 import MusicTorrentFallbackPanel from "@/components/settings/MusicTorrentFallbackPanel";
 import SchedulingPanel from "@/components/settings/SchedulingPanel";
 import TorrentManagerPanel from "@/components/settings/TorrentManagerPanel";
+import TranslationPanel from "@/components/settings/TranslationPanel";
 import SubtitleProvidersPanel from "@/components/subtitle-providers/SubtitleProvidersPanel";
 import Button from "@/components/ui/button/Button";
 import TabNav, { type TabNavItem } from "@/components/ui/tabs/TabNav";
@@ -48,6 +49,7 @@ import type { TorrentGroup } from "@/types/preferences";
 import type { ScheduledTask } from "@/types/scheduler";
 import type { Setting } from "@/types/settings";
 import type { SubtitleProviderSettings } from "@/types/subtitle-providers";
+import type { LlmProvider, TranslationRules } from "@/types/translation";
 import type { YoutubeCookiesStatus } from "@/types/youtube-cookies";
 
 interface SettingsFormProps {
@@ -59,6 +61,8 @@ interface SettingsFormProps {
   torrentGroups: TorrentGroup[];
   environment: EnvironmentInfo;
   subtitleProviders: SubtitleProviderSettings;
+  llmProviders: LlmProvider[];
+  translationRules: TranslationRules;
   languages: Language[];
   uploadEndpoint: string | null;
   webDomain: string | null;
@@ -90,6 +94,8 @@ export default function SettingsForm({
   torrentGroups,
   environment,
   subtitleProviders,
+  llmProviders,
+  translationRules,
   languages,
   uploadEndpoint,
   webDomain,
@@ -193,6 +199,10 @@ export default function SettingsForm({
           initial={subtitleProviders}
           languages={languages}
         />
+        {/* Spec 105, REQ-18 */}
+        <div className="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
+          <TranslationPanel providers={llmProviders} rules={translationRules} />
+        </div>
       </div>
 
       {/* Spec 126, REQ-14 */}

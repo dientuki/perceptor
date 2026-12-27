@@ -1,4 +1,5 @@
 import { fetchGraphQL } from './graphql-client';
+import type { SubtitleSource } from '../subtitles/subtitle-sources';
 
 export interface LibraryProbeTarget {
   movieId?: number;
@@ -31,12 +32,20 @@ export async function libraryProbeCompleted(
   audioLanguagesIso3: string[],
   embeddedSubtitleLanguagesIso3: string[],
   sidecarLanguageTags: string[],
+  subtitleSources?: SubtitleSource[],
 ): Promise<boolean> {
   const data = await fetchGraphQL<{ libraryProbeCompleted: boolean }>(
-    `mutation ($target: LibraryProbeTarget!, $filePath: String!, $audioLanguagesIso3: [String!]!, $embeddedSubtitleLanguagesIso3: [String!]!, $sidecarLanguageTags: [String!]!) {
-      libraryProbeCompleted(target: $target, filePath: $filePath, audioLanguagesIso3: $audioLanguagesIso3, embeddedSubtitleLanguagesIso3: $embeddedSubtitleLanguagesIso3, sidecarLanguageTags: $sidecarLanguageTags)
+    `mutation ($target: LibraryProbeTarget!, $filePath: String!, $audioLanguagesIso3: [String!]!, $embeddedSubtitleLanguagesIso3: [String!]!, $sidecarLanguageTags: [String!]!, $subtitleSources: [LibrarySubtitleSourceInput!]) {
+      libraryProbeCompleted(target: $target, filePath: $filePath, audioLanguagesIso3: $audioLanguagesIso3, embeddedSubtitleLanguagesIso3: $embeddedSubtitleLanguagesIso3, sidecarLanguageTags: $sidecarLanguageTags, subtitleSources: $subtitleSources)
     }`,
-    { target, filePath, audioLanguagesIso3, embeddedSubtitleLanguagesIso3, sidecarLanguageTags },
+    {
+      target,
+      filePath,
+      audioLanguagesIso3,
+      embeddedSubtitleLanguagesIso3,
+      sidecarLanguageTags,
+      subtitleSources,
+    },
   );
   return data.libraryProbeCompleted;
 }

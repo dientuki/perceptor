@@ -70,14 +70,21 @@ export function musicFileStarted(id: number): Promise<boolean> {
   });
 }
 
-// Spec 128, REQ-2 REQ-10 NFR-5
-export function musicTrackFiled(id: number, relativePath: string, adopted: boolean): Promise<boolean> {
+export type MusicLoudnessOutcome = 'WRITTEN' | 'SILENT' | 'FAILED';
+
+// Spec 128, REQ-2 REQ-10 NFR-5; Spec 178, REQ-6
+export function musicTrackFiled(
+  id: number,
+  relativePath: string,
+  adopted: boolean,
+  loudness: MusicLoudnessOutcome | null,
+): Promise<boolean> {
   return deliverReport(`musicTrackFiled(${id})`, async () => {
     const data = await fetchGraphQL<{ musicTrackFiled: boolean }>(
-      `mutation ($id: Int!, $relativePath: String!, $adopted: Boolean!) {
-        musicTrackFiled(id: $id, relativePath: $relativePath, adopted: $adopted)
+      `mutation ($id: Int!, $relativePath: String!, $adopted: Boolean!, $loudness: MusicLoudnessOutcome) {
+        musicTrackFiled(id: $id, relativePath: $relativePath, adopted: $adopted, loudness: $loudness)
       }`,
-      { id, relativePath, adopted },
+      { id, relativePath, adopted, loudness },
     );
     return data.musicTrackFiled;
   });

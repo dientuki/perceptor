@@ -212,6 +212,10 @@ export class MusicAlbumFoldService {
     const cleans = await tx.musicAlbumClean.findMany({
       where: { albumId: { in: albumIds } },
     });
+    // Spec 178, REQ-10
+    const gains = await tx.musicAlbumGain.findMany({
+      where: { albumId: { in: albumIds } },
+    });
     const editions = await tx.musicAlbumEdition.findMany({
       where: { albumId: { in: albumIds } },
     });
@@ -278,7 +282,7 @@ export class MusicAlbumFoldService {
         busy:
           options.busy &&
           (own.some((track) => working.has(track.id)) ||
-            [...retags, ...cleans].some(
+            [...retags, ...cleans, ...gains].some(
               (run) =>
                 run.albumId === album.id &&
                 (run.status === 'QUEUED' || run.status === 'RUNNING'),

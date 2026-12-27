@@ -18,9 +18,11 @@ per the root Docker-first workflow.
 | `subtitle-sync` | `subtitle-sync` | `src/jobs/subtitle-sync.job.ts` — runs `ffsubsync` on a staged `.srt` against the file's audio or a subtitle track (`src/subtitles/sync-reference.ts` picks it) and reports offset, framerate ratio, score, `mediaDurationMs` and `lastChapterStartMs` (`src/subtitles/chapters.ts`, a second `ffprobe -show_chapters`; `null` with fewer than 2 chapters); it never writes the library file, and a missing duration is `sync_failed` (`103`). The same queue also carries `subtitle-embed-sync` (`src/jobs/subtitle-embed-sync.job.ts`, `113`): the same `measureSync` (`src/subtitles/measure-sync.ts`) run on a library sidecar against its `.mkv`, reported through `subtitleEmbedSyncCompleted`/`subtitleEmbedSyncFailed` with only `error.subtitleEmbed.sync_failed` as the failure key — the verdict is `api`'s; `src/index.ts` dispatches on `job.name` |
 | `subtitle-probe` | `subtitle-probe` | `src/jobs/subtitle-probe.job.ts` — reads a library file for the subtitle search (`107`): embedded non-forced subtitle `iso3` codes (`src/subtitles/embedded-languages.ts`), raw sidecar tags (`sidecars.ts`, exact `<base>.` prefix), file size and the OpenSubtitles hash (`opensubtitles-hash.ts`, read-only handle); `probe_not_found` and `started === false` report nothing, any throw reports `probe_failed`; concurrency 1, constructed after `encodeWorkerStarted` |
 | `library-probe` | `library-probe` | `src/jobs/library-probe.job.ts` — reads a library file for the title's track languages (`108`): audio `iso3` codes (`src/subtitles/audio-languages.ts`, `und`/untagged dropped), embedded non-forced subtitle codes and raw sidecar tags (reusing `107`'s units); echoes the exact `filePath` `libraryProbeDetails` returned; any keyed details error or read failure logs and reports nothing (no failure report exists); read-only; concurrency 1, constructed after `encodeWorkerStarted` |
+| `subtitle-translation` | `stage-source` | `src/jobs/subtitle-translation.job.ts` — re-checks the requested subtitle track in the library file and extracts it as SRT into the downloads root (`105`). No model call and no library write; concurrency 1. |
 | `library-tags` | `library-tags` | `src/jobs/library-tags.job.ts` — migrates one existing library file's flat `PERCEPTOR_SOURCE`/`PERCEPTOR_OFFSET` tags, and the 0.3 nested layout, to the two-level `PERCEPTOR` groups in place with `mkvpropedit` (`123`); reports through `libraryTagMigrationItemFinished` (`src/api/library-tags-reports.ts`, via `deliverReport`); concurrency 1, constructed after `encodeWorkerStarted` |
 | `music-convert` | `music-convert` | `src/jobs/music-convert.job.ts` — brings one downloaded music track (`{ trackDownloadId }`) to its final format in the downloads root (`127`): `CONVERTED`, `REMUXED` or `KEPT`, see "Music conversion"; reports through `src/api/music-convert-reports.ts` (each call via `deliverReport`); cancelled over `music-convert:cancel`; concurrency 1, constructed after `encodeWorkerStarted`, its own queue so a conversion never waits behind a video encode Since `128` the same queue carries `music-file` (`src/jobs/music-file.job.ts`), dispatched on `job.name`; see "Music filing" |
 | `music-convert` | `music-torrent-scan` | `src/jobs/music-torrent-scan.job.ts` — reads a completed music torrent (`{ mediaSourceId }`, `131`): one fact record per listed audio file plus the track counts of its `.cue` files, reported through `src/api/music-torrent-scan-reports.ts`; read-only, no cancel channel; dispatched on `job.name` on the same `Worker` as `music-convert`/`music-file`; see "Music torrent scan" |
+| `music-convert` | `music-album-gain` | `src/jobs/music-album-gain.job.ts` — writes one album's gain tags in place (`{ albumGainId }`, `178`), see "Music loudness gain" |
 
 They are not job names on one queue. An encode can run for hours; sharing a queue at
 `concurrency: 1` would either block every scan behind FFmpeg or risk N simultaneous FFmpegs. Each
@@ -765,6 +767,8 @@ never `0`).
 
 `src/jobs/music-file.job.ts` files one converted track into the library. Order: `musicFileDetails` → `musicFileStarted` → the held check (`src/music/held-file.ts`, the folder of `outputRoot/relativeStem`, the prefixes `api` sent, `.part.<ext>` names never count) → the input check (`error.music.file_input_missing`) → `mkdir`, remove a leftover `.part`, copy the input to `<final>.part.<ext>` → hash the audio packets (`-map 0:a -c copy -f md5`), prepare the cover (`src/music/cover.ts`: since `138` the side comes from `MusicFileDetails.coverSize` (`api`'s `music_cover_size`) through `musicCoverSize` (100–3000, anything else 500 with a warning); since `153` every source, a fitting JPEG included, is re-encoded by `python/music_cover.py prepare` (Pillow, EXIF transpose, centred square, Lanczos down, never upscaled) at `coverQuality` through `musicCoverQuality` (1–100, anything else 75 with a warning); a missing cover is not a failure), write the tags (`src/music/write-tags.ts` → `python/music_tag.py`, mutagen 1.47.0, every old tag and picture removed first; ID3v2.3 with `TYER`, Vorbis comments with `METADATA_BLOCK_PICTURE`, MP4 atoms) and hash again → `placeWithoutReplace` (`src/music/place-without-replace.ts`: `link` then `unlink`, `EEXIST` means `exists`; `EPERM`/`ENOTSUP`/`ENOSYS`/`EOPNOTSUPP` falls back to `lstat` + `rename`; the `.part` is gone in every outcome) → `musicTrackFiled` (`adopted` when held or `exists`). The destination is `join(outputRoot, relativeStem + extname(inputPath))` and nothing else. The worker never deletes the input or the staged cover; `api` does. Cancellation (`music-convert:cancel`) removes the `.part` and reports nothing; `download_gone` abandons silently. `resolveMusicTagScript()` prefers `/app/python/music_tag.py` (the dev bind mount) and falls back to the image's `/opt/perceptor/python/music_tag.py`.
 
+Since `178` the job also measures the `.part`'s loudness before the tag write, see "Music loudness gain".
+
 The library root must be writable by the worker's uid for a new `path_music` folder: on a host whose library root is owned by another user (setgid group-writable), the worker, which has no supplementary group, fails `mkdir` with `EACCES` and the track reads `file_failed`.
 
 
@@ -791,8 +795,8 @@ The four MBID fields of `MusicFileTags` are nullable and `artistMbids` may be em
 
 Since `154`, `music_tag.py` writes `ARTISTS` from `MusicFileTags.artists` (Vorbis repeated, ID3 `TXXX:ARTISTS` joined with `/`, MP4 freeform values, nothing when empty); the worker never splits a credit.
 
-`jobs/music-retag.job.ts` is the only in-place writer of a library music file (constitution Article
-XII, exception 4). It runs on `music-convert`, compares `audioPacketMd5` before and after, never
+`jobs/music-retag.job.ts` is one of the two in-place writers of a library music file (constitution Article
+XII, exception 4; the other is `178`'s `music-album-gain.job.ts`, loudness tags only). It runs on `music-convert`, compares `audioPacketMd5` before and after, never
 writes a second time on a mismatch, and has no cancellation. `music_tag.py`'s `keepProvenance` and
 `keepCoverWhenNone` are for this job only; the filing leaves both off.
 
@@ -822,6 +826,22 @@ path `stageMusicRetagCover` returns, else the embedded one at any size, else `NO
 written. A picture that exists but cannot be read or prepared is `FAILED`, never `NO_COVER`.
 `music/run-python.ts` is the shared spawn helper of both Python scripts. Pillow comes from Alpine's
 `py3-pillow`, not pip.
+
+## Music loudness gain (`178-music-r128-gain`)
+
+- `music/loudness.ts`'s `measureLoudness(paths, signal)` is the one measurement: EBU R128 integrated
+  loudness through `ebur128` (several paths are joined with `concat`, so an album is one programme,
+  never an average) and the peak per input with `astats`, read before any channel conversion. It
+  throws on any failure; a reading of `-70.0` is silence.
+- `python/music_tag.py` picks the tags by the audio, never the extension: `R128_*` (1/256 dB, -23
+  LUFS) for Opus, `REPLAYGAIN_*` (-18 LUFS, with peaks) for the rest. A full write without
+  `keepLoudness` drops any loudness tag the source carried, an MP3's APEv2 trailer included.
+- `music-file.job.ts` measures the `.part` and reports `loudness` (`WRITTEN`/`SILENT`/`FAILED`, null
+  for an adoption). A failed measurement still files the track.
+- `music-retag.job.ts` sends `keepLoudness: true` on a full retag; it never measures.
+- `jobs/music-album-gain.job.ts` (`music-album-gain`, queue `music-convert`, `{ albumGainId }`) checks
+  and measures every file before the first write, then writes only the loudness tags through
+  `writeAlbumGain`, comparing the audio packets after each one.
 
 ## Music clean (`146-music-library-clean`)
 

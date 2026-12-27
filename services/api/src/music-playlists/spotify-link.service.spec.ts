@@ -277,9 +277,12 @@ describe('SpotifyLinkService', () => {
     );
     service = new SpotifyLinkService(
       asPrisma,
-      new MediaCapabilitiesService({
-        getMap: async () => ({ ...h.settings }),
-      } as unknown as SettingsService),
+      new MediaCapabilitiesService(
+        {
+          getMap: async () => ({ ...h.settings }),
+        } as unknown as SettingsService,
+        { llmModel: { findFirst: () => Promise.resolve(null) } } as never,
+      ),
       embed as unknown as SpotifyEmbedClient,
       registrar,
       playlists as unknown as MusicPlaylistsService,

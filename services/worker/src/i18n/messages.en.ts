@@ -54,6 +54,8 @@ import {
   ERROR_MUSIC_SYNC_LINK_FAILED,
   ERROR_MUSIC_SYNC_REBUILD_REFUSED,
   ERROR_MUSIC_SYNC_DEVICE_GONE,
+  ERROR_SUBTITLE_TRANSLATION_SOURCE_MISMATCH,
+  ERROR_SUBTITLE_TRANSLATION_SOURCE_UNREADABLE,
 } from './error-keys';
 
 export const messagesEn: Record<string, string> = {
@@ -124,6 +126,9 @@ export const messagesEn: Record<string, string> = {
   [ERROR_MUSIC_SYNC_REBUILD_REFUSED]:
     'The phone folder holds something Perceptor did not put there; it was not touched.',
   [ERROR_MUSIC_SYNC_DEVICE_GONE]: 'The device was removed.',
+  [ERROR_SUBTITLE_TRANSLATION_SOURCE_MISMATCH]:
+    'The chosen track does not match the one in the file',
+  [ERROR_SUBTITLE_TRANSLATION_SOURCE_UNREADABLE]: 'The source subtitle could not be read',
 };
 
 // Fills `{param}` placeholders in a message template with the corresponding

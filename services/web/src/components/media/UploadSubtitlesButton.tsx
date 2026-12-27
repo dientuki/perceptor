@@ -20,6 +20,7 @@ interface UploadSubtitlesButtonProps {
   fileSubtitleLanguages: string[] | null | undefined;
   onUpload: (subtitles: SubtitleUploadInput[]) => Promise<SubtitleEmbedResult>;
   compact?: boolean;
+  translationAvailable: boolean;
 }
 
 const SEARCH_TERMINAL = ["COMPLETED", "FAILED"];
@@ -31,6 +32,7 @@ export default function UploadSubtitlesButton({
   fileSubtitleLanguages,
   onUpload,
   compact = false,
+  translationAvailable,
 }: UploadSubtitlesButtonProps) {
   const t = useTranslations("media.uploadSubtitles");
   const router = useRouter();
@@ -90,6 +92,7 @@ export default function UploadSubtitlesButton({
           onUpload={onUpload}
           onStale={handleStale}
           onUploaded={handleUploaded}
+          translationAvailable={translationAvailable}
         />
       )}
     </>

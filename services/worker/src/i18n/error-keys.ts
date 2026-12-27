@@ -112,3 +112,7 @@ export const ERROR_MUSIC_CLEAN_FAILED = 'error.music.clean_failed';
 export const ERROR_MUSIC_SYNC_LINK_FAILED = 'error.musicSync.link_failed';
 export const ERROR_MUSIC_SYNC_REBUILD_REFUSED = 'error.musicSync.rebuild_refused';
 export const ERROR_MUSIC_SYNC_DEVICE_GONE = 'error.musicSync.device_gone';
+
+// Spec 105, REQ-11
+export const ERROR_SUBTITLE_TRANSLATION_SOURCE_MISMATCH = 'error.subtitleTranslation.source_mismatch';
+export const ERROR_SUBTITLE_TRANSLATION_SOURCE_UNREADABLE = 'error.subtitleTranslation.source_unreadable';

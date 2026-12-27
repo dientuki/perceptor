@@ -1,4 +1,5 @@
 import { Resolver, Query, Mutation, Args, Int, Float } from '@nestjs/graphql';
+import { MusicLoudnessOutcome } from '@prisma/client';
 import { AllowService } from '@/auth/decorators/allow-service.decorator';
 import { CurrentUser } from '@/auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@/auth/auth.types';
@@ -11,6 +12,7 @@ import { MusicConversionService } from './music-conversion.service';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
 import { MusicFilingService } from './music-filing.service';
 import { MusicFileDetails } from './entities/music-file-details.entity';
+import './entities/music-album-gain.entity';
 import { MusicDiscVideoService } from './music-disc-video.service';
 import { MusicDiscVideoDownloadDetails } from './entities/music-disc-video-download-details.entity';
 
@@ -334,9 +336,17 @@ export class MusicServiceResolver {
     })
     relativePath: string,
     @Args('adopted', { type: () => Boolean }) adopted: boolean,
+    // Spec 178, REQ-1 NFR-1
+    @Args('loudness', {
+      type: () => MusicLoudnessOutcome,
+      nullable: true,
+      description:
+        'Null when `adopted` is true. Null otherwise reads as not measured.',
+    })
+    loudness: MusicLoudnessOutcome | null | undefined,
   ): Promise<boolean> {
     assertService(principal);
-    return this.filing.filed(id, relativePath, adopted);
+    return this.filing.filed(id, relativePath, adopted, loudness ?? null);
   }
 
   // Spec 128, REQ-2 NFR-5

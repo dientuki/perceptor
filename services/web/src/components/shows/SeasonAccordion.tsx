@@ -17,6 +17,7 @@ import FileTrackLanguages from "@/components/media/FileTrackLanguages";
 import SearchSubtitlesButton from "@/components/media/SearchSubtitlesButton";
 import SubtitleEmbedOutcome from "@/components/media/SubtitleEmbedOutcome";
 import SubtitleSearchStatus from "@/components/media/SubtitleSearchStatus";
+import TranslateSubtitlesButton from "@/components/media/TranslateSubtitlesButton";
 import UploadSubtitlesButton from "@/components/media/UploadSubtitlesButton";
 import SearchTorrentModal from "@/components/search/SearchTorrentModal";
 import SeasonAcquisitionButtons from "@/components/shows/SeasonAcquisitionButtons";
@@ -32,6 +33,7 @@ import type { VideoAcquisitionTarget } from "@/types/media";
 function EpisodeRow({
   episode,
   subtitleSearchAvailable,
+  subtitleTranslationAvailable,
   subtitleLanguages,
   onOpenSearchModal,
   onOpenFileModal,
@@ -39,6 +41,7 @@ function EpisodeRow({
 }: {
   episode: Episode;
   subtitleSearchAvailable: boolean;
+  subtitleTranslationAvailable: boolean;
   subtitleLanguages: Language[];
   onOpenSearchModal: (episode: Episode) => void;
   onOpenFileModal: (episode: Episode) => void;
@@ -113,8 +116,16 @@ function EpisodeRow({
                   search={episode.latestSubtitleSearch}
                   fileSubtitleLanguages={episode.fileSubtitleLanguages}
                   onUpload={uploadEpisodeSubtitlesAction.bind(null, episode.id)}
+                  translationAvailable={subtitleTranslationAvailable}
                 />
               </div>
+              {/* Spec 105, REQ-6 */}
+              <TranslateSubtitlesButton
+                compact
+                available={subtitleTranslationAvailable}
+                target={{ episodeId: episode.id }}
+                latest={episode.latestSubtitleTranslation}
+              />
               {/* Spec 124, REQ-15 */}
               <SubtitleEmbedOutcome embed={episode.subtitleEmbed} />
             </>
@@ -166,6 +177,7 @@ export default function SeasonAccordion({
   audioMandatory,
   audioLanguages,
   subtitleSearchAvailable,
+  subtitleTranslationAvailable,
   subtitleLanguages,
 }: {
   season: Season;
@@ -174,6 +186,7 @@ export default function SeasonAccordion({
   audioMandatory: boolean;
   audioLanguages: Language[];
   subtitleSearchAvailable: boolean;
+  subtitleTranslationAvailable: boolean;
   subtitleLanguages: Language[];
 }) {
   const t = useTranslations("shows.seasonAccordion");
@@ -340,6 +353,7 @@ export default function SeasonAccordion({
                   key={episode.id}
                   episode={episode}
                   subtitleSearchAvailable={subtitleSearchAvailable}
+                  subtitleTranslationAvailable={subtitleTranslationAvailable}
                   subtitleLanguages={subtitleLanguages}
                   onOpenSearchModal={handleOpenSearchModal}
                   onOpenFileModal={handleOpenFileModal}

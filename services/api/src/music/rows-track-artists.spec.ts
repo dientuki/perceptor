@@ -1,3 +1,4 @@
+import { creditDirectory } from './credit-names';
 import { toMusicTrackArtists } from './rows';
 
 const credit = (name: string) => ({
@@ -7,6 +8,7 @@ const credit = (name: string) => ({
   sourceId: null,
 });
 const artist = { id: 3, name: 'Seal', genres: [] };
+const directory = creditDirectory([{ ...artist, mbid: null }]);
 
 // This suite exists because the page renders whatever this returns: artists shown on an
 // album that is not a compilation, or a stale link applied to the wrong position, names
@@ -21,7 +23,10 @@ describe('toMusicTrackArtists', () => {
 
   it('lists nothing for a track of a non-compilation', () => {
     expect(
-      toMusicTrackArtists(row(false, [{ position: 0, name: 'Seal', artist }])),
+      toMusicTrackArtists(
+        row(false, [{ position: 0, name: 'Seal', artist }]),
+        directory,
+      ),
     ).toEqual([]);
   });
 
@@ -31,6 +36,7 @@ describe('toMusicTrackArtists', () => {
         { position: 0, name: 'Seal', artist },
         { position: 1, name: 'Somebody Else', artist },
       ]),
+      directory,
     );
 
     expect(

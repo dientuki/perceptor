@@ -23,6 +23,56 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-26: `179-music-unlinked-credit-names` (all 5 ACs ticked, AC-5 on unit tests)
+
+- `api` only. No migration, no GraphQL change. `tsc` 0 errors; `jest`: 284 of 284 suites, 5166 of 5166 tests (12 new). An earlier full run beside `tsc` failed `romaji.spec.ts` on a 5 s hook timeout; alone, and in the second full run, it passed.
+- `bin/comments api` PASS (5690 locators). `web`, `worker`, `music` unchanged and not re-measured.
+- Live on the dev stack (`Music-dev`), started without host ports beside the running `ptor` install: a file filed before the change kept its `sha256`; "Volver a buscar en MusicBrainz" plus "Actualizar etiquetas" turned its four Japanese guests into Latin names at the same path; a newly registered album filed `関戸剛` as `Tsuyoshi Sekito` with no artist row for the guest; an artist row's readable name won.
+- Scan of the real library (5,941 files) before the feature: 38 files with a Japanese track artist, five artists, three albums. Not corrected by this feature.
+
+## 2026-12-25: `181-hybrid-torrent-hash`
+
+- `api` only. No migration, no GraphQL change. `tsc` 0 errors; `jest`: 284 of 284 suites, 5154 of 5154 tests (14 new; 10 of them failed on the code before the fix). Comments gate PASS (5684 locators).
+- Measured in throwaway containers, since the dev stack was stopped. `web`, `worker`, `music` unchanged and not re-measured.
+- Live on a throwaway qBittorrent v5.3.1 with a hybrid torrent: read, file list, priority, stop, start and delete by the v1 infohash all took effect; the AutoRun hook was seen sending the v1 infohash.
+- Read-only on the `ptor` install: the two hybrid films that read `QUEUED` resolve to their real state and progress. Not seen: a hybrid torrent through scan and encode (AC-9).
+
+## 2026-12-25: `180-music-credit-spelling`
+
+- `api` only. No migration, no GraphQL change (`schema.gql` identical to a copy taken before the work, since `105` and `178` are uncommitted). `tsc` 0 errors; `jest`: 283 of 283 suites, 5140 of 5140 tests. `bin/comments api` PASS (5664 locators).
+- `web`, `worker`, `music` unchanged and not re-measured.
+- Live through the app: tracks of *Driven to Madness* and *Cowboy Bebop* filed as `Dance With the Dead` and `The Seatbelts` (printed `DANCE WITH THE DEAD` and `シートベルツ`); `Infected Mushroom;BLiSS` on both *Im25* and *IM30* (printed `BLiSS` and `Bliss`), one new artist row (the album artist); `Power Glove` kept with `Powerglove` registered; a hand list survived "Update tags". AC-5 and AC-6 on unit tests only.
+- Live on the dev stack (`Music-dev`): the file of one album filed before the change kept its `sha256` after `api` ran the new code; an owed retag of it (mark set by hand in the dev database) turned `ARTIST`/`ARTISTS` from `DANCE WITH THE DEAD` into `Dance With the Dead` with the same audio packet MD5.
+
+## 2026-12-24: `178-music-r128-gain` (implemented; all 13 ACs seen)
+
+- `api`: migration `20261224192113_music_loudness_gain`, applied to the dev database; `tsc` 0 errors; `jest`: 282 of 282 suites, 5103 of 5103 tests. `schema.gql` gained only the spec's delta (compared with a copy taken before the change, since `105` is uncommitted).
+- `worker`: `tsc` 0 errors (the agent's run); `build` exit 0; 98 files, 1863 tests passed and 1 skipped (`cover.spec.ts`, not new). Run together with the `api` suite, one `cover.spec.ts` test hit its 5 s timeout; alone it passed.
+- `web` and `music` unchanged. `bin/comments` PASS (`api` 5633, `worker` 1019 locators).
+- Constitution v1.26.0 (Article XII, exception 4, ninth case).
+- The three files of one album filed before the change kept their `sha256` after the stack ran the new code (first half of AC-7).
+- Live pass on the dev stack (`Music-dev`). Opus albums from YouTube: track and album gains within 0.01 dB of `ebur128`; a track replacement rewrote one new album gain and left the other files' tags, picture and audio unchanged; "Actualizar etiquetas" and "Rehacer portadas" kept both gains.
+- MP3, FLAC, M4A and silent inputs: synthetic audio put in place of the download while the `worker` was stopped; gains within 0.01 dB.
+- A read-only file failed the run with no file changed. `docker kill` once: the run started again and wrote 3 files; twice: `retag_interrupted`, and the album retagged afterwards.
+- Not seen: the media-server notification and phone rebuild (REQ-13). The in-app browser blocks `api.<domain>`, so no file was uploaded through the UI.
+- Known limit: an album gain failed for a second worker crash is stored with `written: 0`, so no notification or phone rebuild follows even if some files changed (REQ-13).
+
+## 2026-12-23: `105-subtitle-translation` 0.10.0, own rules (code done; AC-18 ticked, AC-17 not seen)
+
+- `api`: no migration; `tsc` 0 errors; `jest`: 280 of 280 suites, 5063 of 5063 tests. `schema.gql` gained `TranslationRules`, `TranslationRulesInput`, `translationRules` and `saveTranslationRules`, matching the delta. `worker` unchanged.
+- `web`: `tsc` 0 errors; 1941 message keys in each catalog; `lint` fails as before (136 errors, 65 warnings), none in the changed files. The form was not seen in a browser: no signed-in session.
+- `bin/comments` PASS (7686).
+- Prompt measured with Gemma 4 12B on four arrays plus one of hostile lines: spec 105, Amendments 0.10.0. Rule notes are not reliable.
+
+## 2026-12-23: `105-subtitle-translation` (code done; no live pass, only AC-13 ticked)
+
+- `api`: migration `20261223222836_add_llm_providers_and_subtitle_translation`, applied to the dev database; `tsc` 0 errors; `jest`: 279 of 279 suites, 5040 of 5040 tests. `bin/audit api` PASS. `schema.gql` holds every type, field and argument of the spec's delta (the agents' comparison).
+- `worker`: `tsc` 0 errors; 96 files, 1800 tests passed and 1 skipped. `bin/audit worker` PASS.
+- `web`: `tsc` 0 errors; 1928 message keys in each catalog. `lint` already failed before this feature (136 errors, 65 warnings) and reports the same counts after it. `build` not run: the dev stack was up.
+- Constitution v1.25.0 (Article XII, exception 1, fourth case).
+- Not done: the manual pass (T024), so AC-1 to AC-12 and AC-14 to AC-16 are open, and REQ-8/REQ-9's constants (30 texts per array, timeouts, retries) stay provisional: no film and no English to Spanish run was measured. Ollama on this host listens on `127.0.0.1` only.
+- Known edge for NFR-2: if `api` dies between writing an embed row and queueing its job, the embed stays `QUEUED` (existing `101`/`124` behaviour) and its translation stays `EMBEDDING` or `WAITING_EMBED`, keeping the title busy.
+
 ## 2026-12-22: `177-encode-safety` live pass (AC-1, AC-2, AC-5, AC-6, AC-9, AC-12 and AC-13 seen; AC-7, AC-8, AC-10, AC-11, AC-14 and AC-15 open)
 
 - Dev stack, two free short films, filed into the real `Shorts` folder: *Big Buck Bunny* (file already downloaded, audio re-tagged `eng`) and *Cosmos Laundromat* (real torrent download).

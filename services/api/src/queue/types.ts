@@ -44,6 +44,14 @@ export type SubtitleProbeJob = {
   subtitleSearchId: number;
 };
 
+// Spec 105, REQ-10 REQ-11
+export const SUBTITLE_TRANSLATION_QUEUE = 'subtitle-translation';
+export const SUBTITLE_TRANSLATION_STAGE_JOB = 'stage-source';
+
+export type SubtitleTranslationJob = {
+  subtitleTranslationId: number;
+};
+
 // Spec 108, T003
 export const LIBRARY_PROBE_QUEUE = 'library-probe';
 export const LIBRARY_PROBE_JOB = 'library-probe';
@@ -115,6 +123,10 @@ export type MusicAlbumRenameJob = { retagId: number };
 // Spec 146, NFR-1
 export const MUSIC_CLEAN_JOB = 'music-clean';
 export type MusicCleanJob = { cleanItemId: number };
+
+// Spec 178, REQ-10
+export const MUSIC_ALBUM_GAIN_JOB = 'music-album-gain';
+export type MusicAlbumGainJob = { albumGainId: number };
 
 // Spec 156, REQ-7 NFR-8
 export const MUSIC_DEVICE_REBUILD_JOB = 'music-device-rebuild';

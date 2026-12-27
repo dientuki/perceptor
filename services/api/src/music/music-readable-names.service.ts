@@ -7,6 +7,14 @@ import { oweRetag } from '@/music-acquisition/owed-retag';
 import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { ownedAlbumWhere } from './ownership';
+import {
+  CreditDirectory,
+  creditDirectory,
+  creditName,
+  loadCreditDirectory,
+} from './credit-names';
+import { parseCreditedArtists } from './track-artists';
+import { findTrackArtistLink } from './track-credits';
 import { ALBUM_GENRE_INCLUDE, toMusicAlbum } from './rows';
 import {
   effectiveArtistName,
@@ -119,6 +127,9 @@ export class MusicReadableNamesService {
       ([id, value]) => artistById.get(id)!.nameOverride !== value,
     );
 
+    // Spec 180, REQ-8
+    const recredited = await this.albumsWithChangedCredits(renamedArtists);
+
     await this.prisma.$transaction(async (tx) => {
       await this.acquisition.lockAlbum(tx, albumId);
       const busy = await this.retags.busyReason(tx, albumId);
@@ -131,7 +142,7 @@ export class MusicReadableNamesService {
         await tx.musicArtist.update({ where: { id }, data: { nameOverride } });
       }
 
-      const owed = new Set<number>();
+      const owed = new Set<number>(recredited);
       const changedIds = changedTracks.map(([id]) => id);
       if (changedIds.length > 0) {
         const filed = await tx.musicTrack.count({
@@ -159,6 +170,68 @@ export class MusicReadableNamesService {
         include: ALBUM_GENRE_INCLUDE,
       }),
     );
+  }
+
+  // Spec 180, REQ-8
+  private async albumsWithChangedCredits(
+    renames: [number, string | null][],
+  ): Promise<number[]> {
+    if (renames.length === 0) return [];
+    const before = await loadCreditDirectory(this.prisma);
+    const names = new Map(renames);
+    const after: CreditDirectory = creditDirectory(
+      [...before.byId.values()].map((artist) =>
+        names.has(artist.id)
+          ? { ...artist, nameOverride: names.get(artist.id) }
+          : artist,
+      ),
+    );
+
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { filePath: { not: null }, fileAdopted: false },
+      select: { id: true, albumId: true, creditedArtists: true },
+    });
+    if (tracks.length === 0) return [];
+    const trackIds = tracks.map((track) => track.id);
+    const links = await this.prisma.musicTrackArtist.findMany({
+      where: { trackId: { in: trackIds } },
+      select: { trackId: true, position: true, name: true, artistId: true },
+    });
+    const linksByTrack = new Map<number, typeof links>();
+    for (const link of links) {
+      const held = linksByTrack.get(link.trackId);
+      if (held) held.push(link);
+      else linksByTrack.set(link.trackId, [link]);
+    }
+    // Spec 180, REQ-6
+    const hand = new Set(
+      (
+        await this.prisma.musicTrackArtistOverride.findMany({
+          where: { trackId: { in: trackIds } },
+          select: { trackId: true },
+        })
+      ).map((row) => row.trackId),
+    );
+
+    const albumIds = new Set<number>();
+    for (const track of tracks) {
+      if (albumIds.has(track.albumId) || hand.has(track.id)) continue;
+      const changed = parseCreditedArtists(track.creditedArtists).some(
+        (entry, position) => {
+          const artistId = findTrackArtistLink(
+            linksByTrack.get(track.id) ?? [],
+            position,
+            entry.name,
+          )?.artistId;
+          const link = artistId == null ? null : { id: artistId };
+          return (
+            creditName(entry, link, before) !== creditName(entry, link, after)
+          );
+        },
+      );
+      if (changed) albumIds.add(track.albumId);
+    }
+    return [...albumIds];
   }
 
   // Spec 169, REQ-9

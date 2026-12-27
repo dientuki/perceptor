@@ -9,6 +9,7 @@ import { LibraryTagsQueueService } from '@/queue/library-tags-queue.service';
 import { MusicQueueService } from '@/queue/music-queue.service';
 import { MusicYoutubeHoldService } from '@/queue/music-youtube-hold.service';
 import { MusicConvertQueueService } from '@/queue/music-convert-queue.service';
+import { SubtitleTranslationQueueService } from '@/queue/subtitle-translation-queue.service';
 import { RedisModule } from '@/redis/redis.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { RedisModule } from '@/redis/redis.module';
     MusicQueueService,
     MusicYoutubeHoldService,
     MusicConvertQueueService,
+    SubtitleTranslationQueueService,
   ],
   exports: [
     ProcessQueueService,
@@ -36,6 +38,7 @@ import { RedisModule } from '@/redis/redis.module';
     MusicQueueService,
     MusicYoutubeHoldService,
     MusicConvertQueueService,
+    SubtitleTranslationQueueService,
   ],
 })
 export class QueueModule {}

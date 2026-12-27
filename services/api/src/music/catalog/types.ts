@@ -25,6 +25,8 @@ export interface CatalogTrackArtist {
   mbid: string | null;
   source: MusicCatalogSource;
   sourceId: string | null;
+  // Spec 180, REQ-4 NFR-2
+  mainName?: string;
 }
 
 export interface CatalogTrack {

@@ -14,6 +14,7 @@ import { LibraryTagsModule } from '@/library-tags/library-tags.module';
 import { MusicAcquisitionModule } from '@/music-acquisition/music-acquisition.module';
 import { MusicCleanModule } from '@/music-clean/music-clean.module';
 import { MusicDevicesModule } from '@/music-devices/music-devices.module';
+import { SubtitleTranslationModule } from '@/subtitle-translation/subtitle-translation.module';
 
 @Module({
   imports: [
@@ -32,6 +33,8 @@ import { MusicDevicesModule } from '@/music-devices/music-devices.module';
     MusicCleanModule,
     // Spec 156, T006
     MusicDevicesModule,
+    // Spec 105, NFR-2
+    SubtitleTranslationModule,
   ],
   providers: [ProcessJobsResolver, ProcessJobsService],
 })

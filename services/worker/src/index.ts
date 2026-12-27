@@ -26,6 +26,9 @@ import {
   MUSIC_ALBUM_RENAME_JOB,
   MUSIC_CLEAN_JOB,
   MUSIC_DEVICE_REBUILD_JOB,
+  SUBTITLE_TRANSLATION_QUEUE,
+  SUBTITLE_TRANSLATION_STAGE_JOB,
+  MUSIC_ALBUM_GAIN_JOB,
 } from './queue/types';
 import type {
   SourceReadyJob,
@@ -45,6 +48,8 @@ import type {
   MusicAlbumRenameJob,
   MusicCleanJob,
   MusicDeviceRebuildJob,
+  SubtitleTranslationJob,
+  MusicAlbumGainJob,
 } from './queue/types';
 import { handleSourceReady } from './jobs/source-ready.job';
 import { handleEncode } from './jobs/encode.job';
@@ -53,6 +58,7 @@ import { handleSubtitleSync } from './jobs/subtitle-sync.job';
 import { handleSubtitleEmbedSync } from './jobs/subtitle-embed-sync.job';
 import { handleSubtitleProbe } from './jobs/subtitle-probe.job';
 import { handleLibraryProbe } from './jobs/library-probe.job';
+import { handleStageSource } from './jobs/subtitle-translation.job';
 import { handleLibraryTags } from './jobs/library-tags.job';
 import { handleMusicConvert } from './jobs/music-convert.job';
 import { handleMusicFile } from './jobs/music-file.job';
@@ -60,6 +66,7 @@ import { handleMusicTorrentScan } from './jobs/music-torrent-scan.job';
 import { handleMusicRetag } from './jobs/music-retag.job';
 import { handleMusicAlbumRename } from './jobs/music-album-rename.job';
 import { handleMusicClean } from './jobs/music-clean.job';
+import { handleMusicAlbumGain } from './jobs/music-album-gain.job';
 import { handleMusicDeviceRebuild } from './jobs/music-device-rebuild.job';
 import { cancelEncode, musicConvertCancellation } from './encode/cancellation';
 import { VERDICT_CALL_TIMEOUT_MS, installVerdictStore } from './encode/verdict-store';
@@ -278,6 +285,23 @@ async function main() {
     },
   );
 
+  // Spec 105, REQ-11
+  const subtitleTranslationWorker = new Worker<SubtitleTranslationJob>(
+    SUBTITLE_TRANSLATION_QUEUE,
+    async (job) => {
+      if (job.name !== SUBTITLE_TRANSLATION_STAGE_JOB) {
+        console.log(`[worker] unknown job ${job.name}, ignoring`);
+        return;
+      }
+
+      await handleStageSource(job);
+    },
+    {
+      connection,
+      concurrency: 1,
+    },
+  );
+
   // Spec 123, REQ-17
   const libraryTagsWorker = new Worker<LibraryTagsJob>(
     LIBRARY_TAGS_QUEUE,
@@ -295,7 +319,7 @@ async function main() {
     },
   );
 
-  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012; Spec 144, REQ-5 REQ-19 NFR-3; Spec 146, NFR-1; Spec 156, REQ-7
+  // Spec 127, REQ-11 NFR-4 T011; Spec 128, REQ-2 NFR-1 T015; Spec 131, REQ-7 NFR-3 T012; Spec 144, REQ-5 REQ-19 NFR-3; Spec 146, NFR-1; Spec 156, REQ-7; Spec 178, REQ-6
   const musicConvertWorker = new Worker<
     | MusicConvertJob
     | MusicFileJob
@@ -304,6 +328,7 @@ async function main() {
     | MusicAlbumRenameJob
     | MusicCleanJob
     | MusicDeviceRebuildJob
+    | MusicAlbumGainJob
   >(
     MUSIC_CONVERT_QUEUE,
     async (job) => {
@@ -329,6 +354,10 @@ async function main() {
       }
       if (job.name === MUSIC_CLEAN_JOB) {
         await handleMusicClean(job as Job<MusicCleanJob>);
+        return;
+      }
+      if (job.name === MUSIC_ALBUM_GAIN_JOB) {
+        await handleMusicAlbumGain(job as Job<MusicAlbumGainJob>);
         return;
       }
       if (job.name === MUSIC_DEVICE_REBUILD_JOB) {
@@ -389,6 +418,10 @@ async function main() {
     console.error(`[worker] library probe failed ${job?.id}:`, err);
   });
 
+  subtitleTranslationWorker.on('failed', (job, err) => {
+    console.error(`[worker] subtitle translation failed ${job?.id}:`, err);
+  });
+
   libraryTagsWorker.on('failed', (job, err) => {
     console.error(`[worker] library tags failed ${job?.id}:`, err);
   });
@@ -442,6 +475,7 @@ async function main() {
     void subtitleSyncWorker.close();
     void subtitleProbeWorker.close();
     void libraryProbeWorker.close();
+    void subtitleTranslationWorker.close();
     void libraryTagsWorker.close();
     void musicConvertWorker.close();
     void cancelSubscriber.quit();
@@ -464,6 +498,7 @@ async function main() {
   console.log('[worker] listening on queue', SUBTITLE_SYNC_QUEUE);
   console.log('[worker] listening on queue', SUBTITLE_PROBE_QUEUE);
   console.log('[worker] listening on queue', LIBRARY_PROBE_QUEUE);
+  console.log('[worker] listening on queue', SUBTITLE_TRANSLATION_QUEUE);
   console.log('[worker] listening on queue', LIBRARY_TAGS_QUEUE);
   console.log('[worker] listening on queue', MUSIC_CONVERT_QUEUE);
   console.log('[worker] listening on channel', ENCODE_CANCEL_CHANNEL);

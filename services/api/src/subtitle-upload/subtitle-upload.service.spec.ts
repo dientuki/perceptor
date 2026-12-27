@@ -1,3 +1,6 @@
+import { SubtitleTranslationStaging } from '@/subtitle-translation/staging';
+import { SubtitleTranslationRequestService } from '@/subtitle-translation/subtitle-translation-request.service';
+import { EmbedSettled } from '@/subtitle-embed/embed-settled';
 import { HttpException } from '@nestjs/common';
 import {
   mkdtemp,
@@ -44,12 +47,15 @@ describe('SubtitleUploadService', () => {
     processJob: Model;
     subtitleEmbed: Model;
     subtitleSearch: Model;
+    llmModel: Model;
+    subtitleTranslation: Model;
     $transaction: jest.Mock;
   };
   let queue: { addEmbed: jest.Mock };
   let syncQueue: { addEmbedSync: jest.Mock };
   let location: { locate: jest.Mock };
   let service: SubtitleUploadService;
+  let translationStaging: SubtitleTranslationStaging;
 
   const cue = '1\n00:01:20,000 --> 00:01:30,000\nhi\n';
   const b64 = (text: string | Buffer) => Buffer.from(text).toString('base64');
@@ -145,6 +151,11 @@ describe('SubtitleUploadService', () => {
           { tag: 'es', iso2: 'es', iso3: 'spa', trackTitle: 'Español' },
           { tag: 'en', iso2: 'en', iso3: 'eng', trackTitle: 'English' },
         ]),
+        findUnique: jest
+          .fn()
+          .mockImplementation(({ where }: { where: { tag: string } }) =>
+            Promise.resolve(where.tag === 'es-419' ? { iso3: 'spa' } : null),
+          ),
       },
       mediaSource: {
         count: jest.fn().mockResolvedValue(0),
@@ -167,6 +178,20 @@ describe('SubtitleUploadService', () => {
         delete: jest.fn().mockResolvedValue({}),
       },
       subtitleSearch: { count: jest.fn().mockResolvedValue(0) },
+      llmModel: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 3, model: 'gemma', label: null }),
+      },
+      subtitleTranslation: {
+        count: jest.fn().mockResolvedValue(0),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }: { data: object }) =>
+            Promise.resolve({ id: 9, ...data }),
+          ),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
@@ -177,6 +202,7 @@ describe('SubtitleUploadService', () => {
     location = { locate: jest.fn() };
 
     const staging = new SubtitleUploadStaging(mediaRoots, prisma as never);
+    const settled = new EmbedSettled();
     const embed = new SubtitleEmbedService(
       prisma as never,
       { createClient: jest.fn().mockResolvedValue(null) } as never,
@@ -189,14 +215,24 @@ describe('SubtitleUploadService', () => {
         syncQueue as never,
         queue as never,
         staging,
+        settled,
       ),
       staging,
+      settled,
     );
+    translationStaging = new SubtitleTranslationStaging(mediaRoots);
     service = new SubtitleUploadService(
       prisma as never,
       embed,
       staging,
       location as never,
+      new SubtitleTranslationRequestService(
+        prisma as never,
+        embed,
+        location as never,
+        {} as never,
+        translationStaging,
+      ),
     );
   });
 
@@ -484,6 +520,112 @@ describe('SubtitleUploadService', () => {
         where: { id: 5 },
       });
       expect(queue.addEmbed).not.toHaveBeenCalled();
+    });
+  });
+
+  // Spec 105, REQ-19
+  describe('translating an upload', () => {
+    const marked = (over: Partial<SubtitleUploadInput> = {}) =>
+      input({ translateToTag: 'es-419', ...over });
+
+    const uploadedCopy = async () =>
+      readFile(await translationStaging.path(9, 'upload.srt'), 'utf8');
+
+    it.each([
+      [
+        'two rows marked',
+        () => [marked(), marked({ fileName: 'b.srt' })],
+        () => {},
+        ERROR_KEYS.SUBTITLE_TRANSLATION_UPLOAD_TOO_MANY,
+      ],
+      [
+        'a forced row',
+        () => [marked({ isForced: true })],
+        () => {},
+        ERROR_KEYS.SUBTITLE_TRANSLATION_UPLOAD_FORCED,
+      ],
+      [
+        'no model in use',
+        () => [marked()],
+        () => prisma.llmModel.findFirst.mockResolvedValue(null),
+        ERROR_KEYS.SUBTITLE_TRANSLATION_UNAVAILABLE,
+      ],
+      [
+        'an unknown target',
+        () => [marked({ translateToTag: 'xx' })],
+        () => {},
+        ERROR_KEYS.SUBTITLE_TRANSLATION_TARGET_NOT_FOUND,
+      ],
+      [
+        'a translation in flight',
+        () => [marked()],
+        () => prisma.subtitleTranslation.count.mockResolvedValue(1),
+        ERROR_KEYS.SUBTITLE_TRANSLATION_BUSY,
+      ],
+    ])(
+      'refuses %s and creates no embed',
+      async (_case, inputs, arrange, expected) => {
+        arrange();
+
+        expect(await key(upload(inputs()))).toBe(expected);
+        expect(prisma.subtitleEmbed.create).not.toHaveBeenCalled();
+        expect(prisma.subtitleTranslation.create).not.toHaveBeenCalled();
+        expect(await stagedFiles()).toEqual([]);
+      },
+    );
+
+    it('creates a waiting translation of that embed and keeps its own copy of the text', async () => {
+      await upload([marked({ offsetMs: 1500 })]);
+
+      expect(prisma.subtitleTranslation.create).toHaveBeenCalledWith({
+        data: containing({
+          movieId: 1,
+          status: 'WAITING_EMBED',
+          uploadEmbedId: 5,
+          libraryPath: mkv,
+          mode: 'ADAPT',
+          modelId: 3,
+          sourceLanguageIso3: 'spa',
+          sourceTitle: 'Green Book (2018).es-419.srt',
+          targetTag: 'es-419',
+        }),
+      });
+      expect(await uploadedCopy()).toBe(cue);
+      expect(queue.addEmbed).toHaveBeenCalledTimes(1);
+    });
+
+    it('deletes the translation and its copy when the embed cannot be queued', async () => {
+      queue.addEmbed.mockRejectedValue(new Error('redis'));
+
+      await expect(upload([marked()])).rejects.toThrow('redis');
+
+      expect(prisma.subtitleTranslation.deleteMany).toHaveBeenCalledWith({
+        where: { id: 9 },
+      });
+      await expect(uploadedCopy()).rejects.toThrow();
+    });
+
+    it('refuses the whole upload as busy when another translation won the race', async () => {
+      prisma.subtitleTranslation.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValue(1);
+
+      expect(await key(upload([marked()]))).toBe(
+        ERROR_KEYS.SUBTITLE_TRANSLATION_BUSY,
+      );
+      expect(prisma.subtitleEmbed.delete).toHaveBeenCalledWith({
+        where: { id: 5 },
+      });
+      expect(queue.addEmbed).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing without translateToTag, even with a translation in flight', async () => {
+      prisma.subtitleTranslation.count.mockResolvedValue(1);
+
+      await upload([input()]);
+
+      expect(prisma.subtitleTranslation.create).not.toHaveBeenCalled();
+      expect(queue.addEmbed).toHaveBeenCalledTimes(1);
     });
   });
 });

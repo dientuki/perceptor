@@ -29,6 +29,8 @@ import { SubtitleEmbedModule } from './subtitle-embed/subtitle-embed.module';
 import { SubtitleSearchModule } from './subtitle-search/subtitle-search.module';
 import { SubtitleUploadModule } from './subtitle-upload/subtitle-upload.module';
 import { SubtitleProvidersModule } from './subtitle-providers/subtitle-providers.module';
+import { LlmModule } from './llm/llm.module';
+import { SubtitleTranslationModule } from './subtitle-translation/subtitle-translation.module';
 import { LibraryProbeModule } from './library-probe/library-probe.module';
 import { LibraryTagsModule } from './library-tags/library-tags.module';
 import { ShowTrackLanguagesModule } from './show-track-languages/show-track-languages.module';
@@ -94,6 +96,9 @@ import { formatGraphQLError } from './i18n/graphql-error.formatter';
     // Spec 146, T004
     MusicCleanModule,
     MusicDevicesModule,
+    // Spec 105, T002
+    LlmModule,
+    SubtitleTranslationModule,
   ],
   providers: [AppResolver, { provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
