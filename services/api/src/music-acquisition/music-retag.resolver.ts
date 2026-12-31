@@ -20,6 +20,7 @@ import {
   MusicAlbumRetag,
   MusicRetagItemDetails,
 } from './entities/music-album-retag.entity';
+import { MusicFileCoverInput } from './dto/music-file-cover.input';
 
 const requireService = (principal: AuthPrincipal) => {
   if (principal.type !== 'service') {
@@ -103,10 +104,19 @@ export class MusicRetagResolver {
         '`renamedTo` is the relative path the file holds when the item finished: the new one after a\nrename, null when the name was kept (173 REQ-11).',
     })
     renamedTo: string | null | undefined,
+    // Spec 182, REQ-3 NFR-3
+    @Args('cover', { type: () => MusicFileCoverInput, nullable: true })
+    cover: MusicFileCoverInput | null | undefined,
     @CurrentUser() principal: AuthPrincipal,
   ): Promise<boolean> {
     requireService(principal);
-    return this.retags.finished(id, outcome, reasonKey ?? null, renamedTo ?? null);
+    return this.retags.finished(
+      id,
+      outcome,
+      reasonKey ?? null,
+      renamedTo ?? null,
+      cover ?? null,
+    );
   }
 
   // Spec 144, REQ-19 NFR-8

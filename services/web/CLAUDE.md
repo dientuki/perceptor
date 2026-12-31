@@ -1286,6 +1286,13 @@ The album page's owner column has `RetagAlbumButton` (modal: ordered genre edito
 The modal autocompletes from a native `<datalist>` (the artist's and the library's genres) and offers
 the artist's genres, its own plus its albums', as one-click chips.
 
+## One cover per album (`182-music-album-one-cover`)
+
+- `components/music/AlbumCoverMismatch.tsx` renders `MusicAlbum.coverMismatch` on the album page; its button is `retagMusicAlbum`,
+  offered only when `fixable`. An adopted track is marked as one Perceptor will not change.
+- `components/settings/MusicCoverCheckBlock.tsx` (Settings → Música) starts the administrator's check and refreshes every 4 s while it
+  is in flight. It shows no count of mixed albums.
+
 ## Music discography refresh and calendar albums (`145-music-discography-refresh`)
 
 `components/music/RefreshDiscographyButton.tsx` sits in the artist page's follower-only actions.

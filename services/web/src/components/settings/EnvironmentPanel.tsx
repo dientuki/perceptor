@@ -58,6 +58,13 @@ export default function EnvironmentPanel({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
+        <Label>{t("versionLabel")}</Label>
+        <p className="text-gray-700 dark:text-gray-300">
+          {environment.perceptorVersion ?? EM_DASH}
+        </p>
+      </div>
+
+      <div className="space-y-2">
         <Label>{t("routingModeLabel")}</Label>
         <div>
           <Badge color={useTraefik ? "success" : "light"}>

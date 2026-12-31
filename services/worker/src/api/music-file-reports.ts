@@ -1,6 +1,7 @@
 import type { MusicFileTags } from '../music/write-tags';
 import { deliverReport } from './deliver-report';
 import { fetchGraphQL } from './graphql-client';
+import type { MusicFileCover } from './music-file-cover';
 
 export interface MusicFileDetails {
   id: number;
@@ -72,19 +73,20 @@ export function musicFileStarted(id: number): Promise<boolean> {
 
 export type MusicLoudnessOutcome = 'WRITTEN' | 'SILENT' | 'FAILED';
 
-// Spec 128, REQ-2 REQ-10 NFR-5; Spec 178, REQ-6
+// Spec 128, REQ-2 REQ-10 NFR-5; Spec 178, REQ-6; Spec 182, REQ-3
 export function musicTrackFiled(
   id: number,
   relativePath: string,
   adopted: boolean,
   loudness: MusicLoudnessOutcome | null,
+  cover: MusicFileCover | null,
 ): Promise<boolean> {
   return deliverReport(`musicTrackFiled(${id})`, async () => {
     const data = await fetchGraphQL<{ musicTrackFiled: boolean }>(
-      `mutation ($id: Int!, $relativePath: String!, $adopted: Boolean!, $loudness: MusicLoudnessOutcome) {
-        musicTrackFiled(id: $id, relativePath: $relativePath, adopted: $adopted, loudness: $loudness)
+      `mutation ($id: Int!, $relativePath: String!, $adopted: Boolean!, $loudness: MusicLoudnessOutcome, $cover: MusicFileCoverInput) {
+        musicTrackFiled(id: $id, relativePath: $relativePath, adopted: $adopted, loudness: $loudness, cover: $cover)
       }`,
-      { id, relativePath, adopted, loudness },
+      { id, relativePath, adopted, loudness, cover },
     );
     return data.musicTrackFiled;
   });

@@ -368,7 +368,8 @@
       "track_artists_count": "Choose between 1 and 10 artists.",
       "track_artist_invalid": "The list has an invalid artist; refresh the page.",
       "artist_not_found": "That artist is no longer in Perceptor; choose another.",
-      "track_artist_duplicate": "That artist is already in the list."
+      "track_artist_duplicate": "That artist is already in the list.",
+      "cover_check_running": "The library covers are already being checked."
     },
     "settings": {
       "path_devices_overlap": "The devices folder cannot be inside the library or contain it.",
@@ -1113,6 +1114,7 @@
         "failuresTitle": "Files with problems",
         "failureGeneric": "The file could not be migrated."
       },
+      "versionLabel": "Perceptor version",
       "ytDlpLabel": "yt-dlp",
       "ytDlpUnknown": "—"
     },
@@ -1347,7 +1349,22 @@
       "phoneSyncLabel": "Phone sync",
       "phoneSyncHint": "Lets each user send music to their Android phone with Syncthing. Turning it off pauses every linked phone.",
       "phoneSyncInternetLabel": "Sync away from home through third-party servers",
-      "phoneSyncInternetHint": "Off by default. On, Syncthing uses the community's discovery and relay servers and NAT traversal. Off, phones only sync where they reach the server directly (at home or over a VPN)."
+      "phoneSyncInternetHint": "Off by default. On, Syncthing uses the community's discovery and relay servers and NAT traversal. Off, phones only sync where they reach the server directly (at home or over a VPN).",
+      "coverCheck": {
+        "label": "Cover check",
+        "description": "Reads the cover embedded in every music file of the library, without changing any. Albums with different covers are flagged on their own page.",
+        "start": "Check library covers",
+        "starting": "Starting…",
+        "queued": "Queued",
+        "running": "Checking {processed} of {total} files",
+        "completed": "Finished",
+        "startedAt": "Started: {date}",
+        "finishedAt": "Finished: {date}",
+        "counts": {
+          "missing": "Not found: {count}",
+          "failed": "Failed: {count}"
+        }
+      }
     },
     "translation": {
       "title": "Subtitle translation",
@@ -2446,6 +2463,14 @@
       "resetConfirm": "Go back to the catalog title and artists?",
       "save": "Save",
       "cancel": "Cancel"
+    },
+    "coverMismatch": {
+      "title": "The files of this album do not all carry the same cover",
+      "tracks": "Tracks with a different cover:",
+      "adopted": "Your own file",
+      "adoptedNote": "{count, plural, one {Perceptor will not change your own file.} other {Perceptor will not change your own files.}}",
+      "fix": "Use the same cover",
+      "fixing": "Starting…"
     }
   }
 }

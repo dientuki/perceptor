@@ -23,6 +23,7 @@ import MediaManagerPanel from "@/components/settings/MediaManagerPanel";
 import MediaServerFields from "@/components/settings/MediaServerFields";
 import MusicArtworkPanel from "@/components/settings/MusicArtworkPanel";
 import MusicCatalogsPanel from "@/components/settings/MusicCatalogsPanel";
+import MusicCoverCheckBlock from "@/components/settings/MusicCoverCheckBlock";
 import MusicCoverReworkBlock from "@/components/settings/MusicCoverReworkBlock";
 import MusicFormatPanel from "@/components/settings/MusicFormatPanel";
 import MusicLibraryPanel from "@/components/settings/MusicLibraryPanel";
@@ -44,7 +45,7 @@ import type {
   MediaServerIndexStatus,
   MediaServerOption,
 } from "@/types/media-server";
-import type { MusicCoverRework } from "@/types/music";
+import type { MusicCoverCheck, MusicCoverRework } from "@/types/music";
 import type { TorrentGroup } from "@/types/preferences";
 import type { ScheduledTask } from "@/types/scheduler";
 import type { Setting } from "@/types/settings";
@@ -69,6 +70,7 @@ interface SettingsFormProps {
   libraryTagMigration: LibraryTagMigration | null;
   youtubeCookies: YoutubeCookiesStatus;
   musicCoverRework: MusicCoverRework | null;
+  musicCoverCheck: MusicCoverCheck | null;
 }
 
 const TABS = [
@@ -102,6 +104,7 @@ export default function SettingsForm({
   libraryTagMigration,
   youtubeCookies,
   musicCoverRework,
+  musicCoverCheck,
 }: SettingsFormProps) {
   const t = useTranslations("settings.form");
   const tTabs = useTranslations("settings.tabs");
@@ -375,6 +378,17 @@ export default function SettingsForm({
         }
       >
         <MusicCoverReworkBlock rework={musicCoverRework} />
+      </div>
+
+      {/* Spec 182, REQ-7 */}
+      <div
+        className={
+          activeTab === "music"
+            ? "mt-6 border-t border-gray-200 pt-6 dark:border-gray-800"
+            : "hidden"
+        }
+      >
+        <MusicCoverCheckBlock check={musicCoverCheck} />
       </div>
     </div>
   );

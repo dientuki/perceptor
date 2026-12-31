@@ -126,6 +126,21 @@ export async function extractEmbeddedCover(
   }
 }
 
+// Spec 182, REQ-3 NFR-3
+export async function readCoverFingerprint(
+  path: string,
+  signal: AbortSignal,
+): Promise<{ sha256: string | null }> {
+  const container = musicTagContainer(path);
+  const answer = JSON.parse(
+    await runCoverScript({ op: 'fingerprint', path, container }, path, signal),
+  ) as { sha256?: unknown };
+  const { sha256 } = answer;
+  if (sha256 === null) return { sha256 };
+  if (typeof sha256 === 'string' && /^[0-9a-f]{64}$/.test(sha256)) return { sha256 };
+  throw new Error(`music cover: unrecognised fingerprint ${JSON.stringify(sha256)} for ${path}`);
+}
+
 // Spec 128, REQ-9
 export async function releaseMusicCover(cover: PreparedCover | null): Promise<void> {
   if (cover?.temporary) {

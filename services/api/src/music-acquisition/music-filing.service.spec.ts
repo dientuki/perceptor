@@ -651,6 +651,89 @@ describe('MusicFilingService', () => {
     );
   });
 
+  // Spec 182, REQ-1 REQ-2 REQ-3: a filing that leaves the album mixed and marks nothing leaves it
+  // mixed for ever, and a mark on anything else rewrites every file of a sound album.
+  describe('cover fingerprint', () => {
+    const A = 'a'.repeat(64);
+    const B = 'b'.repeat(64);
+    const album = () => h.prisma.rows('musicAlbum', { id: h.album.id })[0];
+    const filedWith = async (
+      index: number,
+      cover: { sha256: string | null } | null,
+      adopted = false,
+    ) => {
+      const id = await converted(index);
+      await filing.details(id);
+      await filing.filed(id, libraryFile(index + 1), adopted, null, cover);
+      return id;
+    };
+
+    it('marks the album owed a retag for its earliest owner when a filing differs', async () => {
+      h.prisma.seed('userMusicAlbum', {
+        albumId: h.album.id,
+        userId: 'user-later',
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await filedWith(0, { sha256: A });
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        coverSha256: A,
+        coverReadAt: expect.any(Date),
+      });
+      expect(album().retagOwedAt).toBeNull();
+
+      await filedWith(1, { sha256: B });
+
+      expect(album()).toMatchObject({
+        retagOwedAt: expect.any(Date),
+        retagOwedById: OWNER,
+      });
+    });
+
+    it('marks nothing for an equal picture', async () => {
+      await filedWith(0, { sha256: A });
+      await filedWith(1, { sha256: A });
+
+      expect(album().retagOwedAt).toBeNull();
+    });
+
+    it('marks nothing for an adopted file, and still stores its picture', async () => {
+      await filedWith(0, { sha256: A });
+      await filedWith(1, { sha256: B }, true);
+
+      expect(h.track(h.tracks[1].id).coverSha256).toBe(B);
+      expect(album().retagOwedAt).toBeNull();
+    });
+
+    it('marks nothing for a filing with no cover report', async () => {
+      await filedWith(0, { sha256: A });
+      await filedWith(1, null);
+
+      expect(h.track(h.tracks[1].id)).toMatchObject({
+        coverSha256: null,
+        coverReadAt: null,
+      });
+      expect(album().retagOwedAt).toBeNull();
+    });
+
+    it('marks nothing when the siblings were never read', async () => {
+      await filedWith(0, null);
+      await filedWith(1, { sha256: B });
+
+      expect(album().retagOwedAt).toBeNull();
+    });
+
+    it('marks nothing on a repeated report', async () => {
+      await filedWith(0, { sha256: A });
+      const id = await filedWith(1, { sha256: A });
+      h.tracks[0].coverSha256 = B;
+
+      await filing.filed(id, libraryFile(2), false, null, { sha256: B });
+
+      expect(h.track(h.tracks[1].id).coverSha256).toBe(A);
+      expect(album().retagOwedAt).toBeNull();
+    });
+  });
+
   // Spec 178, REQ-6 REQ-7 REQ-12: a lost outcome or a lost mark leaves an album with no album gain
   // for ever, and an outcome kept on an adopted file gets that file measured and written.
   describe('loudness', () => {
@@ -723,6 +806,7 @@ describe('MusicFilingService', () => {
         libraryFile(1),
         false,
         'FAILED',
+        null,
       );
 
       expect(h.track(h.tracks[0].id).loudness).toBe('FAILED');
@@ -880,7 +964,7 @@ describe('MusicFilingService', () => {
       const calls: (() => Promise<unknown>)[] = [
         () => resolver.musicFileDetails(user, 1),
         () => resolver.musicFileStarted(user, 1),
-        () => resolver.musicTrackFiled(user, 1, 'a.opus', false, null),
+        () => resolver.musicTrackFiled(user, 1, 'a.opus', false, null, null),
         () =>
           resolver.musicFileFailed(user, 1, ERROR_KEYS.MUSIC_FILE_FAILED, true),
       ];

@@ -820,12 +820,24 @@ non-recursive `mkdir` (`EEXIST` tolerated, re-checked with `lstat` + `realpath`)
 removes a parent. `moveParent: false` keeps the same-parent check unchanged.
 
 Since `153`, a `coverOnly` item writes only the front cover (`music_tag.py`'s `coverOnly` mode keeps
-every other frame, comment, atom and non-front picture). The picture is chosen by `chooseCover`: the
-embedded front cover (`music_cover.py extract`) when its shorter side reaches `coverSize`, else the
-path `stageMusicRetagCover` returns, else the embedded one at any size, else `NO_COVER` with nothing
-written. A picture that exists but cannot be read or prepared is `FAILED`, never `NO_COVER`.
+every other frame, comment, atom and non-front picture). The picture is chosen by `chooseCover`, one
+per album (`153` 0.2.0): `coverCopyFrom`'s embedded front cover as it is, with no `prepareMusicCover`;
+else the largest embedded one among `coverCandidates` (longest shorter side, the first on a tie) when
+it reaches `coverSize`, else the path `stageMusicRetagCover` returns, else that largest one at any
+size, else `NO_COVER` with nothing written. A copy or candidate that cannot be read is logged and
+skipped; with no readable candidate the item's own file is used. An unreadable picture in the item's
+own file, or one that cannot be prepared, is `FAILED`, never `NO_COVER`.
 `music/run-python.ts` is the shared spawn helper of both Python scripts. Pillow comes from Alpine's
 `py3-pillow`, not pip.
+
+## Cover fingerprint and library check (`182-music-album-one-cover`)
+
+- `python/music_cover.py`'s `fingerprint` hashes what `front_cover()` returns, without decoding it; `readCoverFingerprint` in
+  `music/cover.ts` throws on a file it cannot read.
+- `music-file` and `music-retag` read it after the file is in place and report `cover`; a failed read sends `null` and never changes the
+  job's outcome.
+- `music-cover-check` (`jobs/music-cover-check.job.ts`, on `music-convert`) claims one item, reads one file and reports `READ`,
+  `MISSING` or `FAILED`. It writes nothing. `api` sets its low priority.
 
 ## Music loudness gain (`178-music-r128-gain`)
 

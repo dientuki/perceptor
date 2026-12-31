@@ -261,6 +261,26 @@ describe('MusicCleanService', () => {
       },
     );
 
+    // Spec 182, REQ-3
+    it.each(['DELETED', 'MISSING'] as const)(
+      'forgets the cover of a %s track',
+      async (outcome) => {
+        const [track] = h.tracks;
+        Object.assign(track, {
+          coverSha256: 'a'.repeat(64),
+          coverReadAt: new Date(),
+        });
+        await start([track.id]);
+
+        await cleans.finished(items()[0].id, outcome, null);
+
+        expect(h.track(track.id)).toMatchObject({
+          coverSha256: null,
+          coverReadAt: null,
+        });
+      },
+    );
+
     it('reads MISSING even with an older discarded row still holding a path', async () => {
       const [track] = h.tracks;
       filedRow(track.id).discardedAt = new Date();

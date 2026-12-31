@@ -52,6 +52,8 @@ RUN node -e "require('@prisma/client')"
 # ==========================================
 FROM base AS prod
 ENV NODE_ENV=production
+ARG PERCEPTOR_VERSION=dev
+ENV PERCEPTOR_VERSION=$PERCEPTOR_VERSION
 
 # Non-root user, for security
 RUN addgroup --system --gid 1001 nestjs && \

@@ -35,6 +35,7 @@ import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { MusicCleanService } from '@/music-clean/music-clean.service';
+import { MusicCoverCheckService } from '@/music-acquisition/music-cover-check.service';
 import { MusicAlbumGainService } from '@/music-acquisition/music-album-gain.service';
 import { MusicDeviceRebuildService } from '@/music-devices/music-device-rebuild.service';
 import { SubtitleSearchRequestService } from '@/subtitle-search/subtitle-search-request.service';
@@ -97,6 +98,8 @@ export class ProcessJobsService {
     private readonly musicDeviceRebuild: MusicDeviceRebuildService,
     // Spec 105, NFR-2
     private readonly subtitleTranslations: SubtitleTranslationDriver,
+    // Spec 182, NFR-5
+    private readonly musicCoverCheck: MusicCoverCheckService,
   ) {}
 
   async getEncodeJobDetails(id: number): Promise<EncodeJobDetails> {
@@ -770,6 +773,16 @@ export class ProcessJobsService {
     } catch (err) {
       console.error(
         '[reconcileOrphanedEncodes] failed to reconcile music cleans:',
+        err,
+      );
+    }
+
+    // Spec 182, NFR-5
+    try {
+      await this.musicCoverCheck.reconcileOrphans();
+    } catch (err) {
+      console.error(
+        '[reconcileOrphanedEncodes] failed to reconcile music cover checks:',
         err,
       );
     }

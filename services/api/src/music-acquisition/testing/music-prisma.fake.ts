@@ -104,6 +104,9 @@ const DEFAULTS: Record<string, Row> = {
     fileAdopted: false,
     // Spec 178, Data Model Changes
     loudness: null,
+    // Spec 182, REQ-3
+    coverSha256: null,
+    coverReadAt: null,
   },
   musicAlbum: {
     status: 'MISSING',
@@ -188,6 +191,13 @@ const DEFAULTS: Record<string, Row> = {
     startedAt: null,
     finishedAt: null,
   },
+  // Spec 182, T003
+  musicCoverCheck: {
+    status: 'QUEUED',
+    total: 0,
+    finishedAt: null,
+  },
+  musicCoverCheckItem: { outcome: null, startedAt: null, orphanCount: 0 },
   // Spec 146, T003
   musicAlbumClean: {
     status: 'QUEUED',
@@ -260,6 +270,9 @@ const MODELS = [
   'musicAlbumRetagItem',
   // Spec 153, T007
   'musicCoverRework',
+  // Spec 182, T003
+  'musicCoverCheck',
+  'musicCoverCheckItem',
   // Spec 178, T004
   'musicAlbumGain',
   // Spec 146, T003
@@ -538,6 +551,14 @@ export class MusicPrismaFake {
         (source) => {
           source.musicTorrentId = null;
         },
+      );
+    }
+    // Spec 182, T003
+    if (model === 'musicCoverCheck' && rows.length > 0) {
+      const ids = rows.map((row) => row.id);
+      this.remove(
+        'musicCoverCheckItem',
+        this.rows('musicCoverCheckItem', { checkId: { in: ids } }),
       );
     }
     // Spec 168, T003

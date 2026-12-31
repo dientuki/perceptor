@@ -254,6 +254,20 @@ export interface MusicCoverRework {
   finishedAt: string | null;
 }
 
+// Spec 182, REQ-7
+export type MusicCoverCheckStatus = "QUEUED" | "RUNNING" | "COMPLETED";
+
+export interface MusicCoverCheck {
+  id: number;
+  status: MusicCoverCheckStatus;
+  total: number;
+  processed: number;
+  missing: number;
+  failed: number;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
 // Spec 146, REQ-9
 export type MusicAlbumCleanStatus = "QUEUED" | "RUNNING" | "COMPLETED";
 
@@ -282,6 +296,21 @@ export interface MusicAlbumClean {
   switched: boolean;
   startedAt: string;
   finishedAt: string | null;
+}
+
+// Spec 182, REQ-4 REQ-6
+export interface MusicAlbumCoverMismatchTrack {
+  trackId: number;
+  discNumber: number;
+  position: number;
+  title: string;
+  adopted: boolean;
+}
+
+export interface MusicAlbumCoverMismatch {
+  tracks: MusicAlbumCoverMismatchTrack[];
+  // Spec 182, REQ-5
+  fixable: boolean;
 }
 
 export interface MusicAlbum extends MusicAlbumSummary {
@@ -322,6 +351,8 @@ export interface MusicAlbum extends MusicAlbumSummary {
   catalogTitle: string;
   titleEdited: boolean;
   lastRetag: MusicAlbumRetag | null;
+  // Spec 182, REQ-4
+  coverMismatch: MusicAlbumCoverMismatch | null;
   // Spec 146, REQ-1 REQ-9
   cleanableTrackCount: number;
   // Spec 147, REQ-7
