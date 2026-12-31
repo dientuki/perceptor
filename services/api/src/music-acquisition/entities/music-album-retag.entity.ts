@@ -200,4 +200,19 @@ export class MusicRetagItemDetails {
       "The track's new path relative to `outputRoot`, same folder and extension, or null to keep the\nname (173 REQ-11). The worker renames after the tags are written.",
   })
   renameTo: string | null;
+
+  // Spec 153, REQ-14
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Cover-only items: path, relative to outputRoot, of a file of the album this same run already\nrewrote. Its embedded picture is written as it is (REQ-14). Null for the first file of the run\nand for any item that is not cover-only.',
+  })
+  coverCopyFrom: string | null;
+
+  // Spec 153, REQ-14
+  @Field(() => [String], {
+    description:
+      'Cover-only items: paths, relative to outputRoot, of every file of the album Perceptor filed, this\none included, by disc and position. The worker takes the largest embedded picture among them when\nit has nothing to copy (REQ-14). Empty for an item that is not cover-only.',
+  })
+  coverCandidates: string[];
 }

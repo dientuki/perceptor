@@ -1,8 +1,8 @@
 ---
 title: Music Cover Quality and Library Cover Rework — api slice
 service: api
-last_updated: 2026-12-10
-status: Implemented         # Draft | Approved | Implemented
+last_updated: 2026-12-31
+status: Implemented              # Draft | Approved | Implemented
 ---
 
 # PLAN: Music Cover Quality and Library Cover Rework — `api` (`api/plan.md`)
@@ -198,3 +198,67 @@ bin/comments api
 ```
 
 All green, and the `schema.gql` diff contains exactly the spec's delta and nothing else.
+
+## Amendments 0.2.0
+
+### Scope
+
+This slice adds `coverCopyFrom` and `coverCandidates` to `MusicRetagItemDetails` (spec § Amendments 0.2.0) and fills them for cover-only
+items. It does not open, measure or copy any picture: the worker does. No migration, no new operation, no change to a full retag. Writes are confined to `services/api/` and
+this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/music-acquisition/entities/music-album-retag.entity.ts` | Modified | `coverCopyFrom: string \| null` and `coverCandidates: string[]` on `MusicRetagItemDetails`, with the spec's descriptions |
+| `src/music-acquisition/music-retag.service.ts` | Modified | `claim()` fills both through private methods |
+| `src/music-acquisition/music-retag.service.spec.ts` | Modified | Cases below |
+| `src/schema.gql` | Regenerated | Only the two new fields |
+
+### Existing code to reuse
+
+- `claim()` already loads the item, with its `retagId`, and the run's `coverOnly`. No second load.
+- Item ids follow disc and position (`createItems()`), so the lowest id is the first file.
+- `src/music-acquisition/testing/music-prisma.fake.ts` backs the spec. Prefer two plain queries (settled items, then their tracks) over a
+  nested relation filter the fake may not support.
+
+### Steps
+
+1. Add the nullable `String` and the non-null `[String!]!` fields to the entity, with a `// Spec 153, REQ-14` locator.
+2. Add a private method that takes the `retagId` and returns the `filePath` of the lowest-id item of that run with outcome `RETAGGED`
+   whose track still has a `filePath` and is not adopted; else null.
+3. Add a second one that takes the `albumId` and returns the `filePath` of every track with a `filePath` that is not adopted, ordered by
+   disc and position: the same tracks `createItems()` makes items for.
+4. In `claim()`, call both only when `run.coverOnly`; otherwise send null and an empty list.
+
+### Contract obligations
+
+- `schema.gql` gains exactly `coverCopyFrom: String` and `coverCandidates: [String!]!` on `MusicRetagItemDetails`.
+- Every path is relative to `outputRoot`, like `relativePath`.
+- No new error. The orchestrator updates `docs/spec/graphql-contract.md`; this slice does not.
+
+### Tests
+
+`src/music-acquisition/music-retag.service.spec.ts`, in `describe('cover-only retag')`. Owed: a wrong source gives a mixed album with no
+error.
+
+- The first claim of a run gets null.
+- After the first item ends `RETAGGED`, the second and the third claim both get the first file's path.
+- `FAILED`, `MISSING` and `NO_COVER` items are skipped: the next `RETAGGED` one is the source, or null when there is none.
+- A `RETAGGED` item of an earlier run of the same album is not used.
+- A full retag gets null and an empty list even after an item ended `RETAGGED`.
+- Candidates hold every filed track by disc and position, the claimed one included, and never an adopted one, one with no file or one of
+  another album. They are sent also when `coverCopyFrom` is set.
+
+Fault injection: ordering by descending id, dropping the `retagId` filter, or dropping the adopted filter must fail a case.
+
+### Done when
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/comments api
+```
+
+All pass, and the `schema.gql` diff shows only the two new fields.

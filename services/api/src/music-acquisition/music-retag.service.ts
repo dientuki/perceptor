@@ -512,6 +512,13 @@ export class MusicRetagService {
     const coverPath = run.coverOnly
       ? null
       : await this.stageAlbumCover(album, coverSize);
+    // Spec 153, REQ-14
+    const coverCopyFrom = run.coverOnly
+      ? await this.coverCopySource(item.retagId)
+      : null;
+    const coverCandidates = run.coverOnly
+      ? await this.coverCandidatePaths(album.id)
+      : [];
 
     return {
       id,
@@ -529,7 +536,39 @@ export class MusicRetagService {
       coverQuality,
       coverOnly: run.coverOnly,
       renameTo,
+      coverCopyFrom,
+      coverCandidates,
     };
+  }
+
+  // Spec 153, REQ-14
+  private async coverCopySource(retagId: number): Promise<string | null> {
+    const done = await this.prisma.musicAlbumRetagItem.findMany({
+      where: { retagId, outcome: 'RETAGGED' },
+      select: { trackId: true },
+      orderBy: { id: 'asc' },
+    });
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: {
+        id: { in: done.map((item) => item.trackId) },
+        filePath: { not: null },
+        fileAdopted: false,
+      },
+      select: { id: true, filePath: true },
+    });
+    const pathOf = new Map(tracks.map((track) => [track.id, track.filePath]));
+    const source = done.find((item) => pathOf.has(item.trackId));
+    return source ? pathOf.get(source.trackId)! : null;
+  }
+
+  // Spec 153, REQ-14
+  private async coverCandidatePaths(albumId: number): Promise<string[]> {
+    const tracks = await this.prisma.musicTrack.findMany({
+      where: { albumId, filePath: { not: null }, fileAdopted: false },
+      select: { filePath: true },
+      orderBy: [{ discNumber: 'asc' }, { position: 'asc' }],
+    });
+    return tracks.map((track) => track.filePath!);
   }
 
   // Spec 173, REQ-11

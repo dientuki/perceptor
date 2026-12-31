@@ -1564,6 +1564,10 @@ Two pure files build the tag values:
   `RUNNING`. An in-memory flag holds completion only while `start` is still creating retags.
 - A cover-only claim returns `coverPath: null` and stages nothing; the worker asks with
   `stageMusicRetagCover`, which returns null on a fetch failure.
+- Since `153` 0.2.0 a cover-only claim also names the files the worker may take the picture from:
+  `coverCandidates` (every filed, non-adopted track of the album, by disc and position) and
+  `coverCopyFrom`, the file of the lowest-id item of the same run that ended `RETAGGED` (null for the
+  first one). `api` opens neither; a full retag gets null and an empty list.
 - `music_cover_quality` (int 1–100, default 75) reaches the worker as `coverQuality`.
 
 ## Music discography refresh (`145-music-discography-refresh`)

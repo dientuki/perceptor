@@ -23,6 +23,13 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-31: `153-music-cover-quality-rework` 0.2.0, one picture per album (code done; AC-13, AC-14, AC-15 not verified)
+
+- `api`: no migration; `tsc` 0 errors; `jest`: 284 of 284 suites, 5177 of 5177 tests (Jest force-exited a worker that did not exit cleanly). `schema.gql` gained `MusicRetagItemDetails.coverCopyFrom` and `coverCandidates`; the same regeneration moved `EnvironmentInfo.perceptorVersion`, an earlier hand-placed drift, with no type change.
+- `worker`: `tsc` 0 errors; 98 files, 1886 tests passed and 1 skipped (`cover.spec.ts`'s M4A back-cover case, not new). The byte-equality cases ran in MP3, Ogg/Opus, FLAC and M4A.
+- `web`: `tsc` 0 errors, 1942 message keys in each catalog; nothing changed, `build` not run (dev stack up). `music` unchanged and not re-measured. `bin/comments` PASS (7904 locators).
+- No live pass: the user declined a rework that rewrites every cover of the dev library.
+
 ## 2026-12-26: `179-music-unlinked-credit-names` (all 5 ACs ticked, AC-5 on unit tests)
 
 - `api` only. No migration, no GraphQL change. `tsc` 0 errors; `jest`: 284 of 284 suites, 5166 of 5166 tests (12 new). An earlier full run beside `tsc` failed `romaji.spec.ts` on a 5 s hook timeout; alone, and in the second full run, it passed.

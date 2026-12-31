@@ -1003,6 +1003,20 @@ type MusicRetagItemDetails {
   name (173 REQ-11). The worker renames after the tags are written.
   """
   renameTo: String
+
+  """
+  Cover-only items: path, relative to outputRoot, of a file of the album this same run already
+  rewrote. Its embedded picture is written as it is (REQ-14). Null for the first file of the run
+  and for any item that is not cover-only.
+  """
+  coverCopyFrom: String
+
+  """
+  Cover-only items: paths, relative to outputRoot, of every file of the album Perceptor filed, this
+  one included, by disc and position. The worker takes the largest embedded picture among them when
+  it has nothing to copy (REQ-14). Empty for an item that is not cover-only.
+  """
+  coverCandidates: [String!]!
 }
 
 type MusicCoverRework {
@@ -2445,13 +2459,11 @@ type EnvironmentInfo {
   endpoints: [EnvironmentEndpoint!]!
   expectedUploadEndpoint: String
 
-  """
-  The release this api image was built from; 'dev' on a source build.
-  """
-  perceptorVersion: String!
-
   """Reported by the music service at boot; null until it has started once."""
   ytDlpVersion: String
+
+  """The release this api image was built from; 'dev' on a source build."""
+  perceptorVersion: String!
 }
 
 type CalendarEntry {

@@ -4,6 +4,9 @@
 // writer without the keep flags, which would strip provenance and cover art. For the cover-only
 // mode: fetching a catalog cover the file did not need, picking the wrong picture source, calling
 // an unreadable file "no cover", and rewriting tags or the file when there is no picture at all.
+// And the failures that leave one album with mixed or shrunk covers while every item reads
+// RETAGGED: preparing (re-encoding) the picture that should be copied, taking a smaller picture over
+// a larger one held by another file, and reading a candidate that is a link or outside the library.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,7 +44,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, chmod, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Job } from 'bullmq';
 import { handleMusicRetag } from './music-retag.job';
 import type { MusicRetagJob } from '../queue/types';
@@ -297,7 +300,7 @@ describe('handleMusicRetag, rename', () => {
   });
 });
 
-// Spec 153, REQ-6 REQ-7 NFR-2 NFR-4 NFR-6
+// Spec 153, REQ-6 REQ-7 REQ-14 NFR-2 NFR-4 NFR-6
 describe('handleMusicRetag, cover only', () => {
   const STAGED = '/downloads/.perceptor/music-cover/9.jpg';
   const PREPARED = '/tmp/prepared-cover.jpg';
@@ -420,5 +423,190 @@ describe('handleMusicRetag, cover only', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(h.cover.mock.calls[0]![3]).toBe(75);
+  });
+
+  describe('one picture per album', () => {
+    const FOLDER = dirname(RELATIVE);
+    const SECOND = `${FOLDER}/02 Second.flac`;
+    const THIRD = `${FOLDER}/03 Third.flac`;
+    const COPY = `${FOLDER}/00 Done.flac`;
+
+    let pictures: Map<string, [number, number] | 'throws'>;
+    let written: string[];
+
+    // Each extraction of a library file leaves its own temporary picture, named after the file.
+    async function library_(relative: string, picture: [number, number] | 'throws' | null) {
+      const path = join(library, relative);
+      if (relative !== RELATIVE) await writeFile(path, BYTES);
+      if (picture) pictures.set(path, picture);
+    }
+
+    const extractedFrom = () => h.extract.mock.calls.map((c) => c[1]);
+    const temporaryOf = (relative: string) => written.find((p) => p.endsWith(`${basename(relative)}.jpg`));
+    const used = () => h.tags.mock.calls[0]![0].coverPath as string;
+    const leftovers = () => written.filter((p) => existsSync(p));
+    const item = (over: Record<string, unknown>) => h.item.mockResolvedValue(details({ coverOnly: true, ...over }));
+
+    beforeEach(async () => {
+      pictures = new Map();
+      written = [];
+      h.extract.mockImplementation(async (_id: number, path: string) => {
+        const picture = pictures.get(path);
+        if (picture === 'throws') throw new Error('mutagen');
+        if (!picture) return null;
+        const out = join(dir, `${written.length}-${basename(path)}.jpg`);
+        await writeFile(out, path);
+        written.push(out);
+        return { path: out, temporary: true, width: picture[0], height: picture[1] };
+      });
+      h.cover.mockImplementation(async (_id: number, path: string) => ({ path: `${path}.prepared`, temporary: false }));
+      hashes(MD5_A, MD5_A);
+    });
+
+    it('copies the picture as it is, with no preparation and no staging', async () => {
+      await library_(COPY, [800, 800]);
+      await library_(RELATIVE, [1200, 1200]);
+      item({ coverCopyFrom: COPY, coverCandidates: [COPY, RELATIVE] });
+      await run();
+      expect(extractedFrom()).toEqual([join(library, COPY)]);
+      expect(used()).toBe(temporaryOf(COPY));
+      expect(h.cover).not.toHaveBeenCalled();
+      expect(h.stage).not.toHaveBeenCalled();
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(leftovers()).toEqual([]);
+    });
+
+    it.each([
+      ['holds no picture', () => library_(COPY, null), COPY],
+      ['cannot be read', () => library_(COPY, 'throws'), COPY],
+      ['is missing', async () => undefined, COPY],
+      [
+        'is a link',
+        async () => {
+          await writeFile(join(dir, 'outside.flac'), BYTES);
+          await symlink(join(dir, 'outside.flac'), join(library, COPY));
+          pictures.set(join(library, COPY), [900, 900]);
+        },
+        COPY,
+      ],
+      [
+        'is outside the library',
+        async () => {
+          await writeFile(join(dir, 'outside.flac'), BYTES);
+          pictures.set(join(dir, 'outside.flac'), [900, 900]);
+        },
+        '../outside.flac',
+      ],
+    ])('a copy source that %s is logged and the candidates decide', async (_label, arrange, copy) => {
+      await arrange();
+      await library_(RELATIVE, [600, 600]);
+      item({ coverCopyFrom: copy, coverCandidates: [RELATIVE] });
+      await run();
+      expect(used()).toBe(`${temporaryOf(RELATIVE)}.prepared`);
+      expect(console.warn).toHaveBeenCalled();
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(leftovers()).toEqual([]);
+    });
+
+    it('logs and ignores an unrecognised coverCopyFrom', async () => {
+      await library_(RELATIVE, [600, 600]);
+      item({ coverCopyFrom: 5, coverCandidates: [RELATIVE] });
+      await run();
+      expect(used()).toBe(`${temporaryOf(RELATIVE)}.prepared`);
+      expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('coverCopyFrom'));
+    });
+
+    it('a larger picture in a later file beats the small one of the item, and nothing is staged', async () => {
+      await library_(RELATIVE, [300, 300]);
+      await library_(SECOND, [1000, 1000]);
+      item({ coverCandidates: [RELATIVE, SECOND] });
+      await run();
+      expect(used()).toBe(`${temporaryOf(SECOND)}.prepared`);
+      expect(h.stage).not.toHaveBeenCalled();
+      expect(leftovers()).toEqual([]);
+    });
+
+    it('compares the shorter side, not the longer one', async () => {
+      await library_(RELATIVE, [3000, 510]);
+      await library_(SECOND, [700, 700]);
+      await library_(THIRD, [600, 2000]);
+      item({ coverCandidates: [RELATIVE, SECOND, THIRD] });
+      await run();
+      expect(used()).toBe(`${temporaryOf(SECOND)}.prepared`);
+      expect(leftovers()).toEqual([]);
+    });
+
+    it('keeps the first of two equal pictures', async () => {
+      await library_(SECOND, [700, 700]);
+      await library_(RELATIVE, [700, 700]);
+      item({ coverCandidates: [SECOND, RELATIVE] });
+      await run();
+      expect(used()).toBe(`${temporaryOf(SECOND)}.prepared`);
+      expect(leftovers()).toEqual([]);
+    });
+
+    it.each([
+      ['the staged cover when there is one', '/staged.jpg'],
+      ['the largest candidate when nothing is staged', null],
+    ])('with every candidate too small uses %s', async (_label, staged) => {
+      await library_(RELATIVE, [200, 200]);
+      await library_(SECOND, [400, 400]);
+      h.stage.mockResolvedValue(staged);
+      item({ coverCandidates: [RELATIVE, SECOND] });
+      await run();
+      expect(h.stage).toHaveBeenCalledWith(ID);
+      expect(used()).toBe(`${staged ?? temporaryOf(SECOND)}.prepared`);
+      expect(leftovers()).toEqual([]);
+    });
+
+    it('skips missing, unreadable, linked and outside candidates', async () => {
+      await writeFile(join(dir, 'outside.flac'), BYTES);
+      pictures.set(join(dir, 'outside.flac'), [2000, 2000]);
+      await symlink(join(dir, 'outside.flac'), join(library, THIRD));
+      pictures.set(join(library, THIRD), [2000, 2000]);
+      await library_(SECOND, 'throws');
+      await library_(RELATIVE, [600, 600]);
+      item({ coverCandidates: [`${FOLDER}/99 Gone.flac`, SECOND, THIRD, '../outside.flac', RELATIVE] });
+      await run();
+      expect(extractedFrom()).toEqual([join(library, SECOND), file]);
+      expect(used()).toBe(`${temporaryOf(RELATIVE)}.prepared`);
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(leftovers()).toEqual([]);
+    });
+
+    it.each([
+      ['missing', undefined],
+      ['malformed', 'Music/a.flac'],
+      ['empty', []],
+      ['without a usable path', ['../outside.flac', 3]],
+    ])("uses the item's own file when coverCandidates is %s", async (_label, coverCandidates) => {
+      await library_(RELATIVE, [600, 600]);
+      item({ coverCandidates });
+      await run();
+      expect(extractedFrom()).toEqual([file]);
+      expect(used()).toBe(`${temporaryOf(RELATIVE)}.prepared`);
+      expect(console.warn).toHaveBeenCalled();
+      expect(leftovers()).toEqual([]);
+    });
+
+    it("fails when the item's own picture cannot be read, releasing the others", async () => {
+      await library_(SECOND, [1000, 1000]);
+      await library_(RELATIVE, 'throws');
+      item({ coverCandidates: [SECOND, RELATIVE] });
+      await run();
+      expect(h.tags).not.toHaveBeenCalled();
+      expect(h.stage).not.toHaveBeenCalled();
+      expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed');
+      expect(leftovers()).toEqual([]);
+    });
+
+    it('ignores both fields for an item that is not cover-only', async () => {
+      await library_(COPY, [900, 900]);
+      h.item.mockResolvedValue(details({ coverCopyFrom: COPY, coverCandidates: [COPY] }));
+      await run();
+      expect(h.extract).not.toHaveBeenCalled();
+      expect(h.cover).toHaveBeenCalledWith(ID, null, 500, 60, expect.anything());
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    });
   });
 });

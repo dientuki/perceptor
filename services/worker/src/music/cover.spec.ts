@@ -1,13 +1,15 @@
 // The cover is the one part of a filed track nobody reads back: a source that
 // slips through unencoded, a quality that never reaches the encoder, an
 // off-centre or enlarged square, or a back cover picked up as the front one all
-// file the track as a success with no error anywhere. So this runs the real
+// file the track as a success with no error anywhere. A picture copied between
+// two tracks of an album that changes by one byte leaves the album mixed, just
+// as silently. So this runs the real
 // python/music_cover.py with the real Pillow and mutagen over real pictures and
 // real Opus, MP3, FLAC and M4A files. It needs python3, Pillow, mutagen and
 // ffmpeg, which the worker image has; elsewhere it is skipped with the reason
 // logged.
 
-// Spec 153, REQ-2 REQ-3 REQ-4 REQ-7 NFR-6 NFR-7; Spec 138, NFR-3
+// Spec 153, REQ-2 REQ-3 REQ-4 REQ-7 REQ-14 NFR-6 NFR-7; Spec 138, NFR-3
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -25,6 +27,7 @@ import {
   releaseMusicCover,
   type PreparedCover,
 } from './cover';
+import { writeMusicTags, type MusicFileTags } from './write-tags';
 
 function toolMissing(): string | null {
   const python = spawnSync('python3', ['-I', '-c', 'import mutagen, PIL']);
@@ -306,6 +309,28 @@ im.save(sys.argv[1], "JPEG", quality=95, exif=exif.tobytes())
 
       expect(cover).toMatchObject({ width: 320, height: 240, temporary: true });
       expect(await sha256(cover!.path)).toBe(await sha256(front));
+    });
+
+    it('keeps the same bytes through extract, cover-only write into another file and extract', async () => {
+      const own = join(dir, 'own.jpg');
+      jpeg(own, 200, 200, 80, '0,255,0');
+      const source = await embedded('copy-source', `3=${front}`);
+      const target = await embedded('copy-target', `3=${own}`);
+
+      const copied = await extractEmbeddedCover(1, source, signal());
+      expect(copied).not.toBeNull();
+      produced.push(copied!);
+      // A cover-only write ignores the tags.
+      await writeMusicTags(
+        { path: target, tags: { genres: [] } as unknown as MusicFileTags, coverPath: copied!.path, coverOnly: true },
+        signal(),
+      );
+      const written = await extractEmbeddedCover(1, target, signal());
+      expect(written).not.toBeNull();
+      produced.push(written!);
+
+      expect(await sha256(written!.path)).toBe(await sha256(copied!.path));
+      expect(await sha256(written!.path)).toBe(await sha256(front));
     });
 
     it('answers null for a file with no picture', async () => {

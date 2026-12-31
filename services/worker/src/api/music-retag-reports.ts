@@ -10,13 +10,15 @@ export interface MusicRetagItemDetails {
   coverSize: number;
   coverQuality: number;
   coverOnly: boolean;
+  coverCopyFrom?: string | null;
+  coverCandidates?: string[];
   renameTo?: string | null;
   tags: MusicFileTags;
 }
 
 export type MusicRetagOutcome = 'RETAGGED' | 'MISSING' | 'FAILED' | 'NO_COVER';
 
-// Spec 144, REQ-6 REQ-7; Spec 153, REQ-2 REQ-6
+// Spec 144, REQ-6 REQ-7; Spec 153, REQ-2 REQ-6 REQ-14
 export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
   return deliverReport(`musicRetagItem(${id})`, async () => {
     const data = await fetchGraphQL<{ musicRetagItem: MusicRetagItemDetails }>(
@@ -29,6 +31,8 @@ export function musicRetagItem(id: number): Promise<MusicRetagItemDetails> {
           coverSize
           coverQuality
           coverOnly
+          coverCopyFrom
+          coverCandidates
           renameTo
           tags {
             title

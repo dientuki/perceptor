@@ -1,8 +1,8 @@
 ---
 title: Music Cover Quality and Library Cover Rework — worker slice
 service: worker
-last_updated: 2026-12-10
-status: Implemented         # Draft | Approved | Implemented
+last_updated: 2026-12-31
+status: Implemented              # Draft | Approved | Implemented
 ---
 
 # PLAN: Music Cover Quality and Library Cover Rework — `worker` (`worker/plan.md`)
@@ -169,3 +169,84 @@ bin/comments worker
 ```
 
 All green inside the rebuilt image (`python3 -c "import PIL"` succeeds in the container).
+
+## Amendments 0.2.0
+
+### Scope
+
+This slice makes a cover-only item copy, byte for byte, the picture of the file `api` names in `coverCopyFrom` (spec § Amendments 0.2.0,
+REQ-14), and, when there is none to copy, take the largest picture among `coverCandidates`. `api` decides which files those are. The full retag, the filing, the Python scripts and the image are unchanged. Writes are confined
+to `services/worker/` and this directory.
+
+### Files
+
+| File | New / Modified | What changes |
+| :-- | :-- | :-- |
+| `src/api/music-retag-reports.ts` | Modified | `coverCopyFrom?: string \| null` and `coverCandidates?: string[]` on `MusicRetagItemDetails`, and in the query |
+| `src/jobs/music-retag.job.ts` | Modified | `chooseCover()` tries the copy first, then the largest candidate |
+| `src/jobs/music-retag.job.spec.ts` | Modified | Cases below, and the header comment |
+| `src/music/cover.spec.ts` | Modified | Byte-equality case with the real scripts |
+
+### Existing code to reuse
+
+- `extractEmbeddedCover()` (`src/music/cover.ts`) writes the embedded picture's bytes to a temporary file unchanged. Its result is a
+  `PreparedCover`, so it can be returned as the chosen cover as it is. It also returns `width` and `height`, which is all the measuring needs.
+- `retag()`'s `finally` already releases the chosen cover. `chooseCover()`'s own `finally` releases only the file's own embedded picture:
+  the copy must not go through it.
+- `isInsideRoot()` and the `lstat` regular-file check, as `retag()` does for the target path.
+
+### Steps
+
+1. Add both fields to the interface and to the GraphQL query.
+2. In `retag()`, for a cover-only item, read `details.coverCopyFrom`. A non-empty string is used. Null or absent means none, silently. Any
+   other value is logged and ignored, as `renameTo` is.
+3. In `chooseCover()`, before reading the file's own picture: when there is a copy path, check that it resolves inside `outputRoot` and is
+   a regular file and not a link, call `extractEmbeddedCover()` on it, and return that picture **without** `prepareMusicCover()`. No call to
+   `stageMusicRetagCover()`.
+4. When any of that fails, throws or finds no picture, log a warning naming the path and go on with step 5. It never fails the item.
+5. Replace "the file's own picture" by the album's largest: extract each candidate in order, with step 3's path checks, and keep only the
+   one with the longest shorter side, a tie keeping the earlier one. Release every other temporary picture as soon as it loses. A candidate
+   that is missing, refused or unreadable is logged and skipped. The item's own file is the exception: when reading its picture throws, the
+   item fails with `error.music.retag_failed`, as today.
+6. A missing or malformed `coverCandidates`, or one with no usable path, is logged and means the item's own file alone.
+7. The rest of the order is today's, on that picture: large enough, else `stageMusicRetagCover()`, else that picture at any size, else
+   `NO_COVER`. The existing `finally` releases it.
+8. Everything after the choice stays: `writeMusicTags` with `coverOnly: true` and the audio check before and after.
+
+### Contract obligations
+
+- Consumes `MusicRetagItemDetails.coverCopyFrom: String`, relative to `outputRoot`, null for the first file and for a full retag.
+- Consumes `MusicRetagItemDetails.coverCandidates: [String!]!`, relative to `outputRoot`, by disc and position, empty for a full retag.
+- No new error to handle. `error.music.download_gone` still means abandon.
+- The query fails against an `api` without the fields, so this slice is not run against an older `api`.
+
+### Tests
+
+`src/jobs/music-retag.job.spec.ts`, in `describe('handleMusicRetag, cover only')`. Owed: every failure here leaves a mixed album that reads
+`RETAGGED`.
+
+- With `coverCopyFrom`, the extraction reads that file, `writeMusicTags` gets the extracted picture's path, and neither `prepareMusicCover`
+  nor `stageMusicRetagCover` is called, even when the file's own picture is large enough. The temporary picture is removed afterwards.
+- A copy with no picture, one whose extraction throws, a missing file, a link and a path outside the library each log and go on
+  with the candidates.
+- With nothing to copy: a 300 px picture in the item's own file loses to a 1000 px one in a later candidate; the shorter side decides, not
+  the longer one; a tie keeps the first; `stageMusicRetagCover` is not called when the largest is big enough.
+- With every candidate too small, the staged cover is used; with none staged, the largest candidate is.
+- A missing or unreadable candidate is skipped; a missing `coverCandidates` uses the item's own file, so the existing cases keep passing.
+- No temporary picture is left behind in any of these cases.
+- An item that is not cover-only ignores both fields.
+
+`src/music/cover.spec.ts`, with the real Pillow and mutagen: for each of the four containers, a picture extracted from one file, written
+with `coverOnly` into another that held a different one, and extracted again has the same bytes.
+
+Fault injection: passing the copy through `prepareMusicCover()`, or keeping the first candidate instead of the largest, must fail a case.
+
+### Done when
+
+```bash
+bin/cli worker npx --no -- tsc --noEmit
+bin/npm worker run test
+bin/comments worker
+```
+
+All pass inside the worker image, with `cover.spec.ts` not skipped.

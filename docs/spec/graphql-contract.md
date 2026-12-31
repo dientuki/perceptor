@@ -4938,6 +4938,18 @@ type MusicRetagItemDetails {
   For a cover-only item `coverPath` is always null; the worker asks for one with
   `stageMusicRetagCover` only when it needs it (REQ-7)."""
   coverOnly: Boolean!
+  """
+  Cover-only items: path, relative to outputRoot, of a file of the album this same run already
+  rewrote. Its embedded picture is written as it is (REQ-14). Null for the first file of the run
+  and for any item that is not cover-only.
+  """
+  coverCopyFrom: String
+  """
+  Cover-only items: paths, relative to outputRoot, of every file of the album Perceptor filed, this
+  one included, by disc and position. The worker takes the largest embedded picture among them when
+  it has nothing to copy (REQ-14). Empty for an item that is not cover-only.
+  """
+  coverCandidates: [String!]!
 }
 
 type Query {
@@ -4963,12 +4975,22 @@ Cross-service rules not in the SDL:
   off).
 - `startMusicCoverRework` with no reworkable album finishes immediately as `COMPLETED` with every
   count 0.
-- REQ-7's order is applied by the worker, the only side that can read the embedded picture: in a
-  cover-only item it uses the embedded picture when its shorter side is at least `coverSize`, else
-  the path `stageMusicRetagCover` returns, else the embedded picture at any size, else reports
-  `NO_COVER`. It calls `stageMusicRetagCover` only when the embedded picture is missing or too
-  small. Decided 2026-12-10: on demand, never up front, so an already-large library makes no
-  external request (NFR-4).
+- The source picture of a cover-only item is chosen by the worker, the only side that can read an
+  embedded picture, in this order (`153` 0.2.0, REQ-14; one picture per album, the largest it holds):
+  1. `coverCopyFrom` is set: that file's picture, as it is, with no re-encode.
+  2. else the largest picture among `coverCandidates` (longest shorter side, the first on a tie),
+     when its shorter side is at least `coverSize`;
+  3. else the path `stageMusicRetagCover` returns;
+  4. else that largest candidate, at any size;
+  5. else `NO_COVER`.
+
+  It calls `stageMusicRetagCover` only at step 3. Decided 2026-12-10: on demand, never up front, so
+  an already-large library makes no external request (NFR-4).
+- A candidate that is missing or unreadable is skipped and logged. A `coverCopyFrom` that cannot be
+  read, or holds no picture, is logged and the worker goes on with step 2. A missing or unrecognised
+  `coverCandidates` means the item's own file alone, logged.
+- The worker's query names both fields, so `api` must be deployed before, or with, the `worker`: an
+  older `api` fails every retag.
 - `stageMusicRetagCover` reuses a cover already staged for the album (`138`'s tiers) when it is
   large enough, so the album's other items cost no further fetch; a fetch that fails returns
   null, never an error, and the worker goes on with REQ-7's next source. It is behind the
