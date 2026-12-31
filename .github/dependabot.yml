@@ -21,7 +21,13 @@ updates:
     # major bump broke `npm ci` twice (100dc74, c5bcfb9). Lift once both upstreams support it.
     # @apollo/server 6 peers graphql ^17 and @nestjs/apollo 14 peers @apollo/server ^5, so its
     # major (and @as-integrations/express5 2, which peers it) cannot install either.
+    # prisma 8 drops `prisma generate` and has no @prisma/client 8 to pair with; it is a migration
+    # of its own, not a bump. ts-loader 10 peers typescript >=7.1.2.
     ignore:
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "ts-loader"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "graphql"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@apollo/server"

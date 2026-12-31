@@ -116,8 +116,11 @@ export class SchedulerService implements OnModuleInit {
         continue;
       }
 
-      const job = new CronJob(cronExpression, () => {
-        void this.runTask(id, 'cron');
+      const job = CronJob.from({
+        cronTime: cronExpression,
+        onTick: () => {
+          void this.runTask(id, 'cron');
+        },
       });
       job.start();
       this.schedulerRegistry.addCronJob(id, job);
