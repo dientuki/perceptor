@@ -1,13 +1,16 @@
 // The cover is the one part of a filed track nobody reads back: a source that
 // slips through unencoded, a quality that never reaches the encoder, an
 // off-centre or enlarged square, or a back cover picked up as the front one all
-// file the track as a success with no error anywhere. So this runs the real
+// file the track as a success with no error anywhere. A picture copied between
+// two tracks of an album that changes by one byte leaves the album mixed, just
+// as silently. So this runs the real
 // python/music_cover.py with the real Pillow and mutagen over real pictures and
 // real Opus, MP3, FLAC and M4A files. It needs python3, Pillow, mutagen and
 // ffmpeg, which the worker image has; elsewhere it is skipped with the reason
-// logged.
+// logged. A fingerprint that depends on the container, or that reads a broken
+// file as "no picture", leaves albums reported mixed or retagged for nothing.
 
-// Spec 153, REQ-2 REQ-3 REQ-4 REQ-7 NFR-6 NFR-7; Spec 138, NFR-3
+// Spec 153, REQ-2 REQ-3 REQ-4 REQ-7 REQ-14 NFR-6 NFR-7; Spec 138, NFR-3; Spec 182, REQ-3 NFR-3 NFR-7
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -22,9 +25,11 @@ import {
   musicCoverQuality,
   musicCoverSize,
   prepareMusicCover,
+  readCoverFingerprint,
   releaseMusicCover,
   type PreparedCover,
 } from './cover';
+import { writeMusicTags, type MusicFileTags } from './write-tags';
 
 function toolMissing(): string | null {
   const python = spawnSync('python3', ['-I', '-c', 'import mutagen, PIL']);
@@ -308,6 +313,62 @@ im.save(sys.argv[1], "JPEG", quality=95, exif=exif.tobytes())
       expect(await sha256(cover!.path)).toBe(await sha256(front));
     });
 
+    it('keeps the same bytes through extract, cover-only write into another file and extract', async () => {
+      const own = join(dir, 'own.jpg');
+      jpeg(own, 200, 200, 80, '0,255,0');
+      const source = await embedded('copy-source', `3=${front}`);
+      const target = await embedded('copy-target', `3=${own}`);
+
+      const copied = await extractEmbeddedCover(1, source, signal());
+      expect(copied).not.toBeNull();
+      produced.push(copied!);
+      // A cover-only write ignores the tags.
+      await writeMusicTags(
+        { path: target, tags: { genres: [] } as unknown as MusicFileTags, coverPath: copied!.path, coverOnly: true },
+        signal(),
+      );
+      const written = await extractEmbeddedCover(1, target, signal());
+      expect(written).not.toBeNull();
+      produced.push(written!);
+
+      expect(await sha256(written!.path)).toBe(await sha256(copied!.path));
+      expect(await sha256(written!.path)).toBe(await sha256(front));
+    });
+
+    it('fingerprints the front cover bytes, not the back one', async () => {
+      const pictures = ext === 'm4a' ? [`3=${front}`, `4=${back}`] : [`4=${back}`, `3=${front}`];
+      const path = await embedded('fingerprint', ...pictures);
+      const before = await sha256(path);
+
+      expect(await readCoverFingerprint(path, signal())).toEqual({ sha256: await sha256(front) });
+      expect(await sha256(path)).toBe(before);
+    });
+
+    it('fingerprints a file with no picture as null', async () => {
+      expect(await readCoverFingerprint(plain, signal())).toEqual({ sha256: null });
+    });
+
+    it.skipIf(ext === 'm4a')('fingerprints a back cover alone as null', async () => {
+      const path = await embedded('fingerprint-back', `4=${back}`);
+
+      expect(await readCoverFingerprint(path, signal())).toEqual({ sha256: null });
+    });
+
+    it('fingerprints a picture that cannot be decoded', async () => {
+      const broken = join(dir, 'undecodable.jpg');
+      await writeFile(broken, 'not a picture');
+      const path = await embedded('fingerprint-broken', `3=${broken}`);
+
+      expect(await readCoverFingerprint(path, signal())).toEqual({ sha256: await sha256(broken) });
+    });
+
+    it('rejects a corrupt file instead of fingerprinting it as having no picture', async () => {
+      const path = join(dir, `corrupt.${ext}`);
+      await writeFile(path, 'this is not audio at all');
+
+      await expect(readCoverFingerprint(path, signal())).rejects.toThrow(/music cover: exit 1/);
+    });
+
     it('answers null for a file with no picture', async () => {
       expect(await extractEmbeddedCover(1, plain, signal())).toBeNull();
     });
@@ -325,6 +386,25 @@ im.save(sys.argv[1], "JPEG", quality=95, exif=exif.tobytes())
 
       expect(await extractEmbeddedCover(1, path, signal())).toBeNull();
     });
+  });
+
+  it('gives one picture the same fingerprint in MP3, Opus, FLAC and M4A', async () => {
+    const picture = join(dir, 'shared.jpg');
+    jpeg(picture, 500, 500, 90, '12,34,56');
+    const fingerprints: Record<string, string | null> = {};
+
+    for (const { ext, codec } of SAMPLES) {
+      const path = join(dir, `shared.${ext}`);
+      const result = spawnSync('ffmpeg', [
+        '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', ...codec, path,
+      ]);
+      expect(result.status).toBe(0);
+      python(EMBED, path, ext, `3=${picture}`);
+      fingerprints[ext] = (await readCoverFingerprint(path, signal())).sha256;
+    }
+
+    const expected = await sha256(picture);
+    expect(fingerprints).toEqual({ opus: expected, mp3: expected, flac: expected, m4a: expected });
   });
 
   it('rejects, rather than answering "no picture", when the audio file cannot be read', async () => {

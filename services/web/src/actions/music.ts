@@ -321,6 +321,10 @@ const MUSIC_ALBUM_QUERY = `
       lastRetag {
         ${RETAG_FIELDS}
       }
+      coverMismatch {
+        fixable
+        tracks { trackId discNumber position title adopted }
+      }
       cleanableTrackCount
       libraryFileCount
       acquisitionInFlight

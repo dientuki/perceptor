@@ -10,6 +10,7 @@ import {
   stageMusicRetagCover,
 } from '../api/music-retag-reports';
 import type { MusicRetagItemDetails, MusicRetagOutcome } from '../api/music-retag-reports';
+import type { MusicFileCover } from '../api/music-file-cover';
 import { isInsideRoot } from '../paths/is-inside-root';
 import { renameTrackFile } from '../music/track-rename';
 import { audioPacketMd5 } from '../music/audio-packet-md5';
@@ -19,6 +20,7 @@ import {
   musicCoverQuality,
   musicCoverSize,
   prepareMusicCover,
+  readCoverFingerprint,
   releaseMusicCover,
 } from '../music/cover';
 import type { EmbeddedCover, PreparedCover } from '../music/cover';
@@ -35,6 +37,7 @@ interface RetagResult {
   outcome: MusicRetagOutcome;
   reasonKey: string | null;
   renamedTo?: string;
+  cover?: MusicFileCover | null;
 }
 
 const failed = (reasonKey: string): RetagResult => ({ outcome: 'FAILED', reasonKey });
@@ -43,17 +46,108 @@ type CoverChoice =
   | { kind: 'cover'; cover: PreparedCover }
   | { kind: 'stop'; result: RetagResult | null };
 
-// Spec 153, REQ-7 NFR-4
+interface CoverSources {
+  outputRoot: string;
+  copyFrom: string | null;
+  candidates: unknown;
+}
+
+// Spec 153, REQ-14 NFR-2
+async function extractFromLibrary(
+  id: number,
+  outputRoot: string,
+  path: string,
+  signal: AbortSignal,
+): Promise<EmbeddedCover | null> {
+  if (!isInsideRoot(outputRoot, path) || resolve(path) === resolve(outputRoot)) {
+    throw new Error(`${path} is outside ${outputRoot}`);
+  }
+  if (!(await lstat(path)).isFile()) throw new Error(`${path} is not a regular file`);
+  return extractEmbeddedCover(id, path, signal);
+}
+
+// Spec 153, REQ-14
+async function copiedCover(
+  id: number,
+  { outputRoot, copyFrom }: CoverSources,
+  signal: AbortSignal,
+): Promise<EmbeddedCover | null> {
+  if (copyFrom === null) return null;
+  const path = join(outputRoot, copyFrom);
+  try {
+    const cover = await extractFromLibrary(id, outputRoot, path, signal);
+    if (!cover) console.warn(`${LOG} ${id}: no picture to copy in ${path}`);
+    return cover;
+  } catch (err) {
+    console.warn(`${LOG} ${id}: cannot copy the picture of ${path}:`, err);
+    return null;
+  }
+}
+
+const shorterSide = (cover: EmbeddedCover) => Math.min(cover.width, cover.height);
+
+// Spec 153, REQ-14
+async function largestCover(
+  id: number,
+  finalPath: string,
+  { outputRoot, candidates }: CoverSources,
+  signal: AbortSignal,
+): Promise<EmbeddedCover | null> {
+  let best: EmbeddedCover | null = null;
+  let read = 0;
+
+  const consider = async (path: string) => {
+    let found: EmbeddedCover | null;
+    try {
+      found = await extractFromLibrary(id, outputRoot, path, signal);
+    } catch (err) {
+      if (resolve(path) === resolve(finalPath)) throw err;
+      console.warn(`${LOG} ${id}: skipping the cover candidate ${path}:`, err);
+      return;
+    }
+    read += 1;
+    if (!found) return;
+    const wins = best === null || shorterSide(found) > shorterSide(best);
+    const loser = wins ? best : found;
+    if (wins) best = found;
+    await releaseMusicCover(loser);
+  };
+
+  try {
+    if (!Array.isArray(candidates)) {
+      console.warn(`${LOG} ${id}: unrecognised coverCandidates ${JSON.stringify(candidates)}`);
+    } else {
+      for (const candidate of candidates as unknown[]) {
+        if (typeof candidate === 'string' && candidate !== '') await consider(join(outputRoot, candidate));
+        else console.warn(`${LOG} ${id}: unrecognised cover candidate ${JSON.stringify(candidate)}`);
+      }
+    }
+    if (read === 0) {
+      console.warn(`${LOG} ${id}: no usable cover candidate, reading ${finalPath} alone`);
+      await consider(finalPath);
+    }
+  } catch (err) {
+    await releaseMusicCover(best);
+    throw err;
+  }
+  return best;
+}
+
+// Spec 153, REQ-7 REQ-14 NFR-4
 async function chooseCover(
   id: number,
   finalPath: string,
   size: number,
   quality: number,
+  sources: CoverSources,
   signal: AbortSignal,
 ): Promise<CoverChoice> {
+  const copy = await copiedCover(id, sources, signal);
+  if (copy) return { kind: 'cover', cover: copy };
+
   let embedded: EmbeddedCover | null;
   try {
-    embedded = await extractEmbeddedCover(id, finalPath, signal);
+    embedded = await largestCover(id, finalPath, sources, signal);
   } catch (err) {
     console.error(`${LOG} ${id}: reading the embedded picture of ${finalPath} failed:`, err);
     return { kind: 'stop', result: failed(ERROR_MUSIC_RETAG_FAILED) };
@@ -89,6 +183,20 @@ async function chooseCover(
     return { kind: 'stop', result: { outcome: 'NO_COVER', reasonKey: null } };
   } finally {
     await releaseMusicCover(embedded);
+  }
+}
+
+// Spec 182, REQ-3 NFR-3
+async function writtenCover(
+  id: number,
+  path: string,
+  signal: AbortSignal,
+): Promise<MusicFileCover | null> {
+  try {
+    return await readCoverFingerprint(path, signal);
+  } catch (err) {
+    console.warn(`${LOG} ${id}: could not read the cover of ${path}, reporting it as not read:`, err);
+    return null;
   }
 }
 
@@ -153,7 +261,17 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
   try {
     // Spec 153, REQ-6 REQ-7
     if (coverOnly === true) {
-      const choice = await chooseCover(id, finalPath, size, quality, signal);
+      // Spec 153, REQ-14
+      let copyFrom: string | null = null;
+      if (typeof details.coverCopyFrom === 'string' && details.coverCopyFrom !== '') {
+        copyFrom = details.coverCopyFrom;
+      } else if (details.coverCopyFrom != null) {
+        console.warn(
+          `${LOG} ${id}: unrecognised coverCopyFrom ${JSON.stringify(details.coverCopyFrom)}, ignoring it`,
+        );
+      }
+      const sources = { outputRoot, copyFrom, candidates: details.coverCandidates };
+      const choice = await chooseCover(id, finalPath, size, quality, sources, signal);
       if (choice.kind === 'stop') return choice.result;
       cover = choice.cover;
     } else {
@@ -181,7 +299,7 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
       );
     } catch (err) {
       console.error(`${LOG} ${id}: writing the tags of ${finalPath} failed:`, err);
-      return failed(ERROR_MUSIC_RETAG_FAILED);
+      return { ...failed(ERROR_MUSIC_RETAG_FAILED), cover: await writtenCover(id, finalPath, signal) };
     }
 
     // Spec 144, NFR-2
@@ -190,15 +308,18 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
       if (after !== before) throw new Error(`audio hash ${before} -> ${after}`);
     } catch (err) {
       console.error(`${LOG} ${id}: audio of ${finalPath} changed or cannot be verified:`, err);
-      return failed(ERROR_MUSIC_RETAG_AUDIO_CHANGED);
+      return { ...failed(ERROR_MUSIC_RETAG_AUDIO_CHANGED), cover: await writtenCover(id, finalPath, signal) };
     }
 
     // Spec 173, REQ-11 NFR-2b
     if (renameTo) {
       const kept = await renameTrackFile(outputRoot, relativePath, renameTo);
-      if (kept !== details.relativePath) return { outcome: 'RETAGGED', reasonKey: null, renamedTo: kept };
+      if (kept !== details.relativePath) {
+        const embedded = await writtenCover(id, join(outputRoot, kept), signal);
+        return { outcome: 'RETAGGED', reasonKey: null, renamedTo: kept, cover: embedded };
+      }
     }
-    return { outcome: 'RETAGGED', reasonKey: null };
+    return { outcome: 'RETAGGED', reasonKey: null, cover: await writtenCover(id, finalPath, signal) };
   } finally {
     await releaseMusicCover(cover);
   }
@@ -221,11 +342,8 @@ export async function handleMusicRetag(job: Job<MusicRetagJob>): Promise<void> {
 
   const result = await retag(id, details);
   if (!result) return;
-  const { outcome, reasonKey, renamedTo } = result;
-  const report = () =>
-    renamedTo
-      ? musicRetagItemFinished(id, outcome, reasonKey, renamedTo)
-      : musicRetagItemFinished(id, outcome, reasonKey);
+  const { outcome, reasonKey, renamedTo = null, cover = null } = result;
+  const report = () => musicRetagItemFinished(id, outcome, reasonKey, renamedTo, cover);
   if (await sendOrStop(LOG, id, report)) {
     console.log(`${LOG} ${id}: ${outcome} ${details.relativePath}`);
   }

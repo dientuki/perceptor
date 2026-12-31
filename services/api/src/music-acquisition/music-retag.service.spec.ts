@@ -270,6 +270,9 @@ describe('MusicRetagService', () => {
         coverOnly: true,
         coverReworkId: null,
       });
+    const PATHS = ['Music/A/01.flac', 'Music/A/02.flac', 'Music/A/03.flac'];
+    const copyFrom = async (index: number) =>
+      (await retags.claim(items()[index].id)).coverCopyFrom;
 
     it('cover-only claim never calls cover.stage and sends no cover', async () => {
       h.settings.music_cover_quality = '60';
@@ -333,6 +336,98 @@ describe('MusicRetagService', () => {
 
       expect(await rejectionKey(start())).toBe(ERROR_KEYS.MUSIC_RETAG_RUNNING);
       expect(h.prisma.rows('musicAlbumRetag')).toHaveLength(1);
+    });
+
+    // Spec 153, REQ-14
+    it('the first claim of a run has nothing to copy', async () => {
+      await startCoverOnly();
+
+      expect(await copyFrom(0)).toBeNull();
+    });
+
+    it('later claims copy the first file rewritten, not the latest', async () => {
+      await startCoverOnly();
+
+      await retags.finished(items()[0].id, 'RETAGGED', null);
+      expect(await copyFrom(1)).toBe(PATHS[0]);
+      await retags.finished(items()[1].id, 'RETAGGED', null);
+      expect(await copyFrom(2)).toBe(PATHS[0]);
+    });
+
+    it.each(['FAILED', 'MISSING', 'NO_COVER'] as const)(
+      'never copies from a %s item',
+      async (outcome) => {
+        await startCoverOnly();
+
+        await retags.finished(items()[0].id, outcome, null);
+        expect(await copyFrom(1)).toBeNull();
+        await retags.finished(items()[1].id, 'RETAGGED', null);
+        expect(await copyFrom(2)).toBe(PATHS[1]);
+      },
+    );
+
+    it('never copies from an earlier run of the same album', async () => {
+      await startCoverOnly();
+      for (const item of items()) {
+        await retags.finished(item.id, 'RETAGGED', null);
+      }
+      await startCoverOnly();
+
+      expect(await copyFrom(3)).toBeNull();
+    });
+
+    it('sends neither field on a full retag', async () => {
+      await start();
+      await retags.finished(items()[0].id, 'RETAGGED', null);
+
+      expect(await retags.claim(items()[1].id)).toMatchObject({
+        coverCopyFrom: null,
+        coverCandidates: [],
+      });
+    });
+
+    it('lists the filed tracks by disc and position, the claimed one included', async () => {
+      Object.assign(h.tracks[0], { discNumber: 2, position: 1 });
+      Object.assign(h.tracks[1], { discNumber: 1, position: 2 });
+      Object.assign(h.tracks[2], { discNumber: 1, position: 1 });
+      await startCoverOnly();
+      const expected = [PATHS[2], PATHS[1], PATHS[0]];
+
+      expect((await retags.claim(items()[0].id)).coverCandidates).toEqual(
+        expected,
+      );
+      await retags.finished(items()[0].id, 'RETAGGED', null);
+      expect(await retags.claim(items()[1].id)).toMatchObject({
+        coverCopyFrom: PATHS[2],
+        coverCandidates: expected,
+      });
+    });
+
+    it.each([
+      ['adopted', { fileAdopted: true }],
+      ['without a file', { filePath: null }],
+    ])('never copies from a track now %s', async (_name, change) => {
+      await startCoverOnly();
+      await retags.finished(items()[0].id, 'RETAGGED', null);
+      Object.assign(h.tracks[0], change);
+
+      expect(await copyFrom(1)).toBeNull();
+    });
+
+    it('never lists an adopted file, a missing one or another album', async () => {
+      h.tracks[1].fileAdopted = true;
+      h.tracks[2].filePath = null;
+      h.prisma.seed('musicTrack', {
+        albumId: h.album.id + 1000,
+        discNumber: 1,
+        position: 1,
+        filePath: 'Music/B/01.flac',
+      });
+      await startCoverOnly();
+
+      expect((await retags.claim(items()[0].id)).coverCandidates).toEqual([
+        PATHS[0],
+      ]);
     });
   });
 
@@ -465,6 +560,115 @@ describe('MusicRetagService', () => {
         filePath: 'Music/A/01 Old.flac',
         fileRenameOwed: true,
       });
+    });
+  });
+
+  // Spec 182, REQ-2 REQ-3 NFR-3: a picture kept after its file was rewritten, or dropped when nothing
+  // was written, warns about a sound album or hides a mixed one; a retag that marked the album again
+  // for the file it could not write would retag it every minute.
+  describe('cover fingerprint', () => {
+    const OLD = 'a'.repeat(64);
+    const NEW = 'b'.repeat(64);
+    const stored = () => h.tracks[0];
+
+    beforeEach(async () => {
+      Object.assign(h.tracks[0], {
+        coverSha256: OLD,
+        coverReadAt: new Date('2026-01-01'),
+      });
+      await start();
+    });
+
+    const report = (
+      outcome: 'RETAGGED' | 'NO_COVER' | 'FAILED' | 'MISSING',
+      reason: string | null,
+      cover: { sha256: string | null } | null,
+    ) => retags.finished(items()[0].id, outcome, reason, null, cover);
+
+    it.each([
+      ['RETAGGED', null],
+      ['NO_COVER', null],
+      ['FAILED', ERROR_KEYS.MUSIC_RETAG_UNWRITABLE],
+    ] as const)('stores a reported picture on %s', async (outcome, reason) => {
+      await report(outcome, reason, { sha256: NEW });
+
+      expect(stored().coverSha256).toBe(NEW);
+      expect(stored().coverReadAt).not.toEqual(new Date('2026-01-01'));
+    });
+
+    it('stores a read with no picture', async () => {
+      await report('RETAGGED', null, { sha256: null });
+
+      expect(stored()).toMatchObject({
+        coverSha256: null,
+        coverReadAt: expect.any(Date),
+      });
+    });
+
+    it.each([
+      ['RETAGGED', null],
+      ['FAILED', ERROR_KEYS.MUSIC_RETAG_FAILED],
+    ] as const)(
+      'clears on %s with no report: the file may have been written',
+      async (outcome, reason) => {
+        await report(outcome, reason, null);
+
+        expect(stored()).toMatchObject({
+          coverSha256: null,
+          coverReadAt: null,
+        });
+      },
+    );
+
+    it.each([
+      ['NO_COVER', null],
+      ['FAILED', ERROR_KEYS.MUSIC_RETAG_UNWRITABLE],
+    ] as const)(
+      'keeps the stored picture on %s with no report: nothing was written',
+      async (outcome, reason) => {
+        await report(outcome, reason, null);
+
+        expect(stored()).toMatchObject({
+          coverSha256: OLD,
+          coverReadAt: new Date('2026-01-01'),
+        });
+      },
+    );
+
+    it('clears on MISSING', async () => {
+      await report('MISSING', null, null);
+
+      expect(stored()).toMatchObject({ coverSha256: null, coverReadAt: null });
+    });
+
+    it('clears when an orphaned item is failed as interrupted', async () => {
+      const id = items()[0].id;
+      await retags.started(id);
+      await retags.reconcileOrphans();
+      await retags.started(id);
+      await retags.reconcileOrphans();
+
+      expect(stored()).toMatchObject({ coverSha256: null, coverReadAt: null });
+    });
+
+    it('leaves retagOwedAt null after a finished retag with a failed item', async () => {
+      h.prisma.seed('userMusicAlbum', { albumId: h.album.id, userId: OWNER });
+      const [first, second, third] = items().map((item) => item.id);
+
+      await retags.finished(first, 'RETAGGED', null, null, { sha256: NEW });
+      await retags.finished(second, 'RETAGGED', null, null, { sha256: NEW });
+      await retags.finished(
+        third,
+        'FAILED',
+        ERROR_KEYS.MUSIC_RETAG_UNWRITABLE,
+        null,
+        { sha256: OLD },
+      );
+
+      expect((await retags.latest(h.album.id))!.status).toBe('COMPLETED');
+      expect(
+        h.prisma.rows('musicAlbum', { id: h.album.id })[0].retagOwedAt,
+      ).toBeNull();
     });
   });
 
@@ -867,7 +1071,10 @@ describe('MusicRetagService', () => {
 
       expect(run(id).status).toBe('COMPLETED');
       expect(items()).toHaveLength(0);
-      expect(albumRow()).toMatchObject({ libraryFolder: TO, compilation: false });
+      expect(albumRow()).toMatchObject({
+        libraryFolder: TO,
+        compilation: false,
+      });
       expect(filing.notifyFolder).toHaveBeenCalledTimes(2);
     });
 

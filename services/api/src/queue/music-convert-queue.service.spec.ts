@@ -35,6 +35,18 @@ jest.mock('bullmq', () => ({
         return Promise.resolve({ id: opts.jobId });
       },
     ),
+    addBulk: jest.fn(
+      (
+        jobs: Array<{
+          name: string;
+          data: unknown;
+          opts: Record<string, unknown> & { jobId: string };
+        }>,
+      ) => {
+        addCalls.push(...jobs);
+        return Promise.resolve([]);
+      },
+    ),
     remove: jest.fn((id: string) => {
       calls.push(`remove:${id}`);
       held.delete(id);
@@ -187,5 +199,18 @@ describe('MusicConvertQueueService', () => {
 
     expect(held.has('music-torrent-scan-7')).toBe(false);
     expect(held.has('music-convert-7')).toBe(true);
+  });
+  // Spec 182, NFR-4
+  it('adds every cover check below the other jobs, at priority 10', async () => {
+    await expect(service().enqueueCoverChecks([7, 8])).resolves.toBe(true);
+
+    expect(addCalls.map(({ name, data }) => ({ name, data }))).toEqual([
+      { name: 'music-cover-check', data: { checkItemId: 7 } },
+      { name: 'music-cover-check', data: { checkItemId: 8 } },
+    ]);
+    for (const { name, data, opts } of addCalls) {
+      expect(opts.priority).toBe(10);
+      expect(() => validate(name, data, opts)).not.toThrow();
+    }
   });
 });

@@ -14,6 +14,7 @@ import { MusicTorrentService } from '@/music-acquisition/music-torrent.service';
 import { MusicFilingService } from '@/music-acquisition/music-filing.service';
 import { MusicRetagService } from '@/music-acquisition/music-retag.service';
 import { MusicCleanService } from '@/music-clean/music-clean.service';
+import { MusicCoverCheckService } from '@/music-acquisition/music-cover-check.service';
 import { MusicAlbumGainService } from '@/music-acquisition/music-album-gain.service';
 import { MusicDeviceRebuildService } from '@/music-devices/music-device-rebuild.service';
 import { LibraryProbeQueueService } from '@/queue/library-probe-queue.service';
@@ -72,6 +73,7 @@ describe('ProcessJobsService', () => {
   let probeQueue: { addProbe: jest.Mock; removeProbe: jest.Mock };
   let languagesService: { regionalVariantIso3s: jest.Mock };
   let subtitleTranslations: { reconcileOrphans: jest.Mock };
+  let musicCoverCheck: { reconcileOrphans: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -142,6 +144,7 @@ describe('ProcessJobsService', () => {
       removeProbe: jest.fn().mockResolvedValue(undefined),
     };
 
+    musicCoverCheck = { reconcileOrphans: jest.fn().mockResolvedValue(0) };
     subtitleTranslations = {
       reconcileOrphans: jest.fn().mockResolvedValue(undefined),
     };
@@ -186,6 +189,7 @@ describe('ProcessJobsService', () => {
           provide: MusicCleanService,
           useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
         },
+        { provide: MusicCoverCheckService, useValue: musicCoverCheck },
         {
           provide: MusicDeviceRebuildService,
           useValue: { reconcileOrphans: jest.fn().mockResolvedValue(0) },
@@ -2409,6 +2413,15 @@ describe('ProcessJobsService', () => {
       await service.reconcileOrphanedEncodes();
 
       expect(subtitleTranslations.reconcileOrphans).toHaveBeenCalledTimes(1);
+    });
+
+    // Spec 182, NFR-5
+    it('reconciles the library cover check on worker boot', async () => {
+      prisma.processJob.findMany.mockResolvedValue([]);
+
+      await service.reconcileOrphanedEncodes();
+
+      expect(musicCoverCheck.reconcileOrphans).toHaveBeenCalledTimes(1);
     });
 
     // Spec 123, NFR-4

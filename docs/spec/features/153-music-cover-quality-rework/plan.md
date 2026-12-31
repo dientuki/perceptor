@@ -1,8 +1,8 @@
 ---
 title: Music Cover Quality and Library Cover Rework — Implementation Plan
-spec_version: 0.1.0
-last_updated: 2026-12-10
-status: Implemented         # Draft | Approved | Implemented
+spec_version: 0.2.0
+last_updated: 2026-12-31
+status: Implemented              # Draft | Approved | Implemented
 ---
 
 # PLAN: Music Cover Quality and Library Cover Rework (`plan.md`)
@@ -186,3 +186,89 @@ reworked here are dev files only. Use a throwaway album, never the shared produc
 10. AC-12: `grep -rn "startMusicCoverRework\|coverOnly" services/*/src --include=*.ts`.
 11. AC-13: start a YouTube download of a new album while the rework runs; it reads `ENCODING` until
     the queue drains, then files normally.
+
+## Amendments 0.2.0
+
+Spec REQ-14, AC-14 and AC-15: one picture per album, the largest it holds. `api` and `worker` only; `web/plan.md` stays as it was, with no work.
+
+### Approach
+
+A rework is already one `coverOnly` `MusicAlbumRetag` per album, whose items run one at a time, in order. The source is chosen once: the
+first file rewritten in a run embeds the album's largest picture, and the first file that ends `RETAGGED` becomes the source for the rest.
+`api` names files and never opens them. On a claim it sends `coverCandidates` (the album's filed files) and `coverCopyFrom` (the file already
+rewritten in this run, if any). The worker measures the candidates only when it has nothing to copy, and otherwise extracts the picture of
+`coverCopyFrom` and writes it as it is, without `prepareMusicCover`.
+
+The picture is copied, not prepared again, because preparing always re-encodes (REQ-3). Taking the first file's already rewritten picture
+as a source would give the second file one more JPEG generation, so other bytes.
+
+Rejected: keeping the prepared picture in worker memory or on disk between items. It would be lost on a restart, and it needs its own
+cleanup. The rewritten library file is already there, and the retag rows already say which one it is. Also rejected: storing each picture's
+size in `api`. It needs a migration and a pass over the library for something the worker reads in the one item that needs it.
+
+Reused: `MusicRetagService.claim()` and the settled items (`api`); `extractEmbeddedCover()`, `releaseMusicCover()`, `isInsideRoot()` and
+`writeMusicTags`' `coverOnly` mode (`worker`). There is no new job, script, table or operation.
+
+### Order of Work
+
+| Step | Service | Why it must come here |
+| :-- | :-- | :-- |
+| 1 | orchestrator | `docs/spec/graphql-contract.md` gains the two fields before anyone implements (Article VIII) |
+| 2 | `api` | The worker's query names the fields, and GraphQL refuses an unknown one: a worker ahead of `api` fails **every** retag |
+| 3 | `worker` | Consumes it |
+
+Steps 2 and 3 can be written in parallel once step 1 is done, but must be deployed together or `api` first. Published images share one
+`PERCEPTOR_TAG`, so this only matters on the dev stack.
+
+### Contract Freeze
+
+The delta in `spec.md` § Amendments 0.2.0 is frozen.
+
+- **`coverPath` stays null on a cover-only item.** `coverCopyFrom` is a library file, not a picture, and has its own field.
+- **`stageMusicRetagCover` stays on demand** (NFR-4). A copied item must not call it.
+- **`coverCandidates` travels on every cover-only item**, also when there is a file to copy: it is what the worker falls back to when the copy
+  cannot be read.
+- **Adopted files are not candidates**, even when one holds the largest picture: REQ-7 only ever read reworkable files.
+- **The staged cover still goes before a small embedded one**, even a larger one: the worker cannot tell `174`'s uploaded cover, which must
+  win, from a catalog one.
+- **`coverCopyFrom` is null and `coverCandidates` empty on a full retag.** That path already prepares every file from one staged cover.
+
+### Migrations
+
+**None.** The source is derived from `MusicAlbumRetagItem.outcome` and `MusicTrack.filePath`.
+
+### Risks
+
+| Risk | How it fails | Mitigation |
+| :-- | :-- | :-- |
+| The worker prepares the copied picture again | Pictures look equal and differ in bytes; no error | Worker test: `prepareMusicCover` is not called for a copy; real-Pillow byte-equality test in the four containers |
+| The source changes during a run (last item instead of first, or another run's item) | A chain of sources, or an old artwork | `api` test: lowest item id with `RETAGGED`, same `retagId` |
+| A source that failed is handed over | An untouched picture spreads | `api` test: `FAILED`, `MISSING` and `NO_COVER` items are never the source |
+| The copy cannot be read | The file gets the same artwork re-encoded, so other bytes | The worker logs it and measures the candidates again, as the spec says. The album can stay mixed; `182` is what will warn about it |
+| Candidates are ignored or measured wrong | A small picture replaces a larger one held by another file, and that cannot be undone | Worker tests: the largest shorter side wins wherever it is; ties go to the first |
+| Two artworks, both large enough | The one with the larger file wins, which may not be the right artwork | It is the rule the user chose. `144`'s album retag or `174`'s upload sets another one |
+| Reading every candidate slows the first item | One extraction per file of the album, once per album | Reads only; the later items read one file |
+| `174`'s known window | A rework right after an upload whose owed retag has not run spreads the old embedded picture | Unchanged: the owed retag then rewrites every file with the upload (`174` `plan.md` § Approach) |
+
+### Verification
+
+```bash
+bin/cli api npx --no -- tsc --noEmit
+bin/npm api test
+bin/cli worker npx --no -- tsc --noEmit
+bin/npm worker run test
+bin/comments
+```
+
+The worker suite must run inside the worker image: `cover.spec.ts` skips itself without Pillow and mutagen.
+
+Manual pass for AC-14, on the dev stack, whose music goes to `Music-dev`, with a throwaway album of at least three filed tracks:
+
+1. With mutagen inside the `worker` container, embed a different square JPEG of at least `music_cover_size` in the second track. Extract
+   the pictures of all tracks and note that their `sha256sum` differ.
+2. Settings → Música → "Rehacer portadas de la biblioteca". **It rewrites the cover of every album of that library**, so check first that
+   `path_music` is the dev folder.
+3. Extract the pictures again with `music_cover.py`'s `extract`: one `sha256sum` for every non-adopted track.
+4. AC-4 again: no staging request in the `api` log for that album.
+5. AC-15: with the catalog hosts blocked as in AC-4 and `music_cover_size` = 1000, embed a 300 px picture in the first track and a 1000 px
+   one in another, remove the staged cover, run the rework, and check that every non-adopted file embeds the 1000 px artwork.

@@ -10,6 +10,7 @@ import {
   getMediaServerIndexStatus,
   getMediaServerOptions,
 } from "@/actions/media-server";
+import { getMusicCoverCheck } from "@/actions/music-cover-check";
 import { getMusicCoverRework } from "@/actions/music-cover-rework";
 import { getTorrentGroups } from "@/actions/preferences";
 import { getScheduledTasks } from "@/actions/scheduler";
@@ -57,6 +58,7 @@ export default async function SettingsPage() {
     libraryTagMigration,
     youtubeCookies,
     musicCoverRework,
+    musicCoverCheck,
   ] = await Promise.all([
     getSettings(),
     getMediaRoots(),
@@ -72,6 +74,7 @@ export default async function SettingsPage() {
     getLibraryTagMigration(),
     getYoutubeCookiesStatus(),
     getMusicCoverRework(),
+    getMusicCoverCheck(),
   ]);
 
   // web's own values, never fetched from api — see 055-environment-panel's
@@ -103,6 +106,7 @@ export default async function SettingsPage() {
               libraryTagMigration={libraryTagMigration}
               youtubeCookies={youtubeCookies}
               musicCoverRework={musicCoverRework}
+              musicCoverCheck={musicCoverCheck}
             />
           </div>
         </div>

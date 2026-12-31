@@ -20,6 +20,8 @@ import {
   MusicDeviceRebuildJob,
   MUSIC_ALBUM_GAIN_JOB,
   MusicAlbumGainJob,
+  MUSIC_COVER_CHECK_JOB,
+  MusicCoverCheckJob,
 } from '@/queue/types';
 import { redisConnection } from '@/queue/connection';
 import { RedisService } from '@/redis/redis.service';
@@ -55,6 +57,13 @@ export const musicAlbumGainJobId = (albumGainId: number) =>
 export const musicDeviceRebuildJobId = (rebuildId: number) =>
   `music-device-rebuild-${rebuildId}`;
 
+// Spec 182, NFR-4
+export const musicCoverCheckJobId = (checkItemId: number) =>
+  `music-cover-check-${checkItemId}`;
+
+const COVER_CHECK_PRIORITY = 10;
+const COVER_CHECK_CHUNK = 500;
+
 // Spec 127, REQ-11 NFR-1 NFR-2
 @Injectable()
 export class MusicConvertQueueService implements OnModuleDestroy {
@@ -68,6 +77,7 @@ export class MusicConvertQueueService implements OnModuleDestroy {
     | MusicCleanJob
     | MusicDeviceRebuildJob
     | MusicAlbumGainJob
+    | MusicCoverCheckJob
   >(MUSIC_CONVERT_QUEUE, {
     connection: redisConnection(),
   });
@@ -164,6 +174,34 @@ export class MusicConvertQueueService implements OnModuleDestroy {
       musicDeviceRebuildJobId(rebuildId),
       { rebuildId },
     );
+  }
+
+  // Spec 182, NFR-4 NFR-5
+  async enqueueCoverChecks(checkItemIds: number[]): Promise<boolean> {
+    try {
+      for (let i = 0; i < checkItemIds.length; i += COVER_CHECK_CHUNK) {
+        await this.queue.addBulk(
+          checkItemIds.slice(i, i + COVER_CHECK_CHUNK).map((checkItemId) => ({
+            name: MUSIC_COVER_CHECK_JOB,
+            data: { checkItemId },
+            opts: {
+              jobId: musicCoverCheckJobId(checkItemId),
+              priority: COVER_CHECK_PRIORITY,
+              removeOnComplete: true,
+              removeOnFail: true,
+            },
+          })),
+        );
+      }
+      return true;
+    } catch (err) {
+      this.logger.warn(
+        `music ${MUSIC_COVER_CHECK_JOB} enqueue failed: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return false;
+    }
   }
 
   async publishCancel(trackDownloadId: number): Promise<void> {

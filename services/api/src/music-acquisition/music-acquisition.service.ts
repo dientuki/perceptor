@@ -2567,8 +2567,14 @@ export class MusicAcquisitionService {
       for (const [trackId, filePath] of held) {
         const { count } = await tx.musicTrack.updateMany({
           where: { id: trackId, filePath: null },
-          // Spec 144, REQ-8; Spec 178, REQ-7 REQ-12
-          data: { filePath, fileAdopted: true, loudness: null },
+          // Spec 144, REQ-8; Spec 178, REQ-7 REQ-12; Spec 182, REQ-3
+          data: {
+            filePath,
+            fileAdopted: true,
+            loudness: null,
+            coverSha256: null,
+            coverReadAt: null,
+          },
         });
         if (count === 0) continue;
         written.push(trackId);

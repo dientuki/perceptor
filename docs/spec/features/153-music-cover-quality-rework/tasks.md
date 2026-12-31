@@ -1,7 +1,7 @@
 ---
 title: Music Cover Quality and Library Cover Rework — Tasks
-last_updated: 2026-12-10
-status: Done             # Draft | In Progress | Done
+last_updated: 2026-12-31
+status: Done            # Draft | In Progress | Done
 ---
 
 # TASKS: Music Cover Quality and Library Cover Rework (`tasks.md`)
@@ -221,6 +221,80 @@ Python and cover code, on the image (T009).
       *Done when:* `grep -n "^status" docs/spec/features/153-*/{spec,plan}.md
       docs/spec/features/153-*/*/plan.md` shows `Implemented` on all five files, and
       `bin/pending-acs --check` exits 0.
+
+## Amendments 0.2.0 tasks
+
+Spec REQ-14, AC-14, AC-15. Plans: `plan.md`, `api/plan.md` and `worker/plan.md`, each under "Amendments 0.2.0". `web`, `music` and
+`infra` have no work. There is no migration and no constitution change.
+
+### Group 4 — contract
+
+- [x] **T021** `[docs]` Update the `153` section of `docs/spec/graphql-contract.md`:
+      - add `coverCopyFrom: String` and `coverCandidates: [String!]!` to `MusicRetagItemDetails`, with the spec's descriptions;
+      - replace the cross-service rule that describes REQ-7's order with the five steps of spec § Amendments 0.2.0, plus the
+        skipped candidate and the missing-field rules;
+      - say that `api` must be deployed before, or with, the `worker`.
+
+      *Done when:* the two fields' SDL is identical to the spec's, and the section no longer says that the item's own embedded picture
+      decides.
+
+### Group 5 — `api` and `worker`
+
+The contract is frozen, so both slices can be written at the same time. The worker must not **run** against an `api` without T022.
+
+- [x] **T022** `[api] [P]` Add both fields to the `MusicRetagItemDetails` entity and fill them in `MusicRetagService.claim()`, per
+      `api/plan.md` § Amendments 0.2.0 Steps. Add that plan's cases to `music-retag.service.spec.ts`.
+      → T021
+      *Done when:* `bin/cli api npx --no -- tsc --noEmit` reports 0 errors, `bin/npm api test` and `bin/comments api` pass, and the
+      `schema.gql` diff shows only the two fields. Ordering by descending id, dropping the `retagId` filter and dropping the adopted filter
+      were each tried and made a case fail.
+- [x] **T023** `[worker] [P]` Add both fields to `src/api/music-retag-reports.ts` (type and query), and make `chooseCover()` in
+      `src/jobs/music-retag.job.ts` copy first and then take the largest candidate, per `worker/plan.md` § Amendments 0.2.0 Steps. Add
+      that plan's cases to `music-retag.job.spec.ts`, and update its header comment.
+      → T021
+      *Done when:* `bin/cli worker npx --no -- tsc --noEmit` reports 0 errors, and `bin/npm worker run test` and `bin/comments worker`
+      pass. Passing the copy through `prepareMusicCover()` and keeping the first candidate instead of the largest were each tried and made
+      a case fail.
+- [x] **T024** `[worker]` Add the byte-equality case to `src/music/cover.spec.ts`, with the real scripts: for MP3, Ogg/Opus, FLAC and M4A,
+      a picture extracted from one file, written with `coverOnly` into another that held a different one, and extracted again has the same
+      bytes.
+      → T023
+      *Done when:* `bin/npm worker run test -- cover` passes inside the worker image, with the four cases run and not skipped.
+
+### Group 6 — verification and docs
+
+- [x] **T025** `[docs]` Manual pass on the dev stack, per `plan.md` § Amendments 0.2.0 › Verification, on a throwaway album. The rework
+      rewrites every album of the library it runs on, so confirm first that `path_music` is `Music-dev`, and ask the user before pressing
+      the button.
+      - AC-14: two different artworks, both large enough, end as one `sha256sum`.
+      - AC-15: with the catalog hosts blocked, a 300 px first picture loses to a 1000 px one.
+      - AC-4 again: no staging request for an album whose largest picture is big enough.
+      - AC-5 again: an adopted file keeps its `sha256sum`.
+      - AC-13, still open from 0.1.0: only if the user allows a second album to be downloaded while the rework runs.
+
+      → T022, T024
+      *Done when:* AC-14 and AC-15 have their observed result, or the named blocker, written under them in `spec.md`; and AC-13 is either
+      observed or still marked as not verified.
+      *2026-12-31: the user declined the rework on the dev library. AC-14, AC-15 and AC-13 stay marked not verified; AC-4 and AC-5 were not observed again.*
+- [x] **T026** `[docs]` Update the docs:
+      - `services/api/CLAUDE.md` § Music library cover rework: the two fields and which item is the source;
+      - `services/worker/CLAUDE.md`: the cover-only order (copy, largest candidate, staged, largest at any size);
+      - root `CLAUDE.md`, the Transcode row's `153` sentence: one picture per album, the largest one, since `153` 0.2.0.
+
+      → T025
+      *Done when:* `grep -n "coverCandidates" services/api/CLAUDE.md services/worker/CLAUDE.md` finds both, the root row names `153` 0.2.0,
+      and none of the three says that each file keeps its own picture.
+- [x] **T027** `[docs]` Close:
+      - tick each criterion T025 verified, and only those;
+      - set `status: Implemented` on `spec.md`, `plan.md`, `api/plan.md` and `worker/plan.md`, and `status: Done` here;
+      - append the measurement to the top of `docs/spec/history.md`;
+      - run `bin/pending-acs`.
+
+      → T026
+      *Done when:* `grep -n "^status"` over the feature's `spec.md` and plan files shows `Implemented` on all five, and
+      `bin/pending-acs --check` exits 0.
+
+**Critical path:** T021 → T023 → T024 → T025 → T026 → T027 (T022 runs beside T023 and must be done before T025).
 
 ## Blocked
 

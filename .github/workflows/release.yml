@@ -74,8 +74,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: services/${{ matrix.service }}
-          # Spec 123, REQ-4: the worker and music images record which release they are; public, so a build-arg.
-          build-args: ${{ (matrix.service == 'worker' || matrix.service == 'music') && format('PERCEPTOR_VERSION={0}', github.ref_name) || '' }}
+          # Spec 123, REQ-4: the api, worker and music images record which release they are; public, so a build-arg.
+          build-args: ${{ (matrix.service == 'api' || matrix.service == 'worker' || matrix.service == 'music') && format('PERCEPTOR_VERSION={0}', github.ref_name) || '' }}
           target: ${{ matrix.target }}
           platforms: ${{ matrix.platform }}
           # No tag is set here on purpose — applying one is `merge`'s job, once both

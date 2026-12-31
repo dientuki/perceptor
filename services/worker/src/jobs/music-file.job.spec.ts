@@ -1,5 +1,6 @@
 // Defends against the silent failures of filing a music track into the library: writing over a
-// track the library already holds, opening a held file at all, leaving a `.part` beside a
+// track the library already holds, writing a held file at all, filing that fails or reports a
+// made-up fingerprint because the cover could not be read, leaving a `.part` beside a
 // destination after a failure or a cancel, reporting anything after a cancel, deleting the
 // converted input (api deletes it only after recording the file), deleting a placed library file
 // when api answers `download_gone`, and reporting a `relativePath` that is not where the file is.
@@ -15,6 +16,7 @@ const h = vi.hoisted(() => ({
   tags: vi.fn(),
   cover: vi.fn(),
   measure: vi.fn(),
+  fingerprint: vi.fn(),
 }));
 
 vi.mock('../api/music-file-reports', () => ({
@@ -35,6 +37,7 @@ vi.mock('../music/write-tags', () => ({
 vi.mock('../music/cover', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../music/cover')>()),
   prepareMusicCover: (...a: unknown[]) => h.cover(...a),
+  readCoverFingerprint: (...a: unknown[]) => h.fingerprint(...a),
 }));
 
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -72,6 +75,8 @@ const TAGS = {
 };
 
 const LOUDNESS = { silent: false, lufs: -12.5, peak: 0.9 };
+
+const COVER = { sha256: 'a'.repeat(64) };
 
 const asJob = (data: MusicFileJob) => ({ data, name: 'music-file' }) as Job<MusicFileJob>;
 const gone = () => new KeyedError('error.music.download_gone', 'gone');
@@ -150,6 +155,7 @@ beforeEach(async () => {
   });
   h.cover.mockReset().mockResolvedValue(null);
   h.measure.mockReset().mockResolvedValue(LOUDNESS);
+  h.fingerprint.mockReset().mockResolvedValue(COVER);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -173,7 +179,7 @@ describe('handleMusicFile — filing', () => {
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
     expect(h.started).toHaveBeenCalledWith(ID);
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN');
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', COVER);
     expect(h.failed).not.toHaveBeenCalled();
     expect(await tree(library)).toEqual([`${STEM}.mp3`]);
     expect(await readFile(finalPath, 'utf8')).toBe(`${INPUT_BYTES}+tags`);
@@ -202,7 +208,7 @@ describe('handleMusicFile — filing', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/metallica/s&m/2-09 Enter Sandman.mp3', false, 'WRITTEN');
+    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/metallica/s&m/2-09 Enter Sandman.mp3', false, 'WRITTEN', COVER);
     expect(await readFile(join(library, 'Music/metallica/s&m/2-09 Enter Sandman.mp3'), 'utf8')).toBe(
       `${INPUT_BYTES}+tags`,
     );
@@ -233,7 +239,7 @@ describe('handleMusicFile — filing', () => {
     expect(h.tags.mock.calls[0]![0]).toEqual(expect.objectContaining({ coverPath: resized }));
     await expect(stat(resized)).rejects.toThrow();
     expect(await readFile(staged, 'utf8')).toBe('png');
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN');
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', COVER);
   });
 
   it('files without a cover when none could be prepared', async () => {
@@ -243,7 +249,7 @@ describe('handleMusicFile — filing', () => {
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
     expect(h.tags.mock.calls[0]![0]).toEqual(expect.objectContaining({ coverPath: null }));
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN');
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', COVER);
   });
 });
 
@@ -256,7 +262,7 @@ describe('handleMusicFile — adoption', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/Metallica/S&M/2-09 ENTER SANDMAN (live).MP3', true, null);
+    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/Metallica/S&M/2-09 ENTER SANDMAN (live).MP3', true, null, COVER);
     expect(h.tags).not.toHaveBeenCalled();
     expect(h.capture).not.toHaveBeenCalled();
     expect(h.cover).not.toHaveBeenCalled();
@@ -274,7 +280,7 @@ describe('handleMusicFile — adoption', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/Metallica/S&M/2-09 Enter Sandman.flac', true, null);
+    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/Metallica/S&M/2-09 Enter Sandman.flac', true, null, COVER);
     expect(h.failed).not.toHaveBeenCalled();
   });
 
@@ -284,7 +290,7 @@ describe('handleMusicFile — adoption', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN');
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', COVER);
     expect(await readFile(join(albumDir, '12-09 Other.mp3'), 'utf8')).toBe(HELD_BYTES);
   });
 
@@ -295,7 +301,7 @@ describe('handleMusicFile — adoption', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, true, null);
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, true, null, COVER);
     expect(await readFile(finalPath, 'utf8')).toBe(HELD_BYTES);
     expect(await tree(library)).toEqual([`${STEM}.mp3`]);
     await inputUntouched();
@@ -445,7 +451,7 @@ describe('handleMusicFile — loudness', () => {
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
     expect(h.measure).toHaveBeenCalledTimes(1);
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN');
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', COVER);
   });
 
   it.each([
@@ -457,7 +463,7 @@ describe('handleMusicFile — loudness', () => {
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
     expect(h.tags.mock.calls[0]![0]).toEqual(expect.objectContaining({ loudness: null }));
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, outcome);
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, outcome, COVER);
     expect(h.failed).not.toHaveBeenCalled();
     expect(await tree(library)).toEqual([`${STEM}.mp3`]);
     expect(vi.mocked(console.warn).mock.calls.some((call) => String(call[0]).includes(finalPath))).toBe(true);
@@ -485,6 +491,61 @@ describe('handleMusicFile — loudness', () => {
 
     await handleMusicFile(asJob({ trackDownloadId: ID }));
 
-    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, true, null);
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, true, null, COVER);
+  });
+});
+
+// Spec 182, REQ-3 NFR-3
+describe('handleMusicFile, cover fingerprint', () => {
+  it('reads the placed library file, not the input or the .part', async () => {
+    await handleMusicFile(asJob({ trackDownloadId: ID }));
+
+    expect(h.fingerprint).toHaveBeenCalledTimes(1);
+    expect(h.fingerprint.mock.calls[0]![0]).toBe(finalPath);
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', COVER);
+  });
+
+  it('reports an adopted file with its own fingerprint and leaves it untouched', async () => {
+    await mkdir(albumDir, { recursive: true });
+    const held = join(albumDir, '2-09 Enter Sandman.flac');
+    await writeFile(held, HELD_BYTES);
+    const before = await stat(held);
+
+    await handleMusicFile(asJob({ trackDownloadId: ID }));
+
+    expect(h.fingerprint.mock.calls[0]![0]).toBe(held);
+    expect(h.filed).toHaveBeenCalledWith(ID, 'Music/Metallica/S&M/2-09 Enter Sandman.flac', true, null, COVER);
+    expect(await readFile(held, 'utf8')).toBe(HELD_BYTES);
+    expect((await stat(held)).mtimeMs).toBe(before.mtimeMs);
+  });
+
+  it('keeps "no picture" apart from "not read"', async () => {
+    h.fingerprint.mockResolvedValue({ sha256: null });
+
+    await handleMusicFile(asJob({ trackDownloadId: ID }));
+
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, false, 'WRITTEN', { sha256: null });
+  });
+
+  it.each([
+    ['a filed track', async () => undefined, false, 'WRITTEN'],
+    [
+      'an adopted one',
+      async () => {
+        await mkdir(albumDir, { recursive: true });
+        await writeFile(finalPath, HELD_BYTES);
+      },
+      true,
+      null,
+    ],
+  ])('still reports %s, with cover null, when the read fails', async (_label, arrange, adopted, loudness) => {
+    await arrange();
+    h.fingerprint.mockRejectedValue(new Error('music cover: exit 1'));
+
+    await handleMusicFile(asJob({ trackDownloadId: ID }));
+
+    expect(h.filed).toHaveBeenCalledWith(ID, `${STEM}.mp3`, adopted, loudness, null);
+    expect(h.failed).not.toHaveBeenCalled();
+    expect(await tree(library)).toEqual([`${STEM}.mp3`]);
   });
 });

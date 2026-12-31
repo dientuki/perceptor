@@ -383,8 +383,14 @@ export class MusicCleanService implements OnApplicationBootstrap {
       if (cleared) {
         await tx.musicTrack.updateMany({
           where: { id: item.trackId, filePath: item.relativePath },
-          // Spec 178, REQ-7
-          data: { filePath: null, fileAdopted: false, loudness: null },
+          // Spec 178, REQ-7; Spec 182, REQ-3
+          data: {
+            filePath: null,
+            fileAdopted: false,
+            loudness: null,
+            coverSha256: null,
+            coverReadAt: null,
+          },
         });
         await tx.musicTrackDownload.updateMany({
           where: { trackId: item.trackId, discardedAt: null, ...spare },

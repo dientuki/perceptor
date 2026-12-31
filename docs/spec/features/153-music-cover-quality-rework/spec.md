@@ -1,10 +1,10 @@
 ---
 title: Music Cover Quality and Library Cover Rework
-spec_version: 0.1.0
+spec_version: 0.2.0
 author: Juan "Dientuki" Farias
 created_at: 2026-12-09
-last_updated: 2026-12-10
-status: Implemented           # Draft | Approved | Implemented | Superseded
+last_updated: 2026-12-31
+status: Implemented              # Draft | Approved | Implemented | Superseded
 services: [api, web, worker]
 ---
 
@@ -89,6 +89,14 @@ and **Notify media server** (one notify per album that changed).
 - [ ] **REQ-13 (Removal and disable win)**: Removing an album while the rework runs abandons that
       album's items as `144` REQ-13 does. Turning `music_enabled` off does not stop a running
       rework; it only refuses starting a new one.
+- [ ] **REQ-14 (One picture per album, 0.2.0)**: The rework must leave every file it rewrites in one
+      album with the same embedded picture, byte for byte. The source is chosen once per album, and
+      wherever REQ-7 (and `174` REQ-7) says the picture of the album's first reworkable file, it now
+      means **the album's largest embedded picture**: the one with the longest shorter side among
+      the files Perceptor filed, the first by disc and position on a tie. The first file rewritten in
+      the run embeds that choice; each later one takes that file's new picture as it is, with no
+      second re-encode. Decided 2026-12-31: a small picture in the first track must not replace a
+      larger one held by another.
 
 ### Non-Functional & Operational Requirements
 
@@ -305,6 +313,14 @@ What each consumer does with them:
       creating retag items, behind `AdminGuard`, and `music-retag.job.ts` still the only in-place
       writer of a library music file (NFR-1's Article XII check).
       *Checked 2026-12-10 by `grep`: retag items are created only by the owner's retag and `startMusicCoverRework`; `music-retag.job.ts` is the only in-place writer.*
+- [ ] **AC-14** (0.2.0): Given an album whose files embed two different artworks, both at least
+      `music_cover_size`, when the rework finishes, then the pictures extracted from all its
+      non-adopted files have one `sha256sum`.
+      *Not verified 2026-12-31: no manual pass, the user declined a rework that rewrites every cover of the dev library. Covered by unit tests, and byte equality in the four containers by `cover.spec.ts`.*
+- [ ] **AC-15** (0.2.0): Given `music_cover_size` = 1000, no catalog cover reachable, and an album whose
+      first track embeds a 300 px picture and another track a 1000 px one, when the rework finishes,
+      then every non-adopted file embeds the 1000 px artwork.
+      *Not verified 2026-12-31: no manual pass, for the same reason as AC-14. Covered by unit tests only.*
 
 ## Out of Scope
 
@@ -320,3 +336,50 @@ What each consumer does with them:
   media server reads the embedded picture.
 - **Adopted files.** Never touched, as in `128` and `144`.
 - **Video posters or any non-music artwork.**
+
+## Amendments
+
+### 0.2.0 (2026-12-31, one picture per album)
+
+Found while writing `182-music-album-one-cover`, by reading the code; not seen in a library.
+
+**Why.** REQ-7 takes the picture from the album's first reworkable file, but `chooseCover`
+(`services/worker/src/jobs/music-retag.job.ts`) reads the embedded picture of the file it is
+rewriting. Two files of one album holding different artworks, both at least `music_cover_size`,
+each keep their own, so the album is still mixed after the rework.
+
+**What changes.** REQ-14, AC-14, AC-15 and two fields on an existing worker-only type. `api` and
+`worker`; `web`, the schema and Article XII are unchanged (the rework still writes only the cover of
+files Perceptor filed). 0.2.0 was implemented on 2026-12-31; AC-14 and AC-15 were not verified live.
+
+```graphql
+type MusicRetagItemDetails {
+  # …existing fields unchanged…
+  """
+  Cover-only items: path, relative to outputRoot, of a file of the album this same run already
+  rewrote. Its embedded picture is written as it is (REQ-14). Null for the first file of the run
+  and for any item that is not cover-only.
+  """
+  coverCopyFrom: String
+  """
+  Cover-only items: paths, relative to outputRoot, of every file of the album Perceptor filed, this
+  one included, by disc and position. The worker takes the largest embedded picture among them when
+  it has nothing to copy (REQ-14). Empty for an item that is not cover-only.
+  """
+  coverCandidates: [String!]!
+}
+```
+
+It adds no error. The worker decides in this order:
+
+1. `coverCopyFrom`'s picture, as it is. When its value is unrecognised or its picture cannot be read,
+   the worker logs it and goes on.
+2. The largest picture among `coverCandidates`, when its shorter side is at least `coverSize`.
+3. The path `stageMusicRetagCover` returns, called only now (NFR-4).
+4. The largest picture among `coverCandidates`, at any size.
+5. `NO_COVER`.
+
+A candidate that is missing or cannot be read is logged and skipped. When `coverCandidates` is
+missing or unrecognised, the worker logs it and uses the item's own file alone. Unit tests must cover
+two files with different source pictures ending with equal bytes, and a small first picture losing to
+a larger one (Article IX).
