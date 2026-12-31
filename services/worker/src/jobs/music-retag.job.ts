@@ -10,6 +10,7 @@ import {
   stageMusicRetagCover,
 } from '../api/music-retag-reports';
 import type { MusicRetagItemDetails, MusicRetagOutcome } from '../api/music-retag-reports';
+import type { MusicFileCover } from '../api/music-file-cover';
 import { isInsideRoot } from '../paths/is-inside-root';
 import { renameTrackFile } from '../music/track-rename';
 import { audioPacketMd5 } from '../music/audio-packet-md5';
@@ -19,6 +20,7 @@ import {
   musicCoverQuality,
   musicCoverSize,
   prepareMusicCover,
+  readCoverFingerprint,
   releaseMusicCover,
 } from '../music/cover';
 import type { EmbeddedCover, PreparedCover } from '../music/cover';
@@ -35,6 +37,7 @@ interface RetagResult {
   outcome: MusicRetagOutcome;
   reasonKey: string | null;
   renamedTo?: string;
+  cover?: MusicFileCover | null;
 }
 
 const failed = (reasonKey: string): RetagResult => ({ outcome: 'FAILED', reasonKey });
@@ -183,6 +186,20 @@ async function chooseCover(
   }
 }
 
+// Spec 182, REQ-3 NFR-3
+async function writtenCover(
+  id: number,
+  path: string,
+  signal: AbortSignal,
+): Promise<MusicFileCover | null> {
+  try {
+    return await readCoverFingerprint(path, signal);
+  } catch (err) {
+    console.warn(`${LOG} ${id}: could not read the cover of ${path}, reporting it as not read:`, err);
+    return null;
+  }
+}
+
 // Spec 144, REQ-6 REQ-7 REQ-10 NFR-2
 async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagResult | null> {
   const { outputRoot, coverPath, coverSize, coverQuality, coverOnly, tags } = details;
@@ -282,7 +299,7 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
       );
     } catch (err) {
       console.error(`${LOG} ${id}: writing the tags of ${finalPath} failed:`, err);
-      return failed(ERROR_MUSIC_RETAG_FAILED);
+      return { ...failed(ERROR_MUSIC_RETAG_FAILED), cover: await writtenCover(id, finalPath, signal) };
     }
 
     // Spec 144, NFR-2
@@ -291,15 +308,18 @@ async function retag(id: number, details: MusicRetagItemDetails): Promise<RetagR
       if (after !== before) throw new Error(`audio hash ${before} -> ${after}`);
     } catch (err) {
       console.error(`${LOG} ${id}: audio of ${finalPath} changed or cannot be verified:`, err);
-      return failed(ERROR_MUSIC_RETAG_AUDIO_CHANGED);
+      return { ...failed(ERROR_MUSIC_RETAG_AUDIO_CHANGED), cover: await writtenCover(id, finalPath, signal) };
     }
 
     // Spec 173, REQ-11 NFR-2b
     if (renameTo) {
       const kept = await renameTrackFile(outputRoot, relativePath, renameTo);
-      if (kept !== details.relativePath) return { outcome: 'RETAGGED', reasonKey: null, renamedTo: kept };
+      if (kept !== details.relativePath) {
+        const embedded = await writtenCover(id, join(outputRoot, kept), signal);
+        return { outcome: 'RETAGGED', reasonKey: null, renamedTo: kept, cover: embedded };
+      }
     }
-    return { outcome: 'RETAGGED', reasonKey: null };
+    return { outcome: 'RETAGGED', reasonKey: null, cover: await writtenCover(id, finalPath, signal) };
   } finally {
     await releaseMusicCover(cover);
   }
@@ -322,11 +342,8 @@ export async function handleMusicRetag(job: Job<MusicRetagJob>): Promise<void> {
 
   const result = await retag(id, details);
   if (!result) return;
-  const { outcome, reasonKey, renamedTo } = result;
-  const report = () =>
-    renamedTo
-      ? musicRetagItemFinished(id, outcome, reasonKey, renamedTo)
-      : musicRetagItemFinished(id, outcome, reasonKey);
+  const { outcome, reasonKey, renamedTo = null, cover = null } = result;
+  const report = () => musicRetagItemFinished(id, outcome, reasonKey, renamedTo, cover);
   if (await sendOrStop(LOG, id, report)) {
     console.log(`${LOG} ${id}: ${outcome} ${details.relativePath}`);
   }

@@ -9,6 +9,7 @@ import {
   musicTrackFiled,
 } from '../api/music-file-reports';
 import type { MusicFileDetails, MusicLoudnessOutcome } from '../api/music-file-reports';
+import type { MusicFileCover } from '../api/music-file-cover';
 import { EncodeCancelledError, musicConvertCancellation } from '../encode/cancellation';
 import { isInsideRoot } from '../paths/is-inside-root';
 import { findHeldFile } from '../music/held-file';
@@ -17,7 +18,13 @@ import { audioPacketMd5 } from '../music/audio-packet-md5';
 import { writeMusicTags } from '../music/write-tags';
 import { measureLoudness } from '../music/loudness';
 import type { Loudness } from '../music/loudness';
-import { musicCoverQuality, musicCoverSize, prepareMusicCover, releaseMusicCover } from '../music/cover';
+import {
+  musicCoverQuality,
+  musicCoverSize,
+  prepareMusicCover,
+  readCoverFingerprint,
+  releaseMusicCover,
+} from '../music/cover';
 import type { PreparedCover } from '../music/cover';
 import { KeyedError } from '../i18n/keyed-error';
 import {
@@ -84,15 +91,26 @@ async function measureTrack(
   }
 }
 
+// Spec 182, REQ-3 NFR-3
+async function filedCover(id: number, path: string): Promise<MusicFileCover | null> {
+  try {
+    return await readCoverFingerprint(path, new AbortController().signal);
+  } catch (err) {
+    console.warn(`${LOG} ${id}: could not read the cover of ${path}, reporting it as not read:`, err);
+    return null;
+  }
+}
+
 async function reportFiled(
   id: number,
   relativePath: string,
   adopted: boolean,
   placed: string | null,
   loudness: MusicLoudnessOutcome | null,
+  cover: MusicFileCover | null,
 ): Promise<void> {
   try {
-    await reportOrGone(() => musicTrackFiled(id, relativePath, adopted, loudness));
+    await reportOrGone(() => musicTrackFiled(id, relativePath, adopted, loudness, cover));
     console.log(`${LOG} ${id}: ${adopted ? 'adopted' : 'filed'} ${relativePath}`);
   } catch (err) {
     if (err instanceof GoneError) {
@@ -165,8 +183,8 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
       return;
     }
     if (held !== null) {
-      console.log(`${LOG} ${id}: ${held} already held, adopting without opening it`);
-      await reportFiled(id, held, true, null, null);
+      console.log(`${LOG} ${id}: ${held} already held, adopting without writing it`);
+      await reportFiled(id, held, true, null, null, await filedCover(id, join(outputRoot, held)));
       return;
     }
 
@@ -214,6 +232,9 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
       return;
     }
 
+    // Spec 182, REQ-3
+    const embedded = await filedCover(id, finalPath);
+
     if (signal.aborted) {
       console.log(`${LOG} ${id}: cancelled after placement, keeping ${finalPath}, reporting nothing`);
       return;
@@ -221,10 +242,10 @@ export async function handleMusicFile(job: Job<MusicFileJob>): Promise<void> {
 
     if (placed === 'exists') {
       console.log(`${LOG} ${id}: ${finalPath} appeared before placement, adopting it untouched`);
-      await reportFiled(id, relativePath, true, null, null);
+      await reportFiled(id, relativePath, true, null, null, embedded);
       return;
     }
-    await reportFiled(id, relativePath, false, finalPath, measured);
+    await reportFiled(id, relativePath, false, finalPath, measured, embedded);
   } finally {
     musicConvertCancellation.release(id);
     await releaseMusicCover(cover);

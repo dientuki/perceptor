@@ -830,6 +830,15 @@ own file, or one that cannot be prepared, is `FAILED`, never `NO_COVER`.
 `music/run-python.ts` is the shared spawn helper of both Python scripts. Pillow comes from Alpine's
 `py3-pillow`, not pip.
 
+## Cover fingerprint and library check (`182-music-album-one-cover`)
+
+- `python/music_cover.py`'s `fingerprint` hashes what `front_cover()` returns, without decoding it; `readCoverFingerprint` in
+  `music/cover.ts` throws on a file it cannot read.
+- `music-file` and `music-retag` read it after the file is in place and report `cover`; a failed read sends `null` and never changes the
+  job's outcome.
+- `music-cover-check` (`jobs/music-cover-check.job.ts`, on `music-convert`) claims one item, reads one file and reports `READ`,
+  `MISSING` or `FAILED`. It writes nothing. `api` sets its low priority.
+
 ## Music loudness gain (`178-music-r128-gain`)
 
 - `music/loudness.ts`'s `measureLoudness(paths, signal)` is the one measurement: EBU R128 integrated

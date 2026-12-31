@@ -26,6 +26,8 @@ import { MusicAlbumGainService } from './music-album-gain.service';
 import { MusicAlbumGainResolver } from './music-album-gain.resolver';
 import { MusicCoverReworkService } from './music-cover-rework.service';
 import { MusicCoverReworkResolver } from './music-cover-rework.resolver';
+import { MusicCoverCheckService } from './music-cover-check.service';
+import { MusicCoverCheckResolver } from './music-cover-check.resolver';
 import { YoutubeCookiesService } from './youtube-cookies.service';
 import { IndexerSearchModule } from '@/indexer/indexer-search.module';
 import { MusicTorrentResolver } from './music-torrent.resolver';
@@ -89,6 +91,9 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     // Spec 153, T007
     MusicCoverReworkService,
     MusicCoverReworkResolver,
+    // Spec 182, REQ-7
+    MusicCoverCheckService,
+    MusicCoverCheckResolver,
     YoutubeCookiesService,
     MusicTorrentResolver,
     MusicTorrentService,
@@ -118,6 +123,7 @@ import { MusicTorrentServiceResolver } from './music-torrent-service.resolver';
     MusicFilingHoldService,
     MusicRetagService,
     MusicAlbumGainService,
+    MusicCoverCheckService,
     MusicTorrentCleanupService,
     MusicReplaceService,
     MusicTrackUploadService,

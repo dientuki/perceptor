@@ -23,6 +23,14 @@ git diff --stat -- docs/spec/graphql-contract.md services/api/schema.gql 2>/dev/
 **Re-run the checks rather than trusting these numbers** — they exist so an agent can prove a
 change added nothing, not as a fact to cite.
 
+## 2026-12-31: `182-music-album-one-cover`, one cover picture per album (code done; AC-1 to AC-7 not verified)
+
+- `api`: one additive migration (`20261231215839_182_music_file_cover`), applied to the dev database; `tsc` 0 errors; `jest`: 287 of 287 suites, 5241 of 5241 tests (Jest force-exited a worker that did not exit cleanly). `schema.gql` matches the spec's delta.
+- `worker`: `tsc` 0 errors; 99 files, 1931 tests passed and 2 skipped (the two M4A back-cover cases; MP4 has no picture types).
+- `web`: `tsc` 0 errors, 1960 message keys in each catalog; `build` not run (dev stack up). `npm run lint` fails across the tree (155 errors, 65 warnings, as the web agent reported); not compared with the tree before the change. `music` unchanged and not measured.
+- Constitution 1.27.0: Article XII's fourth exception gained a tenth case.
+- No live pass and nothing seen in a browser: the user chose to close without testing. No check, retag or cover rework was run on the dev library.
+
 ## 2026-12-31: `153-music-cover-quality-rework` 0.2.0, one picture per album (code done; AC-13, AC-14, AC-15 not verified)
 
 - `api`: no migration; `tsc` 0 errors; `jest`: 284 of 284 suites, 5177 of 5177 tests (Jest force-exited a worker that did not exit cleanly). `schema.gql` gained `MusicRetagItemDetails.coverCopyFrom` and `coverCandidates`; the same regeneration moved `EnvironmentInfo.perceptorVersion`, an earlier hand-placed drift, with no type change.

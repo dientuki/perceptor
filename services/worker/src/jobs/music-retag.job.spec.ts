@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   cover: vi.fn(),
   extract: vi.fn(),
   stage: vi.fn(),
+  fingerprint: vi.fn(),
 }));
 
 vi.mock('../api/music-retag-reports', () => ({
@@ -38,6 +39,7 @@ vi.mock('../music/cover', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../music/cover')>()),
   prepareMusicCover: (...a: unknown[]) => h.cover(...a),
   extractEmbeddedCover: (...a: unknown[]) => h.extract(...a),
+  readCoverFingerprint: (...a: unknown[]) => h.fingerprint(...a),
 }));
 
 import { createHash } from 'node:crypto';
@@ -56,6 +58,8 @@ const RELATIVE = 'Music/Beckett/Caller on the Line/01 Intro.flac';
 const MD5_A = 'MD5=0123456789abcdef0123456789abcdef';
 const MD5_B = 'MD5=fedcba9876543210fedcba9876543210';
 const TAGS = { title: 'Intro', genres: ['indie rock'] };
+
+const COVER = { sha256: 'a'.repeat(64) };
 
 const asJob = (data: unknown) => ({ data, name: 'music-retag' }) as Job<MusicRetagJob>;
 const run = () => handleMusicRetag(asJob({ retagItemId: ID }));
@@ -100,6 +104,7 @@ beforeEach(async () => {
   h.cover.mockReset().mockResolvedValue(null);
   h.extract.mockReset().mockResolvedValue(null);
   h.stage.mockReset().mockResolvedValue(null);
+  h.fingerprint.mockReset().mockResolvedValue(COVER);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -123,7 +128,7 @@ describe('handleMusicRetag', () => {
       keepCoverWhenNone: true,
       keepLoudness: true,
     });
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('keeps the embedded picture when the cover preparation throws', async () => {
@@ -131,14 +136,14 @@ describe('handleMusicRetag', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(h.tags.mock.calls[0]![0].coverPath).toBeNull();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('reports MISSING without writing when the file is gone', async () => {
     await rm(file);
     await run();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null, null, null);
   });
 
   it('reports retag_unwritable for a read-only file and leaves its bytes unchanged', async () => {
@@ -147,7 +152,7 @@ describe('handleMusicRetag', () => {
     await run();
     expect(h.tags).not.toHaveBeenCalled();
     expect(await readFile(file, 'utf8')).toBe(BYTES);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable', null, null);
   });
 
   it('refuses a symlink and does not write through it', async () => {
@@ -157,14 +162,14 @@ describe('handleMusicRetag', () => {
     await symlink(outside, file);
     await run();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable', null, null);
   });
 
   it('refuses a file that does not probe as audio', async () => {
     h.capture.mockResolvedValue({ code: 1, stdoutBytes: 0, stderr: 'no audio', stdout: '' });
     await run();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable', null, null);
   });
 
   it.each(['../outside.flac', ''])('refuses the path %j outside the library', async (relativePath) => {
@@ -173,21 +178,21 @@ describe('handleMusicRetag', () => {
     await run();
     expect(h.capture).not.toHaveBeenCalled();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable', null, null);
   });
 
   it('reports retag_failed when the tag writer fails', async () => {
     hashes(MD5_A);
     h.tags.mockRejectedValue(new Error('mutagen'));
     await run();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed', null, COVER);
   });
 
   it('reports retag_audio_changed on a hash mismatch and writes only once', async () => {
     hashes(MD5_A, MD5_B);
     await run();
     expect(h.tags).toHaveBeenCalledTimes(1);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_audio_changed');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_audio_changed', null, COVER);
   });
 
   it.each([
@@ -235,7 +240,7 @@ describe('handleMusicRetag, rename', () => {
     await run();
     expect(existsSync(file)).toBe(false);
     expect(existsSync(join(library, NEW))).toBe(true);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW, COVER);
   });
 
   it('does not rename when the audio hash changed', async () => {
@@ -243,7 +248,7 @@ describe('handleMusicRetag, rename', () => {
     await run();
     expect(existsSync(file)).toBe(true);
     expect(existsSync(join(library, NEW))).toBe(false);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_audio_changed');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_audio_changed', null, COVER);
   });
 
   it('does not rename in cover-only mode', async () => {
@@ -253,7 +258,7 @@ describe('handleMusicRetag, rename', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(existsSync(file)).toBe(true);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('reports success with no renamedTo when the target is taken', async () => {
@@ -262,7 +267,7 @@ describe('handleMusicRetag, rename', () => {
     await run();
     expect(await readFile(join(library, NEW), 'utf8')).toBe('someone else');
     expect(existsSync(file)).toBe(true);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('reports success with no renamedTo when renameTo is in another folder', async () => {
@@ -270,7 +275,7 @@ describe('handleMusicRetag, rename', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(existsSync(file)).toBe(true);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('reports success with no renamedTo when the source is a link', async () => {
@@ -281,7 +286,7 @@ describe('handleMusicRetag, rename', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(existsSync(join(library, NEW))).toBe(false);
-    expect(h.finished).not.toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW);
+    expect(h.finished).not.toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW, COVER);
   });
 
   it('recovers a rename done before a crash: retags the target and reports renamedTo', async () => {
@@ -289,14 +294,14 @@ describe('handleMusicRetag, rename', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(h.tags.mock.calls[0]![0].path).toBe(join(library, NEW));
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, NEW, COVER);
   });
 
   it('reports MISSING when neither the source nor the target exists', async () => {
     await rm(file);
     await run();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null, null, null);
   });
 });
 
@@ -326,7 +331,7 @@ describe('handleMusicRetag, cover only', () => {
     expect(h.stage).not.toHaveBeenCalled();
     expect(h.cover).toHaveBeenCalledWith(ID, path, 500, 60, expect.anything());
     expect(h.tags.mock.calls[0]![0]).toEqual({ path: file, tags: TAGS, coverPath: PREPARED, coverOnly: true });
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
     await expect(readFile(path)).rejects.toThrow();
   });
 
@@ -341,7 +346,7 @@ describe('handleMusicRetag, cover only', () => {
     expect(h.stage).toHaveBeenCalledWith(ID);
     expect(h.cover).toHaveBeenCalledTimes(1);
     expect(h.cover).toHaveBeenCalledWith(ID, STAGED, 500, 60, expect.anything());
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('null falls back to the small embedded picture', async () => {
@@ -350,7 +355,7 @@ describe('handleMusicRetag, cover only', () => {
     await run();
     expect(h.cover).toHaveBeenCalledTimes(1);
     expect(h.cover).toHaveBeenCalledWith(ID, path, 500, 60, expect.anything());
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
     await expect(readFile(path)).rejects.toThrow();
   });
 
@@ -360,7 +365,7 @@ describe('handleMusicRetag, cover only', () => {
     await run();
     expect(h.tags).not.toHaveBeenCalled();
     expect(h.capture).toHaveBeenCalledTimes(1);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'NO_COVER', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'NO_COVER', null, null, null);
     expect(await sha256()).toBe(before);
   });
 
@@ -371,7 +376,7 @@ describe('handleMusicRetag, cover only', () => {
     hashes(MD5_A, MD5_A);
     await run();
     expect(h.cover.mock.calls[1]![1]).toBe(STAGED);
-    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
   });
 
   it('reports retag_failed, not NO_COVER, when a found picture cannot be prepared', async () => {
@@ -380,7 +385,7 @@ describe('handleMusicRetag, cover only', () => {
     hashes(MD5_A);
     await run();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed', null, null);
   });
 
   it('reports retag_failed, not NO_COVER, when the embedded picture cannot be read', async () => {
@@ -389,7 +394,7 @@ describe('handleMusicRetag, cover only', () => {
     await run();
     expect(h.stage).not.toHaveBeenCalled();
     expect(h.tags).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed', null, null);
   });
 
   it('abandons silently when stageMusicRetagCover answers download_gone', async () => {
@@ -407,14 +412,14 @@ describe('handleMusicRetag, cover only', () => {
     await run();
     expect(h.extract).not.toHaveBeenCalled();
     expect(h.stage).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'MISSING', null, null, null);
   });
 
   it('a read-only file reports retag_unwritable before any extraction', async () => {
     await chmod(file, 0o444);
     await run();
     expect(h.extract).not.toHaveBeenCalled();
-    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable');
+    expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_unwritable', null, null);
   });
 
   it('defaults a malformed coverQuality to 75', async () => {
@@ -472,7 +477,7 @@ describe('handleMusicRetag, cover only', () => {
       expect(used()).toBe(temporaryOf(COPY));
       expect(h.cover).not.toHaveBeenCalled();
       expect(h.stage).not.toHaveBeenCalled();
-      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
       expect(leftovers()).toEqual([]);
     });
 
@@ -504,7 +509,7 @@ describe('handleMusicRetag, cover only', () => {
       await run();
       expect(used()).toBe(`${temporaryOf(RELATIVE)}.prepared`);
       expect(console.warn).toHaveBeenCalled();
-      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
       expect(leftovers()).toEqual([]);
     });
 
@@ -570,7 +575,7 @@ describe('handleMusicRetag, cover only', () => {
       await run();
       expect(extractedFrom()).toEqual([join(library, SECOND), file]);
       expect(used()).toBe(`${temporaryOf(RELATIVE)}.prepared`);
-      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
       expect(leftovers()).toEqual([]);
     });
 
@@ -596,7 +601,7 @@ describe('handleMusicRetag, cover only', () => {
       await run();
       expect(h.tags).not.toHaveBeenCalled();
       expect(h.stage).not.toHaveBeenCalled();
-      expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed');
+      expect(h.finished).toHaveBeenCalledWith(ID, 'FAILED', 'error.music.retag_failed', null, null);
       expect(leftovers()).toEqual([]);
     });
 
@@ -606,7 +611,61 @@ describe('handleMusicRetag, cover only', () => {
       await run();
       expect(h.extract).not.toHaveBeenCalled();
       expect(h.cover).toHaveBeenCalledWith(ID, null, 500, 60, expect.anything());
-      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null);
+      expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
     });
+  });
+});
+
+// Spec 182, REQ-3 NFR-3
+describe('handleMusicRetag, cover fingerprint', () => {
+  const NEW = 'Music/Beckett/Caller on the Line/01 Renamed.flac';
+
+  it('reads the file after writing it', async () => {
+    hashes(MD5_A, MD5_A);
+    h.fingerprint.mockImplementation(async () => {
+      expect(h.tags).toHaveBeenCalledTimes(1);
+      return COVER;
+    });
+    await run();
+    expect(h.fingerprint.mock.calls[0]![0]).toBe(file);
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, COVER);
+  });
+
+  it('reads the renamed path', async () => {
+    h.item.mockResolvedValue(details({ renameTo: NEW }));
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(h.fingerprint.mock.calls[0]![0]).toBe(join(library, NEW));
+  });
+
+  it('keeps "no picture" apart from "not read"', async () => {
+    h.fingerprint.mockResolvedValue({ sha256: null });
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, { sha256: null });
+  });
+
+  it('still reports RETAGGED, with cover null, when the read fails', async () => {
+    h.fingerprint.mockRejectedValue(new Error('music cover: exit 1'));
+    hashes(MD5_A, MD5_A);
+    await run();
+    expect(h.finished).toHaveBeenCalledWith(ID, 'RETAGGED', null, null, null);
+  });
+
+  it.each([
+    ['the file is missing', () => rm(file)],
+    ['the file is read-only', () => chmod(file, 0o444)],
+    [
+      'there is no cover to write',
+      async () => {
+        h.item.mockResolvedValue(details({ coverOnly: true }));
+        hashes(MD5_A);
+      },
+    ],
+  ])('reads nothing when %s', async (_label, arrange) => {
+    await arrange();
+    await run();
+    expect(h.fingerprint).not.toHaveBeenCalled();
+    expect(h.finished.mock.calls[0]![4]).toBeNull();
   });
 });

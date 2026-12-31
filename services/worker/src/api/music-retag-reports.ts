@@ -1,6 +1,7 @@
 import type { MusicFileTags } from '../music/write-tags';
 import { deliverReport } from './deliver-report';
 import { fetchGraphQL } from './graphql-client';
+import type { MusicFileCover } from './music-file-cover';
 
 export interface MusicRetagItemDetails {
   id: number;
@@ -87,19 +88,20 @@ export function musicRetagItemStarted(id: number): Promise<boolean> {
   });
 }
 
-// Spec 144, REQ-9 REQ-10; Spec 173, REQ-11
+// Spec 144, REQ-9 REQ-10; Spec 173, REQ-11; Spec 182, REQ-3
 export function musicRetagItemFinished(
   id: number,
   outcome: MusicRetagOutcome,
   reasonKey: string | null,
   renamedTo: string | null = null,
+  cover: MusicFileCover | null = null,
 ): Promise<boolean> {
   return deliverReport(`musicRetagItemFinished(${id})`, async () => {
     const data = await fetchGraphQL<{ musicRetagItemFinished: boolean }>(
-      `mutation ($id: Int!, $outcome: MusicRetagOutcome!, $reasonKey: String, $renamedTo: String) {
-        musicRetagItemFinished(id: $id, outcome: $outcome, reasonKey: $reasonKey, renamedTo: $renamedTo)
+      `mutation ($id: Int!, $outcome: MusicRetagOutcome!, $reasonKey: String, $renamedTo: String, $cover: MusicFileCoverInput) {
+        musicRetagItemFinished(id: $id, outcome: $outcome, reasonKey: $reasonKey, renamedTo: $renamedTo, cover: $cover)
       }`,
-      { id, outcome, reasonKey, renamedTo },
+      { id, outcome, reasonKey, renamedTo, cover },
     );
     return data.musicRetagItemFinished;
   });

@@ -17,9 +17,9 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin stats -->
 | | |
 | :-- | --: |
-| Specs con ACs pendientes | **123** de 181 |
-| ACs pendientes | **1050** |
-| ACs totales del proyecto | 2332 |
+| Specs con ACs pendientes | **124** de 182 |
+| ACs pendientes | **1057** |
+| ACs totales del proyecto | 2339 |
 | ACs verificados | 1282 (55%) |
 <!-- pending-acs:end stats -->
 
@@ -28,6 +28,7 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 <!-- pending-acs:begin specs -->
 | spec | titulo | status | AC pendientes | detalle AC | obs |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| 182 | music-album-one-cover | Implemented | 7/7 | 1, 2, 3, 4, 5, 6, 7 | **Sesion admin en un browser.** Implementada el 2026-12-31 sin pase en vivo: el usuario decidió cerrar sin probar. Verde por unit: elección de la portada del álbum, reglas de la huella, no repetir la retag, mismo hash en los cuatro contenedores, job de revisión y su prioridad. Falta (T014, en `Music-dev` con un álbum de prueba): correr la revisión y ver el aviso (AC-3 a AC-7) y la retag automática tras cambiar `music_cover_size` (AC-1, AC-2). Las dos pantallas no se vieron en un browser. |
 | 181 | hybrid-torrent-hash | Implemented | 1/9 | 9 | **Una corrida de pipeline.** Implementada el 2026-12-25 (api: 284 suites, 5154 tests). El cliente real ya se vio contra un qBittorrent v5.3.1 con un torrent hibrido (leer, archivos, prioridad, start, stop, delete). AC-9 pide una version publicada en `ptor` y que Rush Hour 3 termine de bajar, se escanee y se codifique. |
 | 177 | encode-safety | Approved | 6/16 | 7, 8, 10, 11, 14, 15 | **Una corrida de pipeline.** Vistos en vivo 10 de 16 (dos cortos libres en el dev, 2026-12-22). Faltan: un pack de temporada (AC-7, AC-10), un archivo recortado por `098`/`099` (AC-8), marcar un trabajo en cola (AC-11), un segundo usuario (AC-14) y Stop durante el chequeo (AC-15, con test unitario verde). NFR-2 medido en un solo caso de cinco. |
 | 176 | auto-acquire-on-toggle | Implemented | 8/8 | 1, 2, 3, 4, 5, 6, 7, 8 | **Adquisiciones reales.** Implementada el 2026-12-22 con las pruebas unitarias en verde (api: 4893 tests) y el contrato sin cambios; sin pasada en vivo. AC-2, AC-3 y AC-5 no descargan nada pero piden una sesion en un browser; el resto adjunta releases de verdad. |
@@ -156,14 +157,14 @@ blocker, y es la clave con la que se agrupa la tabla "Por blocker" — cambiarla
 ## Por blocker
 
 <!-- pending-acs:begin blockers -->
-Los 1050 ACs pendientes no son 1050 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 35%:
+Los 1057 ACs pendientes no son 1057 problemas distintos. Se reducen a 48 destrabes, y los dos primeros se llevan el 35%:
 
 | blocker | ACs | specs |
 | :-- | --: | :-- |
 | Una corrida de pipeline | 254 | 002, 012, 013, 023, 032, 038, 052, 054, 058, 060, 065, 067, 070, 087, 091, 098, 099, 101, 102, 103, 110, 118, 123, 127, 138, 142, 143, 153, 154, 177, 181 |
 | Sin clasificar | 118 | 094, 095, 096, 097, 100, 121, 162, 172 |
+| Sesion admin en un browser | 85 | 105, 112, 113, 114, 119, 128, 146, 182 |
 | Nada: no esta implementada | 81 | 081, 120, 158, 159, 160, 166 |
-| Sesion admin en un browser | 78 | 105, 112, 113, 114, 119, 128, 146 |
 | Adquisiciones reales | 36 | 035, 073, 076, 176 |
 | Un segundo usuario | 36 | 042, 071, 126, 129, 137, 173 |
 | Un dueño con sesión en el dev y una biblioteca real | 35 | 167, 170, 174, 175 |

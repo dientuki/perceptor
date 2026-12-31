@@ -1570,6 +1570,24 @@ Two pure files build the tag values:
   first one). `api` opens neither; a full retag gets null and an empty list.
 - `music_cover_quality` (int 1–100, default 75) reaches the worker as `coverQuality`.
 
+## One cover per album (`182-music-album-one-cover`)
+
+- `music-acquisition/file-cover.ts` is the pure rule: `fileCoverColumns` (null argument = "not read", `{ sha256: null }` = "no
+  picture"), `filedCoversDiffer` and `coverMismatch`. `MusicAlbum.coverMismatch` is computed on read; nothing about the mix is stored.
+- Every writer of `MusicTrack.filePath` also writes `coverSha256`/`coverReadAt`:
+
+  | Event | Stored |
+  | :-- | :-- |
+  | Filing or retag report with `cover` | the hash (or null) / now |
+  | Filing with no `cover`; retag `RETAGGED` or a `FAILED` that may have written, with no `cover`; retag `MISSING` | null / null |
+  | Retag `NO_COVER` or `retag_unwritable`, with no `cover` | unchanged |
+  | `adoptHeld`, clean `DELETED`/`MISSING` | null / null |
+  | Check `READ` / `MISSING` / `FAILED` | hash / cleared / unchanged |
+
+- Only `MusicFilingService.filed` calls `oweRetag` for differing covers. A retag, a rework or a check must never mark an album.
+- `MusicCoverCheckService` owns the check: one open at a time, items enqueued with `priority: 10`, unsettled items enqueued again at
+  both boots (`api`'s and the worker's).
+
 ## Music discography refresh (`145-music-discography-refresh`)
 
 - `MusicRegistrationService.syncDiscography` is `claimDiscography` + `syncDiscographyClaimed`. The

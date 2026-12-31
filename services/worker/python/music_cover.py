@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import sys
 
@@ -85,9 +86,22 @@ def extract(request):
     return {"found": True, "width": width, "height": height}
 
 
+# Spec 182, REQ-3 REQ-7
+def fingerprint(request):
+    data = front_cover(request["path"], request["container"])
+    if data:
+        return {"sha256": hashlib.sha256(data).hexdigest()}
+    if request["container"] == "mp3":
+        from mutagen.mp3 import MP3
+
+        MP3(request["path"])
+    return {"sha256": None}
+
+
 OPERATIONS = {
     "prepare": prepare,
     "extract": extract,
+    "fingerprint": fingerprint,
 }
 
 

@@ -1102,6 +1102,23 @@ describe('MusicAcquisitionService', () => {
       });
     });
 
+    // Spec 182, REQ-3
+    it('forgets the stored cover of a track it adopts', async () => {
+      await h.writeLibrary(`${FOLDER}/01 Hand kept.mp3`);
+      Object.assign(h.tracks[0], {
+        coverSha256: 'a'.repeat(64),
+        coverReadAt: new Date(),
+      });
+
+      await h.acquisition.acquireAlbum(h.album.id, OWNER);
+
+      expect(h.track(h.tracks[0].id)).toMatchObject({
+        fileAdopted: true,
+        coverSha256: null,
+        coverReadAt: null,
+      });
+    });
+
     it('adopts a held track whose download failed, retiring the failed row instead of queueing one', async () => {
       await h.acquisition.acquireTrack(h.tracks[0].id, OWNER);
       const failed = h.liveOf(h.tracks[0].id);

@@ -563,6 +563,115 @@ describe('MusicRetagService', () => {
     });
   });
 
+  // Spec 182, REQ-2 REQ-3 NFR-3: a picture kept after its file was rewritten, or dropped when nothing
+  // was written, warns about a sound album or hides a mixed one; a retag that marked the album again
+  // for the file it could not write would retag it every minute.
+  describe('cover fingerprint', () => {
+    const OLD = 'a'.repeat(64);
+    const NEW = 'b'.repeat(64);
+    const stored = () => h.tracks[0];
+
+    beforeEach(async () => {
+      Object.assign(h.tracks[0], {
+        coverSha256: OLD,
+        coverReadAt: new Date('2026-01-01'),
+      });
+      await start();
+    });
+
+    const report = (
+      outcome: 'RETAGGED' | 'NO_COVER' | 'FAILED' | 'MISSING',
+      reason: string | null,
+      cover: { sha256: string | null } | null,
+    ) => retags.finished(items()[0].id, outcome, reason, null, cover);
+
+    it.each([
+      ['RETAGGED', null],
+      ['NO_COVER', null],
+      ['FAILED', ERROR_KEYS.MUSIC_RETAG_UNWRITABLE],
+    ] as const)('stores a reported picture on %s', async (outcome, reason) => {
+      await report(outcome, reason, { sha256: NEW });
+
+      expect(stored().coverSha256).toBe(NEW);
+      expect(stored().coverReadAt).not.toEqual(new Date('2026-01-01'));
+    });
+
+    it('stores a read with no picture', async () => {
+      await report('RETAGGED', null, { sha256: null });
+
+      expect(stored()).toMatchObject({
+        coverSha256: null,
+        coverReadAt: expect.any(Date),
+      });
+    });
+
+    it.each([
+      ['RETAGGED', null],
+      ['FAILED', ERROR_KEYS.MUSIC_RETAG_FAILED],
+    ] as const)(
+      'clears on %s with no report: the file may have been written',
+      async (outcome, reason) => {
+        await report(outcome, reason, null);
+
+        expect(stored()).toMatchObject({
+          coverSha256: null,
+          coverReadAt: null,
+        });
+      },
+    );
+
+    it.each([
+      ['NO_COVER', null],
+      ['FAILED', ERROR_KEYS.MUSIC_RETAG_UNWRITABLE],
+    ] as const)(
+      'keeps the stored picture on %s with no report: nothing was written',
+      async (outcome, reason) => {
+        await report(outcome, reason, null);
+
+        expect(stored()).toMatchObject({
+          coverSha256: OLD,
+          coverReadAt: new Date('2026-01-01'),
+        });
+      },
+    );
+
+    it('clears on MISSING', async () => {
+      await report('MISSING', null, null);
+
+      expect(stored()).toMatchObject({ coverSha256: null, coverReadAt: null });
+    });
+
+    it('clears when an orphaned item is failed as interrupted', async () => {
+      const id = items()[0].id;
+      await retags.started(id);
+      await retags.reconcileOrphans();
+      await retags.started(id);
+      await retags.reconcileOrphans();
+
+      expect(stored()).toMatchObject({ coverSha256: null, coverReadAt: null });
+    });
+
+    it('leaves retagOwedAt null after a finished retag with a failed item', async () => {
+      h.prisma.seed('userMusicAlbum', { albumId: h.album.id, userId: OWNER });
+      const [first, second, third] = items().map((item) => item.id);
+
+      await retags.finished(first, 'RETAGGED', null, null, { sha256: NEW });
+      await retags.finished(second, 'RETAGGED', null, null, { sha256: NEW });
+      await retags.finished(
+        third,
+        'FAILED',
+        ERROR_KEYS.MUSIC_RETAG_UNWRITABLE,
+        null,
+        { sha256: OLD },
+      );
+
+      expect((await retags.latest(h.album.id))!.status).toBe('COMPLETED');
+      expect(
+        h.prisma.rows('musicAlbum', { id: h.album.id })[0].retagOwedAt,
+      ).toBeNull();
+    });
+  });
+
   describe('reconcileOrphans', () => {
     it('requeues an orphaned item once, then fails it as interrupted', async () => {
       h.tracks[1].fileAdopted = true;

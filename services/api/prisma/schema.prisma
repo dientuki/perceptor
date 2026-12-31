@@ -1128,6 +1128,9 @@ model MusicTrack {
   creditedArtists         Json        @default("[]")
   // Spec 178, REQ-6
   loudness                MusicLoudnessOutcome?
+  // Spec 182, REQ-3 NFR-2
+  coverSha256             String?     @db.Char(64)
+  coverReadAt             DateTime?
 
   retagItems     MusicAlbumRetagItem[]
   // Spec 146, REQ-2
@@ -1311,6 +1314,48 @@ model MusicCoverRework {
   retags MusicAlbumRetag[]
 
   @@map("music_cover_reworks")
+}
+
+// Spec 182, REQ-7
+enum MusicCoverCheckStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+// Spec 182, REQ-7
+enum MusicCoverCheckOutcome {
+  READ
+  MISSING
+  FAILED
+}
+
+// Spec 182, REQ-7 REQ-8
+model MusicCoverCheck {
+  id            Int                   @id @default(autoincrement())
+  status        MusicCoverCheckStatus @default(QUEUED)
+  total         Int                   @default(0)
+  requestedById String
+  startedAt     DateTime              @default(now())
+  finishedAt    DateTime?
+
+  items MusicCoverCheckItem[]
+
+  @@map("music_cover_checks")
+}
+
+// Spec 182, REQ-7 NFR-5
+model MusicCoverCheckItem {
+  id          Int                     @id @default(autoincrement())
+  checkId     Int
+  check       MusicCoverCheck         @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  trackId     Int
+  outcome     MusicCoverCheckOutcome?
+  startedAt   DateTime?
+  orphanCount Int                     @default(0)
+
+  @@index([checkId, outcome])
+  @@map("music_cover_check_items")
 }
 
 // Spec 144, REQ-5 REQ-9

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { MusicLoudnessOutcome } from '@prisma/client';
+import { MusicLoudnessOutcome, Prisma } from '@prisma/client';
 import { posix } from 'node:path';
 import { PrismaService } from '@/prisma/prisma.service';
 import { MediaRootsService } from '@/media-roots/media-roots.service';
@@ -14,6 +14,8 @@ import { MusicFileDetails } from './entities/music-file-details.entity';
 import { hasOpenClean } from './clean-run';
 import { lockMusicAlbum } from './album-lock';
 import { oweAlbumGain } from './owed-gain';
+import { oweRetag } from './owed-retag';
+import { FileCover, fileCoverColumns, filedCoversDiffer } from './file-cover';
 import { PENDING_FILING } from './filing-hold';
 import { MusicFilingHoldService } from './music-filing-hold.service';
 import { MusicFilesService } from './music-files.service';
@@ -335,6 +337,8 @@ export class MusicFilingService implements OnApplicationBootstrap {
     adopted: boolean,
     // Spec 178, REQ-1 NFR-1
     loudness: MusicLoudnessOutcome | null = null,
+    // Spec 182, REQ-3 NFR-3
+    cover: FileCover = null,
   ): Promise<boolean> {
     const row = await this.liveRow(id);
     const track = await this.trackOf(row.trackId);
@@ -351,6 +355,14 @@ export class MusicFilingService implements OnApplicationBootstrap {
     } catch (err) {
       await this.fail(row, ERROR_KEYS.MUSIC_FILE_FAILED, true);
       throw err;
+    }
+
+    // Spec 182, REQ-3 NFR-3
+    const coverColumns = fileCoverColumns(cover);
+    if (coverColumns.coverReadAt === null) {
+      this.logger.warn(
+        `music track download ${id}: the filed file's cover was not read`,
+      );
     }
 
     const recorded = await this.prisma.$transaction(async (tx) => {
@@ -374,10 +386,13 @@ export class MusicFilingService implements OnApplicationBootstrap {
           fileAdopted: adopted,
           // Spec 178, REQ-7 REQ-12
           loudness: adopted ? null : loudness,
+          ...coverColumns,
         },
       });
       // Spec 178, REQ-6 REQ-9
       if (!adopted) await oweAlbumGain(tx, track.albumId);
+      // Spec 182, REQ-1 REQ-2
+      if (!adopted) await this.oweRetagIfMixed(tx, track.albumId);
       return true;
     });
     if (!recorded) {
@@ -398,6 +413,26 @@ export class MusicFilingService implements OnApplicationBootstrap {
     // Spec 156, REQ-7
     await oweDeviceRebuilds(this.prisma, { albumIds: [track.albumId] });
     return true;
+  }
+
+  // Spec 182, REQ-1
+  private async oweRetagIfMixed(
+    tx: Prisma.TransactionClient,
+    albumId: number,
+  ): Promise<void> {
+    const tracks = await tx.musicTrack.findMany({
+      where: { albumId },
+      select: {
+        id: true,
+        discNumber: true,
+        position: true,
+        filePath: true,
+        fileAdopted: true,
+        coverSha256: true,
+        coverReadAt: true,
+      },
+    });
+    if (filedCoversDiffer(tracks)) await oweRetag(tx, [albumId]);
   }
 
   // Spec 128, REQ-2 NFR-5

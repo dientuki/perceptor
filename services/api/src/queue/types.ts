@@ -116,6 +116,10 @@ export type MusicFileJob = { trackDownloadId: number };
 export const MUSIC_RETAG_JOB = 'music-retag';
 export type MusicRetagJob = { retagItemId: number };
 
+// Spec 182, REQ-7 NFR-4
+export const MUSIC_COVER_CHECK_JOB = 'music-cover-check';
+export type MusicCoverCheckJob = { checkItemId: number };
+
 // Spec 144, REQ-19
 export const MUSIC_ALBUM_RENAME_JOB = 'music-album-rename';
 export type MusicAlbumRenameJob = { retagId: number };

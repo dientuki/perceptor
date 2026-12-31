@@ -453,6 +453,11 @@ type MusicAlbum {
   lastRetag: MusicAlbumRetag
 
   """
+  Null when the album is not mixed, or while a retag is owed, queued or running (REQ-4).
+  """
+  coverMismatch: MusicAlbumCoverMismatch
+
+  """
   Tracks holding a library file, filed or adopted: what a replace would delete (REQ-7).
   """
   libraryFileCount: Int!
@@ -1038,6 +1043,56 @@ enum MusicCoverReworkStatus {
   QUEUED
   RUNNING
   COMPLETED
+}
+
+type MusicCoverCheck {
+  id: Int!
+  status: MusicCoverCheckStatus!
+  total: Int!
+
+  """Items with an outcome: read, missing and failed."""
+  processed: Int!
+  missing: Int!
+  failed: Int!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum MusicCoverCheckStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+}
+
+"""Worker only (service token)."""
+type MusicCoverCheckItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!
+}
+
+type MusicAlbumCoverMismatchTrack {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+
+  """The effective title (169)."""
+  title: String!
+
+  """True when Perceptor adopted the file and will never write it (REQ-6)."""
+  adopted: Boolean!
+}
+
+type MusicAlbumCoverMismatch {
+  """
+  Tracks whose picture is not the album picture, by disc and position. Never empty.
+  """
+  tracks: [MusicAlbumCoverMismatchTrack!]!
+
+  """
+  True when filed, non-adopted tracks differ among themselves, so a retag can help (REQ-5).
+  """
+  fixable: Boolean!
 }
 
 type TorrentLink {
@@ -2606,6 +2661,12 @@ type Query {
 
   """Administrator only. The latest rework, null when none ever ran."""
   musicCoverRework: MusicCoverRework
+
+  """Administrator only. The latest check, null when none ever ran."""
+  musicCoverCheck: MusicCoverCheck
+
+  """Worker only (service token). Claims the item, like musicRetagItem."""
+  musicCoverCheckItem(id: Int!): MusicCoverCheckItemDetails!
   searchMusicTorrents(albumId: Int!, query: String): [MusicTorrentResult!]!
   searchMusicArtistTorrents(artistId: Int!, query: String): [MusicTorrentResult!]!
   musicTorrentFiles(mediaSourceId: Int!): [MusicTorrentFile!]!
@@ -2998,6 +3059,7 @@ type Mutation {
 
     """Null when `adopted` is true. Null otherwise reads as not measured."""
     loudness: MusicLoudnessOutcome
+    cover: MusicFileCoverInput
   ): Boolean!
 
   """
@@ -3037,6 +3099,7 @@ type Mutation {
     rename, null when the name was kept (173 REQ-11).
     """
     renamedTo: String
+    cover: MusicFileCoverInput
   ): Boolean!
   musicAlbumRenamed(retagId: Int!, outcome: MusicAlbumRenameOutcome!, reasonKey: String): Boolean!
 
@@ -3054,6 +3117,14 @@ type Mutation {
 
   """Administrator only."""
   startMusicCoverRework: MusicCoverRework!
+
+  """Administrator only."""
+  startMusicCoverCheck: MusicCoverCheck!
+
+  """
+  Worker only (service token). `cover` is non-null only when `outcome` is READ.
+  """
+  musicCoverCheckItemFinished(id: Int!, outcome: MusicCoverCheckOutcome!, cover: MusicFileCoverInput): Boolean!
 
   """
   Since 147, an accepted call (force: true, or nothing to replace) replaces the whole album (REQ-6). Without force on an album with files or work in flight it is refused with error.music.album_replace_required.
@@ -3617,6 +3688,16 @@ enum MusicLoudnessOutcome {
   FAILED
 }
 
+"""
+Since 182. Sent by the worker after it read a file's embedded front cover.
+"""
+input MusicFileCoverInput {
+  """
+  Lower-case hex SHA-256 of the picture's bytes; null when the file has no picture.
+  """
+  sha256: String
+}
+
 enum MusicRetagOutcome {
   RETAGGED
   MISSING
@@ -3626,6 +3707,12 @@ enum MusicRetagOutcome {
 
 enum MusicAlbumGainOutcome {
   WRITTEN
+  FAILED
+}
+
+enum MusicCoverCheckOutcome {
+  READ
+  MISSING
   FAILED
 }
 

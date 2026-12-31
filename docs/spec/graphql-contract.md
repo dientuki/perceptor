@@ -5919,3 +5919,108 @@ What each consumer does with them:
 - `worker`: retypes the new types by hand. `download_gone` ends the item with no report. Any other
   refusal is logged and stops the item, as in the retag job.
 - `web`: no change. It already shows `retag_running` on every operation listed.
+
+## One cover picture per album (182)
+
+Spec `182-music-album-one-cover`. The check runs on the `music-convert` queue as a `music-cover-check` job with payload
+`{ checkItemId: Int }`, added with BullMQ `priority: 10` so any job without a priority goes first.
+
+```graphql
+"""Since 182. Sent by the worker after it read a file's embedded front cover."""
+input MusicFileCoverInput {
+  """Lower-case hex SHA-256 of the picture's bytes; null when the file has no picture."""
+  sha256: String
+}
+
+type MusicAlbumCoverMismatchTrack {
+  trackId: Int!
+  discNumber: Int!
+  position: Int!
+  """The effective title (169)."""
+  title: String!
+  """True when Perceptor adopted the file and will never write it (REQ-6)."""
+  adopted: Boolean!
+}
+
+type MusicAlbumCoverMismatch {
+  """Tracks whose picture is not the album picture, by disc and position. Never empty."""
+  tracks: [MusicAlbumCoverMismatchTrack!]!
+  """True when filed, non-adopted tracks differ among themselves, so a retag can help (REQ-5)."""
+  fixable: Boolean!
+}
+
+type MusicAlbum {
+  # …existing fields unchanged…
+  """Null when the album is not mixed, or while a retag is owed, queued or running (REQ-4)."""
+  coverMismatch: MusicAlbumCoverMismatch
+}
+
+enum MusicCoverCheckStatus { QUEUED RUNNING COMPLETED }
+
+type MusicCoverCheck {
+  id: Int!
+  status: MusicCoverCheckStatus!
+  total: Int!
+  """Items with an outcome: read, missing and failed."""
+  processed: Int!
+  missing: Int!
+  failed: Int!
+  startedAt: DateTime!
+  finishedAt: DateTime
+}
+
+enum MusicCoverCheckOutcome { READ MISSING FAILED }
+
+"""Worker only (service token)."""
+type MusicCoverCheckItemDetails {
+  id: Int!
+  outputRoot: String!
+  relativePath: String!
+}
+
+type Query {
+  """Administrator only. The latest check, null when none ever ran."""
+  musicCoverCheck: MusicCoverCheck
+  """Worker only (service token). Claims the item, like musicRetagItem."""
+  musicCoverCheckItem(id: Int!): MusicCoverCheckItemDetails!
+}
+
+type Mutation {
+  """Administrator only."""
+  startMusicCoverCheck: MusicCoverCheck!
+  """Worker only (service token). `cover` is non-null only when `outcome` is READ."""
+  musicCoverCheckItemFinished(
+    id: Int!
+    outcome: MusicCoverCheckOutcome!
+    cover: MusicFileCoverInput
+  ): Boolean!
+
+  # New optional argument on two existing worker-only mutations. Null reads as "not read".
+  musicTrackFiled(…, cover: MusicFileCoverInput): Boolean!
+  musicRetagItemFinished(…, cover: MusicFileCoverInput): Boolean!
+}
+```
+
+`startMusicCoverCheck` with no library music file creates a check that is already `COMPLETED`, with `total: 0`. It is not an error.
+`musicCoverCheckItemFinished` is idempotent: a second report of the same item returns `true` and changes nothing.
+
+| Condition | HTTP / GraphQL error | Message the user sees |
+| :-- | :-- | :-- |
+| `startMusicCoverCheck` while one is queued or running | `ConflictException`, `error.music.cover_check_running` (new) | `Ya se están revisando las portadas de la biblioteca.` |
+| `startMusicCoverCheck` while music is disabled | `ForbiddenException`, `error.media.type_disabled` `{ type: music }` (existing) | `La música está deshabilitada en esta instalación.` |
+| `startMusicCoverCheck` or `musicCoverCheck` by a non-administrator | `AdminGuard`'s existing refusal | `web` never offers it |
+| `musicCoverCheckItem` or `musicCoverCheckItemFinished` for an item or track that no longer exists, or a claim of a finished item | the refusal `musicRetagItem` gives today | none: the worker abandons the item silently |
+| The three service-only operations without the service token | the existing service guard's refusal | none |
+| REQ-5's action refused | `retagMusicAlbum`'s existing errors | their existing messages |
+
+### Contract freeze (182)
+
+The SDL above is frozen. What an implementer will want to change and must not:
+
+- **`cover: null` and `cover: { sha256: null }` are different.** The first is "not read", the second is "read, and there is no picture".
+  Collapsing them makes a failed read look like a file without a cover, and the album warns or is retagged for nothing.
+- **`musicCoverCheckItem` is a query that writes.** It marks the item started, since there is no `…Started` mutation. A repeated claim of an
+  item with no outcome must answer the same details, because the worker retries a lost answer.
+- **`coverMismatch` says nothing about unread tracks.** An album filed before this feature reads `null` until it is checked (NFR-2).
+- **`MusicCoverCheck` has no count of mixed albums** (decision 2), even though `api` could compute it.
+- **`musicRetagItemFinished` takes `cover` for any outcome**, not only `RETAGGED`: a file whose audio check failed was written too.

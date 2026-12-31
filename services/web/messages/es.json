@@ -368,7 +368,8 @@
       "track_artists_count": "Elegí entre 1 y 10 artistas.",
       "track_artist_invalid": "Hay un artista inválido en la lista; actualizá la página.",
       "artist_not_found": "Ese artista ya no está en Perceptor; elegí otro.",
-      "track_artist_duplicate": "Ese artista ya está en la lista."
+      "track_artist_duplicate": "Ese artista ya está en la lista.",
+      "cover_check_running": "Ya se están revisando las portadas de la biblioteca."
     },
     "settings": {
       "path_devices_overlap": "La carpeta de dispositivos no puede estar dentro de la biblioteca ni contenerla.",
@@ -1348,7 +1349,22 @@
       "phoneSyncLabel": "Sincronización con celulares",
       "phoneSyncHint": "Permite que cada usuario envíe música a su celu Android con Syncthing. Al apagarla se pausan todos los celus vinculados.",
       "phoneSyncInternetLabel": "Sincronizar fuera de casa usando servidores de terceros",
-      "phoneSyncInternetHint": "Apagado por defecto. Encendido, Syncthing usa los servidores de descubrimiento y relay de la comunidad y atraviesa NAT. Apagado, los celus solo sincronizan donde llegan directo al servidor (en casa o por VPN)."
+      "phoneSyncInternetHint": "Apagado por defecto. Encendido, Syncthing usa los servidores de descubrimiento y relay de la comunidad y atraviesa NAT. Apagado, los celus solo sincronizan donde llegan directo al servidor (en casa o por VPN).",
+      "coverCheck": {
+        "label": "Revisión de portadas",
+        "description": "Lee la portada incrustada de cada archivo de música de la biblioteca, sin modificar ninguno. Los álbumes con portadas distintas se avisan en su propia página.",
+        "start": "Revisar portadas de la biblioteca",
+        "starting": "Iniciando…",
+        "queued": "En cola",
+        "running": "Revisando {processed} de {total} archivos",
+        "completed": "Terminado",
+        "startedAt": "Inicio: {date}",
+        "finishedAt": "Fin: {date}",
+        "counts": {
+          "missing": "No encontrados: {count}",
+          "failed": "Fallidos: {count}"
+        }
+      }
     },
     "translation": {
       "title": "Traducción de subtítulos",
@@ -2447,6 +2463,14 @@
       "resetConfirm": "¿Volver al título y los artistas del catálogo?",
       "save": "Guardar",
       "cancel": "Cancelar"
+    },
+    "coverMismatch": {
+      "title": "Los archivos de este álbum no tienen todos la misma portada",
+      "tracks": "Temas con una portada distinta:",
+      "adopted": "Archivo propio",
+      "adoptedNote": "{count, plural, one {Perceptor no va a cambiar el archivo propio.} other {Perceptor no va a cambiar los archivos propios.}}",
+      "fix": "Poner la misma portada",
+      "fixing": "Iniciando…"
     }
   }
 }

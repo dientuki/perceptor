@@ -1,8 +1,8 @@
 ---
 title: Perceptor Constitution
-version: 1.26.0
+version: 1.27.0
 ratified_at: 2026-08-09
-last_amended: 2026-12-24
+last_amended: 2026-12-31
 ---
 
 # Perceptor Constitution
@@ -285,7 +285,7 @@ A third, also narrow, and the only write that changes a library file without rep
 A fourth, with the same risk as the third and on music files:
 
 4. **A music file Perceptor filed may have its tags and embedded cover rewritten in place**
-   (`144-music-album-retag`), in nine cases only:
+   (`144-music-album-retag`), in ten cases only:
 
    - the album retag one of the album's owners asks for, which rewrites its tags and cover;
    - one of the album's owners changing or resetting the album's title (`144` v0.2.0), which runs
@@ -318,7 +318,11 @@ A fourth, with the same risk as the third and on music files:
      has no other music work in flight. It writes **only the loudness tags** (`R128_*` for Opus,
      `REPLAYGAIN_*` for the other formats); every other tag and the picture stay as they were read.
      Every file of the album is checked and measured before the first one is written, so a file
-     that fails leaves all of them untouched.
+     that fails leaves all of them untouched;
+   - the album retag `api` starts by itself, with no user action, once a filing left the album's
+     filed, non-adopted tracks with different embedded pictures (`182-music-album-one-cover`),
+     started when the album has no other music work in flight, in the name of its earliest owner.
+     Only a filing marks the album, so a retag that could not write a file never causes another one.
 
    In every case, the audio is never touched. The retag itself copies, renames and deletes
    nothing; the one rename a title change makes is the seventh exception's, before the retag
@@ -458,7 +462,9 @@ The fourth exception has two checks:
     `AdminGuard`, or by `MusicAlbum.filedWithoutIdentityAt` (`163`), written only when a track's
     tags are built for an album with no MusicBrainz release and promoted only once the album
     holds one, or by an artist merge (`168`), written only in the merge's own transaction for an
-    album it moved that has a track with a recorded `filePath`, never for an album with no owner;
+    album it moved that has a track with a recorded `filePath`, never for an album with no owner,
+    or by differing embedded covers (`182`), written only in the transaction that records a filing
+    (`MusicFilingService.filed`);
 - `grep -rn "writeMusicTags" services/worker/src --include=*.ts` finds callers only in
   `music-file.job.ts` (on its own scratch file) and `music-retag.job.ts`, the one in-place writer of
   a library music file's tags and cover, outside tests.
@@ -587,3 +593,4 @@ reads directly.
 | 1.24.0 | 2026-12-17 | Article XII's fourth exception widened, ratified alongside `174-music-album-cover` (NFR-1): an album owner's upload or reset of the album's own cover (`setMusicAlbumCover`) marks the album owed a retag in that owner's name, and the owed-retag sweep rewrites its filed tracks' embedded cover and tags in place, only for an album holding a filed, non-adopted track. The exception's case list goes from seven to eight and its Check names `setMusicAlbumCover`. MINOR: a widened exception. |
 | 1.25.0 | 2026-12-23 | Article XII's first exception (replacing a library `.mkv` with its verified remux) gains a fourth case, ratified alongside `105-subtitle-translation` (NFR-1): one of a title's owners requests the translation of a subtitle for that one film or episode, from its button or together with an upload. The request is the consent, and administrator rights are not required. The translation is appended as a new track and replaces none. The second exception (deleting embedded sidecars) stays administrator-only, because `api` stages the translation in the downloads root. The caller Check now admits `subtitle-translation/` as a caller of `embedStaged` and names the mutations that may create a translation. MINOR: a widened exception. |
 | 1.26.0 | 2026-12-24 | Article XII's fourth exception widened, ratified alongside `178-music-r128-gain` (NFR-3): `api` also starts an album gain by itself once a filing completes an album, writing only the loudness tags of files Perceptor filed, in place, after every file of the album passed the checks. Its Check names the one path that creates runs and the new writer, `writeAlbumGain`. |
+| 1.27.0 | 2026-12-31 | Article XII's fourth exception widened, ratified alongside `182-music-album-one-cover` (NFR-1): `api` also starts an album retag by itself once a filing left the album's filed, non-adopted tracks with different embedded pictures. Only a filing marks the album, so a file that cannot be written never causes a repeated retag. Its Check names the new mark. MINOR: a widened exception. |

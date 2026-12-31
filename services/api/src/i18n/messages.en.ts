@@ -155,6 +155,8 @@ export const MESSAGES_EN: Record<string, string> = {
   [ERROR_KEYS.MUSIC_RENAME_FAILED]: 'The album folder could not be renamed.',
   [ERROR_KEYS.MUSIC_COVER_REWORK_RUNNING]:
     "The library's covers are already being redone.",
+  [ERROR_KEYS.MUSIC_COVER_CHECK_RUNNING]:
+    "The library's covers are already being checked.",
   [ERROR_KEYS.MUSIC_COVER_NOT_IMAGE]:
     'The file is not a JPEG, PNG or WebP image.',
   [ERROR_KEYS.MUSIC_COVER_TOO_LARGE]: 'The image is larger than 15 MB.',

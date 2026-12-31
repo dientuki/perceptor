@@ -7,6 +7,7 @@ import { i18nError } from '@/i18n/i18n-error';
 import { ERROR_KEYS } from '@/i18n/error-keys';
 import { MusicTrackDownloadDetails } from './entities/music-track-download-details.entity';
 import { MusicCandidateInput } from './dto/music-candidate.input';
+import { MusicFileCoverInput } from './dto/music-file-cover.input';
 import { MusicReportsService } from './music-reports.service';
 import { MusicConversionService } from './music-conversion.service';
 import { MusicConvertDetails } from './entities/music-convert-details.entity';
@@ -344,9 +345,18 @@ export class MusicServiceResolver {
         'Null when `adopted` is true. Null otherwise reads as not measured.',
     })
     loudness: MusicLoudnessOutcome | null | undefined,
+    // Spec 182, REQ-3 NFR-3
+    @Args('cover', { type: () => MusicFileCoverInput, nullable: true })
+    cover: MusicFileCoverInput | null | undefined,
   ): Promise<boolean> {
     assertService(principal);
-    return this.filing.filed(id, relativePath, adopted, loudness ?? null);
+    return this.filing.filed(
+      id,
+      relativePath,
+      adopted,
+      loudness ?? null,
+      cover ?? null,
+    );
   }
 
   // Spec 128, REQ-2 NFR-5

@@ -29,6 +29,7 @@ import {
 import { oweDeviceRebuilds } from '@/music-devices/owe-rebuild';
 import { MusicLibraryPathsService } from './music-library-paths.service';
 import { renamedStem } from './library-path';
+import { FileCover, fileCoverColumns } from './file-cover';
 
 const LIBRARY = 'library';
 const ORPHAN_ALLOWANCE = 1;
@@ -98,9 +99,7 @@ function reason(err: unknown): string {
 export class MusicRetagService {
   private readonly logger = new Logger(MusicRetagService.name);
   private creatingRework = false;
-  private compilationMoved:
-    | ((albumId: number) => Promise<void>)
-    | null = null;
+  private compilationMoved: ((albumId: number) => Promise<void>) | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -488,7 +487,7 @@ export class MusicRetagService {
     });
     if (!track) throw gone();
     if (track.filePath === null) {
-      await this.settle(id, 'MISSING', null);
+      await this.settle(id, 'MISSING', null, null);
       throw gone();
     }
     const album = await this.prisma.musicAlbum.findUnique({
@@ -648,6 +647,8 @@ export class MusicRetagService {
     outcome: MusicRetagOutcome,
     reasonKey: string | null,
     renamedTo: string | null = null,
+    // Spec 182, REQ-3 NFR-3
+    cover: FileCover = null,
   ): Promise<boolean> {
     const item = await this.prisma.musicAlbumRetagItem.findUnique({
       where: { id },
@@ -675,6 +676,7 @@ export class MusicRetagService {
       outcome === 'FAILED'
         ? reasonKey?.slice(0, 100) || ERROR_KEYS.MUSIC_RETAG_FAILED
         : null,
+      cover,
       {
         trackId: item.trackId,
         renamedTo: accepted ? renamedTo : null,
@@ -733,6 +735,7 @@ export class MusicRetagService {
           item.id,
           'FAILED',
           ERROR_KEYS.MUSIC_RETAG_INTERRUPTED,
+          null,
         );
         continue;
       }
@@ -791,6 +794,7 @@ export class MusicRetagService {
     id: number,
     outcome: MusicRetagOutcome,
     reasonKey: string | null,
+    cover: FileCover,
     rename?: { trackId: number; renamedTo: string | null; clearOwed: boolean },
   ): Promise<void> {
     const completed = await this.prisma.$transaction(async (tx) => {
@@ -803,6 +807,8 @@ export class MusicRetagService {
         where: { id },
         select: { retagId: true, trackId: true },
       });
+      // Spec 182, REQ-3 NFR-3
+      await this.storeCover(tx, item.trackId, outcome, reasonKey, cover);
       // Spec 173, REQ-11
       if (rename && (rename.renamedTo !== null || rename.clearOwed)) {
         await tx.musicTrack.update({
@@ -832,6 +838,34 @@ export class MusicRetagService {
       return (await this.complete(tx, item.retagId)) ? item.retagId : null;
     });
     if (completed !== null) await this.afterRun(completed);
+  }
+
+  // Spec 182, REQ-2 REQ-3 NFR-3
+  private async storeCover(
+    tx: Prisma.TransactionClient,
+    trackId: number,
+    outcome: MusicRetagOutcome,
+    reasonKey: string | null,
+    cover: FileCover,
+  ): Promise<void> {
+    const columns = fileCoverColumns(outcome === 'MISSING' ? null : cover);
+    if (outcome !== 'MISSING' && columns.coverReadAt === null) {
+      const nothingWritten =
+        outcome === 'NO_COVER' ||
+        (outcome === 'FAILED' &&
+          reasonKey === ERROR_KEYS.MUSIC_RETAG_UNWRITABLE);
+      if (nothingWritten) return;
+      this.logger.warn(
+        `music track ${trackId}: cover not read after a retag, stored picture cleared`,
+      );
+    }
+    await tx.musicTrack.updateMany({
+      where: {
+        id: trackId,
+        ...(columns.coverReadAt === null ? {} : { filePath: { not: null } }),
+      },
+      data: columns,
+    });
   }
 
   private async complete(
@@ -890,10 +924,7 @@ export class MusicRetagService {
           `album ${run.albumId}`,
         );
       }
-    } else if (
-      run.renameOutcome === 'RENAMED' &&
-      run.renameToFolder !== null
-    ) {
+    } else if (run.renameOutcome === 'RENAMED' && run.renameToFolder !== null) {
       await this.filing.notifyFolder(
         posix.dirname(run.renameToFolder),
         `album ${run.albumId}`,
