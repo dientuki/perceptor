@@ -3,6 +3,7 @@ import { UseGuards } from '@nestjs/common';
 import { EnvironmentService } from './environment.service';
 import { EnvironmentInfo } from './entities/environment-info.entity';
 import { AdminGuard } from '@/auth/guards/admin.guard';
+import { perceptorVersion } from '@/clients/musicbrainz/user-agent';
 import { SettingsService } from '@/settings/settings.service';
 import { YT_DLP_VERSION_KEY } from '@/music-acquisition/music-reports.service';
 
@@ -26,6 +27,14 @@ export class EnvironmentResolver {
   })
   environmentInfo(): EnvironmentInfo {
     return this.environmentService.getInfo();
+  }
+
+  @ResolveField(() => String, {
+    description:
+      "The release this api image was built from; 'dev' on a source build.",
+  })
+  perceptorVersion(): string {
+    return perceptorVersion();
   }
 
   // Spec 126, NFR-5

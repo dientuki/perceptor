@@ -2445,6 +2445,11 @@ type EnvironmentInfo {
   endpoints: [EnvironmentEndpoint!]!
   expectedUploadEndpoint: String
 
+  """
+  The release this api image was built from; 'dev' on a source build.
+  """
+  perceptorVersion: String!
+
   """Reported by the music service at boot; null until it has started once."""
   ytDlpVersion: String
 }

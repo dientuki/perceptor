@@ -3412,6 +3412,8 @@ type MusicAlbum    { status: String!  otherOwners: Int! }                       
 enum MusicCandidateKind { SONG VIDEO UPLOAD }
 type Download      { musicAlbumId: Int  musicTracks: [MusicTrackDownload!]! … }             # film/series fields null, jobs []
 type EnvironmentInfo { ytDlpVersion: String }
+# The api image's PERCEPTOR_VERSION build-arg, "dev" on a source build (never PERCEPTOR_TAG)
+extend type EnvironmentInfo { perceptorVersion: String! }
 musicTrackCandidates(trackId: Int!): [MusicTrackCandidate!]!
 youtubeCookiesStatus: YoutubeCookiesStatus!                       # admin
 acquireMusicAlbum(albumId: Int!): Download!

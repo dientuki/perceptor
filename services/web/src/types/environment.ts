@@ -14,6 +14,7 @@ export type EnvironmentInfo = {
   domain: string | null;
   endpoints: EnvironmentEndpoint[];
   expectedUploadEndpoint: string | null;
+  perceptorVersion: string | null;
   // Spec 126, NFR-5
   ytDlpVersion: string | null;
 };

@@ -1113,6 +1113,7 @@
         "failuresTitle": "Archivos con problemas",
         "failureGeneric": "No se pudo migrar el archivo."
       },
+      "versionLabel": "Versión de Perceptor",
       "ytDlpLabel": "yt-dlp",
       "ytDlpUnknown": "—"
     },

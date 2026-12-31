@@ -17,6 +17,7 @@ const ENVIRONMENT_INFO_QUERY = `
         url
       }
       expectedUploadEndpoint
+      perceptorVersion
       ytDlpVersion
     }
   }
@@ -41,6 +42,7 @@ export async function getEnvironmentInfo(): Promise<EnvironmentInfo> {
       domain: null,
       endpoints: [],
       expectedUploadEndpoint: null,
+      perceptorVersion: null,
       ytDlpVersion: null,
     }
   );

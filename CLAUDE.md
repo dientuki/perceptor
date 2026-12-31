@@ -267,7 +267,7 @@ Rules that are not obvious from the variable names:
   read by `web` to show the address to type on a phone. Phone sync is off until an administrator
   turns it on, and Syncthing's discovery, relays and NAT traversal are off until
   `music_phone_sync_internet_enabled` is on, so no router port is ever needed.
-- **`musicbrainz_contact`** (`125`) is an optional admin Setting (Settings → General), not an env var. It is sent in the MusicBrainz User-Agent, `Perceptor/<version> ( <contact> )`, and when empty the project URL is sent instead. `<version>` reads `dev` from `api` until the `api` image receives `PERCEPTOR_VERSION`, which only `worker` gets today.
+- **`musicbrainz_contact`** (`125`) is an optional admin Setting (Settings → General), not an env var. It is sent in the MusicBrainz User-Agent, `Perceptor/<version> ( <contact> )`, and when empty the project URL is sent instead. `<version>` is the `PERCEPTOR_VERSION` build-arg baked into the `api` image at release (`dev` on a source build), the same value Settings → Environment shows as the Perceptor version.
 - **`PERCEPTOR_AUTO_MIGRATE`** is opt-out only, default on: unless set to `false`, `api` applies every
   pending Prisma migration and runs its production seed before it starts listening (REQ-10 of
   `049-published-images-install`), and the health check does not go green until both finish — `web`
